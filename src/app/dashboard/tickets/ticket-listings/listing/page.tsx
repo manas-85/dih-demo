@@ -141,7 +141,7 @@ import { FilterModel } from '@/types/mui-grid-types';
 import dayjs from 'dayjs';
 import { useAuth } from 'src/lib/stores/auth-store';
 import { formatExportTimestamp } from 'src/custom-components/reusable-functions/functions';
-import { downloadFileFromBase64, downloadFileFromBlob } from '@/lib/utils/helpers';
+import { downloadFileFromBase64, downloadFileFromBlob, createDownloadProgressTracker } from '@/lib/utils/helpers';
 
 const TicketType = [
   {
@@ -1119,11 +1119,27 @@ const Page = () => {
         if (statusResponse.status === 'completed') {
           // Download the completed file
           showSnackbar('info', `Tickets list export download started.`);
-          const fileBlob = await ticketsApi.downloadExportFile(jobId);
+          
+          // Set up periodic progress messages during download
+          const progressTracker = createDownloadProgressTracker(showSnackbar);
+          progressTracker.start();
+          
           try {
-            downloadFileFromBlob(fileBlob, fileName);
-            showSnackbar('success', 'Tickets list exported successfully.');
+            const fileBlob = await ticketsApi.downloadExportFile(jobId);
+            
+            // Stop the progress tracker once download completes
+            progressTracker.stop();
+            
+            try {
+              downloadFileFromBlob(fileBlob, fileName);
+              showSnackbar('success', 'Tickets list exported successfully.');
+            } catch (error) {
+              console.error('Error downloading file:', error);
+              showSnackbar('error', 'Failed to download export file');
+            }
           } catch (error) {
+            // Stop the progress tracker on error
+            progressTracker.stop();
             console.error('Error downloading file:', error);
             showSnackbar('error', 'Failed to download export file');
           }

@@ -165,7 +165,7 @@ import AdvancedFiltersPanel, {
 import CustomGroupButton, { CustomGroupButtonProps } from 'src/custom-components/custom-group-button/custom-group-button';
 import { useAuth } from '@/lib/stores/auth-store';
 import { locationsApi } from '@/app/api/locations';
-import { downloadFileFromBase64, downloadFileFromBlob } from '@/lib/utils/helpers';
+import { downloadFileFromBase64, downloadFileFromBlob, createDownloadProgressTracker } from '@/lib/utils/helpers';
 import {
   LocationGridRequest,
   LocationGridResponse,
@@ -652,11 +652,27 @@ const Page = () => {
         if (statusResponse.status === 'completed') {
           // Download the completed file
           showSnackbar('info', `Locations list export download started.`);
-          const fileBlob = await locationsApi.downloadExportFile(jobId);
+          
+          // Set up periodic progress messages during download
+          const progressTracker = createDownloadProgressTracker(showSnackbar);
+          progressTracker.start();
+          
           try {
-            downloadFileFromBlob(fileBlob, fileName);
-            showSnackbar('success', 'Locations list exported successfully.');
+            const fileBlob = await locationsApi.downloadExportFile(jobId);
+            
+            // Stop the progress tracker once download completes
+            progressTracker.stop();
+            
+            try {
+              downloadFileFromBlob(fileBlob, fileName);
+              showSnackbar('success', 'Locations list exported successfully.');
+            } catch (error) {
+              console.error('Error downloading file:', error);
+              showSnackbar('error', 'Failed to download export file');
+            }
           } catch (error) {
+            // Stop the progress tracker on error
+            progressTracker.stop();
             console.error('Error downloading file:', error);
             showSnackbar('error', 'Failed to download export file');
           }
