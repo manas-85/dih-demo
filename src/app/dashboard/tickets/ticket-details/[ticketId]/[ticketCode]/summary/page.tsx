@@ -3672,172 +3672,173 @@ const Page = () => {
                 </Card>
               )}
               {/* // --------------------------------------------- Linked Tickets ------------------------------------------------ */}
-
-              <Card>
-                <Accordion
-                  expanded={expandedPanel4 === true}
-                  // onChange={handleChange('panel4')}
-                  sx={{
-                    borderRadius: '10px !important',
-                  }}
-                >
-                  <AccordionSummary
-                    aria-controls='panel1d-content'
-                    id='panel1d-header'
+              {ticketSummary?.allowTicketLinking && (
+                <Card>
+                  <Accordion
+                    expanded={expandedPanel4 === true}
+                    // onChange={handleChange('panel4')}
                     sx={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      height: '70px',
-                      pr: 3,
-                      cursor: 'default !important',
+                      borderRadius: '10px !important',
                     }}
                   >
-                    <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
-                      <Stack direction='row' alignItems='center' gap={1}>
-                        <IconButton
-                          onClick={() => {
-                            if (expandedPanel4 === true) {
-                              setExpandedPanel4(false);
-                            } else {
-                              setExpandedPanel4(true);
-                            }
-                          }}
-                        >
-                          <SvgIcon fontSize='small' sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}>
-                            <FontAwesomeIcon icon={expandedPanel4 === true ? faChevronUp : faChevronDown} />
-                          </SvgIcon>
-                        </IconButton>
-                        <Typography variant='h6'>Linked Tickets</Typography>
-                        <Chip
-                          label={
-                            <Typography
-                              variant='subtitle2'
-                              sx={{
-                                color: theme.palette.mode === 'dark' ? 'inherit' : 'primary.main',
-                              }}
-                            >
-                              {linkedTickets?.linkedTickets?.length || 0}
-                            </Typography>
-                          }
-                          size='small'
-                          sx={{
-                            backgroundColor: theme.palette.mode === 'dark' ? convertHexToRGBA('#6366F1', 0.3) : convertHexToRGBA('#6366F1', 0.2),
-                          }}
-                        />
-                      </Stack>
-
-                      {/* {JSON.stringify(linkedTickets)} */}
-
-                      <Stack direction='row' alignItems='center' gap={2}>
-                        {expandedPanel4 && (
-                          <>
-                            {rowTicketSelectionModel && ticketSummary?.allowTicketLinking && (
-                              <Button
-                                variant='text'
-                                color='inherit'
-                                startIcon={
-                                  <SvgIcon fontSize='small' sx={{ width: '16px' }}>
-                                    <FontAwesomeIcon icon={faLinkSlash} />
-                                  </SvgIcon>
-                                }
-                                onClick={() => setUnlinkDialogOpen(true)}
-                              >
-                                Unlink
-                              </Button>
-                            )}
-                          </>
-                        )}
-
-                        {ticketSummary?.allowTicketLinking && (
-                          <Button
-                            startIcon={
-                              <SvgIcon fontSize='small' sx={{ width: '16px' }}>
-                                <FontAwesomeIcon icon={faPlus} />
-                              </SvgIcon>
-                            }
-                            variant='outlined'
+                    <AccordionSummary
+                      aria-controls='panel1d-content'
+                      id='panel1d-header'
+                      sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        height: '70px',
+                        pr: 3,
+                        cursor: 'default !important',
+                      }}
+                    >
+                      <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
+                        <Stack direction='row' alignItems='center' gap={1}>
+                          <IconButton
                             onClick={() => {
-                              setOpenLink(true);
-                              setLinkDrawerText('Link Tickets');
-                              setDrawerColumn(linkedTicketsColumns);
-                              setDrawerRow(maintenanceType);
+                              if (expandedPanel4 === true) {
+                                setExpandedPanel4(false);
+                              } else {
+                                setExpandedPanel4(true);
+                              }
                             }}
                           >
-                            Link Tickets
-                          </Button>
-                        )}
-                      </Stack>
-                    </Stack>
-                  </AccordionSummary>
-                  <AccordionDetails sx={{ padding: '0px !important' }}>
-                    {transformLinkedTicketsToRows(linkedTickets).length === 0 ? (
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          justifyContent: 'center',
-                          alignItems: 'center',
-                          minHeight: '200px',
-                          padding: 3,
-                        }}
-                      >
-                        <Typography variant='body2' color='text.secondary'>
-                          No linked tickets available at this moment.
-                        </Typography>
-                      </Box>
-                    ) : (
-                      <div
-                        style={{
-                          maxHeight: laptopSmallSize ? 'calc(100vh - 435px)' : 'calc(100vh - 0px)',
-                        }}
-                      >
-                        {/* {JSON.stringify(transformLinkedTicketsToRows(linkedTickets))} */}
-                        <StyledDataGrid
-                          rows={transformLinkedTicketsToRows(linkedTickets)}
-                          columns={linkedTicketsColumns}
-                          sx={dataGridStylesListView}
-                          density={density}
-                          onDensityChange={newDensity => setDensity(newDensity)}
-                          pagination={false}
-                          initialState={{
-                            pagination: {
-                              paginationModel: {
-                                pageSize: 100,
-                              },
-                            },
-                          }}
-                          pageSizeOptions={[25, 50, 100]}
-                          checkboxSelection
-                          disableRowSelectionOnClick
-                          disableAggregation
-                          disableRowGrouping
-                          disableVirtualization
-                          hideFooterRowCount
-                          hideFooter
-                          hideFooterSelectedRowCount
-                          onRowSelectionModelChange={(newRowSelectionModel: any) => {
-                            if (newRowSelectionModel.length > 0) {
-                              setRowTicketSelectionModel(true); // Set to true when one or more checkboxes are selected
-
-                              // Store full row data for selected rows (including linkId)
-                              const linkedTicketsRows = transformLinkedTicketsToRows(linkedTickets);
-                              const selectedRows = newRowSelectionModel.map((rowId: number) => linkedTicketsRows[rowId]).filter(Boolean);
-                              setSelectedLinkedTicketRows(selectedRows);
-
-                              console.log('Selected linked ticket rows:', selectedRows);
-                            } else {
-                              setRowTicketSelectionModel(false); // Set to false when no checkbox is selected
-                              setSelectedLinkedTicketRows([]);
+                            <SvgIcon fontSize='small' sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}>
+                              <FontAwesomeIcon icon={expandedPanel4 === true ? faChevronUp : faChevronDown} />
+                            </SvgIcon>
+                          </IconButton>
+                          <Typography variant='h6'>Linked Tickets</Typography>
+                          <Chip
+                            label={
+                              <Typography
+                                variant='subtitle2'
+                                sx={{
+                                  color: theme.palette.mode === 'dark' ? 'inherit' : 'primary.main',
+                                }}
+                              >
+                                {linkedTickets?.linkedTickets?.length || 0}
+                              </Typography>
                             }
+                            size='small'
+                            sx={{
+                              backgroundColor: theme.palette.mode === 'dark' ? convertHexToRGBA('#6366F1', 0.3) : convertHexToRGBA('#6366F1', 0.2),
+                            }}
+                          />
+                        </Stack>
 
-                            console.log('rowTicketSelectionModel: ', rowTicketSelectionModel);
+                        {/* {JSON.stringify(linkedTickets)} */}
+
+                        <Stack direction='row' alignItems='center' gap={2}>
+                          {expandedPanel4 && (
+                            <>
+                              {rowTicketSelectionModel && ticketSummary?.allowTicketLinking && (
+                                <Button
+                                  variant='text'
+                                  color='inherit'
+                                  startIcon={
+                                    <SvgIcon fontSize='small' sx={{ width: '16px' }}>
+                                      <FontAwesomeIcon icon={faLinkSlash} />
+                                    </SvgIcon>
+                                  }
+                                  onClick={() => setUnlinkDialogOpen(true)}
+                                >
+                                  Unlink
+                                </Button>
+                              )}
+                            </>
+                          )}
+
+                          {ticketSummary?.allowTicketLinking && (
+                            <Button
+                              startIcon={
+                                <SvgIcon fontSize='small' sx={{ width: '16px' }}>
+                                  <FontAwesomeIcon icon={faPlus} />
+                                </SvgIcon>
+                              }
+                              variant='outlined'
+                              onClick={() => {
+                                setOpenLink(true);
+                                setLinkDrawerText('Link Tickets');
+                                setDrawerColumn(linkedTicketsColumns);
+                                setDrawerRow(maintenanceType);
+                              }}
+                            >
+                              Link Tickets
+                            </Button>
+                          )}
+                        </Stack>
+                      </Stack>
+                    </AccordionSummary>
+                    <AccordionDetails sx={{ padding: '0px !important' }}>
+                      {transformLinkedTicketsToRows(linkedTickets).length === 0 ? (
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            minHeight: '200px',
+                            padding: 3,
                           }}
-                        />
-                      </div>
-                    )}
-                  </AccordionDetails>
-                </Accordion>
-              </Card>
+                        >
+                          <Typography variant='body2' color='text.secondary'>
+                            No linked tickets available at this moment.
+                          </Typography>
+                        </Box>
+                      ) : (
+                        <div
+                          style={{
+                            maxHeight: laptopSmallSize ? 'calc(100vh - 435px)' : 'calc(100vh - 0px)',
+                          }}
+                        >
+                          {/* {JSON.stringify(transformLinkedTicketsToRows(linkedTickets))} */}
+                          <StyledDataGrid
+                            rows={transformLinkedTicketsToRows(linkedTickets)}
+                            columns={linkedTicketsColumns}
+                            sx={dataGridStylesListView}
+                            density={density}
+                            onDensityChange={newDensity => setDensity(newDensity)}
+                            pagination={false}
+                            initialState={{
+                              pagination: {
+                                paginationModel: {
+                                  pageSize: 100,
+                                },
+                              },
+                            }}
+                            pageSizeOptions={[25, 50, 100]}
+                            checkboxSelection
+                            disableRowSelectionOnClick
+                            disableAggregation
+                            disableRowGrouping
+                            disableVirtualization
+                            hideFooterRowCount
+                            hideFooter
+                            hideFooterSelectedRowCount
+                            onRowSelectionModelChange={(newRowSelectionModel: any) => {
+                              if (newRowSelectionModel.length > 0) {
+                                setRowTicketSelectionModel(true); // Set to true when one or more checkboxes are selected
+
+                                // Store full row data for selected rows (including linkId)
+                                const linkedTicketsRows = transformLinkedTicketsToRows(linkedTickets);
+                                const selectedRows = newRowSelectionModel.map((rowId: number) => linkedTicketsRows[rowId]).filter(Boolean);
+                                setSelectedLinkedTicketRows(selectedRows);
+
+                                console.log('Selected linked ticket rows:', selectedRows);
+                              } else {
+                                setRowTicketSelectionModel(false); // Set to false when no checkbox is selected
+                                setSelectedLinkedTicketRows([]);
+                              }
+
+                              console.log('rowTicketSelectionModel: ', rowTicketSelectionModel);
+                            }}
+                          />
+                        </div>
+                      )}
+                    </AccordionDetails>
+                  </Accordion>
+                </Card>
+              )}
             </Stack>
           </Scrollbar>
         </Grid>
