@@ -14,7 +14,7 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm config set store-dir /app/.pnpm-store && \
     pnpm config set "@fortawesome:registry" https://npm.fontawesome.com/ && \
     pnpm config set "//npm.fontawesome.com/:_authToken" B02BE582-50E7-4862-BA30-61282E45D5DD && \
-    pnpm install
+    pnpm i --frozen-lockfile
 
 # Rebuild the source code only when needed
 FROM base AS builder
@@ -67,7 +67,6 @@ ENV NODE_ENV=production \
 
 # Copy built application with proper ownership
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/.well-known ./public/.well-known
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 

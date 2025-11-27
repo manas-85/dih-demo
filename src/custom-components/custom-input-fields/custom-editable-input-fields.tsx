@@ -880,7 +880,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
 
                           if (activeFiles.length === 0) return null;
 
-                          const maxVisibleFiles = 1;
+                          const maxVisibleFiles = 2;
                           const shouldShowToggle = activeFiles.length > maxVisibleFiles;
                           const filesToShow = showAllFiles ? activeFiles : activeFiles.slice(0, maxVisibleFiles);
                           const hiddenCount = activeFiles.length - maxVisibleFiles;
