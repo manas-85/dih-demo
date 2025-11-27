@@ -381,8 +381,14 @@ const Page = () => {
   // Export functionality
   const handleExport = async (format: 'CSV' | 'Excel' | 'Print' = 'CSV') => {
     try {
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-      const fileName = `Asset Types Export - ${timestamp}`;
+      const now = new Date().toISOString();
+      const formatted = formatLastModifiedDate(now);
+      // Make filename-safe and avoid underscores inserted for invalid characters like ':'
+      const safeFormatted = formatted.replace(/:/g, ' ');
+      const fileName = `Asset Types Export - ${safeFormatted}`;
+
+      // Common fields to export (exclude actions column)
+      const exportFields = ['typeName', 'description', 'createdBy', 'updatedAt'];
 
       if (format === 'CSV') {
         apiRef.current.exportDataAsCsv({
@@ -390,7 +396,7 @@ const Page = () => {
           includeHeaders: true,
           includeColumnGroupsHeaders: false,
           allColumns: false,
-          fields: ['typeName', 'description', 'createdBy', 'createdAt', 'updatedAt'],
+          fields: exportFields,
           delimiter: ',',
           utf8WithBom: true,
         });
@@ -399,7 +405,7 @@ const Page = () => {
         apiRef.current.exportDataAsPrint({
           fileName: fileName,
           allColumns: false,
-          fields: ['typeName', 'description', 'createdBy', 'createdAt', 'updatedAt'],
+          fields: exportFields,
         });
         showSnackbar('success', 'Print preview opened successfully');
       } else if (format === 'Excel') {
@@ -408,7 +414,7 @@ const Page = () => {
           includeHeaders: true,
           includeColumnGroupsHeaders: false,
           allColumns: false,
-          fields: ['typeName', 'description', 'createdBy', 'createdAt', 'updatedAt'],
+          fields: exportFields,
           delimiter: ',',
           utf8WithBom: true,
         });
@@ -557,6 +563,9 @@ const Page = () => {
       minWidth: 200,
       flex: 0.4,
       display: 'flex',
+      valueFormatter: (params: any) => {
+        return params ? formatLastModifiedDate(params) : '';
+      },
       renderHeader: () => {
         return (
           <>
@@ -594,10 +603,8 @@ const Page = () => {
                   )}
                   <Typography variant='body2' color='text.secondary'>
                     {updatedBy && dateValue
-                      ? `${updatedBy} | ${formatLastModifiedDate(dateValue)}`
-                      : dateValue
-                      ? formatLastModifiedDate(dateValue)
-                      : '--'}
+                      ? `${updatedBy} | ${params.formattedValue}`
+                      : params.formattedValue || '--'}
                   </Typography>
                 </Stack>
               </Box>
@@ -748,7 +755,7 @@ const Page = () => {
                   },
                 },
                 sorting: {
-                  sortModel: [{ field: 'updatedAt', sort: 'desc' }],
+                  sortModel: [{ field: 'createdAt', sort: 'desc' }],
                 },
                 pinnedColumns: {
                   left: ['__check__', 'typeName'],

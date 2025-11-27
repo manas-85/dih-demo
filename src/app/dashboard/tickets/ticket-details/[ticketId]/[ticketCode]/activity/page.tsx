@@ -327,15 +327,16 @@ const Page = () => {
     setAppliedFilters(filters);
   };
 
+
+
+
+  
   // Export functionality
   const handleExportToExcel = async () => {
     if (!ticketId) return;
 
     try {
       setApiLoading(true);
-      // Calculate timezone offset in minutes
-      // getTimezoneOffset() returns offset in minutes with opposite sign (negative for positive offset)
-      // So we negate it to get the actual timezone offset
       const timezoneOffsetMinutes = new Date().getTimezoneOffset();
       
       const excelBlob = await ticketActivityLogApi.exportTicketHistory({
