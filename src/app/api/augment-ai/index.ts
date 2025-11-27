@@ -595,6 +595,57 @@ class AugmentAiApi {
       }
     });
   }
+
+  /**
+   * Delete chat
+   * DELETE /delete-chat
+   * @param {Object} request - The request payload containing chat_id and model
+   * @returns {Promise<any>}
+   */
+  async deleteChat(request: {
+    chat_id: string;
+    model: string;
+  }): Promise<any> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!request.chat_id || !request.model) {
+          reject(new Error('chat_id and model are required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        const response = await fetch(`${baseUrl}/delete-chat`, {
+          method: 'DELETE',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            chat_id: request.chat_id,
+            model: request.model,
+          }),
+        });
+
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { detail: await response.text() };
+          }
+
+          reject(new Error(errorData.detail || `Failed to delete chat (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        resolve(data);
+      } catch (error) {
+        console.error('Error deleting chat:', error);
+        reject(error instanceof Error ? error : new Error('Failed to delete chat'));
+      }
+    });
+  }
 }
 
 export const augmentAiApi = new AugmentAiApi();
