@@ -189,7 +189,7 @@ const GalleryCard: FC<GalleryCardProps> = ({
                 '& img': {
                   width: '100%',
                   height: '100%',
-                  objectFit: 'fill',
+                  objectFit: 'cover',
                   display: 'block',
                   position: 'absolute',
                 },
