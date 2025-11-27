@@ -119,12 +119,12 @@ const isFieldType = (fieldTypeId: string | undefined, fieldType: FieldType): boo
  * Falls back to fieldTypes array lookup if field type is not in enum
  */
 const getFieldTypeDisplayName = (fieldTypeId: string | undefined, fieldTypes?: any[]): string => {
-  if (!fieldTypeId) return 'Alphanumeric';
+  if (!fieldTypeId) return 'Text';
 
   // First, try to map using FieldType enum
   const fieldTypeMap: { [key in FieldType]: string } = {
-    [FieldType.Text]: 'Alphanumeric',
-    [FieldType.TextArea]: 'Alphanumeric',
+    [FieldType.Text]: 'Text',
+    [FieldType.TextArea]: 'Text',
     [FieldType.Date]: 'Date',
     [FieldType.DateTime]: 'Date',
     [FieldType.Dropdown]: 'Dropdown',
@@ -148,12 +148,12 @@ const getFieldTypeDisplayName = (fieldTypeId: string | undefined, fieldTypes?: a
     if (foundFieldType) {
       // Map typeName to display name
       const typeNameMap: { [key: string]: string } = {
-        text: 'Alphanumeric',
-        textarea: 'Alphanumeric',
-        alphanumeric: 'Alphanumeric',
+        text: 'Text',
+        textarea: 'Text',
+        alphanumeric: 'Text',
         date: 'Date',
         datetime: 'Date',
-        time: 'Time',
+        time: 'Date-Time',
         dropdown: 'Dropdown',
         picture: 'Image',
         image: 'Image',
@@ -165,11 +165,11 @@ const getFieldTypeDisplayName = (fieldTypeId: string | undefined, fieldTypes?: a
         phone: 'Phone',
       };
       const typeName = foundFieldType.typeName?.toLowerCase() || foundFieldType.value?.toLowerCase() || '';
-      return typeNameMap[typeName] || foundFieldType.displayName || foundFieldType.label || 'Alphanumeric';
+      return typeNameMap[typeName] || foundFieldType.displayName || foundFieldType.label || 'Text';
     }
   }
 
-  return 'Alphanumeric';
+  return 'Text';
 };
 
 /**
@@ -285,15 +285,15 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
       // Map API typeNames to component display format
       const typeMap: { [key: string]: string } = {
         // Text types - API uses 'text', 'textarea'
-        text: 'Alphanumeric',
-        textarea: 'Alphanumeric',
-        alphanumeric: 'Alphanumeric',
-        string: 'Alphanumeric',
+        text: 'Text',
+        textarea: 'Text',
+        alphanumeric: 'Text',
+        string: 'Text',
 
         // Date/Time types - API uses 'date', 'datetime'
         date: 'Date',
         datetime: 'Date',
-        time: 'Time',
+        time: 'Date-Time',
 
         // Dropdown types - API uses 'dropdown'
         dropdown: 'Dropdown',
@@ -330,9 +330,9 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
     }
     if (dataTypeId) {
       // Fallback: try to infer from ID or use default
-      return 'Alphanumeric';
+      return 'Text';
     }
-    return 'Alphanumeric';
+    return 'Text';
   };
 
   // Extract data type name from API field
@@ -651,6 +651,24 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       ),
     [chipViews, searchValueFroms]
   );
+
+  /**
+   * Memoized available fields for the right panel (Fields panel)
+   * Filters standalone fields (sectionId === null AND isActive === false) that match search
+   * This avoids duplicate filtering on every render
+   */
+  const availableFields = useMemo(() => {
+    return fields.filter(field => {
+      // Check if field matches search (case-insensitive)
+      const matchesSearch = !searchValue ||
+        (field.label && field.label.toLowerCase().includes(searchValue.toLowerCase()));
+
+      // Field is standalone if: not in any section AND isActive is false
+      const isStandalone = (field.sectionId === null || field.sectionId === undefined) && field.isActive === false;
+
+      return matchesSearch && isStandalone;
+    });
+  }, [fields, searchValue]);
 
   // Edit custom field drawer state (copied from customFields.tsx)
   const [openEditField, setOpenEditField] = useState(false);
@@ -990,78 +1008,127 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   );
 
   /**
+   * Pre-computed lookup map for field type IDs
+   * Maps various display names, type names, and labels to their corresponding ULID strings
+   * This avoids repeated array.find() operations on every call
+   */
+  const fieldTypeIdLookupMap = useMemo(() => {
+    const lookupMap = new Map<string, string>();
+
+    // Static display name to typeName mappings (for normalization)
+    const displayNameToTypeNameMap: Record<string, string> = {
+      alphanumeric: 'alphanumeric',
+      dropdown: 'dropdown',
+      date: 'date',
+      time: 'time',
+      image: 'image',
+      picture: 'picture',
+      document: 'document',
+      user: 'user',
+      location: 'location',
+      number: 'number',
+      email: 'email',
+      phone: 'phone',
+      text: 'text',
+      textarea: 'textarea',
+    };
+
+    // Static display name to FieldType enum mappings (fallback)
+    const displayNameToFieldTypeEnum: Record<string, FieldType> = {
+      alphanumeric: FieldType.Text,
+      text: FieldType.Text,
+      dropdown: FieldType.Dropdown,
+      date: FieldType.Date,
+      time: FieldType.DateTime,
+      datetime: FieldType.DateTime,
+      image: FieldType.Picture,
+      picture: FieldType.Picture,
+      document: FieldType.Document,
+      number: FieldType.Number,
+      email: FieldType.Email,
+      phone: FieldType.Phone,
+      textarea: FieldType.TextArea,
+      latitude: FieldType.Latitude,
+      longitude: FieldType.Longitude,
+    };
+
+    // Build lookup map from fieldTypes array
+    fieldTypes.forEach(type => {
+      if (!type.id) return;
+
+      // Map by label (case-insensitive)
+      if (type.label) {
+        lookupMap.set(type.label.toLowerCase(), type.id);
+      }
+
+      // Map by value (case-insensitive)
+      if (type.value) {
+        lookupMap.set(type.value.toLowerCase(), type.id);
+      }
+
+      // Map by typeName (case-insensitive)
+      if (type.typeName) {
+        lookupMap.set(type.typeName.toLowerCase(), type.id);
+      }
+
+      // Map by displayName (case-insensitive)
+      if (type.displayName) {
+        lookupMap.set(type.displayName.toLowerCase(), type.id);
+      }
+    });
+
+    // Add FieldType enum mappings as additional fallbacks
+    // This ensures we can find types even if the fieldTypes array doesn't have all variations
+    Object.entries(displayNameToFieldTypeEnum).forEach(([displayName, enumValue]) => {
+      if (!lookupMap.has(displayName)) {
+        // Find the fieldType that matches this enum value
+        const matchingType = fieldTypes.find(type => type.id === enumValue);
+        if (matchingType?.id) {
+          lookupMap.set(displayName, matchingType.id);
+        }
+      }
+    });
+
+    // Also add the typeName mappings
+    Object.entries(displayNameToTypeNameMap).forEach(([displayName, typeName]) => {
+      if (!lookupMap.has(displayName) && lookupMap.has(typeName)) {
+        lookupMap.set(displayName, lookupMap.get(typeName)!);
+      }
+    });
+
+    return lookupMap;
+  }, [fieldTypes]);
+
+  /**
+   * Default field type ID (Text/Alphanumeric) - memoized to avoid repeated lookups
+   */
+  const defaultFieldTypeId = useMemo(() => {
+    return fieldTypes.find(x => isFieldType(x.id, FieldType.Text))?.id || '';
+  }, [fieldTypes]);
+
+  /**
    * Helper function to map field type display name to dataTypeId (ULID)
    * Converts display names like "Alphanumeric", "Dropdown", "Date" to their corresponding ULID strings
+   * Uses pre-computed lookup map for O(1) lookups instead of O(n) array searches
    */
   const getDataTypeIdFromDisplayName = useCallback(
     (displayName: string | undefined): string => {
       if (!displayName) {
-        // Fallback to default alphanumeric type if display name is missing
-        const defaultAlphanumericType = fieldTypes.find(x => isFieldType(x.id, FieldType.Text));
-        return defaultAlphanumericType?.id || '';
+        return defaultFieldTypeId;
       }
 
-      // Map display names to typeName equivalents for lookup
-      const displayNameToTypeNameMap: { [key: string]: string } = {
-        Alphanumeric: 'alphanumeric',
-        Dropdown: 'dropdown',
-        Date: 'date',
-        Time: 'time',
-        Image: 'image',
-        Picture: 'picture',
-        Document: 'document',
-        User: 'user',
-        Location: 'location',
-        Number: 'number',
-        Email: 'email',
-        Phone: 'phone',
-      };
+      const normalizedDisplayName = displayName.trim().toLowerCase();
 
-      const normalizedDisplayName = displayName.trim();
-      const typeName = displayNameToTypeNameMap[normalizedDisplayName] || normalizedDisplayName.toLowerCase();
-
-      // Try to find field type by multiple strategies:
-      // 1. Match by label (displayName)
-      // 2. Match by value (typeName)
-      // 3. Match by typeName property
-      // 4. Match by displayName property
-      const foundFieldType = fieldTypes.find(
-        type =>
-          type.label?.toLowerCase() === normalizedDisplayName.toLowerCase() ||
-          type.value?.toLowerCase() === normalizedDisplayName.toLowerCase() ||
-          type.typeName?.toLowerCase() === typeName.toLowerCase() ||
-          type.displayName?.toLowerCase() === normalizedDisplayName.toLowerCase()
-      );
-
-      if (foundFieldType?.id) {
-        return foundFieldType.id;
+      // O(1) lookup from pre-computed map
+      const foundId = fieldTypeIdLookupMap.get(normalizedDisplayName);
+      if (foundId) {
+        return foundId;
       }
 
-      // Fallback: try to find by FieldType enum if display name matches
-      const fieldTypeMap: { [key: string]: FieldType } = {
-        Alphanumeric: FieldType.Text,
-        Dropdown: FieldType.Dropdown,
-        Date: FieldType.Date,
-        Time: FieldType.DateTime,
-        Image: FieldType.Picture,
-        Number: FieldType.Number,
-        Email: FieldType.Email,
-        Phone: FieldType.Phone,
-      };
-
-      const fieldTypeEnum = fieldTypeMap[normalizedDisplayName];
-      if (fieldTypeEnum) {
-        const foundByEnum = fieldTypes.find(x => isFieldType(x.id, fieldTypeEnum));
-        if (foundByEnum?.id) {
-          return foundByEnum.id;
-        }
-      }
-
-      // Final fallback: default to alphanumeric (Text) type
-      const defaultAlphanumericType = fieldTypes.find(x => isFieldType(x.id, FieldType.Text));
-      return defaultAlphanumericType?.id || '';
+      // Final fallback: default to Text type
+      return defaultFieldTypeId;
     },
-    [fieldTypes]
+    [fieldTypeIdLookupMap, defaultFieldTypeId]
   );
 
   /**
@@ -2504,30 +2571,50 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       }
     }
 
-    // Calculate the order for the new field (after the target field)
-    const targetOrder = targetField.order || 0;
-    const newOrder = targetOrder + 0.5; // Insert between target and next field
-
-    // If the dragged field is not yet in preview (sectionId === null) or is from another section, insert and shift orders
+    // If the dragged field is not yet in preview (sectionId === null) or is from another section
+    // Use clean integer ordering by re-indexing all fields in the target section
     if (draggedField.sectionId === null || draggedField.sectionId !== targetField.sectionId) {
-      const updatedFields = fields.map(f => {
-        if (f.sectionId === targetField.sectionId) {
-          // Shift fields that come after the insertion point
-          if ((f.order || 0) > targetOrder) {
-            return { ...f, order: (f.order || 0) + 1 };
-          }
-        }
-        if (f.id === draggedField.id) {
+      // Get all fields currently in the target section, sorted by order
+      const targetSectionFields = fields
+        .filter(f => f.sectionId === targetField.sectionId)
+        .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+      // Find the index of the target field in the sorted array
+      const targetIndex = targetSectionFields.findIndex(f => f.id === targetField.id);
+
+      // Insert the dragged field after the target field
+      const insertIndex = targetIndex + 1;
+
+      // Create the new ordered array with the dragged field inserted
+      const reorderedSectionFields = [...targetSectionFields];
+      reorderedSectionFields.splice(insertIndex, 0, {
+        ...draggedField,
+        isActive: true,
+        sectionId: targetField.sectionId,
+        isStandalone: false,
+      });
+
+      // Update all fields with clean integer ordering
+      const updatedFields = fields.map(field => {
+        // For the dragged field, update its properties and order
+        if (field.id === draggedField.id) {
+          const newOrder = reorderedSectionFields.findIndex(f => f.id === field.id);
           return {
-            ...f,
+            ...field,
             isActive: true, // Field is active when added to a section (no longer standalone)
             sectionId: targetField.sectionId, // Field now belongs to a section (in form)
             isStandalone: false, // No longer standalone when moved to a section
             order: newOrder,
           };
         }
-        return f;
+        // For other fields in the target section, re-index with clean integers
+        if (field.sectionId === targetField.sectionId) {
+          const newOrder = reorderedSectionFields.findIndex(f => f.id === field.id);
+          return { ...field, order: newOrder };
+        }
+        return field;
       });
+
       setFields(updatedFields);
       const targetSection = sections.find(s => s.id === targetField.sectionId);
       showSnackbar('success', `Field added to ${targetSection?.displayName || 'section'}`);
@@ -3320,11 +3407,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                 .map(field => {
                                   const getFieldIcon = (fieldType: string) => {
                                     switch (fieldType) {
-                                      case 'Alphanumeric':
+                                      case 'Text':
+                                      case 'Alphanumeric': // Backward compatibility
                                         return faUser;
                                       case 'Date':
                                         return faCalendar;
-                                      case 'Time':
+                                      case 'Date-Time':
+                                      case 'Time': // Backward compatibility
                                         return faClock;
                                       case 'Dropdown':
                                         return faList;
@@ -3477,11 +3566,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                 .map(field => {
                                   const getFieldIcon = (fieldType: string) => {
                                     switch (fieldType) {
-                                      case 'Alphanumeric':
+                                      case 'Text':
+                                      case 'Alphanumeric': // Backward compatibility
                                         return faUser;
                                       case 'Date':
                                         return faCalendar;
-                                      case 'Time':
+                                      case 'Date-Time':
+                                      case 'Time': // Backward compatibility
                                         return faClock;
                                       case 'Dropdown':
                                         return faList;
@@ -3709,21 +3800,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                   ) : (
                     <Grid container spacing={2} flex={1}>
                       <Grid xs={12} display='grid' gridTemplateColumns='repeat(1, 1fr)' gap={2}>
-                        {(() => {
-                          // Standalone fields: sectionId === null AND isActive === false
-                          const availableFields = fields.filter(field => {
-                            const matchesSearch = field.label && searchValue ? field.label.toLowerCase().includes(searchValue.toLowerCase()) : true;
-                            // Field is standalone if: not in any section AND isActive is false
-                            const isStandalone = (field.sectionId === null || field.sectionId === undefined) && field.isActive === false;
-                            return matchesSearch && isStandalone;
-                          });
-                          console.log(
-                            '🔍 Available fields to display (standalone: sectionId=null AND isActive=false):',
-                            availableFields.length,
-                            availableFields.map(f => ({ label: f.label, sectionId: f.sectionId, isActive: f.isActive, isStandalone: f.isStandalone }))
-                          );
-                          return availableFields.length === 0;
-                        })() ? (
+                        {availableFields.length === 0 ? (
                           <Box
                             sx={{
                               display: 'flex',
@@ -3755,142 +3832,124 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                             </Typography>
                           </Box>
                         ) : (
-                          fields
-                            .filter(field => {
-                              const matchesSearch = field.label && searchValue ? field.label.toLowerCase().includes(searchValue.toLowerCase()) : true;
-                              // Field is standalone if: not in any section AND isActive is false
-                              const isStandalone = (field.sectionId === null || field.sectionId === undefined) && field.isActive === false;
-                              return matchesSearch && isStandalone;
-                            })
-                            .map(field => (
-                              <Card
-                                sx={{
-                                  display: 'flex',
-                                  minHeight: '44px',
-                                  justifyContent: 'center',
-                                  flexDirection: 'column',
-                                  cursor: 'grab',
-                                  transition: 'all 0.2s ease-in-out',
-                                  '&:hover': {
-                                    '.hover-button': {
-                                      opacity: 1,
-                                    },
-                                    backgroundColor: 'action.selected',
-                                    /* transform: 'scale(1.02)', */
+                          availableFields.map(field => (
+                            <Card
+                              sx={{
+                                display: 'flex',
+                                minHeight: '44px',
+                                justifyContent: 'center',
+                                flexDirection: 'column',
+                                cursor: 'grab',
+                                transition: 'all 0.2s ease-in-out',
+                                '&:hover': {
+                                  '.hover-button': {
+                                    opacity: 1,
                                   },
-                                  '&:active': {
-                                    cursor: 'grabbing',
-                                    transform: 'scale(0.98)',
-                                  },
-                                }}
-                                key={field.id}
-                                draggable
-                                onMouseDown={e => {
-                                  setDragStartTime(Date.now());
-                                }}
-                                onDragStart={e => {
-                                  setIsDraggingRightField(true);
-                                  e.dataTransfer.effectAllowed = 'move';
-                                  // Write drag payload under multiple MIME types for broader browser support
-                                  const payload = JSON.stringify(field);
-                                  e.dataTransfer.setData('text/plain', payload);
-                                  try {
-                                    e.dataTransfer.setData('application/json', payload);
-                                  } catch (_) {}
-                                }}
-                                onDragEnd={e => {
-                                  setIsDraggingRightField(false);
-                                  setDragStartTime(null);
-                                }}
-                                onClick={e => {
-                                  // Only handle click if it's a quick click (not a drag)
-                                  const now = Date.now();
-                                  if (!isDraggingRightField && (!dragStartTime || now - dragStartTime < 200)) {
-                                    handleShowInFormToggle(field.id);
-                                  }
-                                  setDragStartTime(null);
-                                }}
-                              >
-                                <Box pr={1} pl={2} py={0} display='flex' alignItems='center' flexDirection='row' gap={1.5}>
-                                  <Stack direction='row' gap={2} justifyContent='space-between' alignItems='center' flex={1} sx={{ width: '100%' }}>
-                                    <Stack gap={1} direction='row' alignItems='center' sx={{ width: 'calc(100% - 174px)' }}>
-                                      <Stack direction='row' alignItems='center' gap={0} minHeight={'32px'} sx={{ maxWidth: 'calc(100% - 44px)' }}>
-                                        <Typography
-                                          variant='h6'
-                                          sx={{
-                                            lineHeight: 1,
-                                            whiteSpace: 'nowrap',
-                                            overflow: 'hidden',
-                                            textOverflow: 'ellipsis',
-                                            minHeight: '18px',
-                                          }}
-                                        >
-                                          {field.label}
-                                        </Typography>
-                                        {/* <SvgIcon sx={{ fontSize: 16, color: 'text.secondary' }}>
-                                          <FontAwesomeIcon icon={faArrowRight} />
-                                        </SvgIcon>
-                                        <Typography
-                                          variant="h6"
-                                          sx={{ lineHeight: 1 }}
-                                        >
-                                          {field.alias}
-                                        </Typography> */}
-                                      </Stack>
-
-                                      <Stack direction='row' alignItems='center' gap={1}>
-                                        {/* <SeverityPill color={'primary'}>{field.type}</SeverityPill> */}
-                                        <Chip label={field.type} size='small' color='primary' variant='outlined' />
-                                      </Stack>
-                                    </Stack>
-                                    <Stack direction='row' gap={1} alignItems='center'>
-                                      {field.isSystemField ? (
-                                        <Chip
-                                          label='System'
-                                          size='small'
-                                          color='primary'
-                                          variant='outlined'
-                                          sx={{
-                                            fontSize: '0.75rem',
-                                            height: '20px',
-                                          }}
-                                        />
-                                      ) : (
-                                        <Chip
-                                          label='Custom'
-                                          size='small'
-                                          color='info'
-                                          variant='outlined'
-                                          sx={{
-                                            fontSize: '0.75rem',
-                                            height: '20px',
-                                          }}
-                                        />
-                                      )}
-                                      <IconButton
-                                        size='small'
-                                        onClick={e => {
-                                          e.stopPropagation();
-                                          handleFieldMenuOpen(e, field);
-                                        }}
-                                        className='hover-button'
+                                  backgroundColor: 'action.selected',
+                                },
+                                '&:active': {
+                                  cursor: 'grabbing',
+                                  transform: 'scale(0.98)',
+                                },
+                              }}
+                              key={field.id}
+                              draggable
+                              onMouseDown={e => {
+                                setDragStartTime(Date.now());
+                              }}
+                              onDragStart={e => {
+                                setIsDraggingRightField(true);
+                                e.dataTransfer.effectAllowed = 'move';
+                                // Write drag payload under multiple MIME types for broader browser support
+                                const payload = JSON.stringify(field);
+                                e.dataTransfer.setData('text/plain', payload);
+                                try {
+                                  e.dataTransfer.setData('application/json', payload);
+                                } catch (_) {}
+                              }}
+                              onDragEnd={e => {
+                                setIsDraggingRightField(false);
+                                setDragStartTime(null);
+                              }}
+                              onClick={e => {
+                                // Only handle click if it's a quick click (not a drag)
+                                const now = Date.now();
+                                if (!isDraggingRightField && (!dragStartTime || now - dragStartTime < 200)) {
+                                  handleShowInFormToggle(field.id);
+                                }
+                                setDragStartTime(null);
+                              }}
+                            >
+                              <Box pr={1} pl={2} py={0} display='flex' alignItems='center' flexDirection='row' gap={1.5}>
+                                <Stack direction='row' gap={2} justifyContent='space-between' alignItems='center' flex={1} sx={{ width: '100%' }}>
+                                  <Stack gap={1} direction='row' alignItems='center' sx={{ width: 'calc(100% - 174px)' }}>
+                                    <Stack direction='row' alignItems='center' gap={0} minHeight={'32px'} sx={{ maxWidth: 'calc(100% - 44px)' }}>
+                                      <Typography
+                                        variant='h6'
                                         sx={{
-                                          opacity: 0,
-                                          transition: 'opacity 0.3s ease-in-out',
-                                          color: 'text.secondary',
-                                          '&:hover': {
-                                            color: 'primary.main',
-                                            backgroundColor: 'primary.50',
-                                          },
+                                          lineHeight: 1,
+                                          whiteSpace: 'nowrap',
+                                          overflow: 'hidden',
+                                          textOverflow: 'ellipsis',
+                                          minHeight: '18px',
                                         }}
                                       >
-                                        <MoreVertIcon fontSize='small' />
-                                      </IconButton>
+                                        {field.label}
+                                      </Typography>
+                                    </Stack>
+
+                                    <Stack direction='row' alignItems='center' gap={1}>
+                                      <Chip label={field.type} size='small' color='primary' variant='outlined' />
                                     </Stack>
                                   </Stack>
-                                </Box>
-                              </Card>
-                            ))
+                                  <Stack direction='row' gap={1} alignItems='center'>
+                                    {field.isSystemField ? (
+                                      <Chip
+                                        label='System'
+                                        size='small'
+                                        color='primary'
+                                        variant='outlined'
+                                        sx={{
+                                          fontSize: '0.75rem',
+                                          height: '20px',
+                                        }}
+                                      />
+                                    ) : (
+                                      <Chip
+                                        label='Custom'
+                                        size='small'
+                                        color='info'
+                                        variant='outlined'
+                                        sx={{
+                                          fontSize: '0.75rem',
+                                          height: '20px',
+                                        }}
+                                      />
+                                    )}
+                                    <IconButton
+                                      size='small'
+                                      onClick={e => {
+                                        e.stopPropagation();
+                                        handleFieldMenuOpen(e, field);
+                                      }}
+                                      className='hover-button'
+                                      sx={{
+                                        opacity: 0,
+                                        transition: 'opacity 0.3s ease-in-out',
+                                        color: 'text.secondary',
+                                        '&:hover': {
+                                          color: 'primary.main',
+                                          backgroundColor: 'primary.50',
+                                        },
+                                      }}
+                                    >
+                                      <MoreVertIcon fontSize='small' />
+                                    </IconButton>
+                                  </Stack>
+                                </Stack>
+                              </Box>
+                            </Card>
+                          ))
                         )}
                       </Grid>
                     </Grid>

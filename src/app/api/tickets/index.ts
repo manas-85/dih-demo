@@ -578,6 +578,207 @@ class TicketsApi {
       }
     });
   }
+
+  /**
+   * Export tickets grid to Excel (Bulk Export)
+   * POST /api/v1/tickets/export
+   * Supports both sync (< 10K records) and async (≥ 10K records) modes
+   * @param {Object} request - Export request
+   * @param {Object} request.gridRequest - Grid filters and sorting
+   * @param {Object} [request.gridRequest.filterModel] - Filter conditions
+   * @param {Array} [request.gridRequest.sortModel] - Sort configuration
+   * @param {Object} [request.options] - Optional export configuration
+   * @param {string[]} [request.options.selectedColumns] - Specific columns to export (null = all)
+   * @param {string} [request.options.fileName] - Custom filename (without extension)
+   * @param {boolean} [request.options.includeFilterSummary] - Include filter summary sheet (default: true)
+   * @param {number} [request.options.timezoneOffsetMinutes] - Timezone offset for date formatting
+   * @returns {Promise<Object>} Response with mode ('sync' or 'async'), fileContents (sync) or jobId (async)
+   */
+  async exportTicketsGrid(request: {
+    gridRequest: {
+      filterModel?: any;
+      sortModel?: any[];
+      pageNumber?: number;
+      pageSize?: number;
+    };
+    options?: {
+      selectedColumns?: string[];
+      fileName?: string;
+      includeFilterSummary?: boolean;
+      timezoneOffsetMinutes?: number;
+    };
+  }): Promise<{
+    mode: 'sync' | 'async';
+    fileContents?: string; // Base64-encoded (sync mode only)
+    fileName?: string; // Sync mode only
+    contentType?: string; // Sync mode only
+    totalRecords?: number; // Sync mode only
+    jobId?: string; // Async mode only
+    statusUrl?: string; // Async mode only
+    estimatedSeconds?: number; // Async mode only
+  }> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Exporting tickets grid...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        if (!environmentPassing) {
+          reject(new Error('API base URL is not configured'));
+          return;
+        }
+
+        const apiURL = createAPIString(environmentPassing, 'tickets', 'export', true, apiVersion);
+
+        const response = await handleApiCall<any>(() =>
+          axios.post(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        // Validate response
+        if (!response) {
+          reject(new Error('Empty response received from server'));
+          return;
+        }
+
+        if (!response.mode || !['sync', 'async'].includes(response.mode)) {
+          reject(new Error('Invalid response format: mode must be "sync" or "async"'));
+          return;
+        }
+
+        console.log(`✅ Successfully initiated export (mode: ${response.mode})`);
+
+        resolve(response);
+      } catch (error) {
+        console.error('❌ Error exporting tickets grid:', error);
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Poll export job status (Async exports only)
+   * GET /api/v1/tickets/export/{jobId}/status
+   * @param {string} jobId - The export job ID
+   * @returns {Promise<Object>} Status response with progress and file URL when completed
+   */
+  async pollExportStatus(jobId: string): Promise<{
+    status: 'queued' | 'processing' | 'completed' | 'failed' | 'expired';
+    progress: number; // 0-100
+    message?: string;
+    fileUrl?: string; // Download URL (only when completed)
+    errorMessage?: string; // Error details (only when failed)
+  }> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!jobId) {
+          reject(new Error('Job ID is required'));
+          return;
+        }
+
+        console.log(`🔄 Polling export status for job: ${jobId}`);
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        if (!environmentPassing) {
+          reject(new Error('API base URL is not configured'));
+          return;
+        }
+
+        const apiURL = createAPIString(
+          environmentPassing,
+          'tickets',
+          `export/${jobId}/status`,
+          false,
+          apiVersion
+        );
+
+        const response = await handleApiCall<any>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        // Validate response
+        if (!response) {
+          reject(new Error('Empty response received from server'));
+          return;
+        }
+
+        if (!response.status) {
+          reject(new Error('Invalid response format: status is required'));
+          return;
+        }
+
+        resolve(response);
+      } catch (error) {
+        console.error(`❌ Error polling export status for job ${jobId}:`, error);
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Download export file (Async exports only)
+   * GET /api/v1/tickets/export/{jobId}/file
+   * @param {string} jobId - The export job ID
+   * @returns {Promise<Blob>} Excel file blob
+   */
+  async downloadExportFile(jobId: string): Promise<Blob> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!jobId) {
+          reject(new Error('Job ID is required'));
+          return;
+        }
+
+        console.log(`🔄 Downloading export file for job: ${jobId}`);
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        if (!environmentPassing) {
+          reject(new Error('API base URL is not configured'));
+          return;
+        }
+
+        const apiURL = createAPIString(
+          environmentPassing,
+          'tickets',
+          `export/${jobId}/file`,
+          false,
+          apiVersion
+        );
+
+        const response = await axios.get(apiURL, {
+          
+          headers: getHeaders(),
+          responseType: 'blob',
+        });
+
+        // Validate response
+        if (!response.data) {
+          reject(new Error('Empty response received from server'));
+          return;
+        }
+
+        console.log(`✅ Successfully downloaded export file`);
+
+        resolve(response.data as Blob);
+      } catch (error) {
+        console.error(`❌ Error downloading export file for job ${jobId}:`, error);
+        reject(handleApiError(error));
+      }
+    });
+  }
 }
 
 export const ticketsApi = new TicketsApi();

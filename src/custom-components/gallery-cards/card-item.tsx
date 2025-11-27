@@ -3,6 +3,7 @@ import { Box, IconButton, Stack, Typography, Card, Checkbox, Divider, Link, Avat
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEllipsisStrokeVertical } from '@fortawesome/pro-light-svg-icons';
 import { formatCustomCompleteDate, formatCustomTime } from 'src/custom-components/reusable-functions/functions';
+import { FileIcon } from 'src/components/file-icon';
 
 interface GalleryCardProps {
   onLinkClick?: URL | string | (() => void);
@@ -14,7 +15,8 @@ interface GalleryCardProps {
   id?: number | string;
   title?: string;
   iconImg?: string;
-  galleryImg?: string;
+  extension?: string | null;
+  galleryImg?: string | null;
   type?: string;
   uploaded?: string;
   date?: Date;
@@ -32,6 +34,7 @@ const GalleryCard: FC<GalleryCardProps> = ({
   id = 1,
   title = 'Title',
   iconImg = '/assets/icons/icon-pdf.svg',
+  extension = null,
   galleryImg = '/assets/locationMedia/mediaFolderImages/1.png',
   type = 'Image',
   uploaded = 'User',
@@ -48,7 +51,7 @@ const GalleryCard: FC<GalleryCardProps> = ({
   };
   return (
     <>
-      {type !== 'Image' ? (
+      {type !== 'Image' && type !== 'Video' ? (
         /* Document Card - Shows icon and direct download link */
         <Card
           key={id}
@@ -106,7 +109,7 @@ const GalleryCard: FC<GalleryCardProps> = ({
                   cursor: 'pointer',
                 }}
               >
-                <img src={iconImg} />
+                {extension ? <FileIcon extension={extension} /> : <img src={iconImg} />}
               </Box>
             </Box>
             <Typography sx={{ cursor: 'pointer' }} variant='subtitle2'>
@@ -213,9 +216,15 @@ const GalleryCard: FC<GalleryCardProps> = ({
                   e.stopPropagation();
                   onImageClick?.();
                 }}
-                sx={{ cursor: 'pointer' }}
+                sx={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}
               >
-                <img src={galleryImg} />
+                {galleryImg ? (
+                  <img src={galleryImg} />
+                ) : (
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', p: 4 }}>
+                    <FileIcon extension={extension} />
+                  </Box>
+                )}
               </Box>
             </Box>
           </Tooltip>
