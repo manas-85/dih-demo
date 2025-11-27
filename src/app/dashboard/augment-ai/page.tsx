@@ -262,33 +262,33 @@ const Page = () => {
 
   const aiAgents = [
     {
-      name: 'Outage Intelligence',
+      name: 'Portfolio Compass',
       icon: faGear,
       avatar: '/assets/ai-images/agent-1.png',
       iconColor: theme.palette.mode === 'dark' ? '#ffffff' : '#1a1a1a',
       iconBgColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5',
     },
     {
-      name: 'Lease Intelligence',
+      name: 'Resource Intelligence',
       icon: faCircleNodes,
       avatar: '/assets/ai-images/agent-2.png',
       iconColor: '#3b82f6',
       iconBgColor: theme.palette.mode === 'dark' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)',
     },
     {
-      name: 'SOP Assistant',
+      name: 'Market Pulse',
       icon: faStar,
       avatar: '/assets/ai-images/agent-3.png',
       iconColor: theme.palette.mode === 'dark' ? '#ffffff' : '#1a1a1a',
       iconBgColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5',
     },
-    {
-      name: 'Bot GPT 5.0',
-      icon: faMessage,
-      avatar: '/assets/ai-images/agent-4.png',
-      iconColor: '#3b82f6',
-      iconBgColor: theme.palette.mode === 'dark' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)',
-    },
+    // {
+    //   name: 'Bot GPT 5.0',
+    //   icon: faMessage,
+    //   avatar: '/assets/ai-images/agent-4.png',
+    //   iconColor: '#3b82f6',
+    //   iconBgColor: theme.palette.mode === 'dark' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)',
+    // },
   ];
   const [viewMode, setViewMode] = useState<'prompt' | 'results'>('prompt');
   const [activeTab, setActiveTab] = useState<'response' | 'sources' | 'steps'>('response');
@@ -1356,6 +1356,12 @@ const Page = () => {
     const toggleValue = menuToToggleMap[option] || option.replace('Augment: ', '');
     handleToggleOptionChange(toggleValue);
     
+    // Return to main page (prompt view) ONLY when clicking Insight, Hub, Safety, or Asset in results view
+    const moduleOptions = ['Augment: Hub', 'Augment: Insight', 'Safety', 'Asset'];
+    if (viewMode === 'results' && moduleOptions.includes(option)) {
+      setViewMode('prompt');
+    }
+    
     // Handle menu item selection here
     console.log('Selected:', option);
   };
@@ -1484,14 +1490,12 @@ const Page = () => {
                       },
                     }}
                   >
-                    {/* Insight Header with Toggle */}
-                    <Box
+                    {/* Insight Menu Item */}
+                    <MenuItem
+                      onClick={() => handleAugmentMenuItemClick('Augment: Insight')}
                       sx={{
-                        px: 2.5,
+                        px: 2,
                         py: 1.5,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
                       }}
                     >
                       <Stack
@@ -1511,35 +1515,13 @@ const Page = () => {
                           variant="body2"
                           sx={{
                             fontSize: '16px',
-                            fontWeight: 500,
                             color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
                           }}
                         >
                           Insight
                         </Typography>
                       </Stack>
-                      <Stack
-                        direction="row"
-                        spacing={1}
-                        alignItems="center"
-                      >
-                        <Switch
-                          size="small"
-                          color="primary"
-                        />
-                        <Typography
-                          variant="caption"
-                          color="primary"
-                          sx={{
-                            marginLeft: '0 !important',
-                            fontWeight: 500,
-                            fontSize: '14px',
-                          }}
-                        >
-                          Pro+
-                        </Typography>
-                      </Stack>
-                    </Box>
+                    </MenuItem>
 
                     {/* Hub Menu Item */}
                     <MenuItem
