@@ -1499,6 +1499,34 @@ const Page = () => {
       renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
+      field: 'status',
+      headerName: 'Status',
+      width: 150,
+      minWidth: 100,
+      flex: 0.2,
+      hideable: false,
+      type: 'singleSelect',
+      valueOptions:
+        gridFilterOptions?.columns
+          ?.find(col => col.field === 'CurrentStatusName')
+          ?.filterOptions?.map(opt => ({
+            value: opt.value,
+            label: opt.label,
+          })) || [],
+      renderHeader: () => (
+        <>
+          {loading ? (
+            <Skeleton animation='wave' variant='rounded' width={80} />
+          ) : (
+            <Typography variant='subtitle2' fontWeight={600}>
+              Status
+            </Typography>
+          )}
+        </>
+      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+    },
+    {
       field: 'manufacturer',
       headerName: 'Manufacturer',
       width: 180,
@@ -1638,34 +1666,6 @@ const Page = () => {
           )}
         </>
       ),
-    },
-    {
-      field: 'status',
-      headerName: 'Status',
-      width: 150,
-      minWidth: 100,
-      flex: 0.2,
-      hideable: false,
-      type: 'singleSelect',
-      valueOptions:
-        gridFilterOptions?.columns
-          ?.find(col => col.field === 'CurrentStatusName')
-          ?.filterOptions?.map(opt => ({
-            value: opt.value,
-            label: opt.label,
-          })) || [],
-      renderHeader: () => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={80} />
-          ) : (
-            <Typography variant='subtitle2' fontWeight={600}>
-              Status
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'Actions',
