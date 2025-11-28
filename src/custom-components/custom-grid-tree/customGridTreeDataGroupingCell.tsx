@@ -700,7 +700,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
 
   return (
     <>
-      <Box sx={{ ml: rowNode.depth * 6 }}>
+      <Box sx={{ ml: rowNode.depth * 6, mt: -1 }}>
         <>
           {rowNode.type === 'group' && !isTreeSelection ? (
             <Stack
@@ -1203,7 +1203,11 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                       direction="row"
                       alignItems="center"
                       gap={1}
-                      sx={{ width: '100%' }}
+                      sx={{ 
+                        flex: 1,
+                        minWidth: 0,
+                        overflow: 'hidden',
+                      }}
                     >
                       {!isCommentSwitch && (
                         <>
@@ -1254,7 +1258,9 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                         alignItems="center"
                         gap={2}
                         sx={{
-                          width: 'auto',
+                          flex: 1,
+                          minWidth: 0,
+                          overflow: 'hidden',
                         }}
                       >
                         <Stack
@@ -1303,36 +1309,38 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                 )}
                               </>
                             )}
-                            <Typography
-                              onClick={() => {
-                                if (onFieldRowClick) {
-                                  onFieldRowClick(row);
-                                } else {
-                                  if (setTabValue) {
-                                    setTabValue(0);
+                            <Tooltip title={formattedValue}>
+                              <Typography
+                                onClick={() => {
+                                  if (onFieldRowClick) {
+                                    onFieldRowClick(row);
+                                  } else {
+                                    if (setTabValue) {
+                                      setTabValue(0);
+                                    }
+                                    if (setCurrentQuestionIndex) {
+                                      setCurrentQuestionIndex(0);
+                                    }
+                                    if (TaskDetailsDialog && TaskDetailsDialog.handleOpen) {
+                                      TaskDetailsDialog.handleOpen();
+                                    }
                                   }
-                                  if (setCurrentQuestionIndex) {
-                                    setCurrentQuestionIndex(0);
-                                  }
-                                  if (TaskDetailsDialog && TaskDetailsDialog.handleOpen) {
-                                    TaskDetailsDialog.handleOpen();
-                                  }
-                                }
-                              }}
-                              variant="body2"
-                              sx={{
-                                maxWidth: macSize ? '40ch' : '68ch',
-                                textOverflow: 'ellipsis',
-                                overflow: 'hidden',
-                                fontWeight: row.responseState === ResponseState.Completed ? '400' : '500',
-                              }}
-                            >
-                              {formattedValue.length > (macSize ? 40 : 57) ? (
-                                <Tooltip title={formattedValue}>{formattedValue}</Tooltip>
-                              ) : (
-                                formattedValue
-                              )}
-                            </Typography>
+                                }}
+                                variant="body2"
+                                noWrap
+                                sx={{
+                                  flex: 1,
+                                  minWidth: 0,
+                                  maxWidth: macSize ? '25ch' : '35ch',
+                                  textOverflow: 'ellipsis',
+                                  overflow: 'hidden',
+                                  whiteSpace: 'nowrap',
+                                  fontWeight: row.responseState === ResponseState.Completed ? '400' : '500',
+                                }}
+                              >
+                                {formattedValue}
+                              </Typography>
+                            </Tooltip>
                           </Stack>
                           {isCommentSwitch && row.comments != '' && (
                             <Stack
@@ -1505,6 +1513,9 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                       gap={2}
                       alignItems="center"
                       justifyContent="flex-end"
+                      sx={{
+                        flexShrink: 0,
+                      }}
                     >
                       {/* {row.tags.length != 0 && (
                     <Stack

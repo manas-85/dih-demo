@@ -652,10 +652,30 @@ const Page = () => {
       borderTop: 'none !important',
       borderBottom: 'none !important',
       border: 'none !important',
+      borderColor: 'transparent !important',
+      padding: '8px !important',
+      margin: '0 !important',
+      boxSizing: 'border-box !important',
       '&::before, &::after': {
         border: 'none !important',
         borderLeft: 'none !important',
         borderRight: 'none !important',
+        borderColor: 'transparent !important',
+      },
+      // Override any theme-level border styles
+      '&[data-field]': {
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+        borderTop: 'none !important',
+        borderBottom: 'none !important',
+        border: 'none !important',
+        borderColor: 'transparent !important',
+      },
+      // Ensure all input components maintain consistent dimensions
+      '& .MuiTextField-root, & .MuiSelect-root, & .MuiInputBase-root': {
+        padding: '0 !important',
+        margin: '0 !important',
+        boxSizing: 'border-box !important',
       },
     },
     // No border on focus, selection, hover, or editing
@@ -678,7 +698,7 @@ const Page = () => {
       borderBottom: 'none !important',
     },
     '& .MuiDataGrid-cell:focus-within': {
-      boxShadow: 'none',
+      boxShadow: 'none !important',
       outline: 'none !important',
       border: 'none !important',
       borderLeft: 'none !important',
@@ -689,9 +709,13 @@ const Page = () => {
       borderRadius: 0,
       position: 'relative',
       zIndex: 2,
+      padding: '8px !important',
+      margin: '0 !important',
+      boxSizing: 'border-box !important',
+      transform: 'none !important',
     },
     '& .MuiDataGrid-cell--editing': {
-      boxShadow: 'none',
+      boxShadow: 'none !important',
       outline: 'none !important',
       border: 'none !important',
       borderLeft: 'none !important',
@@ -702,12 +726,19 @@ const Page = () => {
       borderRadius: 0,
       position: 'relative',
       zIndex: 2,
+      padding: '8px !important',
+      margin: '0 !important',
+      boxSizing: 'border-box !important',
+      transform: 'none !important',
       '& > *': {
         borderLeft: 'none !important',
         borderRight: 'none !important',
         borderTop: 'none !important',
         borderBottom: 'none !important',
         border: 'none !important',
+        padding: '0 !important',
+        margin: '0 !important',
+        boxSizing: 'border-box !important',
       },
     },
     '& .MuiDataGrid-cell--editable:hover': {
@@ -731,6 +762,82 @@ const Page = () => {
     '& .MuiDataGrid-columnSeparator': {
       display: 'none !important',
       visibility: 'hidden !important',
+    },
+    // Remove borders from all cells including notes column - override theme styles and center vertically
+    '& .MuiDataGrid-cell[data-field="comments"]': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      display: 'flex !important',
+      alignItems: 'center !important',
+      '&::before, &::after': {
+        border: 'none !important',
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+      },
+    },
+    '& .MuiDataGrid-cell[data-field="comments"]:focus, & .MuiDataGrid-cell[data-field="comments"]:focus-within': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"]:hover': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"].MuiDataGrid-cell--editing': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    // Remove borders from TextField inside notes column and center vertically
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiTextField-root': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      width: '100%',
+      display: 'flex',
+      alignItems: 'center',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-root': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      alignItems: 'center',
+      display: 'flex',
+      minHeight: 'auto !important',
+      height: 'auto !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-input': {
+      padding: '0 !important',
+      minHeight: 'auto !important',
+      height: 'auto !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] textarea.MuiInputBase-input': {
+      padding: '0 !important',
+      minHeight: 'auto !important',
+      height: 'auto !important',
+      overflow: 'hidden',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-root::before, & .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-root::after': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
     },
     // Remove borders from TextField inputs inside cells only (not toolbar)
     '& .MuiDataGrid-cell .MuiOutlinedInput-root': {
@@ -1047,22 +1154,50 @@ const Page = () => {
       return <Skeleton width={130} />;
     }
 
+    // Get the current row to ensure we have the latest value
+    const currentRow = params.api.getRow(params.id);
+    const currentValue = currentRow?.[params.field] ?? params.value;
+
     switch (dataTypeId) {
       case DataTypeEnum.Text:
+        const textValue = (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === false
+          ? ''
+          : currentValue || '';
+        const textPlaceholder = (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === false
+          ? 'Select Value'
+          : (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === true
+            ? 'Select Value *'
+            : '';
         return (
           <TextField
             variant="standard"
-            value={params.value}
+            value={textValue}
             onChange={e => {
-              params.api.setEditCellValue({
-                id: params.id,
-                field: params.field,
-                value: e.target.value,
-              });
-              formik.setFieldValue(`${params.id}.value`, e.target.value, true);
+              const newValue = e.target.value;
+              // Update ticketsData state directly
+              setTicketsData((prev: any[]) =>
+                prev.map((row: any) =>
+                  row.id === params.id ? { ...row, value: newValue } : row
+                )
+              );
+              // Update the row data in DataGrid
+              params.api.updateRows([{ id: params.id, value: newValue }]);
+              // Also update formik
+              formik.setFieldValue(`${params.id}.value`, newValue, true);
             }}
             fullWidth
+            placeholder={textPlaceholder}
             sx={{
+              padding: '0 !important',
+              margin: '0 !important',
+              '& .MuiInput-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInputBase-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
               '& .MuiInput-underline:before': {
                 borderBottom: 'none !important',
               },
@@ -1072,6 +1207,10 @@ const Page = () => {
               '& .MuiInput-underline:after': {
                 borderBottom: 'none !important',
               },
+              '& .MuiInput-underline.Mui-focused:after': {
+                borderBottom: 'none !important',
+                transform: 'none !important',
+              },
             }}
           />
         );
@@ -1079,22 +1218,56 @@ const Page = () => {
       case DataTypeEnum.Dropdown:
         return (
           <Select
-            value={params.value}
+            value={currentValue}
             onChange={e => {
-              params.api.setEditCellValue({
-                id: params.id,
-                field: params.field,
-                value: e.target.value,
-              });
-              formik.setFieldValue(`${params.id}.value`, e.target.value, true);
+              const newValue = e.target.value;
+              // Update ticketsData state directly
+              setTicketsData((prev: any[]) =>
+                prev.map((row: any) =>
+                  row.id === params.id ? { ...row, value: newValue } : row
+                )
+              );
+              // Update the row data in DataGrid
+              params.api.updateRows([{ id: params.id, value: newValue }]);
+              // Also update formik
+              formik.setFieldValue(`${params.id}.value`, newValue, true);
             }}
             fullWidth
             autoFocus
             onMouseDown={e => e.stopPropagation()}
             onClick={e => e.stopPropagation()}
             onClose={e => e.stopPropagation()}
+            sx={{
+              padding: '0 !important',
+              margin: '0 !important',
+              '&:hover': {
+                backgroundColor: 'transparent !important',
+              },
+              '& .MuiSelect-select:hover': {
+                backgroundColor: 'transparent !important',
+              },
+              '& .MuiSelect-select': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInputBase-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+            }}
+            MenuProps={{
+              PaperProps: {
+                sx: {
+                  '& .MuiMenuItem-root': {
+                    '&:hover': {
+                      backgroundColor: 'rgba(0, 0, 0, 0.04) !important',
+                    },
+                  },
+                },
+              },
+            }}
           >
-            <MenuItem value='-'>-</MenuItem>
+            <MenuItem value=''>-</MenuItem>
             {(Array.isArray(params?.row?.valueDropdownOptions) ? params.row.valueDropdownOptions : []).map((opt: any) => {
               const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
               const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
@@ -1154,15 +1327,18 @@ const Page = () => {
       case DataTypeEnum.Date:
         return (
           <DatePicker
-            value={params.value ? new Date(params.value) : null}
+            value={currentValue ? new Date(currentValue) : null}
             onChange={(newValue: any) => {
               if (newValue) {
-                // Update the date (value field)
-                params.api.setEditCellValue({
-                  id: params.id,
-                  field: 'value',
-                  value: newValue,
-                });
+                // Update ticketsData state directly
+                setTicketsData((prev: any[]) =>
+                  prev.map((row: any) =>
+                    row.id === params.id ? { ...row, value: newValue } : row
+                  )
+                );
+                // Update the row data in DataGrid
+                params.api.updateRows([{ id: params.id, value: newValue }]);
+                // Also update formik
                 formik.setFieldValue(`${params.id}.value`, newValue, true);
               }
             }}
@@ -1171,9 +1347,22 @@ const Page = () => {
               textField: {
                 variant: 'standard',
                 fullWidth: true,
-                autoFocus: true, // Ensure focus when editing starts
-                placeholder: '',
+                placeholder: (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === false
+                  ? 'Select Value'
+                  : (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === true
+                    ? 'Select Value *'
+                    : '',
                 sx: {
+                  padding: '0 !important',
+                  margin: '0 !important',
+                  '& .MuiInput-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                  },
+                  '& .MuiInputBase-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                  },
                   '& .MuiInput-underline:before': {
                     borderBottom: 'none !important',
                   },
@@ -1183,38 +1372,39 @@ const Page = () => {
                   '& .MuiInput-underline:after': {
                     borderBottom: 'none !important',
                   },
+                  '& .MuiInput-underline.Mui-focused:after': {
+                    borderBottom: 'none !important',
+                    transform: 'none !important',
+                  },
                 },
               },
             }}
-            //open // Ensures the picker opens automatically when editing starts
           />
         );
 
       case DataTypeEnum.DateTime:
         return (
           <DateTimePicker
-            value={params.value ? new Date(params.value) : null}
+            value={currentValue ? new Date(currentValue) : null}
             onChange={(newValue: any) => {
               if (newValue) {
-                // Update the date (value field)
-                params.api.setEditCellValue({
-                  id: params.id,
-                  field: 'value',
-                  value: newValue,
-                });
-                formik.setFieldValue(`${params.id}.value`, newValue, true);
-
-                // Extract and update the time field
+                // Extract and format the time
                 const timeString = newValue.toLocaleTimeString([], {
                   hour: '2-digit',
                   minute: '2-digit',
                   hour12: true,
                 });
-                params.api.setEditCellValue({
-                  id: params.id,
-                  field: 'time',
-                  value: timeString,
-                });
+                // Update ticketsData state directly
+                setTicketsData((prev: any[]) =>
+                  prev.map((row: any) =>
+                    row.id === params.id ? { ...row, value: newValue, time: timeString } : row
+                  )
+                );
+                // Update the row data in DataGrid
+                params.api.updateRows([{ id: params.id, value: newValue, time: timeString }]);
+                // Also update formik
+                formik.setFieldValue(`${params.id}.value`, newValue, true);
+                formik.setFieldValue(`${params.id}.time`, timeString, true);
               }
             }}
             slots={{ textField: TextField }} // Use slots instead of renderInput
@@ -1222,9 +1412,22 @@ const Page = () => {
               textField: {
                 variant: 'standard',
                 fullWidth: true,
-                autoFocus: true, // Ensure focus when editing starts
-                placeholder: '',
+                placeholder: (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === false
+                  ? 'Select Value'
+                  : (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === true
+                    ? 'Select Value *'
+                    : '',
                 sx: {
+                  padding: '0 !important',
+                  margin: '0 !important',
+                  '& .MuiInput-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                  },
+                  '& .MuiInputBase-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                  },
                   '& .MuiInput-underline:before': {
                     borderBottom: 'none !important',
                   },
@@ -1234,10 +1437,13 @@ const Page = () => {
                   '& .MuiInput-underline:after': {
                     borderBottom: 'none !important',
                   },
+                  '& .MuiInput-underline.Mui-focused:after': {
+                    borderBottom: 'none !important',
+                    transform: 'none !important',
+                  },
                 },
               },
             }}
-            //open // Ensures the picker opens automatically when editing starts
           />
         );
 
@@ -1280,18 +1486,33 @@ const Page = () => {
           <TextField
             variant="standard"
             type='number'
-            value={params.value}
+            value={currentValue}
             onChange={e => {
-              params.api.setEditCellValue({
-                id: params.id,
-                field: params.field,
-                value: e.target.value,
-              });
-              formik.setFieldValue(`${params.id}.value`, e.target.value, true);
+              const newValue = e.target.value;
+              // Update ticketsData state directly
+              setTicketsData((prev: any[]) =>
+                prev.map((row: any) =>
+                  row.id === params.id ? { ...row, value: newValue } : row
+                )
+              );
+              // Update the row data in DataGrid
+              params.api.updateRows([{ id: params.id, value: newValue }]);
+              // Also update formik
+              formik.setFieldValue(`${params.id}.value`, newValue, true);
             }}
             inputProps={{ step: '0.01' }} // Allows decimal values
             fullWidth
             sx={{
+              padding: '0 !important',
+              margin: '0 !important',
+              '& .MuiInput-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInputBase-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
               '& .MuiInput-underline:before': {
                 borderBottom: 'none !important',
               },
@@ -1300,6 +1521,10 @@ const Page = () => {
               },
               '& .MuiInput-underline:after': {
                 borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline.Mui-focused:after': {
+                borderBottom: 'none !important',
+                transform: 'none !important',
               },
             }}
           />
@@ -1309,18 +1534,33 @@ const Page = () => {
         return (
           <TextField
             variant="standard"
-            value={params.value}
+            value={currentValue}
             onChange={e => {
-              params.api.setEditCellValue({
-                id: params.id,
-                field: params.field,
-                value: e.target.value,
-              });
-              formik.setFieldValue(`${params.id}.value`, e.target.value, true);
+              const newValue = e.target.value;
+              // Update ticketsData state directly
+              setTicketsData((prev: any[]) =>
+                prev.map((row: any) =>
+                  row.id === params.id ? { ...row, value: newValue } : row
+                )
+              );
+              // Update the row data in DataGrid
+              params.api.updateRows([{ id: params.id, value: newValue }]);
+              // Also update formik
+              formik.setFieldValue(`${params.id}.value`, newValue, true);
             }}
             fullWidth
             autoFocus // Ensure focus when editing starts
             sx={{
+              padding: '0 !important',
+              margin: '0 !important',
+              '& .MuiInput-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInputBase-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
               '& .MuiInput-underline:before': {
                 borderBottom: 'none !important',
               },
@@ -1329,6 +1569,10 @@ const Page = () => {
               },
               '& .MuiInput-underline:after': {
                 borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline.Mui-focused:after': {
+                borderBottom: 'none !important',
+                transform: 'none !important',
               },
             }}
           />
@@ -2119,8 +2363,8 @@ const Page = () => {
     {
       field: 'value',
       headerName: 'Value',
-      minWidth: 220,
-      flex: 0.1,
+      minWidth: 230,
+      flex: 0.2,
       display: 'flex',
       editable: true,
       renderHeader: () => {
@@ -2138,13 +2382,13 @@ const Page = () => {
       },
 
       renderEditCell: renderEditCell,
-      renderCell: renderCell,
+      renderCell: renderEditCell, // Always show edit mode (input fields)
     },
     {
       field: 'optionChoice',
       headerName: 'Option Choice',
       minWidth: 150,
-      flex: 0.1,
+      flex: 0.2,
       display: 'flex',
       editable: true,
       renderHeader: () => {
@@ -2160,74 +2404,141 @@ const Page = () => {
           </>
         );
       },
-      renderEditCell: params => (
-        <Select
-          value={params.value}
-          onChange={e => {
-            params.api.setEditCellValue({
-              id: params.id,
-              field: params.field,
-              value: e.target.value,
-            });
-            formik.setFieldValue(`${params.id}.optionChoice`, e.target.value, true);
-          }}
-          fullWidth
-          autoFocus
-          onMouseDown={e => e.stopPropagation()}
-          onClick={e => e.stopPropagation()}
-          onClose={e => e.stopPropagation()}
-        >
-          <MenuItem value='-'>-</MenuItem>
-          {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
-            const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
-            const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
-            return (
-              <MenuItem key={opt.id || optVal} value={optVal}>
-                {optLabel}
-              </MenuItem>
-            );
-          })}
-        </Select>
-      ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton width={130} />
-          ) : (
-            <>
-              {!params?.row?.hasOptionChoice ? (
-                Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
-                  <Tooltip title='Not configured'>
-                    <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
-                      Not configured
-                    </Typography>
-                  </Tooltip>
-                ) : null
-              ) : (
-                <Typography
-                  variant='body2'
-                  color={
-                    params.value === '-' && params.row.optionChoiceMandatory === false
-                      ? 'text.secondary'
-                      : params.value === '-' && params.row.optionChoiceMandatory === true && isMilestoneView === true
-                        ? 'error.main'
-                        : 'text.primary'
-                  }
-                  sx={{
-                    fontWeight: params.value === '-' ? (isMilestoneView === true ? 600 : 300) : 500,
-                  }}
-                >
-                  {params.value === '-' && params.row.optionChoiceMandatory === false
-                    ? 'Select Option'
-                    : params.value === '-' && params.row.optionChoiceMandatory === true
-                      ? 'Select Option *'
-                      : params.value}
-                </Typography>
-              )}
-            </>
-          )}
-        </>
-      ),
+      renderEditCell: params => {
+        const currentRow = params.api.getRow(params.id);
+        const currentValue = currentRow?.[params.field] ?? params.value;
+        return (
+          <Select
+            value={currentValue}
+            onChange={e => {
+              const newValue = e.target.value;
+              // Update ticketsData state directly
+              setTicketsData((prev: any[]) =>
+                prev.map((row: any) =>
+                  row.id === params.id ? { ...row, optionChoice: newValue } : row
+                )
+              );
+              // Update the row data in DataGrid
+              params.api.updateRows([{ id: params.id, optionChoice: newValue }]);
+              // Also update formik
+              formik.setFieldValue(`${params.id}.optionChoice`, newValue, true);
+            }}
+            fullWidth
+            autoFocus
+            onMouseDown={e => e.stopPropagation()}
+            onClick={e => e.stopPropagation()}
+            onClose={e => e.stopPropagation()}
+            sx={{
+              padding: '0 !important',
+              margin: '0 !important',
+              '&:hover': {
+                backgroundColor: 'transparent !important',
+              },
+              '& .MuiSelect-select:hover': {
+                backgroundColor: 'transparent !important',
+              },
+              '& .MuiSelect-select': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInputBase-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+            }}
+            MenuProps={{
+              PaperProps: {
+                sx: {
+                  '& .MuiMenuItem-root': {
+                    '&:hover': {
+                      backgroundColor: 'rgba(0, 0, 0, 0.04) !important',
+                    },
+                  },
+                },
+              },
+            }}
+          >
+            <MenuItem value=''>-</MenuItem>
+            {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
+              const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+              const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
+              return (
+                <MenuItem key={opt.id || optVal} value={optVal}>
+                  {optLabel}
+                </MenuItem>
+              );
+            })}
+          </Select>
+        );
+      },
+      renderCell: params => {
+        const currentRow = params.api.getRow(params.id);
+        const currentValue = currentRow?.[params.field] ?? params.value;
+        return (
+          <>
+            {!params?.row?.hasOptionChoice ? (
+              Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
+                <Tooltip title='Not configured'>
+                  <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
+                    Not configured
+                  </Typography>
+                </Tooltip>
+              ) : null
+            ) : (
+              <Select
+                value={currentValue}
+                onChange={e => {
+                  const newValue = e.target.value;
+                  // Update ticketsData state directly
+                  setTicketsData((prev: any[]) =>
+                    prev.map((row: any) =>
+                      row.id === params.id ? { ...row, optionChoice: newValue } : row
+                    )
+                  );
+                  // Update the row data in DataGrid
+                  params.api.updateRows([{ id: params.id, optionChoice: newValue }]);
+                  // Also update formik
+                  formik.setFieldValue(`${params.id}.optionChoice`, newValue, true);
+                }}
+                fullWidth
+                onMouseDown={e => e.stopPropagation()}
+                onClick={e => e.stopPropagation()}
+                onClose={e => e.stopPropagation()}
+                sx={{
+                  '&:hover': {
+                    backgroundColor: 'transparent !important',
+                  },
+                  '& .MuiSelect-select:hover': {
+                    backgroundColor: 'transparent !important',
+                  },
+                }}
+                MenuProps={{
+                  PaperProps: {
+                    sx: {
+                      '& .MuiMenuItem-root': {
+                        '&:hover': {
+                          backgroundColor: 'rgba(0, 0, 0, 0.04) !important',
+                        },
+                      },
+                    },
+                  },
+                }}
+              >
+                <MenuItem value=''>-</MenuItem>
+                {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
+                  const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+                  const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
+                  return (
+                    <MenuItem key={opt.id || optVal} value={optVal}>
+                      {optLabel}
+                    </MenuItem>
+                  );
+                })}
+              </Select>
+            )}
+          </>
+        );
+      },
     },
     // {
     //   field: 'tags',
@@ -2261,7 +2572,7 @@ const Page = () => {
     {
       field: 'comments',
       headerName: 'Notes',
-      minWidth: 500,
+      minWidth: 300,
       flex: 0.1,
       display: 'flex',
       editable: true,
@@ -2281,54 +2592,166 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton width={130} />
-          ) : !params?.row?.hasNotesConfig ? (
-            Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
-              <Tooltip title='Not configured'>
-                <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
-                  Not configured
-                </Typography>
-              </Tooltip>
-            ) : null
-          ) : (
-            <>
-              <Typography
-                variant='body2'
-                sx={{
-                  maxWidth: '100%',
-                  textOverflow: 'ellipsis',
-                  overflow: 'hidden',
+      renderCell: (params: any) => {
+        const currentRow = params.api.getRow(params.id);
+        const currentValue = currentRow?.[params.field] ?? params.value;
+        return (
+          <>
+            {!params?.row?.hasNotesConfig ? (
+              Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
+                <Tooltip title='Not configured'>
+                  <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
+                    Not configured
+                  </Typography>
+                </Tooltip>
+              ) : null
+            ) : (
+              <TextField
+                value={currentValue}
+                onChange={e => {
+                  const newValue = e.target.value;
+                  // Update ticketsData state directly
+                  setTicketsData((prev: any[]) =>
+                    prev.map((row: any) =>
+                      row.id === params.id ? { ...row, comments: newValue } : row
+                    )
+                  );
+                  // Update the row data in DataGrid
+                  params.api.updateRows([{ id: params.id, comments: newValue }]);
+                  // Also update formik
+                  formik.setFieldValue(`${params.id}.comments`, newValue, false);
                 }}
-              >
-                {params.value && params.value.length > 54 ? <Tooltip title={params.value}>{params.value}</Tooltip> : params.value}
-              </Typography>
-            </>
-          )}
-        </>
-      ),
-      renderEditCell: (params: any) => (
-        <TextField
-          value={params.value}
-          onChange={e => {
-            params.api.setEditCellValue({
-              id: params.id,
-              field: params.field,
-              value: e.target.value,
-            });
-            formik.setFieldValue(`${params.id}.comments`, e.target.value, false);
-          }}
-          autoFocus
-          fullWidth
-          multiline
-          minRows={2}
-          disabled={
-            !params?.row?.hasNotesConfig || !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
-          }
-        />
-      ),
+                autoFocus
+                fullWidth
+                multiline
+                minRows={1}
+                maxRows={2}
+                disabled={!params?.row?.hasNotesConfig || !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))}
+                variant="standard"
+                sx={{
+                  padding: '0 !important',
+                  margin: '0 !important',
+                  '& .MuiInput-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                    display: 'flex',
+                    alignItems: 'center',
+                    minHeight: 'auto',
+                  },
+                  '& .MuiInputBase-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                    display: 'flex',
+                    alignItems: 'center',
+                    minHeight: 'auto',
+                  },
+                  '& .MuiInputBase-input': {
+                    padding: '0 !important',
+                    textAlign: 'left',
+                    display: 'flex',
+                    alignItems: 'center',
+                    lineHeight: '1.5',
+                  },
+                  '& textarea.MuiInputBase-input': {
+                    padding: '0 !important',
+                    display: 'flex',
+                    alignItems: 'center',
+                    overflow: 'hidden',
+                  },
+                  '& .MuiInput-underline:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:hover:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:after': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline.Mui-focused:after': {
+                    borderBottom: 'none !important',
+                    transform: 'none !important',
+                  },
+                }}
+              />
+            )}
+          </>
+        );
+      },
+      renderEditCell: (params: any) => {
+        const currentRow = params.api.getRow(params.id);
+        const currentValue = currentRow?.[params.field] ?? params.value;
+        return (
+          <TextField
+            value={currentValue}
+            onChange={e => {
+              const newValue = e.target.value;
+              // Update ticketsData state directly
+              setTicketsData((prev: any[]) =>
+                prev.map((row: any) =>
+                  row.id === params.id ? { ...row, comments: newValue } : row
+                )
+              );
+              // Update the row data in DataGrid
+              params.api.updateRows([{ id: params.id, comments: newValue }]);
+              // Also update formik
+              formik.setFieldValue(`${params.id}.comments`, newValue, false);
+            }}
+            autoFocus
+            fullWidth
+            multiline
+            minRows={1}
+            maxRows={2}
+            disabled={
+              !params?.row?.hasNotesConfig || !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
+            }
+            variant="standard"
+            sx={{
+              padding: '0 !important',
+              margin: '0 !important',
+              '& .MuiInput-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+                display: 'flex',
+                alignItems: 'center',
+                minHeight: 'auto',
+              },
+              '& .MuiInputBase-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+                display: 'flex',
+                alignItems: 'center',
+                minHeight: 'auto',
+              },
+              '& .MuiInputBase-input': {
+                padding: '0 !important',
+                textAlign: 'left',
+                display: 'flex',
+                alignItems: 'center',
+                lineHeight: '1.5',
+              },
+              '& textarea.MuiInputBase-input': {
+                padding: '0 !important',
+                display: 'flex',
+                alignItems: 'center',
+                overflow: 'hidden',
+              },
+              '& .MuiInput-underline:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:hover:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:after': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline.Mui-focused:after': {
+                borderBottom: 'none !important',
+                transform: 'none !important',
+              },
+            }}
+          />
+        );
+      },
     },
     // {
     //   field: 'media',
@@ -2717,7 +3140,7 @@ const Page = () => {
                         },
                       },
                     }}
-                    // onCellClick to start cell edit mode on single click for editable cells
+                    // Auto-start edit mode when cells are clicked or focused
                     onCellClick={(params: GridCellParams, event: MuiEvent) => {
                       // Only handle clicks on editable data columns (value, optionChoice, comments)
                       if (!params.field || !['value', 'optionChoice', 'comments'].includes(params.field)) {
