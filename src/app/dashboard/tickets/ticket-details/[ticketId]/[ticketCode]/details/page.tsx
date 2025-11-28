@@ -45,6 +45,7 @@ import {
   formatCustomCompleteDate,
   formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
+import { formatLastModifiedDate } from '@/lib/utils/helpers';
 import { TaskDetailsDrawer } from 'src/sections/dashboard/tickets/task-details-drawer';
 import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { faChevronDown } from '@fortawesome/pro-regular-svg-icons';
@@ -144,6 +145,7 @@ const Page = () => {
   const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM';
 
   const [uploadFileStatus, setUploadFileStatus] = React.useState<boolean>(false);
+  const [isUploading, setIsUploading] = React.useState<boolean>(false);
 
   const [tabValue, setTabValue] = React.useState(0);
   const [openMediaDrawer, setOpenMediaDrawer] = React.useState<boolean>(false);
@@ -290,50 +292,94 @@ const Page = () => {
           })();
 
           // Map media from Formik (array of storage responses or strings)
-          const mediaFiles = (() => {
-            const items = Array.isArray(r.media) ? r.media : [];
-            return items.map((m: any) => {
-              // If m is an object from storage API, use its fields directly
+          // Compare original media with current media to find deleted items
+          const originalMedia = Array.isArray(r.originalMedia) ? r.originalMedia : [];
+          const currentMedia = Array.isArray(r.media) ? r.media : [];
+          
+          // Create a map of current media by mediaFileId or objectName for quick lookup
+          const currentMediaMap = new Map<string, any>();
+          currentMedia.forEach((m: any) => {
+            const key = m?.mediaFileId || m?.objectName || String(m);
+            if (key) currentMediaMap.set(String(key), m);
+          });
+
+          // Process all original media items - mark as deleted if not in current media
+          const mediaFiles = originalMedia.map((m: any) => {
+            const key = m?.mediaFileId || m?.objectName || String(m);
+            const isDeleted = !currentMediaMap.has(String(key));
+            
+            // If m is an object from storage API, use its fields directly
+            if (m && typeof m === 'object') {
+              const objectName = m.objectName || '';
+              const fileUrl = m.objectPath || m.fileUrl || '';
+              const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
+              const fileSizeBytes = m.fileSizeBytes ?? 0;
+              const contentType = m.contentType || '';
+              // Use existing mediaFileId from API response if available, otherwise null
+              const mediaFileId = m.mediaFileId || null;
+              return {
+                mediaFileId,
+                fileName,
+                fileUrl,
+                objectName,
+                contentType,
+                fileSizeBytes,
+                description: m.description || '',
+                fileData: null,
+                isDeleted,
+              };
+            }
+
+            // Backward-compat: handle string values (objectName or URL)
+            const raw = String(m);
+            const looksLikeUrl = raw.includes('/') || raw.startsWith('http');
+            const fileName = looksLikeUrl ? raw.split('/').pop() || raw : raw;
+            const objectName = looksLikeUrl ? fileName : raw;
+            const fileUrl = looksLikeUrl ? raw : '';
+            return {
+              mediaFileId: null,
+              fileName,
+              fileUrl,
+              objectName,
+              contentType: '',
+              fileSizeBytes: 0,
+              description: '',
+              fileData: null,
+              isDeleted,
+            };
+          });
+
+          // Also include any new media items that weren't in original (shouldn't be deleted)
+          currentMedia.forEach((m: any) => {
+            const key = m?.mediaFileId || m?.objectName || String(m);
+            const existsInOriginal = originalMedia.some((om: any) => {
+              const origKey = om?.mediaFileId || om?.objectName || String(om);
+              return String(origKey) === String(key);
+            });
+            
+            if (!existsInOriginal) {
+              // New media item - add it
               if (m && typeof m === 'object') {
                 const objectName = m.objectName || '';
-                const fileUrl = m.objectPath || '';
+                const fileUrl = m.objectPath || m.fileUrl || '';
                 const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
                 const fileSizeBytes = m.fileSizeBytes ?? 0;
-                const contentType = m.contentType ?? '';
-                // Use existing mediaFileId from API response if available, otherwise null
+                const contentType = m.contentType || '';
                 const mediaFileId = m.mediaFileId || null;
-                return {
+                mediaFiles.push({
                   mediaFileId,
                   fileName,
                   fileUrl,
                   objectName,
                   contentType,
                   fileSizeBytes,
-                  description: '',
+                  description: m.description || '',
                   fileData: null,
                   isDeleted: false,
-                };
+                });
               }
-
-              // Backward-compat: handle string values (objectName or URL)
-              const raw = String(m);
-              const looksLikeUrl = raw.includes('/') || raw.startsWith('http');
-              const fileName = looksLikeUrl ? raw.split('/').pop() || raw : raw;
-              const objectName = looksLikeUrl ? fileName : raw;
-              const fileUrl = looksLikeUrl ? raw : '';
-              return {
-                mediaFileId: null,
-                fileName,
-                fileUrl,
-                objectName,
-                contentType: '',
-                fileSizeBytes: 0,
-                description: '',
-                fileData: null,
-                isDeleted: false,
-              };
-            });
-          })();
+            }
+          });
 
           const isDropdownValue = (typeof r.fieldType === 'string' && r.fieldType.toLowerCase() === 'dropdown') || r.dataTypeId === 4;
 
@@ -510,6 +556,7 @@ const Page = () => {
         documentCount: 0,
         audioCount: 0,
         media,
+        originalMedia: [...media], // Store original media array for comparison
         progress: '0',
         lastUpdated: [],
         ticketType: 'OV',
@@ -598,37 +645,241 @@ const Page = () => {
     '& .MuiDataGrid-row:hover .row-hover-icon': {
       opacity: 1, // Show the icon on row hover
     },
-    // Subtle, square focus ring that aligns with cell edges
+    // Remove all borders including left and right from all cells
+    '& .MuiDataGrid-cell': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      borderColor: 'transparent !important',
+      padding: '8px !important',
+      margin: '0 !important',
+      boxSizing: 'border-box !important',
+      '&::before, &::after': {
+        border: 'none !important',
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+        borderColor: 'transparent !important',
+      },
+      // Override any theme-level border styles
+      '&[data-field]': {
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+        borderTop: 'none !important',
+        borderBottom: 'none !important',
+        border: 'none !important',
+        borderColor: 'transparent !important',
+      },
+      // Ensure all input components maintain consistent dimensions
+      '& .MuiTextField-root, & .MuiSelect-root, & .MuiInputBase-root': {
+        padding: '0 !important',
+        margin: '0 !important',
+        boxSizing: 'border-box !important',
+      },
+    },
+    // No border on focus, selection, hover, or editing
     '& .MuiDataGrid-cell:focus, & .MuiDataGrid-cell:focus-within': {
-      outline: 'none',
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
     },
     '& .MuiDataGrid-cell:hover': {
       position: 'relative',
       zIndex: 1,
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
     },
     '& .MuiDataGrid-cell:focus-within': {
-      boxShadow: 'none',
-      outline: `1px solid ${theme.palette.primary.main}`,
-      outlineOffset: '-1px',
+      boxShadow: 'none !important',
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      outlineOffset: 0,
       borderRadius: 0,
       position: 'relative',
       zIndex: 2,
+      padding: '8px !important',
+      margin: '0 !important',
+      boxSizing: 'border-box !important',
+      transform: 'none !important',
     },
     '& .MuiDataGrid-cell--editing': {
-      boxShadow: 'none',
-      outline: `1px solid ${theme.palette.primary.main}`,
-      outlineOffset: '-1px',
+      boxShadow: 'none !important',
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      outlineOffset: 0,
       borderRadius: 0,
       position: 'relative',
       zIndex: 2,
+      padding: '8px !important',
+      margin: '0 !important',
+      boxSizing: 'border-box !important',
+      transform: 'none !important',
+      '& > *': {
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+        borderTop: 'none !important',
+        borderBottom: 'none !important',
+        border: 'none !important',
+        padding: '0 !important',
+        margin: '0 !important',
+        boxSizing: 'border-box !important',
+      },
     },
-    // Keep editor outlines consistent but not pill-shaped
-    '& .MuiOutlinedInput-root': {
+    '& .MuiDataGrid-cell--editable:hover': {
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      cursor: 'pointer',
+    },
+    '& .MuiDataGrid-cell.Mui-selected': {
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+    },
+    // Hide column separators
+    '& .MuiDataGrid-columnSeparator': {
+      display: 'none !important',
+      visibility: 'hidden !important',
+    },
+    // Remove borders from all cells including notes column - override theme styles and center vertically
+    '& .MuiDataGrid-cell[data-field="comments"]': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      display: 'flex !important',
+      alignItems: 'center !important',
+      '&::before, &::after': {
+        border: 'none !important',
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+      },
+    },
+    '& .MuiDataGrid-cell[data-field="comments"]:focus, & .MuiDataGrid-cell[data-field="comments"]:focus-within': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"]:hover': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"].MuiDataGrid-cell--editing': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    // Remove borders from TextField inside notes column and center vertically
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiTextField-root': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      width: '100%',
+      display: 'flex',
+      alignItems: 'center',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-root': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      alignItems: 'center',
+      display: 'flex',
+      minHeight: 'auto !important',
+      height: 'auto !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-input': {
+      padding: '0 !important',
+      minHeight: 'auto !important',
+      height: 'auto !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] textarea.MuiInputBase-input': {
+      padding: '0 !important',
+      minHeight: 'auto !important',
+      height: 'auto !important',
+      overflow: 'hidden',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-root::before, & .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-root::after': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    // Remove borders from TextField inputs inside cells only (not toolbar)
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root': {
       borderRadius: 4,
+      '& .MuiOutlinedInput-notchedOutline': {
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+        borderTop: 'none !important',
+        borderBottom: 'none !important',
+        border: 'none !important',
+      },
     },
-    '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
-      borderColor: theme.palette.primary.main,
-      borderWidth: 1,
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      borderColor: 'transparent !important',
+      borderWidth: 0,
+    },
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root.Mui-error .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    // Target cells containing TextFields specifically
+    '& .MuiDataGrid-cell--editing .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
     },
   });
 
@@ -698,8 +949,8 @@ const Page = () => {
 
   const handleFilesDrop = useCallback(async (newFiles: File[]): Promise<void> => {
     setFiles(prevFiles => [...prevFiles, ...newFiles]);
-    // Optimistically enable the Save button upon any drop
-    setUploadFileStatus(true);
+    setIsUploading(true);
+    setUploadFileStatus(false); // Disable Add button while uploading
     try {
       // Upload all dropped files via storage API
       const uploads = await Promise.all(
@@ -723,11 +974,23 @@ const Page = () => {
       }
     } catch (_) {
       console.error('Error uploading files:', _);
+      setUploadFileStatus(false);
+    } finally {
+      setIsUploading(false);
     }
   }, []);
 
   const handleFileRemove = useCallback((file: File): void => {
-    setFiles(prevFiles => prevFiles.filter(_file => _file.path !== file.path));
+    setFiles(prevFiles => {
+      const remaining = prevFiles.filter(_file => _file.path !== file.path);
+      // If no files left, disable the Add button
+      if (remaining.length === 0) {
+        setUploadFileStatus(false);
+      }
+      return remaining;
+    });
+    // Also remove from uploadedMediaUrls if it exists there
+    setUploadedMediaUrls(prev => prev.filter(u => u.fileName !== file.name));
   }, []);
 
   const handleFilesRemoveAll = useCallback((): void => {
@@ -891,42 +1154,120 @@ const Page = () => {
       return <Skeleton width={130} />;
     }
 
+    // Get the current row to ensure we have the latest value
+    const currentRow = params.api.getRow(params.id);
+    const currentValue = currentRow?.[params.field] ?? params.value;
+
     switch (dataTypeId) {
       case DataTypeEnum.Text:
+        const textValue = (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === false
+          ? ''
+          : currentValue || '';
+        const textPlaceholder = (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === false
+          ? 'Select Value'
+          : (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === true
+            ? 'Select Value *'
+            : '';
         return (
           <TextField
-            value={params.value}
+            variant="standard"
+            value={textValue}
             onChange={e => {
-              params.api.setEditCellValue({
-                id: params.id,
-                field: params.field,
-                value: e.target.value,
-              });
-              formik.setFieldValue(`${params.id}.value`, e.target.value, true);
+              const newValue = e.target.value;
+              // Update ticketsData state directly
+              setTicketsData((prev: any[]) =>
+                prev.map((row: any) =>
+                  row.id === params.id ? { ...row, value: newValue } : row
+                )
+              );
+              // Update the row data in DataGrid
+              params.api.updateRows([{ id: params.id, value: newValue }]);
+              // Also update formik
+              formik.setFieldValue(`${params.id}.value`, newValue, true);
             }}
             fullWidth
+            placeholder={textPlaceholder}
+            sx={{
+              padding: '0 !important',
+              margin: '0 !important',
+              '& .MuiInput-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInputBase-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInput-underline:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:hover:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:after': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline.Mui-focused:after': {
+                borderBottom: 'none !important',
+                transform: 'none !important',
+              },
+            }}
           />
         );
 
       case DataTypeEnum.Dropdown:
         return (
           <Select
-            value={params.value}
+            value={currentValue}
             onChange={e => {
-              params.api.setEditCellValue({
-                id: params.id,
-                field: params.field,
-                value: e.target.value,
-              });
-              formik.setFieldValue(`${params.id}.value`, e.target.value, true);
+              const newValue = e.target.value;
+              // Update ticketsData state directly
+              setTicketsData((prev: any[]) =>
+                prev.map((row: any) =>
+                  row.id === params.id ? { ...row, value: newValue } : row
+                )
+              );
+              // Update the row data in DataGrid
+              params.api.updateRows([{ id: params.id, value: newValue }]);
+              // Also update formik
+              formik.setFieldValue(`${params.id}.value`, newValue, true);
             }}
             fullWidth
             autoFocus
             onMouseDown={e => e.stopPropagation()}
             onClick={e => e.stopPropagation()}
             onClose={e => e.stopPropagation()}
+            sx={{
+              padding: '0 !important',
+              margin: '0 !important',
+              '&:hover': {
+                backgroundColor: 'transparent !important',
+              },
+              '& .MuiSelect-select:hover': {
+                backgroundColor: 'transparent !important',
+              },
+              '& .MuiSelect-select': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInputBase-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+            }}
+            MenuProps={{
+              PaperProps: {
+                sx: {
+                  '& .MuiMenuItem-root': {
+                    '&:hover': {
+                      backgroundColor: 'rgba(0, 0, 0, 0.04) !important',
+                    },
+                  },
+                },
+              },
+            }}
           >
-            <MenuItem value='-'>-</MenuItem>
+            <MenuItem value=''>-</MenuItem>
             {(Array.isArray(params?.row?.valueDropdownOptions) ? params.row.valueDropdownOptions : []).map((opt: any) => {
               const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
               const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
@@ -986,66 +1327,123 @@ const Page = () => {
       case DataTypeEnum.Date:
         return (
           <DatePicker
-            value={params.value ? new Date(params.value) : null}
+            value={currentValue ? new Date(currentValue) : null}
             onChange={(newValue: any) => {
               if (newValue) {
-                // Update the date (value field)
-                params.api.setEditCellValue({
-                  id: params.id,
-                  field: 'value',
-                  value: newValue,
-                });
+                // Update ticketsData state directly
+                setTicketsData((prev: any[]) =>
+                  prev.map((row: any) =>
+                    row.id === params.id ? { ...row, value: newValue } : row
+                  )
+                );
+                // Update the row data in DataGrid
+                params.api.updateRows([{ id: params.id, value: newValue }]);
+                // Also update formik
                 formik.setFieldValue(`${params.id}.value`, newValue, true);
               }
             }}
             slots={{ textField: TextField }} // Use slots instead of renderInput
             slotProps={{
               textField: {
+                variant: 'standard',
                 fullWidth: true,
-                autoFocus: true, // Ensure focus when editing starts
-                placeholder: '',
+                placeholder: (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === false
+                  ? 'Select Value'
+                  : (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === true
+                    ? 'Select Value *'
+                    : '',
+                sx: {
+                  padding: '0 !important',
+                  margin: '0 !important',
+                  '& .MuiInput-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                  },
+                  '& .MuiInputBase-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                  },
+                  '& .MuiInput-underline:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:hover:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:after': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline.Mui-focused:after': {
+                    borderBottom: 'none !important',
+                    transform: 'none !important',
+                  },
+                },
               },
             }}
-            //open // Ensures the picker opens automatically when editing starts
           />
         );
 
       case DataTypeEnum.DateTime:
         return (
           <DateTimePicker
-            value={params.value ? new Date(params.value) : null}
+            value={currentValue ? new Date(currentValue) : null}
             onChange={(newValue: any) => {
               if (newValue) {
-                // Update the date (value field)
-                params.api.setEditCellValue({
-                  id: params.id,
-                  field: 'value',
-                  value: newValue,
-                });
-                formik.setFieldValue(`${params.id}.value`, newValue, true);
-
-                // Extract and update the time field
+                // Extract and format the time
                 const timeString = newValue.toLocaleTimeString([], {
                   hour: '2-digit',
                   minute: '2-digit',
                   hour12: true,
                 });
-                params.api.setEditCellValue({
-                  id: params.id,
-                  field: 'time',
-                  value: timeString,
-                });
+                // Update ticketsData state directly
+                setTicketsData((prev: any[]) =>
+                  prev.map((row: any) =>
+                    row.id === params.id ? { ...row, value: newValue, time: timeString } : row
+                  )
+                );
+                // Update the row data in DataGrid
+                params.api.updateRows([{ id: params.id, value: newValue, time: timeString }]);
+                // Also update formik
+                formik.setFieldValue(`${params.id}.value`, newValue, true);
+                formik.setFieldValue(`${params.id}.time`, timeString, true);
               }
             }}
             slots={{ textField: TextField }} // Use slots instead of renderInput
             slotProps={{
               textField: {
+                variant: 'standard',
                 fullWidth: true,
-                autoFocus: true, // Ensure focus when editing starts
-                placeholder: '',
+                placeholder: (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === false
+                  ? 'Select Value'
+                  : (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === true
+                    ? 'Select Value *'
+                    : '',
+                sx: {
+                  padding: '0 !important',
+                  margin: '0 !important',
+                  '& .MuiInput-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                  },
+                  '& .MuiInputBase-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                  },
+                  '& .MuiInput-underline:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:hover:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:after': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline.Mui-focused:after': {
+                    borderBottom: 'none !important',
+                    transform: 'none !important',
+                  },
+                },
               },
             }}
-            //open // Ensures the picker opens automatically when editing starts
           />
         );
 
@@ -1086,35 +1484,97 @@ const Page = () => {
       case DataTypeEnum.Decimal: // New case for decimal numbers
         return (
           <TextField
+            variant="standard"
             type='number'
-            value={params.value}
+            value={currentValue}
             onChange={e => {
-              params.api.setEditCellValue({
-                id: params.id,
-                field: params.field,
-                value: e.target.value,
-              });
-              formik.setFieldValue(`${params.id}.value`, e.target.value, true);
+              const newValue = e.target.value;
+              // Update ticketsData state directly
+              setTicketsData((prev: any[]) =>
+                prev.map((row: any) =>
+                  row.id === params.id ? { ...row, value: newValue } : row
+                )
+              );
+              // Update the row data in DataGrid
+              params.api.updateRows([{ id: params.id, value: newValue }]);
+              // Also update formik
+              formik.setFieldValue(`${params.id}.value`, newValue, true);
             }}
             inputProps={{ step: '0.01' }} // Allows decimal values
             fullWidth
+            sx={{
+              padding: '0 !important',
+              margin: '0 !important',
+              '& .MuiInput-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInputBase-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInput-underline:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:hover:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:after': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline.Mui-focused:after': {
+                borderBottom: 'none !important',
+                transform: 'none !important',
+              },
+            }}
           />
         );
 
       default:
         return (
           <TextField
-            value={params.value}
+            variant="standard"
+            value={currentValue}
             onChange={e => {
-              params.api.setEditCellValue({
-                id: params.id,
-                field: params.field,
-                value: e.target.value,
-              });
-              formik.setFieldValue(`${params.id}.value`, e.target.value, true);
+              const newValue = e.target.value;
+              // Update ticketsData state directly
+              setTicketsData((prev: any[]) =>
+                prev.map((row: any) =>
+                  row.id === params.id ? { ...row, value: newValue } : row
+                )
+              );
+              // Update the row data in DataGrid
+              params.api.updateRows([{ id: params.id, value: newValue }]);
+              // Also update formik
+              formik.setFieldValue(`${params.id}.value`, newValue, true);
             }}
             fullWidth
             autoFocus // Ensure focus when editing starts
+            sx={{
+              padding: '0 !important',
+              margin: '0 !important',
+              '& .MuiInput-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInputBase-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInput-underline:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:hover:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:after': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline.Mui-focused:after': {
+                borderBottom: 'none !important',
+                transform: 'none !important',
+              },
+            }}
           />
         );
     }
@@ -1133,13 +1593,6 @@ const Page = () => {
         </Tooltip>
       );
     }
-    const time = params.row.value
-      ? new Date(params.row.value).toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true,
-        })
-      : params.row.time; // Fallback to the stored time
 
     // For "Assignee Dropdown" case
     if (params.row.fieldType === 'Assignee Dropdown' && params.value) {
@@ -1195,14 +1648,14 @@ const Page = () => {
                 ? 'Select Value'
                 : (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) && params.row.valueMandatory === true
                   ? 'Select Value *'
-                  : params.row.fieldType === 'Date' && (params.value === '' || params.value === null || params.value === undefined)
+                  : params.row.dataTypeId === DataTypeEnum.Date && (params.value === '' || params.value === null || params.value === undefined)
                     ? ''
-                    : params.row.fieldType === 'Date' && params.value
-                      ? formatCustomCompleteDate(params.value, storedDateFormat) // Format the date if a valid date value is present
-                      : params.row.fieldType === 'Date-Time' && (params.value === '' || params.value === null || params.value === undefined)
+                    : params.row.dataTypeId === DataTypeEnum.Date && params.value
+                      ? formatLastModifiedDate(params.value).split(' - ')[0] // Format only the date part (no time)
+                      : params.row.dataTypeId === DataTypeEnum.DateTime && (params.value === '' || params.value === null || params.value === undefined)
                         ? ''
-                        : params.row.fieldType === 'Date-Time' && params.value
-                          ? `${formatCustomCompleteDate(params.value, storedDateFormat)} - ${formatCustomTime(time, storedTimeFormat)}` // Format both date and time for 'Date-Time'
+                        : params.row.dataTypeId === DataTypeEnum.DateTime && params.value
+                          ? formatLastModifiedDate(params.value) // Format both date and time using formatLastModifiedDate
                           : params.value // Default case, just return the value
             }
             {/* {params.value === '-'
@@ -1256,10 +1709,13 @@ const Page = () => {
       id: uuidv7(),
       hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
       instanceIdOriginal: newInstanceId,
+      fieldResponseId: null, // Generate new fieldResponseId when saving (new instance, new response)
+      // formFieldId remains the same (same form field definition)
       value: '',
       optionChoice: '-',
       comments: '',
       media: [],
+      originalMedia: [], // New instance has no original media
       imageCount: 0,
       documentCount: 0,
       audioCount: 0,
@@ -1323,32 +1779,49 @@ const Page = () => {
 
     // Generate a brand new backend instanceId for this cloned instance
     const newInstanceId = uuidv7();
-    // Produce cleared clones
-    const clonedRows = instanceRows.map((row: any) => ({
-      ...row,
-      id: uuidv7(),
-      hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
-      instanceIdOriginal: newInstanceId,
-      fieldResponseId: null, // Generate new fieldResponseId when saving
-      value: '',
-      optionChoice: '-',
-      comments: '',
-      media: [],
-      imageCount: 0,
-      documentCount: 0,
-      audioCount: 0,
-      responseState: ResponseState.NotStarted,
-    }));
+    // Produce clones with copied values
+    const clonedRows = instanceRows.map((row: any) => {
+      // Get the latest media from formik values if available, otherwise from row
+      const formikMedia = (formik.values as any)?.[row.id]?.media;
+      const currentMedia = Array.isArray(formikMedia) ? formikMedia : (Array.isArray(row.media) ? row.media : []);
+      const currentOriginalMedia = Array.isArray(row.originalMedia) ? row.originalMedia : currentMedia;
+      
+      return {
+        ...row,
+        id: uuidv7(),
+        hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
+        instanceIdOriginal: newInstanceId,
+        fieldResponseId: null, // Generate new fieldResponseId when saving
+        // Copy values from source instance - get from formik if available, otherwise from row
+        value: (formik.values as any)?.[row.id]?.value ?? row.value ?? '',
+        optionChoice: (formik.values as any)?.[row.id]?.optionChoice ?? row.optionChoice ?? '-',
+        comments: (formik.values as any)?.[row.id]?.comments ?? row.comments ?? '',
+        // Deep copy media objects and set mediaFileId to null for new cloned media
+        media: currentMedia.map((m: any) => ({ ...m, mediaFileId: null })), // New media items get new mediaFileId on save
+        imageCount: currentMedia.length,
+        documentCount: row.documentCount || 0,
+        audioCount: row.audioCount || 0,
+        responseState: row.responseState || ResponseState.NotStarted,
+        // Copy originalMedia as well, also set mediaFileId to null
+        originalMedia: currentOriginalMedia.map((m: any) => ({ ...m, mediaFileId: null })), // New media items get new mediaFileId on save
+      };
+    });
 
     // Append new cleared rows without resetting existing unsaved changes
     setTicketsData(prev => [...prev, ...clonedRows]);
     setItineraries(prev => [...prev, { id: uuidv7(), hierarchy: [newInstanceLabel], children: clonedRows }]);
 
-    // Preserve existing unsaved changes and add empty entries for new rows
+    // Preserve existing unsaved changes and add entries for new rows with copied values
     try {
       const currentValues: any = { ...(formik.values as any) };
       clonedRows.forEach((clonedRow: any) => {
-        currentValues[clonedRow.id] = { value: '', optionChoice: '-', comments: '', media: [] };
+        // Copy values from the cloned row (media is already deep copied in clonedRows with mediaFileId: null)
+        currentValues[clonedRow.id] = {
+          value: clonedRow.value || '',
+          optionChoice: clonedRow.optionChoice || '-',
+          comments: clonedRow.comments || '',
+          media: clonedRow.media.map((m: any) => ({ ...m, mediaFileId: null })), // Deep copy media objects with mediaFileId: null
+        };
       });
       formik.setValues(currentValues, false);
     } catch (_) {
@@ -1420,9 +1893,9 @@ const Page = () => {
           setCurrentQuestionIndex(index);
           // Find the row based on the index if needed
         }}
-        onFieldRowClick={(rowData: any) => {
+        onFieldRowClick={(rowData: any, tabIndex?: number) => {
           setSelectedFieldRow(rowData);
-          setTabValue(0);
+          setTabValue(tabIndex !== undefined ? tabIndex : 0);
           TaskDetailsDialog.handleOpen();
         }}
         setTabValue={setTabValue}
@@ -1910,8 +2383,8 @@ const Page = () => {
     {
       field: 'value',
       headerName: 'Value',
-      minWidth: 220,
-      flex: 0.1,
+      minWidth: 230,
+      flex: 0.2,
       display: 'flex',
       editable: true,
       renderHeader: () => {
@@ -1929,13 +2402,13 @@ const Page = () => {
       },
 
       renderEditCell: renderEditCell,
-      renderCell: renderCell,
+      renderCell: renderEditCell, // Always show edit mode (input fields)
     },
     {
       field: 'optionChoice',
       headerName: 'Option Choice',
       minWidth: 150,
-      flex: 0.1,
+      flex: 0.2,
       display: 'flex',
       editable: true,
       renderHeader: () => {
@@ -1951,74 +2424,141 @@ const Page = () => {
           </>
         );
       },
-      renderEditCell: params => (
-        <Select
-          value={params.value}
-          onChange={e => {
-            params.api.setEditCellValue({
-              id: params.id,
-              field: params.field,
-              value: e.target.value,
-            });
-            formik.setFieldValue(`${params.id}.optionChoice`, e.target.value, true);
-          }}
-          fullWidth
-          autoFocus
-          onMouseDown={e => e.stopPropagation()}
-          onClick={e => e.stopPropagation()}
-          onClose={e => e.stopPropagation()}
-        >
-          <MenuItem value='-'>-</MenuItem>
-          {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
-            const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
-            const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
-            return (
-              <MenuItem key={opt.id || optVal} value={optVal}>
-                {optLabel}
-              </MenuItem>
-            );
-          })}
-        </Select>
-      ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton width={130} />
-          ) : (
-            <>
-              {!params?.row?.hasOptionChoice ? (
-                Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
-                  <Tooltip title='Not configured'>
-                    <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
-                      Not configured
-                    </Typography>
-                  </Tooltip>
-                ) : null
-              ) : (
-                <Typography
-                  variant='body2'
-                  color={
-                    params.value === '-' && params.row.optionChoiceMandatory === false
-                      ? 'text.secondary'
-                      : params.value === '-' && params.row.optionChoiceMandatory === true && isMilestoneView === true
-                        ? 'error.main'
-                        : 'text.primary'
-                  }
-                  sx={{
-                    fontWeight: params.value === '-' ? (isMilestoneView === true ? 600 : 300) : 500,
-                  }}
-                >
-                  {params.value === '-' && params.row.optionChoiceMandatory === false
-                    ? 'Select Option'
-                    : params.value === '-' && params.row.optionChoiceMandatory === true
-                      ? 'Select Option *'
-                      : params.value}
-                </Typography>
-              )}
-            </>
-          )}
-        </>
-      ),
+      renderEditCell: params => {
+        const currentRow = params.api.getRow(params.id);
+        const currentValue = currentRow?.[params.field] ?? params.value;
+        return (
+          <Select
+            value={currentValue}
+            onChange={e => {
+              const newValue = e.target.value;
+              // Update ticketsData state directly
+              setTicketsData((prev: any[]) =>
+                prev.map((row: any) =>
+                  row.id === params.id ? { ...row, optionChoice: newValue } : row
+                )
+              );
+              // Update the row data in DataGrid
+              params.api.updateRows([{ id: params.id, optionChoice: newValue }]);
+              // Also update formik
+              formik.setFieldValue(`${params.id}.optionChoice`, newValue, true);
+            }}
+            fullWidth
+            autoFocus
+            onMouseDown={e => e.stopPropagation()}
+            onClick={e => e.stopPropagation()}
+            onClose={e => e.stopPropagation()}
+            sx={{
+              padding: '0 !important',
+              margin: '0 !important',
+              '&:hover': {
+                backgroundColor: 'transparent !important',
+              },
+              '& .MuiSelect-select:hover': {
+                backgroundColor: 'transparent !important',
+              },
+              '& .MuiSelect-select': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInputBase-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+            }}
+            MenuProps={{
+              PaperProps: {
+                sx: {
+                  '& .MuiMenuItem-root': {
+                    '&:hover': {
+                      backgroundColor: 'rgba(0, 0, 0, 0.04) !important',
+                    },
+                  },
+                },
+              },
+            }}
+          >
+            <MenuItem value=''>-</MenuItem>
+            {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
+              const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+              const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
+              return (
+                <MenuItem key={opt.id || optVal} value={optVal}>
+                  {optLabel}
+                </MenuItem>
+              );
+            })}
+          </Select>
+        );
+      },
+      renderCell: params => {
+        const currentRow = params.api.getRow(params.id);
+        const currentValue = currentRow?.[params.field] ?? params.value;
+        return (
+          <>
+            {!params?.row?.hasOptionChoice ? (
+              Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
+                <Tooltip title='Not configured'>
+                  <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
+                    Not configured
+                  </Typography>
+                </Tooltip>
+              ) : null
+            ) : (
+              <Select
+                value={currentValue}
+                onChange={e => {
+                  const newValue = e.target.value;
+                  // Update ticketsData state directly
+                  setTicketsData((prev: any[]) =>
+                    prev.map((row: any) =>
+                      row.id === params.id ? { ...row, optionChoice: newValue } : row
+                    )
+                  );
+                  // Update the row data in DataGrid
+                  params.api.updateRows([{ id: params.id, optionChoice: newValue }]);
+                  // Also update formik
+                  formik.setFieldValue(`${params.id}.optionChoice`, newValue, true);
+                }}
+                fullWidth
+                onMouseDown={e => e.stopPropagation()}
+                onClick={e => e.stopPropagation()}
+                onClose={e => e.stopPropagation()}
+                sx={{
+                  '&:hover': {
+                    backgroundColor: 'transparent !important',
+                  },
+                  '& .MuiSelect-select:hover': {
+                    backgroundColor: 'transparent !important',
+                  },
+                }}
+                MenuProps={{
+                  PaperProps: {
+                    sx: {
+                      '& .MuiMenuItem-root': {
+                        '&:hover': {
+                          backgroundColor: 'rgba(0, 0, 0, 0.04) !important',
+                        },
+                      },
+                    },
+                  },
+                }}
+              >
+                <MenuItem value=''>-</MenuItem>
+                {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
+                  const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+                  const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
+                  return (
+                    <MenuItem key={opt.id || optVal} value={optVal}>
+                      {optLabel}
+                    </MenuItem>
+                  );
+                })}
+              </Select>
+            )}
+          </>
+        );
+      },
     },
     // {
     //   field: 'tags',
@@ -2052,7 +2592,7 @@ const Page = () => {
     {
       field: 'comments',
       headerName: 'Notes',
-      minWidth: 500,
+      minWidth: 300,
       flex: 0.1,
       display: 'flex',
       editable: true,
@@ -2072,54 +2612,166 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton width={130} />
-          ) : !params?.row?.hasNotesConfig ? (
-            Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
-              <Tooltip title='Not configured'>
-                <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
-                  Not configured
-                </Typography>
-              </Tooltip>
-            ) : null
-          ) : (
-            <>
-              <Typography
-                variant='body2'
-                sx={{
-                  maxWidth: '100%',
-                  textOverflow: 'ellipsis',
-                  overflow: 'hidden',
+      renderCell: (params: any) => {
+        const currentRow = params.api.getRow(params.id);
+        const currentValue = currentRow?.[params.field] ?? params.value;
+        return (
+          <>
+            {!params?.row?.hasNotesConfig ? (
+              Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
+                <Tooltip title='Not configured'>
+                  <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
+                    Not configured
+                  </Typography>
+                </Tooltip>
+              ) : null
+            ) : (
+              <TextField
+                value={currentValue}
+                onChange={e => {
+                  const newValue = e.target.value;
+                  // Update ticketsData state directly
+                  setTicketsData((prev: any[]) =>
+                    prev.map((row: any) =>
+                      row.id === params.id ? { ...row, comments: newValue } : row
+                    )
+                  );
+                  // Update the row data in DataGrid
+                  params.api.updateRows([{ id: params.id, comments: newValue }]);
+                  // Also update formik
+                  formik.setFieldValue(`${params.id}.comments`, newValue, false);
                 }}
-              >
-                {params.value && params.value.length > 54 ? <Tooltip title={params.value}>{params.value}</Tooltip> : params.value}
-              </Typography>
-            </>
-          )}
-        </>
-      ),
-      renderEditCell: (params: any) => (
-        <TextField
-          value={params.value}
-          onChange={e => {
-            params.api.setEditCellValue({
-              id: params.id,
-              field: params.field,
-              value: e.target.value,
-            });
-            formik.setFieldValue(`${params.id}.comments`, e.target.value, false);
-          }}
-          autoFocus
-          fullWidth
-          multiline
-          minRows={2}
-          disabled={
-            !params?.row?.hasNotesConfig || !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
-          }
-        />
-      ),
+                autoFocus
+                fullWidth
+                multiline
+                minRows={1}
+                maxRows={2}
+                disabled={!params?.row?.hasNotesConfig || !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))}
+                variant="standard"
+                sx={{
+                  padding: '0 !important',
+                  margin: '0 !important',
+                  '& .MuiInput-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                    display: 'flex',
+                    alignItems: 'center',
+                    minHeight: 'auto',
+                  },
+                  '& .MuiInputBase-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                    display: 'flex',
+                    alignItems: 'center',
+                    minHeight: 'auto',
+                  },
+                  '& .MuiInputBase-input': {
+                    padding: '0 !important',
+                    textAlign: 'left',
+                    display: 'flex',
+                    alignItems: 'center',
+                    lineHeight: '1.5',
+                  },
+                  '& textarea.MuiInputBase-input': {
+                    padding: '0 !important',
+                    display: 'flex',
+                    alignItems: 'center',
+                    overflow: 'hidden',
+                  },
+                  '& .MuiInput-underline:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:hover:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:after': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline.Mui-focused:after': {
+                    borderBottom: 'none !important',
+                    transform: 'none !important',
+                  },
+                }}
+              />
+            )}
+          </>
+        );
+      },
+      renderEditCell: (params: any) => {
+        const currentRow = params.api.getRow(params.id);
+        const currentValue = currentRow?.[params.field] ?? params.value;
+        return (
+          <TextField
+            value={currentValue}
+            onChange={e => {
+              const newValue = e.target.value;
+              // Update ticketsData state directly
+              setTicketsData((prev: any[]) =>
+                prev.map((row: any) =>
+                  row.id === params.id ? { ...row, comments: newValue } : row
+                )
+              );
+              // Update the row data in DataGrid
+              params.api.updateRows([{ id: params.id, comments: newValue }]);
+              // Also update formik
+              formik.setFieldValue(`${params.id}.comments`, newValue, false);
+            }}
+            autoFocus
+            fullWidth
+            multiline
+            minRows={1}
+            maxRows={2}
+            disabled={
+              !params?.row?.hasNotesConfig || !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
+            }
+            variant="standard"
+            sx={{
+              padding: '0 !important',
+              margin: '0 !important',
+              '& .MuiInput-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+                display: 'flex',
+                alignItems: 'center',
+                minHeight: 'auto',
+              },
+              '& .MuiInputBase-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+                display: 'flex',
+                alignItems: 'center',
+                minHeight: 'auto',
+              },
+              '& .MuiInputBase-input': {
+                padding: '0 !important',
+                textAlign: 'left',
+                display: 'flex',
+                alignItems: 'center',
+                lineHeight: '1.5',
+              },
+              '& textarea.MuiInputBase-input': {
+                padding: '0 !important',
+                display: 'flex',
+                alignItems: 'center',
+                overflow: 'hidden',
+              },
+              '& .MuiInput-underline:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:hover:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:after': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline.Mui-focused:after': {
+                borderBottom: 'none !important',
+                transform: 'none !important',
+              },
+            }}
+          />
+        );
+      },
     },
     // {
     //   field: 'media',
@@ -2508,7 +3160,7 @@ const Page = () => {
                         },
                       },
                     }}
-                    // onCellClick to start cell edit mode on single click for editable cells
+                    // Auto-start edit mode when cells are clicked or focused
                     onCellClick={(params: GridCellParams, event: MuiEvent) => {
                       // Only handle clicks on editable data columns (value, optionChoice, comments)
                       if (!params.field || !['value', 'optionChoice', 'comments'].includes(params.field)) {
@@ -2531,7 +3183,16 @@ const Page = () => {
                       // Start edit mode on single click for editable cells
                       if (isEditable && params.api) {
                         event.defaultMuiPrevented = true;
-                        params.api.startCellEditMode({ id: params.id, field: params.field });
+                        try {
+                          // Check if cell is in view mode before starting edit
+                          const cellMode = params.api.getCellMode(params.id, params.field);
+                          if (cellMode === 'view') {
+                            params.api.startCellEditMode({ id: params.id, field: params.field });
+                          }
+                        } catch (error) {
+                          // Silently handle error if cell is not in view mode
+                          console.warn('Could not start cell edit mode:', error);
+                        }
                       }
                     }}
                     onCellEditStop={(params: GridCellEditStopParams, event: MuiEvent) => {
@@ -2946,6 +3607,8 @@ const Page = () => {
                         optionChoice: fv.optionChoice !== undefined ? fv.optionChoice : r.optionChoice,
                         comments: fv.comments !== undefined ? fv.comments : r.comments,
                         media: Array.isArray(fv.media) ? fv.media : r.media,
+                        // Preserve originalMedia for comparison
+                        originalMedia: r.originalMedia || r.media || [],
                       };
                     });
                     const req = buildUpdateRequestFromRows(mergedRows);
@@ -2953,11 +3616,22 @@ const Page = () => {
                     showSnackbar('success', res.message || 'Form data saved');
                     // Refresh latest details from backend
                     if (params?.ticketId) {
-                      await getTicketFormDetails(params.ticketId);
+                      const response = await ticketDetailsApi.getTicketFormDetails(params.ticketId);
+                      const rows = mapTicketFormDetailsToRows(response as GetTicketFormDetailsResponse);
+                      setResponse(response);
+                      // Update baseline from fresh data BEFORE updating ticketsData
+                      const freshBaseline = buildFormValuesFromRows(rows);
+                      baselineRef.current = freshBaseline;
+                      // Update ticketsData - this will trigger useEffect to sync formik
+                      setTicketsData(rows);
+                      // Reset formik immediately to make form pristine
+                      // The useEffect will also sync, but resetForm ensures dirty is false
+                      formik.resetForm({ values: freshBaseline });
+                    } else {
+                      // If no refresh, reset baseline from current formik values
+                      baselineRef.current = formik.values as any;
+                      formik.resetForm({ values: baselineRef.current });
                     }
-                    // After successful save, reset baseline so form becomes pristine
-                    baselineRef.current = formik.values as any;
-                    formik.resetForm({ values: baselineRef.current });
                   } catch (e) {
                     console.error(e);
                     showSnackbar('error', 'Failed to save form data');
@@ -2988,6 +3662,82 @@ const Page = () => {
         tabValue={tabValue}
         currentQuestionIndex={currentQuestionIndex}
         fieldRow={selectedFieldRow}
+        onOpenUploadDrawer={() => {
+          if (selectedFieldRow?.id) {
+            setMediaEditRowId(selectedFieldRow.id);
+            setOpenMediaDrawer(true);
+          }
+        }}
+        onMediaDelete={(rowId: string, deletedMediaId: string | number) => {
+          // Update formik to remove the deleted media item
+          // deletedMediaId is the row.id from the drawer (which is mediaFileId || index + 1)
+          // We need to find the media item by matching mediaFileId or by index
+          const currentMedia = (formik.values as any)?.[rowId]?.media || [];
+          const row = ticketsData.find((r: any) => String(r.id) === String(rowId));
+          const originalMedia = row?.originalMedia || row?.media || [];
+          
+          // Find the media item to delete by matching mediaFileId or index
+          const mediaToDelete = originalMedia.find((m: any, index: number) => {
+            const mediaFileId = m?.mediaFileId;
+            if (mediaFileId && String(mediaFileId) === String(deletedMediaId)) {
+              return true;
+            }
+            // If no mediaFileId, check if index matches (deletedMediaId might be index + 1)
+            if (!mediaFileId && String(index + 1) === String(deletedMediaId)) {
+              return true;
+            }
+            return false;
+          });
+
+          if (!mediaToDelete) {
+            console.warn('Media item not found for deletion:', deletedMediaId);
+            return;
+          }
+
+          // Remove the media item from formik by matching mediaFileId or objectName
+          const updatedMedia = currentMedia.filter((m: any) => {
+            const mMediaFileId = m?.mediaFileId;
+            const mObjectName = m?.objectName;
+            const deleteMediaFileId = mediaToDelete?.mediaFileId;
+            const deleteObjectName = mediaToDelete?.objectName;
+            
+            // Match by mediaFileId if both have it
+            if (mMediaFileId && deleteMediaFileId && String(mMediaFileId) === String(deleteMediaFileId)) {
+              return false; // Exclude this item
+            }
+            // Match by objectName if both have it
+            if (mObjectName && deleteObjectName && String(mObjectName) === String(deleteObjectName)) {
+              return false; // Exclude this item
+            }
+            return true; // Keep this item
+          });
+          
+          formik.setFieldValue(`${rowId}.media`, updatedMedia, false);
+          
+          // Also update the row in ticketsData
+          setTicketsData(prev =>
+            prev.map((r: any) => {
+              if (String(r.id) === String(rowId)) {
+                const updatedRowMedia = (Array.isArray(r.media) ? r.media : []).filter((m: any) => {
+                  const mMediaFileId = m?.mediaFileId;
+                  const mObjectName = m?.objectName;
+                  const deleteMediaFileId = mediaToDelete?.mediaFileId;
+                  const deleteObjectName = mediaToDelete?.objectName;
+                  
+                  if (mMediaFileId && deleteMediaFileId && String(mMediaFileId) === String(deleteMediaFileId)) {
+                    return false;
+                  }
+                  if (mObjectName && deleteObjectName && String(mObjectName) === String(deleteObjectName)) {
+                    return false;
+                  }
+                  return true;
+                });
+                return { ...r, media: updatedRowMedia };
+              }
+              return r;
+            })
+          );
+        }}
       />
       <CustomDrawer
         isOpen={openMediaDrawer}
@@ -2995,7 +3745,7 @@ const Page = () => {
         title={mediaDrawerSection}
         subTitle={mediaDrawerField}
         contentPadding={1}
-        drawerWidth={'30vw'}
+        drawerWidth={800}
         actionButton={
           <Stack direction='row' alignItems='center' gap={1}>
             <Button
@@ -3010,7 +3760,7 @@ const Page = () => {
               {uploadFileStatus ? 'Discard' : 'Cancel'}
             </Button>
             <Button
-              disabled={!uploadFileStatus}
+              disabled={!uploadFileStatus || isUploading}
               variant='contained'
               onClick={() => {
                 // Persist uploaded (already stored) media URLs to the selected row (if any)
@@ -3023,6 +3773,7 @@ const Page = () => {
                       return {
                         ...r,
                         media: updatedMedia,
+                        originalMedia: [...(Array.isArray(r.originalMedia) ? r.originalMedia : r.media || []), ...newMediaItems],
                         imageCount: updatedMedia.length,
                       };
                     })
@@ -3030,6 +3781,18 @@ const Page = () => {
                   // Update Formik media as well
                   const existing = formik.values?.[mediaEditRowId]?.media || [];
                   formik.setFieldValue(`${mediaEditRowId}.media`, [...existing, ...newMediaItems], true);
+                  
+                  // Update selectedFieldRow if it's currently open to refresh the media slider
+                  if (selectedFieldRow && String(selectedFieldRow.id) === String(mediaEditRowId)) {
+                    setSelectedFieldRow(prev => {
+                      if (!prev) return prev;
+                      const updatedMedia = [...(Array.isArray(prev.media) ? prev.media : []), ...newMediaItems];
+                      return {
+                        ...prev,
+                        media: updatedMedia,
+                      };
+                    });
+                  }
                 }
                 handleClose();
                 handleFilesRemoveAll();
@@ -3038,7 +3801,7 @@ const Page = () => {
                 showSnackbar('success', 'Uploaded file(s) have been saved successfully');
               }}
             >
-              Add
+              {isUploading ? 'Uploading...' : 'Add'}
             </Button>
           </Stack>
         }

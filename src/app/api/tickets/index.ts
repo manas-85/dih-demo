@@ -588,10 +588,11 @@ class TicketsApi {
    * @param {Object} [request.gridRequest.filterModel] - Filter conditions
    * @param {Array} [request.gridRequest.sortModel] - Sort configuration
    * @param {Object} [request.options] - Optional export configuration
-   * @param {string[]} [request.options.selectedColumns] - Specific columns to export (null = all)
+   * @param {string[]} [request.options.selectedColumns] - Specific columns to export in display order (null = all)
+   * @param {string[]} [request.options.selectedRowIds] - Selected row IDs to filter export
    * @param {string} [request.options.fileName] - Custom filename (without extension)
    * @param {boolean} [request.options.includeFilterSummary] - Include filter summary sheet (default: true)
-   * @param {number} [request.options.timezoneOffsetMinutes] - Timezone offset for date formatting
+   * @param {number} [request.options.timezoneOffsetMinutes] - Timezone offset for date formatting (defaults to browser timezone)
    * @returns {Promise<Object>} Response with mode ('sync' or 'async'), fileContents (sync) or jobId (async)
    */
   async exportTicketsGrid(request: {
@@ -600,6 +601,7 @@ class TicketsApi {
       sortModel?: any[];
       pageNumber?: number;
       pageSize?: number;
+      globalSearch?: string;
     };
     options?: {
       selectedColumns?: string[];
@@ -630,10 +632,21 @@ class TicketsApi {
           return;
         }
 
+        // Prepare the export request with timezone
+        const exportRequest = { ...request };
+
+        // Ensure timezoneOffsetMinutes is always sent (default to browser timezone if not provided)
+        if (!exportRequest.options) {
+          exportRequest.options = {};
+        }
+        if (exportRequest.options.timezoneOffsetMinutes === undefined || exportRequest.options.timezoneOffsetMinutes === null) {
+          exportRequest.options.timezoneOffsetMinutes = new Date().getTimezoneOffset();
+        }
+
         const apiURL = createAPIString(environmentPassing, 'tickets', 'export', true, apiVersion);
 
         const response = await handleApiCall<any>(() =>
-          axios.post(apiURL, request, {
+          axios.post(apiURL, exportRequest, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
           })
