@@ -1075,7 +1075,7 @@ const Page = () => {
       if (!instanceGroups) {
         return {
           locationSectionTemplateId: section.id!,
-          id: ulid(),
+          id: uuidv7(),
           isNotApplicable: false,
           instances: [],
         };
@@ -1087,12 +1087,12 @@ const Page = () => {
           const fields = instanceFields.map(field => {
             const fieldValue = (formikUserDefined.values as FormikValuesExtended)[field.name];
             const isDropdownField = field.options && field.options.length > 0;
-            const isMediaField = field.typeId === FieldType.Document || field.typeId === FieldType.Picture;
+            const isMediaField = field.typeId === DataTypeEnum.Document.toString() || field.typeId === DataTypeEnum.Image.toString();
 
             return {
               locationFieldTemplateId: field.locationFieldTemplateId,
-              id: ulid(),
-              originalId: field.id,
+              id: uuidv7(),
+              originalId: uuidv7(),
               value: isDropdownField || isMediaField ? null : fieldValue || null,
               isNotApplicable: false,
               dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
@@ -1101,7 +1101,7 @@ const Page = () => {
 
           return {
             instanceNumber,
-            id: ulid(),
+            id: uuidv7(),
             instanceName: instanceNumber > 1 ? `Instance ${instanceNumber}` : null,
             isNotApplicable: false,
             fields,
@@ -1110,7 +1110,7 @@ const Page = () => {
 
       return {
         locationSectionTemplateId: section.id!,
-        id: ulid(),
+        id: uuidv7(),
         isNotApplicable: false,
         instances,
       };
