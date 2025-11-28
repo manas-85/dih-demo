@@ -111,6 +111,44 @@ interface FormikValuesExtended extends FormikValues {
   [key: string]: any;
 }
 
+/**
+ * SOFT LOCK MECHANISM - Lock State Types
+ *
+ * Purpose: Implements a progressive locking system that allows users to change Location Type/Category
+ * until they commit data, preventing forced data loss while maintaining data integrity.
+ *
+ * States:
+ * - 'unlocked': No category selected, users can freely change Type/Category
+ * - 'soft-locked': Category selected, fields loaded but no data entered. Change requires confirmation.
+ * - 'hard-locked': User has entered data. Change shows warning with field list.
+ * - 'permanently-locked': Form saved successfully. Fields disabled permanently.
+ *
+ * Testing:
+ * 1. UNLOCKED: Select Location Type → verify Category dropdown enables → change Type freely
+ * 2. SOFT-LOCKED: Select Category → verify info message appears → try changing Type → confirm dialog shows
+ * 3. HARD-LOCKED: Enter data in any field → try changing Type/Category → warning dialog with field list appears
+ * 4. PERMANENTLY-LOCKED: Create location successfully → verify both fields are disabled
+ */
+type LockState = 'unlocked' | 'soft-locked' | 'hard-locked' | 'permanently-locked';
+
+/**
+ * LOCATION CREATION PAGE - SOFT LOCK IMPLEMENTATION
+ *
+ * This component implements a progressive soft lock mechanism for Location Type and Category selection.
+ *
+ * Key Features:
+ * - Users can freely change Type/Category until data is entered
+ * - Confirmation dialogs prevent accidental data loss
+ * - Visual indicators show current lock state
+ * - Fields permanently lock after successful form submission
+ *
+ * Related Linear Task: AUG-325
+ * https://linear.app/augmentgroup/issue/AUG-325/allow-users-to-change-location-type-and-category-on-location-creation
+ *
+ * Testing Checklist:
+ * See individual function comments for detailed testing instructions.
+ * Quick test: Select Type → Select Category → Enter data → Try changing Type → Verify warning dialog
+ */
 const Page = () => {
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
@@ -124,6 +162,26 @@ const Page = () => {
   const longitudeRef = useRef<HTMLInputElement>(null);
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [isCancelDialogOpen, setCancelDialogOpen] = React.useState(false);
+
+  /**
+   * SOFT LOCK STATE MANAGEMENT
+   *
+   * isChangeTemplateDialogOpen: Controls visibility of template change confirmation dialog
+   * pendingTemplateChange: Stores the pending change (type/category) while user confirms
+   * isFormSaved: Tracks if location was successfully created to permanently lock fields
+   *
+   * Testing:
+   * - Change Type/Category when soft-locked → verify dialog opens
+   * - Confirm change → verify data clears and new template loads
+   * - Cancel change → verify dialog closes and current template remains
+   * - Save form → verify isFormSaved=true and fields become permanently disabled
+   */
+  const [isChangeTemplateDialogOpen, setChangeTemplateDialogOpen] = React.useState(false);
+  const [pendingTemplateChange, setPendingTemplateChange] = useState<{
+    type: 'type' | 'category';
+    value: LocationType | LocationTypeCategory | null;
+  } | null>(null);
+  const [isFormSaved, setIsFormSaved] = useState<boolean>(false);
   const [selectedCity, setSelectedCity] = useState<string[]>([]);
   const [selectedAssignee, setSelectedAssignee] = useState<string[]>([]);
   const [inputValue, setInputValue] = useState<string>('');
@@ -153,6 +211,19 @@ const Page = () => {
 
   // const [userDefinedFields, setUserDefinedFields] = useState([]);
 
+  /**
+   * SOFT LOCK - CREATE ANOTHER LOCATION
+   *
+   * Purpose: Resets form to allow creating another location after successful creation.
+   * Currently uses page reload - could be optimized to use resetFormData instead.
+   *
+   * Testing:
+   * 1. Create location successfully → click "Create Another" → verify form resets
+   * 2. Verify isFormSaved resets to false
+   * 3. Verify lockState returns to 'unlocked'
+   * 4. Verify Type/Category fields become enabled again
+   * 5. Verify all form data cleared
+   */
   const handleCreateAnother = () => {
     handleDialogClose();
     window.location.reload();
@@ -163,20 +234,19 @@ const Page = () => {
     window.location.reload();
   };
 
-  const handleTypeChange = (_event: any, newValue: LocationType | null) => {
+  const handleTypeChange = useCallback((_event: any, newValue: LocationType | null) => {
     setSelectedType(newValue);
     // Clear category when type changes
-
-    if (newValue.categories.length == 1) {
+    if (newValue && newValue.categories.length === 1) {
       setSelectedCategory(newValue.categories[0]);
     } else {
       setSelectedCategory(null);
     }
-  };
+  }, []);
 
-  const handleCategoryChange = (_event: any, newValue: LocationTypeCategory | null) => {
+  const handleCategoryChange = useCallback((_event: any, newValue: LocationTypeCategory | null) => {
     setSelectedCategory(newValue);
-  };
+  }, []);
 
   const handleInputChange = (_event: React.ChangeEvent<{}>, newInputValue: string) => {
     setInputValue(newInputValue);
@@ -582,6 +652,20 @@ const Page = () => {
       const locationCreationResponse = (await locationsApi.createLocation(payload)) as CreateLocationResponse;
       setNewLocationId(locationCreationResponse.id ?? '');
       setNewLocationCode(locationCreationResponse.locationCode ?? '');
+      /**
+       * SOFT LOCK - FORM SAVE INTEGRATION
+       *
+       * Purpose: Marks form as saved to transition to permanently-locked state.
+       * This prevents any further template changes after successful location creation.
+       *
+       * Testing:
+       * 1. Create location successfully → verify isFormSaved = true
+       * 2. Verify Type and Category fields become disabled
+       * 3. Verify lockState = 'permanently-locked'
+       * 4. Verify visual indicators show locked state
+       * 5. Test "Create Another" → verify form resets and unlocks
+       */
+      setIsFormSaved(true); // Mark form as saved to permanently lock fields
       setDialogOpen(true);
     } catch (error) {
       console.info(error);
@@ -701,6 +785,288 @@ const Page = () => {
     () => emptySystemDefinedFields.length > 0 || emptyUserDefinedFieldsMemo.length > 0,
     [emptySystemDefinedFields.length, emptyUserDefinedFieldsMemo.length]
   );
+
+  /**
+   * SOFT LOCK - DATA DETECTION LOGIC
+   *
+   * Purpose: Detects if user has entered any data in system-defined or user-defined fields
+   * to determine if changing template would result in data loss.
+   *
+   * checkSystemFieldsData: Scans all system-defined fields for non-empty values
+   * checkUserFieldsData: Scans all user-defined fields (including instances) for non-empty values
+   * hasEnteredData: Combined check - true if ANY field has data
+   *
+   * Testing:
+   * 1. No data entered → hasEnteredData = false → lockState = 'soft-locked'
+   * 2. Enter value in any system field → hasEnteredData = true → lockState = 'hard-locked'
+   * 3. Enter value in any user-defined field → hasEnteredData = true → lockState = 'hard-locked'
+   * 4. Clear all fields → hasEnteredData = false → lockState = 'soft-locked'
+   * 5. Test with partial data (some fields filled, some empty) → should detect correctly
+   */
+  const checkSystemFieldsData = useCallback(() => {
+    return systemDefinedFields.some(field => {
+      const value = (formikSystemDefined.values as FormikValuesExtended)[field.name];
+      return value !== '' && value !== null && value !== undefined;
+    });
+  }, [systemDefinedFields, formikSystemDefined.values]);
+
+  const checkUserFieldsData = useCallback(() => {
+    return userDefinedFields.some(field => {
+      const value = (formikUserDefined.values as FormikValuesExtended)[field.name];
+      return value !== '' && value !== null && value !== undefined;
+    });
+  }, [userDefinedFields, formikUserDefined.values]);
+
+  const hasEnteredData = useMemo(() => {
+    return checkSystemFieldsData() || checkUserFieldsData();
+  }, [checkSystemFieldsData, checkUserFieldsData]);
+
+  /**
+   * SOFT LOCK - STATE DETERMINATION
+   *
+   * Purpose: Dynamically determines the current lock state based on form progress.
+   * State transitions: unlocked → soft-locked → hard-locked → permanently-locked
+   *
+   * Logic Flow:
+   * 1. If form saved → 'permanently-locked' (fields disabled, cannot change)
+   * 2. If no category selected → 'unlocked' (can change freely)
+   * 3. If data entered → 'hard-locked' (show warning with field list)
+   * 4. If fields loaded but no data → 'soft-locked' (show info confirmation)
+   * 5. Default → 'unlocked'
+   *
+   * Testing Scenarios:
+   * A. Initial load → lockState = 'unlocked' → verify Type/Category both enabled
+   * B. Select Type → lockState = 'unlocked' → verify Category enables
+   * C. Select Category → lockState = 'soft-locked' → verify info message appears
+   * D. Enter data → lockState = 'hard-locked' → verify warning message appears
+   * E. Save form → lockState = 'permanently-locked' → verify both fields disabled
+   * F. Change Type when soft-locked → verify confirmation dialog (no data loss warning)
+   * G. Change Type when hard-locked → verify warning dialog (shows field list)
+   */
+  const lockState = useMemo<LockState>(() => {
+    if (isFormSaved) {
+      return 'permanently-locked';
+    }
+
+    if (!selectedCategory) {
+      return 'unlocked';
+    }
+
+    if (hasEnteredData) {
+      return 'hard-locked';
+    }
+
+    if (systemDefinedFields.length > 0 || userDefinedFields.length > 0) {
+      return 'soft-locked';
+    }
+
+    return 'unlocked';
+  }, [isFormSaved, selectedCategory, hasEnteredData, systemDefinedFields.length, userDefinedFields.length]);
+
+  /**
+   * SOFT LOCK - FIELD DATA COLLECTION
+   *
+   * Purpose: Collects list of fields with entered data to display in warning dialog
+   * when user attempts to change template with data present.
+   *
+   * Returns: Array of {label, value} objects for all fields with non-empty values
+   * Includes section name and instance number for user-defined fields
+   *
+   * Testing:
+   * 1. Enter data in 3 system fields → verify getFieldsWithData returns 3 items
+   * 2. Enter data in user-defined fields with instances → verify section/instance info included
+   * 3. Mix of system and user fields → verify all are collected correctly
+   * 4. Empty form → verify returns empty array
+   * 5. Test with >5 fields → verify dialog shows count instead of list
+   */
+  const getFieldsWithData = useCallback(() => {
+    const fieldsWithData: Array<{ label: string; value: string }> = [];
+
+    systemDefinedFields.forEach(field => {
+      const value = (formikSystemDefined.values as FormikValuesExtended)[field.name];
+      if (value !== '' && value !== null && value !== undefined) {
+        fieldsWithData.push({
+          label: field.label,
+          value: String(value),
+        });
+      }
+    });
+
+    userDefinedFields.forEach(field => {
+      const value = (formikUserDefined.values as FormikValuesExtended)[field.name];
+      if (value !== '' && value !== null && value !== undefined) {
+        const sectionInfo = field.sectionName
+          ? ` (${field.sectionName}${field.instanceNumber && field.instanceNumber > 1 ? ` - Instance ${field.instanceNumber}` : ''})`
+          : '';
+        fieldsWithData.push({
+          label: `${field.label}${sectionInfo}`,
+          value: String(value),
+        });
+      }
+    });
+
+    return fieldsWithData;
+  }, [systemDefinedFields, userDefinedFields, formikSystemDefined.values, formikUserDefined.values]);
+
+  /**
+   * SOFT LOCK - FORM RESET FUNCTION
+   *
+   * Purpose: Clears all form data and configuration when user confirms template change.
+   * Called after user confirms template change in dialog.
+   *
+   * Actions:
+   * - Resets both Formik forms (system and user-defined)
+   * - Clears all field configurations and state
+   * - Resets validation and error states
+   * - Clears file uploads
+   *
+   * Testing:
+   * 1. Enter data in multiple fields → change template → confirm → verify all data cleared
+   * 2. Upload files → change template → confirm → verify files cleared
+   * 3. Have validation errors → change template → confirm → verify errors cleared
+   * 4. Cancel template change → verify resetFormData NOT called → data preserved
+   */
+  const resetFormData = useCallback(() => {
+    // Reset Formik forms
+    formikSystemDefined.resetForm();
+    formikUserDefined.resetForm();
+
+    // Reset component state
+    setCategoryConfiguration(null);
+    setSystemDefinedFields([]);
+    setUserDefinedFields([]);
+    setUserDefinedSections([]);
+    setSectionInstances({});
+    setEmptyFields([]);
+    setFilledFields([]);
+    setEmptyUserDefinedFields([]);
+    setFilledUserDefinedFields([]);
+    setOnEmptySave(false);
+    setFiles([]);
+  }, [formikSystemDefined, formikUserDefined]);
+
+  /**
+   * SOFT LOCK - TYPE CHANGE HANDLER WITH CONFIRMATION
+   *
+   * Purpose: Handles Location Type changes with appropriate confirmation based on lock state.
+   *
+   * Behavior:
+   * - 'permanently-locked': No action (fields disabled in UI)
+   * - 'unlocked': Direct change, no confirmation needed
+   * - 'soft-locked'/'hard-locked': Show confirmation dialog
+   *
+   * Testing:
+   * 1. Unlocked state → change Type → verify immediate change, no dialog
+   * 2. Soft-locked → change Type → verify info dialog appears
+   * 3. Hard-locked → change Type → verify warning dialog with field list
+   * 4. Permanently-locked → try to change → verify no action (field disabled)
+   * 5. Cancel dialog → verify Type remains unchanged
+   * 6. Confirm dialog → verify Type changes and data clears
+   */
+  const handleTypeChangeWithConfirmation = useCallback(
+    (_event: any, newValue: LocationType | null) => {
+      if (lockState === 'permanently-locked') {
+        return; // Cannot change
+      }
+
+      if (lockState === 'unlocked') {
+        // No confirmation needed
+        handleTypeChange(_event, newValue);
+        return;
+      }
+
+      // Show confirmation dialog
+      setPendingTemplateChange({ type: 'type', value: newValue });
+      setChangeTemplateDialogOpen(true);
+    },
+    [lockState, handleTypeChange]
+  );
+
+  /**
+   * SOFT LOCK - CATEGORY CHANGE HANDLER WITH CONFIRMATION
+   *
+   * Purpose: Handles Category changes with appropriate confirmation based on lock state.
+   * Same logic as Type change handler.
+   *
+   * Testing:
+   * 1. Unlocked state → change Category → verify immediate change, no dialog
+   * 2. Soft-locked → change Category → verify info dialog appears
+   * 3. Hard-locked → change Category → verify warning dialog with field list
+   * 4. Permanently-locked → try to change → verify no action (field disabled)
+   * 5. Test rapid Category switching → verify dialogs handle correctly
+   * 6. Change Category when Type has single category → verify auto-selection works
+   */
+  const handleCategoryChangeWithConfirmation = useCallback(
+    (_event: any, newValue: LocationTypeCategory | null) => {
+      if (lockState === 'permanently-locked') {
+        return; // Cannot change
+      }
+
+      if (lockState === 'unlocked') {
+        // No confirmation needed
+        handleCategoryChange(_event, newValue);
+        return;
+      }
+
+      // Show confirmation dialog
+      setPendingTemplateChange({ type: 'category', value: newValue });
+      setChangeTemplateDialogOpen(true);
+    },
+    [lockState, handleCategoryChange]
+  );
+
+  /**
+   * SOFT LOCK - TEMPLATE CHANGE CONFIRMATION HANDLER
+   *
+   * Purpose: Executes template change after user confirms in dialog.
+   * Clears all form data and applies the pending template change.
+   *
+   * Flow:
+   * 1. Validates pending change exists
+   * 2. Resets all form data (via resetFormData)
+   * 3. Applies the new Type or Category
+   * 4. Closes dialog and clears pending state
+   *
+   * Testing:
+   * 1. Enter data → change Type → confirm → verify data cleared, new Type applied
+   * 2. Enter data → change Category → confirm → verify data cleared, new Category applied
+   * 3. Verify new template fields load correctly after change
+   * 4. Test with multiple rapid changes → verify state management works
+   * 5. Verify form validation resets after template change
+   */
+  const handleTemplateChangeConfirm = useCallback(() => {
+    if (!pendingTemplateChange) return;
+
+    // Clear all data and configuration
+    resetFormData();
+
+    // Apply the change
+    if (pendingTemplateChange.type === 'type') {
+      handleTypeChange(null, pendingTemplateChange.value as LocationType | null);
+    } else {
+      handleCategoryChange(null, pendingTemplateChange.value as LocationTypeCategory | null);
+    }
+
+    // Close dialog and clear pending change
+    setChangeTemplateDialogOpen(false);
+    setPendingTemplateChange(null);
+  }, [pendingTemplateChange, resetFormData, handleTypeChange, handleCategoryChange]);
+
+  /**
+   * SOFT LOCK - TEMPLATE CHANGE CANCELLATION HANDLER
+   *
+   * Purpose: Cancels template change and preserves current state.
+   *
+   * Testing:
+   * 1. Open change dialog → cancel → verify dialog closes
+   * 2. Verify current template remains selected
+   * 3. Verify all form data preserved
+   * 4. Verify can reopen dialog and change mind
+   */
+  const handleTemplateChangeCancel = useCallback(() => {
+    setChangeTemplateDialogOpen(false);
+    setPendingTemplateChange(null);
+  }, []);
 
   // Mapper function to transform form data to API payload format
   const mapFormDataToPayload = useCallback((): CreateLocationRequest => {
@@ -1025,10 +1391,22 @@ const Page = () => {
                         id='types'
                         fullWidth
                         loading={isLoadingTypes}
-                        disabled={!!selectedCategory}
+                        /**
+                         * SOFT LOCK - LOCATION TYPE FIELD ENABLEMENT
+                         *
+                         * Disabled only when permanently-locked (form saved).
+                         * In all other states, field is enabled and shows confirmation when needed.
+                         *
+                         * Testing:
+                         * - Initial state: enabled
+                         * - After category selection: enabled (soft-locked)
+                         * - After data entry: enabled (hard-locked)
+                         * - After form save: disabled (permanently-locked)
+                         */
+                        disabled={lockState === 'permanently-locked'}
                         options={locationTypes}
                         getOptionLabel={option => option.name}
-                        onChange={handleTypeChange}
+                        onChange={handleTypeChangeWithConfirmation}
                         value={selectedType}
                         filterSelectedOptions
                         sx={{
@@ -1045,10 +1423,23 @@ const Page = () => {
                         id='categories'
                         fullWidth
                         loading={isLoadingConfiguration}
-                        disabled={!selectedType || !!selectedCategory}
+                        /**
+                         * SOFT LOCK - CATEGORY FIELD ENABLEMENT
+                         *
+                         * Disabled when: no Type selected OR permanently-locked (form saved).
+                         * Enabled in soft-locked and hard-locked states with confirmation dialogs.
+                         *
+                         * Testing:
+                         * - No Type selected: disabled
+                         * - Type selected: enabled
+                         * - After category selection: enabled (soft-locked)
+                         * - After data entry: enabled (hard-locked)
+                         * - After form save: disabled (permanently-locked)
+                         */
+                        disabled={!selectedType || lockState === 'permanently-locked'}
                         options={selectedType?.categories || []}
                         getOptionLabel={option => option.name || ''}
-                        onChange={handleCategoryChange}
+                        onChange={handleCategoryChangeWithConfirmation}
                         value={selectedCategory}
                         filterSelectedOptions
                         sx={{
@@ -1063,6 +1454,31 @@ const Page = () => {
                       <Typography variant='caption' color='text.secondary' sx={{ mb: 1, ml: 1 }}>
                         Select the desired category to proceed with location creation.
                       </Typography>
+                      {/**
+                       * SOFT LOCK - VISUAL INDICATORS
+                       *
+                       * Purpose: Provides clear feedback about current lock state and consequences of changes.
+                       *
+                       * Soft-locked: Info message (blue) - fields loaded but no data loss risk
+                       * Hard-locked: Warning message (orange) - data will be lost if changed
+                       *
+                       * Testing:
+                       * 1. Select Category → verify info message appears below Category field
+                       * 2. Enter data → verify warning message replaces info message
+                       * 3. Clear all data → verify message changes back to info
+                       * 4. Verify message styling (colors, icons) are correct
+                       * 5. Test responsive behavior (mobile/tablet)
+                       */}
+                      {lockState === 'soft-locked' && (
+                        <Typography variant='caption' color='info.main' sx={{ mb: 1, ml: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          💡 You can still change the template, but it will clear the field configuration.
+                        </Typography>
+                      )}
+                      {lockState === 'hard-locked' && (
+                        <Typography variant='caption' color='warning.main' sx={{ mb: 1, ml: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          ⚠️ Changing the template will clear all entered data. Use with caution.
+                        </Typography>
+                      )}
                     </Stack>
                   </Grid>
                 </Stack>
@@ -1521,6 +1937,69 @@ const Page = () => {
                 Button1={handleDialogClose}
                 Button2={handleYesOnCancel}
               />
+              {/**
+               * SOFT LOCK - TEMPLATE CHANGE CONFIRMATION DIALOG
+               *
+               * Purpose: Shows appropriate warning/info dialog based on lock state when user attempts
+               * to change Location Type or Category.
+               *
+               * Soft-locked Dialog (Info):
+               * - Blue icon, info message
+               * - Explains field configuration will clear
+               * - No data loss (no data entered yet)
+               *
+               * Hard-locked Dialog (Warning):
+               * - Orange warning icon
+               * - Shows list of fields with data (≤5 fields) or count (>5 fields)
+               * - Strong warning about data loss
+               * - Destructive action button
+               *
+               * Testing Scenarios:
+               * A. SOFT-LOCKED:
+               *    1. Select Category (no data) → change Type → verify info dialog appears
+               *    2. Verify dialog shows correct message about field configuration
+               *    3. Click "Cancel" → verify dialog closes, template unchanged
+               *    4. Click "Change Template" → verify data clears, new template loads
+               *
+               * B. HARD-LOCKED:
+               *    1. Enter data in 3 fields → change Type → verify warning dialog
+               *    2. Verify dialog lists all 3 fields with their values
+               *    3. Enter data in 10+ fields → verify shows count instead of list
+               *    4. Click "Keep Current Template" → verify data preserved
+               *    5. Click "Clear Data & Change Template" → verify data cleared, template changed
+               *    6. Verify dialog icon and colors are correct (orange for warning)
+               *
+               * C. EDGE CASES:
+               *    1. Rapid template switching → verify dialogs handle correctly
+               *    2. Change Type when Category has single option → verify auto-selection
+               *    3. Network error during change → verify error handling
+               *    4. Dialog keyboard navigation (Enter, Escape) → verify works
+               */}
+              {isChangeTemplateDialogOpen && (
+                <CustomDialog
+                  isOpen={isChangeTemplateDialogOpen}
+                  onClose={handleTemplateChangeCancel}
+                  icon={lockState === 'hard-locked' ? faTriangleExclamation : undefined}
+                  iconBackgroundColor={lockState === 'hard-locked' ? '#f79009' : '#1976d2'}
+                  title={lockState === 'hard-locked' ? 'Warning: Data Will Be Lost' : 'Change Location Template?'}
+                  content={
+                    lockState === 'hard-locked'
+                      ? (() => {
+                          const fieldsWithData = getFieldsWithData();
+                          const fieldsList =
+                            fieldsWithData.length <= 5
+                              ? fieldsWithData.map(f => `• ${f.label}: "${f.value}"`).join('\n')
+                              : `${fieldsWithData.length} fields with data will be cleared.`;
+                          return `Changing the location type or category will clear all entered data. This action cannot be undone.\n\n${fieldsList}`;
+                        })()
+                      : "Changing the location type or category will clear the field configuration. You haven't entered any data yet, so no information will be lost. Do you want to continue?"
+                  }
+                  button1Text={lockState === 'hard-locked' ? 'Keep Current Template' : 'Cancel'}
+                  button2Text={lockState === 'hard-locked' ? 'Clear Data & Change Template' : 'Change Template'}
+                  Button1={handleTemplateChangeCancel}
+                  Button2={handleTemplateChangeConfirm}
+                />
+              )}
             </>
           )}
         </>
