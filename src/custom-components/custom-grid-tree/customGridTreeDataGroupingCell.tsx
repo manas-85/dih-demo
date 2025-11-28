@@ -595,17 +595,12 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
     }
   };
 
-  // Helper function to handle media item click (image opens drawer with media tab, non-image downloads)
+  // Helper function to handle media item click (all media types open drawer with media tab)
   const handleMediaItemClick = (item: any, originalIndex: number) => {
-    if (isImageFile && isImageFile(item)) {
-      // It's an image, open the TaskDetailsDrawer with Media tab instead of light gallery
-      if (onFieldRowClick && row) {
-        // Open the drawer with the field row data and Media tab (index 1)
-        onFieldRowClick(row, 1);
-      }
-    } else if (downloadFile) {
-      // It's not an image, download the file
-      downloadFile(item);
+    // Always open the TaskDetailsDrawer with Media tab for all media types (images and files)
+    if (onFieldRowClick && row) {
+      // Open the drawer with the field row data and Media tab (index 1)
+      onFieldRowClick(row, 1);
     }
   };
 

@@ -309,7 +309,9 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
 
   // Get field name from hierarchy (defined before mapMediaToDocRows uses it)
   const fieldName = fieldRow?.hierarchy ? (fieldRow.hierarchy.length === 3 ? fieldRow.hierarchy[2] : fieldRow.hierarchy[1]) : null;
-  const sectionName = fieldRow?.hierarchy?.[0] || null;
+  // For repeatable sections (hierarchy.length === 3), use hierarchy[1] which includes the number (e.g., "Section 1")
+  // For non-repeatable sections (hierarchy.length === 2), use hierarchy[0] which is just the section name
+  const sectionName = fieldRow?.hierarchy ? (fieldRow.hierarchy.length === 3 ? fieldRow.hierarchy[1] : fieldRow.hierarchy[0]) : null;
 
   // Map fieldRow.media to DocRows format
   const mapMediaToDocRows = React.useCallback(
