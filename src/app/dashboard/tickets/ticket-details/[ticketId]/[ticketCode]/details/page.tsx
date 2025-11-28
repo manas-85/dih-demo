@@ -45,6 +45,7 @@ import {
   formatCustomCompleteDate,
   formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
+import { formatLastModifiedDate } from '@/lib/utils/helpers';
 import { TaskDetailsDrawer } from 'src/sections/dashboard/tickets/task-details-drawer';
 import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { faChevronDown } from '@fortawesome/pro-regular-svg-icons';
@@ -644,37 +645,134 @@ const Page = () => {
     '& .MuiDataGrid-row:hover .row-hover-icon': {
       opacity: 1, // Show the icon on row hover
     },
-    // Subtle, square focus ring that aligns with cell edges
+    // Remove all borders including left and right from all cells
+    '& .MuiDataGrid-cell': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      '&::before, &::after': {
+        border: 'none !important',
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+      },
+    },
+    // No border on focus, selection, hover, or editing
     '& .MuiDataGrid-cell:focus, & .MuiDataGrid-cell:focus-within': {
-      outline: 'none',
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
     },
     '& .MuiDataGrid-cell:hover': {
       position: 'relative',
       zIndex: 1,
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
     },
     '& .MuiDataGrid-cell:focus-within': {
       boxShadow: 'none',
-      outline: `1px solid ${theme.palette.primary.main}`,
-      outlineOffset: '-1px',
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      outlineOffset: 0,
       borderRadius: 0,
       position: 'relative',
       zIndex: 2,
     },
     '& .MuiDataGrid-cell--editing': {
       boxShadow: 'none',
-      outline: `1px solid ${theme.palette.primary.main}`,
-      outlineOffset: '-1px',
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      outlineOffset: 0,
       borderRadius: 0,
       position: 'relative',
       zIndex: 2,
+      '& > *': {
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+        borderTop: 'none !important',
+        borderBottom: 'none !important',
+        border: 'none !important',
+      },
     },
-    // Keep editor outlines consistent but not pill-shaped
-    '& .MuiOutlinedInput-root': {
+    '& .MuiDataGrid-cell--editable:hover': {
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      cursor: 'pointer',
+    },
+    '& .MuiDataGrid-cell.Mui-selected': {
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+    },
+    // Hide column separators
+    '& .MuiDataGrid-columnSeparator': {
+      display: 'none !important',
+      visibility: 'hidden !important',
+    },
+    // Remove borders from TextField inputs inside cells only (not toolbar)
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root': {
       borderRadius: 4,
+      '& .MuiOutlinedInput-notchedOutline': {
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+        borderTop: 'none !important',
+        borderBottom: 'none !important',
+        border: 'none !important',
+      },
     },
-    '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
-      borderColor: theme.palette.primary.main,
-      borderWidth: 1,
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      borderColor: 'transparent !important',
+      borderWidth: 0,
+    },
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root.Mui-error .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    // Target cells containing TextFields specifically
+    '& .MuiDataGrid-cell--editing .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
     },
   });
 
@@ -953,6 +1051,7 @@ const Page = () => {
       case DataTypeEnum.Text:
         return (
           <TextField
+            variant="standard"
             value={params.value}
             onChange={e => {
               params.api.setEditCellValue({
@@ -963,6 +1062,17 @@ const Page = () => {
               formik.setFieldValue(`${params.id}.value`, e.target.value, true);
             }}
             fullWidth
+            sx={{
+              '& .MuiInput-underline:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:hover:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:after': {
+                borderBottom: 'none !important',
+              },
+            }}
           />
         );
 
@@ -1059,9 +1169,21 @@ const Page = () => {
             slots={{ textField: TextField }} // Use slots instead of renderInput
             slotProps={{
               textField: {
+                variant: 'standard',
                 fullWidth: true,
                 autoFocus: true, // Ensure focus when editing starts
                 placeholder: '',
+                sx: {
+                  '& .MuiInput-underline:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:hover:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:after': {
+                    borderBottom: 'none !important',
+                  },
+                },
               },
             }}
             //open // Ensures the picker opens automatically when editing starts
@@ -1098,9 +1220,21 @@ const Page = () => {
             slots={{ textField: TextField }} // Use slots instead of renderInput
             slotProps={{
               textField: {
+                variant: 'standard',
                 fullWidth: true,
                 autoFocus: true, // Ensure focus when editing starts
                 placeholder: '',
+                sx: {
+                  '& .MuiInput-underline:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:hover:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:after': {
+                    borderBottom: 'none !important',
+                  },
+                },
               },
             }}
             //open // Ensures the picker opens automatically when editing starts
@@ -1144,6 +1278,7 @@ const Page = () => {
       case DataTypeEnum.Decimal: // New case for decimal numbers
         return (
           <TextField
+            variant="standard"
             type='number'
             value={params.value}
             onChange={e => {
@@ -1156,12 +1291,24 @@ const Page = () => {
             }}
             inputProps={{ step: '0.01' }} // Allows decimal values
             fullWidth
+            sx={{
+              '& .MuiInput-underline:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:hover:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:after': {
+                borderBottom: 'none !important',
+              },
+            }}
           />
         );
 
       default:
         return (
           <TextField
+            variant="standard"
             value={params.value}
             onChange={e => {
               params.api.setEditCellValue({
@@ -1173,6 +1320,17 @@ const Page = () => {
             }}
             fullWidth
             autoFocus // Ensure focus when editing starts
+            sx={{
+              '& .MuiInput-underline:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:hover:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:after': {
+                borderBottom: 'none !important',
+              },
+            }}
           />
         );
     }
@@ -1191,13 +1349,6 @@ const Page = () => {
         </Tooltip>
       );
     }
-    const time = params.row.value
-      ? new Date(params.row.value).toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true,
-        })
-      : params.row.time; // Fallback to the stored time
 
     // For "Assignee Dropdown" case
     if (params.row.fieldType === 'Assignee Dropdown' && params.value) {
@@ -1253,14 +1404,14 @@ const Page = () => {
                 ? 'Select Value'
                 : (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) && params.row.valueMandatory === true
                   ? 'Select Value *'
-                  : params.row.fieldType === 'Date' && (params.value === '' || params.value === null || params.value === undefined)
+                  : params.row.dataTypeId === DataTypeEnum.Date && (params.value === '' || params.value === null || params.value === undefined)
                     ? ''
-                    : params.row.fieldType === 'Date' && params.value
-                      ? formatCustomCompleteDate(params.value, storedDateFormat) // Format the date if a valid date value is present
-                      : params.row.fieldType === 'Date-Time' && (params.value === '' || params.value === null || params.value === undefined)
+                    : params.row.dataTypeId === DataTypeEnum.Date && params.value
+                      ? formatLastModifiedDate(params.value).split(' - ')[0] // Format only the date part (no time)
+                      : params.row.dataTypeId === DataTypeEnum.DateTime && (params.value === '' || params.value === null || params.value === undefined)
                         ? ''
-                        : params.row.fieldType === 'Date-Time' && params.value
-                          ? `${formatCustomCompleteDate(params.value, storedDateFormat)} - ${formatCustomTime(time, storedTimeFormat)}` // Format both date and time for 'Date-Time'
+                        : params.row.dataTypeId === DataTypeEnum.DateTime && params.value
+                          ? formatLastModifiedDate(params.value) // Format both date and time using formatLastModifiedDate
                           : params.value // Default case, just return the value
             }
             {/* {params.value === '-'
@@ -2589,7 +2740,16 @@ const Page = () => {
                       // Start edit mode on single click for editable cells
                       if (isEditable && params.api) {
                         event.defaultMuiPrevented = true;
-                        params.api.startCellEditMode({ id: params.id, field: params.field });
+                        try {
+                          // Check if cell is in view mode before starting edit
+                          const cellMode = params.api.getCellMode(params.id, params.field);
+                          if (cellMode === 'view') {
+                            params.api.startCellEditMode({ id: params.id, field: params.field });
+                          }
+                        } catch (error) {
+                          // Silently handle error if cell is not in view mode
+                          console.warn('Could not start cell edit mode:', error);
+                        }
                       }
                     }}
                     onCellEditStop={(params: GridCellEditStopParams, event: MuiEvent) => {

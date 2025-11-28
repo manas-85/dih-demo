@@ -973,7 +973,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                           </Typography>
                         </>
                       )}
-                      {isCommentsShow && !isItinerary && (
+                      {/* {isCommentsShow && !isItinerary && (
                         <Tooltip title={'Add Comment'}>
                           <IconButton
                             size="small"
@@ -995,8 +995,8 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                             </SvgIcon>
                           </IconButton>
                         </Tooltip>
-                      )}
-                      <Popover
+                      )} */}
+                      {/* <Popover
                         id={idPopover}
                         open={openPopover}
                         anchorEl={anchorEl}
@@ -1069,7 +1069,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                             </Stack>
                           </Stack>
                         </Box>
-                      </Popover>
+                      </Popover> */}
                     </Stack>
                   </Box>
                 </Box>
