@@ -103,7 +103,23 @@ export enum DataTypeEnum
     /// <summary>
     /// Multi-line text input (max 500 chars)
     /// </summary>
-    Notes = 11
+    Notes = 11,
+
+       /// <summary>
+   /// Longitude coordinate (-180.0000 to 180.0000)
+   /// </summary>
+   Longitude = 12,
+
+   /// <summary>
+   /// Latitude coordinate (-90.0000 to 90.0000)
+   /// </summary>
+   Latitude = 13,
+
+   /// <summary>
+   /// Email address
+   /// </summary>
+
+   Email = 14,
  
 }
  

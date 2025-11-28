@@ -45,7 +45,7 @@ import { Field, Section, DataTypesConfigurationDTO } from '@/types/location-type
 import { useUI } from 'src/lib/hooks/use-ui';
 import { LocationTypeAPI } from 'src/app/api/locations/types';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
-import { ulid } from 'ulid';
+import { uuidv7 } from 'uuidv7';
 import { FieldType } from '@/types/field-types';
 
 // Extended interfaces for UI state management
@@ -235,7 +235,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
     // const random = Math.random().toString(36).substr(2, 9);
     // return `${baseId}_${timestamp}_${random}`;
 
-    return ulid();
+    return uuidv7();
   };
 
   // Summary constraints helpers
