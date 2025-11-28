@@ -13,7 +13,7 @@ import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { RouterLink } from 'src/components/router-link';
 import { paths } from 'src/paths';
 import type { ChangeEvent } from 'react';
-import { FormJiraStyle } from '@/app/dashboard/location-types-beta/location-field-setup/[[...slug]]/location-tabs/FormJiraStyle';
+import { FormJiraStyle } from '@/app/dashboard/location-types/location-field-setup/[[...slug]]/location-tabs/FormJiraStyle';
 
 const tabs = [
   { label: 'Permission', value: 'permissions' }, //TODO: Add permissions tab
