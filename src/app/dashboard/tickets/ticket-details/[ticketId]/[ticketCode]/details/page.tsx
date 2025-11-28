@@ -1709,10 +1709,13 @@ const Page = () => {
       id: uuidv7(),
       hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
       instanceIdOriginal: newInstanceId,
+      fieldResponseId: null, // Generate new fieldResponseId when saving (new instance, new response)
+      // formFieldId remains the same (same form field definition)
       value: '',
       optionChoice: '-',
       comments: '',
       media: [],
+      originalMedia: [], // New instance has no original media
       imageCount: 0,
       documentCount: 0,
       audioCount: 0,
@@ -1776,32 +1779,49 @@ const Page = () => {
 
     // Generate a brand new backend instanceId for this cloned instance
     const newInstanceId = uuidv7();
-    // Produce cleared clones
-    const clonedRows = instanceRows.map((row: any) => ({
-      ...row,
-      id: uuidv7(),
-      hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
-      instanceIdOriginal: newInstanceId,
-      fieldResponseId: null, // Generate new fieldResponseId when saving
-      value: '',
-      optionChoice: '-',
-      comments: '',
-      media: [],
-      imageCount: 0,
-      documentCount: 0,
-      audioCount: 0,
-      responseState: ResponseState.NotStarted,
-    }));
+    // Produce clones with copied values
+    const clonedRows = instanceRows.map((row: any) => {
+      // Get the latest media from formik values if available, otherwise from row
+      const formikMedia = (formik.values as any)?.[row.id]?.media;
+      const currentMedia = Array.isArray(formikMedia) ? formikMedia : (Array.isArray(row.media) ? row.media : []);
+      const currentOriginalMedia = Array.isArray(row.originalMedia) ? row.originalMedia : currentMedia;
+      
+      return {
+        ...row,
+        id: uuidv7(),
+        hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
+        instanceIdOriginal: newInstanceId,
+        fieldResponseId: null, // Generate new fieldResponseId when saving
+        // Copy values from source instance - get from formik if available, otherwise from row
+        value: (formik.values as any)?.[row.id]?.value ?? row.value ?? '',
+        optionChoice: (formik.values as any)?.[row.id]?.optionChoice ?? row.optionChoice ?? '-',
+        comments: (formik.values as any)?.[row.id]?.comments ?? row.comments ?? '',
+        // Deep copy media objects and set mediaFileId to null for new cloned media
+        media: currentMedia.map((m: any) => ({ ...m, mediaFileId: null })), // New media items get new mediaFileId on save
+        imageCount: currentMedia.length,
+        documentCount: row.documentCount || 0,
+        audioCount: row.audioCount || 0,
+        responseState: row.responseState || ResponseState.NotStarted,
+        // Copy originalMedia as well, also set mediaFileId to null
+        originalMedia: currentOriginalMedia.map((m: any) => ({ ...m, mediaFileId: null })), // New media items get new mediaFileId on save
+      };
+    });
 
     // Append new cleared rows without resetting existing unsaved changes
     setTicketsData(prev => [...prev, ...clonedRows]);
     setItineraries(prev => [...prev, { id: uuidv7(), hierarchy: [newInstanceLabel], children: clonedRows }]);
 
-    // Preserve existing unsaved changes and add empty entries for new rows
+    // Preserve existing unsaved changes and add entries for new rows with copied values
     try {
       const currentValues: any = { ...(formik.values as any) };
       clonedRows.forEach((clonedRow: any) => {
-        currentValues[clonedRow.id] = { value: '', optionChoice: '-', comments: '', media: [] };
+        // Copy values from the cloned row (media is already deep copied in clonedRows with mediaFileId: null)
+        currentValues[clonedRow.id] = {
+          value: clonedRow.value || '',
+          optionChoice: clonedRow.optionChoice || '-',
+          comments: clonedRow.comments || '',
+          media: clonedRow.media.map((m: any) => ({ ...m, mediaFileId: null })), // Deep copy media objects with mediaFileId: null
+        };
       });
       formik.setValues(currentValues, false);
     } catch (_) {
@@ -3596,11 +3616,22 @@ const Page = () => {
                     showSnackbar('success', res.message || 'Form data saved');
                     // Refresh latest details from backend
                     if (params?.ticketId) {
-                      await getTicketFormDetails(params.ticketId);
+                      const response = await ticketDetailsApi.getTicketFormDetails(params.ticketId);
+                      const rows = mapTicketFormDetailsToRows(response as GetTicketFormDetailsResponse);
+                      setResponse(response);
+                      // Update baseline from fresh data BEFORE updating ticketsData
+                      const freshBaseline = buildFormValuesFromRows(rows);
+                      baselineRef.current = freshBaseline;
+                      // Update ticketsData - this will trigger useEffect to sync formik
+                      setTicketsData(rows);
+                      // Reset formik immediately to make form pristine
+                      // The useEffect will also sync, but resetForm ensures dirty is false
+                      formik.resetForm({ values: freshBaseline });
+                    } else {
+                      // If no refresh, reset baseline from current formik values
+                      baselineRef.current = formik.values as any;
+                      formik.resetForm({ values: baselineRef.current });
                     }
-                    // After successful save, reset baseline so form becomes pristine
-                    baselineRef.current = formik.values as any;
-                    formik.resetForm({ values: baselineRef.current });
                   } catch (e) {
                     console.error(e);
                     showSnackbar('error', 'Failed to save form data');
