@@ -710,12 +710,12 @@ export interface EmptyFieldInfo {
 }
 
 export enum CoreFieldDefaultIds {
-  Latitude = '01JCNB2AAAAAAAAAAAAAAAAAAB',
-  Longitude = '01JCNB2AAAAAAAAAAAAAAAAAAC',
-  Address = '01JCNB2AAAAAAAAAAAAAAAAAAD',
-  Region = '01JCNB2AAAAAAAAAAAAAAAAAAE',
-  City = '01JCNB2AAAAAAAAAAAAAAAAAAF',
-  State = '01JCNB2AAAAAAAAAAAAAAAAAAG',
+  Latitude = '019ac527-69f9-7691-b8f2-e2d34c91dbca',
+  Longitude = '019ac527-69f9-769e-ab9a-7b6ec5b64340',
+  Address = '019ac527-69f9-76ab-8939-a026daa14f92',
+  Region = '019ac527-69f9-76c3-b26b-44c396bd4d3e',
+  City = '019ac527-69f9-76d0-9c14-672452131a18',
+  State = '019ac527-69f9-76dc-942a-8e49f89fc71a',
 }
 
 export class LocationMediaListDTO {
