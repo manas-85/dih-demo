@@ -835,13 +835,16 @@ const Page = () => {
     const moveCarousel = () => {
       if (!carouselTrackRef.current) return;
 
-      setCarouselIndex(prevIndex => {
+      setCarouselIndex((prevIndex) => {
         const nextIndex = prevIndex + 1;
 
-        // Reset to start after showing all items
+        // Loop seamlessly: when we reach the duplicate items, instantly reset to start
         if (nextIndex >= carouselTexts.length) {
+          // Show the duplicate item first (index 3, which is same as index 0)
+          // Then after animation completes, instantly jump back to start without transition
           setTimeout(() => {
             if (carouselTrackRef.current) {
+              // Disable transition for instant reset
               carouselTrackRef.current.style.transition = 'none';
               carouselTrackRef.current.style.transform = 'translateY(0)';
 
@@ -850,10 +853,13 @@ const Page = () => {
                 if (carouselTrackRef.current) {
                   carouselTrackRef.current.style.transition = `transform ${animationDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`;
                 }
+                // Reset state after DOM manipulation
+                setCarouselIndex(0);
               }, 50);
             }
           }, animationDuration);
-          return 0;
+          // Return the duplicate index to continue the animation seamlessly
+          return carouselTexts.length;
         }
 
         return nextIndex;
@@ -862,7 +868,7 @@ const Page = () => {
 
     const interval = setInterval(moveCarousel, holdTime);
     return () => clearInterval(interval);
-  }, []);
+  }, [carouselTexts.length]);
 
   // Update carousel transform when index changes
   useEffect(() => {
@@ -1932,7 +1938,7 @@ const Page = () => {
           {viewMode === 'prompt' ? (
             <>
               {/* Main Prompt */}
-              <Stack direction='row' justifyContent='space-between' alignItems='center' gap={1}>
+              <Stack direction='row' justifyContent='center' alignItems='center' gap={1}>
                 <Box>
                   <img
                     src="/assets/augment-logo/Vector-black.svg"
@@ -1975,7 +1981,8 @@ const Page = () => {
                       transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
                     }}
                   >
-                    {carouselTexts.map((text, index) => (
+                    {/* Render items twice for seamless looping */}
+                    {[...carouselTexts, ...carouselTexts].map((text, index) => (
                       <Box
                         key={index}
                         sx={{
