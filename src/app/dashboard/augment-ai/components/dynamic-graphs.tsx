@@ -1162,6 +1162,9 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
       let yData = chart.data.y;
       let statusTypes = Object.keys(yData);
       const colorPalette = getColorPalette(isDark);
+      
+      // Store original full labels for tooltip
+      const fullLabels = [...categories];
 
       const series = statusTypes.map((status, idx) => {
         const data = Array.isArray(yData[status]) ? yData[status] : categories.map(() => yData[status]);
@@ -1186,11 +1189,39 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         color: colorPalette,
         tooltip: {
           trigger: 'axis',
-          axisPointer: { type: 'shadow' },
+          axisPointer: { 
+            type: 'shadow',
+            label: {
+              show: true,
+              formatter: function (params: any) {
+                // Show full label in axis pointer
+                return fullLabels[params.value] || params.value;
+              }
+            }
+          },
           backgroundColor: isDark ? theme.palette.background.paper : '#fff',
           borderColor: gridColor,
           textStyle: {
             color: textColor,
+            fontFamily: 'Inter',
+          },
+          formatter: function (params: any) {
+            if (!Array.isArray(params)) params = [params];
+            // Use the full label from the original array
+            const dataIndex = params[0]?.dataIndex;
+            const categoryName = fullLabels[dataIndex] || params[0]?.name || '';
+            let result = `<div style="font-family: 'Inter'; padding: 4px 8px;">
+                           <div style="font-weight: 600; margin-bottom: 8px;">${categoryName}</div>`;
+            params.forEach((param: any) => {
+              if (param.value !== undefined && param.value !== null) {
+                result += `<div style="margin: 4px 0;">
+                            <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background-color: ${param.color}; margin-right: 8px;"></span>
+                            ${param.seriesName}: ${param.value.toLocaleString()}
+                          </div>`;
+              }
+            });
+            result += '</div>';
+            return result;
           },
         },
         legend: {
@@ -1222,6 +1253,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             ...getAxisLabelStyle(textColor),
             interval: 0,
             rotate: 0,
+            formatter: function (value: string) {
+              if (value.length > 15) {
+                return value.substring(0, 15) + '...';
+              }
+              return value;
+            },
           },
           axisLine: {
             show: true,
