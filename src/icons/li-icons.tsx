@@ -3,6 +3,7 @@ import type { SVGProps } from 'react';
 
 interface IconProps extends SVGProps<SVGSVGElement> {
   color?: string;
+  size?: number;
 }
 
 export const LiMessageCircleDashed = ({ color = 'white', ...props }: IconProps) => (
@@ -130,6 +131,48 @@ export const LiShare = ({ color = '#9AA4B2', ...props }: IconProps) => (
       clipRule="evenodd"
       d="M10.0013 0.833984C10.4615 0.833984 10.8346 1.20708 10.8346 1.66732V12.5007C10.8346 12.9609 10.4615 13.334 10.0013 13.334C9.54106 13.334 9.16797 12.9609 9.16797 12.5007V1.66732C9.16797 1.20708 9.54106 0.833984 10.0013 0.833984Z"
       fill={color}
+    />
+  </svg>
+);
+
+export const LiImagePlus = ({ color = 'currentColor', size = 20, ...props }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+    <path
+      d="M13.3333 4.16667H18.3333"
+      stroke={color}
+      strokeWidth="1.66667"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M15.8333 1.66667V6.66667"
+      stroke={color}
+      strokeWidth="1.66667"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M17.5 9.58333V15.8333C17.5 16.2754 17.3244 16.6993 17.0118 17.0118C16.6993 17.3244 16.2754 17.5 15.8333 17.5H4.16667C3.72464 17.5 3.30072 17.3244 2.98816 17.0118C2.67559 16.6993 2.5 16.2754 2.5 15.8333V4.16667C2.5 3.72464 2.67559 3.30072 2.98816 2.98816C3.30072 2.67559 3.72464 2.5 4.16667 2.5H10.4167"
+      stroke={color}
+      strokeWidth="1.66667"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M17.5 12.5L14.9262 9.9262C14.6136 9.61364 14.1897 9.43805 13.7477 9.43805C13.3056 9.43805 12.8817 9.61364 12.5691 9.9262L5 17.5"
+      stroke={color}
+      strokeWidth="1.66667"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <circle
+      cx="7.5"
+      cy="7.5"
+      r="1.66667"
+      stroke={color}
+      strokeWidth="1.66667"
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
   </svg>
 );
