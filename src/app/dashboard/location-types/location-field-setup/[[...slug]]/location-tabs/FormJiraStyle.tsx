@@ -183,8 +183,6 @@ const initialCoreFields = [];
 
 const initialFields = [];
 
-const initialChipViews = [];
-
 const initialSections: Section[] = [];
 
 const ticketTypeRows: any[] = [
@@ -199,43 +197,6 @@ const createFromOptions = [
   { value: 'basebandunit', label: 'RAN' },
   { value: 'rectifier', label: 'DAS' },
   { value: 'microwave', label: 'Macro' },
-];
-
-const cloneTicketTypeColumns: GridColDef[] = [
-  {
-    field: 'name',
-    headerName: 'Form Name',
-    minWidth: 150,
-    flex: 0.3,
-    display: 'flex',
-  },
-  {
-    field: 'type',
-    headerName: 'Ticket Type',
-    minWidth: 150,
-    flex: 0.3,
-    display: 'flex',
-  },
-  {
-    field: 'status',
-    headerName: 'Status',
-    minWidth: 120,
-    flex: 0.2,
-    display: 'flex',
-    renderCell: (params: any) => (
-      <SeverityPill
-        sx={theme => ({
-          color: theme.palette.success.main,
-          backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(theme.palette.success.main, 0.1),
-          borderColor: theme.palette.success.main,
-          borderStyle: 'solid',
-          borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
-        })}
-      >
-        {params.value}
-      </SeverityPill>
-    ),
-  },
 ];
 
 interface EntityAdditionalFieldsProps {
@@ -598,6 +559,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   // Horizontal scroll for chip views
   const chipScrollRef = useRef<HTMLDivElement | null>(null);
   const addButtonStickyRef = useRef<HTMLDivElement | null>(null);
+  const previousChipCountRef = useRef<number>(0);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const updateScrollButtons = useCallback(() => {
@@ -611,16 +573,32 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     setCanScrollLeft(hasOverflow && scrollLeft > overflowTolerancePx);
     setCanScrollRight(hasOverflow && scrollLeft + clientWidth < effectiveScrollWidth - overflowTolerancePx);
   }, []);
-  const scrollChipsLeft = () => {
+  const scrollChipsToEnd = useCallback(() => {
     if (chipScrollRef.current) {
-      chipScrollRef.current.scrollBy({ left: -240, behavior: 'smooth' });
+      const scrollWidth = chipScrollRef.current.scrollWidth;
+      const clientWidth = chipScrollRef.current.clientWidth;
+      chipScrollRef.current.scrollTo({
+        left: scrollWidth - clientWidth,
+        behavior: 'smooth',
+      });
     }
-  };
-  const scrollChipsRight = () => {
+  }, []);
+
+  const scrollChipsLeft = useCallback(() => {
     if (chipScrollRef.current) {
-      chipScrollRef.current.scrollBy({ left: 240, behavior: 'smooth' });
+      // Scroll by 80% of container width to show approximately 3 pills
+      const scrollAmount = chipScrollRef.current.clientWidth * 0.8;
+      chipScrollRef.current.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
     }
-  };
+  }, []);
+
+  const scrollChipsRight = useCallback(() => {
+    if (chipScrollRef.current) {
+      // Scroll by 80% of container width to show approximately 3 pills
+      const scrollAmount = chipScrollRef.current.clientWidth * 0.8;
+      chipScrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+  }, []);
 
   // Keep arrow button state in sync
   useEffect(() => {
@@ -652,6 +630,23 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     [chipViews, searchValueFroms]
   );
 
+  // Auto-scroll when 4th pill is available (count-based check)
+  useEffect(() => {
+    const currentCount = chipViews.length;
+    const previousCount = previousChipCountRef.current;
+
+    // Only scroll when transitioning from 3 to 4 pills
+    if (previousCount === 3 && currentCount === 4 && chipScrollRef.current) {
+      // Small delay to ensure DOM is updated
+      setTimeout(() => {
+        scrollChipsToEnd();
+      }, 100);
+    }
+
+    // Update previous count
+    previousChipCountRef.current = currentCount;
+  }, [chipViews.length, scrollChipsToEnd]);
+
   /**
    * Memoized available fields for the right panel (Fields panel)
    * Filters standalone fields (sectionId === null AND isActive === false) that match search
@@ -660,8 +655,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const availableFields = useMemo(() => {
     return fields.filter(field => {
       // Check if field matches search (case-insensitive)
-      const matchesSearch = !searchValue ||
-        (field.label && field.label.toLowerCase().includes(searchValue.toLowerCase()));
+      const matchesSearch = !searchValue || (field.label && field.label.toLowerCase().includes(searchValue.toLowerCase()));
 
       // Field is standalone if: not in any section AND isActive is false
       const isStandalone = (field.sectionId === null || field.sectionId === undefined) && field.isActive === false;
@@ -1466,6 +1460,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   useEffect(() => {
     FetchCategoryData();
   }, [FetchCategoryData]);
+
+  // Initialize previous chip count ref
+  useEffect(() => {
+    previousChipCountRef.current = chipViews.length;
+  }, []);
 
   // Fetch category configuration when category changes
   useEffect(() => {
@@ -2575,9 +2574,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     // Use clean integer ordering by re-indexing all fields in the target section
     if (draggedField.sectionId === null || draggedField.sectionId !== targetField.sectionId) {
       // Get all fields currently in the target section, sorted by order
-      const targetSectionFields = fields
-        .filter(f => f.sectionId === targetField.sectionId)
-        .sort((a, b) => (a.order || 0) - (b.order || 0));
+      const targetSectionFields = fields.filter(f => f.sectionId === targetField.sectionId).sort((a, b) => (a.order || 0) - (b.order || 0));
 
       // Find the index of the target field in the sorted array
       const targetIndex = targetSectionFields.findIndex(f => f.id === targetField.id);
@@ -2777,8 +2774,15 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       await handleAddCategory(newChipName);
       setNewChipName('');
       setIsAddingNew(false);
+
+      // Auto-scroll when 4th pill is available (count-based check)
+      setTimeout(() => {
+        if (chipViews.length + 1 >= 4) {
+          scrollChipsToEnd();
+        }
+      }, 150);
     }
-  }, [newChipName, handleAddCategory]);
+  }, [newChipName, handleAddCategory, scrollChipsToEnd, chipViews.length]);
 
   const handleCancelEdit = useCallback((): void => {
     setEditingChipId(null);
@@ -2870,21 +2874,26 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                     variant='outlined'
                     size='small'
                     sx={{
-                      transition: 'all 0.3s ease-in-out',
+                      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                       borderRadius: '20px',
                       backgroundColor: 'common.white',
+                      transform: isSearchFromsOpen ? 'translateX(0)' : 'translateX(-10px)',
                       '& .MuiInputBase-root': {
                         borderRadius: '20px',
+                        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                       },
                       '& .MuiInputBase-input': {
                         pt: '6px',
                         pb: '7px',
+                        transition: 'opacity 0.3s ease-in-out',
                       },
                       '&.MuiFormControl-root': {
                         pb: 0,
                         width: isSearchFromsOpen ? '220px' : '0px',
                         opacity: isSearchFromsOpen ? 1 : 0,
                         marginLeft: isSearchFromsOpen ? '8px' : '0px !important',
+                        overflow: 'hidden',
+                        pointerEvents: isSearchFromsOpen ? 'auto' : 'none',
                       },
                     }}
                     InputProps={{
@@ -2918,6 +2927,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                   spacing={0}
                   alignItems='center'
                   sx={{
+                    width: isSearchFromsOpen
+                      ? isLeftPanelOpen
+                        ? 'calc(100vw - 664px)'
+                        : 'calc(100vw - 448px)'
+                      : isLeftPanelOpen
+                        ? 'calc(100vw - 436px)'
+                        : 'calc(100vw - 220px)',
                     maxWidth: isSearchFromsOpen
                       ? isLeftPanelOpen
                         ? 'calc(100vw - 664px)'
@@ -2925,22 +2941,44 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                       : isLeftPanelOpen
                         ? 'calc(100vw - 436px)'
                         : 'calc(100vw - 220px)',
-                    transition: 'all 0.3s ease-in-out',
-                    overflowX: 'auto',
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    overflowX: filteredChipViews.length > 3 ? 'auto' : 'hidden',
                     overflowY: 'hidden',
                     height: '37px',
                     flexWrap: 'nowrap',
+                    scrollBehavior: 'smooth',
+                    scrollSnapType: 'x proximity',
                     '&::-webkit-scrollbar': { display: 'none' },
                     scrollbarWidth: 'none',
+                    // Smooth scrolling for pills
+                    '& > *': {
+                      scrollSnapAlign: 'start',
+                      minWidth: 'fit-content',
+                      flexShrink: 0,
+                      transition: 'transform 0.2s ease-out, opacity 0.2s ease-out',
+                    },
                   }}
                   ref={chipScrollRef}
                 >
-                  {filteredChipViews.map(view => (
+                  {filteredChipViews.map((view, index) => (
                     <Box
                       key={view.id}
                       sx={{
                         display: 'flex',
                         alignItems: 'center',
+                        animation: 'slideIn 0.3s ease-out',
+                        animationDelay: `${index * 0.05}s`,
+                        animationFillMode: 'both',
+                        '@keyframes slideIn': {
+                          from: {
+                            opacity: 0,
+                            transform: 'translateX(-10px)',
+                          },
+                          to: {
+                            opacity: 1,
+                            transform: 'translateX(0)',
+                          },
+                        },
                       }}
                     >
                       {editingChipId !== null && editingChipId.toString() === view.id ? (
@@ -3113,7 +3151,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                     </Stack>
                   )}
                 </Stack>
-                {filteredChipViews.length > 0 && (canScrollLeft || canScrollRight) && (
+                {filteredChipViews.length > 3 && (canScrollLeft || canScrollRight) && (
                   <Stack direction='row' spacing={1} alignItems='center' ml={1}>
                     <IconButton onClick={scrollChipsLeft} disabled={!canScrollLeft}>
                       <SvgIcon sx={{ fontSize: '16px' }}>
@@ -3189,6 +3227,102 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                         </Card>
                       ))}
                     </Stack>
+                  ) : sections.length === 0 && !showAddSectionForm ? (
+                    // Empty form builder state
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        minHeight: '400px',
+                        py: 6,
+                        px: 4,
+                        textAlign: 'center',
+                        animation: 'fadeIn 0.5s ease-in',
+                        '@keyframes fadeIn': {
+                          from: {
+                            opacity: 0,
+                            transform: 'translateY(20px)',
+                          },
+                          to: {
+                            opacity: 1,
+                            transform: 'translateY(0)',
+                          },
+                        },
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          width: 120,
+                          height: 120,
+                          borderRadius: '50%',
+                          backgroundColor: 'primary.50',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          mb: 3,
+                          animation: 'pulse 2s ease-in-out infinite',
+                          '@keyframes pulse': {
+                            '0%, 100%': {
+                              transform: 'scale(1)',
+                              opacity: 1,
+                            },
+                            '50%': {
+                              transform: 'scale(1.05)',
+                              opacity: 0.9,
+                            },
+                          },
+                        }}
+                      >
+                        <SvgIcon sx={{ fontSize: 60, color: 'primary.main' }}>
+                          <FontAwesomeIcon icon={faPlus} />
+                        </SvgIcon>
+                      </Box>
+                      <Typography
+                        variant='h5'
+                        sx={{
+                          fontWeight: 600,
+                          color: 'text.primary',
+                          mb: 1,
+                        }}
+                      >
+                        Start Building Your Form
+                      </Typography>
+                      <Typography
+                        variant='body1'
+                        sx={{
+                          color: 'text.secondary',
+                          mb: 4,
+                          maxWidth: '500px',
+                        }}
+                      >
+                        Create sections and add fields to build a custom form for your location type. Get started by adding your first section.
+                      </Typography>
+                      <Button
+                        variant='contained'
+                        color='primary'
+                        size='large'
+                        startIcon={<AddIcon />}
+                        onClick={() => setShowAddSectionForm(true)}
+                        sx={{
+                          px: 4,
+                          py: 1.5,
+                          borderRadius: '8px',
+                          textTransform: 'none',
+                          fontSize: '1rem',
+                          fontWeight: 600,
+                          boxShadow: 2,
+                          '&:hover': {
+                            boxShadow: 4,
+                            transform: 'translateY(-2px)',
+                            transition: 'all 0.2s ease-in-out',
+                          },
+                        }}
+                      >
+                        Add Your First Section
+                      </Button>
+                    </Box>
                   ) : (
                     <Stack spacing={2}>
                       {/* Add Section Form */}
@@ -4586,7 +4720,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
               Cancel
             </Button>
             <Button
-              onClick={() => {
+              onClick={async () => {
                 // Create new chip with the type name
                 const newChip: LocationTypeCategory = {
                   id: nextChipId.toString(),
@@ -4594,6 +4728,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                   name: typeName,
                   isDefault: false,
                 };
+                const newChipCount = chipViews.length + 1;
                 setChipViews(prev => [...prev, newChip]);
                 setNextChipId(prev => prev + 1);
                 setSelectedChipView(newChip.label || newChip.name || '');
@@ -4603,15 +4738,12 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 setSelectedRows([]);
                 showSnackbar('success', 'Ticket Type has been Cloned!');
 
-                // Scroll to the end to show the newly created chip
+                // Auto-scroll when 4th pill is available (count-based check)
                 setTimeout(() => {
-                  if (chipScrollRef.current) {
-                    chipScrollRef.current.scrollTo({
-                      left: chipScrollRef.current.scrollWidth,
-                      behavior: 'smooth',
-                    });
+                  if (newChipCount >= 4) {
+                    scrollChipsToEnd();
                   }
-                }, 100);
+                }, 150);
               }}
               color='primary'
               variant='contained'
