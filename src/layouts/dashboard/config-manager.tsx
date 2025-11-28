@@ -124,7 +124,7 @@ export const useSectionsManager = () => {
     if (showAIFeatures) {
       items.push(
       {
-          title: 'Augment AI',
+          title: 'AI Suite',
           path: paths.dashboard.augmentAi.index,
           icon: (
             <SvgIcon fontSize="small">
