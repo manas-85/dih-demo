@@ -1107,10 +1107,63 @@ const Page = () => {
     try {
       // Generate filename with timestamp
       const timestamp = formatExportTimestamp();
-      const fileName = `Assets Export - ${timestamp}`;
+      const fileName = `Assets List Export - ${timestamp}`;
 
       // Export based on selected format
       if (format === 'Export') {
+        // Check if there are no assets to export
+        if (totalCount === 0) {
+          showSnackbar('info', 'No assets available to export.');
+          return;
+        }
+
+        // Mapping from grid field names to API column names (camelCase)
+        const gridToApiColumnMap: { [key: string]: string } = {
+          partName: 'partName',
+          partNumber: 'partNumber',
+          location: 'locationCode',
+          serialNo: 'serialNumber',
+          category: 'assetTypeName',
+          status: 'currentStatusName',
+          manufacturer: 'manufacturerName',
+          serialized: 'serializedTypeName',
+          assetId: 'assetId',
+          quantity: 'quantity',
+          description: 'description',
+        };
+
+        // Get visible columns in display order and map to API column names
+        const visibleColumns = (apiRef.current?.getVisibleColumns() || [])
+          .filter(col => {
+            // Filter out internal columns (checkbox, actions, icons, etc.)
+            if (col.field === '__check__' || col.field === 'Actions' || col.field === 'icons' || col.field === 'Asset Image' || col.field === 'ticket') {
+              return false;
+            }
+            return true;
+          })
+          .map(col => {
+            // Map grid field name to API column name
+            return gridToApiColumnMap[col.field] || col.field;
+          })
+          .filter(Boolean); // Remove any undefined/null fields
+
+        // Prepare filterModel with selected rows if any
+        const baseFilterModel = convertGridFilterToApiFilter(filterModel);
+        let finalFilterModel: any = {
+          items: [...(baseFilterModel.items || [])],
+          LinkOperator: baseFilterModel.linkOperator || 'And',
+        };
+
+        // Add selected row IDs filter if any rows are selected
+        if (mainGridSelectedRows && mainGridSelectedRows.length > 0) {
+          const selectedRowFilter = {
+            field: 'Id',
+            operator: 'isAnyOf',
+            value: mainGridSelectedRows as string[],
+          };
+          finalFilterModel.items.push(selectedRowFilter);
+        }
+
         // Prepare export request with current grid state
         const exportRequest = {
           gridRequest: {
@@ -1121,20 +1174,19 @@ const Page = () => {
                     sort: sort.sort,
                   }))
                 : [{ field: 'createdAt', sort: 'desc' }],
-            filterModel: convertGridFilterToApiFilter(filterModel),
+            filterModel: finalFilterModel,
+            globalSearch: searchQuery || undefined, // Add global search query from search bar
           },
           options: {
-            selectedColumns: null, // null = all columns
+            selectedColumns: visibleColumns.length > 0 ? visibleColumns : undefined, // Send visible columns in display order, or undefined for all
           },
         };
 
+        // Show initial snackbar message
+        showSnackbar('info', 'Preparing your export… this may take a few seconds.');
+
         // Start the export job
         const exportResponse = await assetsMainApi.exportAssetsGrid(exportRequest);
-        if (exportResponse.estimatedSeconds) {
-          showSnackbar('info', `Starting export process, estimated time left ${exportResponse.estimatedSeconds} seconds`);
-        } else {
-          showSnackbar('info', 'Starting export process...');
-        }
 
         if (exportResponse.jobId) {
           // Handle async export with job polling
@@ -1145,10 +1197,10 @@ const Page = () => {
           if (exportResponse.fileContents) {
             try {
               downloadFileFromBase64(exportResponse.fileContents, exportResponse.fileName || fileName, exportResponse.contentType);
-              showSnackbar('success', 'Assets list exported successfully');
+              showSnackbar('success', 'Your export is ready and has been downloaded.');
             } catch (error) {
               console.error('Error downloading file:', error);
-              showSnackbar('error', 'Failed to download export file');
+              showSnackbar('error', "We couldn't complete the export. Please try again.");
             }
           }
         }
@@ -1161,7 +1213,7 @@ const Page = () => {
       }
     } catch (error) {
       console.error(`Error exporting ${format} file:`, error);
-      showSnackbar('error', `Failed to export ${format} file`);
+      showSnackbar('error', "We couldn't complete the export. Please try again.");
     }
   };
 
@@ -1177,8 +1229,6 @@ const Page = () => {
 
         if (statusResponse.status === 'completed') {
           // Download the completed file
-          showSnackbar('info', `Assets list export download started.`);
-          
           // Set up periodic progress messages during download
           const progressTracker = createDownloadProgressTracker(showSnackbar);
           progressTracker.start();
@@ -1191,29 +1241,28 @@ const Page = () => {
             
             try {
               downloadFileFromBlob(fileBlob, fileName);
-              showSnackbar('success', 'Assets list exported successfully.');
+              showSnackbar('success', 'Your export is ready and has been downloaded.');
             } catch (error) {
               console.error('Error downloading file:', error);
-              showSnackbar('error', 'Failed to download export file');
+              showSnackbar('error', "We couldn't complete the export. Please try again.");
             }
           } catch (error) {
             // Stop the progress tracker on error
             progressTracker.stop();
             console.error('Error downloading file:', error);
-            showSnackbar('error', 'Failed to download export file');
+            showSnackbar('error', "We couldn't complete the export. Please try again.");
           }
         } else if (statusResponse.status === 'failed') {
-          showSnackbar('error', `Export failed: ${statusResponse.errorMessage || 'Unknown error'}`);
+          showSnackbar('error', "We couldn't complete the export. Please try again.");
         } else if ((statusResponse.status === 'queued' || statusResponse.status === 'processing') && attempts < maxAttempts) {
-          // Update progress and continue polling
-          showSnackbar('info', `Export in progress...`);
+          // Continue polling without showing additional messages (initial message already shown)
           setTimeout(poll, 2000); // Poll every 2 seconds
         } else if (attempts >= maxAttempts) {
-          showSnackbar('error', 'Export timed out. Please try again.');
+          showSnackbar('error', "We couldn't complete the export. Please try again.");
         }
       } catch (error) {
         console.error('Error polling export status:', error);
-        showSnackbar('error', 'Failed to check export status');
+        showSnackbar('error', "We couldn't complete the export. Please try again.");
       }
     };
 

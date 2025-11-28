@@ -7,6 +7,7 @@ import Stack from '@mui/material/Stack';
 import SvgIcon from '@mui/material/SvgIcon';
 import Typography from '@mui/material/Typography';
 import CloseIcon from '@mui/icons-material/Close';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
 import {
   Box,
   Tab,
@@ -54,13 +55,19 @@ import {
   faImage,
   faChevronLeft,
   faChevronRight,
+  faTrash,
+  faArrowUpFromBracket,
 } from '@fortawesome/pro-light-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
 import { GridColDef, GridDensity } from '@mui/x-data-grid';
 import NextLink from 'next/link';
 import { getInitials } from 'src/lib/utils/get-initials';
 import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { getAvatarColorForUsername } from '@/lib/utils/avatar-utils';
 import { paths } from 'src/paths';
+import { formatLastModifiedDate, downloadFileFromDataUrl } from '@/lib/utils/helpers';
+import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
+import { storageApi } from '@/app/api/storage';
 import { dataGridStylesDrawerListView, dataGridStylesDrawerMediaView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import {
   StyledDataGrid,
@@ -98,6 +105,8 @@ interface TaskDetailsDrawerProps {
   tabValue?: number;
   currentQuestionIndex?: number;
   fieldRow?: any;
+  onMediaDelete?: (rowId: string, deletedMediaId: string | number) => void;
+  onOpenUploadDrawer?: () => void;
 }
 
 interface TabPanelProps {
@@ -137,12 +146,14 @@ const ListItem = styled('li')(({ theme }) => ({
 }));
 
 export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
-  const { onClose, open = false, tabValue = 0, currentQuestionIndex = 0, fieldRow = null } = props;
-  const [value, setValue] = React.useState(0);
+  const { onClose, open = false, tabValue = 0, currentQuestionIndex = 0, fieldRow = null, onMediaDelete, onOpenUploadDrawer } = props;
+  const [value, setValue] = React.useState(tabValue);
 
   const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
   const [selectedChip, setSelectedChip] = React.useState('All'); // State to track the selected chip
+  const [actionMenuAnchor, setActionMenuAnchor] = React.useState<null | HTMLElement>(null);
+  const [selectedRowForAction, setSelectedRowForAction] = React.useState<any>(null);
   const { showSnackbar } = useUI();
 
   const users = [
@@ -188,12 +199,9 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
   };
 
   React.useEffect(() => {
+    // Update tab value when tabValue prop changes or when drawer opens
     setValue(tabValue);
-  }, [tabValue]);
-
-  React.useEffect(() => {
-    setValue(0); // Reset to Summary tab when drawer opens
-  }, [open]);
+  }, [tabValue, open]);
 
   const handleVideoIconClick = () => {
     setValue(1); // Switch to the Media tab
@@ -281,51 +289,300 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
     });
   };
 
-  const docColumns: GridColDef[] = [
-    {
-      field: 'title',
-      headerName: 'Title',
-      minWidth: 100,
-      flex: 0.2,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          <Box
-            sx={{
-              '& a': {
-                color: 'text.primary',
-                textDecoration: 'none',
-                fontWeight: '500',
-                '&:hover h6': {
-                  textDecoration: 'underline',
-                },
-              },
-            }}
-          >
-            {params.row.type == 'Document' && (
-              <NextLink href={params.row.galleryImg} target='_blank'>
-                <Stack alignItems='center' direction='row' spacing={2}>
-                  <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                    <img style={{ maxHeight: '40px' }} src={params.row.img} />
-                  </Box>
-                  <div>
-                    <Tooltip title={params.value}>
-                      <Typography noWrap variant='subtitle2'>
-                        {params.value}
-                      </Typography>
-                    </Tooltip>
-                    <Typography color='text.secondary' noWrap variant='body2'>
-                      {params.row.size} KB
-                    </Typography>
-                  </div>
-                </Stack>
-              </NextLink>
-            )}
+  // State declarations
+  const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
+  const [selectedRowIds, setSelectedRowIds] = React.useState<(string | number)[]>([]);
 
-            {(params.row.type == 'Image' || params.row.type == 'Video') && (
-              <LightGallery onInit={onInit} speed={500} plugins={[lgThumbnail, lgZoom]} addClass='lightGallery-Wrapper'>
-                {' '}
-                <a data-src={params.row.galleryImg} style={{ cursor: 'pointer' }}>
+
+
+
+
+  const [dialogOpen, setdialogOpen] = React.useState(false);
+
+  const handleClickOpen = () => {
+    setdialogOpen(true);
+  };
+
+  const handleDialogClose = () => {
+    setdialogOpen(false);
+  };
+
+  // Get field name from hierarchy (defined before mapMediaToDocRows uses it)
+  const fieldName = fieldRow?.hierarchy ? (fieldRow.hierarchy.length === 3 ? fieldRow.hierarchy[2] : fieldRow.hierarchy[1]) : null;
+  // For repeatable sections (hierarchy.length === 3), use hierarchy[1] which includes the number (e.g., "Section 1")
+  // For non-repeatable sections (hierarchy.length === 2), use hierarchy[0] which is just the section name
+  const sectionName = fieldRow?.hierarchy ? (fieldRow.hierarchy.length === 3 ? fieldRow.hierarchy[1] : fieldRow.hierarchy[0]) : null;
+
+  // Map fieldRow.media to DocRows format
+  const mapMediaToDocRows = React.useCallback(
+    (media: any[]): any[] => {
+      if (!Array.isArray(media) || media.length === 0) return [];
+
+      return media.map((item: any, index: number) => {
+        // Safely extract properties with defaults
+        const fileName = item?.fileName || item?.objectName || `File ${index + 1}`;
+        const fileUrl = item?.fileUrl || item?.objectPath || '';
+        const objectName = item?.objectName || '';
+        const contentType = item?.contentType || '';
+        const fileSizeBytes = item?.fileSizeBytes || 0;
+
+        // Determine file type based on contentType or extension
+        let type = 'Document';
+        let img = '/assets/icons/icon-other.svg';
+
+        if (contentType && typeof contentType === 'string' && contentType.startsWith('image/')) {
+          type = 'Image';
+          img = '/assets/icons/icon-jpg.svg';
+        } else if (contentType && typeof contentType === 'string' && contentType.startsWith('video/')) {
+          type = 'Video';
+          img = '/assets/icons/icon-mp4.svg';
+        } else if (fileName && typeof fileName === 'string') {
+          // Determine by extension
+          const ext = fileName.split('.').pop()?.toLowerCase() || '';
+          if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
+            type = 'Image';
+            img = '/assets/icons/icon-jpg.svg';
+          } else if (['mp4', 'avi', 'mov', 'wmv'].includes(ext)) {
+            type = 'Video';
+            img = '/assets/icons/icon-mp4.svg';
+          } else if (ext === 'pdf') {
+            img = '/assets/icons/icon-pdf.svg';
+          }
+        }
+
+        // Use proxy URL for images/videos to handle authentication
+        // If we have objectName, construct the storage path; otherwise use fileUrl directly
+        let proxyGalleryImg = '';
+        if (objectName) {
+          // Construct storage API path from objectName
+          proxyGalleryImg = getProxyImageUrlFromParts(`/api/v1/storage/${objectName}`);
+        } else if (fileUrl) {
+          // Use fileUrl directly (might already be a full URL or path)
+          proxyGalleryImg = getProxyImageUrlFromParts(fileUrl);
+        }
+
+        return {
+          id: item?.mediaFileId || index + 1,
+          title: fileName || 'Untitled',
+          galleryImg: proxyGalleryImg,
+          img,
+          type,
+          field: fieldName || '',
+          uploaded: item?.uploadedBy || 'System',
+          date: item?.uploadedAt ? new Date(item.uploadedAt) : new Date(),
+          time: item?.uploadedAt ? new Date(item.uploadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : 'N/A',
+          size: Math.round(fileSizeBytes / 1024) || 0, // Convert bytes to KB
+        };
+      });
+    },
+    [fieldName]
+  );
+
+  // Create a stable reference for media array to help useMemo detect changes
+  const mediaArray = fieldRow?.media;
+  const mediaArrayLength = Array.isArray(mediaArray) ? mediaArray.length : 0;
+  const mediaArrayKey =
+    Array.isArray(mediaArray) && mediaArray.length > 0 ? mediaArray.map((m: any) => m.mediaFileId || m.objectName || m.fileUrl || '').join(',') : '';
+
+  // State to track deleted media items
+  const [deletedMediaIds, setDeletedMediaIds] = React.useState<Set<string | number>>(new Set());
+
+  const fieldMediaRows = useMemo(() => {
+    if (!fieldRow || !Array.isArray(fieldRow.media) || fieldRow.media.length === 0) {
+      return [];
+    }
+    try {
+      const rows = mapMediaToDocRows(fieldRow.media);
+      // Mark items as deleted if they're in the deletedMediaIds set
+      return rows.map((row: any) => ({
+        ...row,
+        isDeleted: deletedMediaIds.has(row.id),
+      }));
+    } catch (error) {
+      console.error('Error mapping media to doc rows:', error);
+      return [];
+    }
+  }, [mediaArrayLength, mediaArrayKey, fieldName, mapMediaToDocRows, deletedMediaIds]);
+
+  const filteredData1 = useMemo(() => {
+    // Filter out deleted items from display
+    const nonDeletedRows = fieldMediaRows.filter((item: any) => !item.isDeleted);
+    return selectedChip === 'All' ? nonDeletedRows : nonDeletedRows.filter(item => item.type === selectedChip);
+  }, [fieldMediaRows, selectedChip]);
+
+  // Handler to delete a media item
+  const handleDeleteMedia = (itemId: string | number) => {
+    setDeletedMediaIds(prev => new Set([...prev, itemId]));
+    setActionMenuAnchor(null);
+    setSelectedRowForAction(null);
+    // Notify parent component about the deletion
+    if (onMediaDelete && fieldRow?.id) {
+      onMediaDelete(fieldRow.id, itemId);
+    }
+  };
+
+  // Handler to delete multiple selected media items
+  const handleBulkDeleteMedia = () => {
+    if (selectedRowIds.length === 0 || !fieldRow?.id) return;
+    
+    // Delete each selected item
+    selectedRowIds.forEach(itemId => {
+      setDeletedMediaIds(prev => new Set([...prev, itemId]));
+      if (onMediaDelete) {
+        onMediaDelete(fieldRow.id, itemId);
+      }
+    });
+    
+    // Clear selection
+    setSelectedRowIds([]);
+    setRowSelectionModel(false);
+  };
+
+  // Handler to open action menu
+  const handleOpenActionMenu = (event: React.MouseEvent<HTMLElement>, row: any) => {
+    event.stopPropagation();
+    setActionMenuAnchor(event.currentTarget);
+    setSelectedRowForAction(row);
+  };
+
+  // Handler to close action menu
+  const handleCloseActionMenu = () => {
+    setActionMenuAnchor(null);
+    setSelectedRowForAction(null);
+  };
+
+  // Handler to download a media item
+  const handleDownloadMedia = async (row: any) => {
+    if (!row) return;
+
+    try {
+      // Find the original media item from fieldRow.media to get objectName
+      // Row ID is set to mediaFileId || index + 1, so we need to match by mediaFileId first, then by index
+      const originalMediaItem = fieldRow?.media?.find((m: any, index: number) => {
+        const rowId = m.mediaFileId || index + 1;
+        return String(rowId) === String(row.id);
+      });
+
+      if (!originalMediaItem) {
+        showSnackbar('error', 'File not available for download');
+        handleCloseActionMenu();
+        return;
+      }
+
+      // Get objectName from the original media item
+      const objectName = originalMediaItem.objectName;
+      if (!objectName) {
+        showSnackbar('error', 'File not available for download');
+        handleCloseActionMenu();
+        return;
+      }
+
+      // Download file using storage API
+      showSnackbar('info', 'Downloading file...');
+      const dataUrl = await storageApi.downloadFile(objectName);
+      const fileName = originalMediaItem.fileName || row.title || 'download';
+      await downloadFileFromDataUrl(dataUrl, fileName);
+      showSnackbar('success', 'File downloaded successfully');
+    } catch (error) {
+      console.error('Error downloading file:', error);
+      showSnackbar('error', 'Failed to download file');
+    } finally {
+      handleCloseActionMenu();
+    }
+  };
+
+  // Function to handle chip click
+  const handleChipClick = (type: any) => {
+    setSelectedChip(type);
+  };
+
+  // Create dynamic elements for LightGallery - only images and videos
+  const dynamicEl = useMemo(() => {
+    return filteredData1
+      .filter((item: any) => item.type === 'Image' || item.type === 'Video')
+      .map((item: any) => ({
+        src: item.galleryImg || '',
+        thumb: item.galleryImg || '',
+        subHtml: `<h4>${item.title || 'Media'}</h4><p>${item.field || ''}</p>`,
+        id: item.id,
+      }));
+  }, [filteredData1]);
+
+  // LightGallery instance ref
+  const lightGallery = React.useRef<any>(null);
+
+  const onInit = (detail: any) => {
+    if (detail?.instance) {
+      lightGallery.current = detail.instance;
+      // Ensure controls are enabled
+      const instance = detail.instance;
+      if (instance.settings) {
+        instance.settings.controls = true;
+      }
+    }
+  };
+
+  // Helper function to get gallery index for a specific item
+  const getGalleryIndex = React.useCallback((itemId: string | number) => {
+    return dynamicEl.findIndex((el: any) => el.id === itemId);
+  }, [dynamicEl]);
+
+  // Function to handle image click and open gallery at correct index
+  const handleImageClick = React.useCallback((itemId: string | number) => {
+    const galleryIndex = getGalleryIndex(itemId);
+    if (galleryIndex !== -1 && lightGallery.current) {
+      lightGallery.current.openGallery(galleryIndex);
+    }
+  }, [getGalleryIndex]);
+
+  // Define docColumns after all handlers are declared
+  const docColumns: GridColDef[] = React.useMemo(() => {
+    const baseColumns: GridColDef[] = [
+      {
+        field: 'title',
+        headerName: 'Title',
+        minWidth: 100,
+        flex: 0.2,
+        display: 'flex',
+        renderCell: (params: any) => (
+          <>
+            <Box
+              sx={{
+                '& a': {
+                  color: 'text.primary',
+                  textDecoration: 'none',
+                  fontWeight: '500',
+                  '&:hover h6': {
+                    textDecoration: 'underline',
+                  },
+                },
+              }}
+            >
+              {params.row.type == 'Document' && (
+                <NextLink href={params.row.galleryImg} target='_blank'>
+                  <Stack alignItems='center' direction='row' spacing={2}>
+                    <Box sx={{ minWidth: '40px', display: 'flex' }}>
+                      <img style={{ maxHeight: '40px' }} src={params.row.img} />
+                    </Box>
+                    <div>
+                      <Tooltip title={params.value}>
+                        <Typography noWrap variant='subtitle2'>
+                          {params.value}
+                        </Typography>
+                      </Tooltip>
+                      <Typography color='text.secondary' noWrap variant='body2'>
+                        {params.row.size} KB
+                      </Typography>
+                    </div>
+                  </Stack>
+                </NextLink>
+              )}
+
+              {(params.row.type == 'Image' || params.row.type == 'Video') && (
+                <Box
+                  onClick={() => handleImageClick(params.row.id)}
+                  sx={{ cursor: 'pointer' }}
+                >
                   <Stack alignItems='center' direction='row' spacing={2}>
                     <Box
                       sx={{
@@ -360,272 +617,112 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                       </Typography>
                     </div>
                   </Stack>
-                </a>
-              </LightGallery>
-            )}
-          </Box>
-        </>
-      ),
-    },
-    {
-      field: 'field',
-      headerName: 'Field',
-      minWidth: 100,
-      flex: 0.2,
-      display: 'flex',
-      renderCell: (params: any) => {
-        const maxTextLength = 60; // Define your maximum length for truncating text
-
-        return (
+                </Box>
+              )}
+            </Box>
+          </>
+        ),
+      },
+      {
+        field: 'uploaded',
+        headerName: 'Updated By ',
+        minWidth: 100,
+        flex: 0.2,
+        display: 'flex',
+        renderCell: (params: any) => (
           <>
-            {params.value && params.value.length > maxTextLength ? (
-              <Tooltip title={params.value}>
-                <Typography
-                  noWrap
-                  variant='body2'
-                  color='text.primary'
+            <Box>
+              <Stack direction='row' gap={0.5} alignItems='center'>
+                <Avatar
                   sx={{
-                    cursor: 'pointer',
+                    width: '25px',
+                    height: '25px',
+                    fontSize: '12px',
+                    backgroundColor: getAvatarColorForUsername(params.value || ''),
+                  }}
+                  {...stringAvatar(params.value)}
+                />
+                {params.value}
+              </Stack>
+            </Box>
+          </>
+        ),
+      },
+      {
+        field: 'date',
+        headerName: 'Date & Time',
+        minWidth: 150,
+        flex: 0.3,
+        display: 'flex',
+        renderCell: (params: any) => {
+          const formattedDate = params.value ? formatLastModifiedDate(params.value) : 'N/A';
+          return (
+            <>
+              <Tooltip title={formattedDate}>
+                <Box
+                  sx={{
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    width: '100%',
+                  }}
+                >
+                  {formattedDate}
+                </Box>
+              </Tooltip>
+            </>
+          );
+        },
+      },
+    ];
+
+    // Only add actions column when no rows are selected
+    if (!rowSelectionModel) {
+      baseColumns.push({
+        field: 'actions',
+        headerName: '',
+        flex: 0.02,
+        display: 'flex',
+        sortable: false,
+        filterable: false,
+        disableColumnMenu: true,
+        renderCell: (params: any) => (
+          <>
+            <Box
+              sx={{
+                width: '100%',
+                height: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                visibility: 'hidden',
+                '.MuiDataGrid-row:hover &, .MuiDataGrid-row:focus-within &': {
+                  visibility: 'visible',
+                },
+              }}
+            >
+              <Tooltip title='Actions'>
+                <IconButton
+                  size='small'
+                  onClick={e => handleOpenActionMenu(e, params.row)}
+                  sx={{
+                    color: 'text.secondary',
                     '&:hover': {
-                      textDecoration: 'underline',
+                      backgroundColor: 'action.hover',
                     },
                   }}
                 >
-                  {`${params.value.substring(0, maxTextLength)}...`}
-                </Typography>
+                  <MoreVertIcon fontSize='small' />
+                </IconButton>
               </Tooltip>
-            ) : (
-              <Typography
-                variant='body2'
-                color='text.primary'
-                sx={{
-                  cursor: 'pointer',
-                  '&:hover': {
-                    textDecoration: 'underline',
-                  },
-                }}
-              >
-                {params.value}
-              </Typography>
-            )}
+            </Box>
           </>
-        );
-      },
-    },
-    {
-      field: 'uploaded',
-      headerName: 'Updated By ',
-      minWidth: 100,
-      flex: 0.2,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          <Box>
-            <Stack direction='row' gap={0.5} alignItems='center'>
-              <Avatar
-                sx={{
-                  width: '25px',
-                  height: '25px',
-                  fontSize: '12px',
-                  backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
-                }}
-                {...stringAvatar(params.value)}
-              />
-              {params.value}
-            </Stack>
-          </Box>
-        </>
-      ),
-    },
-    {
-      field: 'date',
-      headerName: 'Date & Time',
-      minWidth: 120,
-      flex: 0.2,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          <Box>
-            {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
-          </Box>
-        </>
-      ),
-    },
-  ];
-
-  const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
-
-  const columns: GridColDef[] = [
-    {
-      field: 'title',
-      headerName: 'Category',
-      minWidth: 80,
-      flex: 0.1,
-      display: 'flex',
-    },
-    {
-      field: 'action',
-      headerName: 'Action',
-      minWidth: 140,
-      flex: 0.2,
-      display: 'flex',
-      renderCell: (params: any) => {
-        return (
-          <Box
-            sx={{
-              '& a': {
-                color: 'text.primary',
-                textDecoration: 'none',
-                fontWeight: '500',
-                '&:hover': {
-                  textDecoration: 'underline',
-                },
-              },
-            }}
-          >
-            {replaceWithAnchorTag(params.value, params.row.actionLink, params.row.redirectUrl)}
-          </Box>
-        );
-      },
-    },
-    {
-      field: 'createdBy',
-      headerName: 'Perfomed By',
-      minWidth: 80,
-      flex: 0.14,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          <Box>
-            <Stack direction='row' gap={0.5} alignItems='center'>
-              <Avatar
-                sx={{
-                  width: '25px',
-                  height: '25px',
-                  fontSize: '12px',
-                  backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id + 1)?.color || '#FFFFFF',
-                }}
-                {...stringAvatar(params.value)}
-              />
-              {params.value}
-            </Stack>
-          </Box>
-        </>
-      ),
-    },
-    {
-      field: 'date',
-      headerName: 'Date & Time',
-      minWidth: 120,
-      flex: 0.2,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          <Box>
-            {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
-          </Box>
-        </>
-      ),
-    },
-  ];
-
-  const [dialogOpen, setdialogOpen] = React.useState(false);
-
-  const handleClickOpen = () => {
-    setdialogOpen(true);
-  };
-
-  const handleDialogClose = () => {
-    setdialogOpen(false);
-  };
-
-  // Get field name from hierarchy (defined before mapMediaToDocRows uses it)
-  const fieldName = fieldRow?.hierarchy ? (fieldRow.hierarchy.length === 3 ? fieldRow.hierarchy[2] : fieldRow.hierarchy[1]) : null;
-  const sectionName = fieldRow?.hierarchy?.[0] || null;
-
-  // Map fieldRow.media to DocRows format
-  const mapMediaToDocRows = React.useCallback(
-    (media: any[]): any[] => {
-      if (!Array.isArray(media) || media.length === 0) return [];
-
-      return media.map((item: any, index: number) => {
-        // Safely extract properties with defaults
-        const fileName = item?.fileName || item?.objectName || `File ${index + 1}`;
-        const fileUrl = item?.fileUrl || item?.objectPath || item?.objectName || '';
-        const contentType = item?.contentType || '';
-        const fileSizeBytes = item?.fileSizeBytes || 0;
-
-        // Determine file type based on contentType or extension
-        let type = 'Document';
-        let img = '/assets/icons/icon-other.svg';
-
-        if (contentType && typeof contentType === 'string' && contentType.startsWith('image/')) {
-          type = 'Image';
-          img = '/assets/icons/icon-jpg.svg';
-        } else if (contentType && typeof contentType === 'string' && contentType.startsWith('video/')) {
-          type = 'Video';
-          img = '/assets/icons/icon-mp4.svg';
-        } else if (fileName && typeof fileName === 'string') {
-          // Determine by extension
-          const ext = fileName.split('.').pop()?.toLowerCase() || '';
-          if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
-            type = 'Image';
-            img = '/assets/icons/icon-jpg.svg';
-          } else if (['mp4', 'avi', 'mov', 'wmv'].includes(ext)) {
-            type = 'Video';
-            img = '/assets/icons/icon-mp4.svg';
-          } else if (ext === 'pdf') {
-            img = '/assets/icons/icon-pdf.svg';
-          }
-        }
-
-        return {
-          id: item?.mediaFileId || index + 1,
-          title: fileName || 'Untitled',
-          galleryImg: fileUrl || '',
-          img,
-          type,
-          field: fieldName || '',
-          uploaded: item?.uploadedBy || 'System',
-          date: item?.uploadedAt ? new Date(item.uploadedAt) : new Date(),
-          time: item?.uploadedAt ? new Date(item.uploadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : 'N/A',
-          size: Math.round(fileSizeBytes / 1024) || 0, // Convert bytes to KB
-        };
+        ),
       });
-    },
-    [fieldName]
-  );
-
-  // Create a stable reference for media array to help useMemo detect changes
-  const mediaArray = fieldRow?.media;
-  const mediaArrayLength = Array.isArray(mediaArray) ? mediaArray.length : 0;
-  const mediaArrayKey =
-    Array.isArray(mediaArray) && mediaArray.length > 0 ? mediaArray.map((m: any) => m.mediaFileId || m.objectName || m.fileUrl || '').join(',') : '';
-
-  const fieldMediaRows = useMemo(() => {
-    if (!fieldRow || !Array.isArray(fieldRow.media) || fieldRow.media.length === 0) {
-      return [];
     }
-    try {
-      return mapMediaToDocRows(fieldRow.media);
-    } catch (error) {
-      console.error('Error mapping media to doc rows:', error);
-      return [];
-    }
-  }, [mediaArrayLength, mediaArrayKey, fieldName, mapMediaToDocRows]);
 
-  const filteredData1 = useMemo(() => {
-    return selectedChip === 'All' ? fieldMediaRows : fieldMediaRows.filter(item => item.type === selectedChip);
-  }, [fieldMediaRows, selectedChip]);
-
-  // Function to handle chip click
-  const handleChipClick = (type: any) => {
-    setSelectedChip(type);
-  };
-
-  const onInit = () => {
-    //console.log('lightGallery has been initialized');
-  };
+    return baseColumns;
+  }, [rowSelectionModel, handleImageClick, handleOpenActionMenu]);
 
   useEffect(() => {
     // Set avatar colors based on media rows if available, otherwise use DocRows
@@ -890,11 +987,11 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                       </Stack>
                     </Grid>
                   </Grid>
-                  <div style={{ height: 'calc(100vh - 370px)', margin: '0 -16px' }}>
+                  <div style={{ height: 'calc(100vh - 200px)', margin: '0 -16px', flex: 1, display: 'flex', flexDirection: 'column' }}>
                     <StyledDataGrid
                       rows={filteredData1}
                       columns={docColumns}
-                      density={density}
+                      density={'comfortable'}
                       onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                       sx={dataGridStylesDrawerMediaView}
                       getRowClassName={params => `super-app-theme--${params.row.status}`}
@@ -916,13 +1013,21 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                           setDrawerFilterButtonEl,
                           setFilterActive,
                           showViewButton: true,
-                          showCreateButton: false,
+                          showCreateButton: true,
+                          buttonText: 'Upload',
+                          singleButtonIcon: faArrowUpFromBracket,
+                          onCreateButtonClick: () => {
+                            if (onOpenUploadDrawer) {
+                              onOpenUploadDrawer();
+                            }
+                          },
                           showColumnsButton: false,
                           showDensitySelector: false,
-                          showExportButton: true,
-                          showTrashButton: false,
-                          showDownloadButton: true,
-                          showEllipsisMenuButton: false,
+                          showExportButton: false,
+                          showTrashButton: rowSelectionModel,
+                          onTrashButtonClick: handleBulkDeleteMedia,
+                          showDownloadButton: !rowSelectionModel,
+                          showEllipsisMenuButton: !rowSelectionModel,
                           showFilterButton: false,
                           menuItems: [
                             {
@@ -944,9 +1049,9 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                         },
                       }}
                       onRowSelectionModelChange={newRowSelectionModel => {
-                        {
-                          newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
-                        }
+                        const selectedIds = newRowSelectionModel as (string | number)[];
+                        setSelectedRowIds(selectedIds);
+                        setRowSelectionModel(selectedIds.length > 0);
                       }}
                     />
                   </div>
@@ -969,6 +1074,8 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
     density,
     drawerFilterButtonEl,
     rowSelectionModel,
+    selectedRowIds,
+    handleBulkDeleteMedia,
     handleChange,
     handleImageIconClick,
   ]);
@@ -1299,10 +1406,11 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                         showCreateButton: false,
                         showColumnsButton: false,
                         showDensitySelector: false,
-                        showExportButton: true,
+                        showExportButton: false,
                         showTrashButton: false,
                         showDownloadButton: true,
                         showEllipsisMenuButton: false,
+                        showCustomMenuButton: false,
                         menuItems: [
                           {
                             text: 'Download All',
@@ -1405,6 +1513,68 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
           </DialogContent>
         </Stack>
       </Dialog>
+      {/* Single LightGallery instance for all images/videos */}
+      {dynamicEl.length > 0 && (
+        <LightGallery
+          onInit={onInit}
+          addClass='lightGallery-Wrapper'
+          dynamic={true}
+          plugins={[lgZoom, lgThumbnail]}
+          dynamicEl={dynamicEl}
+          controls={true}
+          enableDrag={true}
+          enableSwipe={true}
+        />
+      )}
+      {/* Action Menu for media items */}
+      <Menu
+        anchorEl={actionMenuAnchor}
+        open={Boolean(actionMenuAnchor)}
+        onClose={handleCloseActionMenu}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'right',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'right',
+        }}
+      >
+        <MenuItem
+          onClick={() => {
+            if (selectedRowForAction) {
+              handleDownloadMedia(selectedRowForAction);
+            }
+          }}
+        >
+          <Stack direction='row' alignItems='center' spacing={1}>
+            <SvgIcon fontSize='small'>
+              <FontAwesomeIcon icon={faArrowDownToLine} />
+            </SvgIcon>
+            <Typography variant='body2'>Download</Typography>
+          </Stack>
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            if (selectedRowForAction) {
+              handleDeleteMedia(selectedRowForAction.id);
+            }
+          }}
+          sx={{
+            color: 'error.main',
+            '&:hover': {
+              backgroundColor: 'error.lighter',
+            },
+          }}
+        >
+          <Stack direction='row' alignItems='center' spacing={1}>
+            <SvgIcon fontSize='small'>
+              <FontAwesomeIcon icon={faTrash} />
+            </SvgIcon>
+            <Typography variant='body2'>Delete</Typography>
+          </Stack>
+        </MenuItem>
+      </Menu>
     </>
   );
 };
