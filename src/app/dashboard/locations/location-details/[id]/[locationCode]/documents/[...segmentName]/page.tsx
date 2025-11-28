@@ -1900,6 +1900,7 @@ const Page = () => {
                             display: 'flex',
                           }}
                         >
+                          <Tooltip title='Grid View'>
                           <IconButton
                             sx={{
                               color: switchView ? 'common.black' : 'common.white',
@@ -1913,6 +1914,7 @@ const Page = () => {
                               <FontAwesomeIcon icon={faList} />
                             </SvgIcon>
                           </IconButton>
+                          </Tooltip>
                         </Box>
                         <Box
                           sx={{
@@ -1920,6 +1922,7 @@ const Page = () => {
                             display: 'flex',
                           }}
                         >
+                          <Tooltip title='Gallery View'>
                           <IconButton
                             sx={{
                               color: switchView ? 'common.white' : 'common.black',
@@ -1931,6 +1934,7 @@ const Page = () => {
                               <FontAwesomeIcon icon={faGrid} />
                             </SvgIcon>
                           </IconButton>
+                          </Tooltip>
                         </Box>
                       </Box>
                     </>
@@ -2212,6 +2216,7 @@ const Page = () => {
                     borderBottomLeftRadius: '8px',
                   }}
                 >
+                  <Tooltip title='Grid View'>
                   <IconButton
                     sx={{
                       color: switchView ? 'common.black' : 'common.white',
@@ -2225,6 +2230,7 @@ const Page = () => {
                       <FontAwesomeIcon icon={faList} />
                     </SvgIcon>
                   </IconButton>
+                  </Tooltip>
                 </Box>
                 <Box
                   sx={{
@@ -2235,6 +2241,7 @@ const Page = () => {
                     borderBottomRightRadius: '8px',
                   }}
                 >
+                  <Tooltip title='Gallery View'>
                   <IconButton
                     sx={{
                       color: switchView ? 'common.white' : 'common.black',
@@ -2248,6 +2255,7 @@ const Page = () => {
                       <FontAwesomeIcon icon={faGrid} />
                     </SvgIcon>
                   </IconButton>
+                  </Tooltip>
                 </Box>
               </Box>
             </Grid>
