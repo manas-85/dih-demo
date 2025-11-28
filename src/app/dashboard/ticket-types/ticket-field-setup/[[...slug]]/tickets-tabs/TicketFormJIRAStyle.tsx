@@ -61,8 +61,7 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { EntityCustomFields } from './customFields';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { uuidv7 } from 'uuidv7';
-import { ulid } from 'ulid';
+import { uuidv7 } from 'uuidv7';  
 
 interface Section {
   id: number;
