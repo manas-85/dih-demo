@@ -1842,26 +1842,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                                     label='Required'
                                     sx={{ marginRight: 0 }}
                                   />
-                                  {/* <IconButton
-                                size="small"
-                                disabled={field.isSummaryField}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handlePreviewFieldMenuOpen(e, field.label);
-                                }}
-                                className="hover-button"
-                                sx={{
-                                  opacity: 0,
-                                  transition: 'opacity 0.3s ease-in-out',
-                                  color: 'text.secondary',
-                                  '&:hover': {
-                                    color: 'primary.main',
-                                    
-                                  },
-                                }}
-                              >
-                                <MoreVertIcon fontSize="small" />
-                              </IconButton> */}
+                                 
 
                                   <IconButton
                                     size='small'
