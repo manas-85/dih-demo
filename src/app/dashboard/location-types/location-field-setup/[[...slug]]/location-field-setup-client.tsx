@@ -13,6 +13,7 @@ import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { RouterLink } from 'src/components/router-link';
 import { paths } from 'src/paths';
 import type { ChangeEvent } from 'react';
+import { FormJiraStyle } from '@/app/dashboard/location-types-beta/location-field-setup/[[...slug]]/location-tabs/FormJiraStyle';
 
 const tabs = [
   { label: 'Permission', value: 'permissions' }, //TODO: Add permissions tab
@@ -25,8 +26,7 @@ interface LocationFieldSetupClientProps {
 }
 
 export const LocationFieldSetupClient = ({ currentTab, routeParams }: LocationFieldSetupClientProps) => {
-
-  const [locationTypeName, setLocationTypeName] = useState<string>((routeParams[1]));
+  const [locationTypeName, setLocationTypeName] = useState<string>(routeParams[1]);
 
   const router = useRouter();
   usePageView();
@@ -35,7 +35,7 @@ export const LocationFieldSetupClient = ({ currentTab, routeParams }: LocationFi
     (event: ChangeEvent<any>, value: string): void => {
       router.push(`?tab=${value}`);
     },
-    [router],
+    [router]
   );
 
   const isMounted = useMounted();
@@ -47,15 +47,14 @@ export const LocationFieldSetupClient = ({ currentTab, routeParams }: LocationFi
         <NavInfo
           title={
             <>
-              <Stack direction="row" gap={1}>
-                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize="small" />}>
-                  <Link color="text.primary" component={RouterLink} href={paths.dashboard.configuration.location.index}
-                        variant="h2">
+              <Stack direction='row' gap={1}>
+                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
+                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.configuration.location.index} variant='h2'>
                     Location Types
                   </Link>
                   <Link
-                    color="text.primary"
-                    variant="h2"
+                    color='text.primary'
+                    variant='h2'
                     sx={{
                       textDecoration: 'none !important',
                       fontWeight: 'bold',
@@ -68,7 +67,7 @@ export const LocationFieldSetupClient = ({ currentTab, routeParams }: LocationFi
             </>
           }
           showProjectInfo={false}
-        />,
+        />
       );
     }
   }, [isMounted, setComponent]);
@@ -82,12 +81,12 @@ export const LocationFieldSetupClient = ({ currentTab, routeParams }: LocationFi
         })}
       >
         <Tabs
-          indicatorColor="primary"
+          indicatorColor='primary'
           onChange={handleTabsChange}
-          scrollButtons="auto"
-          textColor="primary"
+          scrollButtons='auto'
+          textColor='primary'
           value={currentTab}
-          variant="scrollable"
+          variant='scrollable'
           sx={{
             minHeight: '36px',
           }}
@@ -107,24 +106,19 @@ export const LocationFieldSetupClient = ({ currentTab, routeParams }: LocationFi
         </Tabs>
       </Box>
 
-
       <>
-        {routeParams ?
+        {routeParams ? (
           <>
             <Stack sx={{ marginTop: '0 !important' }}>
               {currentTab === 'permissions' && 'Permissions'}
-              {currentTab === 'system' && <EntityAdditionalFields routeParams={routeParams} />}
+              {currentTab === 'system' && <FormJiraStyle routeParams={routeParams} />}
               {currentTab === 'notifications' && 'Notifications'}
             </Stack>
-          </> :
-          <>
-
-          </>}
-
-
+          </>
+        ) : (
+          <></>
+        )}
       </>
-
-
     </>
   );
 };
