@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -44,19 +44,33 @@ import {
   faTableList,
 } from '@fortawesome/pro-regular-svg-icons';
 import { faTriangleExclamation } from '@fortawesome/pro-light-svg-icons';
-import { faChevronDown, faChevronUp } from '@fortawesome/pro-light-svg-icons';
-import { SvgIcon, Tooltip, Menu, CardContent, useTheme, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, CircularProgress } from '@mui/material';
+import { faChevronDown, faChevronUp, faChevronLeft, faChevronRight } from '@fortawesome/pro-light-svg-icons';
+import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
+import {
+  SvgIcon,
+  Tooltip,
+  Menu,
+  CardContent,
+  useTheme,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
+  CircularProgress,
+  InputAdornment,
+} from '@mui/material';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { useRouter } from 'next/navigation';
 import { paths } from 'src/paths';
 import { useUI } from '@/hooks/use-ui';
 import { SeverityPill } from 'src/components/severity-pill';
-import { 
-  FormConfiguration, 
-  CreateFormConfigurationDraftRequest, 
+import {
+  FormConfiguration,
+  CreateFormConfigurationDraftRequest,
   UpdateFormConfigurationDraftRequest,
-  FormSection, 
-  FormField, 
+  FormSection,
+  FormField,
   InputConfig,
   DropdownGroup,
   OptionGroup,
@@ -126,11 +140,11 @@ const createSectionValidationSchema = (existingNames: string[], currentName?: st
       .required('Section name is required')
       .max(70, 'Section name must be 70 characters or less')
       .min(1, 'Section name must be at least 1 character')
-      .test('unique-section-name', 'Section name already exists', (value) => {
+      .test('unique-section-name', 'Section name already exists', value => {
         if (!value) return false;
         const normalizedInput = value.trim().toLowerCase();
         const normalizedCurrent = currentName ? currentName.trim().toLowerCase() : undefined;
-        return !existingNames.some((n) => {
+        return !existingNames.some(n => {
           const normalizedExisting = (n || '').trim().toLowerCase();
           if (normalizedCurrent && normalizedExisting === normalizedCurrent) return false;
           return normalizedExisting === normalizedInput;
@@ -146,19 +160,18 @@ const createFieldValidationSchema = (existingFieldNames: string[], currentFieldN
       .required('Field label is required')
       .max(maxLength, `Field label must be ${maxLength} characters or less`)
       .min(1, 'Field label must be at least 1 character')
-      .test('unique-field-name', 'Field name already exists in this section', (value) => {
+      .test('unique-field-name', 'Field name already exists in this section', value => {
         if (!value) return false;
         const normalizedInput = value.trim().toLowerCase();
         const normalizedCurrent = currentFieldName ? currentFieldName.trim().toLowerCase() : undefined;
-        return !existingFieldNames.some((name) => {
+        return !existingFieldNames.some(name => {
           const normalizedExisting = (name || '').trim().toLowerCase();
           if (normalizedCurrent && normalizedExisting === normalizedCurrent) return false;
           return normalizedExisting === normalizedInput;
         });
       }),
     type: Yup.array()
-      .of(Yup.mixed<'VALUE' | 'MEDIA' | 'OPTION_CHOICE' | 'NOTES'>()
-        .oneOf(['VALUE', 'MEDIA', 'OPTION_CHOICE', 'NOTES']))
+      .of(Yup.mixed<'VALUE' | 'MEDIA' | 'OPTION_CHOICE' | 'NOTES'>().oneOf(['VALUE', 'MEDIA', 'OPTION_CHOICE', 'NOTES']))
       .min(1, 'At least one attribute must be selected')
       .required('Attributes are required'),
     // VALUE (Data Type) validations
@@ -167,10 +180,9 @@ const createFieldValidationSchema = (existingFieldNames: string[], currentFieldN
     dropdownOptions: Yup.array()
       .of(Yup.string().trim().min(1))
       .when(['type', 'dropdownSource'] as const, {
-        is: (type: unknown, dropdownSource: unknown) =>
-          Array.isArray(type) && type.includes('VALUE') && dropdownSource === 'dropdown',
+        is: (type: unknown, dropdownSource: unknown) => Array.isArray(type) && type.includes('VALUE') && dropdownSource === 'dropdown',
         then: (schema: any) => (schema as Yup.ArraySchema<any, any, any, any>).min(1, 'Add at least one option'),
-        otherwise: (schema) => schema.notRequired(),
+        otherwise: schema => schema.notRequired(),
       }),
     // OPTION_CHOICE validations (allow dynamic group IDs or 'custom')
     optionChoiceSource: Yup.string().optional(),
@@ -180,7 +192,7 @@ const createFieldValidationSchema = (existingFieldNames: string[], currentFieldN
         is: (type: unknown, optionChoiceSource: unknown) =>
           Array.isArray(type) && (type as string[]).includes('OPTION_CHOICE') && optionChoiceSource === 'custom',
         then: (schema: any) => (schema as Yup.ArraySchema<any, any, any, any>).min(1, 'Add at least one option'),
-        otherwise: (schema) => schema.notRequired(),
+        otherwise: schema => schema.notRequired(),
       }),
     // MEDIA/NOTES flags (kept for completeness)
     mediaSource: Yup.string().oneOf(['gallery', 'camera', 'both']).optional(),
@@ -197,27 +209,25 @@ const createChipViewValidationSchema = (existingLabels: string[], currentLabel?:
     label: Yup.string()
       .required('Chip name is required')
       .min(1, 'Chip name must be at least 1 character')
-      .test('unique-label', 'Form name already exists', (value) => {
+      .test('unique-label', 'Form name already exists', value => {
         if (!value) return false;
         const normalizedInput = value.trim().toLowerCase();
         const normalizedCurrent = currentLabel ? currentLabel.trim().toLowerCase() : undefined;
-        return !existingLabels.some((lbl) => {
+        return !existingLabels.some(lbl => {
           const normalizedExisting = (lbl || '').trim().toLowerCase();
           // Allow keeping the same name while editing the same chip
           if (normalizedCurrent && normalizedExisting === normalizedCurrent) return false;
           return normalizedExisting === normalizedInput;
         });
       }),
-    value: Yup.string()
-      .min(1, 'Chip value must be at least 1 character')
-      .optional(),
+    value: Yup.string().min(1, 'Chip value must be at least 1 character').optional(),
   });
 
 // Helper component for Section Form
-const SectionForm = ({ 
-  isEdit, 
-  initialValues, 
-  onSubmit, 
+const SectionForm = ({
+  isEdit,
+  initialValues,
+  onSubmit,
   onCancel,
   existingSectionNames,
 }: {
@@ -238,9 +248,9 @@ const SectionForm = ({
         <Form>
           <Stack spacing={2}>
             <TextField
-              name="name"
-              label="Section Name"
-              placeholder="Enter section name"
+              name='name'
+              label='Section Name'
+              placeholder='Enter section name'
               value={values.name}
               onChange={handleChange}
               onBlur={handleBlur}
@@ -249,31 +259,22 @@ const SectionForm = ({
               inputProps={{ maxLength: 70 }}
               required
             />
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant='caption' color='text.secondary'>
               {values.name?.length || 0}/70 characters
             </Typography>
-            
-            <Tooltip title="Enables adding more than one instance of this section when filling the form.">
+
+            <Tooltip title='Enables adding more than one instance of this section when filling the form.'>
               <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={values.isRepeatable}
-                    onChange={(e) => setFieldValue('isRepeatable', e.target.checked)}
-                  />
-                }
-                label="Repeatable section"
+                control={<Checkbox checked={values.isRepeatable} onChange={e => setFieldValue('isRepeatable', e.target.checked)} />}
+                label='Repeatable section'
               />
             </Tooltip>
-            
-            <Stack direction="row" spacing={1}>
-              <Button variant="outlined" onClick={onCancel}>
+
+            <Stack direction='row' spacing={1}>
+              <Button variant='outlined' onClick={onCancel}>
                 Cancel
               </Button>
-              <Button 
-                type="submit" 
-                variant="contained" 
-                disabled={!values.name?.trim() || !isValid}
-              >
+              <Button type='submit' variant='contained' disabled={!values.name?.trim() || !isValid}>
                 {isEdit ? 'Update' : 'Add'}
               </Button>
             </Stack>
@@ -315,7 +316,7 @@ const createFormValuesFromInputConfigs = (field: FormField): any => {
   // Extract data from each InputConfig
   field.inputConfigs.forEach(config => {
     const configData = config.configurationJson ? JSON.parse(config.configurationJson) : {};
-    
+
     switch (config.inputTypeGroup) {
       case 'VALUE':
         formValues.datatypesRequired = config.requirementLevel === 'REQUIRED';
@@ -334,9 +335,9 @@ const createFormValuesFromInputConfigs = (field: FormField): any => {
           };
           formValues.dropdownSource = dataTypeMapping[config.dataTypeId] || 'text';
         }
-        
+
         // Extract dropdown options from DropdownGroup
-        if (config.dropdownGroup?.values) { 
+        if (config.dropdownGroup?.values) {
           formValues.dropdownSource = 'dropdown';
           // Accept API payloads that may use isActive or isDeleted flags
           formValues.dropdownOptions = config.dropdownGroup.values
@@ -356,10 +357,9 @@ const createFormValuesFromInputConfigs = (field: FormField): any => {
         if (configData.source) {
           formValues.optionChoiceSource = configData.source;
         }
-        
+
         // Extract option choice options from OptionGroup
         if (config.optionGroup?.values) {
-          ;
           if (configData.source === 'predefined' && config.optionGroupId) {
             // Use the predefined option group ID
             formValues.optionChoiceSource = config.optionGroupId;
@@ -412,17 +412,17 @@ const createInputConfigsFromValues = (values: any, selectedFormConfiguration?: F
           isActive: true,
         })),
       };
-      
+
       valueConfig.dropdownGroup = dropdownGroup;
       valueConfig.configurationJson = JSON.stringify({
         dataType: 'dropdown',
-        source: 'custom'
+        source: 'custom',
       });
     } else {
       // For other data types, store the type in configurationJson
       valueConfig.configurationJson = JSON.stringify({
         dataType: values.dropdownSource,
-        source: 'custom'
+        source: 'custom',
       });
     }
 
@@ -441,7 +441,7 @@ const createInputConfigsFromValues = (values: any, selectedFormConfiguration?: F
 
     // Store media source in configurationJson
     mediaConfig.configurationJson = JSON.stringify({
-      source: values.mediaSource || 'gallery'
+      source: values.mediaSource || 'gallery',
     });
 
     inputConfigs.push(mediaConfig);
@@ -472,24 +472,22 @@ const createInputConfigsFromValues = (values: any, selectedFormConfiguration?: F
           isActive: true,
         })),
       };
-      
+
       optionChoiceConfig.optionGroup = optionGroup;
       optionChoiceConfig.configurationJson = JSON.stringify({
         source: 'custom',
-        options: values.optionChoiceOptions || []
+        options: values.optionChoiceOptions || [],
       });
     } else if (values.optionChoiceSource && values.optionChoiceSource !== 'custom') {
       // Use predefined option group
-      const selectedGroup = selectedFormConfiguration?.availableOptionGroups?.find(
-        group => group.id === values.optionChoiceSource
-      );
-      
+      const selectedGroup = selectedFormConfiguration?.availableOptionGroups?.find(group => group.id === values.optionChoiceSource);
+
       if (selectedGroup) {
         optionChoiceConfig.optionGroupId = selectedGroup.id;
         optionChoiceConfig.optionGroup = selectedGroup;
         optionChoiceConfig.configurationJson = JSON.stringify({
           source: 'predefined',
-          optionGroupId: selectedGroup.id
+          optionGroupId: selectedGroup.id,
         });
       }
     }
@@ -514,10 +512,10 @@ const createInputConfigsFromValues = (values: any, selectedFormConfiguration?: F
 };
 
 // Helper component for Field Form
-const FieldForm = ({ 
-  isEdit, 
-  initialValues, 
-  onSubmit, 
+const FieldForm = ({
+  isEdit,
+  initialValues,
+  onSubmit,
   onCancel,
   selectedFormConfiguration,
   existingFieldNames,
@@ -564,10 +562,10 @@ const FieldForm = ({
       validationSchema={createFieldValidationSchema(existingFieldNames, isEdit ? initialValues?.label : undefined, maxFieldLabelLength)}
       validateOnMount
       enableReinitialize={true}
-      onSubmit={(values) => {
+      onSubmit={values => {
         // Create InputConfig objects from the form values
         const inputConfigs = createInputConfigsFromValues(values, selectedFormConfiguration);
-        
+
         // Create the complete FormField object
         const field: FormField = {
           id: isEdit ? initialValues.id : uuidv7(),
@@ -576,7 +574,7 @@ const FieldForm = ({
           sortOrder: isEdit ? initialValues.sortOrder : 0, // Will be set by parent component
           inputConfigs: inputConfigs,
         };
-        
+
         // Call the parent onSubmit with the complete FormField
         onSubmit(field);
       }}
@@ -585,9 +583,9 @@ const FieldForm = ({
         <Form>
           <Stack spacing={2}>
             <TextField
-              name="label"
-              label={isEdit ? "Field Label" : "Field Name"}
-              placeholder={isEdit ? "Enter field label" : "Enter Field Name"}
+              name='label'
+              label={isEdit ? 'Field Label' : 'Field Name'}
+              placeholder={isEdit ? 'Enter field label' : 'Enter Field Name'}
               value={values.label}
               onChange={handleChange}
               onBlur={handleBlur}
@@ -597,17 +595,17 @@ const FieldForm = ({
               fullWidth
               required
             />
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant='caption' color='text.secondary'>
               {values.label?.length || 0}/{maxFieldLabelLength} characters
             </Typography>
 
-            <FormControl fullWidth variant="filled" error={touched.type && Boolean(errors.type)}>
-              <InputLabel id="select-label">Attributes</InputLabel>
+            <FormControl fullWidth variant='filled' error={touched.type && Boolean(errors.type)}>
+              <InputLabel id='select-label'>Attributes</InputLabel>
               <Select
-                labelId="select-label"
+                labelId='select-label'
                 multiple
                 value={values.type || []}
-                onChange={(e) => {
+                onChange={e => {
                   const value = typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as string[]);
                   setFieldValue('type', value);
                   // If VALUE attribute is removed, clear dropdown-related values to enforce validation
@@ -627,7 +625,7 @@ const FieldForm = ({
                     },
                   },
                 }}
-                renderValue={(selected) => {
+                renderValue={selected => {
                   if (Array.isArray(selected) && selected.length > 0) {
                     return (
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
@@ -637,9 +635,9 @@ const FieldForm = ({
                             <Chip
                               key={val}
                               label={fieldType?.label || val}
-                              size="small"
-                              color="primary"
-                              variant="outlined"
+                              size='small'
+                              color='primary'
+                              variant='outlined'
                               icon={
                                 <FontAwesomeIcon
                                   style={{
@@ -662,7 +660,7 @@ const FieldForm = ({
                 {otherFieldTypes.map(type => (
                   <MenuItem key={type.value} value={type.value}>
                     <Checkbox checked={values.type?.indexOf(type.value) > -1} />
-                    <Stack direction="row" alignItems="center" spacing={1}>
+                    <Stack direction='row' alignItems='center' spacing={1}>
                       <FontAwesomeIcon icon={type.icon} />
                       <Typography>{type.label}</Typography>
                     </Stack>
@@ -670,7 +668,7 @@ const FieldForm = ({
                 ))}
               </Select>
               {touched.type && errors.type && (
-                <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 2 }}>
+                <Typography variant='caption' color='error' sx={{ mt: 0.5, ml: 2 }}>
                   {String(errors.type)}
                 </Typography>
               )}
@@ -681,34 +679,29 @@ const FieldForm = ({
               <Card>
                 <CardContent sx={{ p: '16px !important' }}>
                   <Stack spacing={2}>
-                    <Stack direction="row" alignItems="center" spacing={2} justifyContent="space-between">
+                    <Stack direction='row' alignItems='center' spacing={2} justifyContent='space-between'>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexDirection: 'row' }}>
                         <IconButton onClick={() => setIsDataTypesExpanded(!isDataTypesExpanded)}>
                           <SvgIcon sx={{ fontSize: '16px' }}>
                             <FontAwesomeIcon icon={isDataTypesExpanded ? faChevronUp : faChevronDown} />
                           </SvgIcon>
                         </IconButton>
-                        <Typography variant="subtitle1">Data Type</Typography>
+                        <Typography variant='subtitle1'>Data Type</Typography>
                       </Box>
                       <FormControlLabel
-                        control={
-                          <Checkbox
-                            checked={Boolean(values.datatypesRequired)}
-                            onChange={(e) => setFieldValue('datatypesRequired', e.target.checked)}
-                          />
-                        }
-                        label="Required"
+                        control={<Checkbox checked={Boolean(values.datatypesRequired)} onChange={e => setFieldValue('datatypesRequired', e.target.checked)} />}
+                        label='Required'
                       />
                     </Stack>
                     {isDataTypesExpanded && (
                       <>
-                        <FormControl fullWidth variant="filled">
-                          <InputLabel id="datatypes-label">Field Type</InputLabel>
+                        <FormControl fullWidth variant='filled'>
+                          <InputLabel id='datatypes-label'>Field Type</InputLabel>
                           <Select
-                            labelId="datatypes-label"
-                            label="Field Type"
+                            labelId='datatypes-label'
+                            label='Field Type'
                             value={values.dropdownSource || 'text'}
-                            onChange={(e) => {
+                            onChange={e => {
                               const v = e.target.value as string;
                               setFieldValue('dropdownSource', v, true);
                               if (v === 'dropdown') {
@@ -720,58 +713,58 @@ const FieldForm = ({
                               }
                             }}
                           >
-                            <MenuItem value="text">Text</MenuItem>
-                            <MenuItem value="number">Decimal</MenuItem>
-                            <MenuItem value="date">Date</MenuItem>
-                            <MenuItem value="datetime">Date Time</MenuItem>
-                            <MenuItem value="dropdown">Dropdown</MenuItem>
+                            <MenuItem value='text'>Text</MenuItem>
+                            <MenuItem value='number'>Decimal</MenuItem>
+                            <MenuItem value='date'>Date</MenuItem>
+                            <MenuItem value='datetime'>Date Time</MenuItem>
+                            <MenuItem value='dropdown'>Dropdown</MenuItem>
                           </Select>
                         </FormControl>
                         {false && values.dropdownSource === 'dropdown' && (
                           /* Temporarily hidden: Source selector (User Defined / System Defined) */
-                          <FormControl fullWidth variant="filled">
-                            <InputLabel id="dd-source-label">Source</InputLabel>
+                          <FormControl fullWidth variant='filled'>
+                            <InputLabel id='dd-source-label'>Source</InputLabel>
                             <Select
-                              labelId="dd-source-label"
-                              label="Source"
+                              labelId='dd-source-label'
+                              label='Source'
                               value={values.datatypesSource || 'custom'}
-                              onChange={(e) => setFieldValue('datatypesSource', e.target.value)}
+                              onChange={e => setFieldValue('datatypesSource', e.target.value)}
                             >
-                              <MenuItem value="custom">User Defined</MenuItem>
-                              <MenuItem value="system">System Defined</MenuItem>
+                              <MenuItem value='custom'>User Defined</MenuItem>
+                              <MenuItem value='system'>System Defined</MenuItem>
                             </Select>
                           </FormControl>
                         )}
 
                         {false && values.dropdownSource === 'dropdown' && values.datatypesSource === 'system' && (
                           /* Temporarily hidden: System defined option selector */
-                          <FormControl fullWidth variant="filled">
-                            <InputLabel id="system-options-label">Select Option</InputLabel>
+                          <FormControl fullWidth variant='filled'>
+                            <InputLabel id='system-options-label'>Select Option</InputLabel>
                             <Select
-                              labelId="system-options-label"
-                              label="Select Option"
+                              labelId='system-options-label'
+                              label='Select Option'
                               value={values.systemOption || ''}
-                              onChange={(e) => setFieldValue('systemOption', e.target.value)}
+                              onChange={e => setFieldValue('systemOption', e.target.value)}
                             >
-                              <MenuItem value="city">City</MenuItem>
-                              <MenuItem value="location">Location</MenuItem>
-                              <MenuItem value="region">Region</MenuItem>
-                              <MenuItem value="state">State</MenuItem>
+                              <MenuItem value='city'>City</MenuItem>
+                              <MenuItem value='location'>Location</MenuItem>
+                              <MenuItem value='region'>Region</MenuItem>
+                              <MenuItem value='state'>State</MenuItem>
                             </Select>
                           </FormControl>
                         )}
 
                         {values.dropdownSource === 'dropdown' && (
                           <Stack spacing={2}>
-                            <Stack direction="row" alignItems="flex-start" spacing={1}>
+                            <Stack direction='row' alignItems='flex-start' spacing={1}>
                               <Stack flex={1}>
                                 <TextField
                                   fullWidth
-                                  label="Add new option"
-                                  placeholder="Add new option"
+                                  label='Add new option'
+                                  placeholder='Add new option'
                                   inputProps={{ maxLength: 50 }}
                                   value={newDropdownOption}
-                                  onChange={(e) => {
+                                  onChange={e => {
                                     const value = e.target.value;
                                     setNewDropdownOption(value);
                                     // Validate for duplicates in real-time
@@ -787,7 +780,7 @@ const FieldForm = ({
                                   }}
                                   error={!!dropdownOptionError}
                                   helperText={dropdownOptionError}
-                                  onKeyDown={(e) => {
+                                  onKeyDown={e => {
                                     if (e.key === 'Enter') {
                                       e.preventDefault();
                                       e.stopPropagation();
@@ -801,13 +794,13 @@ const FieldForm = ({
                                     }
                                   }}
                                 />
-                                <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                                  {(newDropdownOption?.length || 0)}/50 characters
+                                <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
+                                  {newDropdownOption?.length || 0}/50 characters
                                 </Typography>
                               </Stack>
                               <Button
                                 sx={{ mt: '8px !important' }}
-                                variant="contained"
+                                variant='contained'
                                 onClick={() => {
                                   if (!newDropdownOption.trim() || dropdownOptionError) return;
                                   if (isDropdownOptionDuplicate(newDropdownOption, values.dropdownOptions || [])) {
@@ -825,7 +818,7 @@ const FieldForm = ({
                             </Stack>
 
                             {(values.dropdownOptions || []).map((option: string, index: number) => (
-                              <Stack key={index} direction="row" alignItems="center" spacing={1}>
+                              <Stack key={index} direction='row' alignItems='center' spacing={1}>
                                 <TextField
                                   fullWidth
                                   sx={{
@@ -846,16 +839,16 @@ const FieldForm = ({
                                   }}
                                   value={editingDropdownOptionIndex === index ? editingDropdownOptionValue : option}
                                   disabled={editingDropdownOptionIndex !== index}
-                                  onChange={(e) => {
+                                  onChange={e => {
                                     if (editingDropdownOptionIndex === index) {
                                       setEditingDropdownOptionValue(e.target.value);
                                     }
                                   }}
                                 />
                                 {editingDropdownOptionIndex === index ? (
-                                  <Stack direction="row" spacing={0.5}>
+                                  <Stack direction='row' spacing={0.5}>
                                     <IconButton
-                                      size="small"
+                                      size='small'
                                       onClick={() => {
                                         const updated = [...(values.dropdownOptions || [])];
                                         updated[index] = editingDropdownOptionValue.trim();
@@ -869,7 +862,7 @@ const FieldForm = ({
                                       <FontAwesomeIcon icon={faCheck} fontSize={16} />
                                     </IconButton>
                                     <IconButton
-                                      size="small"
+                                      size='small'
                                       onClick={() => {
                                         setEditingDropdownOptionIndex(null);
                                         setEditingDropdownOptionValue('');
@@ -880,9 +873,9 @@ const FieldForm = ({
                                     </IconButton>
                                   </Stack>
                                 ) : (
-                                  <Stack direction="row" spacing={0.5}>
+                                  <Stack direction='row' spacing={0.5}>
                                     <IconButton
-                                      size="small"
+                                      size='small'
                                       onClick={() => {
                                         setEditingDropdownOptionIndex(index);
                                         setEditingDropdownOptionValue(option);
@@ -892,7 +885,7 @@ const FieldForm = ({
                                       <FontAwesomeIcon icon={faEllipsisVertical} fontSize={16} />
                                     </IconButton>
                                     <IconButton
-                                      size="small"
+                                      size='small'
                                       onClick={() => {
                                         const updated = [...(values.dropdownOptions || [])];
                                         updated.splice(index, 1);
@@ -908,7 +901,6 @@ const FieldForm = ({
                             ))}
                           </Stack>
                         )}
-                        
                       </>
                     )}
                   </Stack>
@@ -920,38 +912,33 @@ const FieldForm = ({
               <Card>
                 <CardContent sx={{ p: '16px !important' }}>
                   <Stack spacing={2}>
-                    <Stack direction="row" alignItems="center" spacing={2} justifyContent="space-between">
+                    <Stack direction='row' alignItems='center' spacing={2} justifyContent='space-between'>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexDirection: 'row' }}>
                         <IconButton onClick={() => setIsMediaExpanded(!isMediaExpanded)}>
                           <SvgIcon sx={{ fontSize: '16px' }}>
                             <FontAwesomeIcon icon={isMediaExpanded ? faChevronUp : faChevronDown} />
                           </SvgIcon>
                         </IconButton>
-                        <Typography variant="subtitle1">Media Options</Typography>
+                        <Typography variant='subtitle1'>Media Options</Typography>
                       </Box>
                       <FormControlLabel
-                        control={
-                          <Checkbox
-                            checked={Boolean(values.mediaRequired)}
-                            onChange={(e) => setFieldValue('mediaRequired', e.target.checked)}
-                          />
-                        }
-                        label="Required"
+                        control={<Checkbox checked={Boolean(values.mediaRequired)} onChange={e => setFieldValue('mediaRequired', e.target.checked)} />}
+                        label='Required'
                       />
                     </Stack>
                     {false && isMediaExpanded && (
                       /* Temporarily hidden: Media source selector */
-                      <FormControl fullWidth variant="filled">
-                        <InputLabel id="media-source-label">Source</InputLabel>
+                      <FormControl fullWidth variant='filled'>
+                        <InputLabel id='media-source-label'>Source</InputLabel>
                         <Select
-                          labelId="media-source-label"
-                          label="Source"
+                          labelId='media-source-label'
+                          label='Source'
                           value={values.mediaSource || 'gallery'}
-                          onChange={(e) => setFieldValue('mediaSource', e.target.value)}
+                          onChange={e => setFieldValue('mediaSource', e.target.value)}
                         >
-                          <MenuItem value="gallery">Gallery</MenuItem>
-                          <MenuItem value="camera">Camera</MenuItem>
-                          <MenuItem value="both">Both</MenuItem>
+                          <MenuItem value='gallery'>Gallery</MenuItem>
+                          <MenuItem value='camera'>Camera</MenuItem>
+                          <MenuItem value='both'>Both</MenuItem>
                         </Select>
                       </FormControl>
                     )}
@@ -964,192 +951,189 @@ const FieldForm = ({
               <Card>
                 <CardContent sx={{ p: '16px !important' }}>
                   <Stack spacing={2}>
-                    <Stack direction="row" alignItems="center" spacing={2} justifyContent="space-between">
+                    <Stack direction='row' alignItems='center' spacing={2} justifyContent='space-between'>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexDirection: 'row' }}>
                         <IconButton onClick={() => setIsOptionChoiceExpanded(!isOptionChoiceExpanded)}>
                           <SvgIcon sx={{ fontSize: '16px' }}>
                             <FontAwesomeIcon icon={isOptionChoiceExpanded ? faChevronUp : faChevronDown} />
                           </SvgIcon>
                         </IconButton>
-                        <Typography variant="subtitle1">Option Choice Options</Typography>
+                        <Typography variant='subtitle1'>Option Choice Options</Typography>
                       </Box>
                       <FormControlLabel
                         control={
-                          <Checkbox
-                            checked={Boolean(values.optionChoiceRequired)}
-                            onChange={(e) => setFieldValue('optionChoiceRequired', e.target.checked)}
-                          />
+                          <Checkbox checked={Boolean(values.optionChoiceRequired)} onChange={e => setFieldValue('optionChoiceRequired', e.target.checked)} />
                         }
-                        label="Required"
+                        label='Required'
                       />
                     </Stack>
                     {isOptionChoiceExpanded && (
                       <>
-                        <FormControl fullWidth variant="filled">
-                          <InputLabel id="option-group">Option Group</InputLabel>
+                        <FormControl fullWidth variant='filled'>
+                          <InputLabel id='option-group'>Option Group</InputLabel>
                           <Select
-                            labelId="option-group"
-                            label="Option Group"
+                            labelId='option-group'
+                            label='Option Group'
                             value={values.optionChoiceSource || 'custom'}
-                            onChange={(e) => setFieldValue('optionChoiceSource', e.target.value)}
+                            onChange={e => setFieldValue('optionChoiceSource', e.target.value)}
                           >
-                            {selectedFormConfiguration?.availableOptionGroups?.map((group) => (
+                            {selectedFormConfiguration?.availableOptionGroups?.map(group => (
                               <MenuItem key={group.id} value={group.id}>
                                 {group.groupName}
                               </MenuItem>
                             ))}
-                            <MenuItem value="custom">User Defined</MenuItem>
+                            <MenuItem value='custom'>User Defined</MenuItem>
                           </Select>
                         </FormControl>
 
                         {values.optionChoiceSource === 'custom' && (
-                        <Stack spacing={2}>
-                          <Stack direction="row" alignItems="flex-start" spacing={1}>
-                            <Stack flex={1}>
-                              <TextField
-                                fullWidth
-                                label="Add new option"
-                                placeholder="Add new option"
-                                inputProps={{ maxLength: 50 }}
-                                value={newOptionChoiceOption}
-                                onChange={(e) => {
-                                  const value = e.target.value;
-                                  setNewOptionChoiceOption(value);
-                                  // Validate for duplicates in real-time
-                                  if (value.trim()) {
-                                    if (isOptionChoiceOptionDuplicate(value, values.optionChoiceOptions || [])) {
-                                      setOptionChoiceOptionError('This option already exists. Please enter a different value.');
+                          <Stack spacing={2}>
+                            <Stack direction='row' alignItems='flex-start' spacing={1}>
+                              <Stack flex={1}>
+                                <TextField
+                                  fullWidth
+                                  label='Add new option'
+                                  placeholder='Add new option'
+                                  inputProps={{ maxLength: 50 }}
+                                  value={newOptionChoiceOption}
+                                  onChange={e => {
+                                    const value = e.target.value;
+                                    setNewOptionChoiceOption(value);
+                                    // Validate for duplicates in real-time
+                                    if (value.trim()) {
+                                      if (isOptionChoiceOptionDuplicate(value, values.optionChoiceOptions || [])) {
+                                        setOptionChoiceOptionError('This option already exists. Please enter a different value.');
+                                      } else {
+                                        setOptionChoiceOptionError('');
+                                      }
                                     } else {
                                       setOptionChoiceOptionError('');
                                     }
-                                  } else {
-                                    setOptionChoiceOptionError('');
-                                  }
-                                }}
-                                error={!!optionChoiceOptionError}
-                                helperText={optionChoiceOptionError}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    if (newOptionChoiceOption.trim() && !optionChoiceOptionError) {
-                                      if (!isOptionChoiceOptionDuplicate(newOptionChoiceOption, values.optionChoiceOptions || [])) {
-                                        setFieldValue('optionChoiceOptions', [...(values.optionChoiceOptions || []), newOptionChoiceOption.trim()]);
-                                        setNewOptionChoiceOption('');
-                                        setOptionChoiceOptionError('');
+                                  }}
+                                  error={!!optionChoiceOptionError}
+                                  helperText={optionChoiceOptionError}
+                                  onKeyDown={e => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      if (newOptionChoiceOption.trim() && !optionChoiceOptionError) {
+                                        if (!isOptionChoiceOptionDuplicate(newOptionChoiceOption, values.optionChoiceOptions || [])) {
+                                          setFieldValue('optionChoiceOptions', [...(values.optionChoiceOptions || []), newOptionChoiceOption.trim()]);
+                                          setNewOptionChoiceOption('');
+                                          setOptionChoiceOptionError('');
+                                        }
                                       }
                                     }
+                                  }}
+                                />
+                                <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
+                                  {newOptionChoiceOption?.length || 0}/50 characters
+                                </Typography>
+                              </Stack>
+                              <Button
+                                sx={{ mt: '8px !important' }}
+                                variant='contained'
+                                onClick={() => {
+                                  if (!newOptionChoiceOption.trim() || optionChoiceOptionError) return;
+                                  if (isOptionChoiceOptionDuplicate(newOptionChoiceOption, values.optionChoiceOptions || [])) {
+                                    setOptionChoiceOptionError('This option already exists. Please enter a different value.');
+                                    return;
                                   }
+                                  setFieldValue('optionChoiceOptions', [...(values.optionChoiceOptions || []), newOptionChoiceOption.trim()]);
+                                  setNewOptionChoiceOption('');
+                                  setOptionChoiceOptionError('');
                                 }}
-                              />
-                              <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                                {(newOptionChoiceOption?.length || 0)}/50 characters
-                              </Typography>
+                                disabled={!newOptionChoiceOption.trim() || !!optionChoiceOptionError}
+                              >
+                                Add
+                              </Button>
                             </Stack>
-                            <Button
-                              sx={{ mt: '8px !important' }}
-                              variant="contained"
-                              onClick={() => {
-                                if (!newOptionChoiceOption.trim() || optionChoiceOptionError) return;
-                                if (isOptionChoiceOptionDuplicate(newOptionChoiceOption, values.optionChoiceOptions || [])) {
-                                  setOptionChoiceOptionError('This option already exists. Please enter a different value.');
-                                  return;
-                                }
-                                setFieldValue('optionChoiceOptions', [...(values.optionChoiceOptions || []), newOptionChoiceOption.trim()]);
-                                setNewOptionChoiceOption('');
-                                setOptionChoiceOptionError('');
-                              }}
-                              disabled={!newOptionChoiceOption.trim() || !!optionChoiceOptionError}
-                            >
-                              Add
-                            </Button>
-                          </Stack>
 
-                          {(values.optionChoiceOptions || []).map((option: string, index: number) => (
-                            <Stack key={index} direction="row" alignItems="center" spacing={1}>
-                              <TextField
-                                fullWidth
-                                sx={{
-                                  flexGrow: 1,
-                                  '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                    borderColor: 'neutral.200',
-                                  },
-                                  '& .MuiFormLabel-asterisk': {
-                                    color: 'error.main',
-                                  },
-                                  '& .MuiInputBase-root': {
-                                    overflow: 'hidden',
-                                  },
-                                  '& .MuiFilledInput-input': {
-                                    paddingTop: '16px !important',
-                                    paddingBottom: '14px !important',
-                                  },
-                                }}
-                                value={editingOptionChoiceOptionIndex === index ? editingOptionChoiceOptionValue : option}
-                                disabled={editingOptionChoiceOptionIndex !== index}
-                                onChange={(e) => {
-                                  if (editingOptionChoiceOptionIndex === index) {
-                                    setEditingOptionChoiceOptionValue(e.target.value);
-                                  }
-                                }}
-                              />
-                              {editingOptionChoiceOptionIndex === index ? (
-                                <Stack direction="row" spacing={0.5}>
-                                  <IconButton
-                                    size="small"
-                                    onClick={() => {
-                                      const updated = [...(values.optionChoiceOptions || [])];
-                                      updated[index] = editingOptionChoiceOptionValue.trim();
-                                      setFieldValue('optionChoiceOptions', updated);
-                                      setEditingOptionChoiceOptionIndex(null);
-                                      setEditingOptionChoiceOptionValue('');
-                                    }}
-                                    disabled={!editingOptionChoiceOptionValue.trim()}
-                                    sx={{ color: 'success.main' }}
-                                  >
-                                    <FontAwesomeIcon icon={faCheck} fontSize={16} />
-                                  </IconButton>
-                                  <IconButton
-                                    size="small"
-                                    onClick={() => {
-                                      setEditingOptionChoiceOptionIndex(null);
-                                      setEditingOptionChoiceOptionValue('');
-                                    }}
-                                    sx={{ color: 'error.main' }}
-                                  >
-                                    <FontAwesomeIcon icon={faTimes} fontSize={16} />
-                                  </IconButton>
-                                </Stack>
-                              ) : (
-                                <Stack direction="row" spacing={0.5}>
-                                  <IconButton
-                                    size="small"
-                                    onClick={() => {
-                                      setEditingOptionChoiceOptionIndex(index);
-                                      setEditingOptionChoiceOptionValue(option);
-                                    }}
-                                    sx={{ color: 'text.secondary' }}
-                                  >
-                                    <FontAwesomeIcon icon={faEllipsisVertical} fontSize={16} />
-                                  </IconButton>
-                                  <IconButton
-                                    size="small"
-                                    onClick={() => {
-                                      const updated = [...(values.optionChoiceOptions || [])];
-                                      updated.splice(index, 1);
-                                      setFieldValue('optionChoiceOptions', updated);
-                                    }}
-                                    sx={{ color: 'text.secondary' }}
-                                  >
-                                    <FontAwesomeIcon icon={faTrash} fontSize={16} />
-                                  </IconButton>
-                                </Stack>
-                              )}
-                            </Stack>
-                          ))}
-                        </Stack>
-                      )}
-                    </>
+                            {(values.optionChoiceOptions || []).map((option: string, index: number) => (
+                              <Stack key={index} direction='row' alignItems='center' spacing={1}>
+                                <TextField
+                                  fullWidth
+                                  sx={{
+                                    flexGrow: 1,
+                                    '&.MuiTextField-root .MuiInputBase-root:hover': {
+                                      borderColor: 'neutral.200',
+                                    },
+                                    '& .MuiFormLabel-asterisk': {
+                                      color: 'error.main',
+                                    },
+                                    '& .MuiInputBase-root': {
+                                      overflow: 'hidden',
+                                    },
+                                    '& .MuiFilledInput-input': {
+                                      paddingTop: '16px !important',
+                                      paddingBottom: '14px !important',
+                                    },
+                                  }}
+                                  value={editingOptionChoiceOptionIndex === index ? editingOptionChoiceOptionValue : option}
+                                  disabled={editingOptionChoiceOptionIndex !== index}
+                                  onChange={e => {
+                                    if (editingOptionChoiceOptionIndex === index) {
+                                      setEditingOptionChoiceOptionValue(e.target.value);
+                                    }
+                                  }}
+                                />
+                                {editingOptionChoiceOptionIndex === index ? (
+                                  <Stack direction='row' spacing={0.5}>
+                                    <IconButton
+                                      size='small'
+                                      onClick={() => {
+                                        const updated = [...(values.optionChoiceOptions || [])];
+                                        updated[index] = editingOptionChoiceOptionValue.trim();
+                                        setFieldValue('optionChoiceOptions', updated);
+                                        setEditingOptionChoiceOptionIndex(null);
+                                        setEditingOptionChoiceOptionValue('');
+                                      }}
+                                      disabled={!editingOptionChoiceOptionValue.trim()}
+                                      sx={{ color: 'success.main' }}
+                                    >
+                                      <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                                    </IconButton>
+                                    <IconButton
+                                      size='small'
+                                      onClick={() => {
+                                        setEditingOptionChoiceOptionIndex(null);
+                                        setEditingOptionChoiceOptionValue('');
+                                      }}
+                                      sx={{ color: 'error.main' }}
+                                    >
+                                      <FontAwesomeIcon icon={faTimes} fontSize={16} />
+                                    </IconButton>
+                                  </Stack>
+                                ) : (
+                                  <Stack direction='row' spacing={0.5}>
+                                    <IconButton
+                                      size='small'
+                                      onClick={() => {
+                                        setEditingOptionChoiceOptionIndex(index);
+                                        setEditingOptionChoiceOptionValue(option);
+                                      }}
+                                      sx={{ color: 'text.secondary' }}
+                                    >
+                                      <FontAwesomeIcon icon={faEllipsisVertical} fontSize={16} />
+                                    </IconButton>
+                                    <IconButton
+                                      size='small'
+                                      onClick={() => {
+                                        const updated = [...(values.optionChoiceOptions || [])];
+                                        updated.splice(index, 1);
+                                        setFieldValue('optionChoiceOptions', updated);
+                                      }}
+                                      sx={{ color: 'text.secondary' }}
+                                    >
+                                      <FontAwesomeIcon icon={faTrash} fontSize={16} />
+                                    </IconButton>
+                                  </Stack>
+                                )}
+                              </Stack>
+                            ))}
+                          </Stack>
+                        )}
+                      </>
                     )}
                   </Stack>
                 </CardContent>
@@ -1160,23 +1144,18 @@ const FieldForm = ({
               <Card>
                 <CardContent sx={{ p: '16px !important' }}>
                   <Stack spacing={2}>
-                    <Stack direction="row" alignItems="center" spacing={2} justifyContent="space-between">
+                    <Stack direction='row' alignItems='center' spacing={2} justifyContent='space-between'>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexDirection: 'row' }}>
                         <IconButton onClick={() => setIsNotesExpanded(!isNotesExpanded)} disabled>
                           <SvgIcon sx={{ fontSize: '16px' }}>
                             <FontAwesomeIcon icon={isNotesExpanded ? faChevronUp : faChevronDown} />
                           </SvgIcon>
                         </IconButton>
-                        <Typography variant="subtitle1">Notes Options</Typography>
+                        <Typography variant='subtitle1'>Notes Options</Typography>
                       </Box>
                       <FormControlLabel
-                        control={
-                          <Checkbox
-                            checked={Boolean(values.notesRequired)}
-                            onChange={(e) => setFieldValue('notesRequired', e.target.checked)}
-                          />
-                        }
-                        label="Required"
+                        control={<Checkbox checked={Boolean(values.notesRequired)} onChange={e => setFieldValue('notesRequired', e.target.checked)} />}
+                        label='Required'
                       />
                     </Stack>
                   </Stack>
@@ -1186,20 +1165,23 @@ const FieldForm = ({
 
             {/* Field type specific configurations will be added here */}
             {/* This is a simplified version - the full implementation would include all the field type configurations */}
-            
+
             <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end' sx={{ mt: 2 }}>
-            <Button onClick={onCancel} variant='outlined'>
+              <Button onClick={onCancel} variant='outlined'>
                 Cancel
               </Button>
-            <Button
-              type="submit"
-              variant='contained'
-              disabled={
-                !isValid ||
-                isSubmitting ||
-                (Array.isArray(values.type) && values.type.includes('VALUE') && values.dropdownSource === 'dropdown' && ((values.dropdownOptions?.length || 0) < 1))
-              }
-            >
+              <Button
+                type='submit'
+                variant='contained'
+                disabled={
+                  !isValid ||
+                  isSubmitting ||
+                  (Array.isArray(values.type) &&
+                    values.type.includes('VALUE') &&
+                    values.dropdownSource === 'dropdown' &&
+                    (values.dropdownOptions?.length || 0) < 1)
+                }
+              >
                 {isEdit ? 'Update Field' : 'Add Field'}
               </Button>
             </Stack>
@@ -1217,23 +1199,18 @@ interface TemplateFieldsMultiProps {
   ticketTypeId: string;
 }
 
-export const TemplateFieldsMulti = ({ 
-  formConfigurations, 
-  isLoading, 
-  error, 
-  ticketTypeId 
-}: TemplateFieldsMultiProps) => {
+export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, ticketTypeId }: TemplateFieldsMultiProps) => {
   const theme = useTheme();
   const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
-  
+
   // Local state to track all form configurations (prop + newly created ones)
   const [allFormConfigurations, setAllFormConfigurations] = useState<FormConfiguration[]>(formConfigurations || []);
-  
+
   // Update local state when prop changes
   useEffect(() => {
     setAllFormConfigurations(formConfigurations || []);
   }, [formConfigurations]);
-  
+
   const { showSnackbar } = useUI();
 
   // Helper function to get the display label for Data Type field
@@ -1241,7 +1218,7 @@ export const TemplateFieldsMulti = ({
     // If any input config is a VALUE type, treat it as a Data Type field
     const hasValueConfig = field.inputConfigs.some(config => config.inputTypeGroup === 'VALUE');
     if (hasValueConfig) {
-          return 'Data Type';
+      return 'Data Type';
     }
     return 'Data Type';
   };
@@ -1337,6 +1314,17 @@ export const TemplateFieldsMulti = ({
 
   const [selectedChipView, setSelectedChipView] = useState<string>('default');
 
+  // Search and scroll state for chips
+  const [isSearchFormsOpen, setIsSearchFormsOpen] = useState(false);
+  const [searchValueForms, setSearchValueForms] = useState<string>('');
+  const chipScrollRef = useRef<HTMLDivElement | null>(null);
+  const addButtonStickyRef = useRef<HTMLDivElement | null>(null);
+  const previousChipCountRef = useRef<number>(0);
+  const hasScrolledToStartRef = useRef<boolean>(false);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const isLeftPanelOpen: boolean = localStorage.getItem('openDrawer') === 'true';
+
   // Unsaved changes dialog state
   const [isUnsavedChangesDialogOpen, setIsUnsavedChangesDialogOpen] = useState<boolean>(false);
   const [pendingChipChange, setPendingChipChange] = useState<ChipView | null>(null);
@@ -1349,9 +1337,7 @@ export const TemplateFieldsMulti = ({
   // Check for empty sections (sections with no fields)
   const checkEmptySections = useCallback(() => {
     const activeSections = sections.filter(s => !s.isDeleted);
-    const hasEmpty = activeSections.some(section => 
-      !section.fields || section.fields.filter(f => !f.isDeleted).length === 0
-    );
+    const hasEmpty = activeSections.some(section => !section.fields || section.fields.filter(f => !f.isDeleted).length === 0);
     setHasEmptySections(hasEmpty);
   }, [sections]);
 
@@ -1371,27 +1357,26 @@ export const TemplateFieldsMulti = ({
   const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
   const [dragOverFieldId, setDragOverFieldId] = useState<string | null>(null);
 
-
   const handleAddSection = (values: any) => {
-      const newSectionId = uuidv7();
-      const newSection: FormSection = {
-        id: newSectionId,
-        sectionName: values.name,
-        displayName: values.name,
-        isRepeatable: values.isRepeatable,
-        sortOrder: sections.filter(s => !s.isDeleted).length,
-        fields: [],
-      };
+    const newSectionId = uuidv7();
+    const newSection: FormSection = {
+      id: newSectionId,
+      sectionName: values.name,
+      displayName: values.name,
+      isRepeatable: values.isRepeatable,
+      sortOrder: sections.filter(s => !s.isDeleted).length,
+      fields: [],
+    };
 
-      // Add the new section
-      const updatedSections = [...sections, newSection];
-      setSections(updatedSections);
-      formik.setValues({ sections: updatedSections });
-      setSelectedSection(newSectionId);
+    // Add the new section
+    const updatedSections = [...sections, newSection];
+    setSections(updatedSections);
+    formik.setValues({ sections: updatedSections });
+    setSelectedSection(newSectionId);
 
-      setNewSectionName('');
-      setNewSectionRepeatable(false);
-      setNewSectionShowInSummary(false);
+    setNewSectionName('');
+    setNewSectionRepeatable(false);
+    setNewSectionShowInSummary(false);
   };
 
   const handleDeleteSection = (sectionId: string) => {
@@ -1405,11 +1390,7 @@ export const TemplateFieldsMulti = ({
   const handleConfirmDeleteSection = () => {
     if (sectionToDelete) {
       const sectionName = sections.find(s => s.id === sectionToDelete)?.sectionName || 'Unknown';
-      const updatedSections = sections.map(section =>
-        section.id === sectionToDelete
-          ? { ...section, isDeleted: true }
-          : section
-      );
+      const updatedSections = sections.map(section => (section.id === sectionToDelete ? { ...section, isDeleted: true } : section));
       setSections(updatedSections);
       formik.setValues({ sections: updatedSections });
       if (selectedSection === sectionToDelete) {
@@ -1443,47 +1424,47 @@ export const TemplateFieldsMulti = ({
   };
 
   const handleAddField = (field: FormField) => {
-      const updatedSections = sections.map(section => {
-        if (section.id === selectedSection) {
-          // Set the correct sort order for the new field
-          const newFieldWithSortOrder: FormField = {
-            ...field,
-            sortOrder: section.fields.length,
-          };
-          return { ...section, fields: [...section.fields, newFieldWithSortOrder] };
-        }
-        return section;
-      });
-      setSections(updatedSections);
-      formik.setValues({ sections: updatedSections });
-      
-      // Reset the form state
-      setNewField({
-        id: '',
-        label: '',
-        type: [],
-        required: false,
-        textRequired: false,
-        numberRequired: false,
-        dateRequired: false,
-        datetimeRequired: false,
-        documentRequired: false,
-        datatypesRequired: false,
-        dropdownRequired: false,
-        mediaRequired: false,
-        optionChoiceRequired: false,
-        notesRequired: false,
-        showInSummary: false,
-        dropdownOptions: [],
-        optionChoiceOptions: [],
-        source: 'custom',
-        dropdownSource: 'text',
-        datatypesSource: 'custom',
-        systemOption: 'city',
-        mediaSource: 'gallery',
-        optionChoiceSource: 'custom',
-      });
-      setOpenAddField(false);
+    const updatedSections = sections.map(section => {
+      if (section.id === selectedSection) {
+        // Set the correct sort order for the new field
+        const newFieldWithSortOrder: FormField = {
+          ...field,
+          sortOrder: section.fields.length,
+        };
+        return { ...section, fields: [...section.fields, newFieldWithSortOrder] };
+      }
+      return section;
+    });
+    setSections(updatedSections);
+    formik.setValues({ sections: updatedSections });
+
+    // Reset the form state
+    setNewField({
+      id: '',
+      label: '',
+      type: [],
+      required: false,
+      textRequired: false,
+      numberRequired: false,
+      dateRequired: false,
+      datetimeRequired: false,
+      documentRequired: false,
+      datatypesRequired: false,
+      dropdownRequired: false,
+      mediaRequired: false,
+      optionChoiceRequired: false,
+      notesRequired: false,
+      showInSummary: false,
+      dropdownOptions: [],
+      optionChoiceOptions: [],
+      source: 'custom',
+      dropdownSource: 'text',
+      datatypesSource: 'custom',
+      systemOption: 'city',
+      mediaSource: 'gallery',
+      optionChoiceSource: 'custom',
+    });
+    setOpenAddField(false);
   };
 
   const handleDeleteField = (fieldId: string) => {
@@ -1496,9 +1477,7 @@ export const TemplateFieldsMulti = ({
             return {
               ...f,
               isDeleted: true,
-              inputConfigs: Array.isArray(f.inputConfigs)
-                ? f.inputConfigs.map(cfg => ({ ...cfg, isDeleted: true }))
-                : f.inputConfigs,
+              inputConfigs: Array.isArray(f.inputConfigs) ? f.inputConfigs.map(cfg => ({ ...cfg, isDeleted: true })) : f.inputConfigs,
             };
           }),
         };
@@ -1668,10 +1647,11 @@ export const TemplateFieldsMulti = ({
           fields: sectionToClone.fields.map(field => ({
             ...field,
             id: uuidv7(),
-            inputConfigs: field.inputConfigs?.map(inputConfig => ({
-              ...inputConfig,
-              id: uuidv7(),
-            })) || [],
+            inputConfigs:
+              field.inputConfigs?.map(inputConfig => ({
+                ...inputConfig,
+                id: uuidv7(),
+              })) || [],
           })),
         };
 
@@ -1708,12 +1688,11 @@ export const TemplateFieldsMulti = ({
           return section;
         });
         setSections(updatedSections);
-            formik.setValues({ sections: updatedSections });
+        formik.setValues({ sections: updatedSections });
       }
     }
     handleFieldMenuClose();
   };
-
 
   // Drag and drop handlers for sections
   const handleSectionDragStart = (e: React.DragEvent, sectionId: string) => {
@@ -1744,13 +1723,13 @@ export const TemplateFieldsMulti = ({
         const newSections = [...sections];
         const [draggedSection] = newSections.splice(draggedIndex, 1);
         newSections.splice(targetIndex, 0, draggedSection);
-        
+
         // Update sortOrder for all sections
         const updatedSections = newSections.map((section, index) => ({
           ...section,
-          sortOrder: index
+          sortOrder: index,
         }));
-        
+
         setSections(updatedSections);
         formik.setValues({ sections: updatedSections });
       }
@@ -1793,13 +1772,13 @@ export const TemplateFieldsMulti = ({
               const newFields = [...section.fields];
               const [draggedField] = newFields.splice(draggedIndex, 1);
               newFields.splice(targetIndex, 0, draggedField);
-              
+
               // Update sortOrder for all fields in this section
               const fieldsWithUpdatedSortOrder = newFields.map((field, index) => ({
                 ...field,
-                sortOrder: index
+                sortOrder: index,
               }));
-              
+
               return { ...section, fields: fieldsWithUpdatedSortOrder };
             }
             return section;
@@ -1850,7 +1829,7 @@ export const TemplateFieldsMulti = ({
       sections: [] as FormSection[],
     },
     enableReinitialize: true,
-    onSubmit: async (values) => {
+    onSubmit: async values => {
       await handleSave();
     },
   });
@@ -1873,8 +1852,8 @@ export const TemplateFieldsMulti = ({
         console.log('📝 Updating existing draft:', draftId);
         const updateRequest: UpdateFormConfigurationDraftRequest = {
           jsonData: {
-            sections: formSections
-          }
+            sections: formSections,
+          },
         };
         await formConfigurationsApi.updateFormConfigurationDraft(draftId, updateRequest);
         console.log('✅ Draft updated successfully');
@@ -1883,14 +1862,14 @@ export const TemplateFieldsMulti = ({
         console.log('📝 Creating new draft');
         const draftRequest: CreateFormConfigurationDraftRequest = {
           jsonData: {
-            sections: formSections
-          }
+            sections: formSections,
+          },
         };
         const response = await formConfigurationsApi.createFormConfigurationDraft(selectedFormConfiguration.id, draftRequest);
         setDraftId(response.draftId);
         console.log('✅ Draft created successfully with ID:', response.draftId);
       }
-      
+
       // Reset Formik dirty state
       formik.resetForm({ values: formik.values });
       console.log('✅ Auto-save completed successfully');
@@ -1926,8 +1905,8 @@ export const TemplateFieldsMulti = ({
         console.log('📝 Updating existing draft:', draftId);
         const updateRequest: UpdateFormConfigurationDraftRequest = {
           jsonData: {
-            sections: formSections
-          }
+            sections: formSections,
+          },
         };
         await formConfigurationsApi.updateFormConfigurationDraft(draftId, updateRequest);
         showSnackbar('success', 'Form configuration draft updated successfully');
@@ -1937,15 +1916,15 @@ export const TemplateFieldsMulti = ({
         console.log('📝 Creating new draft');
         const draftRequest: CreateFormConfigurationDraftRequest = {
           jsonData: {
-            sections: formSections
-          }
+            sections: formSections,
+          },
         };
         const response = await formConfigurationsApi.createFormConfigurationDraft(selectedFormConfiguration.id, draftRequest);
         setDraftId(response.draftId);
         showSnackbar('success', 'Form configuration draft created successfully');
         console.log('✅ Draft created successfully with ID:', response.draftId);
       }
-      
+
       // Reset Formik dirty state
       formik.resetForm({ values: formik.values });
       console.log('✅ Save completed successfully');
@@ -2003,31 +1982,33 @@ export const TemplateFieldsMulti = ({
       // Now publish the draft
       console.log('🚀 Publishing draft:', currentDraftId);
       const publishResponse = await formConfigurationsApi.publishFormConfigurationDraft(currentDraftId);
-      
+
       // Clear the draft ID since it's now published
       setDraftId(null);
-      
+
       // Reset Formik dirty state
       formik.resetForm({ values: formik.values });
-      
+
       showSnackbar('success', `Form configuration published successfully!`);
       console.log('✅ Publish completed successfully:', publishResponse);
 
       // Mark selected configuration as published in local state so UI updates immediately
-      setSelectedFormConfiguration(prev => prev ? { ...prev, isPublished: true } : prev);
-      setAllFormConfigurations(prev => prev.map(cfg => cfg.id === selectedFormConfiguration.id ? { ...cfg, isPublished: true } : cfg));
-      setChipViews(prev => prev.map(chip =>
-        chip.id === selectedFormConfiguration.id
-          ? {
-              ...chip,
-              isNotSaved: false,
-              formConfiguration: {
-                ...chip.formConfiguration,
-                isPublished: true,
-              },
-            }
-          : chip
-      ));
+      setSelectedFormConfiguration(prev => (prev ? { ...prev, isPublished: true } : prev));
+      setAllFormConfigurations(prev => prev.map(cfg => (cfg.id === selectedFormConfiguration.id ? { ...cfg, isPublished: true } : cfg)));
+      setChipViews(prev =>
+        prev.map(chip =>
+          chip.id === selectedFormConfiguration.id
+            ? {
+                ...chip,
+                isNotSaved: false,
+                formConfiguration: {
+                  ...chip.formConfiguration,
+                  isPublished: true,
+                },
+              }
+            : chip
+        )
+      );
     } catch (error) {
       console.error('❌ Publish failed:', error);
       showSnackbar('error', `Publish failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -2049,85 +2030,91 @@ export const TemplateFieldsMulti = ({
   }, [formik.dirty, selectedFormConfiguration, isLoadingFormData, autoSave]);
 
   // Additional handlers from additionalFields.tsx
-  const handleChipViewChange = useCallback(async (value: string): Promise<void> => {
-    if (isLoadingFormData) {
-      return;
-    }
-
-    // Check if there are unsaved changes
-    if (formik.dirty) {
-      // Find the chip view to get the form configuration
-      const selectedChip = chipViews.find(chip => chip.value === value);
-      if (selectedChip) {
-        // Store the pending chip change and show confirmation dialog
-        setPendingChipChange(selectedChip);
-        setIsUnsavedChangesDialogOpen(true);
+  const handleChipViewChange = useCallback(
+    async (value: string): Promise<void> => {
+      if (isLoadingFormData) {
         return;
       }
-    }
 
-    // No unsaved changes, proceed with the change
-    await performChipViewChange(value);
-  }, [chipViews, isLoadingFormData, formik.dirty]);
+      // Check if there are unsaved changes
+      if (formik.dirty) {
+        // Find the chip view to get the form configuration
+        const selectedChip = chipViews.find(chip => chip.value === value);
+        if (selectedChip) {
+          // Store the pending chip change and show confirmation dialog
+          setPendingChipChange(selectedChip);
+          setIsUnsavedChangesDialogOpen(true);
+          return;
+        }
+      }
+
+      // No unsaved changes, proceed with the change
+      await performChipViewChange(value);
+    },
+    [chipViews, isLoadingFormData, formik.dirty]
+  );
 
   // Perform the actual chip view change
-  const performChipViewChange = useCallback(async (value: string): Promise<void> => {
-    setSelectedChipView(value);
-    
-    // Find the chip view to get the form configuration ID
-    const selectedChip = chipViews.find(chip => chip.value === value);
-    const targetFormId = selectedChip?.id || value; // Fallback to value (ID) if chipViews not yet updated
-    if (targetFormId) {
-      try {
-        console.log('🔄 Fetching form configuration for chip:', selectedChip?.label || value, 'ID:', targetFormId);
-        setIsLoadingFormData(true);
-        setFormConfigFetchError(null); // Clear any previous errors
-        
-        // Reset form and draft ID before API call
-        formik.resetForm();
-        setDraftId(null);
-        
-        // Fetch the detailed form configuration data
-        const formData = await formConfigurationsApi.getFormConfiguration(targetFormId);
-        console.log('✅ Form configuration fetched:', formData);
-        
-        // Set draft ID from API response
-        setDraftId(formData.draftId);
-        
-        // Replace sections with data from API response
-        if (formData.sections && Array.isArray(formData.sections)) {
-          console.log('🔄 Replacing sections with API data:', formData.sections);
-          
-          // Filter out deleted sections and fields
-          const filteredSections: FormSection[] = formData.sections
-            .filter(section => !section.isDeleted)
-            .map(section => ({
-              ...section,
-              fields: section.fields.filter(field => !field.isDeleted)
-            }));
-          
-          // Keep selectedFormConfiguration in sync with filtered sections/fields
-          setSelectedFormConfiguration({ ...formData, sections: filteredSections });
+  const performChipViewChange = useCallback(
+    async (value: string): Promise<void> => {
+      setSelectedChipView(value);
 
-          // Update Formik values and reset dirty state (since we're loading, not editing)
-          formik.resetForm({ values: { sections: filteredSections } });
-          setSections(filteredSections);
-          
-          // Set the first non-deleted section as selected if sections exist
-          if (filteredSections.length > 0) {
-            setSelectedSection(filteredSections[0].id);
+      // Find the chip view to get the form configuration ID
+      const selectedChip = chipViews.find(chip => chip.value === value);
+      const targetFormId = selectedChip?.id || value; // Fallback to value (ID) if chipViews not yet updated
+      if (targetFormId) {
+        try {
+          console.log('🔄 Fetching form configuration for chip:', selectedChip?.label || value, 'ID:', targetFormId);
+          setIsLoadingFormData(true);
+          setFormConfigFetchError(null); // Clear any previous errors
+
+          // Reset form and draft ID before API call
+          formik.resetForm();
+          setDraftId(null);
+
+          // Fetch the detailed form configuration data
+          const formData = await formConfigurationsApi.getFormConfiguration(targetFormId);
+          console.log('✅ Form configuration fetched:', formData);
+
+          // Set draft ID from API response
+          setDraftId(formData.draftId);
+
+          // Replace sections with data from API response
+          if (formData.sections && Array.isArray(formData.sections)) {
+            console.log('🔄 Replacing sections with API data:', formData.sections);
+
+            // Filter out deleted sections and fields
+            const filteredSections: FormSection[] = formData.sections
+              .filter(section => !section.isDeleted)
+              .map(section => ({
+                ...section,
+                fields: section.fields.filter(field => !field.isDeleted),
+              }));
+
+            // Keep selectedFormConfiguration in sync with filtered sections/fields
+            setSelectedFormConfiguration({ ...formData, sections: filteredSections });
+
+            // Update Formik values and reset dirty state (since we're loading, not editing)
+            formik.resetForm({ values: { sections: filteredSections } });
+            setSections(filteredSections);
+
+            // Set the first non-deleted section as selected if sections exist
+            if (filteredSections.length > 0) {
+              setSelectedSection(filteredSections[0].id);
+            }
           }
+        } catch (error) {
+          console.error('❌ Error fetching form configuration:', error);
+          const errorMessage = `Failed to load form configuration: ${error instanceof Error ? error.message : 'Unknown error'}`;
+          setFormConfigFetchError(errorMessage);
+          showSnackbar('error', errorMessage);
+        } finally {
+          setIsLoadingFormData(false);
         }
-      } catch (error) {
-        console.error('❌ Error fetching form configuration:', error);
-        const errorMessage = `Failed to load form configuration: ${error instanceof Error ? error.message : 'Unknown error'}`;
-        setFormConfigFetchError(errorMessage);
-        showSnackbar('error', errorMessage);
-      } finally {
-        setIsLoadingFormData(false);
       }
-    }
-  }, [chipViews, showSnackbar, formik]);
+    },
+    [chipViews, showSnackbar, formik]
+  );
 
   /**
    * Handles saving changes before switching chip
@@ -2218,11 +2205,11 @@ export const TemplateFieldsMulti = ({
         console.log('✅ Form configuration deleted successfully');
 
         // Update the chip views by removing the deleted chip
-      setChipViews(prev => prev.filter(chip => chip.id !== editingChip.id));
-        
+        setChipViews(prev => prev.filter(chip => chip.id !== editingChip.id));
+
         // Update the form configurations by removing the deleted one
         setAllFormConfigurations(prev => prev.filter(config => config.id !== editingChip.id));
-        
+
         // If the deleted chip was selected, select and load the next available chip
         const remainingChips = chipViews.filter(chip => chip.id !== editingChip.id);
         const nextChip = remainingChips[0];
@@ -2257,101 +2244,178 @@ export const TemplateFieldsMulti = ({
     setIsAddingNew(true);
   }, []);
 
-  const handleSaveEdit = useCallback(async (values: any): Promise<void> => {
-    if (editingChipId !== null) {
-      try {
-        // Find the chip being edited
-        const chipToEdit = chipViews.find(chip => chip.id === editingChipId);
-        if (!chipToEdit) return;
+  const handleSaveEdit = useCallback(
+    async (values: any): Promise<void> => {
+      if (editingChipId !== null) {
+        try {
+          // Find the chip being edited
+          const chipToEdit = chipViews.find(chip => chip.id === editingChipId);
+          if (!chipToEdit) return;
 
-        // Call the API to update the form configuration
-        await formConfigurationsApi.updateFormConfiguration(editingChipId, {
-          id: editingChipId,
+          // Call the API to update the form configuration
+          await formConfigurationsApi.updateFormConfiguration(editingChipId, {
+            id: editingChipId,
+            formName: values.label,
+            description: `Form configuration for ${values.label}`,
+          });
+
+          // Update the chip views with the new data
+          setChipViews(prev =>
+            prev.map(chip =>
+              chip.id === editingChipId
+                ? {
+                    ...chip,
+                    label: values.label,
+                    value: values.value,
+                    formConfiguration: chip.formConfiguration
+                      ? {
+                          ...chip.formConfiguration,
+                          formName: values.label,
+                          description: `Form configuration for ${values.label}`,
+                          updatedAt: new Date().toISOString(),
+                        }
+                      : undefined,
+                  }
+                : chip
+            )
+          );
+
+          setEditingChipId(null);
+          setEditingChip(null);
+          setAnchorEl(null);
+
+          // Show success message
+          showSnackbar('success', `Form configuration "${values.label}" updated successfully`);
+        } catch (error) {
+          console.error('❌ Error updating form configuration:', error);
+          showSnackbar('error', `Failed to update form configuration: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
+      }
+    },
+    [editingChipId, chipViews, showSnackbar]
+  );
+
+  // Scroll functions for chip carousel
+  const updateScrollButtons = useCallback(() => {
+    const el = chipScrollRef.current;
+    if (!el) return;
+    const { scrollLeft, scrollWidth, clientWidth } = el;
+    const stickyWidth = addButtonStickyRef.current?.offsetWidth ?? 0;
+    const effectiveScrollWidth = Math.max(0, scrollWidth - stickyWidth);
+    const overflowTolerancePx = 1;
+    const hasOverflow = effectiveScrollWidth - clientWidth > overflowTolerancePx;
+    setCanScrollLeft(hasOverflow && scrollLeft > overflowTolerancePx);
+    setCanScrollRight(hasOverflow && scrollLeft + clientWidth + overflowTolerancePx < effectiveScrollWidth);
+  }, []);
+
+  const scrollChipsToEnd = useCallback(() => {
+    if (chipScrollRef.current) {
+      const scrollWidth = chipScrollRef.current.scrollWidth;
+      const clientWidth = chipScrollRef.current.clientWidth;
+      chipScrollRef.current.scrollTo({
+        left: scrollWidth - clientWidth,
+        behavior: 'smooth',
+      });
+    }
+  }, []);
+
+  const scrollChipsToStart = useCallback(() => {
+    if (chipScrollRef.current) {
+      chipScrollRef.current.scrollTo({
+        left: 0,
+        behavior: 'smooth',
+      });
+    }
+  }, []);
+
+  const scrollChipsLeft = useCallback(() => {
+    if (chipScrollRef.current) {
+      // Scroll by 80% of container width to show approximately 3 pills
+      const scrollAmount = chipScrollRef.current.clientWidth * 0.8;
+      chipScrollRef.current.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+    }
+  }, []);
+
+  const scrollChipsRight = useCallback(() => {
+    if (chipScrollRef.current) {
+      // Scroll by 80% of container width to show approximately 3 pills
+      const scrollAmount = chipScrollRef.current.clientWidth * 0.8;
+      chipScrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+  }, []);
+
+  // Filtered chip views based on search
+  const filteredChipViews = useMemo(
+    () =>
+      chipViews.filter(view =>
+        !searchValueForms
+          ? true
+          : String(view.label || '')
+              .toLowerCase()
+              .includes(String(searchValueForms).toLowerCase())
+      ),
+    [chipViews, searchValueForms]
+  );
+
+  const handleSaveNew = useCallback(
+    async (values: any): Promise<void> => {
+      try {
+        // Call the API to create a new form configuration
+        const response = await formConfigurationsApi.createFormConfiguration(ticketTypeId, {
           formName: values.label,
           description: `Form configuration for ${values.label}`,
         });
 
-        // Update the chip views with the new data
-      setChipViews(prev =>
-        prev.map(chip =>
-          chip.id === editingChipId
-            ? {
-                ...chip,
-                  label: values.label,
-                  value: values.value,
-                  formConfiguration: chip.formConfiguration ? {
-                    ...chip.formConfiguration,
-                    formName: values.label,
-                    description: `Form configuration for ${values.label}`,
-                    updatedAt: new Date().toISOString(),
-                  } : undefined,
-              }
-            : chip
-        )
-      );
+        // Create a new form configuration object
+        const newFormConfiguration: FormConfiguration = {
+          id: response.formId,
+          ticketTypeId: ticketTypeId,
+          formName: response.formName,
+          description: `Form configuration for ${values.label}`,
+          isPublished: response.isPublished,
+          version: response.version,
+          sections: [],
+          availableOptionGroups: [],
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
 
-      setEditingChipId(null);
-      setEditingChip(null);
-      setAnchorEl(null);
+        // Add the new form configuration to local state
+        setAllFormConfigurations(prev => [...prev, newFormConfiguration]);
+
+        // Create a new chip view for the created form configuration
+        const newChip: ChipView = {
+          id: response.formId,
+          label: response.formName,
+          value: response.formId,
+          isNotSaved: !response.isPublished,
+          isDefault: false,
+          formConfiguration: newFormConfiguration,
+        };
+
+        setChipViews(prev => [...prev, newChip]);
+        setIsAddingNew(false);
+
+        // Immediately select and load the newly created form
+        setSelectedChipView(newChip.value);
+        await handleChipViewChange(newChip.value);
+
+        // Auto-scroll when 4th pill is available (count-based check)
+        setTimeout(() => {
+          if (chipViews.length + 1 >= 4) {
+            scrollChipsToEnd();
+          }
+        }, 150);
 
         // Show success message
-        showSnackbar('success', `Form configuration "${values.label}" updated successfully`);
+        showSnackbar('success', `Form configuration "${response.formName}" created successfully`);
       } catch (error) {
-        console.error('❌ Error updating form configuration:', error);
-        showSnackbar('error', `Failed to update form configuration: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        console.error('❌ Error creating form configuration:', error);
+        showSnackbar('error', `Failed to create form configuration: ${error instanceof Error ? error.message : 'Unknown error'}`);
       }
-    }
-  }, [editingChipId, chipViews, showSnackbar]);
-
-  const handleSaveNew = useCallback(async (values: any): Promise<void> => {
-    try {
-      // Call the API to create a new form configuration
-      const response = await formConfigurationsApi.createFormConfiguration(ticketTypeId, {
-        formName: values.label,
-        description: `Form configuration for ${values.label}`,
-      });
-
-      // Create a new form configuration object
-      const newFormConfiguration: FormConfiguration = {
-        id: response.formId,
-        ticketTypeId: ticketTypeId,
-        formName: response.formName,
-        description: `Form configuration for ${values.label}`,
-        isPublished: response.isPublished,
-        version: response.version,
-        sections: [],
-        availableOptionGroups: [],
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-
-      // Add the new form configuration to local state
-      setAllFormConfigurations(prev => [...prev, newFormConfiguration]);
-
-      // Create a new chip view for the created form configuration
-      const newChip: ChipView = {
-        id: response.formId,
-        label: response.formName,
-        value: response.formId,
-        isNotSaved: !response.isPublished,
-        isDefault: false,
-        formConfiguration: newFormConfiguration,
-      };
-
-      setChipViews(prev => [...prev, newChip]);
-      setIsAddingNew(false);
-
-      // Immediately select and load the newly created form
-      setSelectedChipView(newChip.value);
-      await handleChipViewChange(newChip.value);
-
-      // Show success message
-      showSnackbar('success', `Form configuration "${response.formName}" created successfully`);
-    } catch (error) {
-      console.error('❌ Error creating form configuration:', error);
-      showSnackbar('error', `Failed to create form configuration: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-  }, [ticketTypeId, showSnackbar]);
+    },
+    [ticketTypeId, showSnackbar, scrollChipsToEnd, chipViews.length]
+  );
 
   const handleCancelEdit = useCallback((): void => {
     setEditingChipId(null);
@@ -2362,6 +2426,63 @@ export const TemplateFieldsMulti = ({
   const handleCancelNew = useCallback((): void => {
     setIsAddingNew(false);
   }, []);
+
+  // Keep arrow button state in sync
+  useEffect(() => {
+    updateScrollButtons();
+  }, [updateScrollButtons, isSearchFormsOpen, chipViews, selectedChipView]);
+
+  useEffect(() => {
+    const el = chipScrollRef.current;
+    if (!el) return;
+    const onScroll = () => updateScrollButtons();
+    el.addEventListener('scroll', onScroll, { passive: true } as AddEventListenerOptions);
+    window.addEventListener('resize', updateScrollButtons);
+    // initial
+    updateScrollButtons();
+    return () => {
+      el.removeEventListener('scroll', onScroll as EventListener);
+      window.removeEventListener('resize', updateScrollButtons);
+    };
+  }, [updateScrollButtons]);
+
+  // Auto-scroll when 4th pill is available (count-based check)
+  useEffect(() => {
+    const currentCount = chipViews.length;
+    const previousCount = previousChipCountRef.current;
+
+    // Only scroll when transitioning from 3 to 4 pills
+    if (previousCount === 3 && currentCount === 4 && chipScrollRef.current) {
+      // Small delay to ensure DOM is updated
+      setTimeout(() => {
+        scrollChipsToEnd();
+      }, 100);
+    }
+
+    // Update previous count
+    previousChipCountRef.current = currentCount;
+  }, [chipViews.length, scrollChipsToEnd]);
+
+  // Initialize previous chip count ref
+  useEffect(() => {
+    previousChipCountRef.current = chipViews.length;
+  }, []);
+
+  // Scroll to start (left) when chipViews are first populated
+  useEffect(() => {
+    if (chipScrollRef.current && chipViews.length > 0 && !hasScrolledToStartRef.current) {
+      // Small delay to ensure DOM is updated
+      const timer = setTimeout(() => {
+        scrollChipsToStart();
+        hasScrolledToStartRef.current = true;
+        // Update scroll buttons after scrolling
+        setTimeout(() => {
+          updateScrollButtons();
+        }, 200);
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [chipViews.length, scrollChipsToStart, updateScrollButtons]);
 
   // Update chip views when form configurations change
   useEffect(() => {
@@ -2391,7 +2512,7 @@ export const TemplateFieldsMulti = ({
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
-        <Stack spacing={2} alignItems="center">
+        <Stack spacing={2} alignItems='center'>
           <Typography>Loading form configurations...</Typography>
           <CircularProgress size={40} />
         </Stack>
@@ -2405,7 +2526,7 @@ export const TemplateFieldsMulti = ({
   if (error) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
-        <Typography color="error">Error: {error}</Typography>
+        <Typography color='error'>Error: {error}</Typography>
       </Box>
     );
   }
@@ -2424,235 +2545,408 @@ export const TemplateFieldsMulti = ({
               }}
             >
               <Stack direction='row' spacing={0} alignItems='center'>
-                {chipViews.map(view => (
-                  <Box
-                    key={view.value}
+                <Stack direction='row' spacing={1} alignItems='center' mr={1}>
+                  <Tooltip title={isSearchFormsOpen ? 'Close Search' : 'Search Forms'}>
+                    <IconButton
+                      onClick={() => {
+                        if (isSearchFormsOpen) {
+                          setSearchValueForms('');
+                          setIsSearchFormsOpen(false);
+                        } else {
+                          setIsSearchFormsOpen(true);
+                        }
+                      }}
+                      sx={{
+                        transition: 'all 0.3s ease-in-out',
+                        backgroundColor: isSearchFormsOpen ? 'primary.main' : 'transparent',
+                        color: isSearchFormsOpen ? 'white' : 'text.secondary',
+                        '&:hover': {
+                          backgroundColor: isSearchFormsOpen ? 'primary.dark' : 'transparent',
+                          color: isSearchFormsOpen ? 'white' : 'primary.main',
+                        },
+                      }}
+                    >
+                      <SvgIcon sx={{ fontSize: '16px' }}>
+                        <FontAwesomeIcon icon={faMagnifyingGlass} />
+                      </SvgIcon>
+                    </IconButton>
+                  </Tooltip>
+                  <TextField
+                    value={searchValueForms}
+                    onChange={e => setSearchValueForms(e.target.value)}
+                    placeholder='Search Forms'
+                    variant='outlined'
+                    size='small'
                     sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      /* '&:hover': { '.menu-button': { opacity: 1 } }, */
+                      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                      borderRadius: '20px',
+                      backgroundColor: 'common.white',
+                      transform: isSearchFormsOpen ? 'translateX(0)' : 'translateX(-10px)',
+                      '& .MuiInputBase-root': {
+                        borderRadius: '20px',
+                        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                      },
+                      '& .MuiInputBase-input': {
+                        pt: '6px',
+                        pb: '7px',
+                        transition: 'opacity 0.3s ease-in-out',
+                      },
+                      '&.MuiFormControl-root': {
+                        pb: 0,
+                        width: isSearchFormsOpen ? '220px' : '0px',
+                        opacity: isSearchFormsOpen ? 1 : 0,
+                        marginLeft: isSearchFormsOpen ? '8px' : '0px !important',
+                        overflow: 'hidden',
+                        pointerEvents: isSearchFormsOpen ? 'auto' : 'none',
+                      },
                     }}
-                  >
-                    {editingChipId === view.id ? (
-                      // Inline editing mode with Formik
-                      <Formik
-                        initialValues={{
-                          label: view.label,
-                          value: view.value,
-                        }}
-                        validationSchema={createChipViewValidationSchema(chipViews.map(c => c.label), view.label)}
-                        onSubmit={async (values) => {
-                          await handleSaveEdit(values);
-                        }}
-                      >
-                        {({ values, errors, touched, handleChange, handleBlur, handleSubmit }) => (
-                          <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                        <TextField
-                              name="label"
-                              value={values.label}
-                              onChange={handleChange}
-                              onBlur={handleBlur}
-                          variant='outlined'
-                          size='small'
-                              error={touched.label && Boolean(errors.label)}
-                              helperText={touched.label && errors.label ? String(errors.label) : ''}
-                              inputProps={{ maxLength: 50 }}
-                          sx={{
-                            '& .MuiOutlinedInput-root': {
-                              borderRadius: '20px',
-                              height: '36px',
-                              backgroundColor: 'white',
-                              borderColor: 'grey.300',
-                            },
-                          }}
-                          autoFocus
-                        />
-                            <IconButton size='small' type="submit" sx={{ color: 'success.main' }}>
-                          <FontAwesomeIcon icon={faCheck} fontSize={16} />
-                        </IconButton>
-                        <IconButton size='small' onClick={handleCancelEdit} sx={{ color: 'error.main' }}>
-                          <FontAwesomeIcon icon={faTimes} fontSize={16} />
-                        </IconButton>
-                      </Box>
-                        )}
-                      </Formik>
-                    ) : (
-                      // Normal chip display
-                      <>
-                        <Chip
-                          label={
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                              <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                                {view.label}
-                              </Typography>
-                              {view.formConfiguration && (
-                                <SeverityPill 
-                                  color={
-                                    selectedFormConfiguration && view.id === selectedFormConfiguration.id && draftId
-                                      ? 'warning'
-                                      : (view.formConfiguration.isPublished ? 'success' : 'warning')
-                                  }
-                                  sx={{ fontSize: '10px', height: '16px' }}
-                                >
-                                  {(
-                                    selectedFormConfiguration && view.id === selectedFormConfiguration.id && draftId
-                                  )
-                                    ? 'Draft'
-                                    : (view.formConfiguration.isPublished ? 'Published' : 'Draft')}
-                                </SeverityPill>
-                              )}
-                            </Box>
-                          }
-                          size='small'
-                          onClick={() => handleChipViewChange(view.value)}
-                          variant={selectedChipView === view.value ? 'filled' : 'outlined'}
-                          onDelete={view.isNotSaved ? () => console.log('delete') : undefined}
-                          deleteIcon={
-                            <Tooltip placement='top-start' title={'Unsaved changes'}>
-                              <DriveFileRenameOutlineIcon />
-                            </Tooltip>
-                          }
-                          icon={
-                            view.isDefault ? (
-                              <>
-                                <Tooltip placement='top-start' title={'Default category'}>
-                                  <HomeOutlined />
-                                </Tooltip>
-                              </>
-                            ) : undefined
-                          }
-                          sx={{
-                            backgroundColor: selectedChipView === view.value ? 'primary.main' : 'transparent',
-                            color: selectedChipView === view.value ? 'white' : 'text.secondary',
-                            '& .MuiSvgIcon-root': {
-                              color: selectedChipView === view.value ? 'common.white' : 'grey.500',
-                              fontSize: '18px',
-                              '&.MuiChip-deleteIcon': {
-                                color: selectedChipView === view.value ? 'common.white' : 'grey.500',
-                                mx: 0,
-                              },
-                            },
-                            '& .SeverityPill': {backgroundColor: selectedChipView === view.value && 'rgba(255,255,255,0.3)', color: selectedChipView === view.value && 'common.white'},
-                            borderColor: selectedChipView === view.value ? 'primary.main' : 'grey.300',
-                            '&:hover': {
-                              backgroundColor: selectedChipView === view.value ? 'primary.dark' : 'grey.100',
-                            },
-                            '& .MuiChip-deleteIcon': {
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position='start'>
+                          <FontAwesomeIcon color='palette.neutral[500]' icon={faMagnifyingGlass} />
+                        </InputAdornment>
+                      ),
+                      endAdornment: searchValueForms ? (
+                        <InputAdornment position='end'>
+                          <IconButton
+                            onClick={() => setSearchValueForms('')}
+                            sx={{
                               '&:hover': {
-                                color: selectedChipView === view.value ? 'common.white' : 'grey.500',
+                                color: 'primary.main',
                               },
-                            },
-                            fontWeight: selectedChipView === view.value ? 600 : 400,
-                            borderRadius: '20px',
-                            px: 2,
-                            py: 1,
-                            height: '36px',
-                            textTransform: 'uppercase',
-                          }}
-                        />
-
-                        <IconButton
-                          size='small'
-                          onClick={e => handleMenuOpen(e, view)}
-                          className='menu-button'
-                          sx={{
-                            width: '24px',
-                            height: '24px',
-                            color: 'grey.500',
+                            }}
+                          >
+                            <SvgIcon sx={{ fontSize: '16px' }}>
+                              <FontAwesomeIcon color='palette.neutral[500]' size='sm' icon={faTimes} />
+                            </SvgIcon>
+                          </IconButton>
+                        </InputAdornment>
+                      ) : undefined,
+                    }}
+                  />
+                </Stack>
+                <Stack
+                  direction='row'
+                  spacing={0}
+                  alignItems='center'
+                  sx={{
+                    width: isSearchFormsOpen
+                      ? isLeftPanelOpen
+                        ? 'calc(100vw - 664px)'
+                        : 'calc(100vw - 448px)'
+                      : isLeftPanelOpen
+                        ? 'calc(100vw - 436px)'
+                        : 'calc(100vw - 220px)',
+                    maxWidth: isSearchFormsOpen
+                      ? isLeftPanelOpen
+                        ? 'calc(100vw - 664px)'
+                        : 'calc(100vw - 448px)'
+                      : isLeftPanelOpen
+                        ? 'calc(100vw - 436px)'
+                        : 'calc(100vw - 220px)',
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    overflowX: filteredChipViews.length > 3 ? 'auto' : 'hidden',
+                    overflowY: 'hidden',
+                    height: '37px',
+                    flexWrap: 'nowrap',
+                    scrollBehavior: 'smooth',
+                    scrollSnapType: 'x proximity',
+                    '&::-webkit-scrollbar': { display: 'none' },
+                    scrollbarWidth: 'none',
+                    // Smooth scrolling for pills
+                    '& > *': {
+                      scrollSnapAlign: 'start',
+                      minWidth: 'fit-content',
+                      flexShrink: 0,
+                      transition: 'transform 0.2s ease-out, opacity 0.2s ease-out',
+                    },
+                  }}
+                  ref={chipScrollRef}
+                >
+                  {filteredChipViews.map((view, index) => (
+                    <Box
+                      key={view.value}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        animation: 'slideIn 0.3s ease-out',
+                        animationDelay: `${index * 0.05}s`,
+                        animationFillMode: 'both',
+                        '@keyframes slideIn': {
+                          from: {
                             opacity: 0,
-                            mx: 0.5,
-                            transition: 'opacity 0.3s ease-in-out',
+                            transform: 'translateX(-10px)',
+                          },
+                          to: {
+                            opacity: 1,
+                            transform: 'translateX(0)',
+                          },
+                        },
+                      }}
+                    >
+                      {editingChipId === view.id ? (
+                        // Inline editing mode with Formik
+                        <Formik
+                          initialValues={{
+                            label: view.label,
+                            value: view.value,
+                          }}
+                          validationSchema={createChipViewValidationSchema(
+                            chipViews.map(c => c.label),
+                            view.label
+                          )}
+                          onSubmit={async values => {
+                            await handleSaveEdit(values);
+                          }}
+                        >
+                          {({ values, errors, touched, handleChange, handleBlur, handleSubmit }) => (
+                            <Box component='form' onSubmit={handleSubmit} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                              <TextField
+                                name='label'
+                                value={values.label}
+                                onChange={handleChange}
+                                onBlur={handleBlur}
+                                variant='outlined'
+                                size='small'
+                                error={touched.label && Boolean(errors.label)}
+                                helperText={touched.label && errors.label ? String(errors.label) : ''}
+                                inputProps={{ maxLength: 50 }}
+                                sx={{
+                                  '& .MuiOutlinedInput-root': {
+                                    borderRadius: '20px',
+                                    height: '36px',
+                                    backgroundColor: 'white',
+                                    borderColor: 'grey.300',
+                                  },
+                                }}
+                                autoFocus
+                              />
+                              <IconButton size='small' type='submit' sx={{ color: 'success.main' }}>
+                                <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                              </IconButton>
+                              <IconButton size='small' onClick={handleCancelEdit} sx={{ color: 'error.main' }}>
+                                <FontAwesomeIcon icon={faTimes} fontSize={16} />
+                              </IconButton>
+                            </Box>
+                          )}
+                        </Formik>
+                      ) : (
+                        // Normal chip display
+                        <>
+                          <Chip
+                            label={
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                <Typography variant='body2' sx={{ fontWeight: 500 }}>
+                                  {view.label}
+                                </Typography>
+                                {view.formConfiguration && (
+                                  <SeverityPill
+                                    color={
+                                      selectedFormConfiguration && view.id === selectedFormConfiguration.id && draftId
+                                        ? 'warning'
+                                        : view.formConfiguration.isPublished
+                                          ? 'success'
+                                          : 'warning'
+                                    }
+                                    sx={{ fontSize: '10px', height: '16px' }}
+                                  >
+                                    {selectedFormConfiguration && view.id === selectedFormConfiguration.id && draftId
+                                      ? 'Draft'
+                                      : view.formConfiguration.isPublished
+                                        ? 'Published'
+                                        : 'Draft'}
+                                  </SeverityPill>
+                                )}
+                              </Box>
+                            }
+                            size='small'
+                            onClick={() => handleChipViewChange(view.value)}
+                            variant={selectedChipView === view.value ? 'filled' : 'outlined'}
+                            onDelete={view.isNotSaved ? () => console.log('delete') : undefined}
+                            deleteIcon={
+                              <Tooltip placement='top-start' title={'Unsaved changes'}>
+                                <DriveFileRenameOutlineIcon />
+                              </Tooltip>
+                            }
+                            icon={
+                              view.isDefault ? (
+                                <>
+                                  <Tooltip placement='top-start' title={'Default category'}>
+                                    <HomeOutlined />
+                                  </Tooltip>
+                                </>
+                              ) : undefined
+                            }
+                            sx={{
+                              backgroundColor: selectedChipView === view.value ? 'primary.main' : 'transparent',
+                              color: selectedChipView === view.value ? 'white' : 'text.secondary',
+                              '& .MuiSvgIcon-root': {
+                                color: selectedChipView === view.value ? 'common.white' : 'grey.500',
+                                fontSize: '18px',
+                                '&.MuiChip-deleteIcon': {
+                                  color: selectedChipView === view.value ? 'common.white' : 'grey.500',
+                                  mx: 0,
+                                },
+                              },
+                              '& .SeverityPill': {
+                                backgroundColor: selectedChipView === view.value && 'rgba(255,255,255,0.3)',
+                                color: selectedChipView === view.value && 'common.white',
+                              },
+                              borderColor: selectedChipView === view.value ? 'primary.main' : 'grey.300',
+                              '&:hover': {
+                                backgroundColor: selectedChipView === view.value ? 'primary.dark' : 'grey.100',
+                              },
+                              '& .MuiChip-deleteIcon': {
+                                '&:hover': {
+                                  color: selectedChipView === view.value ? 'common.white' : 'grey.500',
+                                },
+                              },
+                              fontWeight: selectedChipView === view.value ? 600 : 400,
+                              borderRadius: '20px',
+                              px: 2,
+                              py: 1,
+                              height: '36px',
+                              textTransform: 'uppercase',
+                            }}
+                          />
+
+                          <IconButton
+                            size='small'
+                            onClick={e => handleMenuOpen(e, view)}
+                            className='menu-button'
+                            sx={{
+                              width: '24px',
+                              height: '24px',
+                              color: 'grey.500',
+                              opacity: 0,
+                              mx: 0.5,
+                              transition: 'opacity 0.3s ease-in-out',
+                              '&:hover': {
+                                color: 'primary.main',
+                                backgroundColor: 'primary.50',
+                              },
+                            }}
+                          >
+                            <MoreVertIcon fontSize='small' />
+                          </IconButton>
+                        </>
+                      )}
+                    </Box>
+                  ))}
+                  {searchValueForms && filteredChipViews.length === 0 && (
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        height: '100%',
+                      }}
+                    >
+                      <Typography variant='h6'>No forms found</Typography>
+                    </Box>
+                  )}
+                  {!searchValueForms && (
+                    <Stack
+                      sx={{
+                        position: 'sticky',
+                        right: 0,
+                        zIndex: 1000,
+                        backgroundColor: 'background.default',
+                        ml: 1,
+                      }}
+                      ref={addButtonStickyRef}
+                    >
+                      {isAddingNew ? (
+                        // Inline add new chip mode with Formik
+                        <Formik
+                          initialValues={{
+                            label: '',
+                            value: '',
+                          }}
+                          validationSchema={createChipViewValidationSchema(chipViews.map(c => c.label))}
+                          onSubmit={async (values, { setSubmitting }) => {
+                            try {
+                              const processedValues = {
+                                ...values,
+                                value: values.value || values.label.toLowerCase().replace(/\s+/g, '-'),
+                              };
+                              await handleSaveNew(processedValues);
+                            } catch (error) {
+                              console.error('❌ Error in onSubmit:', error);
+                            } finally {
+                              setSubmitting(false);
+                            }
+                          }}
+                        >
+                          {({ values, errors, touched, handleChange, handleBlur, handleSubmit, isValid }) => (
+                            <Box component='form' onSubmit={handleSubmit} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                              <TextField
+                                name='label'
+                                value={values.label}
+                                onChange={handleChange}
+                                onBlur={handleBlur}
+                                variant='outlined'
+                                size='small'
+                                placeholder='Form name'
+                                error={touched.label && Boolean(errors.label)}
+                                helperText={touched.label && errors.label ? String(errors.label) : ''}
+                                inputProps={{ maxLength: 50 }}
+                                sx={{
+                                  '& .MuiOutlinedInput-root': {
+                                    borderRadius: '20px',
+                                    height: '36px',
+                                    backgroundColor: 'white',
+                                    borderColor: 'grey.300',
+                                  },
+                                }}
+                                autoFocus
+                              />
+                              <IconButton size='small' type='submit' disabled={!values.label.trim() || !isValid} sx={{ color: 'success.main' }}>
+                                <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                              </IconButton>
+                              <IconButton size='small' onClick={handleCancelNew} sx={{ color: 'error.main' }}>
+                                <FontAwesomeIcon icon={faTimes} fontSize={16} />
+                              </IconButton>
+                            </Box>
+                          )}
+                        </Formik>
+                      ) : (
+                        // Add new chip button
+                        <IconButton
+                          sx={{
+                            border: '2px dashed',
+                            borderColor: 'grey.300',
+                            borderRadius: '8px',
+                            width: '36px',
+                            height: '36px',
+                            color: 'grey.500',
                             '&:hover': {
+                              borderColor: 'primary.main',
                               color: 'primary.main',
                               backgroundColor: 'primary.50',
                             },
                           }}
+                          onClick={handleAddNewChip}
                         >
-                          <MoreVertIcon fontSize='small' />
+                          <AddIcon />
                         </IconButton>
-                      </>
-                    )}
-                  </Box>
-                ))}
-                {isAddingNew ? (
-                  // Inline add new chip mode with Formik
-                  <Formik
-                    initialValues={{
-                      label: '',
-                      value: '',
-                    }}
-                    validationSchema={createChipViewValidationSchema(chipViews.map(c => c.label))}
-                    onSubmit={async (values, { setSubmitting }) => {
-                      try {
-                        const processedValues = {
-                          ...values,
-                          value: values.value || values.label.toLowerCase().replace(/\s+/g, '-'),
-                        };
-                        await handleSaveNew(processedValues);
-                      } catch (error) {
-                        console.error('❌ Error in onSubmit:', error);
-                      } finally {
-                        setSubmitting(false);
-                      }
-                    }}
-                  >
-                    {({ values, errors, touched, handleChange, handleBlur, handleSubmit, isValid }) => (
-                      <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <TextField
-                          name="label"
-                          value={values.label}
-                          onChange={handleChange}
-                          onBlur={handleBlur}
-                      variant='outlined'
-                      size='small'
-                      placeholder='Form name'
-                          error={touched.label && Boolean(errors.label)}
-                          helperText={touched.label && errors.label ? String(errors.label) : ''}
-                          inputProps={{ maxLength: 50 }}
-                      sx={{
-                        '& .MuiOutlinedInput-root': {
-                          borderRadius: '20px',
-                          height: '36px',
-                          backgroundColor: 'white',
-                          borderColor: 'grey.300',
-                        },
-                      }}
-                      autoFocus
-                    />
-                        <IconButton 
-                          size='small' 
-                          type="submit" 
-                          disabled={!values.label.trim() || !isValid} 
-                          sx={{ color: 'success.main' }}
-                        >
-                      <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                      )}
+                    </Stack>
+                  )}
+                </Stack>
+                {filteredChipViews.length > 3 && (canScrollLeft || canScrollRight) && (
+                  <Stack direction='row' spacing={1} alignItems='center' ml={1}>
+                    <IconButton onClick={scrollChipsLeft} disabled={!canScrollLeft}>
+                      <SvgIcon sx={{ fontSize: '16px' }}>
+                        <FontAwesomeIcon icon={faChevronLeft} />
+                      </SvgIcon>
                     </IconButton>
-                    <IconButton size='small' onClick={handleCancelNew} sx={{ color: 'error.main' }}>
-                      <FontAwesomeIcon icon={faTimes} fontSize={16} />
+                    <IconButton onClick={scrollChipsRight} disabled={!canScrollRight}>
+                      <SvgIcon sx={{ fontSize: '16px' }}>
+                        <FontAwesomeIcon icon={faChevronRight} />
+                      </SvgIcon>
                     </IconButton>
-                  </Box>
-                    )}
-                  </Formik>
-                ) : (
-                  // Add new chip button
-                  <IconButton
-                    sx={{
-                      border: '2px dashed',
-                      borderColor: 'grey.300',
-                      borderRadius: '8px',
-                      width: '36px',
-                      height: '36px',
-                      color: 'grey.500',
-                      '&:hover': {
-                        borderColor: 'primary.main',
-                        color: 'primary.main',
-                        backgroundColor: 'primary.50',
-                      },
-                    }}
-                    onClick={handleAddNewChip}
-                  >
-                    <AddIcon />
-                  </IconButton>
+                  </Stack>
                 )}
               </Stack>
             </Box>
@@ -2660,260 +2954,265 @@ export const TemplateFieldsMulti = ({
         </Grid>
       </Grid>
 
-
       <Scrollbar sx={{ height: 'calc(100vh - 240px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
         {isLoadingFormData ? (
-          <Box sx={{ 
-            display: 'flex', 
-            justifyContent: 'center', 
-            alignItems: 'center', 
-            minHeight: 400,
-            position: 'relative'
-          }}>
-            <Stack spacing={2} alignItems="center">
-              <Typography variant="h6" color="text.secondary">Loading form data...</Typography>
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              minHeight: 400,
+              position: 'relative',
+            }}
+          >
+            <Stack spacing={2} alignItems='center'>
+              <Typography variant='h6' color='text.secondary'>
+                Loading form data...
+              </Typography>
               <CircularProgress size={50} />
             </Stack>
           </Box>
         ) : (
-        <Grid container spacing={2} rowSpacing={2}>
-          <Grid
-            xl={12}
-            md={12}
-            sx={{
-              margin: '0 auto',
-            }}
-          >
-            {!allFormConfigurations || allFormConfigurations.length === 0 ? (
-              <Card>
-                <CardContent sx={{ padding: '24px !important' }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
-                    <Stack spacing={2} alignItems="center">
-                      <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
-                        <FontAwesomeIcon icon={faServer} />
-                      </SvgIcon>
-                      <Typography variant="h6" sx={{ color: 'text.secondary' }}>
-                        No form configurations found
-                      </Typography>
-                      <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center' }}>
-                        Create your first form configuration using the + button above to get started.
-                      </Typography>
-                    </Stack>
-                  </Box>
-                </CardContent>
-              </Card>
-            ) : (
-            <Card>
-              <CardHeader
-                sx={{
-                  padding: 3,
-                  '& .MuiCardHeader-action': {
-                    margin: 0,
-                    alignSelf: 'center',
-                  },
-                }}
-                action={
-                  <IconButton sx={{ color: 'text.secondary' }} size='small' onClick={() => setIsCustomFieldsExpanded(!isCustomFieldsExpanded)}>
-                    <SvgIcon sx={{ fontSize: '16px' }}>
-                      <FontAwesomeIcon icon={isCustomFieldsExpanded ? faChevronUp : faChevronDown} />
-                    </SvgIcon>
-                  </IconButton>
-                }
-                title='Custom Sections & Fields'
-                subheader='Create custom sections and fields to organize your data effectively'
-                titleTypographyProps={{
-                  color: 'text.primary',
-                  fontWeight: '600',
-                  fontSize: '1.25rem',
-                  variant: 'h6',
-                }}
-                subheaderTypographyProps={{
-                  color: 'text.secondary',
-                  variant: 'h6',
-                }}
-              ></CardHeader>
-              {isCustomFieldsExpanded && <Divider />}
-
-              {isCustomFieldsExpanded && (
-                <CardContent sx={{ padding: '24px !important' }}>
-                  {formConfigFetchError ? (
+          <Grid container spacing={2} rowSpacing={2}>
+            <Grid
+              xl={12}
+              md={12}
+              sx={{
+                margin: '0 auto',
+              }}
+            >
+              {!allFormConfigurations || allFormConfigurations.length === 0 ? (
+                <Card>
+                  <CardContent sx={{ padding: '24px !important' }}>
                     <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
-                      <Stack spacing={2} alignItems="center">
-                        <SvgIcon sx={{ fontSize: '4rem', color: 'error.main' }}>
+                      <Stack spacing={2} alignItems='center'>
+                        <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
                           <FontAwesomeIcon icon={faServer} />
                         </SvgIcon>
-                        <Typography variant="h6" sx={{ color: 'error.main' }}>
-                          Call Failed
+                        <Typography variant='h6' sx={{ color: 'text.secondary' }}>
+                          No form configurations found
                         </Typography>
-                        <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center' }}>
-                          {formConfigFetchError}
+                        <Typography variant='body2' sx={{ color: 'text.secondary', textAlign: 'center' }}>
+                          Create your first form configuration using the + button above to get started.
                         </Typography>
                       </Stack>
                     </Box>
-                  ) : (
-                  <Stack direction='row' gap={2}>
-                    {sections.filter(s => !s.isDeleted).length > 0 || hideEmptyState ? (
-                      <>
-                        <Stack width={'30%'}>
-                          <Card sx={{ p: 2, height: 'fit-content' }}>
-                            <Stack spacing={2}>
-                              <Stack direction='row' spacing={1} alignItems='center' justifyContent='space-between'>
-                                <Typography
-                                  variant='h6'
-                                  sx={{
-                                    fontWeight: 600,
-                                    fontSize: '1.125rem',
-                                  }}
-                                >
-                                  Sections
-                                </Typography>
-                                <Button
-                                  variant='contained'
-                                  startIcon={<FontAwesomeIcon icon={faPlus} />}
-                                  onClick={() => setShowAddSectionForm(true)}
-                                  sx={{ alignSelf: 'flex-start' }}
-                                >
-                                  Add Section
-                                </Button>
-                              </Stack>
-                              {showAddSectionForm && (
-                                <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
-                                  <SectionForm
-                                    isEdit={false}
-                                    initialValues={{
-                                      name: newSectionName,
-                                      isRepeatable: newSectionRepeatable,
-                                      showInSummary: newSectionShowInSummary,
-                                    }}
-                                    existingSectionNames={sections.filter(s => !s.isDeleted).map(s => s.sectionName)}
-                                    onSubmit={(values) => {
-                                      handleAddSection(values);
-                                      setShowAddSectionForm(false);
-                                    }}
-                                    onCancel={() => {
-                                          setShowAddSectionForm(false);
-                                          setNewSectionName('');
-                                          setNewSectionRepeatable(false);
-                                          setNewSectionShowInSummary(false);
-                                          handleCheckSectionsLength();
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card>
+                  <CardHeader
+                    sx={{
+                      padding: 3,
+                      '& .MuiCardHeader-action': {
+                        margin: 0,
+                        alignSelf: 'center',
+                      },
+                    }}
+                    action={
+                      <IconButton sx={{ color: 'text.secondary' }} size='small' onClick={() => setIsCustomFieldsExpanded(!isCustomFieldsExpanded)}>
+                        <SvgIcon sx={{ fontSize: '16px' }}>
+                          <FontAwesomeIcon icon={isCustomFieldsExpanded ? faChevronUp : faChevronDown} />
+                        </SvgIcon>
+                      </IconButton>
+                    }
+                    title='Custom Sections & Fields'
+                    subheader='Create custom sections and fields to organize your data effectively'
+                    titleTypographyProps={{
+                      color: 'text.primary',
+                      fontWeight: '600',
+                      fontSize: '1.25rem',
+                      variant: 'h6',
+                    }}
+                    subheaderTypographyProps={{
+                      color: 'text.secondary',
+                      variant: 'h6',
+                    }}
+                  ></CardHeader>
+                  {isCustomFieldsExpanded && <Divider />}
+
+                  {isCustomFieldsExpanded && (
+                    <CardContent sx={{ padding: '24px !important' }}>
+                      {formConfigFetchError ? (
+                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
+                          <Stack spacing={2} alignItems='center'>
+                            <SvgIcon sx={{ fontSize: '4rem', color: 'error.main' }}>
+                              <FontAwesomeIcon icon={faServer} />
+                            </SvgIcon>
+                            <Typography variant='h6' sx={{ color: 'error.main' }}>
+                              Call Failed
+                            </Typography>
+                            <Typography variant='body2' sx={{ color: 'text.secondary', textAlign: 'center' }}>
+                              {formConfigFetchError}
+                            </Typography>
+                          </Stack>
+                        </Box>
+                      ) : (
+                        <Stack direction='row' gap={2}>
+                          {sections.filter(s => !s.isDeleted).length > 0 || hideEmptyState ? (
+                            <>
+                              <Stack width={'30%'}>
+                                <Card sx={{ p: 2, height: 'fit-content' }}>
+                                  <Stack spacing={2}>
+                                    <Stack direction='row' spacing={1} alignItems='center' justifyContent='space-between'>
+                                      <Typography
+                                        variant='h6'
+                                        sx={{
+                                          fontWeight: 600,
+                                          fontSize: '1.125rem',
                                         }}
-                                  />
-                                </Card>
-                              )}
-                              <Stack spacing={1}>
-                                {sections.filter(section => !section.isDeleted).map(section => (
-                                  <div key={section.id}>
-                                    {editingSectionId === section.id ? (
+                                      >
+                                        Sections
+                                      </Typography>
+                                      <Button
+                                        variant='contained'
+                                        startIcon={<FontAwesomeIcon icon={faPlus} />}
+                                        onClick={() => setShowAddSectionForm(true)}
+                                        sx={{ alignSelf: 'flex-start' }}
+                                      >
+                                        Add Section
+                                      </Button>
+                                    </Stack>
+                                    {showAddSectionForm && (
                                       <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
                                         <SectionForm
-                                          isEdit={true}
+                                          isEdit={false}
                                           initialValues={{
-                                            name: editSectionName,
-                                            isRepeatable: editSectionRepeatable,
-                                            showInSummary: editSectionShowInSummary,
+                                            name: newSectionName,
+                                            isRepeatable: newSectionRepeatable,
+                                            showInSummary: newSectionShowInSummary,
                                           }}
                                           existingSectionNames={sections.filter(s => !s.isDeleted).map(s => s.sectionName)}
-                                          onSubmit={(values) => {
-                                            handleUpdateSection(values);
+                                          onSubmit={values => {
+                                            handleAddSection(values);
+                                            setShowAddSectionForm(false);
                                           }}
-                                          onCancel={handleCancelEditSection}
+                                          onCancel={() => {
+                                            setShowAddSectionForm(false);
+                                            setNewSectionName('');
+                                            setNewSectionRepeatable(false);
+                                            setNewSectionShowInSummary(false);
+                                            handleCheckSectionsLength();
+                                          }}
                                         />
                                       </Card>
-                                    ) : (
-                                      <Card
-                                        onDragOver={e => handleSectionDragOver(e, section.id)}
-                                        onDragLeave={handleSectionDragLeave}
-                                        onDrop={e => handleSectionDrop(e, section.id)}
-                                        sx={{
-                                          p: 2,
-                                          border: (() => {
-                                            const isEmpty = isSectionEmpty(section);
-                                            if (isEmpty) return '2px solid';
-                                            if (selectedSection === section.id) return '2px solid';
-                                            return '1px solid';
-                                          })(),
-                                          borderColor: (() => {
-                                            const isEmpty = isSectionEmpty(section);
-                                            if (isEmpty) return 'error.main';
-                                            if (selectedSection === section.id) return 'primary.main';
-                                            return 'divider';
-                                          })(),
-                                          backgroundColor: (() => {
-                                            const isEmpty = isSectionEmpty(section);
-                                            if (isEmpty) return 'error.lighter';
-                                            if (selectedSection === section.id) return 'primary.50';
-                                            return 'background.paper';
-                                          })(),
-                                          opacity: draggedSectionId === section.id ? 0.5 : 1,
-                                          transform: dragOverSectionId === section.id ? 'scale(1.02)' : 'scale(1)',
-                                          transition: 'all 0.2s ease-in-out',
-                                          '& .actions-container': {
-                                            opacity: 0,
-                                            transition: 'opacity 0.2s ease-in-out',
-                                          },
-                                          '&:hover': {
-                                            backgroundColor: isSectionEmpty(section) ? 'error.lighter' : 'action.hover',
-                                            '& .actions-container': {
-                                              opacity: 1,
-                                            },
-                                          },
-                                        }}
-                                        onClick={() => handleSelectSection(section.id)}
-                                      >
-                                        <Stack direction='row' justifyContent='space-between' alignItems='center'>
-                                          <Stack direction='row' alignItems='center' spacing={1} sx={{ width: '96%' }}>
-                                            {sections.filter(s => !s.isDeleted).length > 1 && (
-                                              <IconButton
-                                                className='actions-container'
-                                                size='small'
-                                                draggable
-                                                onDragStart={e => handleSectionDragStart(e, section.id)}
+                                    )}
+                                    <Stack spacing={1}>
+                                      {sections
+                                        .filter(section => !section.isDeleted)
+                                        .map(section => (
+                                          <div key={section.id}>
+                                            {editingSectionId === section.id ? (
+                                              <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
+                                                <SectionForm
+                                                  isEdit={true}
+                                                  initialValues={{
+                                                    name: editSectionName,
+                                                    isRepeatable: editSectionRepeatable,
+                                                    showInSummary: editSectionShowInSummary,
+                                                  }}
+                                                  existingSectionNames={sections.filter(s => !s.isDeleted).map(s => s.sectionName)}
+                                                  onSubmit={values => {
+                                                    handleUpdateSection(values);
+                                                  }}
+                                                  onCancel={handleCancelEditSection}
+                                                />
+                                              </Card>
+                                            ) : (
+                                              <Card
+                                                onDragOver={e => handleSectionDragOver(e, section.id)}
+                                                onDragLeave={handleSectionDragLeave}
+                                                onDrop={e => handleSectionDrop(e, section.id)}
                                                 sx={{
-                                                  color: 'text.secondary',
-                                                  cursor: 'grab',
-                                                  '&:active': {
-                                                    cursor: 'grabbing',
+                                                  p: 2,
+                                                  border: (() => {
+                                                    const isEmpty = isSectionEmpty(section);
+                                                    if (isEmpty) return '2px solid';
+                                                    if (selectedSection === section.id) return '2px solid';
+                                                    return '1px solid';
+                                                  })(),
+                                                  borderColor: (() => {
+                                                    const isEmpty = isSectionEmpty(section);
+                                                    if (isEmpty) return 'error.main';
+                                                    if (selectedSection === section.id) return 'primary.main';
+                                                    return 'divider';
+                                                  })(),
+                                                  backgroundColor: (() => {
+                                                    const isEmpty = isSectionEmpty(section);
+                                                    if (isEmpty) return 'error.lighter';
+                                                    if (selectedSection === section.id) return 'primary.50';
+                                                    return 'background.paper';
+                                                  })(),
+                                                  opacity: draggedSectionId === section.id ? 0.5 : 1,
+                                                  transform: dragOverSectionId === section.id ? 'scale(1.02)' : 'scale(1)',
+                                                  transition: 'all 0.2s ease-in-out',
+                                                  '& .actions-container': {
+                                                    opacity: 0,
+                                                    transition: 'opacity 0.2s ease-in-out',
+                                                  },
+                                                  '&:hover': {
+                                                    backgroundColor: isSectionEmpty(section) ? 'error.lighter' : 'action.hover',
+                                                    '& .actions-container': {
+                                                      opacity: 1,
+                                                    },
                                                   },
                                                 }}
-                                                onMouseDown={e => e.stopPropagation()}
-                                                onClick={e => e.stopPropagation()}
+                                                onClick={() => handleSelectSection(section.id)}
                                               >
-                                                <FontAwesomeIcon icon={faGripDotsVertical} />
-                                              </IconButton>
-                                            )}
-                                            <Stack sx={{ width: '90%' }} spacing={1}>
-                                              <Tooltip
-                                                title={section.sectionName}
-                                                open={openTooltipSectionId === section.id}
-                                                onOpen={() => handleOpenTooltip(section.id, section.sectionName, 42)}
-                                                onClose={handleCloseTooltip}
-                                              >
-                                                <Typography
-                                                  variant='h6'
-                                                  sx={{
-                                                    maxWidth: '100%',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    whiteSpace: 'nowrap',
-                                                  }}
-                                                >
-                                                  {section.sectionName}
-                                                </Typography>
-                                              </Tooltip>
-                                              <Stack direction='row' spacing={1} alignItems='center'>
-                                                <Typography variant='body2' color='text.secondary'>
-                                                  {section.fields.filter(f => !f.isDeleted).length} fields
-                                                </Typography>
-                                                {section.isRepeatable && (
-                                                  <Chip
-                                                    label='Repeatable'
-                                                    size='small'
-                                                    color='info'
-                                                    variant='outlined'
-                                                    sx={{ fontSize: '0.75rem', height: '20px' }}
-                                                  />
-                                                )}
-                                                {/* {section.showInSummary && (
+                                                <Stack direction='row' justifyContent='space-between' alignItems='center'>
+                                                  <Stack direction='row' alignItems='center' spacing={1} sx={{ width: '96%' }}>
+                                                    {sections.filter(s => !s.isDeleted).length > 1 && (
+                                                      <IconButton
+                                                        className='actions-container'
+                                                        size='small'
+                                                        draggable
+                                                        onDragStart={e => handleSectionDragStart(e, section.id)}
+                                                        sx={{
+                                                          color: 'text.secondary',
+                                                          cursor: 'grab',
+                                                          '&:active': {
+                                                            cursor: 'grabbing',
+                                                          },
+                                                        }}
+                                                        onMouseDown={e => e.stopPropagation()}
+                                                        onClick={e => e.stopPropagation()}
+                                                      >
+                                                        <FontAwesomeIcon icon={faGripDotsVertical} />
+                                                      </IconButton>
+                                                    )}
+                                                    <Stack sx={{ width: '90%' }} spacing={1}>
+                                                      <Tooltip
+                                                        title={section.sectionName}
+                                                        open={openTooltipSectionId === section.id}
+                                                        onOpen={() => handleOpenTooltip(section.id, section.sectionName, 42)}
+                                                        onClose={handleCloseTooltip}
+                                                      >
+                                                        <Typography
+                                                          variant='h6'
+                                                          sx={{
+                                                            maxWidth: '100%',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            whiteSpace: 'nowrap',
+                                                          }}
+                                                        >
+                                                          {section.sectionName}
+                                                        </Typography>
+                                                      </Tooltip>
+                                                      <Stack direction='row' spacing={1} alignItems='center'>
+                                                        <Typography variant='body2' color='text.secondary'>
+                                                          {section.fields.filter(f => !f.isDeleted).length} fields
+                                                        </Typography>
+                                                        {section.isRepeatable && (
+                                                          <Chip
+                                                            label='Repeatable'
+                                                            size='small'
+                                                            color='info'
+                                                            variant='outlined'
+                                                            sx={{ fontSize: '0.75rem', height: '20px' }}
+                                                          />
+                                                        )}
+                                                        {/* {section.showInSummary && (
                                                   <Chip
                                                     label="Show in Summary"
                                                     size="small"
@@ -2922,160 +3221,173 @@ export const TemplateFieldsMulti = ({
                                                     sx={{ fontSize: '0.75rem', height: '20px' }}
                                                   />
                                                 )} */}
-                                              </Stack>
-                                              {isSectionEmpty(section) && (
-                                                <Typography variant='caption' color='error.main' sx={{ mt: 0.5 }}>
-                                                  At least one field is required
-                                                </Typography>
-                                              )}
-                                            </Stack>
-                                          </Stack>
-                                          <IconButton
-                                            size='small'
-                                            className='actions-container'
-                                            onClick={e => handleSectionMenuOpen(e, section.id)}
-                                            sx={{ color: 'text.secondary' }}
-                                          >
-                                            <FontAwesomeIcon icon={faEllipsisVertical} />
-                                          </IconButton>
-                                        </Stack>
-                                      </Card>
-                                    )}
-                                  </div>
-                                ))}
-                              </Stack>
-                            </Stack>
-                          </Card>
-                        </Stack>
-                        <Stack width={'70%'}>
-                          {currentSection ? (
-                            <Card sx={{ p: 3 }}>
-                              <Stack spacing={3}>
-                                <Stack direction='row' justifyContent='space-between' alignItems='center'>
-                                  <Stack sx={{ width: 'calc(100% - 140px)' }}>
-                                    <Tooltip
-                                      title={currentSection.sectionName}
-                                      open={openTooltipRightPanelId === currentSection.id}
-                                      onOpen={() => handleOpenTooltipRightPanel(currentSection.id, currentSection.sectionName, 100)}
-                                      onClose={handleCloseTooltipRightPanel}
-                                    >
-                                      <Typography
-                                        variant='h6'
-                                        sx={{
-                                          fontWeight: 600,
-                                          fontSize: '1.125rem',
-                                          width: '100%',
-                                          overflow: 'hidden',
-                                          textOverflow: 'ellipsis',
-                                          whiteSpace: 'nowrap',
-                                        }}
-                                      >
-                                        {currentSection.sectionName}
-                                      </Typography>
-                                    </Tooltip>
+                                                      </Stack>
+                                                      {isSectionEmpty(section) && (
+                                                        <Typography variant='caption' color='error.main' sx={{ mt: 0.5 }}>
+                                                          At least one field is required
+                                                        </Typography>
+                                                      )}
+                                                    </Stack>
+                                                  </Stack>
+                                                  <IconButton
+                                                    size='small'
+                                                    className='actions-container'
+                                                    onClick={e => handleSectionMenuOpen(e, section.id)}
+                                                    sx={{ color: 'text.secondary' }}
+                                                  >
+                                                    <FontAwesomeIcon icon={faEllipsisVertical} />
+                                                  </IconButton>
+                                                </Stack>
+                                              </Card>
+                                            )}
+                                          </div>
+                                        ))}
+                                    </Stack>
                                   </Stack>
-                                  <Button variant='contained' startIcon={<FontAwesomeIcon icon={faPlus} />} onClick={() => setOpenAddField(true)}>
-                                    Add Field
-                                  </Button>
-                                </Stack>
-
-                                <Stack spacing={2}>
-                                  {currentSection.fields.filter(f => !f.isDeleted).map(field => (
-                                    <Card
-                                      key={field.id}
-                                      onDragOver={currentSection.fields.filter(f => !f.isDeleted).length > 1 ? e => handleFieldDragOver(e, field.id) : undefined}
-                                      onDragLeave={currentSection.fields.filter(f => !f.isDeleted).length > 1 ? handleFieldDragLeave : undefined}
-                                      onDrop={currentSection.fields.filter(f => !f.isDeleted).length > 1 ? e => handleFieldDrop(e, field.id) : undefined}
-                                      sx={{
-                                        p: 2,
-                                        border: '1px solid',
-                                        borderColor: 'divider',
-                                        opacity: currentSection.fields.filter(f => !f.isDeleted).length > 1 && draggedFieldId === field.id ? 0.5 : 1,
-                                        transform: currentSection.fields.filter(f => !f.isDeleted).length > 1 && dragOverFieldId === field.id ? 'scale(1.02)' : 'scale(1)',
-                                        transition: currentSection.fields.filter(f => !f.isDeleted).length > 1 ? 'all 0.2s ease-in-out' : 'none',
-                                        '& .actions-container': {
-                                          opacity: 0,
-                                          transition: 'opacity 0.2s ease-in-out',
-                                        },
-                                        '&:hover': {
-                                          '& .actions-container': {
-                                            opacity: 1,
-                                          },
-                                        },
-                                      }}
-                                    >
+                                </Card>
+                              </Stack>
+                              <Stack width={'70%'}>
+                                {currentSection ? (
+                                  <Card sx={{ p: 3 }}>
+                                    <Stack spacing={3}>
                                       <Stack direction='row' justifyContent='space-between' alignItems='center'>
-                                        <Stack spacing={1} direction='row' alignItems='center' sx={{ flex: 1, maxWidth: '98%' }}>
-                                          {currentSection.fields.filter(f => !f.isDeleted).length > 1 && (
-                                            <IconButton
-                                              className='actions-container'
-                                              size='small'
-                                              draggable
-                                              onDragStart={e => handleFieldDragStart(e, field.id)}
+                                        <Stack sx={{ width: 'calc(100% - 140px)' }}>
+                                          <Tooltip
+                                            title={currentSection.sectionName}
+                                            open={openTooltipRightPanelId === currentSection.id}
+                                            onOpen={() => handleOpenTooltipRightPanel(currentSection.id, currentSection.sectionName, 100)}
+                                            onClose={handleCloseTooltipRightPanel}
+                                          >
+                                            <Typography
+                                              variant='h6'
                                               sx={{
-                                                color: 'text.secondary',
-                                                cursor: 'grab',
-                                                '&:active': {
-                                                  cursor: 'grabbing',
+                                                fontWeight: 600,
+                                                fontSize: '1.125rem',
+                                                width: '100%',
+                                                overflow: 'hidden',
+                                                textOverflow: 'ellipsis',
+                                                whiteSpace: 'nowrap',
+                                              }}
+                                            >
+                                              {currentSection.sectionName}
+                                            </Typography>
+                                          </Tooltip>
+                                        </Stack>
+                                        <Button variant='contained' startIcon={<FontAwesomeIcon icon={faPlus} />} onClick={() => setOpenAddField(true)}>
+                                          Add Field
+                                        </Button>
+                                      </Stack>
+
+                                      <Stack spacing={2}>
+                                        {currentSection.fields
+                                          .filter(f => !f.isDeleted)
+                                          .map(field => (
+                                            <Card
+                                              key={field.id}
+                                              onDragOver={
+                                                currentSection.fields.filter(f => !f.isDeleted).length > 1 ? e => handleFieldDragOver(e, field.id) : undefined
+                                              }
+                                              onDragLeave={currentSection.fields.filter(f => !f.isDeleted).length > 1 ? handleFieldDragLeave : undefined}
+                                              onDrop={
+                                                currentSection.fields.filter(f => !f.isDeleted).length > 1 ? e => handleFieldDrop(e, field.id) : undefined
+                                              }
+                                              sx={{
+                                                p: 2,
+                                                border: '1px solid',
+                                                borderColor: 'divider',
+                                                opacity: currentSection.fields.filter(f => !f.isDeleted).length > 1 && draggedFieldId === field.id ? 0.5 : 1,
+                                                transform:
+                                                  currentSection.fields.filter(f => !f.isDeleted).length > 1 && dragOverFieldId === field.id
+                                                    ? 'scale(1.02)'
+                                                    : 'scale(1)',
+                                                transition: currentSection.fields.filter(f => !f.isDeleted).length > 1 ? 'all 0.2s ease-in-out' : 'none',
+                                                '& .actions-container': {
+                                                  opacity: 0,
+                                                  transition: 'opacity 0.2s ease-in-out',
+                                                },
+                                                '&:hover': {
+                                                  '& .actions-container': {
+                                                    opacity: 1,
+                                                  },
                                                 },
                                               }}
-                                              onMouseDown={e => e.stopPropagation()}
-                                              onClick={e => e.stopPropagation()}
                                             >
-                                              <FontAwesomeIcon icon={faGripDotsVertical} />
-                                            </IconButton>
-                                          )}
-                                          <Stack mt={'0 !important'} sx={{ width: '100%' }} spacing={1}>
-                                            <Stack direction='row' alignItems='center' spacing={1}>
-                                              <Tooltip
-                                                title={field.fieldName}
-                                                open={openTooltipFieldId === field.id}
-                                                onOpen={() => handleOpenTooltipField(field.id, field.fieldName, 120)}
-                                                onClose={handleCloseTooltipField}
-                                              >
-                                                <Typography
-                                                  variant='h6'
-                                                  sx={{
-                                                    maxWidth: '96%',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    whiteSpace: 'nowrap',
-                                                  }}
-                                                >
-                                                  {field.fieldName}
-                                                </Typography>
-                                              </Tooltip>
-                                            </Stack>
-
-                                            <Stack direction='row' alignItems='center' spacing={1}>
-                                              {field.inputConfigs.map((config, index) => {
-                                                const typeName = config.inputTypeGroup;
-                                                const isRequired = config.requirementLevel === 'REQUIRED';
-                                                return (
-                                                  <Chip
-                                                    key={index}
-                                                    label={typeName === 'VALUE' ? getDataTypeLabel(field) : fieldTypes.find(ft => ft.value === typeName)?.label || typeName}
-                                                    size='small'
-                                                    color='primary'
-                                                    variant='outlined'
-                                                    icon={
-                                                      isRequired ? (
-                                                        <FontAwesomeIcon
-                                                          style={{
-                                                            fontSize: '12px',
-                                                            marginRight: '8px',
-                                                            marginLeft: '0',
-                                                            color: theme.palette.error.main,
+                                              <Stack direction='row' justifyContent='space-between' alignItems='center'>
+                                                <Stack spacing={1} direction='row' alignItems='center' sx={{ flex: 1, maxWidth: '98%' }}>
+                                                  {currentSection.fields.filter(f => !f.isDeleted).length > 1 && (
+                                                    <IconButton
+                                                      className='actions-container'
+                                                      size='small'
+                                                      draggable
+                                                      onDragStart={e => handleFieldDragStart(e, field.id)}
+                                                      sx={{
+                                                        color: 'text.secondary',
+                                                        cursor: 'grab',
+                                                        '&:active': {
+                                                          cursor: 'grabbing',
+                                                        },
+                                                      }}
+                                                      onMouseDown={e => e.stopPropagation()}
+                                                      onClick={e => e.stopPropagation()}
+                                                    >
+                                                      <FontAwesomeIcon icon={faGripDotsVertical} />
+                                                    </IconButton>
+                                                  )}
+                                                  <Stack mt={'0 !important'} sx={{ width: '100%' }} spacing={1}>
+                                                    <Stack direction='row' alignItems='center' spacing={1}>
+                                                      <Tooltip
+                                                        title={field.fieldName}
+                                                        open={openTooltipFieldId === field.id}
+                                                        onOpen={() => handleOpenTooltipField(field.id, field.fieldName, 120)}
+                                                        onClose={handleCloseTooltipField}
+                                                      >
+                                                        <Typography
+                                                          variant='h6'
+                                                          sx={{
+                                                            maxWidth: '96%',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            whiteSpace: 'nowrap',
                                                           }}
-                                                          icon={faAsterisk}
-                                                        />
-                                                      ) : undefined
-                                                    }
-                                                    sx={{ flexDirection: 'row-reverse' }}
-                                                  />
-                                                );
-                                              })}
-                                              {/* {field.required && (
+                                                        >
+                                                          {field.fieldName}
+                                                        </Typography>
+                                                      </Tooltip>
+                                                    </Stack>
+
+                                                    <Stack direction='row' alignItems='center' spacing={1}>
+                                                      {field.inputConfigs.map((config, index) => {
+                                                        const typeName = config.inputTypeGroup;
+                                                        const isRequired = config.requirementLevel === 'REQUIRED';
+                                                        return (
+                                                          <Chip
+                                                            key={index}
+                                                            label={
+                                                              typeName === 'VALUE'
+                                                                ? getDataTypeLabel(field)
+                                                                : fieldTypes.find(ft => ft.value === typeName)?.label || typeName
+                                                            }
+                                                            size='small'
+                                                            color='primary'
+                                                            variant='outlined'
+                                                            icon={
+                                                              isRequired ? (
+                                                                <FontAwesomeIcon
+                                                                  style={{
+                                                                    fontSize: '12px',
+                                                                    marginRight: '8px',
+                                                                    marginLeft: '0',
+                                                                    color: theme.palette.error.main,
+                                                                  }}
+                                                                  icon={faAsterisk}
+                                                                />
+                                                              ) : undefined
+                                                            }
+                                                            sx={{ flexDirection: 'row-reverse' }}
+                                                          />
+                                                        );
+                                                      })}
+                                                      {/* {field.required && (
                                                 <Chip
                                                   label="Required"
                                                   size="small"
@@ -3091,82 +3403,82 @@ export const TemplateFieldsMulti = ({
                                                   variant="outlined"
                                                 />
                                               )} */}
-                                            </Stack>
-                                          </Stack>
-                                        </Stack>
+                                                    </Stack>
+                                                  </Stack>
+                                                </Stack>
 
-                                        <IconButton
-                                          size='small'
-                                          className='actions-container'
-                                          onClick={e => handleFieldMenuOpen(e, field.id)}
-                                          sx={{ color: 'text.secondary' }}
-                                        >
-                                          <FontAwesomeIcon icon={faEllipsisVertical} />
-                                        </IconButton>
+                                                <IconButton
+                                                  size='small'
+                                                  className='actions-container'
+                                                  onClick={e => handleFieldMenuOpen(e, field.id)}
+                                                  sx={{ color: 'text.secondary' }}
+                                                >
+                                                  <FontAwesomeIcon icon={faEllipsisVertical} />
+                                                </IconButton>
+                                              </Stack>
+                                            </Card>
+                                          ))}
+                                        {currentSection.fields.filter(f => !f.isDeleted).length === 0 && (
+                                          <Stack direction='column' alignItems='center' gap={2}>
+                                            <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
+                                              <FontAwesomeIcon icon={faMemoCircleInfo} />
+                                            </SvgIcon>
+                                            <Typography variant='h6' sx={{ color: 'text.secondary' }}>
+                                              No fields have been added to this section yet. Add fields to get started.
+                                            </Typography>
+                                          </Stack>
+                                        )}
                                       </Stack>
-                                    </Card>
-                                  ))}
-                                  {currentSection.fields.filter(f => !f.isDeleted).length === 0 && (
-                                    <Stack direction='column' alignItems='center' gap={2}>
-                                      <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
-                                        <FontAwesomeIcon icon={faMemoCircleInfo} />
-                                      </SvgIcon>
-                                      <Typography variant='h6' sx={{ color: 'text.secondary' }}>
-                                        No fields have been added to this section yet. Add fields to get started.
-                                      </Typography>
                                     </Stack>
-                                  )}
-                                </Stack>
+                                  </Card>
+                                ) : (
+                                  <Stack direction='column' alignItems='center' gap={2} justifyContent='center' height='100%'>
+                                    <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
+                                      <FontAwesomeIcon icon={faServer} />
+                                    </SvgIcon>
+                                    <Typography variant='h6' sx={{ color: 'text.secondary' }}>
+                                      No sections have been created yet. Add a section to get started.
+                                    </Typography>
+                                  </Stack>
+                                )}
                               </Stack>
-                            </Card>
+                            </>
                           ) : (
-                            <Stack direction='column' alignItems='center' gap={2} justifyContent='center' height='100%'>
-                              <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
-                                <FontAwesomeIcon icon={faServer} />
-                              </SvgIcon>
-                              <Typography variant='h6' sx={{ color: 'text.secondary' }}>
-                                No sections have been created yet. Add a section to get started.
-                              </Typography>
+                            <Stack justifyContent='center' gap={2} width={'100%'}>
+                              <Box display='flex' alignItems='center' flexDirection='column' gap={2}>
+                                <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
+                                  <FontAwesomeIcon icon={faServer} />
+                                </SvgIcon>
+                                <Box display='flex' flexDirection='column' alignItems='center' gap={0.5}>
+                                  <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: '600', fontSize: '1.25rem' }}>
+                                    No custom sections created yet.
+                                  </Typography>
+                                  <Typography variant='h6' sx={{ color: 'text.secondary' }}>
+                                    Use the + Add Section button to create your first section.
+                                  </Typography>
+                                </Box>
+                              </Box>
+                              <Button
+                                variant='contained'
+                                startIcon={<FontAwesomeIcon icon={faPlus} />}
+                                onClick={() => {
+                                  setShowAddSectionForm(true);
+                                  setHideEmptyState(true);
+                                }}
+                                sx={{ alignSelf: 'center' }}
+                              >
+                                Add Section
+                              </Button>
                             </Stack>
                           )}
                         </Stack>
-                      </>
-                    ) : (
-                      <Stack justifyContent='center' gap={2} width={'100%'}>
-                        <Box display='flex' alignItems='center' flexDirection='column' gap={2}>
-                          <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
-                            <FontAwesomeIcon icon={faServer} />
-                          </SvgIcon>
-                          <Box display='flex' flexDirection='column' alignItems='center' gap={0.5}>
-                            <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: '600', fontSize: '1.25rem' }}>
-                              No custom sections created yet.
-                            </Typography>
-                            <Typography variant='h6' sx={{ color: 'text.secondary' }}>
-                              Use the + Add Section button to create your first section.
-                            </Typography>
-                          </Box>
-                        </Box>
-                        <Button
-                          variant='contained'
-                          startIcon={<FontAwesomeIcon icon={faPlus} />}
-                          onClick={() => {
-                            setShowAddSectionForm(true);
-                            setHideEmptyState(true);
-                          }}
-                          sx={{ alignSelf: 'center' }}
-                        >
-                          Add Section
-                        </Button>
-                      </Stack>
-                    )}
-                  </Stack>
+                      )}
+                    </CardContent>
                   )}
-                </CardContent>
+                </Card>
               )}
-            </Card>
-            )}
+            </Grid>
           </Grid>
-        </Grid>
         )}
       </Scrollbar>
       <Grid container spacing={0} mt={'16px !important'}>
@@ -3187,20 +3499,10 @@ export const TemplateFieldsMulti = ({
             >
               Cancel
             </Button>
-            <Button
-              variant='outlined'
-              color='primary'
-              onClick={handleSave}
-              disabled={!formik.dirty || isSaving || isPublishing || hasEmptySections}
-            >
+            <Button variant='outlined' color='primary' onClick={handleSave} disabled={!formik.dirty || isSaving || isPublishing || hasEmptySections}>
               {isSaving ? <CircularProgress size={20} /> : 'Save Draft'}
             </Button>
-            <Button
-              variant='contained'
-              color='success'
-              onClick={handlePublish}
-              disabled={!draftId || isSaving || isPublishing || hasEmptySections}
-            >
+            <Button variant='contained' color='success' onClick={handlePublish} disabled={!draftId || isSaving || isPublishing || hasEmptySections}>
               {isPublishing ? <CircularProgress size={20} /> : 'Publish'}
             </Button>
           </Stack>
@@ -3237,7 +3539,6 @@ export const TemplateFieldsMulti = ({
                   selectedFormConfiguration={selectedFormConfiguration}
                   existingFieldNames={currentSection?.fields.filter(f => !f.isDeleted).map(f => f.fieldName) || []}
                 />
-
               </Stack>
             </Scrollbar>
             {/* Buttons are now handled within the FieldForm component */}
@@ -3275,7 +3576,6 @@ export const TemplateFieldsMulti = ({
                   selectedFormConfiguration={selectedFormConfiguration}
                   existingFieldNames={currentSection?.fields.filter(f => !f.isDeleted && f.id !== editingCustomFieldId).map(f => f.fieldName) || []}
                 />
-
               </Stack>
             </Scrollbar>
             {/* Buttons are now handled within the FieldForm component */}
@@ -3337,7 +3637,6 @@ export const TemplateFieldsMulti = ({
         </MenuItem>
       </Menu>
 
-
       {/* Three-dots menu */}
       <Menu
         anchorEl={anchorEl}
@@ -3363,33 +3662,25 @@ export const TemplateFieldsMulti = ({
           <FontAwesomeIcon icon={faEdit} style={{ marginRight: '8px' }} />
           Rename
         </MenuItem>
-          <MenuItem onClick={handleDeleteChip} sx={{ color: 'error.main' }}>
-            <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
-            Delete
-          </MenuItem>
+        <MenuItem onClick={handleDeleteChip} sx={{ color: 'error.main' }}>
+          <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
+          Delete
+        </MenuItem>
       </Menu>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog
-        open={deleteConfirmOpen}
-        onClose={handleCancelDelete}
-        aria-labelledby="delete-dialog-title"
-        aria-describedby="delete-dialog-description"
-      >
-        <DialogTitle id="delete-dialog-title">
-          Delete Form Configuration
-        </DialogTitle>
+      <Dialog open={deleteConfirmOpen} onClose={handleCancelDelete} aria-labelledby='delete-dialog-title' aria-describedby='delete-dialog-description'>
+        <DialogTitle id='delete-dialog-title'>Delete Form Configuration</DialogTitle>
         <DialogContent>
-          <DialogContentText id="delete-dialog-description">
-            Are you sure you want to delete the form configuration "{editingChip?.label}"? 
-            This action cannot be undone.
+          <DialogContentText id='delete-dialog-description'>
+            Are you sure you want to delete the form configuration "{editingChip?.label}"? This action cannot be undone.
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCancelDelete} color="primary">
+          <Button onClick={handleCancelDelete} color='primary'>
             Cancel
           </Button>
-          <Button onClick={handleConfirmDelete} color="error" variant="contained">
+          <Button onClick={handleConfirmDelete} color='error' variant='contained'>
             Delete
           </Button>
         </DialogActions>
@@ -3399,22 +3690,18 @@ export const TemplateFieldsMulti = ({
       <Dialog
         open={sectionDeleteConfirmOpen}
         onClose={handleCancelDeleteSection}
-        aria-labelledby="section-delete-dialog-title"
-        aria-describedby="section-delete-dialog-description"
+        aria-labelledby='section-delete-dialog-title'
+        aria-describedby='section-delete-dialog-description'
       >
-        <DialogTitle id="section-delete-dialog-title">
-          Delete Section
-        </DialogTitle>
+        <DialogTitle id='section-delete-dialog-title'>Delete Section</DialogTitle>
         <DialogContent>
-          <DialogContentText id="section-delete-dialog-description">
-            Deleting this section will remove all its fields. Continue?
-          </DialogContentText>
+          <DialogContentText id='section-delete-dialog-description'>Deleting this section will remove all its fields. Continue?</DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCancelDeleteSection} color="primary">
+          <Button onClick={handleCancelDeleteSection} color='primary'>
             Cancel
           </Button>
-          <Button onClick={handleConfirmDeleteSection} color="error" variant="contained">
+          <Button onClick={handleConfirmDeleteSection} color='error' variant='contained'>
             Delete
           </Button>
         </DialogActions>

@@ -28,6 +28,7 @@ import { alpha } from '@mui/system/colorManipulator';
 import { useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes, faTrash } from '@fortawesome/pro-light-svg-icons';
+import { LiImagePlus } from 'src/icons/li-icons';
 
 export type File = FileWithPath;
 
@@ -277,9 +278,7 @@ export const FileDropzone: FC<FileDropzoneProps> = props => {
           <Stack alignItems='center' direction='row' spacing={1.5}>
             <Stack direction='column' alignItems='center' spacing={1}>
               <Stack direction='row' spacing={1.5}>
-                <SvgIcon sx={{ fontSize: '20px' }}>
-                  <Upload01Icon />
-                </SvgIcon>
+                <LiImagePlus size={24} color='currentColor' />
                 <Typography
                   sx={{
                     '& span': {

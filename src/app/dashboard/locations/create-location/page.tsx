@@ -1,6 +1,6 @@
 'use client';
 import { uuidv7 } from 'uuidv7';
-import React, { useCallback, useEffect, useState, useRef, RefObject } from 'react';
+import React, { useCallback, useEffect, useState, useRef, RefObject, useMemo } from 'react';
 import * as Yup from 'yup';
 import { useFormik, FormikHelpers, FormikValues } from 'formik';
 import { useRouter } from 'src/lib/hooks/use-router';
@@ -35,7 +35,6 @@ import {
 } from '@mui/material';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { Scrollbar } from 'src/components/scrollbar';
-import { CustomRouterLink } from 'src/custom-components/reusable-functions/functions';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -112,6 +111,44 @@ interface FormikValuesExtended extends FormikValues {
   [key: string]: any;
 }
 
+/**
+ * SOFT LOCK MECHANISM - Lock State Types
+ *
+ * Purpose: Implements a progressive locking system that allows users to change Location Type/Category
+ * until they commit data, preventing forced data loss while maintaining data integrity.
+ *
+ * States:
+ * - 'unlocked': No category selected, users can freely change Type/Category
+ * - 'soft-locked': Category selected, fields loaded but no data entered. Change requires confirmation.
+ * - 'hard-locked': User has entered data. Change shows warning with field list.
+ * - 'permanently-locked': Form saved successfully. Fields disabled permanently.
+ *
+ * Testing:
+ * 1. UNLOCKED: Select Location Type → verify Category dropdown enables → change Type freely
+ * 2. SOFT-LOCKED: Select Category → verify info message appears → try changing Type → confirm dialog shows
+ * 3. HARD-LOCKED: Enter data in any field → try changing Type/Category → warning dialog with field list appears
+ * 4. PERMANENTLY-LOCKED: Create location successfully → verify both fields are disabled
+ */
+type LockState = 'unlocked' | 'soft-locked' | 'hard-locked' | 'permanently-locked';
+
+/**
+ * LOCATION CREATION PAGE - SOFT LOCK IMPLEMENTATION
+ *
+ * This component implements a progressive soft lock mechanism for Location Type and Category selection.
+ *
+ * Key Features:
+ * - Users can freely change Type/Category until data is entered
+ * - Confirmation dialogs prevent accidental data loss
+ * - Visual indicators show current lock state
+ * - Fields permanently lock after successful form submission
+ *
+ * Related Linear Task: AUG-325
+ * https://linear.app/augmentgroup/issue/AUG-325/allow-users-to-change-location-type-and-category-on-location-creation
+ *
+ * Testing Checklist:
+ * See individual function comments for detailed testing instructions.
+ * Quick test: Select Type → Select Category → Enter data → Try changing Type → Verify warning dialog
+ */
 const Page = () => {
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
@@ -125,6 +162,26 @@ const Page = () => {
   const longitudeRef = useRef<HTMLInputElement>(null);
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [isCancelDialogOpen, setCancelDialogOpen] = React.useState(false);
+
+  /**
+   * SOFT LOCK STATE MANAGEMENT
+   *
+   * isChangeTemplateDialogOpen: Controls visibility of template change confirmation dialog
+   * pendingTemplateChange: Stores the pending change (type/category) while user confirms
+   * isFormSaved: Tracks if location was successfully created to permanently lock fields
+   *
+   * Testing:
+   * - Change Type/Category when soft-locked → verify dialog opens
+   * - Confirm change → verify data clears and new template loads
+   * - Cancel change → verify dialog closes and current template remains
+   * - Save form → verify isFormSaved=true and fields become permanently disabled
+   */
+  const [isChangeTemplateDialogOpen, setChangeTemplateDialogOpen] = React.useState(false);
+  const [pendingTemplateChange, setPendingTemplateChange] = useState<{
+    type: 'type' | 'category';
+    value: LocationType | LocationTypeCategory | null;
+  } | null>(null);
+  const [isFormSaved, setIsFormSaved] = useState<boolean>(false);
   const [selectedCity, setSelectedCity] = useState<string[]>([]);
   const [selectedAssignee, setSelectedAssignee] = useState<string[]>([]);
   const [inputValue, setInputValue] = useState<string>('');
@@ -140,8 +197,6 @@ const Page = () => {
   const [filledFields, setFilledFields] = useState<string[]>([]);
   const [emptyUserDefinedFields, setEmptyUserDefinedFields] = useState<EmptyFieldInfo[]>([]);
   const [filledUserDefinedFields, setFilledUserDefinedFields] = useState<string[]>([]);
-  const hasEmptyFields = emptyFields.length > 0 || emptyUserDefinedFields.length > 0;
-  console.log('hasEmptyFields', hasEmptyFields);
 
   const [systemDefinedFields, setSystemDefinedFields] = useState<FieldsMapper[]>([]);
 
@@ -156,6 +211,19 @@ const Page = () => {
 
   // const [userDefinedFields, setUserDefinedFields] = useState([]);
 
+  /**
+   * SOFT LOCK - CREATE ANOTHER LOCATION
+   *
+   * Purpose: Resets form to allow creating another location after successful creation.
+   * Currently uses page reload - could be optimized to use resetFormData instead.
+   *
+   * Testing:
+   * 1. Create location successfully → click "Create Another" → verify form resets
+   * 2. Verify isFormSaved resets to false
+   * 3. Verify lockState returns to 'unlocked'
+   * 4. Verify Type/Category fields become enabled again
+   * 5. Verify all form data cleared
+   */
   const handleCreateAnother = () => {
     handleDialogClose();
     window.location.reload();
@@ -166,23 +234,19 @@ const Page = () => {
     window.location.reload();
   };
 
-  const handleTypeChange = (_event: any, newValue: LocationType | null) => {
+  const handleTypeChange = useCallback((_event: any, newValue: LocationType | null) => {
     setSelectedType(newValue);
     // Clear category when type changes
-    
-    
-    if(newValue.categories.length==1)
-    {
+    if (newValue && newValue.categories.length === 1) {
       setSelectedCategory(newValue.categories[0]);
-    }else
-    {
+    } else {
       setSelectedCategory(null);
     }
-  };
+  }, []);
 
-  const handleCategoryChange = (_event: any, newValue: LocationTypeCategory | null) => {
+  const handleCategoryChange = useCallback((_event: any, newValue: LocationTypeCategory | null) => {
     setSelectedCategory(newValue);
-  };
+  }, []);
 
   const handleInputChange = (_event: React.ChangeEvent<{}>, newInputValue: string) => {
     setInputValue(newInputValue);
@@ -342,83 +406,42 @@ const Page = () => {
     }
   };
 
-  // Mapper function to transform form data to API payload format
-  const mapFormDataToPayload = () => {
-    const sections = userDefinedSections.map(section => {
-      // Get all fields for this section
-      const sectionFields = userDefinedFields.filter(field => field.sectionId === section.id);
+  // Memoize section fields grouping
+  const sectionFieldsBySection = useMemo(() => {
+    const map = new Map<string, FieldsMapperWithInstance[]>();
 
-      // Group fields by instance number
-      const instanceGroups: { [instanceNumber: number]: FieldsMapperWithInstance[] } = {};
-      sectionFields.forEach(field => {
-        const instanceNum = field.instanceNumber || 1;
-        if (!instanceGroups[instanceNum]) {
-          instanceGroups[instanceNum] = [];
+    userDefinedFields.forEach(field => {
+      if (field.sectionId) {
+        if (!map.has(field.sectionId)) {
+          map.set(field.sectionId, []);
         }
-        instanceGroups[instanceNum].push(field);
-      });
-
-      ;
-      // Create instances array
-      const instances = Object.keys(instanceGroups)
-        .map(Number)
-        .sort((a, b) => a - b)
-        .map(instanceNumber => {
-          const instanceFields = instanceGroups[instanceNumber];
-
-          // Map fields for this instance
-          const fields = instanceFields.map(field => {
-            const fieldValue = (formikUserDefined.values as FormikValuesExtended)[field.name];
-
-            // Determine if this is a dropdown field
-            const isDropdownField = field.options && field.options.length > 0;
-            const isMediaField = field.typeId == DataTypeEnum.Document.toString() || field.typeId == DataTypeEnum.Image.toString();
-
-            ;
-            return {
-              locationFieldTemplateId: field.locationFieldTemplateId,
-              id: uuidv7(),
-              originalId: field.id,
-              value: isDropdownField || isMediaField ? null : fieldValue || null,
-              isNotApplicable: false,
-              dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
-            };
-          });
-
-          return {
-            instanceNumber: instanceNumber,
-            id: uuidv7(),
-            instanceName: instanceNumber > 1 ? `Instance ${instanceNumber}` : null,
-            isNotApplicable: false,
-            fields: fields,
-          };
-        });
-
-      return {
-        locationSectionTemplateId: section.id,
-        id: uuidv7(),
-        isNotApplicable: false,
-        instances: instances,
-      };
+        map.get(field.sectionId)!.push(field);
+      }
     });
 
-    return {
-      sections: sections,
-      locationCode: '',
-      locationTypeId: '',
-      locationCategoryId: '',
-      latitude: 0,
-      longitude: 0,
-      address: '',
-      regionId: null,
-      cityId: null,
-      stateId: null,
-      ownerId: null,
-      managerId: null,
-      attachment: null,
-      statusId: null,
-    };
-  };
+    return map;
+  }, [userDefinedFields]);
+
+  // Memoize instance groups per section
+  const instanceGroupsBySection = useMemo(() => {
+    const result = new Map<string, Map<number, FieldsMapperWithInstance[]>>();
+
+    sectionFieldsBySection.forEach((fields, sectionId) => {
+      const instanceGroups = new Map<number, FieldsMapperWithInstance[]>();
+
+      fields.forEach(field => {
+        const instanceNum = field.instanceNumber || 1;
+        if (!instanceGroups.has(instanceNum)) {
+          instanceGroups.set(instanceNum, []);
+        }
+        instanceGroups.get(instanceNum)!.push(field);
+      });
+
+      result.set(sectionId, instanceGroups);
+    });
+
+    return result;
+  }, [sectionFieldsBySection]);
 
   // Helper function to create field lookup map for O(1) access
   const createFieldLookupMap = (fields: FieldsMapper[]) => {
@@ -563,7 +586,6 @@ const Page = () => {
     };
 
     try {
-      ;
       setIsLoadingCreation(true);
 
       // Create field lookup map for O(1) access instead of multiple array.find() calls
@@ -577,27 +599,42 @@ const Page = () => {
       // Map form data to API payload format
       let payload: CreateLocationRequest = mapFormDataToPayload();
 
-      // Update allFieldsMedia with matching field IDs from payload
-      allFieldsMedia = allFieldsMedia.map(media => {
-        // Search through all sections, instances, and fields in payload
-        for (const section of payload?.sections) {
-          for (const instance of section?.instances) {
-            for (const field of instance?.fields) {
-              // Type assertion: field has id and originalId properties added dynamically in mapFormDataToPayload
-              const fieldWithIds = field as any;
+      // Create a lookup map: originalId -> new field id
+      // O(n) complexity instead of O(n³)
+      const createFieldIdLookupMap = (payload: CreateLocationRequest): Map<string, string> => {
+        const lookupMap = new Map<string, string>();
 
-              // Check if locationFieldTemplateId and locationFieldResponseId match
-              if (media.locationFieldTemplateId == fieldWithIds.locationFieldTemplateId && media.locationFieldResponseId == fieldWithIds.originalId) {
-                // Update locationFieldResponseId with the new field id
-                return {
-                  ...media,
-                  locationFieldResponseId: fieldWithIds.id,
-                };
+        for (const section of payload.sections) {
+          for (const instance of section.instances) {
+            for (const field of instance.fields) {
+              const fieldWithIds = field as any;
+              // Map originalId to new id for O(1) lookup
+              // Match by locationFieldTemplateId and originalId
+              if (fieldWithIds.originalId) {
+                const key = `${fieldWithIds.locationFieldTemplateId}_${fieldWithIds.originalId}`;
+                lookupMap.set(key, fieldWithIds.id);
               }
             }
           }
         }
-        // Return original media if no match found
+
+        return lookupMap;
+      };
+
+      const fieldIdLookupMap = createFieldIdLookupMap(payload);
+
+      // O(n) complexity - single pass through media files
+      allFieldsMedia = allFieldsMedia.map(media => {
+        if (media.locationFieldTemplateId && media.locationFieldResponseId) {
+          const lookupKey = `${media.locationFieldTemplateId}_${media.locationFieldResponseId}`;
+          const newFieldId = fieldIdLookupMap.get(lookupKey);
+          if (newFieldId) {
+            return {
+              ...media,
+              locationFieldResponseId: newFieldId,
+            };
+          }
+        }
         return media;
       });
 
@@ -615,6 +652,20 @@ const Page = () => {
       const locationCreationResponse = (await locationsApi.createLocation(payload)) as CreateLocationResponse;
       setNewLocationId(locationCreationResponse.id ?? '');
       setNewLocationCode(locationCreationResponse.locationCode ?? '');
+      /**
+       * SOFT LOCK - FORM SAVE INTEGRATION
+       *
+       * Purpose: Marks form as saved to transition to permanently-locked state.
+       * This prevents any further template changes after successful location creation.
+       *
+       * Testing:
+       * 1. Create location successfully → verify isFormSaved = true
+       * 2. Verify Type and Category fields become disabled
+       * 3. Verify lockState = 'permanently-locked'
+       * 4. Verify visual indicators show locked state
+       * 5. Test "Create Another" → verify form resets and unlocks
+       */
+      setIsFormSaved(true); // Mark form as saved to permanently lock fields
       setDialogOpen(true);
     } catch (error) {
       console.info(error);
@@ -649,9 +700,442 @@ const Page = () => {
     onSubmit,
   });
 
+  // Memoize validation regex patterns to avoid recompilation
+  const validationPatternCache = useMemo(() => new Map<string, RegExp>(), []);
+
+  const getValidationRegex = useCallback(
+    (pattern: string | undefined): RegExp | null => {
+      if (!pattern || typeof pattern !== 'string' || pattern.trim() === '') {
+        return null;
+      }
+
+      if (!validationPatternCache.has(pattern)) {
+        try {
+          validationPatternCache.set(pattern, new RegExp(pattern));
+        } catch (error) {
+          console.warn('Invalid regex pattern:', pattern);
+          return null;
+        }
+      }
+
+      return validationPatternCache.get(pattern)!;
+    },
+    [validationPatternCache]
+  );
+
+  // Memoize empty field validation for system defined fields
+  const emptySystemDefinedFields = useMemo(() => {
+    return systemDefinedFields
+      .filter(field => {
+        const formikValue = (formikSystemDefined.values as FormikValuesExtended)[field.name];
+
+        const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
+
+        if (!field.required && isEmpty) {
+          return false; // Non-required empty fields are valid
+        }
+
+        const isOutOfRange =
+          !isEmpty &&
+          typeof field.maxValue === 'number' &&
+          typeof field.minValue === 'number' &&
+          field.maxValue !== field.minValue &&
+          (formikValue > field.maxValue || formikValue < field.minValue);
+
+        const regex = getValidationRegex(field.validationPattern);
+        const isInvalidPattern = !isEmpty && regex && !regex.test(String(formikValue));
+
+        return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
+      })
+      .map(field => field.label);
+  }, [systemDefinedFields, formikSystemDefined.values, getValidationRegex]);
+
+  // Memoize empty field validation for user defined fields
+  const emptyUserDefinedFieldsMemo = useMemo(() => {
+    return userDefinedFields
+      .filter(field => {
+        const formikValue = (formikUserDefined.values as FormikValuesExtended)[field.name];
+
+        const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
+
+        if (!field.required && isEmpty) {
+          return false;
+        }
+
+        const isOutOfRange =
+          !isEmpty &&
+          typeof field.maxValue === 'number' &&
+          typeof field.minValue === 'number' &&
+          field.maxValue !== field.minValue &&
+          (formikValue > field.maxValue || formikValue < field.minValue);
+
+        const regex = getValidationRegex(field.validationPattern);
+        const isInvalidPattern = !isEmpty && regex && !regex.test(String(formikValue));
+
+        return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
+      })
+      .map(field => ({
+        label: field.label,
+        sectionName: field.sectionName,
+        instanceNumber: field.instanceNumber,
+      }));
+  }, [userDefinedFields, formikUserDefined.values, getValidationRegex]);
+
+  const hasEmptyFields = useMemo(
+    () => emptySystemDefinedFields.length > 0 || emptyUserDefinedFieldsMemo.length > 0,
+    [emptySystemDefinedFields.length, emptyUserDefinedFieldsMemo.length]
+  );
+
+  /**
+   * SOFT LOCK - DATA DETECTION LOGIC
+   *
+   * Purpose: Detects if user has entered any data in system-defined or user-defined fields
+   * to determine if changing template would result in data loss.
+   *
+   * checkSystemFieldsData: Scans all system-defined fields for non-empty values
+   * checkUserFieldsData: Scans all user-defined fields (including instances) for non-empty values
+   * hasEnteredData: Combined check - true if ANY field has data
+   *
+   * Testing:
+   * 1. No data entered → hasEnteredData = false → lockState = 'soft-locked'
+   * 2. Enter value in any system field → hasEnteredData = true → lockState = 'hard-locked'
+   * 3. Enter value in any user-defined field → hasEnteredData = true → lockState = 'hard-locked'
+   * 4. Clear all fields → hasEnteredData = false → lockState = 'soft-locked'
+   * 5. Test with partial data (some fields filled, some empty) → should detect correctly
+   */
+  const checkSystemFieldsData = useCallback(() => {
+    return systemDefinedFields.some(field => {
+      const value = (formikSystemDefined.values as FormikValuesExtended)[field.name];
+      return value !== '' && value !== null && value !== undefined;
+    });
+  }, [systemDefinedFields, formikSystemDefined.values]);
+
+  const checkUserFieldsData = useCallback(() => {
+    return userDefinedFields.some(field => {
+      const value = (formikUserDefined.values as FormikValuesExtended)[field.name];
+      return value !== '' && value !== null && value !== undefined;
+    });
+  }, [userDefinedFields, formikUserDefined.values]);
+
+  const hasEnteredData = useMemo(() => {
+    return checkSystemFieldsData() || checkUserFieldsData();
+  }, [checkSystemFieldsData, checkUserFieldsData]);
+
+  /**
+   * SOFT LOCK - STATE DETERMINATION
+   *
+   * Purpose: Dynamically determines the current lock state based on form progress.
+   * State transitions: unlocked → soft-locked → hard-locked → permanently-locked
+   *
+   * Logic Flow:
+   * 1. If form saved → 'permanently-locked' (fields disabled, cannot change)
+   * 2. If no category selected → 'unlocked' (can change freely)
+   * 3. If data entered → 'hard-locked' (show warning with field list)
+   * 4. If fields loaded but no data → 'soft-locked' (show info confirmation)
+   * 5. Default → 'unlocked'
+   *
+   * Testing Scenarios:
+   * A. Initial load → lockState = 'unlocked' → verify Type/Category both enabled
+   * B. Select Type → lockState = 'unlocked' → verify Category enables
+   * C. Select Category → lockState = 'soft-locked' → verify info message appears
+   * D. Enter data → lockState = 'hard-locked' → verify warning message appears
+   * E. Save form → lockState = 'permanently-locked' → verify both fields disabled
+   * F. Change Type when soft-locked → verify confirmation dialog (no data loss warning)
+   * G. Change Type when hard-locked → verify warning dialog (shows field list)
+   */
+  const lockState = useMemo<LockState>(() => {
+    if (isFormSaved) {
+      return 'permanently-locked';
+    }
+
+    if (!selectedCategory) {
+      return 'unlocked';
+    }
+
+    if (hasEnteredData) {
+      return 'hard-locked';
+    }
+
+    if (systemDefinedFields.length > 0 || userDefinedFields.length > 0) {
+      return 'soft-locked';
+    }
+
+    return 'unlocked';
+  }, [isFormSaved, selectedCategory, hasEnteredData, systemDefinedFields.length, userDefinedFields.length]);
+
+  /**
+   * SOFT LOCK - FIELD DATA COLLECTION
+   *
+   * Purpose: Collects list of fields with entered data to display in warning dialog
+   * when user attempts to change template with data present.
+   *
+   * Returns: Array of {label, value} objects for all fields with non-empty values
+   * Includes section name and instance number for user-defined fields
+   *
+   * Testing:
+   * 1. Enter data in 3 system fields → verify getFieldsWithData returns 3 items
+   * 2. Enter data in user-defined fields with instances → verify section/instance info included
+   * 3. Mix of system and user fields → verify all are collected correctly
+   * 4. Empty form → verify returns empty array
+   * 5. Test with >5 fields → verify dialog shows count instead of list
+   */
+  const getFieldsWithData = useCallback(() => {
+    const fieldsWithData: Array<{ label: string; value: string }> = [];
+
+    systemDefinedFields.forEach(field => {
+      const value = (formikSystemDefined.values as FormikValuesExtended)[field.name];
+      if (value !== '' && value !== null && value !== undefined) {
+        fieldsWithData.push({
+          label: field.label,
+          value: String(value),
+        });
+      }
+    });
+
+    userDefinedFields.forEach(field => {
+      const value = (formikUserDefined.values as FormikValuesExtended)[field.name];
+      if (value !== '' && value !== null && value !== undefined) {
+        const sectionInfo = field.sectionName
+          ? ` (${field.sectionName}${field.instanceNumber && field.instanceNumber > 1 ? ` - Instance ${field.instanceNumber}` : ''})`
+          : '';
+        fieldsWithData.push({
+          label: `${field.label}${sectionInfo}`,
+          value: String(value),
+        });
+      }
+    });
+
+    return fieldsWithData;
+  }, [systemDefinedFields, userDefinedFields, formikSystemDefined.values, formikUserDefined.values]);
+
+  /**
+   * SOFT LOCK - FORM RESET FUNCTION
+   *
+   * Purpose: Clears all form data and configuration when user confirms template change.
+   * Called after user confirms template change in dialog.
+   *
+   * Actions:
+   * - Resets both Formik forms (system and user-defined)
+   * - Clears all field configurations and state
+   * - Resets validation and error states
+   * - Clears file uploads
+   *
+   * Testing:
+   * 1. Enter data in multiple fields → change template → confirm → verify all data cleared
+   * 2. Upload files → change template → confirm → verify files cleared
+   * 3. Have validation errors → change template → confirm → verify errors cleared
+   * 4. Cancel template change → verify resetFormData NOT called → data preserved
+   */
+  const resetFormData = useCallback(() => {
+    // Reset Formik forms
+    formikSystemDefined.resetForm();
+    formikUserDefined.resetForm();
+
+    // Reset component state
+    setCategoryConfiguration(null);
+    setSystemDefinedFields([]);
+    setUserDefinedFields([]);
+    setUserDefinedSections([]);
+    setSectionInstances({});
+    setEmptyFields([]);
+    setFilledFields([]);
+    setEmptyUserDefinedFields([]);
+    setFilledUserDefinedFields([]);
+    setOnEmptySave(false);
+    setFiles([]);
+  }, [formikSystemDefined, formikUserDefined]);
+
+  /**
+   * SOFT LOCK - TYPE CHANGE HANDLER WITH CONFIRMATION
+   *
+   * Purpose: Handles Location Type changes with appropriate confirmation based on lock state.
+   *
+   * Behavior:
+   * - 'permanently-locked': No action (fields disabled in UI)
+   * - 'unlocked': Direct change, no confirmation needed
+   * - 'soft-locked'/'hard-locked': Show confirmation dialog
+   *
+   * Testing:
+   * 1. Unlocked state → change Type → verify immediate change, no dialog
+   * 2. Soft-locked → change Type → verify info dialog appears
+   * 3. Hard-locked → change Type → verify warning dialog with field list
+   * 4. Permanently-locked → try to change → verify no action (field disabled)
+   * 5. Cancel dialog → verify Type remains unchanged
+   * 6. Confirm dialog → verify Type changes and data clears
+   */
+  const handleTypeChangeWithConfirmation = useCallback(
+    (_event: any, newValue: LocationType | null) => {
+      if (lockState === 'permanently-locked') {
+        return; // Cannot change
+      }
+
+      if (lockState === 'unlocked') {
+        // No confirmation needed
+        handleTypeChange(_event, newValue);
+        return;
+      }
+
+      // Show confirmation dialog
+      setPendingTemplateChange({ type: 'type', value: newValue });
+      setChangeTemplateDialogOpen(true);
+    },
+    [lockState, handleTypeChange]
+  );
+
+  /**
+   * SOFT LOCK - CATEGORY CHANGE HANDLER WITH CONFIRMATION
+   *
+   * Purpose: Handles Category changes with appropriate confirmation based on lock state.
+   * Same logic as Type change handler.
+   *
+   * Testing:
+   * 1. Unlocked state → change Category → verify immediate change, no dialog
+   * 2. Soft-locked → change Category → verify info dialog appears
+   * 3. Hard-locked → change Category → verify warning dialog with field list
+   * 4. Permanently-locked → try to change → verify no action (field disabled)
+   * 5. Test rapid Category switching → verify dialogs handle correctly
+   * 6. Change Category when Type has single category → verify auto-selection works
+   */
+  const handleCategoryChangeWithConfirmation = useCallback(
+    (_event: any, newValue: LocationTypeCategory | null) => {
+      if (lockState === 'permanently-locked') {
+        return; // Cannot change
+      }
+
+      if (lockState === 'unlocked') {
+        // No confirmation needed
+        handleCategoryChange(_event, newValue);
+        return;
+      }
+
+      // Show confirmation dialog
+      setPendingTemplateChange({ type: 'category', value: newValue });
+      setChangeTemplateDialogOpen(true);
+    },
+    [lockState, handleCategoryChange]
+  );
+
+  /**
+   * SOFT LOCK - TEMPLATE CHANGE CONFIRMATION HANDLER
+   *
+   * Purpose: Executes template change after user confirms in dialog.
+   * Clears all form data and applies the pending template change.
+   *
+   * Flow:
+   * 1. Validates pending change exists
+   * 2. Resets all form data (via resetFormData)
+   * 3. Applies the new Type or Category
+   * 4. Closes dialog and clears pending state
+   *
+   * Testing:
+   * 1. Enter data → change Type → confirm → verify data cleared, new Type applied
+   * 2. Enter data → change Category → confirm → verify data cleared, new Category applied
+   * 3. Verify new template fields load correctly after change
+   * 4. Test with multiple rapid changes → verify state management works
+   * 5. Verify form validation resets after template change
+   */
+  const handleTemplateChangeConfirm = useCallback(() => {
+    if (!pendingTemplateChange) return;
+
+    // Clear all data and configuration
+    resetFormData();
+
+    // Apply the change
+    if (pendingTemplateChange.type === 'type') {
+      handleTypeChange(null, pendingTemplateChange.value as LocationType | null);
+    } else {
+      handleCategoryChange(null, pendingTemplateChange.value as LocationTypeCategory | null);
+    }
+
+    // Close dialog and clear pending change
+    setChangeTemplateDialogOpen(false);
+    setPendingTemplateChange(null);
+  }, [pendingTemplateChange, resetFormData, handleTypeChange, handleCategoryChange]);
+
+  /**
+   * SOFT LOCK - TEMPLATE CHANGE CANCELLATION HANDLER
+   *
+   * Purpose: Cancels template change and preserves current state.
+   *
+   * Testing:
+   * 1. Open change dialog → cancel → verify dialog closes
+   * 2. Verify current template remains selected
+   * 3. Verify all form data preserved
+   * 4. Verify can reopen dialog and change mind
+   */
+  const handleTemplateChangeCancel = useCallback(() => {
+    setChangeTemplateDialogOpen(false);
+    setPendingTemplateChange(null);
+  }, []);
+
+  // Mapper function to transform form data to API payload format
+  const mapFormDataToPayload = useCallback((): CreateLocationRequest => {
+    const sections = userDefinedSections.map(section => {
+      const instanceGroups = instanceGroupsBySection.get(section.id!);
+      if (!instanceGroups) {
+        return {
+          locationSectionTemplateId: section.id!,
+          id: ulid(),
+          isNotApplicable: false,
+          instances: [],
+        };
+      }
+
+      const instances = Array.from(instanceGroups.entries())
+        .sort(([a], [b]) => a - b)
+        .map(([instanceNumber, instanceFields]) => {
+          const fields = instanceFields.map(field => {
+            const fieldValue = (formikUserDefined.values as FormikValuesExtended)[field.name];
+            const isDropdownField = field.options && field.options.length > 0;
+            const isMediaField = field.typeId === FieldType.Document || field.typeId === FieldType.Picture;
+
+            return {
+              locationFieldTemplateId: field.locationFieldTemplateId,
+              id: ulid(),
+              originalId: field.id,
+              value: isDropdownField || isMediaField ? null : fieldValue || null,
+              isNotApplicable: false,
+              dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
+            };
+          });
+
+          return {
+            instanceNumber,
+            id: ulid(),
+            instanceName: instanceNumber > 1 ? `Instance ${instanceNumber}` : null,
+            isNotApplicable: false,
+            fields,
+          };
+        });
+
+      return {
+        locationSectionTemplateId: section.id!,
+        id: ulid(),
+        isNotApplicable: false,
+        instances,
+      };
+    });
+
+    return {
+      sections,
+      locationCode: '',
+      locationTypeId: '',
+      locationCategoryId: '',
+      latitude: 0,
+      longitude: 0,
+      address: '',
+      regionId: null,
+      cityId: null,
+      stateId: null,
+      ownerId: null,
+      managerId: null,
+      attachment: null,
+      statusId: null,
+    };
+  }, [userDefinedSections, instanceGroupsBySection, formikUserDefined.values]);
+
   // Mapper function to transform Field[] to FieldsMapper[]
   const mapFieldsToFieldsMapper = (fields: Field[], instanceNumber?: number, instanceUlid?: string): FieldsMapperWithInstance[] => {
-    ;
     return fields.map(field => ({
       id: instanceNumber ? instanceUlid : field.id,
       locationFieldTemplateId: field.id,
@@ -809,7 +1293,6 @@ const Page = () => {
           }
         });
 
-        ;
         setUserDefinedSections(userDefinedSections);
         setUserDefinedFields(allUserDefinedFields);
         setSectionInstances(initialSectionInstances);
@@ -828,6 +1311,24 @@ const Page = () => {
     fetchCategoryConfiguration();
   }, [selectedCategory]);
 
+  // Update state only when computed values change
+  useEffect(() => {
+    setEmptyFields(emptySystemDefinedFields);
+  }, [emptySystemDefinedFields]);
+
+  useEffect(() => {
+    setEmptyUserDefinedFields(emptyUserDefinedFieldsMemo);
+  }, [emptyUserDefinedFieldsMemo]);
+
+  useEffect(() => {
+    if (hasEmptyFields && onEmptySave) {
+      setOnEmptySave(true);
+    } else {
+      setOnEmptySave(false);
+    }
+  }, [hasEmptyFields, onEmptySave]);
+
+  // Separate useEffect for NavInfo (only runs when mounted)
   useEffect(() => {
     if (isMounted()) {
       setComponent(
@@ -858,74 +1359,7 @@ const Page = () => {
         />
       );
     }
-    const emptySystemDefinedFields = systemDefinedFields
-      .filter(field => {
-        const formikValue = field.value;
-
-        const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
-        const isOutOfRange =
-          formikValue !== '' &&
-          formikValue !== null &&
-          formikValue !== undefined &&
-          typeof field.maxValue === 'number' &&
-          typeof field.minValue === 'number' &&
-          field.maxValue !== field.minValue &&
-          (formikValue > field.maxValue || formikValue < field.minValue);
-
-        // Check regex pattern validation if pattern exists and field is not empty
-        const isInvalidPattern =
-          !isEmpty &&
-          field.validationPattern &&
-          typeof field.validationPattern === 'string' &&
-          field.validationPattern.trim() !== '' &&
-          !new RegExp(field.validationPattern).test(formikValue);
-
-        return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
-      })
-      .map(field => field.label); // Map each filtered field to its label
-
-    setEmptyFields(emptySystemDefinedFields);
-
-    console.log('emptyLocationFields', emptySystemDefinedFields);
-
-    const emptyUserFields = userDefinedFields
-      .filter(field => {
-        const formikValue = field.value;
-
-        const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
-        const isOutOfRange =
-          formikValue !== '' &&
-          formikValue !== null &&
-          formikValue !== undefined &&
-          typeof field.maxValue === 'number' &&
-          typeof field.minValue === 'number' &&
-          field.maxValue !== field.minValue &&
-          (formikValue > field.maxValue || formikValue < field.minValue);
-
-        // Check regex pattern validation if pattern exists and field is not empty
-        const isInvalidPattern =
-          !isEmpty &&
-          field.validationPattern &&
-          typeof field.validationPattern === 'string' &&
-          field.validationPattern.trim() !== '' &&
-          !new RegExp(field.validationPattern).test(formikValue);
-
-        return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
-      })
-      .map(field => ({
-        label: field.label,
-        sectionName: field.sectionName,
-        instanceNumber: field.instanceNumber,
-      }));
-
-    setEmptyUserDefinedFields(emptyUserFields);
-    console.log('emptyUserFields', emptyUserFields);
-    if (hasEmptyFields && onEmptySave) {
-      setOnEmptySave(true);
-    } else {
-      setOnEmptySave(false);
-    }
-  }, [isMounted, setComponent, hasEmptyFields, onEmptySave, systemDefinedFields, userDefinedFields]);
+  }, [isMounted, setComponent]);
 
   return (
     <>
@@ -957,10 +1391,22 @@ const Page = () => {
                         id='types'
                         fullWidth
                         loading={isLoadingTypes}
-                        disabled={!!selectedCategory}
+                        /**
+                         * SOFT LOCK - LOCATION TYPE FIELD ENABLEMENT
+                         *
+                         * Disabled only when permanently-locked (form saved).
+                         * In all other states, field is enabled and shows confirmation when needed.
+                         *
+                         * Testing:
+                         * - Initial state: enabled
+                         * - After category selection: enabled (soft-locked)
+                         * - After data entry: enabled (hard-locked)
+                         * - After form save: disabled (permanently-locked)
+                         */
+                        disabled={lockState === 'permanently-locked'}
                         options={locationTypes}
                         getOptionLabel={option => option.name}
-                        onChange={handleTypeChange}
+                        onChange={handleTypeChangeWithConfirmation}
                         value={selectedType}
                         filterSelectedOptions
                         sx={{
@@ -977,10 +1423,23 @@ const Page = () => {
                         id='categories'
                         fullWidth
                         loading={isLoadingConfiguration}
-                        disabled={!selectedType || !!selectedCategory}
+                        /**
+                         * SOFT LOCK - CATEGORY FIELD ENABLEMENT
+                         *
+                         * Disabled when: no Type selected OR permanently-locked (form saved).
+                         * Enabled in soft-locked and hard-locked states with confirmation dialogs.
+                         *
+                         * Testing:
+                         * - No Type selected: disabled
+                         * - Type selected: enabled
+                         * - After category selection: enabled (soft-locked)
+                         * - After data entry: enabled (hard-locked)
+                         * - After form save: disabled (permanently-locked)
+                         */
+                        disabled={!selectedType || lockState === 'permanently-locked'}
                         options={selectedType?.categories || []}
                         getOptionLabel={option => option.name || ''}
-                        onChange={handleCategoryChange}
+                        onChange={handleCategoryChangeWithConfirmation}
                         value={selectedCategory}
                         filterSelectedOptions
                         sx={{
@@ -995,6 +1454,31 @@ const Page = () => {
                       <Typography variant='caption' color='text.secondary' sx={{ mb: 1, ml: 1 }}>
                         Select the desired category to proceed with location creation.
                       </Typography>
+                      {/**
+                       * SOFT LOCK - VISUAL INDICATORS
+                       *
+                       * Purpose: Provides clear feedback about current lock state and consequences of changes.
+                       *
+                       * Soft-locked: Info message (blue) - fields loaded but no data loss risk
+                       * Hard-locked: Warning message (orange) - data will be lost if changed
+                       *
+                       * Testing:
+                       * 1. Select Category → verify info message appears below Category field
+                       * 2. Enter data → verify warning message replaces info message
+                       * 3. Clear all data → verify message changes back to info
+                       * 4. Verify message styling (colors, icons) are correct
+                       * 5. Test responsive behavior (mobile/tablet)
+                       */}
+                      {lockState === 'soft-locked' && (
+                        <Typography variant='caption' color='info.main' sx={{ mb: 1, ml: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          💡 You can still change the template, but it will clear the field configuration.
+                        </Typography>
+                      )}
+                      {lockState === 'hard-locked' && (
+                        <Typography variant='caption' color='warning.main' sx={{ mb: 1, ml: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          ⚠️ Changing the template will clear all entered data. Use with caution.
+                        </Typography>
+                      )}
                     </Stack>
                   </Grid>
                 </Stack>
@@ -1026,143 +1510,128 @@ const Page = () => {
             <>
               <Grid container spacing={2}>
                 <Grid lg={onEmptySave ? 9 : 12}>
-                  <Stack sx={{width: '100%'}}>
-                  <Grid container mt={2}>
-                    <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
-                      <Card>
-                        <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
-                          <Stack>
-                            <Typography variant='h6'>System Defined</Typography>
-                            <Typography variant='body2'>The system-defined fields containing essential location details</Typography>
-                          </Stack>
-                          <Grid mt={1} container spacing={2}>
-                            <Stack spacing={2} sx={{width: '100%'}}>
-                              <Grid container spacing={3}>
-                                {/*<>{JSON.stringify(formikSystemDefined)}</>*/}
-                                {systemDefinedFields.map((field, index) => {
-                                  return (
-                                    <>
-                                      {field.isSearchable ? (
-                                        <Grid xs={12} md={6} lg={4}>
-                                          <CustomApiSearchDropdown
-                                            apiEndpoint={`locations/types/fields/${field.id}/dropdown-values/search`}
-                                            searchParam='searchText'
-                                            label={field.label}
-                                            placeholder={field.hintText}
-                                            value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
-                                            onChange={(value: ApiSearchOption | ApiSearchOption[] | null) => {
-                                              // Set the value in Formik for the specific field
-                                              formikSystemDefined.setFieldValue(field.name, value, false);
-                                              handleFieldBlur(field.label, value, index, false);
-                                            }}
-                                            onBlur={() => {
-                                              // Mark the field as touched when user leaves the dropdown
-                                              formikSystemDefined.setFieldTouched(field.name, true);
-                                            }}
-                                            onInputChange={value => {
-                                              setSearchInputValue(value);
-                                              ;
-                                            }}
-                                            defaultOptions={field.options?.map(option => ({
-                                              id: option.id,
-                                              label: option.name,
-                                              value: option.id,
-                                            }))}
-                                            minSearchLength={2}
-                                            debounceMs={500}
-                                            maxResults={20}
-                                            onError={error => console.error('Search error:', error)}
-                                            error={
-                                              !!(formikSystemDefined.touched as FormikValuesExtended)[field.name] &&
-                                              !!(formikSystemDefined.errors as FormikValuesExtended)[field.name]
-                                            }
-                                            required={field.required}
-                                            helperText={field.hintText}
-                                            showSearchIcon={true}
-                                            transformResponse={transformDropdownResponse}
-                                          />
-                                        </Grid>
-                                      ) : (
-                                        <CustomEditableInputFields
-                                          id={field.id}
-                                          isSystemDefined={true}
-                                          locationFieldTemplateId={field.locationFieldTemplateId}
-                                          loadingState={false}
-                                          maxValue={field?.maxValue}
-                                          minValue={field?.minValue}
-                                          key={index}
-                                          inputLabel={field.label}
-                                          value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
-                                          inputFieldName={field.name}
-                                          required={field.required}
-                                          maxLength={field.maxLength}
-                                          isMaxLength={!!field.maxLength}
-                                          validationPattern={field?.validationPattern}
-                                          fileExtension={field?.fileExtension}
-                                          maxFileSize={field?.fileSize}
-                                          readOnly={true}
-                                          gridWidthLG={4}
-                                          gridWidthMD={6}
-                                          gridWidthXS={12}
-                                          onEnterPress={handleEnterPress(
-                                            field.label,
-                                            (formikSystemDefined.values as FormikValuesExtended)[field.name],
-                                            index,
-                                            false
-                                          )}
-                                          onChange={event => {
-                                            formikSystemDefined.handleChange(event);
-                                            handleFieldBlur(field.label, event.target.value, index, false);
-                                          }}
-                                          onBlur={formikSystemDefined.handleBlur}
-                                          error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
-                                          options={field?.options} // Add this line to pass options
-                                          freeSolo={field?.freeSolo} // Optional: Add this line to allow free input
-                                          helperText={field?.hintText}
-                                          onInputChange={field?.freeSolo ? handleInputChange : undefined}
-                                          onClearInput={field?.freeSolo ? handleClearInput : undefined}
-                                          type={field.type}
-                                          typeId={field?.typeId}
-                                        />
-                                      )}
-                                    </>
-                                  );
-                                })}
-                              </Grid>
+                  <Stack sx={{ width: '100%' }}>
+                    <Grid container mt={2}>
+                      <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
+                        <Card>
+                          <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
+                            <Stack>
+                              <Typography variant='h6'>System Defined</Typography>
+                              <Typography variant='body2'>The system-defined fields containing essential location details</Typography>
                             </Stack>
-                          </Grid>
-                        </CardContent>
-                      </Card>
+                            <Grid mt={1} container spacing={2}>
+                              <Stack spacing={2} sx={{ width: '100%' }}>
+                                <Grid container spacing={3}>
+                                  {/*<>{JSON.stringify(formikSystemDefined)}</>*/}
+                                  {systemDefinedFields.map((field, index) => {
+                                    return (
+                                      <React.Fragment key={field.id || field.name || `system-field-${index}`}>
+                                        {field.isSearchable ? (
+                                          <Grid xs={12} md={6} lg={4}>
+                                            <CustomApiSearchDropdown
+                                              apiEndpoint={`locations/types/fields/${field.id}/dropdown-values/search`}
+                                              searchParam='searchText'
+                                              label={field.label}
+                                              placeholder={field.hintText}
+                                              value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
+                                              onChange={(value: ApiSearchOption | ApiSearchOption[] | null) => {
+                                                // Set the value in Formik for the specific field
+                                                formikSystemDefined.setFieldValue(field.name, value, false);
+                                                handleFieldBlur(field.label, value, index, false);
+                                              }}
+                                              onBlur={() => {
+                                                // Mark the field as touched when user leaves the dropdown
+                                                formikSystemDefined.setFieldTouched(field.name, true);
+                                              }}
+                                              onInputChange={value => {
+                                                setSearchInputValue(value);
+                                              }}
+                                              defaultOptions={field.options?.map(option => ({
+                                                id: option.id,
+                                                label: option.name,
+                                                value: option.id,
+                                              }))}
+                                              minSearchLength={2}
+                                              debounceMs={500}
+                                              maxResults={20}
+                                              onError={error => console.error('Search error:', error)}
+                                              error={
+                                                !!(formikSystemDefined.touched as FormikValuesExtended)[field.name] &&
+                                                !!(formikSystemDefined.errors as FormikValuesExtended)[field.name]
+                                              }
+                                              required={field.required}
+                                              helperText={field.hintText}
+                                              showSearchIcon={true}
+                                              transformResponse={transformDropdownResponse}
+                                            />
+                                          </Grid>
+                                        ) : (
+                                          <CustomEditableInputFields
+                                            id={field.id}
+                                            isSystemDefined={true}
+                                            locationFieldTemplateId={field.locationFieldTemplateId}
+                                            loadingState={false}
+                                            maxValue={field?.maxValue}
+                                            minValue={field?.minValue}
+                                            key={index}
+                                            inputLabel={field.label}
+                                            value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
+                                            inputFieldName={field.name}
+                                            required={field.required}
+                                            maxLength={field.maxLength}
+                                            isMaxLength={!!field.maxLength}
+                                            validationPattern={field?.validationPattern}
+                                            fileExtension={field?.fileExtension}
+                                            maxFileSize={field?.fileSize}
+                                            readOnly={true}
+                                            gridWidthLG={4}
+                                            gridWidthMD={6}
+                                            gridWidthXS={12}
+                                            onEnterPress={handleEnterPress(
+                                              field.label,
+                                              (formikSystemDefined.values as FormikValuesExtended)[field.name],
+                                              index,
+                                              false
+                                            )}
+                                            onChange={event => {
+                                              formikSystemDefined.handleChange(event);
+                                              handleFieldBlur(field.label, event.target.value, index, false);
+                                            }}
+                                            onBlur={formikSystemDefined.handleBlur}
+                                            error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
+                                            options={field?.options} // Add this line to pass options
+                                            freeSolo={field?.freeSolo} // Optional: Add this line to allow free input
+                                            helperText={field?.hintText}
+                                            onInputChange={field?.freeSolo ? handleInputChange : undefined}
+                                            onClearInput={field?.freeSolo ? handleClearInput : undefined}
+                                            type={field.type}
+                                            typeId={field?.typeId}
+                                          />
+                                        )}
+                                      </React.Fragment>
+                                    );
+                                  })}
+                                </Grid>
+                              </Stack>
+                            </Grid>
+                          </CardContent>
+                        </Card>
+                      </Grid>
                     </Grid>
-                  </Grid>
                   </Stack>
                   {/* Render user-defined sections */}
 
                   {userDefinedSections.map((section, sectionIndex) => {
-                    const sectionFields = userDefinedFields.filter(field => field.sectionId === section.id);
+                    const instanceGroups = instanceGroupsBySection.get(section.id!);
 
-                    if (sectionFields.length === 0) return null;
+                    if (!instanceGroups || instanceGroups.size === 0) return null;
 
-                    // Group fields by instance number
-                    const instanceGroups: {
-                      [instanceNumber: number]: FieldsMapperWithInstance[];
-                    } = {};
-                    sectionFields.forEach(field => {
-                      const instanceNum = field.instanceNumber || 1;
-                      if (!instanceGroups[instanceNum]) {
-                        instanceGroups[instanceNum] = [];
-                      }
-                      instanceGroups[instanceNum].push(field);
-                    });
-
-                    const instances = Object.keys(instanceGroups)
-                      .map(Number)
-                      .sort((a, b) => a - b);
+                    const instances = Array.from(instanceGroups.keys()).sort((a, b) => a - b);
 
                     return (
                       <React.Fragment key={section.id}>
                         {instances.map((instanceNumber, instanceIndex) => {
-                          const instanceFields = instanceGroups[instanceNumber];
+                          const instanceFields = instanceGroups.get(instanceNumber) || [];
                           const isFirstInstance = instanceNumber === 1;
 
                           return (
@@ -1202,7 +1671,7 @@ const Page = () => {
                                                 );
 
                                                 return (
-                                                  <>
+                                                  <React.Fragment key={`${section.id}-${field.id}-instance-${instanceNumber}-${fieldIndex}`}>
                                                     <CustomEditableInputFields
                                                       loadingState={false}
                                                       id={field.id}
@@ -1239,7 +1708,7 @@ const Page = () => {
                                                       fileExtension={field?.fileExtension}
                                                       maxFileSize={field?.fileSize}
                                                     />
-                                                  </>
+                                                  </React.Fragment>
                                                 );
                                               })}
                                             </Grid>
@@ -1468,6 +1937,69 @@ const Page = () => {
                 Button1={handleDialogClose}
                 Button2={handleYesOnCancel}
               />
+              {/**
+               * SOFT LOCK - TEMPLATE CHANGE CONFIRMATION DIALOG
+               *
+               * Purpose: Shows appropriate warning/info dialog based on lock state when user attempts
+               * to change Location Type or Category.
+               *
+               * Soft-locked Dialog (Info):
+               * - Blue icon, info message
+               * - Explains field configuration will clear
+               * - No data loss (no data entered yet)
+               *
+               * Hard-locked Dialog (Warning):
+               * - Orange warning icon
+               * - Shows list of fields with data (≤5 fields) or count (>5 fields)
+               * - Strong warning about data loss
+               * - Destructive action button
+               *
+               * Testing Scenarios:
+               * A. SOFT-LOCKED:
+               *    1. Select Category (no data) → change Type → verify info dialog appears
+               *    2. Verify dialog shows correct message about field configuration
+               *    3. Click "Cancel" → verify dialog closes, template unchanged
+               *    4. Click "Change Template" → verify data clears, new template loads
+               *
+               * B. HARD-LOCKED:
+               *    1. Enter data in 3 fields → change Type → verify warning dialog
+               *    2. Verify dialog lists all 3 fields with their values
+               *    3. Enter data in 10+ fields → verify shows count instead of list
+               *    4. Click "Keep Current Template" → verify data preserved
+               *    5. Click "Clear Data & Change Template" → verify data cleared, template changed
+               *    6. Verify dialog icon and colors are correct (orange for warning)
+               *
+               * C. EDGE CASES:
+               *    1. Rapid template switching → verify dialogs handle correctly
+               *    2. Change Type when Category has single option → verify auto-selection
+               *    3. Network error during change → verify error handling
+               *    4. Dialog keyboard navigation (Enter, Escape) → verify works
+               */}
+              {isChangeTemplateDialogOpen && (
+                <CustomDialog
+                  isOpen={isChangeTemplateDialogOpen}
+                  onClose={handleTemplateChangeCancel}
+                  icon={lockState === 'hard-locked' ? faTriangleExclamation : undefined}
+                  iconBackgroundColor={lockState === 'hard-locked' ? '#f79009' : '#1976d2'}
+                  title={lockState === 'hard-locked' ? 'Warning: Data Will Be Lost' : 'Change Location Template?'}
+                  content={
+                    lockState === 'hard-locked'
+                      ? (() => {
+                          const fieldsWithData = getFieldsWithData();
+                          const fieldsList =
+                            fieldsWithData.length <= 5
+                              ? fieldsWithData.map(f => `• ${f.label}: "${f.value}"`).join('\n')
+                              : `${fieldsWithData.length} fields with data will be cleared.`;
+                          return `Changing the location type or category will clear all entered data. This action cannot be undone.\n\n${fieldsList}`;
+                        })()
+                      : "Changing the location type or category will clear the field configuration. You haven't entered any data yet, so no information will be lost. Do you want to continue?"
+                  }
+                  button1Text={lockState === 'hard-locked' ? 'Keep Current Template' : 'Cancel'}
+                  button2Text={lockState === 'hard-locked' ? 'Clear Data & Change Template' : 'Change Template'}
+                  Button1={handleTemplateChangeCancel}
+                  Button2={handleTemplateChangeConfirm}
+                />
+              )}
             </>
           )}
         </>

@@ -1167,7 +1167,7 @@ const Response: React.FC<ResponseProps> = ({
             lineHeight: 1.5,
             fontSize: '16px',
             color: theme.palette.text.primary,
-            whiteSpace: 'pre-wrap',
+            whiteSpace: 'none',
             '&:before': {
               content: '"•"',
               color: theme.palette.text.primary,

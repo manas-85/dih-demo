@@ -112,6 +112,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState<boolean>(false);
   const [chatToDelete, setChatToDelete] = useState<{ chat_id: string; model: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const isRefreshingRef = useRef<boolean>(false);
 
   // Fetch chat history function
@@ -208,6 +209,31 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       };
     }
   }, [currentToggleOption]);
+
+  // Listen for active chat changes
+  useEffect(() => {
+    const handleActiveChatChange = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      const chat_id = customEvent.detail?.chat_id;
+      console.log(`📋 Side nav: Active chat changed to: ${chat_id}`);
+      setActiveChatId(chat_id || null);
+    };
+
+    const handleNewChat = () => {
+      console.log(`📋 Side nav: New chat started, clearing active chat`);
+      setActiveChatId(null);
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('augmentAiActiveChatChanged', handleActiveChatChange);
+      window.addEventListener('augmentAiNewChat', handleNewChat);
+      
+      return () => {
+        window.removeEventListener('augmentAiActiveChatChanged', handleActiveChatChange);
+        window.removeEventListener('augmentAiNewChat', handleNewChat);
+      };
+    }
+  }, []);
 
   // Initial fetch on mount
   useEffect(() => {
@@ -526,47 +552,56 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                     Loading...
                   </Typography>
                 ) : filteredRecentItems.length > 0 ? (
-                  filteredRecentItems.map((item, index) => (
-                    <Link
-                      key={item.chat_id}
-                      onClick={() => {
-                        // Dispatch event to load chat details
-                        if (typeof window !== 'undefined') {
-                          const model = currentToggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
-                          window.dispatchEvent(
-                            new CustomEvent('augmentAiLoadChatDetails', {
-                              detail: {
-                                chat_id: item.chat_id,
-                                model: model,
-                                title: item.title,
-                              },
-                            })
-                          );
-                        }
-                      }}
-                      sx={{
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
-                        textDecoration: 'none',
-                        padding: '4px 12px',
-                        borderRadius: '12px',
-                        transition: 'background-color 0.3s ease',
-                        '& .MuiIconButton-root': {
-                          opacity: 0,
-                          transition: 'all 0.3s ease',
-                        },
-                        '&:hover': {
-                          backgroundColor: 'grey.200',
+                  filteredRecentItems.map((item, index) => {
+                    const isActive = activeChatId === item.chat_id;
+                    return (
+                      <Link
+                        key={item.chat_id}
+                        onClick={() => {
+                          // Dispatch event to load chat details
+                          if (typeof window !== 'undefined') {
+                            const model = currentToggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+                            window.dispatchEvent(
+                              new CustomEvent('augmentAiLoadChatDetails', {
+                                detail: {
+                                  chat_id: item.chat_id,
+                                  model: model,
+                                  title: item.title,
+                                },
+                              })
+                            );
+                            // Set active chat immediately
+                            setActiveChatId(item.chat_id);
+                          }
+                        }}
+                        sx={{
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
                           textDecoration: 'none',
+                          padding: '4px 12px',
+                          borderRadius: '12px',
+                          transition: 'background-color 0.3s ease',
+                          backgroundColor: isActive 
+                            ? (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)')
+                            : 'transparent',
                           '& .MuiIconButton-root': {
-                            opacity: 1,
+                            opacity: isActive ? 1 : 0,
+                            transition: 'all 0.3s ease',
                           },
-                        },
-                      }}
-                    >
+                          '&:hover': {
+                            backgroundColor: theme.palette.mode === 'dark' 
+                              ? (isActive ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.08)')
+                              : (isActive ? 'rgba(0, 0, 0, 0.12)' : 'rgba(0, 0, 0, 0.04)'),
+                            textDecoration: 'none',
+                            '& .MuiIconButton-root': {
+                              opacity: 1,
+                            },
+                          },
+                        }}
+                      >
                       <Typography
                         variant="body2"
                         sx={{
@@ -589,7 +624,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                         </SvgIcon>
                       </IconButton>
                     </Link>
-                  ))
+                    );
+                  })
                 ) : (
                   <Typography
                     variant="body2"
