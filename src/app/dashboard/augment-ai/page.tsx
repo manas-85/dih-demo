@@ -244,6 +244,12 @@ const Page = () => {
   const isMounted = useMounted();
   const { setComponent, clearComponent } = useUI<UiContextType>();
   const theme = useTheme();
+  
+  // Helper function to check if toggleOption is a module with API (Hub, Insight, or Agents)
+  const isModuleWithAPI = (option: string): boolean => {
+    return option === 'Hub' || option === 'Insight' || 
+           option === 'Portfolio Compass' || option === 'Resource Intelligence' || option === 'Market Pulse';
+  };
   const [searchInput, setSearchInput] = useState<string>('');
   const [showSuggestions, setShowSuggestions] = useState<boolean>(false);
   const [bannerVisible, setBannerVisible] = useState(true);
@@ -370,6 +376,9 @@ const Page = () => {
       'Hub': 'Augment: Hub',
       'Safety': 'Safety',
       'Asset': 'Assets',
+      'Portfolio Compass': 'Portfolio Compass',
+      'Resource Intelligence': 'Resource Intelligence',
+      'Market Pulse': 'Market Pulse',
     };
     setSelectedAugmentOption(optionMap[newOption] || `Augment: ${newOption}`);
 
@@ -422,7 +431,13 @@ const Page = () => {
     try {
       setIsLoadingChatHistory(true);
       // Use provided model or determine based on toggleOption
-      const modelToUse = model || (toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub');
+      const modelToUse = model || (
+        toggleOption === 'Insight' ? 'Athena Insight' 
+        : toggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
+        : toggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+        : toggleOption === 'Market Pulse' ? 'Market Pulse'
+        : 'Athenahub'
+      );
       console.log(`📋 Search dialog: Fetching chat history for model: ${modelToUse}`);
 
       const response = await augmentAiApi.getChatHistory({
@@ -452,7 +467,11 @@ const Page = () => {
     console.log(`📋 New chat created for model: ${model}, refreshing chat history...`);
     
     // Determine expected toggle option based on model
-    const expectedToggleOption = model === 'Athena Insight' ? 'Insight' : 'Hub';
+    const expectedToggleOption = model === 'Athena Insight' ? 'Insight' 
+      : model === 'Portfolio Compass' ? 'Portfolio Compass'
+      : model === 'Resource Intelligence' ? 'Resource Intelligence'
+      : model === 'Market Pulse' ? 'Market Pulse'
+      : 'Hub';
     
     // Only refresh if the model matches the current toggle option
     if (expectedToggleOption === toggleOption) {
@@ -559,6 +578,8 @@ const Page = () => {
   const handleAgentCardClick = (agentName: string) => {
     // Set the selected agent in the top nav
     setSelectedAugmentOption(agentName);
+    // Update toggleOption to match the agent
+    handleToggleOptionChange(agentName);
     // Reset to empty results view with bottom input visible (New Chat view)
     setViewMode('results');
     setSearchInput('');
@@ -578,6 +599,12 @@ const Page = () => {
     setQuestionExpanded(false);
     setShowQuestionMore(false);
     setEditingQuestionId(null);
+    // Reset chat context for new agent
+    setCurrentChatId(null);
+    setConversationContext([]);
+    setHubInsightResponse('');
+    setHubInsightThinking('');
+    setHubInsightVisualData(null);
   };
 
   /* End Search Dialog */
@@ -605,7 +632,11 @@ const Page = () => {
         try {
           setIsLoadingBookmarkHistory(true);
           // Determine model based on toggleOption
-          const model = toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+          const model = toggleOption === 'Insight' ? 'Athena Insight' 
+            : toggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
+            : toggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+            : toggleOption === 'Market Pulse' ? 'Market Pulse'
+            : 'Athenahub';
           console.log(`📋 Bookmark dialog: Fetching pinned chat history for model: ${model}`);
 
           const response = await augmentAiApi.getChatHistory({
@@ -1181,8 +1212,8 @@ const Page = () => {
   // Listen for search dialog event to open the dialog (only for Hub and Insight)
   useEffect(() => {
     const handleSearchDialog = () => {
-      // Only open search dialog for Hub and Insight, not for Safety or Asset Detection
-      if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+      // Only open search dialog for Hub, Insight, and Agents, not for Safety or Asset Detection
+      if (isModuleWithAPI(toggleOption)) {
         setSearchDialogOpen(true);
       }
     };
@@ -1239,9 +1270,18 @@ const Page = () => {
 
         // Set chat_id and determine module type
         const isInsight = model === 'Athena Insight';
+        const isPortfolioCompass = model === 'Portfolio Compass';
+        const isResourceIntelligence = model === 'Resource Intelligence';
+        const isMarketPulse = model === 'Market Pulse';
         setCurrentChatId(chat_id);
         if (isInsight) {
           handleToggleOptionChange('Insight');
+        } else if (isPortfolioCompass) {
+          handleToggleOptionChange('Portfolio Compass');
+        } else if (isResourceIntelligence) {
+          handleToggleOptionChange('Resource Intelligence');
+        } else if (isMarketPulse) {
+          handleToggleOptionChange('Market Pulse');
         } else {
           handleToggleOptionChange('Hub');
         }
@@ -1371,6 +1411,9 @@ const Page = () => {
       'Augment: Insight': 'Insight',
       'Safety': 'Safety',
       'Assets': 'Asset',
+      'Portfolio Compass': 'Portfolio Compass',
+      'Resource Intelligence': 'Resource Intelligence',
+      'Market Pulse': 'Market Pulse',
     };
     const toggleValue = menuToToggleMap[option] || option.replace('Augment: ', '');
     handleToggleOptionChange(toggleValue);
@@ -3581,8 +3624,8 @@ const Page = () => {
                                   {toggleOption === 'Safety' && <SafetyResponse />}
                                   {toggleOption === 'Asset' && <AssetsResponse />}
                                 </>
-                              ) : toggleOption === 'Hub' || toggleOption === 'Insight' ? (
-                                // For Hub and Insight: Thinking comes from API, no static Assistant needed
+                              ) : isModuleWithAPI(toggleOption) ? (
+                                // For Hub, Insight, and Agents: Thinking comes from API, no static Assistant needed
                                 <>
                                   {/* Assistant steps with arrow - collapsible - Hide when viewing loaded history */}
                                   {!isViewingLoadedHistory && (
@@ -3627,7 +3670,7 @@ const Page = () => {
                                     </>
                                   )}
                                   <Response
-                                    moduleType={toggleOption}
+                                    moduleType={toggleOption as 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse'}
                                     submittedQuery={submittedQuery}
                                     currentChatId={currentChatId}
                                     conversationHistory={conversationHistory}
@@ -3864,17 +3907,17 @@ const Page = () => {
                             return;
                           }
 
-                          // Check if this is a follow-up question (for Hub/Insight modules)
-                          const isFollowUp = (toggleOption === 'Hub' || toggleOption === 'Insight') &&
+                          // Check if this is a follow-up question (for Hub/Insight/Agents modules)
+                          const isFollowUp = isModuleWithAPI(toggleOption) &&
                             currentChatId !== null && 
                             conversationHistory.length > 0;
 
                           if (isFollowUp) {
                             // For follow-ups: Store previous question in history BEFORE clearing
-                            const previousResponse = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            const previousResponse = isModuleWithAPI(toggleOption)
                               ? hubInsightResponse 
                               : fullResponse;
-                            const previousThinking = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            const previousThinking = isModuleWithAPI(toggleOption)
                               ? hubInsightThinking 
                               : undefined;
                             
@@ -3936,7 +3979,7 @@ const Page = () => {
                             // Use flushSync or setTimeout to ensure state is updated before setting pendingQuestion
                             setTimeout(() => {
                               // Set pending question - this will trigger API call in Response component
-                              if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+                              if (isModuleWithAPI(toggleOption)) {
                                 console.log('🔄 Setting pendingHubQuestion for follow-up:', q);
                                 setPendingHubQuestion(q);
                               }
@@ -3955,8 +3998,8 @@ const Page = () => {
                           } else {
                             // New question: Show assistant steps (original behavior)
                             // New question - move current question to history if it exists
-                            // For Hub/Insight, use hubInsightResponse; for others, use fullResponse
-                            const currentResponse = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            // For Hub/Insight/Agents, use hubInsightResponse; for others, use fullResponse
+                            const currentResponse = isModuleWithAPI(toggleOption)
                               ? hubInsightResponse 
                               : fullResponse;
                             
@@ -3973,9 +4016,9 @@ const Page = () => {
                                   assistantStepsExpanded: false,
                                   questionExpanded: false,
                                   showQuestionMore: false,
-                                  thinkingContent: (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                                  thinkingContent: isModuleWithAPI(toggleOption)
                                     ? hubInsightThinking 
-                                    : undefined, // Store thinking content for Hub/Insight
+                                    : undefined, // Store thinking content for Hub/Insight/Agents
                                   visualData: (toggleOption === 'Insight') ? hubInsightVisualData : undefined, // Store visual data for Insight
                                 },
                               ]);
@@ -3985,8 +4028,8 @@ const Page = () => {
                             setHideHistory(true);
                             setShouldStartStreaming(false);
                             setFullResponse('');
-                            setHubInsightResponse(''); // Clear Hub/Insight response
-                            setHubInsightThinking(''); // Clear Hub/Insight thinking
+                            setHubInsightResponse(''); // Clear Hub/Insight/Agents response
+                            setHubInsightThinking(''); // Clear Hub/Insight/Agents thinking
                             setHubInsightVisualData(null); // Clear visual data
                             setBottomInput('');
                             setIsBottomInputMultiLine(false);
@@ -4004,8 +4047,8 @@ const Page = () => {
                               // setShouldStartStreaming(true);
                               setActiveTab('response');
 
-                              // Store question for API call after assistant steps (both Hub and Insight)
-                              if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+                              // Store question for API call after assistant steps (Hub, Insight, and Agents)
+                              if (isModuleWithAPI(toggleOption)) {
                                 setPendingHubQuestion(q); // Will be called after assistant steps complete
                               }
 
@@ -4093,17 +4136,17 @@ const Page = () => {
                             return;
                           }
 
-                          // Check if this is a follow-up question (for Hub/Insight modules)
-                          const isFollowUp = (toggleOption === 'Hub' || toggleOption === 'Insight') &&
+                          // Check if this is a follow-up question (for Hub/Insight/Agents modules)
+                          const isFollowUp = isModuleWithAPI(toggleOption) &&
                             currentChatId !== null && 
                             conversationHistory.length > 0;
 
                           if (isFollowUp) {
                             // For follow-ups: Store previous question in history BEFORE clearing
-                            const previousResponse = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            const previousResponse = isModuleWithAPI(toggleOption)
                               ? hubInsightResponse 
                               : fullResponse;
-                            const previousThinking = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            const previousThinking = isModuleWithAPI(toggleOption)
                               ? hubInsightThinking 
                               : undefined;
                             
@@ -4184,8 +4227,8 @@ const Page = () => {
                           } else {
                             // New question: Show assistant steps (original behavior)
                             // New question - move current question to history if it exists
-                            // For Hub/Insight, use hubInsightResponse; for others, use fullResponse
-                            const currentResponse = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            // For Hub/Insight/Agents, use hubInsightResponse; for others, use fullResponse
+                            const currentResponse = isModuleWithAPI(toggleOption)
                               ? hubInsightResponse 
                               : fullResponse;
                             
@@ -4202,9 +4245,9 @@ const Page = () => {
                                   assistantStepsExpanded: false,
                                   questionExpanded: false,
                                   showQuestionMore: false,
-                                  thinkingContent: (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                                  thinkingContent: isModuleWithAPI(toggleOption)
                                     ? hubInsightThinking 
-                                    : undefined, // Store thinking content for Hub/Insight
+                                    : undefined, // Store thinking content for Hub/Insight/Agents
                                   visualData: (toggleOption === 'Insight') ? hubInsightVisualData : undefined, // Store visual data for Insight
                                 },
                               ]);
@@ -4214,8 +4257,8 @@ const Page = () => {
                             setHideHistory(true);
                             setShouldStartStreaming(false);
                             setFullResponse('');
-                            setHubInsightResponse(''); // Clear Hub/Insight response
-                            setHubInsightThinking(''); // Clear Hub/Insight thinking
+                            setHubInsightResponse(''); // Clear Hub/Insight/Agents response
+                            setHubInsightThinking(''); // Clear Hub/Insight/Agents thinking
                             setHubInsightVisualData(null); // Clear visual data
                             setBottomInput('');
                             setIsBottomInputMultiLine(false);
@@ -4233,8 +4276,8 @@ const Page = () => {
                               // setShouldStartStreaming(true);
                               setActiveTab('response');
 
-                              // Store question for API call after assistant steps (both Hub and Insight)
-                              if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+                              // Store question for API call after assistant steps (Hub, Insight, and Agents)
+                              if (isModuleWithAPI(toggleOption)) {
                                 setPendingHubQuestion(q); // Will be called after assistant steps complete
                               }
 
@@ -4455,7 +4498,11 @@ const Page = () => {
                             onClick={() => {
                               // Dispatch event to load chat details
                               if (typeof window !== 'undefined') {
-                                const model = toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+                                const model = toggleOption === 'Insight' ? 'Athena Insight' 
+                                  : toggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
+                                  : toggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+                                  : toggleOption === 'Market Pulse' ? 'Market Pulse'
+                                  : 'Athenahub';
                                 window.dispatchEvent(
                                   new CustomEvent('augmentAiLoadChatDetails', {
                                     detail: {
