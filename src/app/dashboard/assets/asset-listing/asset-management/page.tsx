@@ -1107,7 +1107,7 @@ const Page = () => {
     try {
       // Generate filename with timestamp
       const timestamp = formatExportTimestamp();
-      const fileName = `Assets List Export - ${timestamp}`;
+      const fileName = `Asset Register Export - ${timestamp}`;
 
       // Export based on selected format
       if (format === 'Export') {
@@ -1197,7 +1197,7 @@ const Page = () => {
           if (exportResponse.fileContents) {
             try {
               downloadFileFromBase64(exportResponse.fileContents, exportResponse.fileName || fileName, exportResponse.contentType);
-              showSnackbar('success', 'Your export is ready and has been downloaded.');
+              showSnackbar('success', 'Asset register exported successfully.');
             } catch (error) {
               console.error('Error downloading file:', error);
               showSnackbar('error', "We couldn't complete the export. Please try again.");
@@ -1241,7 +1241,7 @@ const Page = () => {
             
             try {
               downloadFileFromBlob(fileBlob, fileName);
-              showSnackbar('success', 'Your export is ready and has been downloaded.');
+              showSnackbar('success', 'Asset register exported successfully.');
             } catch (error) {
               console.error('Error downloading file:', error);
               showSnackbar('error', "We couldn't complete the export. Please try again.");
@@ -3564,8 +3564,8 @@ const Page = () => {
                 },
                 // Export options configuration
                 excelOptions: {
-                  fileName: `Assets Export ${new Date().toISOString().split('T')[0]}_${new Date().getTime()}`,
-                  sheetName: 'Asset',
+                  fileName: `Asset Register Export ${new Date().toISOString().split('T')[0]}_${new Date().getTime()}`,
+                  sheetName: 'Asset Register',
                 },
                 showExportButton: true,
                 onExportButtonClick: handleExportButtonClick,
