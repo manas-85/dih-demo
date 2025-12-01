@@ -1567,17 +1567,19 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                <FontAwesomeIcon icon={faCloudArrowUp} />
                              </SvgIcon>
                            ) : (
-                             <Tooltip title="Not configured">
-                               <SvgIcon
-                                 sx={{
-                                   color: 'action.disabled',
-                                   cursor: 'not-allowed',
-                                 }}
-                                 fontSize="small"
-                               >
-                                 <FontAwesomeIcon icon={faCloudArrowUp} />
-                               </SvgIcon>
-                             </Tooltip>
+                            <></>
+                            //  <Tooltip title="Not configured">
+                            //    <SvgIcon
+                            //      className="row-hover-icon"
+                            //      sx={{
+                            //        color: 'action.disabled',
+                            //        cursor: 'not-allowed',
+                            //      }}
+                            //      fontSize="small"
+                            //    >
+                            //      <FontAwesomeIcon icon={faCloudArrowUp} />
+                            //    </SvgIcon>
+                            //  </Tooltip>
                            )}
                          </Stack>
                        )}
