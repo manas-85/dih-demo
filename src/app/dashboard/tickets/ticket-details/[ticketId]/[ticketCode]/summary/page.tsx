@@ -2947,7 +2947,7 @@ const Page = () => {
                           return (
                             <React.Fragment key={item.fieldTemplateId || index}>
                               <Stack p={1.5} sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}>
-                                <Typography variant='body2' color={'text.secondary'}>
+                                <Typography variant='body2' color={'text.secondary'} sx={{ whiteSpace: 'nowrap' }}>
                                   {loading ? <Skeleton width={100} /> : item?.displayName}
                                 </Typography>
                               </Stack>
@@ -2974,7 +2974,6 @@ const Page = () => {
                                             sx={{
                                               textDecoration: 'underline',
                                               cursor: 'pointer',
-                                              fontSize: 12,
                                               fontWeight: 400,
                                               '&:hover': {
                                                 textDecoration: 'underline',
@@ -3026,7 +3025,7 @@ const Page = () => {
                                         fontWeight: 500,
                                         textOverflow: 'ellipsis',
                                         overflow: 'hidden',
-                                        whiteSpace: 'nowrap',
+                                        whiteSpace: 'nowrap',                                        
                                       }}
                                       color={'text.primary'}
                                     >
@@ -3051,12 +3050,13 @@ const Page = () => {
                                       textOverflow: 'ellipsis',
                                       overflow: 'hidden',
                                       whiteSpace: 'nowrap',
+                                      maxWidth: isCompactView ? '24ch' : '27ch',
                                     }}
                                     color={'text.primary'}
                                   >
                                     {item.formattedValue && item.formattedValue.length > 18 ? (
                                       <Tooltip title={item.formattedValue}>
-                                        <span>{item.formattedValue}</span>
+                                        <span style={{ whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden', display: 'inline-block', verticalAlign: 'bottom', maxWidth: isCompactView ? '24ch' : '27ch' }}>{item.formattedValue}</span>
                                       </Tooltip>
                                     ) : (
                                       item.formattedValue || '--'
