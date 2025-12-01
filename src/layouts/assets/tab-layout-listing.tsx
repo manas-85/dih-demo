@@ -22,7 +22,7 @@ interface TabLayoutProps {
 const tabs = [
   // Dashboard tab hidden per AUG-317
   // { label: 'Dashboard', value: 'dashboard', href: paths.dashboard.assets.dashboard },
-  { label: 'List', value: 'assetsManagement', href: paths.dashboard.assets.assetManagement.index },
+  { label: 'Asset Register', value: 'assetsManagement', href: paths.dashboard.assets.assetManagement.index },
   { label: 'Move Request', value: 'assetsMovement', href: paths.dashboard.assets.assetMovement.index },
   { label: 'Material Request', value: 'materialRequest', href: paths.dashboard.assets.materialRequest.index },
 ];
