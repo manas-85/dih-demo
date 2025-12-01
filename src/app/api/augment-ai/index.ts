@@ -264,6 +264,7 @@ class AugmentAiApi {
     history_context?: any;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
+    isCallfromAugmentAI?: boolean;
   }): Promise<Response> {
     const baseUrl = this.getBaseUrl();
     
@@ -364,6 +365,7 @@ class AugmentAiApi {
     chat_id?: string;
     history_context?: any;
     is_follow_up?: boolean;
+    isCallfromAugmentAI?: boolean;
     is_regeneration?: boolean;
   }): Promise<Response> {
     return this.askAgent('/m1_ag/ask', request);
@@ -379,6 +381,7 @@ class AugmentAiApi {
     history_context?: any;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
+    isCallfromAugmentAI?: boolean;
   }): Promise<Response> {
     return this.askAgent('/m1_ina/ask', request);
   }
@@ -393,6 +396,7 @@ class AugmentAiApi {
     history_context?: any;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
+    isCallfromAugmentAI?: boolean;
   }): Promise<Response> {
     return this.askAgent('/m1_pg/ask', request);
   }

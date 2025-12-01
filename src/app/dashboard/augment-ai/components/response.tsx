@@ -167,20 +167,40 @@ const Response: React.FC<ResponseProps> = ({
         })),
       } : undefined;
 
-      console.log(`🔵 ${moduleName} API Call:`, {
-        question,
-        chat_id: chat_id,
-        is_follow_up: isActualFollowUp,
-        history_length: conversationContext.length,
-      });
+      // Email mapping for the three agents
+      const emailMap: { [key: string]: string } = {
+        'Portfolio Compass': 'ag.demo@augmentgroup.ai',
+        'Resource Intelligence': 'ina@augmentgroup.ai',
+        'Market Pulse': 'pg@augmentgroup.ai',
+      };
 
-      const response = await apiMethod({
+      // Build request payload
+      const requestPayload: any = {
         question: question,
         chat_id: chat_id,
         history_context: history_context,
         is_follow_up: isActualFollowUp,
         is_regeneration: false,
+      };
+
+      // Add email fields and isCallfromAugmentAI for the three agents (not Hub)
+      if (moduleType && moduleType !== 'Hub' && emailMap[moduleType]) {
+        requestPayload.use_request_email = true;
+        requestPayload.email = emailMap[moduleType];
+        requestPayload.isCallfromAugmentAI = true;
+      }
+
+      console.log(`🔵 ${moduleName} API Call:`, {
+        question,
+        chat_id: chat_id,
+        is_follow_up: isActualFollowUp,
+        history_length: conversationContext.length,
+        use_request_email: requestPayload.use_request_email,
+        email: requestPayload.email,
+        isCallfromAugmentAI: requestPayload.isCallfromAugmentAI,
       });
+
+      const response = await apiMethod(requestPayload);
 
       const reader = response.body?.getReader();
       const decoder = new TextDecoder('utf-8');

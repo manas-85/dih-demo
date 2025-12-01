@@ -362,6 +362,9 @@ const Page = () => {
       setShowSuggestions(false);
     }
 
+    // Only hide history for Safety or Asset Detection, show for all other modules
+    setHideHistory(newOption === 'Safety' || newOption === 'Asset');
+
     // Reset assistant steps and progress bar states when switching modules
     // This ensures progress bar shows correctly when asking a question in the new module
     setAssistantStepsDone(false);
@@ -591,7 +594,8 @@ const Page = () => {
     setActiveTab('response');
     setBannerVisible(false);
     setConversationHistory([]);
-    setHideHistory(true);
+    // Only hide history for Safety or Asset Detection, not for API modules (Hub, Insight, or the three agents)
+    setHideHistory(agentName === 'Safety' || agentName === 'Asset');
     setAssistantStepsDone(false);
     setAssistantStepsExpanded(false);
     setAssistantStepsDelayComplete(false);
