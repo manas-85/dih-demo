@@ -142,11 +142,11 @@ export function useAssetFormValidation({
   useEffect(() => {
     // Only set initial state if we have form configuration and field responses
     // This ensures the form is fully initialized before we start tracking changes
+    // Location is now optional, so we only require selectedCategory
     if (
       formConfiguration &&
       assetDefinedQuestion.fieldResponses &&
       assetDefinedQuestion.fieldResponses.length > 0 &&
-      selectedLocation &&
       selectedCategory &&
       !initialFormStateRef.current // Only set if not already set
     ) {
@@ -157,14 +157,14 @@ export function useAssetFormValidation({
     }
   }, [formConfiguration, assetDefinedQuestion.fieldResponses, selectedLocation, selectedCategory]);
 
-  // Reset initial state when form is reset (when location/category are cleared)
+  // Reset initial state when form is reset (when category is cleared)
   useEffect(() => {
-    if (!selectedLocation && !selectedCategory) {
+    if (!selectedCategory) {
       initialFormStateRef.current = null;
       initialLocationRef.current = null;
       initialCategoryRef.current = null;
     }
-  }, [selectedLocation, selectedCategory]);
+  }, [selectedCategory]);
 
   return useMemo(() => {
     // If form is not initialized yet, return default values
@@ -182,9 +182,7 @@ export function useAssetFormValidation({
     let isValid = true;
 
     // Check static required fields
-    if (!selectedLocation) {
-      isValid = false;
-    }
+    // Location is now optional, so we only check for selectedCategory
     if (!selectedCategory) {
       isValid = false;
     }
