@@ -9,8 +9,12 @@ import { faEllipsisStrokeVertical, faTrash } from '@fortawesome/pro-regular-svg-
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
+import { useParams } from 'next/navigation';
 
 const FavIcon = () => {
+  const params = useParams();
+  const currentLocationId = (params?.id as string) || '';
+  const currentLocationCode = (params?.locationCode as string) || '';
   const [openOptions, setOpenOptions] = React.useState<null | HTMLElement>(null);
   const [deleteDialog, setDeleteDialog] = React.useState(false);
   const anchorOptions = Boolean(openOptions);
@@ -22,7 +26,7 @@ const FavIcon = () => {
 
   const handleEdit = () => {
     localStorage.setItem('isEdit', JSON.stringify(true));
-    router.push(paths.dashboard.locations.details.index);
+    router.push(`/dashboard/locations/location-details/${currentLocationId}/${currentLocationCode}/details`);
   };
 
   const handleClose = () => {
