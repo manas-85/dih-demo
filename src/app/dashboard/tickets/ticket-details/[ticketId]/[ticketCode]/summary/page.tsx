@@ -2991,7 +2991,7 @@ const Page = () => {
                                           title={
                                             <Box>
                                               {ticketSummary.assignedLocations.slice(3).map((location, index) => (
-                                                <Typography key={location.locationId || index} variant='body2' sx={{ mb: 0.5, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden', maxWidth: isCompactView ? '24ch' : '27ch' }}>
+                                                <Typography key={location.locationId || index} variant='body2' sx={{ mb: 0.5 }}>
                                                   {location.locationCode || 'N/A'}
                                                 </Typography>
                                               ))}
@@ -3025,7 +3025,7 @@ const Page = () => {
                                         fontWeight: 500,
                                         textOverflow: 'ellipsis',
                                         overflow: 'hidden',
-                                        whiteSpace: 'nowrap',
+                                        whiteSpace: 'nowrap',                                        
                                       }}
                                       color={'text.primary'}
                                     >
@@ -3050,12 +3050,13 @@ const Page = () => {
                                       textOverflow: 'ellipsis',
                                       overflow: 'hidden',
                                       whiteSpace: 'nowrap',
+                                      maxWidth: isCompactView ? '24ch' : '27ch',
                                     }}
                                     color={'text.primary'}
                                   >
                                     {item.formattedValue && item.formattedValue.length > 18 ? (
                                       <Tooltip title={item.formattedValue}>
-                                        <span>{item.formattedValue}</span>
+                                        <span style={{ whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden', display: 'inline-block', verticalAlign: 'bottom', maxWidth: isCompactView ? '24ch' : '27ch' }}>{item.formattedValue}</span>
                                       </Tooltip>
                                     ) : (
                                       item.formattedValue || '--'
