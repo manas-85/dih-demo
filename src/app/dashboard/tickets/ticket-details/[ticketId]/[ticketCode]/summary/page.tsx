@@ -2947,7 +2947,7 @@ const Page = () => {
                           return (
                             <React.Fragment key={item.fieldTemplateId || index}>
                               <Stack p={1.5} sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}>
-                                <Typography variant='body2' color={'text.secondary'}>
+                                <Typography variant='body2' color={'text.secondary'} sx={{ whiteSpace: 'nowrap' }}>
                                   {loading ? <Skeleton width={100} /> : item?.displayName}
                                 </Typography>
                               </Stack>
@@ -2974,7 +2974,6 @@ const Page = () => {
                                             sx={{
                                               textDecoration: 'underline',
                                               cursor: 'pointer',
-                                              fontSize: 12,
                                               fontWeight: 400,
                                               '&:hover': {
                                                 textDecoration: 'underline',
@@ -2992,7 +2991,7 @@ const Page = () => {
                                           title={
                                             <Box>
                                               {ticketSummary.assignedLocations.slice(3).map((location, index) => (
-                                                <Typography key={location.locationId || index} variant='body2' sx={{ mb: 0.5 }}>
+                                                <Typography key={location.locationId || index} variant='body2' sx={{ mb: 0.5, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden', maxWidth: isCompactView ? '24ch' : '27ch' }}>
                                                   {location.locationCode || 'N/A'}
                                                 </Typography>
                                               ))}
