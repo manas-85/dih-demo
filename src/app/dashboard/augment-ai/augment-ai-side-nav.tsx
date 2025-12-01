@@ -245,7 +245,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const handleNewChatClick = () => {
     // Navigate to the augment-ai page to reset to default view
     // Using replace to avoid adding to history, and adding a timestamp to force navigation
-    router.replace(`${paths.dashboard.augmentAi.index}?new=${Date.now()}`);
+    router.replace(`${paths.dashboard.augmentAi.index}`);
 
     // Dispatch custom event to reset state immediately (in case we're already on the page)
     if (typeof window !== 'undefined') {

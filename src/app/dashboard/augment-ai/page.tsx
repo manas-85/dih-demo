@@ -1361,6 +1361,10 @@ const Page = () => {
     setSelectedAugmentOption(option);
     handleAugmentMenuClose();
     
+    // Clear input boxes when selecting any option
+    setSearchInput('');
+    setBottomInput('');
+    
     // Map menu option to toggleOption
     const menuToToggleMap: { [key: string]: string } = {
       'Augment: Hub': 'Hub',
