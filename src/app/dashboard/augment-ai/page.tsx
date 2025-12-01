@@ -1422,8 +1422,8 @@ const Page = () => {
     const toggleValue = menuToToggleMap[option] || option.replace('Augment: ', '');
     handleToggleOptionChange(toggleValue);
     
-    // Return to main page (prompt view) ONLY when clicking Insight, Hub, Safety, or Asset in results view
-    const moduleOptions = ['Augment: Hub', 'Augment: Insight', 'Safety', 'Asset'];
+    // Return to main page (prompt view) when clicking any module option in results view
+    const moduleOptions = ['Augment: Hub', 'Augment: Insight', 'Safety', 'Asset', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'];
     if (viewMode === 'results' && moduleOptions.includes(option)) {
       setViewMode('prompt');
     }
@@ -2741,7 +2741,9 @@ const Page = () => {
                     mt: 2,
                   }}
                 >
-                  {aiAgents.map((agent, index) => (
+                  {aiAgents.map((agent, index) => {
+                    const isSelected = toggleOption === agent.name;
+                    return (
                     <Paper
                       key={agent.name}
                       elevation={0}
@@ -2751,8 +2753,12 @@ const Page = () => {
                         py: 1.5,
                         borderRadius: '20px',
                         border: '1px solid',
-                        borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
-                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
+                        borderColor: isSelected
+                          ? '#ec4899'
+                          : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                        backgroundColor: isSelected
+                          ? 'primary.main'
+                          : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
                         flex: '1 1 200px',
                         minWidth: '180px',
                         maxWidth: '200px',
@@ -2762,12 +2768,16 @@ const Page = () => {
                         gap: 2,
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
+                        boxShadow: isSelected ? theme.shadows[4] : 'none',
                         '&:hover': {
                           boxShadow: theme.shadows[4],
                           transform: 'translateY(-2px)',
-                          borderColor: 'primary.main',
+                          borderColor: isSelected ? 'transparent' : 'primary.main',
+                          backgroundColor: isSelected
+                            ? 'primary.main'
+                            : theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
                           '& .MuiTypography-root': {
-                            color: 'primary.main',
+                            color: isSelected ? '#ffffff' : 'primary.main',
                           },
                         },
                       }}
@@ -2798,13 +2808,16 @@ const Page = () => {
                         sx={{
                           fontWeight: 500,
                           fontSize: '16px',
-                          color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
+                          color: isSelected
+                            ? '#ffffff'
+                            : theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
                         }}
                       >
                         {agent.name}
                       </Typography>
                     </Paper>
-                  ))}
+                    );
+                  })}
                 </Stack>
               </Stack>
             </>
