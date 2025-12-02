@@ -178,8 +178,9 @@ const Page = () => {
       );
     }
   }, [isMounted, setComponent]);
-  // Content component to avoid duplication
-  const PageContent = () => (
+
+  // Content JSX - not a component to avoid remounting on state changes
+  const pageContent = (
     <Stack spacing={3} mx={-3}>
       <Box
         sx={theme => ({
@@ -248,10 +249,10 @@ const Page = () => {
   return (
     <>
       {isViewingOwnProfile ? (
-        <PageContent />
+        pageContent
       ) : (
         <AdminPermissionGuard>
-          <PageContent />
+          {pageContent}
         </AdminPermissionGuard>
       )}
     </>

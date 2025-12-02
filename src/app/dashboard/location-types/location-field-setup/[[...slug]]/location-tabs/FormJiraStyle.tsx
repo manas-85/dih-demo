@@ -94,7 +94,7 @@ import { LocationTypeAPI as APILocationTypeInstance } from '../../../../../api/l
 import { HttpStatusCode } from 'axios';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { IconProp } from '@fortawesome/fontawesome-svg-core';
-import { ulid } from 'ulid';
+import { uuidv7 } from 'uuidv7';
 
 /**
  * Dropdown option structure matching API format
@@ -351,7 +351,7 @@ const mapApiSectionToComponentSection = (apiSection: LocationSection): Section =
   if (!apiSection.id) {
     console.warn('API section missing id:', apiSection);
   }
-  const sectionId = apiSection.id || ulid(); // Use ULID for new sections if API id is missing (shouldn't happen)
+  const sectionId = apiSection.id || uuidv7(); // Use ULID for new sections if API id is missing (shouldn't happen)
 
   // Map fields in this section
   const mappedFields: Field[] = [];
@@ -1538,7 +1538,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
       // Create new dropdown option object
       const newOption: DropdownOption = {
-        id: ulid(), // Generate new ULID for the dropdown option
+        id: uuidv7(), // Generate new ULID for the dropdown option
         value: optionText,
         displayText: optionText,
         sortOrder: editCustomField.dropdownOptions.length,
@@ -1567,7 +1567,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
       // Create new dropdown option object
       const newOption: DropdownOption = {
-        id: ulid(), // Generate new ULID for the dropdown option
+        id: uuidv7(), // Generate new ULID for the dropdown option
         value: optionText,
         displayText: optionText,
         sortOrder: newField.dropdownOptions.length,
@@ -1700,14 +1700,14 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       }
 
       // Generate ULID for new field
-      const newFieldId = ulid();
+      const newFieldId = uuidv7();
 
       // Map field type ID to display name using DataTypeEnum (with fallback to fieldTypes array)
       const fieldTypeDisplayName = getFieldTypeDisplayName(newField.type, fieldTypes);
 
       // Generate new dropdownGroupId if field has dropdown options
       const dropdownOptions = isDropdownType ? newField.dropdownOptions || [] : [];
-      const newDropdownGroupId = dropdownOptions && dropdownOptions.length > 0 ? ulid() : undefined;
+      const newDropdownGroupId = dropdownOptions && dropdownOptions.length > 0 ? uuidv7() : undefined;
 
       const newFieldData = {
         id: newFieldId,
@@ -1952,7 +1952,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const handleAddSection = () => {
     if (newSectionName.trim()) {
       // Generate ULID for new section
-      const newSectionId = ulid();
+      const newSectionId = uuidv7();
       const newSection: Section = {
         id: newSectionId,
 
@@ -2074,7 +2074,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     const sectionToClone = sections.find(s => s.id === sectionId);
     if (sectionToClone) {
       // Generate ULID for cloned section
-      const newSectionId = ulid();
+      const newSectionId = uuidv7();
       const sectionName = getSectionName(sectionToClone);
 
       // Find all fields that belong to the original section
@@ -2086,17 +2086,17 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         const clonedDropdownOptions = field.dropdownOptions
           ? field.dropdownOptions.map(option => ({
               ...option,
-              id: ulid(), // Generate new ULID for each cloned dropdown option
+              id: uuidv7(), // Generate new ULID for each cloned dropdown option
               // Keep value, displayText, sortOrder, and isActive as they are
             }))
           : undefined;
 
         // Generate new dropdownGroupId if field has dropdown options
-        const newDropdownGroupId = clonedDropdownOptions && clonedDropdownOptions.length > 0 ? ulid() : undefined;
+        const newDropdownGroupId = clonedDropdownOptions && clonedDropdownOptions.length > 0 ? uuidv7() : undefined;
 
         return {
           ...field,
-          id: ulid(), // Generate new ULID for each cloned field
+          id: uuidv7(), // Generate new ULID for each cloned field
           sectionId: newSectionId, // Link cloned field to new section
           label: `${field.label} (Copy)`, // Append "(Copy)" to field label
           alias: `${field.alias || field.label} (Copy)`, // Append "(Copy)" to field alias
@@ -2351,18 +2351,18 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const handleCloneFieldFromMenu = () => {
     if (selectedField) {
       // Generate ULID for cloned field (not using counter/index)
-      const newFieldId = ulid();
+      const newFieldId = uuidv7();
       // Deep clone dropdown options if they exist, with new ULIDs for each option
       const clonedDropdownOptions = selectedField.dropdownOptions
         ? selectedField.dropdownOptions.map(option => ({
             ...option,
-            id: ulid(), // Generate new ULID for each cloned dropdown option
+            id: uuidv7(), // Generate new ULID for each cloned dropdown option
             // Keep value, displayText, sortOrder, and isActive as they are
           }))
         : undefined;
 
       // Generate new dropdownGroupId if field has dropdown options
-      const newDropdownGroupId = clonedDropdownOptions && clonedDropdownOptions.length > 0 ? ulid() : undefined;
+      const newDropdownGroupId = clonedDropdownOptions && clonedDropdownOptions.length > 0 ? uuidv7() : undefined;
 
       const clonedField = {
         ...selectedField,
@@ -2426,18 +2426,18 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       const field = fields.find(f => f.label === selectedPreviewField);
       if (field) {
         // Generate ULID for cloned field (not using counter/index)
-        const newFieldId = ulid();
+        const newFieldId = uuidv7();
         // Deep clone dropdown options if they exist, with new ULIDs for each option
         const clonedDropdownOptions = field.dropdownOptions
           ? field.dropdownOptions.map(option => ({
               ...option,
-              id: ulid(), // Generate new ULID for each cloned dropdown option
+              id: uuidv7(), // Generate new ULID for each cloned dropdown option
               // Keep value, displayText, sortOrder, and isActive as they are
             }))
           : undefined;
 
         // Generate new dropdownGroupId if field has dropdown options
-        const newDropdownGroupId = clonedDropdownOptions && clonedDropdownOptions.length > 0 ? ulid() : undefined;
+        const newDropdownGroupId = clonedDropdownOptions && clonedDropdownOptions.length > 0 ? uuidv7() : undefined;
 
         const clonedField = {
           ...field,
@@ -2684,7 +2684,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
             } else {
               // If no non-General section exists, create a default one
               // Generate ULID for new default section
-              const newSectionId = ulid();
+              const newSectionId = uuidv7();
               const defaultSection = {
                 id: newSectionId,
                 name: 'Default Section',
