@@ -28,7 +28,7 @@ interface ResponseProps {
   onStreamingComplete?: () => void;
   
   
-  moduleType?: 'Hub' | 'Insight';
+  moduleType?: 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse';
   submittedQuery?: string;
   currentChatId?: string | null;
   conversationHistory?: any[];
@@ -125,8 +125,22 @@ const Response: React.FC<ResponseProps> = ({
     });
   };
 
-  // Function to handle Hub API streaming with chat_id management (SSE format)
-  const handleHubQuery = async (question: string, isFollowUp: boolean = false) => {
+  // Generic function to handle Hub and Agents API streaming (same format)
+  const handleAgentQuery = async (question: string, isFollowUp: boolean = false) => {
+      // Map moduleType to API method and name
+      const apiMethodMap: { [key: string]: (request: any) => Promise<Response> } = {
+        'Hub': augmentAiApi.askHub.bind(augmentAiApi),
+        'Portfolio Compass': augmentAiApi.askPortfolioCompass.bind(augmentAiApi),
+        'Resource Intelligence': augmentAiApi.askResourceIntelligence.bind(augmentAiApi),
+        'Market Pulse': augmentAiApi.askMarketPulse.bind(augmentAiApi),
+      };
+      const apiMethod = apiMethodMap[moduleType || 'Hub'];
+      const moduleName = moduleType || 'Hub';
+
+      if (!apiMethod) {
+        throw new Error(`No API method found for moduleType: ${moduleType}`);
+      }
+
     try {
       setInternalFullResponse('');
       setThinkingContent('');
@@ -135,16 +149,15 @@ const Response: React.FC<ResponseProps> = ({
       setIsLoading(true);
 
       // Determine if this is a follow-up question
-      // Follow-up = we have a chat_id AND we have previous conversation context
       const isActualFollowUp = isFollowUp || (currentChatId !== null && conversationContext.length > 0);
 
-      // Generate chat_id if new conversation (same as old code structure - Hub also generates UUID upfront)
+      // Generate chat_id if new conversation
       const chat_id = currentChatId || generateUUID();
       if (!currentChatId && onChatIdUpdate) {
         onChatIdUpdate(chat_id);
       }
 
-      // Prepare history context in the format Hub API expects (dictionary with title and messages)
+      // Prepare history context
       const history_context = isActualFollowUp && conversationContext.length > 0 ? {
         title: conversationContext[0].content,
         messages: conversationContext.map(item => ({
@@ -154,20 +167,40 @@ const Response: React.FC<ResponseProps> = ({
         })),
       } : undefined;
 
-      console.log('🔵 Hub API Call:', {
+      // Email mapping for the three agents
+      const emailMap: { [key: string]: string } = {
+        'Portfolio Compass': 'ag.demo@augmentgroup.ai',
+        'Resource Intelligence': 'ina@augmentgroup.ai',
+        'Market Pulse': 'pg@augmentgroup.ai',
+      };
+
+      // Build request payload
+      const requestPayload: any = {
+        question: question,
+        chat_id: chat_id,
+        history_context: history_context,
+        is_follow_up: isActualFollowUp,
+        is_regeneration: false,
+      };
+
+      // Add email fields and isCallfromAugmentAI for the three agents (not Hub)
+      if (moduleType && moduleType !== 'Hub' && emailMap[moduleType]) {
+        requestPayload.use_request_email = true;
+        requestPayload.email = emailMap[moduleType];
+        requestPayload.isCallfromAugmentAI = true;
+      }
+
+      console.log(`🔵 ${moduleName} API Call:`, {
         question,
         chat_id: chat_id,
         is_follow_up: isActualFollowUp,
         history_length: conversationContext.length,
+        use_request_email: requestPayload.use_request_email,
+        email: requestPayload.email,
+        isCallfromAugmentAI: requestPayload.isCallfromAugmentAI,
       });
 
-      const response = await augmentAiApi.askHub({
-        question: question,
-        chat_id: chat_id, // Always send chat_id (generated or existing) - same as old code
-        history_context: history_context,
-        is_follow_up: isActualFollowUp,
-        is_regeneration: false,
-      });
+      const response = await apiMethod(requestPayload);
 
       const reader = response.body?.getReader();
       const decoder = new TextDecoder('utf-8');
@@ -322,12 +355,19 @@ const Response: React.FC<ResponseProps> = ({
         onContextUpdate(updatedContext);
       }
 
-      console.log('✅ Hub API response complete');
+      console.log(`✅ ${moduleName} API response complete`);
       console.log('📝 Conversation context updated:', updatedContext.length, 'messages');
       
       // Refresh chat history for new conversations (not follow-ups)
       if (!isActualFollowUp && completeResponse && onNewChatCreated) {
-        onNewChatCreated('Athenahub');
+        const modelNameMap: { [key: string]: string } = {
+          'Hub': 'Athenahub',
+          'Portfolio Compass': 'Portfolio Compass',
+          'Resource Intelligence': 'Resource Intelligence',
+          'Market Pulse': 'Market Pulse',
+        };
+        const modelName = modelNameMap[moduleType || 'Hub'] || 'Athenahub';
+        onNewChatCreated(modelName);
       }
       
       if (onStreamingComplete && completeResponse) {
@@ -336,10 +376,9 @@ const Response: React.FC<ResponseProps> = ({
         }, 100);
       }
     } catch (error) {
-      console.error('❌ Error calling Hub API:', error);
+      console.error(`❌ Error calling ${moduleName} API:`, error);
       const errorMessage = error?.message || 'Error loading response. Please try again.';
       
-    
       if (errorMessage.includes('Could not validate credentials') || errorMessage.includes('Authentication failed')) {
         setInternalFullResponse('⚠️ Authentication failed. Please refresh the page and try again. If the problem persists, please log out and log back in.');
       } else if (errorMessage.includes('401')) {
@@ -352,6 +391,9 @@ const Response: React.FC<ResponseProps> = ({
       setIsThinkingStreaming(false);
     }
   };
+
+  // Alias for backward compatibility
+  const handleHubQuery = handleAgentQuery;
 
   
   const handleInsightQuery = async (question: string, isFollowUp: boolean = false) => {
@@ -660,6 +702,7 @@ const Response: React.FC<ResponseProps> = ({
     }
   };
 
+
   
   useEffect(() => {
     if (pendingQuestion) {
@@ -685,23 +728,17 @@ const Response: React.FC<ResponseProps> = ({
 
 
   useEffect(() => {
-    console.log('🔍 Hub useEffect triggered:', { 
-      moduleType, 
-      pendingQuestion, 
-      currentChatId, 
-      contextLength: conversationContext.length 
-    });
+    const agentModules = ['Hub', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'];
     
-    if (moduleType === 'Hub' && pendingQuestion) {
-      // Follow-up = we have a chat_id AND we have previous conversation context
+    if (moduleType && agentModules.includes(moduleType) && pendingQuestion) {
       const isFollowUp = currentChatId !== null && conversationContext.length > 0;
-      console.log('📤 Calling Hub API:', { 
+      console.log(`📤 Calling ${moduleType} API:`, { 
         question: pendingQuestion, 
         isFollowUp, 
         chat_id: currentChatId,
         context_length: conversationContext.length 
       });
-      handleHubQuery(pendingQuestion, isFollowUp);
+      handleAgentQuery(pendingQuestion, isFollowUp);
       if (onPendingQuestionClear) {
         onPendingQuestionClear();
       }
@@ -728,6 +765,7 @@ const Response: React.FC<ResponseProps> = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moduleType, pendingQuestion, currentChatId, conversationContext.length]);
+
 
   
   useEffect(() => {
@@ -1387,7 +1425,14 @@ const Response: React.FC<ResponseProps> = ({
                 setIsBookmarked(newBookmarkedState);
                 
                 // Determine model name based on moduleType
-                const model = moduleType === 'Hub' ? 'Athenahub' : 'Athena Insight';
+                const modelMap: { [key: string]: string } = {
+                  'Hub': 'Athenahub',
+                  'Insight': 'Athena Insight',
+                  'Portfolio Compass': 'Portfolio Compass',
+                  'Resource Intelligence': 'Resource Intelligence',
+                  'Market Pulse': 'Market Pulse',
+                };
+                const model = modelMap[moduleType || 'Hub'] || 'Athenahub';
                 
                 try {
                   await augmentAiApi.pinChat({
@@ -1437,7 +1482,14 @@ const Response: React.FC<ResponseProps> = ({
                 if (isDisliked) setIsDisliked(false);
                 
                 // Determine model name based on moduleType
-                const model = moduleType === 'Hub' ? 'Athenahub' : 'Athena Insight';
+                const modelMap: { [key: string]: string } = {
+                  'Hub': 'Athenahub',
+                  'Insight': 'Athena Insight',
+                  'Portfolio Compass': 'Portfolio Compass',
+                  'Resource Intelligence': 'Resource Intelligence',
+                  'Market Pulse': 'Market Pulse',
+                };
+                const model = modelMap[moduleType || 'Hub'] || 'Athenahub';
                 
                 setIsSubmittingFeedback(true);
                 try {
@@ -1491,7 +1543,14 @@ const Response: React.FC<ResponseProps> = ({
                 if (isLiked) setIsLiked(false);
                 
                 // Determine model name based on moduleType
-                const model = moduleType === 'Hub' ? 'Athenahub' : 'Athena Insight';
+                const modelMap: { [key: string]: string } = {
+                  'Hub': 'Athenahub',
+                  'Insight': 'Athena Insight',
+                  'Portfolio Compass': 'Portfolio Compass',
+                  'Resource Intelligence': 'Resource Intelligence',
+                  'Market Pulse': 'Market Pulse',
+                };
+                const model = modelMap[moduleType || 'Hub'] || 'Athenahub';
                 
                 setIsSubmittingFeedback(true);
                 try {

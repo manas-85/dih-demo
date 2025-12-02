@@ -2075,84 +2075,133 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         series: [
           {
             type: 'sunburst',
+            // Use a clear donut-style layout with three distinct rings
+            radius: ['30%', '82%'],
+            sort: null, // keep original order of labels (e.g., Power, Transmission, Radio, Other)
+            nodeClick: false, // avoid re-rooting / collapsing on click which can hide segments
             data: (() => {
               const shuffledPalette = [...sunburstColors].sort(() => Math.random() - 0.5);
-              const nodes = new Map();
+              const nodes = new Map<string, any>();
+              const roots: any[] = [];
               let colorIndex = 0;
 
-              chart.data.labels.forEach((label: string, i: number) => {
-                nodes.set(label, {
-                  name: label,
-                  value: chart.data.values[i],
-                  children: [],
-                  itemStyle: {
-                    color: shuffledPalette[colorIndex % shuffledPalette.length],
-                    borderRadius: 7,
-                    borderWidth: 2,
-                    borderColor: isDark ? theme.palette.background.paper : '#fff',
-                    shadowBlur: 10,
-                    shadowColor: isDark ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.2)',
-                  },
-                });
-                colorIndex++;
-              });
-
-              chart.data.labels.forEach((label: string, i: number) => {
-                const parent = chart.data.parents[i];
-                if (parent && nodes.has(parent)) {
-                  const parentNode = nodes.get(parent);
-                  const currentNode = nodes.get(label);
-                  parentNode.children.push(currentNode);
+              // 1) Create a node for every label with initial value 0
+              chart.data.labels.forEach((label: string) => {
+                if (!nodes.has(label)) {
+                  nodes.set(label, {
+                    name: label,
+                    value: 0,
+                    children: [],
+                    itemStyle: {
+                      color: shuffledPalette[colorIndex % shuffledPalette.length],
+                      borderRadius: 6,
+                      borderWidth: 3,
+                      borderColor: isDark ? theme.palette.background.paper : '#fff',
+                      shadowBlur: 5,
+                      shadowColor: isDark ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.2)',
+                    },
+                  });
+                  colorIndex++;
                 }
               });
 
-              return chart.data.labels.filter((label: string, i: number) => !chart.data.parents[i]).map((label: string) => nodes.get(label));
+              // 2) Assign numeric values ONLY to leaf nodes (those that have a parent)
+              // This safely handles cases where labels.length !== values.length
+              let valueIndex = 0;
+              const valuesArray = Array.isArray(chart.data.values) ? chart.data.values : [];
+
+              chart.data.labels.forEach((label: string, i: number) => {
+                const parent = chart.data.parents?.[i];
+                if (parent) {
+                  if (valueIndex < valuesArray.length) {
+                    const rawValue = valuesArray[valueIndex];
+                    const safeValue =
+                      rawValue === null || rawValue === undefined || isNaN(rawValue)
+                        ? 0
+                        : Number(rawValue);
+                    const node = nodes.get(label);
+                    node.value += safeValue;
+                    valueIndex++;
+                  }
+                }
+              });
+
+              // 3) Link children to parents and collect root nodes
+              chart.data.labels.forEach((label: string, i: number) => {
+                const parent = chart.data.parents?.[i];
+                const node = nodes.get(label);
+                if (parent && nodes.has(parent)) {
+                  const parentNode = nodes.get(parent);
+                  parentNode.children.push(node);
+                } else {
+                  roots.push(node);
+                }
+              });
+
+              // 4) Aggregate parent values from their children
+              const aggregateValues = (node: any): number => {
+                if (!node.children || node.children.length === 0) {
+                  return typeof node.value === 'number' ? node.value : 0;
+                }
+                const childrenTotal = node.children.reduce(
+                  (sum: number, child: any) => sum + aggregateValues(child),
+                  0
+                );
+                node.value = childrenTotal;
+                return node.value;
+              };
+
+              roots.forEach(aggregateValues);
+
+              return roots;
             })(),
-            radius: [0, '95%'],
             center: ['50%', '50%'],
             label: {
               rotate: 0,
-              minAngle: 15,
-              fontSize: 14,
+              minAngle: 10,
+              fontSize: 13,
               color: textColor,
               overflow: 'truncate',
             },
             emphasis: {
-              focus: 'ancestor',
+              focus: 'none', // keep all segments visible when one is hovered
               itemStyle: {
                 shadowBlur: 15,
-                shadowColor: isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.3)',
+                shadowColor: isDark ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0.25)',
               },
               label: {
                 fontSize: 14,
                 fontWeight: 'bold',
               },
             },
+            // Map depths to three visually distinct rings:
+            // depth 0: inner (e.g., Telecom)
+            // depth 1: middle
+            // depth 2: outer (e.g., Power, Transmission, Radio, Other)
             levels: [
               {
-                r0: '0%',
-                r: '40%',
+                r0: '30%',
+                r: '50%',
                 label: {
-                  rotate: 0,
-                  fontSize: 14,
                   position: 'inside',
+                  fontSize: 13,
                 },
               },
               {
-                r0: '40%',
-                r: '70%',
+                r0: '50%',
+                r: '68%',
                 label: {
-                  rotate: 0,
                   position: 'inside',
+                  fontSize: 12,
                 },
               },
               {
-                r0: '70%',
-                r: '95%',
+                r0: '68%',
+                r: '82%',
                 label: {
-                  rotate: 0,
                   position: 'outside',
-                  padding: 3,
+                  fontSize: 13,
+                  padding: 2,
                   silent: false,
                 },
                 itemStyle: {

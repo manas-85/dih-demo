@@ -143,12 +143,17 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       const newToggleOption = customEvent.detail?.toggleOption || 'Hub';
       console.log(`📋 Side nav: Received toggle option change event: ${newToggleOption}`);
       
-      // Only fetch chat history for Hub and Insight (not Vision, Safety, or Asset Detection)
-      if (newToggleOption === 'Hub' || newToggleOption === 'Insight') {
+      // Fetch chat history for Hub, Insight, and the three agents (not Vision, Safety, or Asset Detection)
+      const modulesWithChatHistory = ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'];
+      if (modulesWithChatHistory.includes(newToggleOption)) {
         if (newToggleOption !== currentToggleOption) {
           setCurrentToggleOption(newToggleOption);
           // Determine model based on toggleOption
-          const model = newToggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+          const model = newToggleOption === 'Insight' ? 'Athena Insight' 
+            : newToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
+            : newToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+            : newToggleOption === 'Market Pulse' ? 'Market Pulse'
+            : 'Athenahub';
           console.log(`📋 Side nav: Fetching chat history for model: ${model}`);
           fetchChatHistory(model);
         }
@@ -178,9 +183,18 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       const customEvent = event as CustomEvent;
       const model = customEvent.detail?.model;
       
-      if (model && (model === 'Athenahub' || model === 'Athena Insight')) {
+      // Map model names to toggle options
+      const modelToToggleOption: { [key: string]: string } = {
+        'Athenahub': 'Hub',
+        'Athena Insight': 'Insight',
+        'Portfolio Compass': 'Portfolio Compass',
+        'Resource Intelligence': 'Resource Intelligence',
+        'Market Pulse': 'Market Pulse',
+      };
+      
+      if (model && modelToToggleOption[model]) {
         // Determine expected toggle option based on model
-        const expectedToggleOption = model === 'Athena Insight' ? 'Insight' : 'Hub';
+        const expectedToggleOption = modelToToggleOption[model];
         
         // Only refresh if the model matches the current toggle option
         if (expectedToggleOption === currentToggleOption) {
@@ -245,7 +259,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const handleNewChatClick = () => {
     // Navigate to the augment-ai page to reset to default view
     // Using replace to avoid adding to history, and adding a timestamp to force navigation
-    router.replace(`${paths.dashboard.augmentAi.index}?new=${Date.now()}`);
+    router.replace(`${paths.dashboard.augmentAi.index}`);
 
     // Dispatch custom event to reset state immediately (in case we're already on the page)
     if (typeof window !== 'undefined') {
@@ -272,7 +286,12 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const handleDelete = (index: number) => {
     if (index !== null && filteredRecentItems[index]) {
       const chat = filteredRecentItems[index];
-      const model = currentToggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+      // Determine model based on current toggle option
+      const model = currentToggleOption === 'Insight' ? 'Athena Insight' 
+        : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
+        : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+        : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
+        : 'Athenahub';
       setChatToDelete({ chat_id: chat.chat_id, model: model });
       setIsDeleteDialogOpen(true);
     }
@@ -486,7 +505,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
               Agents
             </Button>
             {/* Hide Search Chats, Recent, and Chat History for Safety and Asset Detection */}
-            {(currentToggleOption === 'Hub' || currentToggleOption === 'Insight') && (
+            {['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'].includes(currentToggleOption) && (
               <>
                 <Button
                   variant="text"
@@ -514,7 +533,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         )}
 
         {/* Recent Section and Chat History - Hide for Safety and Asset Detection */}
-        {open && (currentToggleOption === 'Hub' || currentToggleOption === 'Insight') && (
+        {open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'].includes(currentToggleOption) && (
           <>
             <Typography
               variant="subtitle2"
@@ -560,7 +579,12 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                         onClick={() => {
                           // Dispatch event to load chat details
                           if (typeof window !== 'undefined') {
-                            const model = currentToggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+                            // Determine model based on current toggle option
+                            const model = currentToggleOption === 'Insight' ? 'Athena Insight' 
+                              : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
+                              : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+                              : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
+                              : 'Athenahub';
                             window.dispatchEvent(
                               new CustomEvent('augmentAiLoadChatDetails', {
                                 detail: {
