@@ -53,8 +53,8 @@ import {
   MediaFile,
   Section,
 } from '@/types/location-types';
-import { FieldType } from '@/types/field-types';
-import { ulid } from 'ulid';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
+import { uuidv7 } from 'uuidv7';  
 
 const googleMapsAPIKey = googleMapConfig.apiKey;
 
@@ -192,7 +192,7 @@ const Page = () => {
       }
 
       result[i] = {
-        id: viaNewInstance ? ulid() : field.id,
+        id: viaNewInstance ? uuidv7() : field.id, 
         locationFieldTemplateId: field.locationFieldTemplateId,
         label: field.fieldAlias || field.displayName || '',
         value: viaNewInstance ? null : options?.length ? selectedOptions : fieldValue, // Simple field value (text, number, etc.) - undefined for dropdowns
@@ -257,15 +257,15 @@ const Page = () => {
       const userSections = locationDetails.sections.filter(x => x.isSystemSection !== true);
       userSections.forEach(section => {
         if (section && !section.id) {
-          section.id = ulid();
+          section.id = uuidv7();
         }
         section?.instances?.forEach(instance => {
           if (instance && !instance.id) {
-            instance.id = ulid();
+            instance.id = uuidv7();
           }
           instance?.fields?.forEach(field => {
             if (field && !field.id) {
-              field.id = ulid();
+              field.id = uuidv7();
             }
           });
         });
@@ -368,7 +368,7 @@ const Page = () => {
       }
 
       const sectionFields = firstInstance.fields;
-      const instanceId = ulid();
+      const instanceId = uuidv7();
       const newInstanceFields = mapFieldsToFieldsMapper(sectionFields, newInstanceNumber, currentLocationDetails, true, instanceId);
 
       // Add section information to each field
@@ -536,10 +536,10 @@ const Page = () => {
 
             // Determine if this is a dropdown field
             const isDropdownField = field.options && field.options.length > 0;
-            const isMediaField = field.typeId == FieldType.Document || field.typeId == FieldType.Picture;
+            const isMediaField = field.typeId == DataTypeEnum.Document.toString() || field.typeId == DataTypeEnum.Image.toString();
             return {
               locationFieldTemplateId: field.locationFieldTemplateId,
-              id: field.id || ulid(),
+              id: field.id || uuidv7(),
               value: isDropdownField || isMediaField ? null : fieldValue || null,
               isNotApplicable: false,
               dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
@@ -597,7 +597,7 @@ const Page = () => {
      */
     const createMediaLockup = (fields: FieldsMapper[], formikValues: FormikValuesExtended) => {
       const allMediaFiles = fields
-        .filter(x => x.typeId == FieldType.Document || x.typeId == FieldType.Picture)
+        .filter(x => x.typeId == DataTypeEnum.Document.toString() || x.typeId == DataTypeEnum.Image.toString())
         .map(field => {
           const fieldValue = formikValues[field.name];
           return fieldValue || [];
@@ -622,7 +622,7 @@ const Page = () => {
     // Create media lookup from Formik instances instead of stale state
     const createMediaLockupFromFormik = (fields: FieldsMapperWithInstance[], formikValues: FormikValuesExtended) => {
       const allMediaFiles = fields
-        .filter(x => x.typeId == FieldType.Document || x.typeId == FieldType.Picture)
+        .filter(x => x.typeId == DataTypeEnum.Document.toString() || x.typeId == DataTypeEnum.Image.toString())
         .map(field => {
           const fieldValue = formikValues[field.name + '_instance_' + (field.instanceNumber || 1)];
           return fieldValue || [];

@@ -34,7 +34,6 @@ class StorageApi {
 
         const data = await handleApiCall<UploadFileResponse>(() =>
           axios.post(getBaseUrl(), formData, {
-            timeout: parseInt(environmentTimeout),
             headers: getHeaders('multipart/form-data'),
           })
         );
@@ -98,7 +97,6 @@ class StorageApi {
 
         const response = await handleApiCall<any>(() =>
           axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
             headers: getHeaders('multipart/form-data', true, true, token),
             responseType: 'blob', // Important: Set responseType to 'blob' for file downloads
           })

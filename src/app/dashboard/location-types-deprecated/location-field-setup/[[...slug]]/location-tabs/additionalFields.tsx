@@ -75,7 +75,7 @@ import {
 } from '@/types/location-types';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { FieldType } from '@/types/field-types';
-import { ulid } from 'ulid';
+import { uuidv7 } from 'uuidv7';  
 
 interface EntityAdditionalFieldsProps {
   routeParams: string[];
@@ -1145,7 +1145,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
     // Add new option to the list using ulid for ID
     const newOption = {
-      id: ulid(),
+      id: uuidv7(),
       value: trimmedValue,
       displayText: trimmedValue,
       isActive: true,
@@ -1808,7 +1808,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
               const existingOption = field.dropdownGroup?.values?.find(v => v.displayText === option || v.value === option);
 
               return {
-                id: existingOption?.id || ulid(),
+                id: existingOption?.id || uuidv7(),
                 value: option,
                 displayText: option,
                 isActive: true,

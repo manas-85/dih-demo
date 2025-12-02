@@ -117,7 +117,7 @@ export interface CustomGridTreeDataGroupingCellProps extends GridRenderCellParam
   setCurrentQuestionIndex?: React.Dispatch<React.SetStateAction<number>>;
   setTabValue?: React.Dispatch<React.SetStateAction<number>>;
   rowData?: any;
-  onFieldRowClick?: (rowData: any) => void;
+  onFieldRowClick?: (rowData: any, tabIndex?: number) => void;
   completedCountsArray?: CompletedCount[];
   isExpandedAll?: boolean;
   isCommentsShow?: boolean;
@@ -595,29 +595,12 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
     }
   };
 
-  // Helper function to handle media item click (image opens gallery, non-image downloads)
+  // Helper function to handle media item click (all media types open drawer with media tab)
   const handleMediaItemClick = (item: any, originalIndex: number) => {
-    if (isImageFile && isImageFile(item)) {
-      // It's an image, need to find the correct index in the filtered image array
-      if (updateDynamicEl && Array.isArray(row?.media) && row.media.length > 0) {
-        // Filter to only images and find the index of this item
-        const imageItems = row.media.filter((mediaItem: any) => isImageFile(mediaItem));
-        const imageIndex = imageItems.findIndex((img: any) => {
-          // Compare by objectName or URL to find the matching image
-          const itemId = typeof item === 'string' ? item : (item?.objectName || item?.objectPath || item?.fileUrl);
-          const imgId = typeof img === 'string' ? img : (img?.objectName || img?.objectPath || img?.fileUrl);
-          return itemId === imgId;
-        });
-        if (imageIndex !== -1) {
-          handleGalleryOpen(imageIndex);
-        }
-      } else {
-        // Fallback to original index if updateDynamicEl not available
-        handleGalleryOpen(originalIndex);
-      }
-    } else if (downloadFile) {
-      // It's not an image, download the file
-      downloadFile(item);
+    // Always open the TaskDetailsDrawer with Media tab for all media types (images and files)
+    if (onFieldRowClick && row) {
+      // Open the drawer with the field row data and Media tab (index 1)
+      onFieldRowClick(row, 1);
     }
   };
 
@@ -712,7 +695,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
 
   return (
     <>
-      <Box sx={{ ml: rowNode.depth * 6 }}>
+      <Box sx={{ ml: rowNode.depth * 6, mt: -1 }}>
         <>
           {rowNode.type === 'group' && !isTreeSelection ? (
             <Stack
@@ -985,7 +968,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                           </Typography>
                         </>
                       )}
-                      {isCommentsShow && !isItinerary && (
+                      {/* {isCommentsShow && !isItinerary && (
                         <Tooltip title={'Add Comment'}>
                           <IconButton
                             size="small"
@@ -1007,8 +990,8 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                             </SvgIcon>
                           </IconButton>
                         </Tooltip>
-                      )}
-                      <Popover
+                      )} */}
+                      {/* <Popover
                         id={idPopover}
                         open={openPopover}
                         anchorEl={anchorEl}
@@ -1081,7 +1064,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                             </Stack>
                           </Stack>
                         </Box>
-                      </Popover>
+                      </Popover> */}
                     </Stack>
                   </Box>
                 </Box>
@@ -1215,7 +1198,11 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                       direction="row"
                       alignItems="center"
                       gap={1}
-                      sx={{ width: '100%' }}
+                      sx={{ 
+                        flex: 1,
+                        minWidth: 0,
+                        overflow: 'hidden',
+                      }}
                     >
                       {!isCommentSwitch && (
                         <>
@@ -1266,7 +1253,9 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                         alignItems="center"
                         gap={2}
                         sx={{
-                          width: 'auto',
+                          flex: 1,
+                          minWidth: 0,
+                          overflow: 'hidden',
                         }}
                       >
                         <Stack
@@ -1315,36 +1304,38 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                 )}
                               </>
                             )}
-                            <Typography
-                              onClick={() => {
-                                if (onFieldRowClick) {
-                                  onFieldRowClick(row);
-                                } else {
-                                  if (setTabValue) {
-                                    setTabValue(0);
+                            <Tooltip title={formattedValue}>
+                              <Typography
+                                onClick={() => {
+                                  if (onFieldRowClick) {
+                                    onFieldRowClick(row);
+                                  } else {
+                                    if (setTabValue) {
+                                      setTabValue(0);
+                                    }
+                                    if (setCurrentQuestionIndex) {
+                                      setCurrentQuestionIndex(0);
+                                    }
+                                    if (TaskDetailsDialog && TaskDetailsDialog.handleOpen) {
+                                      TaskDetailsDialog.handleOpen();
+                                    }
                                   }
-                                  if (setCurrentQuestionIndex) {
-                                    setCurrentQuestionIndex(0);
-                                  }
-                                  if (TaskDetailsDialog && TaskDetailsDialog.handleOpen) {
-                                    TaskDetailsDialog.handleOpen();
-                                  }
-                                }
-                              }}
-                              variant="body2"
-                              sx={{
-                                maxWidth: macSize ? '40ch' : '68ch',
-                                textOverflow: 'ellipsis',
-                                overflow: 'hidden',
-                                fontWeight: row.responseState === ResponseState.Completed ? '400' : '500',
-                              }}
-                            >
-                              {formattedValue.length > (macSize ? 40 : 57) ? (
-                                <Tooltip title={formattedValue}>{formattedValue}</Tooltip>
-                              ) : (
-                                formattedValue
-                              )}
-                            </Typography>
+                                }}
+                                variant="body2"
+                                noWrap
+                                sx={{
+                                  flex: 1,
+                                  minWidth: 0,
+                                  maxWidth: macSize ? '25ch' : '35ch',
+                                  textOverflow: 'ellipsis',
+                                  overflow: 'hidden',
+                                  whiteSpace: 'nowrap',
+                                  fontWeight: row.responseState === ResponseState.Completed ? '400' : '500',
+                                }}
+                              >
+                                {formattedValue}
+                              </Typography>
+                            </Tooltip>
                           </Stack>
                           {isCommentSwitch && row.comments != '' && (
                             <Stack
@@ -1517,6 +1508,9 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                       gap={2}
                       alignItems="center"
                       justifyContent="flex-end"
+                      sx={{
+                        flexShrink: 0,
+                      }}
                     >
                       {/* {row.tags.length != 0 && (
                     <Stack
@@ -1573,17 +1567,19 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                <FontAwesomeIcon icon={faCloudArrowUp} />
                              </SvgIcon>
                            ) : (
-                             <Tooltip title="Not configured">
-                               <SvgIcon
-                                 sx={{
-                                   color: 'action.disabled',
-                                   cursor: 'not-allowed',
-                                 }}
-                                 fontSize="small"
-                               >
-                                 <FontAwesomeIcon icon={faCloudArrowUp} />
-                               </SvgIcon>
-                             </Tooltip>
+                            <></>
+                            //  <Tooltip title="Not configured">
+                            //    <SvgIcon
+                            //      className="row-hover-icon"
+                            //      sx={{
+                            //        color: 'action.disabled',
+                            //        cursor: 'not-allowed',
+                            //      }}
+                            //      fontSize="small"
+                            //    >
+                            //      <FontAwesomeIcon icon={faCloudArrowUp} />
+                            //    </SvgIcon>
+                            //  </Tooltip>
                            )}
                          </Stack>
                        )}

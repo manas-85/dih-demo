@@ -180,49 +180,57 @@ const Page = () => {
     'uploadDate&Time': null,
   });
 
-  const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
-    setDateFilters(prevFilters => ({
-      ...prevFilters,
-      [categoryName]: date, // Update the date or date range in the filters
-    }));
-  };
-
-  const categoryMapping: { [key: string]: FilterCategoryMapping } = {
-    // Title: {
-    //   name: 'Title',
-    //   items: title,
-    //   onChange: setTitle,
-    //   isExpanded: true,
-    //   fieldType: 'text', // Add field type
-    // },
-    'Uploaded By': {
-      name: 'Uploaded By',
-      items: uploadedBy,
-      onChange: setUploadedBy,
-      isExpanded: true,
-      fieldType: 'text',
+  const handleDateChange = useCallback(
+    (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
+      setDateFilters(prevFilters => ({
+        ...prevFilters,
+        [categoryName]: date, // Update the date or date range in the filters
+      }));
     },
-    'Upload Date & Time': {
-      name: 'Upload Date & Time',
-      value: dateFilters['Upload Date & Time'], // Use dateFilters for this field
-      onChange: handleDateChange('Upload Date & Time'),
-      fieldType: 'dateTime', // Use 'date' to mark it as a date field
-    }, // No isExpanded for date fields
-  };
+    []
+  );
+
+  // Memoize categoryMapping to prevent recreation on every render
+  const categoryMapping: { [key: string]: FilterCategoryMapping } = useMemo(
+    () => ({
+      // Title: {
+      //   name: 'Title',
+      //   items: title,
+      //   onChange: setTitle,
+      //   isExpanded: true,
+      //   fieldType: 'text', // Add field type
+      // },
+      'Uploaded By': {
+        name: 'Uploaded By',
+        items: uploadedBy,
+        onChange: setUploadedBy,
+        isExpanded: true,
+        fieldType: 'text',
+      },
+      'Upload Date & Time': {
+        name: 'Upload Date & Time',
+        value: dateFilters['Upload Date & Time'], // Use dateFilters for this field
+        onChange: handleDateChange('Upload Date & Time'),
+        fieldType: 'dateTime', // Use 'date' to mark it as a date field
+      }, // No isExpanded for date fields
+    }),
+    [uploadedBy, dateFilters, handleDateChange]
+  );
 
   // Transform API data to match the component's expected structure
   const transformedMediaData = useMemo(() => {
     return mediaData.map((item, index) => {
       const iconPath = `/assets/icons/icon-${item.fileType.toLowerCase()}.svg`;
 
-      // For Documents, use icon instead of preview/download URL for gallery display
+      // For Documents and Other file types, use icon instead of preview/download URL for gallery display
       // For Images and Videos, use the actual preview/download URL
-      const galleryImgPath = item.fileTypeDisplay === 'Document' ? iconPath : imageApiBinderUrl(item.downloadUrl || item.previewUrl);
+      const galleryImgPath =
+        item.fileTypeDisplay === 'Document' || item.fileTypeDisplay === 'Other' ? iconPath : imageApiBinderUrl(item.downloadUrl || item.previewUrl);
 
       return {
         id: index + 1, // Generate sequential ID for grid
         apiId: item.id, // Keep original API ID
-        title: item.fileName,
+        title: item.fileName || item.objectName || 'Untitled', // Fallback to objectName if fileName is empty
         galleryImg: galleryImgPath, // Use icon for documents, proxy URL for images/videos
         img: iconPath, // Icon based on file type
         type: item.fileTypeDisplay, // Document, Image, Video
@@ -338,6 +346,15 @@ const Page = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentTicketId, currentPage, pageSize, sortModel, filterModel, searchQuery]);
 
+  // Memoized Map for O(1) lookup of id -> apiId conversion (used in bulk download)
+  const idToApiIdMap = useMemo(() => {
+    const map = new Map<number | string, string>();
+    transformedMediaData.forEach(item => {
+      map.set(item.id, item.apiId);
+    });
+    return map;
+  }, [transformedMediaData]);
+
   // Function to download single file
   const handleDownloadSingleFile = useCallback(
     async (fileId: string): Promise<void> => {
@@ -394,13 +411,9 @@ const Page = () => {
     try {
       showSnackbar('info', 'Preparing download...');
 
-      // Get the API IDs of selected files from transformedMediaData
-      const selectedApiIds = selectedIds
-        .map(selectedId => {
-          const item = transformedMediaData.find(data => data.id === selectedId);
-          return item?.apiId;
-        })
-        .filter(Boolean);
+      // Get the API IDs of selected files using O(1) Map lookup instead of O(n) find
+      // This optimizes from O(n²) to O(n) complexity
+      const selectedApiIds = selectedIds.map(selectedId => idToApiIdMap.get(selectedId)).filter((apiId): apiId is string => Boolean(apiId));
 
       if (selectedApiIds.length === 0) {
         showSnackbar('error', 'Selected files not found');
@@ -433,22 +446,25 @@ const Page = () => {
       console.error('Error downloading files:', error);
       showSnackbar('error', 'Failed to download files');
     }
-  }, [currentTicketId, currentTicketCode, switchView, rowSelectionModel, selectedGalleryItems, transformedMediaData, showSnackbar]);
+  }, [currentTicketId, currentTicketCode, switchView, rowSelectionModel, selectedGalleryItems, idToApiIdMap, showSnackbar]);
 
-  const handleProjectBtn = useCallback((event: React.MouseEvent<HTMLButtonElement>, fileApiId: string) => {
-    setAnchorProjectBtn(event.currentTarget);
-    setSelectedFileIdForDeletion(String(fileApiId));
-    // Find the row with the matching apiId to add hover effect
-    const matchingRow = transformedMediaData.find(item => item.apiId === fileApiId);
-    if (matchingRow) {
-      const currentRow = document.querySelector('[data-id="' + matchingRow.id + '"]');
-      setTimeout(() => {
-        if (currentRow) {
-          currentRow.classList.add('Mui-hovered');
-        }
-      }, 0);
-    }
-  }, [transformedMediaData]);
+  const handleProjectBtn = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>, fileApiId: string) => {
+      setAnchorProjectBtn(event.currentTarget);
+      setSelectedFileIdForDeletion(String(fileApiId));
+      // Find the row with the matching apiId to add hover effect
+      const matchingRow = transformedMediaData.find(item => item.apiId === fileApiId);
+      if (matchingRow) {
+        const currentRow = document.querySelector('[data-id="' + matchingRow.id + '"]');
+        setTimeout(() => {
+          if (currentRow) {
+            currentRow.classList.add('Mui-hovered');
+          }
+        }, 0);
+      }
+    },
+    [transformedMediaData]
+  );
 
   const handleClose = useCallback(() => {
     setAnchorProjectBtn(null);
@@ -627,9 +643,12 @@ const Page = () => {
     return map;
   }, [dynamicEl]);
 
-  const getGalleryIndex = useCallback((itemId: string | number): number => {
-    return galleryIndexMap.get(itemId) ?? -1;
-  }, [galleryIndexMap]);
+  const getGalleryIndex = useCallback(
+    (itemId: string | number): number => {
+      return galleryIndexMap.get(itemId) ?? -1;
+    },
+    [galleryIndexMap]
+  );
 
   // Dynamic Light Gallery End
 
@@ -700,7 +719,7 @@ const Page = () => {
                 </NextLink>
               )}
 
-              {params.row.type == 'Document' && (
+              {(params.row.type == 'Document' || params.row.type == 'Other') && (
                 <a
                   onClick={() => {
                     handleDownloadSingleFile(params.row.apiId);
@@ -711,7 +730,7 @@ const Page = () => {
                     <Box sx={{ minWidth: '40px', display: 'flex', position: 'relative' }}>
                       <Image
                         src={params.row.img}
-                        alt={params.row.title || 'Document'}
+                        alt={params.row.title || (params.row.type === 'Other' ? 'Other' : 'Document')}
                         width={40}
                         height={density !== 'compact' ? 40 : 30}
                         style={{ objectFit: 'contain' }}
@@ -942,23 +961,26 @@ const Page = () => {
 
   //   ------------------------------------------------------ filterCategories Function ------------------------------------------------
 
-  // Function to create filterCategories based on columns order
-  const filterCategories: FilterCategoryMapping[] = columns
-    .map(column => {
-      const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
-      if (category) {
-        return {
-          name: category.name,
-          items: category.items || [], // For checkbox-based categories
-          value: category.value || null, // For date-based categories
-          onChange: category.onChange,
-          isExpanded: category.isExpanded,
-          fieldType: category.fieldType,
-        };
-      }
-      return null; // Skip columns that don't have a matching category
-    })
-    .filter(Boolean) as FilterCategoryMapping[]; // Filter out null values
+  // Memoized function to create filterCategories based on columns order
+  // Only recalculates when columns or categoryMapping changes
+  const filterCategories: FilterCategoryMapping[] = useMemo(() => {
+    return columns
+      .map(column => {
+        const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
+        if (category) {
+          return {
+            name: category.name,
+            items: category.items || [], // For checkbox-based categories
+            value: category.value || null, // For date-based categories
+            onChange: category.onChange,
+            isExpanded: category.isExpanded,
+            fieldType: category.fieldType,
+          };
+        }
+        return null; // Skip columns that don't have a matching category
+      })
+      .filter(Boolean) as FilterCategoryMapping[]; // Filter out null values
+  }, [columns, categoryMapping]);
 
   //   -----------------------------------------------------------------------------------------------------------------
 
@@ -997,7 +1019,19 @@ const Page = () => {
 
   // Memoize filtered data to prevent recalculation on every render
   const filteredData = useMemo(() => {
-    return selectedChip === 'All' ? customFilteredRows : customFilteredRows.filter(item => item.type === selectedChip);
+    if (selectedChip === 'All') {
+      return customFilteredRows;
+    }
+    // Map chip labels to actual type values
+    const typeMap: { [key: string]: string } = {
+      Document: 'Document',
+      Image: 'Image',
+      Video: 'Video',
+      Videos: 'Video',
+      Others: 'Other',
+    };
+    const mappedType = typeMap[selectedChip] || selectedChip;
+    return customFilteredRows.filter(item => item.type === mappedType);
   }, [selectedChip, customFilteredRows]);
 
   const showPagination = filteredData.length >= 100; // Determine if pagination should be shown
@@ -1008,11 +1042,15 @@ const Page = () => {
   }, []);
 
   // Memoize document type counts to prevent recalculation on every render
-  const { imageDocs, documentDocs, videosDocs } = useMemo(() => ({
-    imageDocs: dataSource.filter(doc => doc.type === 'Image'),
-    documentDocs: dataSource.filter(doc => doc.type === 'Document'),
-    videosDocs: dataSource.filter(doc => doc.type === 'Videos' || doc.type === 'Video'),
-  }), [dataSource]);
+  const { imageDocs, documentDocs, videosDocs, otherDocs } = useMemo(
+    () => ({
+      imageDocs: dataSource.filter(doc => doc.type === 'Image'),
+      documentDocs: dataSource.filter(doc => doc.type === 'Document'),
+      otherDocs: dataSource.filter(doc => doc.type === 'Other'),
+      videosDocs: dataSource.filter(doc => doc.type === 'Videos' || doc.type === 'Video'),
+    }),
+    [dataSource]
+  );
 
   function stringAvatar(name: string | undefined | null) {
     if (!name) {
@@ -1078,13 +1116,16 @@ const Page = () => {
   }, []);
 
   // Handle Enter key press to submit search
-  const handleSearchKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      setSearchQuery(searchInputValue);
-      setCurrentPage(1);
-    }
-  }, [searchInputValue]);
+  const handleSearchKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        setSearchQuery(searchInputValue);
+        setCurrentPage(1);
+      }
+    },
+    [searchInputValue]
+  );
 
   // Clear search
   const handleClearSearch = useCallback(() => {
@@ -1107,7 +1148,16 @@ const Page = () => {
     if (selectedChip === 'All') {
       return customFilteredRows.filter(item => item.title.toLowerCase().includes(lowerSearchQuery));
     }
-    return customFilteredRows.filter(item => item.type === selectedChip && item.title.toLowerCase().includes(lowerSearchQuery));
+    // Map chip labels to actual type values
+    const typeMap: { [key: string]: string } = {
+      Document: 'Document',
+      Image: 'Image',
+      Video: 'Video',
+      Videos: 'Video',
+      Others: 'Other',
+    };
+    const mappedType = typeMap[selectedChip] || selectedChip;
+    return customFilteredRows.filter(item => item.type === mappedType && item.title.toLowerCase().includes(lowerSearchQuery));
   }, [selectedChip, customFilteredRows, searchQuery]);
 
   const handleSelectAll = useCallback(() => {
@@ -1121,22 +1171,25 @@ const Page = () => {
     setAllSelected(false);
   }, []);
 
-  const handleCheckClick = useCallback((id: number) => {
-    setGalleryViewCheck(true);
-    setSelectedGalleryItems(prev => {
-      const currentIndex = prev.indexOf(id);
-      const newChecked = [...prev];
+  const handleCheckClick = useCallback(
+    (id: number) => {
+      setGalleryViewCheck(true);
+      setSelectedGalleryItems(prev => {
+        const currentIndex = prev.indexOf(id);
+        const newChecked = [...prev];
 
-      if (currentIndex === -1) {
-        newChecked.push(id);
-      } else {
-        newChecked.splice(currentIndex, 1);
-      }
+        if (currentIndex === -1) {
+          newChecked.push(id);
+        } else {
+          newChecked.splice(currentIndex, 1);
+        }
 
-      setAllSelected(newChecked.length === cardFilteredItems.length);
-      return newChecked;
-    });
-  }, [cardFilteredItems.length]);
+        setAllSelected(newChecked.length === cardFilteredItems.length);
+        return newChecked;
+      });
+    },
+    [cardFilteredItems.length]
+  );
 
   const handleGridClick = useCallback(() => {
     setSwitchView(true);
@@ -1301,6 +1354,27 @@ const Page = () => {
                       }}
                       onClick={e => {
                         handleChipClick('Video');
+                      }}
+                    />
+                  </Badge>
+                )}
+              </>
+            )}
+
+            {otherDocs.length > 0 && (
+              <>
+                {loading ? (
+                  <Skeleton animation='wave' variant='rounded' width={95} height={32} />
+                ) : (
+                  <Badge badgeContent={otherDocs.length} color='primary'>
+                    <Chip
+                      label='Others'
+                      style={{
+                        backgroundColor: selectedChip === 'Others' ? '#6366F1' : '',
+                        color: selectedChip === 'Others' ? 'white' : '',
+                      }}
+                      onClick={e => {
+                        handleChipClick('Others');
                       }}
                     />
                   </Badge>
@@ -1501,19 +1575,19 @@ const Page = () => {
                           }}
                         >
                           <Tooltip title='Grid View'>
-                          <IconButton
-                            sx={{
-                              color: switchView ? 'common.black' : 'common.white',
-                              width: '50px',
-                            }}
-                            onClick={() => {
-                              setSwitchView(false);
-                            }}
-                          >
-                            <SvgIcon fontSize='small'>
-                              <FontAwesomeIcon icon={faList} />
-                            </SvgIcon>
-                          </IconButton>
+                            <IconButton
+                              sx={{
+                                color: switchView ? 'common.black' : 'common.white',
+                                width: '50px',
+                              }}
+                              onClick={() => {
+                                setSwitchView(false);
+                              }}
+                            >
+                              <SvgIcon fontSize='small'>
+                                <FontAwesomeIcon icon={faList} />
+                              </SvgIcon>
+                            </IconButton>
                           </Tooltip>
                         </Box>
                         <Box
@@ -1523,17 +1597,17 @@ const Page = () => {
                           }}
                         >
                           <Tooltip title='Gallery View'>
-                          <IconButton
-                            sx={{
-                              color: switchView ? 'common.white' : 'common.black',
-                              width: '50px',
-                            }}
-                            onClick={() => handleGridClick()}
-                          >
-                            <SvgIcon fontSize='small'>
-                              <FontAwesomeIcon icon={faGrid} />
-                            </SvgIcon>
-                          </IconButton>
+                            <IconButton
+                              sx={{
+                                color: switchView ? 'common.white' : 'common.black',
+                                width: '50px',
+                              }}
+                              onClick={() => handleGridClick()}
+                            >
+                              <SvgIcon fontSize='small'>
+                                <FontAwesomeIcon icon={faGrid} />
+                              </SvgIcon>
+                            </IconButton>
                           </Tooltip>
                         </Box>
                       </Box>
@@ -1699,19 +1773,19 @@ const Page = () => {
                   }}
                 >
                   <Tooltip title='Grid View'>
-                  <IconButton
-                    sx={{
-                      color: switchView ? 'common.black' : 'common.white',
-                      width: '50px',
-                    }}
-                    onClick={() => {
-                      setSwitchView(false);
-                    }}
-                  >
-                    <SvgIcon fontSize='small'>
-                      <FontAwesomeIcon icon={faList} />
-                    </SvgIcon>
-                  </IconButton>
+                    <IconButton
+                      sx={{
+                        color: switchView ? 'common.black' : 'common.white',
+                        width: '50px',
+                      }}
+                      onClick={() => {
+                        setSwitchView(false);
+                      }}
+                    >
+                      <SvgIcon fontSize='small'>
+                        <FontAwesomeIcon icon={faList} />
+                      </SvgIcon>
+                    </IconButton>
                   </Tooltip>
                 </Box>
                 <Box
@@ -1724,19 +1798,19 @@ const Page = () => {
                   }}
                 >
                   <Tooltip title='Gallery View'>
-                  <IconButton
-                    sx={{
-                      color: switchView ? 'common.white' : 'common.black',
-                      width: '50px',
-                    }}
-                    onClick={() => {
-                      setSwitchView(true);
-                    }}
-                  >
-                    <SvgIcon fontSize='small'>
-                      <FontAwesomeIcon icon={faGrid} />
-                    </SvgIcon>
-                  </IconButton>
+                    <IconButton
+                      sx={{
+                        color: switchView ? 'common.white' : 'common.black',
+                        width: '50px',
+                      }}
+                      onClick={() => {
+                        setSwitchView(true);
+                      }}
+                    >
+                      <SvgIcon fontSize='small'>
+                        <FontAwesomeIcon icon={faGrid} />
+                      </SvgIcon>
+                    </IconButton>
                   </Tooltip>
                 </Box>
               </Box>

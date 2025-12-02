@@ -50,15 +50,13 @@ import NavInfo from 'src/sections/dashboard/templates/nav-info';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay, StyledGridOverlay, stringAvatar } from 'src/custom-components/reusable-functions/functions';
-import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay, StyledGridOverlay } from 'src/custom-components/reusable-functions/functions';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { paths } from 'src/paths';
 import { locationsApi } from 'src/app/api/locations';
 import { LocationType, CreateLocationTypeRequest, UpdateLocationTypeRequest, AddCategoryRequest } from 'src/types/location-types';
 import { AdminPermissionGuard } from '@/components/guards/admin-permission-guard';
-import { formatLastModifiedDate } from '@/lib/utils/helpers';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -101,7 +99,6 @@ const Page = () => {
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [isCreating, setIsCreating] = useState<boolean>(false);
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
 
   // Export dropdown state
   const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
@@ -118,14 +115,6 @@ const Page = () => {
       const data = await locationsApi.getAllLocationTypes();
       setLocationTypes(data);
       setFilteredLocationTypes(data);
-      
-      // Set avatar colors
-      const initialColors = data.map((row, index) => ({
-        id: row.id,
-        color: getColorByIndex(index),
-        lighterColor: getLighterColorByIndex(index),
-      }));
-      setAvatarBackgroundColors(initialColors);
     } catch (error) {
       console.error('Error fetching location types:', error);
       showSnackbar('error', 'Failed to fetch location types');
@@ -541,7 +530,7 @@ const Page = () => {
             >
               <Link
                 prefetch={false}
-                href={`/dashboard/location-types/location-field-setup/${params.row?.id}/${params.row?.name}/${params.row?.categories[0]?.id}`}
+                href={`/dashboard/location-types-beta/location-field-setup/${params.row?.id}/${params.row?.name}/${params.row?.categories[0]?.id}`}
               >
                 {params.value}
               </Link>
@@ -625,7 +614,7 @@ const Page = () => {
       ),
     },
     {
-      field: 'updatedAt',
+      field: 'createdAt',
       headerName: 'Last Modified',
       minWidth: 200,
       flex: 0.4,
@@ -643,41 +632,23 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => {
-        const dateValue = params.value || params.row.createdAt;
-        const updatedByName = params.row.updatedByName || '';
-        
-        return (
-          <>
-            {isLoading ? (
-              <Skeleton width={170} />
-            ) : (
-              <Box>
-                <Stack direction='row' gap={1} alignItems='center'>
-                  {updatedByName && (
-                    <Avatar
-                      sx={{
-                        width: '25px',
-                        height: '25px',
-                        fontSize: '12px',
-                        backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
-                      }}
-                      {...stringAvatar(updatedByName)}
-                    />
-                  )}
-                  <Typography variant='body2' color='text.secondary'>
-                    {updatedByName && dateValue
-                      ? `${updatedByName} | ${formatLastModifiedDate(dateValue)}`
-                      : dateValue
-                      ? formatLastModifiedDate(dateValue)
-                      : '--'}
-                  </Typography>
-                </Stack>
-              </Box>
-            )}
-          </>
-        );
-      },
+      renderCell: (params: any) => (
+        <>
+          {isLoading ? (
+            <Skeleton width={170} />
+          ) : (
+            <Typography variant='body2' color='text.secondary'>
+              {new Date(params.value).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+            </Typography>
+          )}
+        </>
+      ),
     },
     {
       field: 'actions',

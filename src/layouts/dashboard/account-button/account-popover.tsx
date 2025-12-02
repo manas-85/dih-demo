@@ -147,7 +147,7 @@ export const AccountPopover: FC<AccountPopoverProps> = props => {
       </Box>
       <Divider />
       <Box sx={{ p: 1 }}>
-        <ListItemButton
+        {/* <ListItemButton
           onClick={handleChangeRole}
           sx={{
             borderRadius: 1,
@@ -164,11 +164,10 @@ export const AccountPopover: FC<AccountPopoverProps> = props => {
             primary={
               <Typography variant='body1'>
                 Switch Role
-                {/* {auth.role === Roles.MANAGER ? 'As Technician' : 'As Manager'} */}
               </Typography>
             }
           />
-        </ListItemButton>
+        </ListItemButton> */}
 
         <ListItemButton
           component={RouterLink}

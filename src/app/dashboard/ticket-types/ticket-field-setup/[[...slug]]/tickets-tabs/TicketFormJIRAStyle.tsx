@@ -61,8 +61,7 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { EntityCustomFields } from './customFields';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { uuidv7 } from 'uuidv7';
-import { ulid } from 'ulid';
+import { uuidv7 } from 'uuidv7';  
 
 interface Section {
   id: number;
@@ -1842,26 +1841,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                                     label='Required'
                                     sx={{ marginRight: 0 }}
                                   />
-                                  {/* <IconButton
-                                size="small"
-                                disabled={field.isSummaryField}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handlePreviewFieldMenuOpen(e, field.label);
-                                }}
-                                className="hover-button"
-                                sx={{
-                                  opacity: 0,
-                                  transition: 'opacity 0.3s ease-in-out',
-                                  color: 'text.secondary',
-                                  '&:hover': {
-                                    color: 'primary.main',
-                                    
-                                  },
-                                }}
-                              >
-                                <MoreVertIcon fontSize="small" />
-                              </IconButton> */}
+                                 
 
                                   <IconButton
                                     size='small'

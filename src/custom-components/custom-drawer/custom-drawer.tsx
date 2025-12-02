@@ -9,6 +9,7 @@ import {
   Stack,
   SvgIcon,
   Typography,
+  Tooltip,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes } from '@fortawesome/pro-light-svg-icons';
@@ -132,12 +133,20 @@ const CustomDrawer: FC<CustomDrawerProps> = ({
               {title}
             </Typography>
             {!commentStyle && (
-              <Typography
-                variant={subTitleVariant}
-                color={subTitleColor}
-              >
-                {subTitle}
-              </Typography>
+              <Tooltip title={typeof subTitle === 'string' ? subTitle : ''}>
+                <Typography
+                  variant={subTitleVariant}
+                  color={subTitleColor}
+                  noWrap
+                  sx={{
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    maxWidth: { xs: 160, lg: 400 },
+                  }}
+                >
+                  {subTitle}
+                </Typography>
+              </Tooltip>
             )}
           </Box>
         </DialogTitle>

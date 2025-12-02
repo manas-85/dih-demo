@@ -5,7 +5,7 @@ import { Autocomplete, Button, Chip, CircularProgress, Skeleton, styled, TextFie
 import Grid from '@mui/material/Unstable_Grid2';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { FieldType } from '@/types/field-types';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
 
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import CloseIcon from '@mui/icons-material/Close';
@@ -186,7 +186,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
     }
 
     // Validate min/max values on blur for number fields
-    if ((typeId === FieldType.Number || typeId === FieldType.Latitude || typeId === FieldType.Longitude) && event.target.value) {
+    if ((typeId === DataTypeEnum.WholeNumber.toString() || typeId === DataTypeEnum.Latitude.toString() || typeId === DataTypeEnum.Longitude.toString()) && event.target.value) {
       validateMinMaxValues(event.target.value);
     }
 
@@ -206,7 +206,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
     }
 
     // Validate min/max values on change for number fields
-    if ((typeId === FieldType.Number || typeId === FieldType.Latitude || typeId === FieldType.Longitude) && event.target.value) {
+    if ((typeId === DataTypeEnum.WholeNumber.toString() || typeId === DataTypeEnum.Latitude.toString() || typeId === DataTypeEnum.Longitude.toString()) && event.target.value) {
       validateMinMaxValues(event.target.value);
     }
 
@@ -430,7 +430,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
         <Grid lg={gridWidthLG} md={gridWidthMD} xs={gridWidthXS} sx={{ width: '100%' }}>
           {loadingState ? (
             <Skeleton width='100%' height={52} />
-          ) : typeId == FieldType.Dropdown ? (
+          ) : typeId == DataTypeEnum.Dropdown.toString() ? (
             <>
               <Autocomplete
                 freeSolo={freeSolo}
@@ -542,7 +542,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
             </>
           ) : (
             <>
-              {(typeId == FieldType.Number || typeId == FieldType.Latitude || typeId == FieldType.Longitude) && (
+              {(typeId == DataTypeEnum.WholeNumber.toString() || typeId == DataTypeEnum.Latitude.toString() || typeId == DataTypeEnum.Longitude.toString()) && (
                 <>
                   <TextField
                     fullWidth
@@ -589,7 +589,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                 </>
               )}
 
-              {(typeId == FieldType.Text || typeId == FieldType.TextArea) && (
+              {(typeId == DataTypeEnum.Text.toString() || typeId == DataTypeEnum.Notes.toString()) && (
                 <>
                   <TextField
                     fullWidth
@@ -636,7 +636,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                 </>
               )}
 
-              {typeId == FieldType.Email && (
+              {typeId == DataTypeEnum.Email.toString() && (
                 <>
                   <TextField
                     fullWidth
@@ -683,7 +683,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                 </>
               )}
 
-              {typeId == FieldType.Phone && (
+              {typeId == DataTypeEnum.PhoneNumber.toString() && (
                 <>
                   <TextField
                     fullWidth
@@ -730,7 +730,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                 </>
               )}
 
-              {typeId == FieldType.DateTime && (
+              {typeId == DataTypeEnum.DateTime.toString() && (
                 <>
                   <LocalizationProvider dateAdapter={AdapterDayjs}>
                     <DateTimePicker
@@ -795,7 +795,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                 </>
               )}
 
-              {typeId == FieldType.Date && (
+              {typeId == DataTypeEnum.Date.toString() && (
                 <>
                   <LocalizationProvider dateAdapter={AdapterDayjs}>
                     <DesktopDatePicker
@@ -839,7 +839,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                 </>
               )}
 
-              {(typeId == FieldType.Document || typeId == FieldType.Picture) && (
+              {(typeId == DataTypeEnum.Document.toString() || typeId == DataTypeEnum.Image.toString()) && (
                 <>
                   <Button
                     component='label'

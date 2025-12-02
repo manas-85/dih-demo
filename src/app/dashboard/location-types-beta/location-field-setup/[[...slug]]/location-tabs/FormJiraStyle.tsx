@@ -67,7 +67,7 @@ import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { faGripDotsVertical, faEllipsisVertical, faClone, faTrash, faSquareList } from '@fortawesome/pro-regular-svg-icons';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
-import { EntityCustomFields } from './customFields';
+//import { EntityCustomFields } from './customFields';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { HomeOutlined } from '@mui/icons-material';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
@@ -89,12 +89,12 @@ import {
   Section,
   Field,
 } from '@/types/location-types';
-import { FieldType } from '@/types/field-types';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { LocationTypeAPI as APILocationTypeInstance } from '../../../../../api/locations/types/index';
 import { HttpStatusCode } from 'axios';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { IconProp } from '@fortawesome/fontawesome-svg-core';
-import { ulid } from 'ulid';
+import { uuidv7 } from 'uuidv7';  
 
 /**
  * Dropdown option structure matching API format
@@ -110,8 +110,8 @@ interface DropdownOption {
 /**
  * Helper function to check if a field type ID matches a specific FieldType enum value
  */
-const isFieldType = (fieldTypeId: string | undefined, fieldType: FieldType): boolean => {
-  return fieldTypeId === fieldType;
+const isFieldType = (fieldTypeId: string | undefined, fieldType: DataTypeEnum): boolean => {
+  return fieldTypeId === fieldType.toString();
 };
 
 /**
@@ -122,24 +122,26 @@ const getFieldTypeDisplayName = (fieldTypeId: string | undefined, fieldTypes?: a
   if (!fieldTypeId) return 'Text';
 
   // First, try to map using FieldType enum
-  const fieldTypeMap: { [key in FieldType]: string } = {
-    [FieldType.Text]: 'Text',
-    [FieldType.TextArea]: 'Text',
-    [FieldType.Date]: 'Date',
-    [FieldType.DateTime]: 'Date',
-    [FieldType.Dropdown]: 'Dropdown',
-    [FieldType.Picture]: 'Image',
-    [FieldType.Document]: 'Image',
-    [FieldType.Number]: 'Number',
-    [FieldType.Latitude]: 'Number',
-    [FieldType.Longitude]: 'Number',
-    [FieldType.Email]: 'Email',
-    [FieldType.Phone]: 'Phone',
+  const fieldTypeMap: { [key in DataTypeEnum]: string } = {
+    [DataTypeEnum.Text]: 'Text',
+    [DataTypeEnum.Date]: 'Date',
+    [DataTypeEnum.DateTime]: 'Date',
+    [DataTypeEnum.Dropdown]: 'Dropdown',
+    [DataTypeEnum.Image]: 'Image',
+    [DataTypeEnum.Document]: 'Image',
+    [DataTypeEnum.WholeNumber]: 'Number',
+    [DataTypeEnum.Decimal]: 'Number',
+    [DataTypeEnum.PhoneNumber]: 'Phone',
+    [DataTypeEnum.Media]: 'Media',
+    [DataTypeEnum.Notes]: 'Notes',
+    [DataTypeEnum.Latitude]: 'Number',
+    [DataTypeEnum.Longitude]: 'Number',
+    [DataTypeEnum.Email]: 'Email',
   };
 
   // Check if fieldTypeId matches an enum value
-  if (fieldTypeMap[fieldTypeId as FieldType]) {
-    return fieldTypeMap[fieldTypeId as FieldType];
+  if (fieldTypeMap[fieldTypeId as unknown as DataTypeEnum]) {
+    return fieldTypeMap[fieldTypeId as unknown as DataTypeEnum];
   }
 
   // Fallback: look up in fieldTypes array if provided
@@ -384,7 +386,7 @@ const mapApiSectionToComponentSection = (apiSection: LocationSection): Section =
   if (!apiSection.id) {
     console.warn('API section missing id:', apiSection);
   }
-  const sectionId = apiSection.id || ulid(); // Use ULID for new sections if API id is missing (shouldn't happen)
+  const sectionId = apiSection.id || uuidv7(); // Use UUIDv7 for new sections if API id is missing (shouldn't happen)
 
   // Map fields in this section
   const mappedFields: Field[] = [];
@@ -1034,22 +1036,22 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     };
 
     // Static display name to FieldType enum mappings (fallback)
-    const displayNameToFieldTypeEnum: Record<string, FieldType> = {
-      alphanumeric: FieldType.Text,
-      text: FieldType.Text,
-      dropdown: FieldType.Dropdown,
-      date: FieldType.Date,
-      time: FieldType.DateTime,
-      datetime: FieldType.DateTime,
-      image: FieldType.Picture,
-      picture: FieldType.Picture,
-      document: FieldType.Document,
-      number: FieldType.Number,
-      email: FieldType.Email,
-      phone: FieldType.Phone,
-      textarea: FieldType.TextArea,
-      latitude: FieldType.Latitude,
-      longitude: FieldType.Longitude,
+    const displayNameToFieldTypeEnum: Record<string, DataTypeEnum> = {
+      alphanumeric: DataTypeEnum.Text,
+      text: DataTypeEnum.Text,
+      dropdown: DataTypeEnum.Dropdown,
+      date: DataTypeEnum.Date,
+      time: DataTypeEnum.DateTime,
+      datetime: DataTypeEnum.DateTime,
+      image: DataTypeEnum.Image,
+      picture: DataTypeEnum.Image,
+      document: DataTypeEnum.Document,
+      number: DataTypeEnum.WholeNumber,
+      email: DataTypeEnum.Email,
+      phone: DataTypeEnum.PhoneNumber,
+      textarea: DataTypeEnum.Notes,
+      latitude: DataTypeEnum.Latitude,
+      longitude: DataTypeEnum.Longitude,
     };
 
     // Build lookup map from fieldTypes array
@@ -1082,7 +1084,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     Object.entries(displayNameToFieldTypeEnum).forEach(([displayName, enumValue]) => {
       if (!lookupMap.has(displayName)) {
         // Find the fieldType that matches this enum value
-        const matchingType = fieldTypes.find(type => type.id === enumValue);
+        const matchingType = fieldTypes.find(type => type.id === enumValue.toString());
         if (matchingType?.id) {
           lookupMap.set(displayName, matchingType.id);
         }
@@ -1103,7 +1105,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
    * Default field type ID (Text/Alphanumeric) - memoized to avoid repeated lookups
    */
   const defaultFieldTypeId = useMemo(() => {
-    return fieldTypes.find(x => isFieldType(x.id, FieldType.Text))?.id || '';
+    return fieldTypes.find(x => isFieldType(x.id, DataTypeEnum.Text))?.id || '';
   }, [fieldTypes]);
 
   /**
@@ -1533,7 +1535,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
       // Create new dropdown option object
       const newOption: DropdownOption = {
-        id: ulid(), // Generate new ULID for the dropdown option
+        id: uuidv7(), // Generate new ULID for the dropdown option
         value: optionText,
         displayText: optionText,
         sortOrder: editCustomField.dropdownOptions.length,
@@ -1562,7 +1564,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
       // Create new dropdown option object
       const newOption: DropdownOption = {
-        id: ulid(), // Generate new ULID for the dropdown option
+        id: uuidv7(), // Generate new ULID for the dropdown option
         value: optionText,
         displayText: optionText,
         sortOrder: newField.dropdownOptions.length,
@@ -1686,7 +1688,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const handleAddField = () => {
     if (newField.label.trim()) {
       // Check if field type is dropdown using FieldType enum
-      const isDropdownType = isFieldType(newField.type, FieldType.Dropdown);
+      const isDropdownType = isFieldType(newField.type, DataTypeEnum.Dropdown);
 
       // Validate dropdown fields must have at least one option
       if (isDropdownType && (!newField.dropdownOptions || newField.dropdownOptions.length === 0)) {
@@ -1695,14 +1697,14 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       }
 
       // Generate ULID for new field
-      const newFieldId = ulid();
+      const newFieldId = uuidv7();
 
       // Map field type ID to display name using FieldType enum (with fallback to fieldTypes array)
       const fieldTypeDisplayName = getFieldTypeDisplayName(newField.type, fieldTypes);
 
       // Generate new dropdownGroupId if field has dropdown options
       const dropdownOptions = isDropdownType ? newField.dropdownOptions || [] : [];
-      const newDropdownGroupId = dropdownOptions && dropdownOptions.length > 0 ? ulid() : undefined;
+      const newDropdownGroupId = dropdownOptions && dropdownOptions.length > 0 ? uuidv7() : undefined;
 
       const newFieldData = {
         id: newFieldId,
@@ -1947,7 +1949,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const handleAddSection = () => {
     if (newSectionName.trim()) {
       // Generate ULID for new section
-      const newSectionId = ulid();
+      const newSectionId = uuidv7();
       const newSection: Section = {
         id: newSectionId,
 
@@ -2069,7 +2071,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     const sectionToClone = sections.find(s => s.id === sectionId);
     if (sectionToClone) {
       // Generate ULID for cloned section
-      const newSectionId = ulid();
+      const newSectionId = uuidv7();
       const sectionName = getSectionName(sectionToClone);
 
       // Find all fields that belong to the original section
@@ -2081,17 +2083,17 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         const clonedDropdownOptions = field.dropdownOptions
           ? field.dropdownOptions.map(option => ({
               ...option,
-              id: ulid(), // Generate new ULID for each cloned dropdown option
+              id: uuidv7(), // Generate new ULID for each cloned dropdown option
               // Keep value, displayText, sortOrder, and isActive as they are
             }))
           : undefined;
 
         // Generate new dropdownGroupId if field has dropdown options
-        const newDropdownGroupId = clonedDropdownOptions && clonedDropdownOptions.length > 0 ? ulid() : undefined;
+        const newDropdownGroupId = clonedDropdownOptions && clonedDropdownOptions.length > 0 ? uuidv7() : undefined;
 
         return {
           ...field,
-          id: ulid(), // Generate new ULID for each cloned field
+          id: uuidv7(), // Generate new ULID for each cloned field
           sectionId: newSectionId, // Link cloned field to new section
           label: `${field.label} (Copy)`, // Append "(Copy)" to field label
           alias: `${field.alias || field.label} (Copy)`, // Append "(Copy)" to field alias
@@ -2290,7 +2292,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const handleUpdateCustomField = () => {
     if (editingFieldIdForDrawer !== null) {
       // Check if field type is dropdown using FieldType enum
-      const isDropdown = isFieldType(editCustomField.type, FieldType.Dropdown);
+      const isDropdown = isFieldType(editCustomField.type, DataTypeEnum.Dropdown);
 
       // Validate dropdown fields must have at least one option
       if (isDropdown && (!editCustomField.dropdownOptions || editCustomField.dropdownOptions.length === 0)) {
@@ -2346,18 +2348,18 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const handleCloneFieldFromMenu = () => {
     if (selectedField) {
       // Generate ULID for cloned field (not using counter/index)
-      const newFieldId = ulid();
+      const newFieldId = uuidv7();
       // Deep clone dropdown options if they exist, with new ULIDs for each option
       const clonedDropdownOptions = selectedField.dropdownOptions
         ? selectedField.dropdownOptions.map(option => ({
             ...option,
-            id: ulid(), // Generate new ULID for each cloned dropdown option
+            id: uuidv7(), // Generate new ULID for each cloned dropdown option
             // Keep value, displayText, sortOrder, and isActive as they are
           }))
         : undefined;
 
       // Generate new dropdownGroupId if field has dropdown options
-      const newDropdownGroupId = clonedDropdownOptions && clonedDropdownOptions.length > 0 ? ulid() : undefined;
+      const newDropdownGroupId = clonedDropdownOptions && clonedDropdownOptions.length > 0 ? uuidv7() : undefined;
 
       const clonedField = {
         ...selectedField,
@@ -2421,18 +2423,18 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       const field = fields.find(f => f.label === selectedPreviewField);
       if (field) {
         // Generate ULID for cloned field (not using counter/index)
-        const newFieldId = ulid();
+        const newFieldId = uuidv7();
         // Deep clone dropdown options if they exist, with new ULIDs for each option
         const clonedDropdownOptions = field.dropdownOptions
           ? field.dropdownOptions.map(option => ({
               ...option,
-              id: ulid(), // Generate new ULID for each cloned dropdown option
+              id: uuidv7(), // Generate new ULID for each cloned dropdown option
               // Keep value, displayText, sortOrder, and isActive as they are
             }))
           : undefined;
 
         // Generate new dropdownGroupId if field has dropdown options
-        const newDropdownGroupId = clonedDropdownOptions && clonedDropdownOptions.length > 0 ? ulid() : undefined;
+        const newDropdownGroupId = clonedDropdownOptions && clonedDropdownOptions.length > 0 ? uuidv7() : undefined;
 
         const clonedField = {
           ...field,
@@ -2498,7 +2500,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     );
 
     // Check if field type is dropdown using FieldType enum
-    const isDropdown = foundFieldType ? isFieldType(foundFieldType.id, FieldType.Dropdown) : false;
+    const isDropdown = foundFieldType ? isFieldType(foundFieldType.id, DataTypeEnum.Dropdown) : false;
     // Extract dropdownOptions - handle undefined, null, and array cases
     // dropdownOptions can be undefined (from API mapping) or an array
     const fieldDropdownOptions = (field as any)?.dropdownOptions;
@@ -2510,7 +2512,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         : [];
 
     // Use foundFieldType.id if found, otherwise try to find a default alphanumeric type (Text from enum)
-    const defaultAlphanumericType = fieldTypes.find(x => isFieldType(x.id, FieldType.Text));
+    const defaultAlphanumericType = fieldTypes.find(x => isFieldType(x.id, DataTypeEnum.Text));
     const fieldTypeId = foundFieldType?.id || defaultAlphanumericType?.id || '';
 
     setEditCustomField({
@@ -2681,7 +2683,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
             } else {
               // If no non-General section exists, create a default one
               // Generate ULID for new default section
-              const newSectionId = ulid();
+              const newSectionId = uuidv7();
               const defaultSection = {
                 id: newSectionId,
                 name: 'Default Section',
@@ -4087,7 +4089,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                       onChange={e => {
                         const newTypeId = e.target.value as string;
                         // Check if field type is dropdown using FieldType enum
-                        const isDropdownType = isFieldType(newTypeId, FieldType.Dropdown);
+                        const isDropdownType = isFieldType(newTypeId, DataTypeEnum.Dropdown);
                         // Initialize dropdownOptions array if switching to dropdown type and it doesn't exist
                         const updatedDropdownOptions =
                           isDropdownType && !editCustomField.dropdownOptions
@@ -4099,7 +4101,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                         setEditCustomField({
                           ...editCustomField,
                           id: editCustomField.id,
-                          type: newTypeId,
+                          type: newTypeId as unknown as string,
                           dropdownOptions: updatedDropdownOptions,
                         });
                       }}
@@ -4135,7 +4137,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                   />
                 )}
 
-                {isFieldType(editCustomField.type, FieldType.Dropdown) && (
+                {isFieldType(editCustomField.type, DataTypeEnum.Dropdown) && (
                   <Box sx={{ mb: 1.5 }}>
                     <Typography variant='subtitle1' sx={{ mb: 1 }}>
                       Dropdown Options
@@ -4315,7 +4317,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 variant='contained'
                 disabled={
                   !editCustomField.label.trim() ||
-                  (isFieldType(editCustomField.type, FieldType.Dropdown) && (!editCustomField.dropdownOptions || editCustomField.dropdownOptions.length === 0))
+                  (isFieldType(editCustomField.type, DataTypeEnum.Dropdown) && (!editCustomField.dropdownOptions || editCustomField.dropdownOptions.length === 0))
                 }
                 sx={{
                   '&:disabled': {
@@ -4391,7 +4393,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                   </FormControl>
                 </Box>
 
-                {newField.type === FieldType.Dropdown && (
+                {newField.type === DataTypeEnum.Dropdown.toString() && (
                   <Box sx={{ mb: 1.5 }}>
                     <Typography variant='subtitle1' sx={{ mb: 1 }}>
                       Dropdown Options
@@ -4545,7 +4547,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
               <Button
                 onClick={handleAddField}
                 variant='contained'
-                disabled={!newField.label.trim() || (newField.type === FieldType.Dropdown && newField.dropdownOptions.length === 0)}
+                disabled={!newField.label.trim() || (newField.type === DataTypeEnum.Dropdown.toString() && newField.dropdownOptions.length === 0)}
                 sx={{
                   backgroundColor: 'grey.300',
                   color: 'grey.600',

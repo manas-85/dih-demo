@@ -1,5 +1,5 @@
 'use client';
-import { ulid } from 'ulid';
+import { uuidv7 } from 'uuidv7';
 import React, { useCallback, useEffect, useState, useRef, RefObject, useMemo } from 'react';
 import * as Yup from 'yup';
 import { useFormik, FormikHelpers, FormikValues } from 'formik';
@@ -59,7 +59,7 @@ import { DropdownSelection, MediaFile, FilterOperator, FilterOption } from '@/ty
 
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import { HttpStatusCode } from 'axios';
-import { FieldType } from '@/types/field-types';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { ApiSearchOption, CustomApiSearchDropdown } from '@/custom-components/custom-api-search-dropdown';
 import { FireplaceRounded } from '@mui/icons-material';
 
@@ -563,7 +563,7 @@ const Page = () => {
       }
 
       const allMediaFiles = incomingFields
-        .filter(x => x?.typeId === FieldType.Document || x?.typeId === FieldType.Picture)
+        .filter(x => x?.typeId === DataTypeEnum.Document.toString() || x?.typeId === DataTypeEnum.Image.toString())
         .map(x => x.value)
         .filter(value => value && typeof value != 'string' && typeof value == 'object');
 
@@ -1075,7 +1075,7 @@ const Page = () => {
       if (!instanceGroups) {
         return {
           locationSectionTemplateId: section.id!,
-          id: ulid(),
+          id: uuidv7(),
           isNotApplicable: false,
           instances: [],
         };
@@ -1087,12 +1087,12 @@ const Page = () => {
           const fields = instanceFields.map(field => {
             const fieldValue = (formikUserDefined.values as FormikValuesExtended)[field.name];
             const isDropdownField = field.options && field.options.length > 0;
-            const isMediaField = field.typeId === FieldType.Document || field.typeId === FieldType.Picture;
+            const isMediaField = field.typeId === DataTypeEnum.Document.toString() || field.typeId === DataTypeEnum.Image.toString();
 
             return {
               locationFieldTemplateId: field.locationFieldTemplateId,
-              id: ulid(),
-              originalId: field.id,
+              id: uuidv7(),
+              originalId: uuidv7(),
               value: isDropdownField || isMediaField ? null : fieldValue || null,
               isNotApplicable: false,
               dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
@@ -1101,7 +1101,7 @@ const Page = () => {
 
           return {
             instanceNumber,
-            id: ulid(),
+            id: uuidv7(),
             instanceName: instanceNumber > 1 ? `Instance ${instanceNumber}` : null,
             isNotApplicable: false,
             fields,
@@ -1110,7 +1110,7 @@ const Page = () => {
 
       return {
         locationSectionTemplateId: section.id!,
-        id: ulid(),
+        id: uuidv7(),
         isNotApplicable: false,
         instances,
       };
@@ -1210,7 +1210,7 @@ const Page = () => {
 
     // Get the original fields for this section
     const sectionFields = section.fields?.filter(field => field.isActive) || [];
-    const instanceId = ulid();
+    const instanceId = uuidv7();
     const newInstanceFields = mapFieldsToFieldsMapper(sectionFields, newInstanceNumber, instanceId);
 
     // Add section information to each field
@@ -1277,7 +1277,7 @@ const Page = () => {
         userDefinedSections.forEach(section => {
           if (section.isActive && section.fields) {
             const sectionFields = section.fields.filter(field => field.isActive);
-            let copId = ulid();
+            let copId = uuidv7();
             const mappedFields = mapFieldsToFieldsMapper(sectionFields, 1, copId); // Start with instance 1
             // Add section information to each field
             mappedFields.forEach(field => {
