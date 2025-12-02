@@ -1,6 +1,6 @@
 'use client';
 
-import { Typography, Box, Stack, IconButton, Avatar, Link, Divider, Tooltip, Skeleton, CircularProgress, SvgIcon } from '@mui/material';
+import { Typography, Box, Stack, IconButton, Avatar, Link, Divider, Tooltip, Skeleton, CircularProgress, SvgIcon, Snackbar, Alert } from '@mui/material';
 import React, { useState, useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowRight, faBookmark } from '@fortawesome/pro-regular-svg-icons';
@@ -15,6 +15,7 @@ import './styles/data-table.css';
 import './styles/copied-graph2.css';
 import dynamic from 'next/dynamic';
 import { augmentAiApi } from 'src/app/api/augment-ai';
+import { paths } from 'src/paths';
 
 // Dynamically import DataTable to avoid SSR issues
 const DataTable = dynamic(() => import('./data-table'), { ssr: false });
@@ -94,6 +95,7 @@ const Response: React.FC<ResponseProps> = ({
   const [isBookmarked, setIsBookmarked] = useState<boolean>(false);
   const [sourcesDrawerOpen, setSourcesDrawerOpen] = useState(false);
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
+  const [shareCopied, setShareCopied] = useState<boolean>(false);
   const completionCalledRef = useRef(false);
   const prevResponseRef = useRef('');
   
@@ -1393,16 +1395,66 @@ const Response: React.FC<ResponseProps> = ({
             arrow
           >
             <IconButton
-              onClick={() => {
-                // Handle share
+              onClick={async () => {
+                if (!currentChatId || !moduleType) {
+                  return;
+                }
+                
+                // Map moduleType to the module name used in URL
+                const moduleMap: { [key: string]: string } = {
+                  'Hub': 'Athenahub',
+                  'Insight': 'Athena Insight',
+                  'Portfolio Compass': 'Portfolio Compass',
+                  'Resource Intelligence': 'Resource Intelligence',
+                  'Market Pulse': 'Market Pulse',
+                };
+                
+                const moduleName = moduleMap[moduleType] || moduleType;
+                
+                // Construct the full URL
+                const shareUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}${paths.dashboard.augmentAi.index}?chat_id=${encodeURIComponent(currentChatId)}&module=${encodeURIComponent(moduleName)}`;
+                
+                try {
+                  // Copy to clipboard
+                  await navigator.clipboard.writeText(shareUrl);
+                  setShareCopied(true);
+                  
+                  // Hide the snackbar after 2 seconds
+                  setTimeout(() => {
+                    setShareCopied(false);
+                  }, 2000);
+                } catch (err) {
+                  console.error('Failed to copy URL:', err);
+                  // Fallback for older browsers
+                  const textArea = document.createElement('textarea');
+                  textArea.value = shareUrl;
+                  textArea.style.position = 'fixed';
+                  textArea.style.left = '-999999px';
+                  document.body.appendChild(textArea);
+                  textArea.select();
+                  try {
+                    document.execCommand('copy');
+                    setShareCopied(true);
+                    setTimeout(() => {
+                      setShareCopied(false);
+                    }, 2000);
+                  } catch (fallbackErr) {
+                    console.error('Fallback copy failed:', fallbackErr);
+                  }
+                  document.body.removeChild(textArea);
+                }
               }}
               size="small"
+              disabled={!currentChatId || !moduleType}
               sx={{
                 color: theme.palette.text.secondary,
                 width: 32,
                 height: 32,
                 '&:hover': {
                   backgroundColor: theme.palette.action.hover,
+                },
+                '&:disabled': {
+                  opacity: 0.5,
                 },
               }}
             >
@@ -1625,6 +1677,32 @@ const Response: React.FC<ResponseProps> = ({
           }
         `}
       </style>
+      
+      {/* Share URL copied notification */}
+      <Snackbar
+        open={shareCopied}
+        autoHideDuration={2000}
+        onClose={() => setShareCopied(false)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert 
+          onClose={() => setShareCopied(false)} 
+          severity="success" 
+          sx={{ 
+            width: '100%',
+            backgroundColor: '#4caf50',
+            color: '#ffffff',
+            '& .MuiAlert-icon': {
+              color: '#ffffff',
+            },
+            '& .MuiAlert-action .MuiIconButton-root': {
+              color: '#ffffff',
+            },
+          }}
+        >
+          Link copied to clipboard!
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };
