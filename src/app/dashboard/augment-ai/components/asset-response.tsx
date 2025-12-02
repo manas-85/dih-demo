@@ -130,7 +130,7 @@ const AssetsResponse: React.FC<AssetsResponseProps> = ({
                 }}
               >
                 {Object.entries(extractedData).map(([key, value]) => {
-                  const displayValue = value || 'Not Detected';
+                  const displayValue = (value as string) || 'Not Detected';
                   const isAlert = key === 'Alert' && displayValue === 'No';
                   
                   return (
@@ -149,7 +149,7 @@ const AssetsResponse: React.FC<AssetsResponseProps> = ({
                           variant="body2"
                           sx={{ fontWeight: 600, textAlign: 'right' }}
                         >
-                          {displayValue}
+                          {String(displayValue)}
                         </Typography>
                         {isAlert && (
                           <Box
