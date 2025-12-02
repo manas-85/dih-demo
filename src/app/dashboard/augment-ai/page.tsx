@@ -244,6 +244,12 @@ const Page = () => {
   const isMounted = useMounted();
   const { setComponent, clearComponent } = useUI<UiContextType>();
   const theme = useTheme();
+  
+  // Helper function to check if toggleOption is a module with API (Hub, Insight, or Agents)
+  const isModuleWithAPI = (option: string): boolean => {
+    return option === 'Hub' || option === 'Insight' || 
+           option === 'Portfolio Compass' || option === 'Resource Intelligence' || option === 'Market Pulse';
+  };
   const [searchInput, setSearchInput] = useState<string>('');
   const [showSuggestions, setShowSuggestions] = useState<boolean>(false);
   const [bannerVisible, setBannerVisible] = useState(true);
@@ -340,6 +346,16 @@ const Page = () => {
   const [hubInsightThinking, setHubInsightThinking] = useState<string>(''); // Track thinking content for Hub/Insight modules
   const [hubInsightVisualData, setHubInsightVisualData] = useState<any>(null); // Track visual data for Insight modules
   const [isLoadingChatDetails, setIsLoadingChatDetails] = useState<boolean>(false); // Track loading state for chat details
+  const [safetyResults, setSafetyResults] = useState<any>(null); // Safety Detection API results
+  const [safetyImagePreview, setSafetyImagePreview] = useState<string | null>(null); // Safety uploaded image preview
+  const [safetyAnalyzedImage, setSafetyAnalyzedImage] = useState<string | null>(null); // Safety analyzed image
+  const [safetyFilename, setSafetyFilename] = useState<string>(''); // Safety filename from API
+  const [isProcessingSafety, setIsProcessingSafety] = useState<boolean>(false); // Safety processing state
+  const [assetResults, setAssetResults] = useState<any>(null); // Asset Detection API results (extracted_data)
+  const [assetImagePreview, setAssetImagePreview] = useState<string | null>(null); // Asset uploaded image preview
+  const [assetAnalyzedImage, setAssetAnalyzedImage] = useState<string | null>(null); // Asset analyzed image
+  const [assetFilename, setAssetFilename] = useState<string>(''); // Asset filename from API
+  const [isProcessingAsset, setIsProcessingAsset] = useState<boolean>(false); // Asset processing state
   const questionTextRef = useRef<HTMLDivElement | null>(null);
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
@@ -348,6 +364,47 @@ const Page = () => {
   // Helper function to change toggle option and dispatch event immediately
   const handleToggleOptionChange = (newOption: string) => {
     console.log(`📋 Page: Changing toggle option from ${toggleOption} to ${newOption}`);
+    
+    // Clear Safety data when switching away from Safety
+    if (toggleOption === 'Safety' && newOption !== 'Safety') {
+      console.log('🧹 Clearing Safety data');
+      setSafetyResults(null);
+      setSafetyImagePreview(null);
+      setSafetyAnalyzedImage(null);
+      setSafetyFilename('');
+      setIsProcessingSafety(false);
+    }
+    
+    // Clear Asset data when switching away from Asset
+    if (toggleOption === 'Asset' && newOption !== 'Asset') {
+      console.log('🧹 Clearing Asset data');
+      setAssetResults(null);
+      setAssetImagePreview(null);
+      setAssetAnalyzedImage(null);
+      setAssetFilename('');
+      setIsProcessingAsset(false);
+    }
+    
+    // Clear all conversation data when switching modules (to prevent showing previous module's data)
+    console.log('🧹 Clearing conversation data for module switch');
+    setSubmittedQuery('');
+    setFullResponse('');
+    setConversationContext([]);
+    setCurrentChatId(null);
+    setPendingHubQuestion(null);
+    setHubInsightResponse('');
+    setHubInsightThinking('');
+    setHubInsightVisualData(null);
+    setConversationHistory([]);
+    setShouldStartStreaming(false);
+    setQuestionExpanded(false);
+    setShowQuestionMore(false);
+    
+    // Reset to prompt view when switching modules (unless switching to Safety/Asset)
+    if (newOption !== 'Safety' && newOption !== 'Asset') {
+      setViewMode('prompt');
+    }
+    
     setToggleOption(newOption);
 
     // Clear input and suggestions when switching to Safety or Asset
@@ -355,6 +412,9 @@ const Page = () => {
       setSearchInput('');
       setShowSuggestions(false);
     }
+
+    // Only hide history for Safety or Asset Detection, show for all other modules
+    setHideHistory(newOption === 'Safety' || newOption === 'Asset');
 
     // Reset assistant steps and progress bar states when switching modules
     // This ensures progress bar shows correctly when asking a question in the new module
@@ -370,6 +430,9 @@ const Page = () => {
       'Hub': 'Augment: Hub',
       'Safety': 'Safety',
       'Asset': 'Assets',
+      'Portfolio Compass': 'Portfolio Compass',
+      'Resource Intelligence': 'Resource Intelligence',
+      'Market Pulse': 'Market Pulse',
     };
     setSelectedAugmentOption(optionMap[newOption] || `Augment: ${newOption}`);
 
@@ -422,7 +485,13 @@ const Page = () => {
     try {
       setIsLoadingChatHistory(true);
       // Use provided model or determine based on toggleOption
-      const modelToUse = model || (toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub');
+      const modelToUse = model || (
+        toggleOption === 'Insight' ? 'Athena Insight' 
+        : toggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
+        : toggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+        : toggleOption === 'Market Pulse' ? 'Market Pulse'
+        : 'Athenahub'
+      );
       console.log(`📋 Search dialog: Fetching chat history for model: ${modelToUse}`);
 
       const response = await augmentAiApi.getChatHistory({
@@ -452,7 +521,11 @@ const Page = () => {
     console.log(`📋 New chat created for model: ${model}, refreshing chat history...`);
     
     // Determine expected toggle option based on model
-    const expectedToggleOption = model === 'Athena Insight' ? 'Insight' : 'Hub';
+    const expectedToggleOption = model === 'Athena Insight' ? 'Insight' 
+      : model === 'Portfolio Compass' ? 'Portfolio Compass'
+      : model === 'Resource Intelligence' ? 'Resource Intelligence'
+      : model === 'Market Pulse' ? 'Market Pulse'
+      : 'Hub';
     
     // Only refresh if the model matches the current toggle option
     if (expectedToggleOption === toggleOption) {
@@ -559,6 +632,8 @@ const Page = () => {
   const handleAgentCardClick = (agentName: string) => {
     // Set the selected agent in the top nav
     setSelectedAugmentOption(agentName);
+    // Update toggleOption to match the agent
+    handleToggleOptionChange(agentName);
     // Reset to empty results view with bottom input visible (New Chat view)
     setViewMode('results');
     setSearchInput('');
@@ -570,7 +645,8 @@ const Page = () => {
     setActiveTab('response');
     setBannerVisible(false);
     setConversationHistory([]);
-    setHideHistory(true);
+    // Only hide history for Safety or Asset Detection, not for API modules (Hub, Insight, or the three agents)
+    setHideHistory(agentName === 'Safety' || agentName === 'Asset');
     setAssistantStepsDone(false);
     setAssistantStepsExpanded(false);
     setAssistantStepsDelayComplete(false);
@@ -578,6 +654,12 @@ const Page = () => {
     setQuestionExpanded(false);
     setShowQuestionMore(false);
     setEditingQuestionId(null);
+    // Reset chat context for new agent
+    setCurrentChatId(null);
+    setConversationContext([]);
+    setHubInsightResponse('');
+    setHubInsightThinking('');
+    setHubInsightVisualData(null);
   };
 
   /* End Search Dialog */
@@ -605,7 +687,11 @@ const Page = () => {
         try {
           setIsLoadingBookmarkHistory(true);
           // Determine model based on toggleOption
-          const model = toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+          const model = toggleOption === 'Insight' ? 'Athena Insight' 
+            : toggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
+            : toggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+            : toggleOption === 'Market Pulse' ? 'Market Pulse'
+            : 'Athenahub';
           console.log(`📋 Bookmark dialog: Fetching pinned chat history for model: ${model}`);
 
           const response = await augmentAiApi.getChatHistory({
@@ -1142,6 +1228,114 @@ const Page = () => {
     }
   }, [submittedQuery, assistantStepsDelayComplete]);
 
+  // Trigger Safety API call after progress bar completes
+  useEffect(() => {
+    if (assistantStepsDelayComplete && toggleOption === 'Safety' && files.length > 0 && !safetyResults && !isProcessingSafety) {
+      const file = files[0];
+      console.log('🚀 Progress bar complete - triggering Safety API call');
+      console.log('📤 File:', file.name, file.type);
+      
+      setIsProcessingSafety(true);
+      
+      (async () => {
+        try {
+          console.log('📤 ====== CALLING augmentAiApi.uploadSafety ======');
+          const result = await augmentAiApi.uploadSafety(file);
+          
+          console.log('📥 ====== Safety API RESPONSE RECEIVED ======');
+          console.log('📥 Full API Response:', JSON.stringify(result, null, 2));
+          
+          if (result.results && result.results.length > 0) {
+            const reportData = result.results[0].report;
+            const fileName = result.results[0].filename;
+            
+            console.log('✅ Setting safety results:', reportData);
+            setSafetyResults(reportData);
+            setSafetyFilename(fileName);
+            
+            // Construct full URL for analyzed image with base URL
+            const baseUrl = augmentAiApi.getBaseUrl();
+            const imagePath = `/UI/static/results/results_${fileName}`;
+            const fullImageUrl = `${baseUrl}${imagePath}`;
+            console.log('✅ Setting analyzed image URL:', fullImageUrl);
+            setSafetyAnalyzedImage(fullImageUrl);
+            
+            // Create image preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              setSafetyImagePreview(e.target?.result as string);
+            };
+            reader.readAsDataURL(file);
+          } else {
+            console.warn('⚠️ No results in Safety API response');
+          }
+        } catch (err: any) {
+          console.error('❌ Safety API Error:', err);
+        } finally {
+          setIsProcessingSafety(false);
+        }
+      })();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assistantStepsDelayComplete, toggleOption, files]);
+
+  // Trigger Asset API call after progress bar completes
+  useEffect(() => {
+    if (assistantStepsDelayComplete && toggleOption === 'Asset' && files.length > 0 && !assetResults && !isProcessingAsset) {
+      const file = files[0];
+      console.log('🚀 Progress bar complete - triggering Asset API call');
+      console.log('📤 File:', file.name, file.type);
+      
+      setIsProcessingAsset(true);
+      
+      (async () => {
+        try {
+          console.log('📤 ====== CALLING augmentAiApi.uploadAssets ======');
+          const result = await augmentAiApi.uploadAssets(file);
+          
+          console.log('📥 ====== Asset API RESPONSE RECEIVED ======');
+          console.log('📥 Full API Response:', JSON.stringify(result, null, 2));
+          
+          if (result.results && result.results.length > 0) {
+            const extractedData = result.results[0].extracted_data;
+            const fileName = result.results[0].filename;
+            const resultImagePath = result.results[0].result_image_path;
+            
+            console.log('✅ Setting asset results:', extractedData);
+            console.log('✅ Setting filename:', fileName);
+            console.log('✅ Setting result_image_path:', resultImagePath);
+            
+            setAssetResults(extractedData);
+            setAssetFilename(fileName);
+            
+            // Construct full URL for analyzed image from result_image_path
+            // Extract filename from path (handle both Windows and Unix paths)
+            const processedImage = resultImagePath.split(/[\\/]/).pop() || '';
+            const baseUrl = augmentAiApi.getBaseUrl();
+            const imagePath = `/UI/static/results/${processedImage}`;
+            const fullImageUrl = `${baseUrl}${imagePath}`;
+            console.log('✅ Setting analyzed image URL:', fullImageUrl);
+            setAssetAnalyzedImage(fullImageUrl);
+            
+            // Create image preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              setAssetImagePreview(e.target?.result as string);
+            };
+            reader.readAsDataURL(file);
+          } else {
+            console.warn('⚠️ No results in Asset API response');
+          }
+        } catch (err: any) {
+          console.error('❌ Asset API Error:', err);
+        } finally {
+          setIsProcessingAsset(false);
+        }
+      })();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assistantStepsDelayComplete, toggleOption, files]);
+
   // Listen for new chat event to reset to default prompt view
   useEffect(() => {
     const handleNewChat = () => {
@@ -1181,8 +1375,8 @@ const Page = () => {
   // Listen for search dialog event to open the dialog (only for Hub and Insight)
   useEffect(() => {
     const handleSearchDialog = () => {
-      // Only open search dialog for Hub and Insight, not for Safety or Asset Detection
-      if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+      // Only open search dialog for Hub, Insight, and Agents, not for Safety or Asset Detection
+      if (isModuleWithAPI(toggleOption)) {
         setSearchDialogOpen(true);
       }
     };
@@ -1239,12 +1433,48 @@ const Page = () => {
 
         // Set chat_id and determine module type
         const isInsight = model === 'Athena Insight';
+        const isPortfolioCompass = model === 'Portfolio Compass';
+        const isResourceIntelligence = model === 'Resource Intelligence';
+        const isMarketPulse = model === 'Market Pulse';
         setCurrentChatId(chat_id);
+        
+        // Determine the toggle option based on model
+        let newToggleOption = 'Hub';
         if (isInsight) {
-          handleToggleOptionChange('Insight');
-        } else {
-          handleToggleOptionChange('Hub');
+          newToggleOption = 'Insight';
+        } else if (isPortfolioCompass) {
+          newToggleOption = 'Portfolio Compass';
+        } else if (isResourceIntelligence) {
+          newToggleOption = 'Resource Intelligence';
+        } else if (isMarketPulse) {
+          newToggleOption = 'Market Pulse';
         }
+        
+        // Update toggle option without clearing conversation data (we already set it above)
+        // Just update the toggle option and selected option
+        setToggleOption(newToggleOption);
+        const optionMap: { [key: string]: string } = {
+          'Insight': 'Augment: Insight',
+          'Hub': 'Augment: Hub',
+          'Safety': 'Safety',
+          'Asset': 'Assets',
+          'Portfolio Compass': 'Portfolio Compass',
+          'Resource Intelligence': 'Resource Intelligence',
+          'Market Pulse': 'Market Pulse',
+        };
+        setSelectedAugmentOption(optionMap[newToggleOption] || `Augment: ${newToggleOption}`);
+        
+        // Dispatch event for toggle option change (for side nav)
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('augmentAiToggleOptionChanged', {
+              detail: { toggleOption: newToggleOption },
+            })
+          );
+        }
+        
+        // Ensure viewMode stays as 'results' for displaying chat details
+        setViewMode('results');
 
         // Dispatch event to notify sidebar of active chat
         if (typeof window !== 'undefined') {
@@ -1298,6 +1528,14 @@ const Page = () => {
 
           setConversationHistory(parsedHistory);
           console.log('✅ Conversation history set:', parsedHistory.length, 'messages');
+          
+          // Build conversation context from loaded messages for follow-up questions
+          const contextMessages = parsedHistory.flatMap((item: any) => [
+            { role: 'user', content: item.query },
+            { role: 'assistant', content: item.response },
+          ]);
+          setConversationContext(contextMessages);
+          console.log('✅ Conversation context set:', contextMessages.length, 'messages');
         }
       } catch (error) {
         console.error('❌ Error loading chat details:', error);
@@ -1361,18 +1599,25 @@ const Page = () => {
     setSelectedAugmentOption(option);
     handleAugmentMenuClose();
     
+    // Clear input boxes when selecting any option
+    setSearchInput('');
+    setBottomInput('');
+    
     // Map menu option to toggleOption
     const menuToToggleMap: { [key: string]: string } = {
       'Augment: Hub': 'Hub',
       'Augment: Insight': 'Insight',
       'Safety': 'Safety',
       'Assets': 'Asset',
+      'Portfolio Compass': 'Portfolio Compass',
+      'Resource Intelligence': 'Resource Intelligence',
+      'Market Pulse': 'Market Pulse',
     };
     const toggleValue = menuToToggleMap[option] || option.replace('Augment: ', '');
     handleToggleOptionChange(toggleValue);
     
-    // Return to main page (prompt view) ONLY when clicking Insight, Hub, Safety, or Asset in results view
-    const moduleOptions = ['Augment: Hub', 'Augment: Insight', 'Safety', 'Asset'];
+    // Return to main page (prompt view) when clicking any module option in results view
+    const moduleOptions = ['Augment: Hub', 'Augment: Insight', 'Safety', 'Asset', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'];
     if (viewMode === 'results' && moduleOptions.includes(option)) {
       setViewMode('prompt');
     }
@@ -1381,68 +1626,93 @@ const Page = () => {
     console.log('Selected:', option);
   };
 
-  const { getRootProps, getInputProps } = useDropzone({
-    onDrop: acceptedFiles => {
-      setFiles(acceptedFiles);
-      // If Safety or Asset is selected and files are uploaded, show response screen
-      if (
-        (toggleOption === 'Safety' || toggleOption === 'Asset') &&
-        acceptedFiles.length > 0
-      ) {
-        // Move current question to history if it exists
-        if (submittedQuery && fullResponse) {
-          const newId = `conv-${Date.now()}-${Math.random()}`;
-          setConversationHistory(prev => [
-            {
-              id: newId,
-              query: submittedQuery,
-              response: fullResponse,
-              activeTab: activeTab,
-              shouldStart: false,
-              assistantStepsExpanded: false,
-              questionExpanded: false,
-              showQuestionMore: false,
-            },
-            ...prev,
-          ]);
-        }
-        // Hide history and reset streaming state
-        setHideHistory(true);
-        setShouldStartStreaming(false);
-        setFullResponse('');
-        setAssistantStepsDone(false);
-        setAssistantStepsExpanded(true);
-        setAssistantStepsDelayComplete(false);
-        setLoadingProgress(0);
-        setQuestionExpanded(false);
-        progressBarStartTimeRef.current = null;
-        // Reset state first, then set new question
-        setTimeout(() => {
-          console.log('🔍 File uploaded - toggleOption:', toggleOption);
-          setSelectedAugmentOption(toggleOption);
-          const query = toggleOption === 'Safety'
-            ? 'Safety Equipment Detection'
-            : toggleOption === 'Asset'
-            ? 'Intelligent Asset Analysis'
-            : `File upload: ${acceptedFiles.map((f) => f.name).join(', ')}`;
-          console.log('🔍 Setting submittedQuery:', query);
-          setSubmittedQuery(query);
-          setViewMode('results');
-          setActiveTab('response');
-          console.log('🔍 View mode set to results, assistantStepsDelayComplete:', false);
-          // Scroll to top
-          setTimeout(() => {
-            const scrollElement = getScrollableElement();
-            if (scrollElement) {
-              scrollElement.scrollTo({
-                top: 0,
-                behavior: 'smooth',
-              });
-            }
-          }, 50);
-        }, 50);
+  // Define the onDrop handler function separately so it can be reused
+  const handleFileDrop = (acceptedFiles: File[]) => {
+    console.log('📁 File dropped/uploaded:', acceptedFiles.length, 'files');
+    setFiles(acceptedFiles);
+    // If Safety or Asset is selected and files are uploaded, show response screen
+    if (
+      (toggleOption === 'Safety' || toggleOption === 'Asset') &&
+      acceptedFiles.length > 0
+    ) {
+      // Move current question to history if it exists
+      if (submittedQuery && fullResponse) {
+        const newId = `conv-${Date.now()}-${Math.random()}`;
+        setConversationHistory(prev => [
+          {
+            id: newId,
+            query: submittedQuery,
+            response: fullResponse,
+            activeTab: activeTab,
+            shouldStart: false,
+            assistantStepsExpanded: false,
+            questionExpanded: false,
+            showQuestionMore: false,
+          },
+          ...prev,
+        ]);
       }
-    },
+      // Hide history and reset streaming state
+      setHideHistory(true);
+      setShouldStartStreaming(false);
+      setFullResponse('');
+      setAssistantStepsDone(false);
+      setAssistantStepsExpanded(true);
+      setAssistantStepsDelayComplete(false);
+      setLoadingProgress(0);
+      setQuestionExpanded(false);
+      progressBarStartTimeRef.current = null;
+      
+        // Reset Safety results when new file is uploaded (clear previous response completely)
+        if (toggleOption === 'Safety') {
+          console.log('🧹 Clearing previous Safety data for new upload');
+          setSafetyResults(null);
+          setSafetyImagePreview(null);
+          setSafetyAnalyzedImage(null);
+          setSafetyFilename('');
+          setIsProcessingSafety(false);
+        }
+        
+        // Reset Asset results when new file is uploaded (clear previous response completely)
+        if (toggleOption === 'Asset') {
+          console.log('🧹 Clearing previous Asset data for new upload');
+          setAssetResults(null);
+          setAssetImagePreview(null);
+          setAssetAnalyzedImage(null);
+          setAssetFilename('');
+          setIsProcessingAsset(false);
+        }
+      
+      // Reset state first, then set new question
+      setTimeout(() => {
+        console.log('🔍 File uploaded - toggleOption:', toggleOption);
+        setSelectedAugmentOption(toggleOption);
+        const query = toggleOption === 'Safety'
+          ? 'Safety Equipment Detection'
+          : toggleOption === 'Asset'
+          ? 'Intelligent Asset Analysis'
+          : `File upload: ${acceptedFiles.map((f) => f.name).join(', ')}`;
+        console.log('🔍 Setting submittedQuery:', query);
+        setSubmittedQuery(query);
+        setViewMode('results');
+        setActiveTab('response');
+        console.log('🔍 View mode set to results, assistantStepsDelayComplete:', false);
+        // Scroll to top
+        setTimeout(() => {
+          const scrollElement = getScrollableElement();
+          if (scrollElement) {
+            scrollElement.scrollTo({
+              top: 0,
+              behavior: 'smooth',
+            });
+          }
+        }, 50);
+      }, 50);
+    }
+  };
+
+  const { getRootProps, getInputProps } = useDropzone({
+    onDrop: handleFileDrop,
     noClick: true,
     noKeyboard: true,
   });
@@ -2690,7 +2960,9 @@ const Page = () => {
                     mt: 2,
                   }}
                 >
-                  {aiAgents.map((agent, index) => (
+                  {aiAgents.map((agent, index) => {
+                    const isSelected = toggleOption === agent.name;
+                    return (
                     <Paper
                       key={agent.name}
                       elevation={0}
@@ -2700,8 +2972,12 @@ const Page = () => {
                         py: 1.5,
                         borderRadius: '20px',
                         border: '1px solid',
-                        borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
-                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
+                        borderColor: isSelected
+                          ? '#ec4899'
+                          : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                        backgroundColor: isSelected
+                          ? 'primary.main'
+                          : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
                         flex: '1 1 200px',
                         minWidth: '180px',
                         maxWidth: '200px',
@@ -2711,12 +2987,16 @@ const Page = () => {
                         gap: 2,
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
+                        boxShadow: isSelected ? theme.shadows[4] : 'none',
                         '&:hover': {
                           boxShadow: theme.shadows[4],
                           transform: 'translateY(-2px)',
-                          borderColor: 'primary.main',
+                          borderColor: isSelected ? 'transparent' : 'primary.main',
+                          backgroundColor: isSelected
+                            ? 'primary.main'
+                            : theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
                           '& .MuiTypography-root': {
-                            color: 'primary.main',
+                            color: isSelected ? '#ffffff' : 'primary.main',
                           },
                         },
                       }}
@@ -2747,13 +3027,16 @@ const Page = () => {
                         sx={{
                           fontWeight: 500,
                           fontSize: '16px',
-                          color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
+                          color: isSelected
+                            ? '#ffffff'
+                            : theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
                         }}
                       >
                         {agent.name}
                       </Typography>
                     </Paper>
-                  ))}
+                    );
+                  })}
                 </Stack>
               </Stack>
             </>
@@ -3351,8 +3634,24 @@ const Page = () => {
                               }}
                             />
                           )}
-                          {toggleOption === 'Safety' && <SafetyResponse />}
-                          {toggleOption === 'Asset' && <AssetsResponse />}
+                          {toggleOption === 'Safety' && (
+                            <SafetyResponse 
+                              results={safetyResults}
+                              imagePreview={safetyImagePreview}
+                              analyzedImage={safetyAnalyzedImage}
+                              filename={safetyFilename}
+                              isProcessing={isProcessingSafety}
+                            />
+                          )}
+                          {toggleOption === 'Asset' && (
+                            <AssetsResponse 
+                              extractedData={assetResults}
+                              imagePreview={assetImagePreview}
+                              analyzedImage={assetAnalyzedImage}
+                              filename={assetFilename}
+                              isProcessing={isProcessingAsset}
+                            />
+                          )}
                           {/* Display visual data for Insight history items */}
                           {item.visualData && toggleOption === 'Insight' && (
                             <Box sx={{ mt: 3, width: '100%' }}>
@@ -3574,11 +3873,27 @@ const Page = () => {
                                     console.log('✅ Rendering Safety/Asset response for:', toggleOption);
                                     return null;
                                   })()}
-                                  {toggleOption === 'Safety' && <SafetyResponse />}
-                                  {toggleOption === 'Asset' && <AssetsResponse />}
+                                  {toggleOption === 'Safety' && (
+                                    <SafetyResponse 
+                                      results={safetyResults}
+                                      imagePreview={safetyImagePreview}
+                                      analyzedImage={safetyAnalyzedImage}
+                                      filename={safetyFilename}
+                                      isProcessing={isProcessingSafety}
+                                    />
+                                  )}
+                                  {toggleOption === 'Asset' && (
+                            <AssetsResponse 
+                              extractedData={assetResults}
+                              imagePreview={assetImagePreview}
+                              analyzedImage={assetAnalyzedImage}
+                              filename={assetFilename}
+                              isProcessing={isProcessingAsset}
+                            />
+                          )}
                                 </>
-                              ) : toggleOption === 'Hub' || toggleOption === 'Insight' ? (
-                                // For Hub and Insight: Thinking comes from API, no static Assistant needed
+                              ) : isModuleWithAPI(toggleOption) ? (
+                                // For Hub, Insight, and Agents: Thinking comes from API, no static Assistant needed
                                 <>
                                   {/* Assistant steps with arrow - collapsible - Hide when viewing loaded history */}
                                   {!isViewingLoadedHistory && (
@@ -3623,7 +3938,7 @@ const Page = () => {
                                     </>
                                   )}
                                   <Response
-                                    moduleType={toggleOption}
+                                    moduleType={toggleOption as 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse'}
                                     submittedQuery={submittedQuery}
                                     currentChatId={currentChatId}
                                     conversationHistory={conversationHistory}
@@ -3788,11 +4103,16 @@ const Page = () => {
                       }}
                     >
                       <FileDropzone
+                        onDrop={handleFileDrop}
+                        files={files}
                         onUpload={() => {}}
-                        onRemove={() => {}}
+                        onRemove={(file) => {
+                          setFiles(files.filter(f => f !== file));
+                        }}
                         maxFiles={10}
                         width="100%"
                         uploaderText={toggleOption === 'Safety' ? "Drag Image or Upload Image to Detect Safety" : "Drag Image or Upload Image to Detect Assets"}
+                        noClick={false}
                       />
                     </Box>
                     ) : (
@@ -3860,17 +4180,17 @@ const Page = () => {
                             return;
                           }
 
-                          // Check if this is a follow-up question (for Hub/Insight modules)
-                          const isFollowUp = (toggleOption === 'Hub' || toggleOption === 'Insight') &&
+                          // Check if this is a follow-up question (for Hub/Insight/Agents modules)
+                          const isFollowUp = isModuleWithAPI(toggleOption) &&
                             currentChatId !== null && 
                             conversationHistory.length > 0;
 
                           if (isFollowUp) {
                             // For follow-ups: Store previous question in history BEFORE clearing
-                            const previousResponse = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            const previousResponse = isModuleWithAPI(toggleOption)
                               ? hubInsightResponse 
                               : fullResponse;
-                            const previousThinking = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            const previousThinking = isModuleWithAPI(toggleOption)
                               ? hubInsightThinking 
                               : undefined;
                             
@@ -3932,7 +4252,7 @@ const Page = () => {
                             // Use flushSync or setTimeout to ensure state is updated before setting pendingQuestion
                             setTimeout(() => {
                               // Set pending question - this will trigger API call in Response component
-                              if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+                              if (isModuleWithAPI(toggleOption)) {
                                 console.log('🔄 Setting pendingHubQuestion for follow-up:', q);
                                 setPendingHubQuestion(q);
                               }
@@ -3951,8 +4271,8 @@ const Page = () => {
                           } else {
                             // New question: Show assistant steps (original behavior)
                             // New question - move current question to history if it exists
-                            // For Hub/Insight, use hubInsightResponse; for others, use fullResponse
-                            const currentResponse = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            // For Hub/Insight/Agents, use hubInsightResponse; for others, use fullResponse
+                            const currentResponse = isModuleWithAPI(toggleOption)
                               ? hubInsightResponse 
                               : fullResponse;
                             
@@ -3969,9 +4289,9 @@ const Page = () => {
                                   assistantStepsExpanded: false,
                                   questionExpanded: false,
                                   showQuestionMore: false,
-                                  thinkingContent: (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                                  thinkingContent: isModuleWithAPI(toggleOption)
                                     ? hubInsightThinking 
-                                    : undefined, // Store thinking content for Hub/Insight
+                                    : undefined, // Store thinking content for Hub/Insight/Agents
                                   visualData: (toggleOption === 'Insight') ? hubInsightVisualData : undefined, // Store visual data for Insight
                                 },
                               ]);
@@ -3981,8 +4301,8 @@ const Page = () => {
                             setHideHistory(true);
                             setShouldStartStreaming(false);
                             setFullResponse('');
-                            setHubInsightResponse(''); // Clear Hub/Insight response
-                            setHubInsightThinking(''); // Clear Hub/Insight thinking
+                            setHubInsightResponse(''); // Clear Hub/Insight/Agents response
+                            setHubInsightThinking(''); // Clear Hub/Insight/Agents thinking
                             setHubInsightVisualData(null); // Clear visual data
                             setBottomInput('');
                             setIsBottomInputMultiLine(false);
@@ -4000,8 +4320,8 @@ const Page = () => {
                               // setShouldStartStreaming(true);
                               setActiveTab('response');
 
-                              // Store question for API call after assistant steps (both Hub and Insight)
-                              if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+                              // Store question for API call after assistant steps (Hub, Insight, and Agents)
+                              if (isModuleWithAPI(toggleOption)) {
                                 setPendingHubQuestion(q); // Will be called after assistant steps complete
                               }
 
@@ -4089,17 +4409,17 @@ const Page = () => {
                             return;
                           }
 
-                          // Check if this is a follow-up question (for Hub/Insight modules)
-                          const isFollowUp = (toggleOption === 'Hub' || toggleOption === 'Insight') &&
+                          // Check if this is a follow-up question (for Hub/Insight/Agents modules)
+                          const isFollowUp = isModuleWithAPI(toggleOption) &&
                             currentChatId !== null && 
                             conversationHistory.length > 0;
 
                           if (isFollowUp) {
                             // For follow-ups: Store previous question in history BEFORE clearing
-                            const previousResponse = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            const previousResponse = isModuleWithAPI(toggleOption)
                               ? hubInsightResponse 
                               : fullResponse;
-                            const previousThinking = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            const previousThinking = isModuleWithAPI(toggleOption)
                               ? hubInsightThinking 
                               : undefined;
                             
@@ -4180,8 +4500,8 @@ const Page = () => {
                           } else {
                             // New question: Show assistant steps (original behavior)
                             // New question - move current question to history if it exists
-                            // For Hub/Insight, use hubInsightResponse; for others, use fullResponse
-                            const currentResponse = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            // For Hub/Insight/Agents, use hubInsightResponse; for others, use fullResponse
+                            const currentResponse = isModuleWithAPI(toggleOption)
                               ? hubInsightResponse 
                               : fullResponse;
                             
@@ -4198,9 +4518,9 @@ const Page = () => {
                                   assistantStepsExpanded: false,
                                   questionExpanded: false,
                                   showQuestionMore: false,
-                                  thinkingContent: (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                                  thinkingContent: isModuleWithAPI(toggleOption)
                                     ? hubInsightThinking 
-                                    : undefined, // Store thinking content for Hub/Insight
+                                    : undefined, // Store thinking content for Hub/Insight/Agents
                                   visualData: (toggleOption === 'Insight') ? hubInsightVisualData : undefined, // Store visual data for Insight
                                 },
                               ]);
@@ -4210,8 +4530,8 @@ const Page = () => {
                             setHideHistory(true);
                             setShouldStartStreaming(false);
                             setFullResponse('');
-                            setHubInsightResponse(''); // Clear Hub/Insight response
-                            setHubInsightThinking(''); // Clear Hub/Insight thinking
+                            setHubInsightResponse(''); // Clear Hub/Insight/Agents response
+                            setHubInsightThinking(''); // Clear Hub/Insight/Agents thinking
                             setHubInsightVisualData(null); // Clear visual data
                             setBottomInput('');
                             setIsBottomInputMultiLine(false);
@@ -4229,8 +4549,8 @@ const Page = () => {
                               // setShouldStartStreaming(true);
                               setActiveTab('response');
 
-                              // Store question for API call after assistant steps (both Hub and Insight)
-                              if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+                              // Store question for API call after assistant steps (Hub, Insight, and Agents)
+                              if (isModuleWithAPI(toggleOption)) {
                                 setPendingHubQuestion(q); // Will be called after assistant steps complete
                               }
 
@@ -4451,7 +4771,11 @@ const Page = () => {
                             onClick={() => {
                               // Dispatch event to load chat details
                               if (typeof window !== 'undefined') {
-                                const model = toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+                                const model = toggleOption === 'Insight' ? 'Athena Insight' 
+                                  : toggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
+                                  : toggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+                                  : toggleOption === 'Market Pulse' ? 'Market Pulse'
+                                  : 'Athenahub';
                                 window.dispatchEvent(
                                   new CustomEvent('augmentAiLoadChatDetails', {
                                     detail: {
