@@ -1437,17 +1437,44 @@ const Page = () => {
         const isResourceIntelligence = model === 'Resource Intelligence';
         const isMarketPulse = model === 'Market Pulse';
         setCurrentChatId(chat_id);
+        
+        // Determine the toggle option based on model
+        let newToggleOption = 'Hub';
         if (isInsight) {
-          handleToggleOptionChange('Insight');
+          newToggleOption = 'Insight';
         } else if (isPortfolioCompass) {
-          handleToggleOptionChange('Portfolio Compass');
+          newToggleOption = 'Portfolio Compass';
         } else if (isResourceIntelligence) {
-          handleToggleOptionChange('Resource Intelligence');
+          newToggleOption = 'Resource Intelligence';
         } else if (isMarketPulse) {
-          handleToggleOptionChange('Market Pulse');
-        } else {
-          handleToggleOptionChange('Hub');
+          newToggleOption = 'Market Pulse';
         }
+        
+        // Update toggle option without clearing conversation data (we already set it above)
+        // Just update the toggle option and selected option
+        setToggleOption(newToggleOption);
+        const optionMap: { [key: string]: string } = {
+          'Insight': 'Augment: Insight',
+          'Hub': 'Augment: Hub',
+          'Safety': 'Safety',
+          'Asset': 'Assets',
+          'Portfolio Compass': 'Portfolio Compass',
+          'Resource Intelligence': 'Resource Intelligence',
+          'Market Pulse': 'Market Pulse',
+        };
+        setSelectedAugmentOption(optionMap[newToggleOption] || `Augment: ${newToggleOption}`);
+        
+        // Dispatch event for toggle option change (for side nav)
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('augmentAiToggleOptionChanged', {
+              detail: { toggleOption: newToggleOption },
+            })
+          );
+        }
+        
+        // Ensure viewMode stays as 'results' for displaying chat details
+        setViewMode('results');
 
         // Dispatch event to notify sidebar of active chat
         if (typeof window !== 'undefined') {
@@ -1501,6 +1528,14 @@ const Page = () => {
 
           setConversationHistory(parsedHistory);
           console.log('✅ Conversation history set:', parsedHistory.length, 'messages');
+          
+          // Build conversation context from loaded messages for follow-up questions
+          const contextMessages = parsedHistory.flatMap((item: any) => [
+            { role: 'user', content: item.query },
+            { role: 'assistant', content: item.response },
+          ]);
+          setConversationContext(contextMessages);
+          console.log('✅ Conversation context set:', contextMessages.length, 'messages');
         }
       } catch (error) {
         console.error('❌ Error loading chat details:', error);
