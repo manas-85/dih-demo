@@ -305,12 +305,27 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       setIsDeleting(true);
       await augmentAiApi.deleteChat(chatToDelete);
       
+      // Check if the deleted chat is the currently active chat
+      const isActiveChat = activeChatId === chatToDelete.chat_id;
+      
       // Dispatch event to refresh chat history (both side nav and search dialog will listen)
       // This prevents duplicate calls - the event listener will handle the refresh
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('augmentAiRefreshChatHistory', {
           detail: { model: chatToDelete.model }
         }));
+        
+        // If the deleted chat is the active chat, navigate to main screen
+        if (isActiveChat) {
+          // Clear active chat
+          setActiveChatId(null);
+          
+          // Navigate to main screen (clear URL parameters)
+          router.replace(paths.dashboard.augmentAi.index);
+          
+          // Dispatch event to reset to new chat view
+          window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
+        }
       }
 
       setIsDeleteDialogOpen(false);
