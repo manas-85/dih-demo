@@ -75,8 +75,6 @@
 //    "out"
 //  ]
 //}
-
-
 {
   "compilerOptions": {
     "allowJs": true,
@@ -115,7 +113,7 @@
         "./src/styles/*"
       ]
     },
-    "jsx": "preserve",
+    "jsx": "react-jsx",
     "lib": [
       "dom",
       "dom.iterable",
@@ -147,7 +145,8 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     "next.d.ts",
-    "ui.d.ts"
+    "ui.d.ts",
+    ".next/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

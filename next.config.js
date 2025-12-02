@@ -97,6 +97,9 @@ const nextConfig = {
   reactStrictMode: false,
   transpilePackages: ['ui'],
   output: 'standalone',
+  experimental: {
+    turbopackFileSystemCacheForDev: true,
+  },
   typescript: {
     // !! WARN !!
     // Dangerously allow production builds to successfully complete even if
