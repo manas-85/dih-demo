@@ -385,6 +385,26 @@ const Page = () => {
       setIsProcessingAsset(false);
     }
     
+    // Clear all conversation data when switching modules (to prevent showing previous module's data)
+    console.log('🧹 Clearing conversation data for module switch');
+    setSubmittedQuery('');
+    setFullResponse('');
+    setConversationContext([]);
+    setCurrentChatId(null);
+    setPendingHubQuestion(null);
+    setHubInsightResponse('');
+    setHubInsightThinking('');
+    setHubInsightVisualData(null);
+    setConversationHistory([]);
+    setShouldStartStreaming(false);
+    setQuestionExpanded(false);
+    setShowQuestionMore(false);
+    
+    // Reset to prompt view when switching modules (unless switching to Safety/Asset)
+    if (newOption !== 'Safety' && newOption !== 'Asset') {
+      setViewMode('prompt');
+    }
+    
     setToggleOption(newOption);
 
     // Clear input and suggestions when switching to Safety or Asset
