@@ -228,9 +228,11 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
   // Extract dropdown options if available - preserve full object structure
   const dropdownOptions: DropdownOption[] = [];
   let dropdownGroupId: string | undefined = undefined;
+  let dropdownGroupIsGlobal: boolean | undefined = undefined;
   if (apiField.dropdownGroup?.values && Array.isArray(apiField.dropdownGroup.values)) {
-    // Store the dropdownGroup.id from API for later use when saving back
+    // Store the dropdownGroup.id and isGlobal from API for later use when saving back
     dropdownGroupId = apiField.dropdownGroup.id;
+    dropdownGroupIsGlobal = apiField.dropdownGroup.isGlobal ?? false; // Extract isGlobal, default to false if not provided
     apiField.dropdownGroup.values.forEach((value, index) => {
       // Only include active values
       if (value.isActive !== false) {
@@ -336,6 +338,7 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
     isPreviewField: sectionId !== null, // Fields in sections are preview fields
     dropdownOptions: dropdownOptions.length > 0 ? dropdownOptions : undefined,
     dropdownGroupId: dropdownGroupId, // Store the original dropdownGroup.id from API
+    dropdownGroupIsGlobal: dropdownGroupIsGlobal, // Store the original dropdownGroup.isGlobal from API
     maxDropdownSelections: apiField.maxDropdownSelections ?? null, // Preserve maxDropdownSelections
     defaultFieldId: apiField.defaultFieldId ?? null, // Preserve defaultFieldId
     order: apiField.sortOrder ?? 0, // Use API's sortOrder, fallback to 0 if not provided
@@ -1182,7 +1185,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                   ? {
                       dropdownGroup: {
                         groupName: `${field.label}_options`,
-                        isGlobal: false,
+                        isGlobal: (field as any).dropdownGroupIsGlobal ?? false, // Use stored isGlobal value from API, default to false
                         allowMultiSelect: false,
                         id: (field as any).dropdownGroupId ? (field as any).dropdownGroupId.toString() : null,
                         values: field.dropdownOptions || [],
@@ -1218,7 +1221,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 ? {
                     dropdownGroup: {
                       groupName: `${field.label}_options`,
-                      isGlobal: false,
+                      isGlobal: (field as any).dropdownGroupIsGlobal ?? false, // Use stored isGlobal value from API, default to false
                       allowMultiSelect: false,
                       id: (field as any).dropdownGroupId ? (field as any).dropdownGroupId.toString() : null,
                       values: field.dropdownOptions || [],
@@ -1719,6 +1722,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         type: fieldTypeDisplayName,
         dropdownOptions: dropdownOptions,
         dropdownGroupId: newDropdownGroupId, // Generate new dropdownGroupId for dropdown fields
+        dropdownGroupIsGlobal: false, // New fields default to non-global dropdown groups
         isSystemField: false,
         isPreviewField: false,
         sectionId: null, // Newly created fields are standalone (not in any section initially)
@@ -2102,6 +2106,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           alias: `${field.alias || field.label} (Copy)`, // Append "(Copy)" to field alias
           dropdownOptions: clonedDropdownOptions, // Use cloned dropdown options with new IDs
           dropdownGroupId: newDropdownGroupId, // Generate new dropdownGroupId for cloned dropdownGroup
+          dropdownGroupIsGlobal: false, // New dropdown group defaults to non-global
         };
       });
 
@@ -2372,6 +2377,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         order: fields.length, // Set order to the current length
         dropdownOptions: clonedDropdownOptions, // Use cloned dropdown options with new IDs
         dropdownGroupId: newDropdownGroupId, // Generate new dropdownGroupId for cloned dropdownGroup
+        dropdownGroupIsGlobal: false, // New dropdown group defaults to non-global
       };
       setFields([...fields, clonedField]);
       showSnackbar('success', 'Field cloned successfully');
@@ -2447,6 +2453,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           order: fields.length, // Set order to the current length
           dropdownOptions: clonedDropdownOptions, // Use cloned dropdown options with new IDs
           dropdownGroupId: newDropdownGroupId, // Generate new dropdownGroupId for cloned dropdownGroup
+          dropdownGroupIsGlobal: false, // New dropdown group defaults to non-global
         };
         setFields([...fields, clonedField]);
         showSnackbar('success', 'Field cloned successfully');
