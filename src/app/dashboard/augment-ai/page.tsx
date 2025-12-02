@@ -346,6 +346,11 @@ const Page = () => {
   const [hubInsightThinking, setHubInsightThinking] = useState<string>(''); // Track thinking content for Hub/Insight modules
   const [hubInsightVisualData, setHubInsightVisualData] = useState<any>(null); // Track visual data for Insight modules
   const [isLoadingChatDetails, setIsLoadingChatDetails] = useState<boolean>(false); // Track loading state for chat details
+  const [safetyResults, setSafetyResults] = useState<any>(null); // Safety Detection API results
+  const [safetyImagePreview, setSafetyImagePreview] = useState<string | null>(null); // Safety uploaded image preview
+  const [safetyAnalyzedImage, setSafetyAnalyzedImage] = useState<string | null>(null); // Safety analyzed image
+  const [safetyFilename, setSafetyFilename] = useState<string>(''); // Safety filename from API
+  const [isProcessingSafety, setIsProcessingSafety] = useState<boolean>(false); // Safety processing state
   const questionTextRef = useRef<HTMLDivElement | null>(null);
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
@@ -354,6 +359,23 @@ const Page = () => {
   // Helper function to change toggle option and dispatch event immediately
   const handleToggleOptionChange = (newOption: string) => {
     console.log(`📋 Page: Changing toggle option from ${toggleOption} to ${newOption}`);
+    
+    // Clear Safety data when switching away from Safety
+    if (toggleOption === 'Safety' && newOption !== 'Safety') {
+      console.log('🧹 Clearing Safety data');
+      setSafetyResults(null);
+      setSafetyImagePreview(null);
+      setSafetyAnalyzedImage(null);
+      setSafetyFilename('');
+      setIsProcessingSafety(false);
+    }
+    
+    // Clear Asset data when switching away from Asset (when implemented)
+    // if (toggleOption === 'Asset' && newOption !== 'Asset') {
+    //   console.log('🧹 Clearing Asset data');
+    //   // Clear asset data here
+    // }
+    
     setToggleOption(newOption);
 
     // Clear input and suggestions when switching to Safety or Asset
@@ -1177,6 +1199,57 @@ const Page = () => {
     }
   }, [submittedQuery, assistantStepsDelayComplete]);
 
+  // Trigger Safety API call after progress bar completes
+  useEffect(() => {
+    if (assistantStepsDelayComplete && toggleOption === 'Safety' && files.length > 0 && !safetyResults && !isProcessingSafety) {
+      const file = files[0];
+      console.log('🚀 Progress bar complete - triggering Safety API call');
+      console.log('📤 File:', file.name, file.type);
+      
+      setIsProcessingSafety(true);
+      
+      (async () => {
+        try {
+          console.log('📤 ====== CALLING augmentAiApi.uploadSafety ======');
+          const result = await augmentAiApi.uploadSafety(file);
+          
+          console.log('📥 ====== Safety API RESPONSE RECEIVED ======');
+          console.log('📥 Full API Response:', JSON.stringify(result, null, 2));
+          
+          if (result.results && result.results.length > 0) {
+            const reportData = result.results[0].report;
+            const fileName = result.results[0].filename;
+            
+            console.log('✅ Setting safety results:', reportData);
+            setSafetyResults(reportData);
+            setSafetyFilename(fileName);
+            
+            // Construct full URL for analyzed image with base URL
+            const baseUrl = augmentAiApi.getBaseUrl();
+            const imagePath = `/UI/static/results/results_${fileName}`;
+            const fullImageUrl = `${baseUrl}${imagePath}`;
+            console.log('✅ Setting analyzed image URL:', fullImageUrl);
+            setSafetyAnalyzedImage(fullImageUrl);
+            
+            // Create image preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              setSafetyImagePreview(e.target?.result as string);
+            };
+            reader.readAsDataURL(file);
+          } else {
+            console.warn('⚠️ No results in Safety API response');
+          }
+        } catch (err: any) {
+          console.error('❌ Safety API Error:', err);
+        } finally {
+          setIsProcessingSafety(false);
+        }
+      })();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assistantStepsDelayComplete, toggleOption, files]);
+
   // Listen for new chat event to reset to default prompt view
   useEffect(() => {
     const handleNewChat = () => {
@@ -1432,68 +1505,83 @@ const Page = () => {
     console.log('Selected:', option);
   };
 
-  const { getRootProps, getInputProps } = useDropzone({
-    onDrop: acceptedFiles => {
-      setFiles(acceptedFiles);
-      // If Safety or Asset is selected and files are uploaded, show response screen
-      if (
-        (toggleOption === 'Safety' || toggleOption === 'Asset') &&
-        acceptedFiles.length > 0
-      ) {
-        // Move current question to history if it exists
-        if (submittedQuery && fullResponse) {
-          const newId = `conv-${Date.now()}-${Math.random()}`;
-          setConversationHistory(prev => [
-            {
-              id: newId,
-              query: submittedQuery,
-              response: fullResponse,
-              activeTab: activeTab,
-              shouldStart: false,
-              assistantStepsExpanded: false,
-              questionExpanded: false,
-              showQuestionMore: false,
-            },
-            ...prev,
-          ]);
-        }
-        // Hide history and reset streaming state
-        setHideHistory(true);
-        setShouldStartStreaming(false);
-        setFullResponse('');
-        setAssistantStepsDone(false);
-        setAssistantStepsExpanded(true);
-        setAssistantStepsDelayComplete(false);
-        setLoadingProgress(0);
-        setQuestionExpanded(false);
-        progressBarStartTimeRef.current = null;
-        // Reset state first, then set new question
-        setTimeout(() => {
-          console.log('🔍 File uploaded - toggleOption:', toggleOption);
-          setSelectedAugmentOption(toggleOption);
-          const query = toggleOption === 'Safety'
-            ? 'Safety Equipment Detection'
-            : toggleOption === 'Asset'
-            ? 'Intelligent Asset Analysis'
-            : `File upload: ${acceptedFiles.map((f) => f.name).join(', ')}`;
-          console.log('🔍 Setting submittedQuery:', query);
-          setSubmittedQuery(query);
-          setViewMode('results');
-          setActiveTab('response');
-          console.log('🔍 View mode set to results, assistantStepsDelayComplete:', false);
-          // Scroll to top
-          setTimeout(() => {
-            const scrollElement = getScrollableElement();
-            if (scrollElement) {
-              scrollElement.scrollTo({
-                top: 0,
-                behavior: 'smooth',
-              });
-            }
-          }, 50);
-        }, 50);
+  // Define the onDrop handler function separately so it can be reused
+  const handleFileDrop = (acceptedFiles: File[]) => {
+    console.log('📁 File dropped/uploaded:', acceptedFiles.length, 'files');
+    setFiles(acceptedFiles);
+    // If Safety or Asset is selected and files are uploaded, show response screen
+    if (
+      (toggleOption === 'Safety' || toggleOption === 'Asset') &&
+      acceptedFiles.length > 0
+    ) {
+      // Move current question to history if it exists
+      if (submittedQuery && fullResponse) {
+        const newId = `conv-${Date.now()}-${Math.random()}`;
+        setConversationHistory(prev => [
+          {
+            id: newId,
+            query: submittedQuery,
+            response: fullResponse,
+            activeTab: activeTab,
+            shouldStart: false,
+            assistantStepsExpanded: false,
+            questionExpanded: false,
+            showQuestionMore: false,
+          },
+          ...prev,
+        ]);
       }
-    },
+      // Hide history and reset streaming state
+      setHideHistory(true);
+      setShouldStartStreaming(false);
+      setFullResponse('');
+      setAssistantStepsDone(false);
+      setAssistantStepsExpanded(true);
+      setAssistantStepsDelayComplete(false);
+      setLoadingProgress(0);
+      setQuestionExpanded(false);
+      progressBarStartTimeRef.current = null;
+      
+      // Reset Safety results when new file is uploaded (clear previous response completely)
+      if (toggleOption === 'Safety') {
+        console.log('🧹 Clearing previous Safety data for new upload');
+        setSafetyResults(null);
+        setSafetyImagePreview(null);
+        setSafetyAnalyzedImage(null);
+        setSafetyFilename('');
+        setIsProcessingSafety(false);
+      }
+      
+      // Reset state first, then set new question
+      setTimeout(() => {
+        console.log('🔍 File uploaded - toggleOption:', toggleOption);
+        setSelectedAugmentOption(toggleOption);
+        const query = toggleOption === 'Safety'
+          ? 'Safety Equipment Detection'
+          : toggleOption === 'Asset'
+          ? 'Intelligent Asset Analysis'
+          : `File upload: ${acceptedFiles.map((f) => f.name).join(', ')}`;
+        console.log('🔍 Setting submittedQuery:', query);
+        setSubmittedQuery(query);
+        setViewMode('results');
+        setActiveTab('response');
+        console.log('🔍 View mode set to results, assistantStepsDelayComplete:', false);
+        // Scroll to top
+        setTimeout(() => {
+          const scrollElement = getScrollableElement();
+          if (scrollElement) {
+            scrollElement.scrollTo({
+              top: 0,
+              behavior: 'smooth',
+            });
+          }
+        }, 50);
+      }, 50);
+    }
+  };
+
+  const { getRootProps, getInputProps } = useDropzone({
+    onDrop: handleFileDrop,
     noClick: true,
     noKeyboard: true,
   });
@@ -3415,7 +3503,15 @@ const Page = () => {
                               }}
                             />
                           )}
-                          {toggleOption === 'Safety' && <SafetyResponse />}
+                          {toggleOption === 'Safety' && (
+                            <SafetyResponse 
+                              results={safetyResults}
+                              imagePreview={safetyImagePreview}
+                              analyzedImage={safetyAnalyzedImage}
+                              filename={safetyFilename}
+                              isProcessing={isProcessingSafety}
+                            />
+                          )}
                           {toggleOption === 'Asset' && <AssetsResponse />}
                           {/* Display visual data for Insight history items */}
                           {item.visualData && toggleOption === 'Insight' && (
@@ -3638,7 +3734,15 @@ const Page = () => {
                                     console.log('✅ Rendering Safety/Asset response for:', toggleOption);
                                     return null;
                                   })()}
-                                  {toggleOption === 'Safety' && <SafetyResponse />}
+                                  {toggleOption === 'Safety' && (
+                                    <SafetyResponse 
+                                      results={safetyResults}
+                                      imagePreview={safetyImagePreview}
+                                      analyzedImage={safetyAnalyzedImage}
+                                      filename={safetyFilename}
+                                      isProcessing={isProcessingSafety}
+                                    />
+                                  )}
                                   {toggleOption === 'Asset' && <AssetsResponse />}
                                 </>
                               ) : isModuleWithAPI(toggleOption) ? (
@@ -3852,11 +3956,16 @@ const Page = () => {
                       }}
                     >
                       <FileDropzone
+                        onDrop={handleFileDrop}
+                        files={files}
                         onUpload={() => {}}
-                        onRemove={() => {}}
+                        onRemove={(file) => {
+                          setFiles(files.filter(f => f !== file));
+                        }}
                         maxFiles={10}
                         width="100%"
                         uploaderText={toggleOption === 'Safety' ? "Drag Image or Upload Image to Detect Safety" : "Drag Image or Upload Image to Detect Assets"}
+                        noClick={false}
                       />
                     </Box>
                     ) : (

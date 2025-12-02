@@ -34,7 +34,7 @@ interface ChatHistoryResponse {
 }
 
 class AugmentAiApi {
-  private getBaseUrl(): string {
+  getBaseUrl(): string {
     const baseUrl = process.env.NEXT_PUBLIC_AUGMENT_CHATBOT_URL;
     if (!baseUrl) {
       throw new Error('NEXT_PUBLIC_AUGMENT_CHATBOT_URL is not configured');
@@ -702,6 +702,230 @@ class AugmentAiApi {
       } catch (error) {
         console.error('Error deleting chat:', error);
         reject(error instanceof Error ? error : new Error('Failed to delete chat'));
+      }
+    });
+  }
+
+  /**
+   * Upload safety detection image
+   * POST /upload-safety
+   * @param {File} file - The image file to upload
+   * @returns {Promise<{ results: Array<{ filename: string; report: any }> }>}
+   */
+  async uploadSafety(file: File): Promise<{ results: Array<{ filename: string; report: any }> }> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!file) {
+          reject(new Error('File is required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        
+        // First, ensure we have a valid session
+        let sessionData = await this.checkSession();
+        
+        // If not authenticated, try to re-authenticate
+        if (!sessionData.authenticated) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            
+            if (jwtToken) {
+              console.log('🔄 Session expired, re-authenticating for safety upload...');
+              await this.authTokenLogin({ token: jwtToken });
+              sessionData = await this.checkSession();
+            } else {
+              throw new Error('No authentication token available');
+            }
+          } catch (authError) {
+            console.error('❌ Failed to re-authenticate:', authError);
+            reject(new Error('Authentication failed. Please log in again.'));
+            return;
+          }
+        }
+
+        const formData = new FormData();
+        formData.append('files', file);
+        formData.append('mode', 'detection');
+
+        console.log('📤 Uploading safety image to:', `${baseUrl}/upload-safety`);
+        console.log('📤 File:', file.name, file.type);
+
+        const response = await fetch(`${baseUrl}/upload-safety`, {
+          method: 'POST',
+          credentials: 'include',
+          body: formData,
+        });
+
+        console.log('📥 Response status:', response.status, response.statusText);
+
+        if (response.status === 401) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            
+            if (jwtToken) {
+              console.log('🔄 Got 401, re-authenticating and retrying...');
+              await this.authTokenLogin({ token: jwtToken });
+              
+              // Retry the request
+              const retryResponse = await fetch(`${baseUrl}/upload-safety`, {
+                method: 'POST',
+                credentials: 'include',
+                body: formData,
+              });
+              
+              if (!retryResponse.ok) {
+                const errorData = await retryResponse.json().catch(() => ({ error: 'Upload failed' }));
+                reject(new Error(errorData.error || `Failed to upload safety image (${retryResponse.status})`));
+                return;
+              }
+              
+              const retryData = await retryResponse.json();
+              console.log('📥 Retry response:', retryData);
+              resolve(retryData);
+              return;
+            } else {
+              reject(new Error('Authentication failed. Please log in again.'));
+              return;
+            }
+          } catch (authError) {
+            reject(new Error('Authentication failed. Please log in again.'));
+            return;
+          }
+        }
+
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { error: await response.text() };
+          }
+
+          reject(new Error(errorData.error || `Failed to upload safety image (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        console.log('📥 Safety upload response:', data);
+        resolve(data);
+      } catch (error) {
+        console.error('Error uploading safety image:', error);
+        reject(error instanceof Error ? error : new Error('Failed to upload safety image'));
+      }
+    });
+  }
+
+  /**
+   * Upload asset detection image
+   * POST /upload-assets
+   * @param {File} file - The image file to upload
+   * @returns {Promise<{ results: Array<{ filename: string; extracted_data: any; result_image_path: string }> }>}
+   */
+  async uploadAssets(file: File): Promise<{ results: Array<{ filename: string; extracted_data: any; result_image_path: string }> }> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!file) {
+          reject(new Error('File is required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        
+        // First, ensure we have a valid session
+        let sessionData = await this.checkSession();
+        
+        // If not authenticated, try to re-authenticate
+        if (!sessionData.authenticated) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            
+            if (jwtToken) {
+              console.log('🔄 Session expired, re-authenticating for asset upload...');
+              await this.authTokenLogin({ token: jwtToken });
+              sessionData = await this.checkSession();
+            } else {
+              throw new Error('No authentication token available');
+            }
+          } catch (authError) {
+            console.error('❌ Failed to re-authenticate:', authError);
+            reject(new Error('Authentication failed. Please log in again.'));
+            return;
+          }
+        }
+
+        const formData = new FormData();
+        formData.append('files', file);
+        formData.append('mode', 'vision');
+
+        console.log('📤 Uploading asset image to:', `${baseUrl}/upload-assets`);
+        console.log('📤 File:', file.name, file.type);
+
+        const response = await fetch(`${baseUrl}/upload-assets`, {
+          method: 'POST',
+          credentials: 'include',
+          body: formData,
+        });
+
+        console.log('📥 Response status:', response.status, response.statusText);
+
+        if (response.status === 401) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            
+            if (jwtToken) {
+              console.log('🔄 Got 401, re-authenticating and retrying...');
+              await this.authTokenLogin({ token: jwtToken });
+              
+              // Retry the request
+              const retryResponse = await fetch(`${baseUrl}/upload-assets`, {
+                method: 'POST',
+                credentials: 'include',
+                body: formData,
+              });
+              
+              if (!retryResponse.ok) {
+                const errorData = await retryResponse.json().catch(() => ({ error: 'Upload failed' }));
+                reject(new Error(errorData.error || `Failed to upload asset image (${retryResponse.status})`));
+                return;
+              }
+              
+              const retryData = await retryResponse.json();
+              console.log('📥 Retry response:', retryData);
+              resolve(retryData);
+              return;
+            } else {
+              reject(new Error('Authentication failed. Please log in again.'));
+              return;
+            }
+          } catch (authError) {
+            reject(new Error('Authentication failed. Please log in again.'));
+            return;
+          }
+        }
+
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { error: await response.text() };
+          }
+
+          reject(new Error(errorData.error || `Failed to upload asset image (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        console.log('📥 Asset upload response:', data);
+        resolve(data);
+      } catch (error) {
+        console.error('Error uploading asset image:', error);
+        reject(error instanceof Error ? error : new Error('Failed to upload asset image'));
       }
     });
   }
