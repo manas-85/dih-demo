@@ -141,7 +141,7 @@ import { FilterModel } from '@/types/mui-grid-types';
 import dayjs from 'dayjs';
 import { useAuth } from 'src/lib/stores/auth-store';
 import { formatExportTimestamp } from 'src/custom-components/reusable-functions/functions';
-import { downloadFileFromBase64, downloadFileFromBlob, createDownloadProgressTracker } from '@/lib/utils/helpers';
+import { downloadFileFromBase64, downloadFileFromBlob, createDownloadProgressTracker, createPreparingProgressTracker } from '@/lib/utils/helpers';
 
 const TicketType = [
   {
@@ -1106,9 +1106,6 @@ const Page = () => {
           },
         };
 
-        // Show initial snackbar message
-        showSnackbar('info', 'Preparing your export… this may take a few seconds.');
-
         // Start the export job
         const exportResponse = await ticketsApi.exportTicketsGrid(exportRequest);
 
@@ -1146,12 +1143,19 @@ const Page = () => {
     const maxAttempts = 60; // 2 minutes max (2 second intervals)
     let attempts = 0;
 
+    // Start the preparing progress tracker to show periodic messages during export preparation
+    const preparingTracker = createPreparingProgressTracker(showSnackbar);
+    preparingTracker.start();
+
     const poll = async () => {
       try {
         attempts++;
         const statusResponse = await ticketsApi.pollExportStatus(jobId);
 
         if (statusResponse.status === 'completed') {
+          // Stop the preparing tracker since export is now complete
+          preparingTracker.stop();
+          
           // Download the completed file
           // Set up periodic progress messages during download
           const progressTracker = createDownloadProgressTracker(showSnackbar);
@@ -1177,14 +1181,20 @@ const Page = () => {
             showSnackbar('error', "We couldn't complete the export. Please try again.");
           }
         } else if (statusResponse.status === 'failed') {
+          // Stop the preparing tracker on failure
+          preparingTracker.stop();
           showSnackbar('error', "We couldn't complete the export. Please try again.");
         } else if ((statusResponse.status === 'queued' || statusResponse.status === 'processing') && attempts < maxAttempts) {
-          // Continue polling without showing additional messages (initial message already shown)
+          // Continue polling - the preparing tracker will show periodic messages
           setTimeout(poll, 2000); // Poll every 2 seconds
         } else if (attempts >= maxAttempts) {
+          // Stop the preparing tracker on timeout
+          preparingTracker.stop();
           showSnackbar('error', "We couldn't complete the export. Please try again.");
         }
       } catch (error) {
+        // Stop the preparing tracker on error
+        preparingTracker.stop();
         console.error('Error polling export status:', error);
         showSnackbar('error', "We couldn't complete the export. Please try again.");
       }

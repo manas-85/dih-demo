@@ -333,6 +333,45 @@ export const getTimezoneOffsetMinutes = (): number => {
 };
 
 /**
+ * Creates a preparing progress tracker that shows periodic snackbar messages during export preparation
+ * @param showSnackbar - Function to show snackbar messages (e.g., showSnackbar('info', 'message'))
+ * @param message - The message to show periodically (default: 'Preparing your export… this may take a few seconds.')
+ * @param intervalMs - Interval in milliseconds between progress messages (default: 10000 = 10 seconds)
+ * @returns Object with start() and stop() methods to control the progress messages
+ */
+export const createPreparingProgressTracker = (
+  showSnackbar: (severity: 'info' | 'success' | 'error' | 'warning', message: string) => void,
+  message: string = 'Preparing your export… this may take a few seconds.',
+  intervalMs: number = 2000
+): { start: () => void; stop: () => void } => {
+  let preparingProgressInterval: NodeJS.Timeout | null = null;
+
+  const start = () => {
+    // Clear any existing interval
+    if (preparingProgressInterval) {
+      clearInterval(preparingProgressInterval);
+    }
+
+    // Show message immediately
+    showSnackbar('info', message);
+
+    // Show message periodically
+    preparingProgressInterval = setInterval(() => {
+      showSnackbar('info', message);
+    }, intervalMs);
+  };
+
+  const stop = () => {
+    if (preparingProgressInterval) {
+      clearInterval(preparingProgressInterval);
+      preparingProgressInterval = null;
+    }
+  };
+
+  return { start, stop };
+};
+
+/**
  * Creates a download progress tracker that shows periodic snackbar messages during file downloads
  * @param showSnackbar - Function to show snackbar messages (e.g., showSnackbar('info', 'message'))
  * @param intervalMs - Interval in milliseconds between progress messages (default: 10000 = 10 seconds)
