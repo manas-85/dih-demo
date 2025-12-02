@@ -141,7 +141,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     const handleToggleOptionChange = (event: Event) => {
       const customEvent = event as CustomEvent;
       const newToggleOption = customEvent.detail?.toggleOption || 'Hub';
-      console.log(`📋 Side nav: Received toggle option change event: ${newToggleOption}`);
+      
       
       // Fetch chat history for Hub, Insight, and the three agents (not Vision, Safety, or Asset Detection)
       const modulesWithChatHistory = ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'];

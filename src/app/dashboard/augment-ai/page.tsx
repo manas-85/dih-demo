@@ -94,7 +94,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { LiPanelLeft } from 'src/icons/li-icons';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { paths } from 'src/paths';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { augmentAiApi } from 'src/app/api/augment-ai';
 
 // Component to conditionally show tooltip only when text is truncated
@@ -241,6 +241,8 @@ const TruncatedListItemText = ({ text, primaryTypographyProps, ...props }: { tex
 
 const Page = () => {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const isMounted = useMounted();
   const { setComponent, clearComponent } = useUI<UiContextType>();
   const theme = useTheme();
@@ -1476,6 +1478,15 @@ const Page = () => {
         // Ensure viewMode stays as 'results' for displaying chat details
         setViewMode('results');
 
+        // Update URL to reflect the loaded chat
+        const moduleParam = newToggleOption === 'Insight' ? 'Athena Insight' 
+          : newToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
+          : newToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+          : newToggleOption === 'Market Pulse' ? 'Market Pulse'
+          : 'Athenahub';
+        const newUrl = `${paths.dashboard.augmentAi.index}?chat_id=${encodeURIComponent(chat_id)}&module=${encodeURIComponent(moduleParam)}`;
+        router.replace(newUrl, { scroll: false });
+
         // Dispatch event to notify sidebar of active chat
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
@@ -1552,6 +1563,46 @@ const Page = () => {
       };
     }
   }, []);
+
+  // Load chat from URL on mount/refresh
+  useEffect(() => {
+    // Only run on initial mount or when URL changes, not on every render
+    const chatId = searchParams.get('chat_id');
+    const moduleParam = searchParams.get('module');
+    
+    if (!chatId || !moduleParam) {
+      return;
+    }
+    
+    // Don't load if already loading or if this is already the current chat
+    if (isLoadingChatDetails || chatId === currentChatId) {
+      return;
+    }
+    
+    // Map module parameter to model name
+    const modelMap: { [key: string]: string } = {
+      'Athena Insight': 'Athena Insight',
+      'Athenahub': 'Athenahub',
+      'Portfolio Compass': 'Portfolio Compass',
+      'Resource Intelligence': 'Resource Intelligence',
+      'Market Pulse': 'Market Pulse',
+    };
+    const model = modelMap[moduleParam] || moduleParam;
+    
+    // Dispatch event to load chat details
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('augmentAiLoadChatDetails', {
+          detail: {
+            chat_id: chatId,
+            model: model,
+            title: '',
+          },
+        })
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams.toString()]); // Only depend on searchParams string representation
 
   // Toggle sidebar function
   const handleSidebarToggle = () => {
