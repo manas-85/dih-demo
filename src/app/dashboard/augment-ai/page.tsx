@@ -351,6 +351,11 @@ const Page = () => {
   const [safetyAnalyzedImage, setSafetyAnalyzedImage] = useState<string | null>(null); // Safety analyzed image
   const [safetyFilename, setSafetyFilename] = useState<string>(''); // Safety filename from API
   const [isProcessingSafety, setIsProcessingSafety] = useState<boolean>(false); // Safety processing state
+  const [assetResults, setAssetResults] = useState<any>(null); // Asset Detection API results (extracted_data)
+  const [assetImagePreview, setAssetImagePreview] = useState<string | null>(null); // Asset uploaded image preview
+  const [assetAnalyzedImage, setAssetAnalyzedImage] = useState<string | null>(null); // Asset analyzed image
+  const [assetFilename, setAssetFilename] = useState<string>(''); // Asset filename from API
+  const [isProcessingAsset, setIsProcessingAsset] = useState<boolean>(false); // Asset processing state
   const questionTextRef = useRef<HTMLDivElement | null>(null);
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
@@ -370,11 +375,15 @@ const Page = () => {
       setIsProcessingSafety(false);
     }
     
-    // Clear Asset data when switching away from Asset (when implemented)
-    // if (toggleOption === 'Asset' && newOption !== 'Asset') {
-    //   console.log('🧹 Clearing Asset data');
-    //   // Clear asset data here
-    // }
+    // Clear Asset data when switching away from Asset
+    if (toggleOption === 'Asset' && newOption !== 'Asset') {
+      console.log('🧹 Clearing Asset data');
+      setAssetResults(null);
+      setAssetImagePreview(null);
+      setAssetAnalyzedImage(null);
+      setAssetFilename('');
+      setIsProcessingAsset(false);
+    }
     
     setToggleOption(newOption);
 
@@ -1250,6 +1259,63 @@ const Page = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assistantStepsDelayComplete, toggleOption, files]);
 
+  // Trigger Asset API call after progress bar completes
+  useEffect(() => {
+    if (assistantStepsDelayComplete && toggleOption === 'Asset' && files.length > 0 && !assetResults && !isProcessingAsset) {
+      const file = files[0];
+      console.log('🚀 Progress bar complete - triggering Asset API call');
+      console.log('📤 File:', file.name, file.type);
+      
+      setIsProcessingAsset(true);
+      
+      (async () => {
+        try {
+          console.log('📤 ====== CALLING augmentAiApi.uploadAssets ======');
+          const result = await augmentAiApi.uploadAssets(file);
+          
+          console.log('📥 ====== Asset API RESPONSE RECEIVED ======');
+          console.log('📥 Full API Response:', JSON.stringify(result, null, 2));
+          
+          if (result.results && result.results.length > 0) {
+            const extractedData = result.results[0].extracted_data;
+            const fileName = result.results[0].filename;
+            const resultImagePath = result.results[0].result_image_path;
+            
+            console.log('✅ Setting asset results:', extractedData);
+            console.log('✅ Setting filename:', fileName);
+            console.log('✅ Setting result_image_path:', resultImagePath);
+            
+            setAssetResults(extractedData);
+            setAssetFilename(fileName);
+            
+            // Construct full URL for analyzed image from result_image_path
+            // Extract filename from path (handle both Windows and Unix paths)
+            const processedImage = resultImagePath.split(/[\\/]/).pop() || '';
+            const baseUrl = augmentAiApi.getBaseUrl();
+            const imagePath = `/UI/static/results/${processedImage}`;
+            const fullImageUrl = `${baseUrl}${imagePath}`;
+            console.log('✅ Setting analyzed image URL:', fullImageUrl);
+            setAssetAnalyzedImage(fullImageUrl);
+            
+            // Create image preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              setAssetImagePreview(e.target?.result as string);
+            };
+            reader.readAsDataURL(file);
+          } else {
+            console.warn('⚠️ No results in Asset API response');
+          }
+        } catch (err: any) {
+          console.error('❌ Asset API Error:', err);
+        } finally {
+          setIsProcessingAsset(false);
+        }
+      })();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assistantStepsDelayComplete, toggleOption, files]);
+
   // Listen for new chat event to reset to default prompt view
   useEffect(() => {
     const handleNewChat = () => {
@@ -1542,15 +1608,25 @@ const Page = () => {
       setQuestionExpanded(false);
       progressBarStartTimeRef.current = null;
       
-      // Reset Safety results when new file is uploaded (clear previous response completely)
-      if (toggleOption === 'Safety') {
-        console.log('🧹 Clearing previous Safety data for new upload');
-        setSafetyResults(null);
-        setSafetyImagePreview(null);
-        setSafetyAnalyzedImage(null);
-        setSafetyFilename('');
-        setIsProcessingSafety(false);
-      }
+        // Reset Safety results when new file is uploaded (clear previous response completely)
+        if (toggleOption === 'Safety') {
+          console.log('🧹 Clearing previous Safety data for new upload');
+          setSafetyResults(null);
+          setSafetyImagePreview(null);
+          setSafetyAnalyzedImage(null);
+          setSafetyFilename('');
+          setIsProcessingSafety(false);
+        }
+        
+        // Reset Asset results when new file is uploaded (clear previous response completely)
+        if (toggleOption === 'Asset') {
+          console.log('🧹 Clearing previous Asset data for new upload');
+          setAssetResults(null);
+          setAssetImagePreview(null);
+          setAssetAnalyzedImage(null);
+          setAssetFilename('');
+          setIsProcessingAsset(false);
+        }
       
       // Reset state first, then set new question
       setTimeout(() => {
@@ -3512,7 +3588,15 @@ const Page = () => {
                               isProcessing={isProcessingSafety}
                             />
                           )}
-                          {toggleOption === 'Asset' && <AssetsResponse />}
+                          {toggleOption === 'Asset' && (
+                            <AssetsResponse 
+                              extractedData={assetResults}
+                              imagePreview={assetImagePreview}
+                              analyzedImage={assetAnalyzedImage}
+                              filename={assetFilename}
+                              isProcessing={isProcessingAsset}
+                            />
+                          )}
                           {/* Display visual data for Insight history items */}
                           {item.visualData && toggleOption === 'Insight' && (
                             <Box sx={{ mt: 3, width: '100%' }}>
@@ -3743,7 +3827,15 @@ const Page = () => {
                                       isProcessing={isProcessingSafety}
                                     />
                                   )}
-                                  {toggleOption === 'Asset' && <AssetsResponse />}
+                                  {toggleOption === 'Asset' && (
+                            <AssetsResponse 
+                              extractedData={assetResults}
+                              imagePreview={assetImagePreview}
+                              analyzedImage={assetAnalyzedImage}
+                              filename={assetFilename}
+                              isProcessing={isProcessingAsset}
+                            />
+                          )}
                                 </>
                               ) : isModuleWithAPI(toggleOption) ? (
                                 // For Hub, Insight, and Agents: Thinking comes from API, no static Assistant needed
