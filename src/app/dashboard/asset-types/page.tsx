@@ -45,7 +45,8 @@ import {
 } from '@mui/material';
 import { Box, Stack } from '@mui/system';
 import { useRouter } from 'next/navigation';
-import { DataGridPro, GridColDef, GridDensity, useGridApiRef } from '@mui/x-data-grid-pro';
+import { DataGridPro, GridColDef, GridDensity } from '@mui/x-data-grid-pro';
+import { useGridApiRef } from '@mui/x-data-grid-premium';
 import Link from 'next/link';
 import { Scrollbar } from 'src/components/scrollbar';
 import { UiContextType } from 'src/providers/ui';
@@ -63,7 +64,8 @@ import { paths } from 'src/paths';
 import { AdminPermissionGuard } from '@/components/guards/admin-permission-guard';
 import { assetTypesApi } from '@/app/api/assets/asset-types';
 import { AssetType, CreateAssetTypeRequest, UpdateAssetTypeRequest } from 'src/types/asset-types';
-import { formatLastModifiedDate } from '@/lib/utils/helpers';
+import { formatLastModifiedDate, formatTimestampForExport } from '@/lib/utils/helpers';
+import { createExcelPreProcess, createExcelPostProcess } from '@/lib/utils/excel-export-helpers';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -378,14 +380,16 @@ const Page = () => {
     });
   };
 
+  // Excel export helpers
+  const exceljsPreProcess = createExcelPreProcess('Asset Types');
+  const exceljsPostProcess = createExcelPostProcess();
+
   // Export functionality
   const handleExport = async (format: 'CSV' | 'Excel' | 'Print' = 'CSV') => {
     try {
-      const now = new Date().toISOString();
-      const formatted = formatLastModifiedDate(now);
-      // Make filename-safe and avoid underscores inserted for invalid characters like ':'
-      const safeFormatted = formatted.replace(/:/g, ' ');
-      const fileName = `Asset Types Export - ${safeFormatted}`;
+      // Generate filename with timestamp
+      const timestamp = formatTimestampForExport();
+      const fileName = `Asset Types - ${timestamp}`;
 
       // Common fields to export (exclude actions column)
       const exportFields = ['typeName', 'description', 'createdBy', 'updatedAt'];
@@ -409,16 +413,17 @@ const Page = () => {
         });
         showSnackbar('success', 'Print preview opened successfully');
       } else if (format === 'Excel') {
-        apiRef.current.exportDataAsCsv({
-          fileName: `${fileName}.csv`,
+        // Export as Excel with custom sheet name
+        apiRef.current.exportDataAsExcel({
+          fileName: fileName,
           includeHeaders: true,
           includeColumnGroupsHeaders: false,
           allColumns: false,
           fields: exportFields,
-          delimiter: ',',
-          utf8WithBom: true,
+          exceljsPreProcess: exceljsPreProcess,
+          exceljsPostProcess: exceljsPostProcess,
         });
-        showSnackbar('success', 'Data exported as CSV (Excel compatible)');
+        showSnackbar('success', 'Asset Types list exported successfully');
       }
     } catch (error) {
       console.error(`Error exporting ${format} file:`, error);
@@ -563,8 +568,16 @@ const Page = () => {
       minWidth: 200,
       flex: 0.4,
       display: 'flex',
-      valueFormatter: (params: any) => {
-        return params ? formatLastModifiedDate(params) : '';
+      valueGetter: (value: any, row: any) => {
+        const dateValue = value || row?.createdAt;
+        const updatedBy = row?.updatedBy || '';
+        
+        if (updatedBy && dateValue) {
+          return `${updatedBy} | ${formatLastModifiedDate(dateValue)}`;
+        } else if (dateValue) {
+          return formatLastModifiedDate(dateValue);
+        }
+        return '--';
       },
       renderHeader: () => {
         return (
@@ -580,8 +593,9 @@ const Page = () => {
         );
       },
       renderCell: (params: any) => {
-        const dateValue = params.value || params.row.createdAt;
-        const updatedBy = params.row.updatedBy || '';
+        // Use raw date from row, not params.value (which is formatted by valueGetter)
+        const dateValue = params.row?.updatedAt || params.row?.createdAt;
+        const updatedBy = params.row?.updatedBy || '';
         
         return (
           <>
@@ -603,8 +617,10 @@ const Page = () => {
                   )}
                   <Typography variant='body2' color='text.secondary'>
                     {updatedBy && dateValue
-                      ? `${updatedBy} | ${params.formattedValue}`
-                      : params.formattedValue || '--'}
+                      ? `${updatedBy} | ${formatLastModifiedDate(dateValue)}`
+                      : dateValue
+                      ? formatLastModifiedDate(dateValue)
+                      : '--'}
                   </Typography>
                 </Stack>
               </Box>
@@ -826,7 +842,7 @@ const Page = () => {
                       label: 'Export',
                       icon: faDownload,
                       onClick: () => {
-                        handleExport('CSV');
+                        handleExport('Excel');
                         handleExportMenuClose();
                       },
                     },
@@ -1331,7 +1347,7 @@ const Page = () => {
         >
           <MenuItem
             onClick={() => {
-              handleExport('CSV');
+              handleExport('Excel');
               handleExportMenuClose();
             }}
           >
