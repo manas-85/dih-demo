@@ -681,7 +681,7 @@ const getLegendOrientation = (isLargeScreen: boolean, sideNavOpen: boolean) => {
   }
 
   // Screen < 1920px AND side nav open: legends on top
-  return { orient: 'horizontal' as const, left: 'center', top: 0 };
+  return { orient: 'horizontal' as const, left: 'center', bottom: 0 };
 };
 
 // Helper function for consistent axis name styling
@@ -850,7 +850,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             type: 'pie',
             legendHoverLink: true,
             radius: pieLegendConfig.orient === 'vertical' ? '65%' : '60%',
-            center: pieLegendConfig.orient === 'vertical' ? ['35%', '50%'] : ['50%', '55%'],
+            center: pieLegendConfig.orient === 'vertical' ? ['35%', '50%'] : ['50%', '45%'],
             data: chart.data.labels.map((label: string, i: number) => ({
               value: chart.data.values[i],
               name: label,
@@ -944,7 +944,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             type: 'pie',
             legendHoverLink: true,
             radius: ['60%', '75%'],
-            center: donutLegendConfig.orient === 'vertical' ? ['35%', '50%'] : ['50%', '55%'],
+            center: donutLegendConfig.orient === 'vertical' ? ['35%', '50%'] : ['50%', '45%'],
             data: chart.data.labels.map((label: string, i: number) => ({
               value: chart.data.values[i],
               name: label,
