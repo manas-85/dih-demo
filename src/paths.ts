@@ -312,6 +312,9 @@ export const paths = {
       workflow: {
         index: '/dashboard/asset-types/workflow',
       },
+      bom: {
+        index: '/dashboard/asset-types/bom',
+      },
     },
     ticketTypes: {
       index: '/dashboard/ticket-types',

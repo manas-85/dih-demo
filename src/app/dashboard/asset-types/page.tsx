@@ -676,6 +676,11 @@ const Page = () => {
       value: 'workflow',
       href: paths.dashboard.assetTypes.workflow.index,
     },
+    {
+      label: 'BOM',
+      value: 'BOM',
+      href: paths.dashboard.assetTypes.bom.index,
+    },
   ];
 
   const [currentTab, setCurrentTab] = useState<string>('type');
