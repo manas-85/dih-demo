@@ -27,7 +27,7 @@ interface ResponseProps {
   title?: string;
   onRelatedClick?: (query: string) => void;
   onStreamingComplete?: () => void;
-  onStreamingStopped?: () => void; // Callback when streaming is stopped (to show history)
+  onStreamingStopped?: (wasInAssistantSteps: boolean) => void; // Callback when streaming is stopped (to show history, wasInAssistantSteps indicates if stopped before response started)
   
   
   moduleType?: 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse';
@@ -95,6 +95,13 @@ const Response: React.FC<ResponseProps> = ({
   // Simple stop handler - aborts fetch and preserves partial response
   const handleStop = () => {
     console.log('🛑 Stop requested - aborting fetch');
+    
+    // Check if we're in assistant steps phase (before response started)
+    // Response has started if we have actual response content (not just thinking)
+    // Thinking content can appear during assistant steps, so we only check for actual response
+    const hasResponseStarted = internalFullResponse.length > 0;
+    const wasInAssistantSteps = !hasResponseStarted;
+    
     if (fetchControllerRef.current) {
       fetchControllerRef.current.abort();
       // Don't set to null yet - keep reference so we know it was aborted
@@ -105,8 +112,9 @@ const Response: React.FC<ResponseProps> = ({
     setThinkingComplete(true);
     
     // Show history when stopped (for follow-up questions)
+    // Pass wasInAssistantSteps so parent can clear question if stopped before response
     if (onStreamingStopped) {
-      onStreamingStopped();
+      onStreamingStopped(wasInAssistantSteps);
     }
     
     // NOTE: We DON'T call setIsStreaming(false) here - let the parent handle it

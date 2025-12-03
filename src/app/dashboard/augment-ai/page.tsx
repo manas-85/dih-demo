@@ -3699,9 +3699,24 @@ const Page = () => {
                                 // Show history when streaming completes
                                 setHideHistory(false);
                               }}
-                              onStreamingStopped={() => {
+                              onStreamingStopped={(wasInAssistantSteps) => {
                                 // Show history when streaming is stopped (for follow-up questions)
                                 setHideHistory(false);
+                                
+                                // If stopped during assistant steps (before response), clear the question
+                                if (wasInAssistantSteps) {
+                                  console.log('🛑 Stopped during assistant steps - clearing question');
+                                  setSubmittedQuery('');
+                                  setFullResponse('');
+                                  setHubInsightResponse('');
+                                  setHubInsightThinking('');
+                                  setHubInsightVisualData(null);
+                                  setAssistantStepsDone(false);
+                                  setAssistantStepsExpanded(false);
+                                  setAssistantStepsDelayComplete(false);
+                                  setLoadingProgress(0);
+                                  // Don't change tab - just clear the question
+                                }
                               }}
                             />
                           )}
@@ -4061,9 +4076,24 @@ const Page = () => {
                                       setHideHistory(false);
                                       setIsStreaming(false); // Stop streaming state
                                     }}
-                                    onStreamingStopped={() => {
+                                    onStreamingStopped={(wasInAssistantSteps) => {
                                       // Show history when streaming is stopped (for follow-up questions)
                                       setHideHistory(false);
+                                      
+                                      // If stopped during assistant steps (before response), clear the question
+                                      if (wasInAssistantSteps) {
+                                        console.log('🛑 Stopped during assistant steps - clearing question');
+                                        setSubmittedQuery('');
+                                        setFullResponse('');
+                                        setHubInsightResponse('');
+                                        setHubInsightThinking('');
+                                        setHubInsightVisualData(null);
+                                        setAssistantStepsDone(false);
+                                        setAssistantStepsExpanded(false);
+                                        setAssistantStepsDelayComplete(false);
+                                        setLoadingProgress(0);
+                                        // Don't change tab - just clear the question
+                                      }
                                     }}
                                     onPendingQuestionClear={() => setPendingHubQuestion(null)}
                                     showLikeDislike={true}
