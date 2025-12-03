@@ -1216,8 +1216,8 @@ const Page = () => {
   useEffect(() => {
     if (!assistantStepsDelayComplete && submittedQuery) {
       console.log('⏳ Starting progress bar - submittedQuery:', submittedQuery, 'toggleOption:', toggleOption);
-      // Start 2-second delay with loading bar
-      const delayDuration = 2000; // 2 seconds
+      // Start 1-second delay with loading bar
+      const delayDuration = 1000; // 1 second
       const intervalDuration = 50; // Update every 50ms for smooth animation
       const totalSteps = delayDuration / intervalDuration;
       let currentStep = 0;
