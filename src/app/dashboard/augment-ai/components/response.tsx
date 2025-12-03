@@ -1179,36 +1179,32 @@ const Response: React.FC<ResponseProps> = ({
             fontSize: '16px',
           },
           '& ul': {
-            listStyle: 'none',
-            pl: 0,
+            listStyle: 'disc',
+            pl: 3,
             mb: 2,
             '& ul': {
-              // Nested lists should be indented
-              pl: 2,
+              listStyle: 'circle',
+              pl: 3,
               mb: 0,
               mt: 0.5,
             },
           },
           '& li': {
-            display: 'flex',
+            display: 'list-item',
             alignItems: 'flex-start',
-            mb: 1,
-            pl: 1,
+            mb: 0.75,
+            pl: 0,
             lineHeight: 1.5,
             fontSize: '16px',
             color: theme.palette.text.primary,
-            whiteSpace: 'none',
+            whiteSpace: 'normal',
             '&:before': {
-              content: '"•"',
-              color: theme.palette.text.primary,
-              fontWeight: 'normal',
-              fontSize: '16px',
-              mr: 0.5,
-              alignSelf: 'flex-start',
+              // Use browser's default bullet instead of a custom one
+              content: 'none',
             },
             '& ul': {
               // Nested ul inside li should be indented
-              pl: 2,
+              pl: 3,
               mb: 0.5,
               mt: 0.5,
             },
