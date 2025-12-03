@@ -1,13 +1,7 @@
 'use client';
 
 import React, { ElementRef, useEffect, useState, useCallback } from 'react';
-import {
-  faEllipsisStrokeVertical,
-  faFileExport,
-  faPlus,
-  faTableColumns,
-  faTrash,
-} from '@fortawesome/pro-light-svg-icons';
+import { faEllipsisStrokeVertical, faFileExport, faPlus, faTableColumns, faTrash } from '@fortawesome/pro-light-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
 import CloseIcon from '@mui/icons-material/Close';
@@ -47,9 +41,11 @@ import {
   TableCell,
   TextField,
   Autocomplete,
+  Tabs,
+  Tab,
 } from '@mui/material';
 import { Box, Stack } from '@mui/system';
-import { useRouter } from 'src/hooks/use-router';
+import { useRouter } from 'next/navigation';
 import {
   DataGridPro,
   GridColDef,
@@ -64,25 +60,15 @@ import {
 } from '@mui/x-data-grid-pro';
 import Link from 'next/link';
 import { Scrollbar } from 'src/components/scrollbar';
-import { UiContextType } from 'src/contexts/ui';
-import { useMounted } from 'src/hooks/use-mounted';
-import { useUI } from 'src/hooks/use-ui';
+import { UiContextType } from 'src/providers/ui';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
 import NavInfo from 'src/sections/dashboard/templates/nav-info';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import {
-  StyledDataGrid,
-  CustomNoRowsOverlay,
-  CustomNoResultOverlay,
-  convertHexToRGBA,
-  stringAvatar,
-} from 'src/custom-components/reusable-functions/functions';
-import {
-  getColorByIndex,
-  getLighterColorByIndex,
-  AvatarBackgroundColor,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay, convertHexToRGBA, stringAvatar } from 'src/custom-components/reusable-functions/functions';
+import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { SeverityPill } from 'src/components/severity-pill';
@@ -100,6 +86,24 @@ const Page = () => {
     { value: 'basebandunit', label: 'Base Band Unit' },
     { value: 'rectifier', label: 'Rectifier' },
     { value: 'microwave', label: 'Microwave' },
+  ];
+
+  const tabs = [
+    {
+      label: 'Type',
+      value: 'type',
+      href: paths.dashboard.assetTypes.index,
+    },
+    {
+      label: 'Workflow',
+      value: 'workflow',
+      href: paths.dashboard.assetTypes.workflow.index,
+    },
+    {
+      label: 'BOM',
+      value: 'BOM',
+      href: paths.dashboard.assetTypes.bom.index,
+    },
   ];
 
   const [isDialogOpen, setDialogOpen] = React.useState(false);
@@ -120,8 +124,7 @@ const Page = () => {
   const [createFromValue, setCreateFromValue] = useState<string>('emptyform');
   const [isPrefixValue, setPrefixValue] = useState<string>('');
   const [autocompleteInputValue, setAutocompleteInputValue] = useState<string>('');
-  const [createFromOptionsState, setCreateFromOptionsState] =
-    useState<typeof createFromOptions>(createFromOptions);
+  const [createFromOptionsState, setCreateFromOptionsState] = useState<typeof createFromOptions>(createFromOptions);
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     setAnchorProjectBtn(event.currentTarget);
@@ -139,7 +142,7 @@ const Page = () => {
   const handleClose = () => {
     setAnchorProjectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
   };
@@ -151,15 +154,6 @@ const Page = () => {
     }
   };
 
-  const handleRemoveCategory = (categoryToRemove: string) => {
-    setCategories(categories.filter((category) => category !== categoryToRemove));
-  };
-
-  const handleKeyPress = (event: React.KeyboardEvent) => {
-    if (event.key === 'Enter') {
-      handleAddCategory();
-    }
-  };
   const columns: GridColDef[] = [
     {
       field: 'Name',
@@ -171,16 +165,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={200}
-              />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 NAME
               </Typography>
             )}
@@ -190,11 +177,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              width={170}
-              animation="wave"
-              variant="rounded"
-            />
+            <Skeleton width={170} animation='wave' variant='rounded' />
           ) : (
             <Box
               sx={{
@@ -208,9 +191,7 @@ const Page = () => {
                 },
               }}
             >
-              <Link href={paths.dashboard.templates.assetTypes.bom.bomFlow.index}>
-                {params.value}
-              </Link>
+              <Link href={paths.dashboard.assetTypes.bom.bomFlow.index}>{params.value}</Link>
               {/* {params.row.status && (
                 <Chip
                   sx={{
@@ -238,16 +219,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={200}
-              />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Type
               </Typography>
             )}
@@ -266,16 +240,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={200}
-              />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Description
               </Typography>
             )}
@@ -311,16 +278,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={200}
-              />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 STATUS
               </Typography>
             )}
@@ -349,14 +309,10 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={80}
-              />
+              <Skeleton animation='wave' variant='rounded' width={80} />
             ) : (
               <SeverityPill
-                sx={(theme) => {
+                sx={theme => {
                   let colorValue: string;
                   if (color === 'neutral') {
                     colorValue = theme.palette.neutral[500];
@@ -366,10 +322,7 @@ const Page = () => {
 
                   return {
                     color: colorValue,
-                    backgroundColor:
-                      theme.palette.mode === 'dark'
-                        ? 'transparent'
-                        : convertHexToRGBA(colorValue, 0.2),
+                    backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(colorValue, 0.2),
                     borderColor: colorValue,
                     borderStyle: 'solid',
                     borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
@@ -393,16 +346,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={200}
-              />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 CREATED BY
               </Typography>
             )}
@@ -415,19 +361,13 @@ const Page = () => {
             <Skeleton width={170} />
           ) : (
             <Box>
-              <Stack
-                direction="row"
-                gap={1}
-                alignItems="center"
-              >
+              <Stack direction='row' gap={1} alignItems='center'>
                 <Avatar
                   sx={{
                     width: '25px',
                     height: '25px',
                     fontSize: '12px',
-                    backgroundColor:
-                      avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                      '#FFFFFF',
+                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                   }}
                   {...stringAvatar(params.value)}
                 />
@@ -448,16 +388,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={200}
-              />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 LAST Modified
               </Typography>
             )}
@@ -469,19 +402,13 @@ const Page = () => {
           {loading ? (
             <Skeleton width={170} />
           ) : (
-            <Stack
-              direction="row"
-              gap={1}
-              alignItems="center"
-            >
+            <Stack direction='row' gap={1} alignItems='center'>
               <Avatar
                 sx={{
                   width: '25px',
                   height: '25px',
                   fontSize: '12px',
-                  backgroundColor:
-                    avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                    '#FFFFFF',
+                  backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                 }}
                 {...stringAvatar(params.row.CreatedBy)}
               />
@@ -508,25 +435,17 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              width={30}
-              height={30}
-              animation="wave"
-              variant="rounded"
-            />
+            <Skeleton width={30} height={30} animation='wave' variant='rounded' />
           ) : (
             <IconButton
-              aria-label="project-menu"
+              aria-label='project-menu'
               sx={{ width: '34px' }}
-              onClick={(e) => {
+              onClick={e => {
                 handleProjectBtn(e, params.row.id);
               }}
               disabled={mainGridSelectedRows.length > 1}
             >
-              <FontAwesomeIcon
-                icon={faEllipsisStrokeVertical}
-                fontSize="18px"
-              />
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
           )}
         </>
@@ -544,8 +463,7 @@ const Page = () => {
       id: 0,
       Name: 'Data Center Core Infrastructure',
       Category: 'Infrastructure',
-      description:
-        'Core setup including structural, network backbone, power redundancy and cable trays',
+      description: 'Core setup including structural, network backbone, power redundancy and cable trays',
       CreatedBy: 'David Taylor',
       LastUpdate: 'November 22, 2024',
       status: 'Draft',
@@ -572,8 +490,7 @@ const Page = () => {
       id: 3,
       Name: 'Cooling & HVAC System',
       Category: 'Mechanical',
-      description:
-        'Precision cooling units, CRAC/CRAH systems, chilled water piping, temperature sensors',
+      description: 'Precision cooling units, CRAC/CRAH systems, chilled water piping, temperature sensors',
       CreatedBy: 'David Taylor',
       LastUpdate: 'December 18, 2025',
       status: 'Active',
@@ -598,9 +515,7 @@ const Page = () => {
     },
   ];
 
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
-    AvatarBackgroundColor[]
-  >([]);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
   const showPagination = rows.length >= 100; // Determine if pagination should be shown
@@ -618,28 +533,61 @@ const Page = () => {
     setAvatarBackgroundColors(initialColors);
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title="Asset Type"
-          showProjectInfo={false}
-          subTitle="Fundamental infrastructure components configured and managed within the platform"
-        />
+        <NavInfo title='Asset Type' showProjectInfo={true} subTitle='Categories of assets that define their characteristics and management within the platform.' />
       );
     }
   }, [isMounted, setComponent]);
 
   return (
     <>
+      <Box
+        sx={theme => ({
+          borderBottom: '1px solid',
+          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
+          mb: 2,
+          marginLeft: 2,
+        })}
+      >
+        <Tabs
+          indicatorColor='primary'
+          scrollButtons='auto'
+          textColor='primary'
+          variant='scrollable'
+          value={'BOM'}
+          sx={{
+            minHeight: '36px',
+          }}
+        >
+          {tabs.map(tab => (
+            <Tab
+              onClick={() => {
+                router.push(tab.href);
+              }}
+              key={tab.value}
+              label={tab.label}
+              value={tab.value}
+              sx={{
+                minHeight: '36px',
+                paddingTop: 0,
+                paddingBottom: 1,
+              }}
+            />
+          ))}
+        </Tabs>
+      </Box>
       <Card
         sx={{
-          minHeight: 'calc(100vh - 138px)',
+          minHeight: 'calc(100vh - 148px)',
           position: 'relative',
+          marginLeft: 2,
+          marginRight: 2,
         }}
       >
-        <div style={{ height: 'calc(100vh - 126px)' }}>
+        <div style={{ height: 'calc(100vh - 148px)' }}>
           <StyledDataGrid
             rows={rows}
             columns={columns}
-            density="standard"
+            density='standard'
             sx={dataGridStylesListView}
             pagination={showPagination}
             initialState={{
@@ -690,10 +638,9 @@ const Page = () => {
               },
               columnsPanel: {
                 sx: {
-                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                    {
-                      display: 'none',
-                    },
+                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                    display: 'none',
+                  },
                   /* [`& .MuiDataGrid-columnsManagementFooter .MuiFormControlLabel-root`]: {
                     display: 'none',
                   }, */
@@ -706,11 +653,9 @@ const Page = () => {
             disableAggregation
             disableRowGrouping
             disableVirtualization
-            onRowSelectionModelChange={(newRowSelectionModel) => {
+            onRowSelectionModelChange={newRowSelectionModel => {
               {
-                newRowSelectionModel.length > 0
-                  ? setRowSelectionModel(true)
-                  : setRowSelectionModel(false);
+                newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                 setMainGridSelectedRows(newRowSelectionModel);
               }
             }}
@@ -718,7 +663,7 @@ const Page = () => {
         </div>
       </Card>
       <Menu
-        id="project-menu"
+        id='project-menu'
         anchorEl={anchorProjectBtn}
         open={openProjectBtn}
         onClose={() => {
@@ -735,7 +680,7 @@ const Page = () => {
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor="#FF1100"
+        iconBackgroundColor='#FF1100'
         title={'Delete Asset Template ?'}
         content={'Are you sure you want to delete this Asset Template?'}
         button1Text={'No'}
@@ -761,7 +706,7 @@ const Page = () => {
               onClick={() => {
                 setCreateDrawer(false);
               }}
-              variant="text"
+              variant='text'
               sx={{ color: 'inherit' }}
             >
               Cancel
@@ -770,10 +715,10 @@ const Page = () => {
               onClick={() => {
                 setCreateDrawer(false);
                 showSnackbar('success', 'BOM has been Created!');
-                router.push(paths.dashboard.templates.assetTypes.bom.bomFlow.index);
+                router.push(paths.dashboard.assetTypes.bom.bomFlow.index);
               }}
-              color="primary"
-              variant="contained"
+              color='primary'
+              variant='contained'
             >
               Create
             </Button>
@@ -783,7 +728,7 @@ const Page = () => {
           <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
             <Stack p={'2px'}>
               <Table
-                className="editable-tasks-drawer noRowBorders standardPadding"
+                className='editable-tasks-drawer noRowBorders standardPadding'
                 sx={{
                   minWidth: 700,
                   '& .MuiTableCell-body:first-child': {
@@ -799,10 +744,10 @@ const Page = () => {
                     </TableCell>
                     <TableCell>
                       <TextField
-                        type="text"
-                        placeholder="BOM Name"
+                        type='text'
+                        placeholder='BOM Name'
                         value={typeName}
-                        onChange={(e) => setTypeName(e.target.value)}
+                        onChange={e => setTypeName(e.target.value)}
                         fullWidth
                         sx={{
                           flexGrow: 1,
@@ -827,7 +772,7 @@ const Page = () => {
                   <TableRow>
                     <TableCell>
                       <Typography>
-                        Type <sup className="required-asterisk">*</sup>
+                        Type <sup className='required-asterisk'>*</sup>
                       </Typography>
                     </TableCell>
                     <TableCell>
@@ -838,11 +783,9 @@ const Page = () => {
                         onInputChange={(_, newInputValue) => {
                           setAutocompleteInputValue(newInputValue);
                         }}
-                        options={createFromOptionsState.map((type) => type.label)}
+                        options={createFromOptionsState.map(type => type.label)}
                         filterOptions={(options, { inputValue }) => {
-                          const filtered = options.filter((option) =>
-                            option.toLowerCase().includes(inputValue.toLowerCase())
-                          );
+                          const filtered = options.filter(option => option.toLowerCase().includes(inputValue.toLowerCase()));
 
                           // If there's input and no matches, add "Add [value]" option
                           if (inputValue && filtered.length === 0 && inputValue.trim() !== '') {
@@ -852,10 +795,7 @@ const Page = () => {
                           return filtered;
                         }}
                         value={
-                          createFromValue === 'emptyform'
-                            ? ''
-                            : createFromOptionsState.find((type) => type.value === createFromValue)
-                                ?.label || createFromValue
+                          createFromValue === 'emptyform' ? '' : createFromOptionsState.find(type => type.value === createFromValue)?.label || createFromValue
                         }
                         onChange={(_, newValue) => {
                           if (!newValue) {
@@ -868,11 +808,8 @@ const Page = () => {
                           if (typeof newValue === 'string' && newValue.startsWith('__ADD__')) {
                             const newTypeValue = newValue.replace('__ADD__', '');
 
-                            setCreateFromOptionsState((prev) => {
-                              const exists = prev.some(
-                                (opt) =>
-                                  opt.label.toLowerCase() === newTypeValue.toLowerCase().trim()
-                              );
+                            setCreateFromOptionsState(prev => {
+                              const exists = prev.some(opt => opt.label.toLowerCase() === newTypeValue.toLowerCase().trim());
                               if (exists) {
                                 return prev;
                               }
@@ -890,9 +827,7 @@ const Page = () => {
                             return;
                           }
 
-                          const matchedOption = createFromOptionsState.find(
-                            (type) => type.label === newValue
-                          );
+                          const matchedOption = createFromOptionsState.find(type => type.label === newValue);
 
                           if (matchedOption) {
                             setCreateFromValue(matchedOption.value);
@@ -901,11 +836,8 @@ const Page = () => {
                             // New value typed by user (not yet in options) -> add to options
                             const newTypeValue = String(newValue);
 
-                            setCreateFromOptionsState((prev) => {
-                              const exists = prev.some(
-                                (opt) =>
-                                  opt.label.toLowerCase() === newTypeValue.toLowerCase().trim()
-                              );
+                            setCreateFromOptionsState(prev => {
+                              const exists = prev.some(opt => opt.label.toLowerCase() === newTypeValue.toLowerCase().trim());
                               if (exists) {
                                 return prev;
                               }
@@ -922,7 +854,7 @@ const Page = () => {
                             setAutocompleteInputValue(newTypeValue);
                           }
                         }}
-                        getOptionLabel={(option) => {
+                        getOptionLabel={option => {
                           if (typeof option === 'string' && option.startsWith('__ADD__')) {
                             return option.replace('__ADD__', '');
                           }
@@ -932,12 +864,7 @@ const Page = () => {
                           if (typeof option === 'string' && option.startsWith('__ADD__')) {
                             const newTypeValue = option.replace('__ADD__', '');
                             return (
-                              <Box
-                                component="li"
-                                {...props}
-                                key={option}
-                                sx={{ p: 0 }}
-                              >
+                              <Box component='li' {...props} key={option} sx={{ p: 0 }}>
                                 <Button
                                   fullWidth
                                   startIcon={<FontAwesomeIcon icon={faPlus} />}
@@ -958,11 +885,7 @@ const Page = () => {
                             );
                           }
                           return (
-                            <Box
-                              component="li"
-                              {...props}
-                              key={option}
-                            >
+                            <Box component='li' {...props} key={option}>
                               <Typography>{option}</Typography>
                             </Box>
                           );
@@ -976,12 +899,7 @@ const Page = () => {
                             paddingBottom: 1,
                           },
                         }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            placeholder="Type Name"
-                          />
-                        )}
+                        renderInput={params => <TextField {...params} placeholder='Type Name' />}
                       />
                     </TableCell>
                   </TableRow>
@@ -991,8 +909,8 @@ const Page = () => {
                     </TableCell>
                     <TableCell>
                       <TextField
-                        className="no-label-textarea-field"
-                        placeholder="Add Description"
+                        className='no-label-textarea-field'
+                        placeholder='Add Description'
                         fullWidth
                         multiline={true}
                         rows={3}
@@ -1000,7 +918,7 @@ const Page = () => {
                         inputProps={{
                           maxLength: 500,
                         }}
-                        onChange={(e) => {
+                        onChange={e => {
                           setPrefixValue(e.target.value);
                         }}
                         sx={{

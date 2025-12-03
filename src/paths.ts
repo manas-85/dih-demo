@@ -314,6 +314,9 @@ export const paths = {
       },
       bom: {
         index: '/dashboard/asset-types/bom',
+        bomFlow: {
+          index: '/dashboard/asset-types/bom/bom-flow',
+        },
       },
     },
     ticketTypes: {

@@ -32,10 +32,10 @@ import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-t
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { faChevronDown, faChevronUp } from '@fortawesome/pro-solid-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
-import { useUI } from 'src/hooks/use-ui';
+import { useUI } from 'src/lib/hooks/use-ui';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
-import { useMounted } from 'src/hooks/use-mounted';
-import { UiContextType } from 'src/contexts/ui';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/templates/nav-info';
 import NextLink from 'next/link';
 import { paths } from 'src/paths';
@@ -654,8 +654,8 @@ const Page = () => {
                   >
                     Asset Type
                   </Link> */}
-                  <NextLink href={paths.dashboard.templates.assetTypes.bom.index}>BOM</NextLink>
-                  <NextLink href={''}>BOM Details</NextLink>
+                  <NextLink href={paths.dashboard.assetTypes.bom.index}>BOM</NextLink>
+                  <NextLink href={paths.dashboard.assetTypes.bom.bomFlow.index}>BOM Details</NextLink>
                 </Breadcrumbs>
               </Stack>
             </>
@@ -672,6 +672,8 @@ const Page = () => {
           minHeight: 'calc(100vh - 80px)',
           position: 'relative',
           mt: 1,
+          marginLeft: 2,
+          marginRight: 2,
         }}
       >
         <div style={{ height: 'calc(100vh - 80px)' }}>
@@ -1027,7 +1029,6 @@ const Page = () => {
                           'Kilometers',
                         ]}
                         fullWidth
-                        placeholder="Unit of Measure"
                         renderInput={(params) => (
                           <TextField
                             {...params}
@@ -1117,7 +1118,6 @@ const Page = () => {
                       <Autocomplete
                         options={['FL04A', 'SC105E', 'GA01A']}
                         fullWidth
-                        placeholder="Location"
                         renderInput={(params) => (
                           <TextField
                             {...params}

@@ -709,13 +709,6 @@ const Page = () => {
   return (
     <>
       <AdminPermissionGuard>
-        <Divider
-          sx={{
-            mb: 2,
-            marginLeft: 2,
-            marginRight: 2,
-          }}
-        />
         <Box
           sx={theme => ({
             borderBottom: '1px solid',
