@@ -169,12 +169,7 @@ const Response: React.FC<ResponseProps> = ({
         })),
       } : undefined;
 
-      // Email mapping for the three agents
-      const emailMap: { [key: string]: string } = {
-        'Portfolio Compass': 'ag.demo@augmentgroup.ai',
-        'Resource Intelligence': 'ina@augmentgroup.ai',
-        'Market Pulse': 'pg@augmentgroup.ai',
-      };
+      
 
       // Build request payload
       const requestPayload: any = {
@@ -185,12 +180,7 @@ const Response: React.FC<ResponseProps> = ({
         is_regeneration: false,
       };
 
-      // Add email fields and isCallfromAugmentAI for the three agents (not Hub)
-      if (moduleType && moduleType !== 'Hub' && emailMap[moduleType]) {
-        requestPayload.use_request_email = true;
-        requestPayload.email = emailMap[moduleType];
-        requestPayload.isCallfromAugmentAI = true;
-      }
+      requestPayload.isCallfromAugmentAI = true;
 
       console.log(`🔵 ${moduleName} API Call:`, {
         question,
