@@ -27,6 +27,7 @@ interface ResponseProps {
   title?: string;
   onRelatedClick?: (query: string) => void;
   onStreamingComplete?: () => void;
+  onStreamingStopped?: () => void; // Callback when streaming is stopped (to show history)
   
   
   moduleType?: 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse';
@@ -47,6 +48,7 @@ interface ResponseProps {
   onVisualDataUpdate?: (visualData: any) => void; 
   showLikeDislike?: boolean;
   onNewChatCreated?: (model: string) => void; // Callback when a new chat is created (not follow-up)
+  onStopHandlerReady?: (handler: () => void) => void; // Callback to expose stop handler to parent
 }
 
 const Response: React.FC<ResponseProps> = ({
@@ -75,6 +77,8 @@ const Response: React.FC<ResponseProps> = ({
   onVisualDataUpdate,
   showLikeDislike = false,
   onNewChatCreated,
+  onStopHandlerReady,
+  onStreamingStopped,
 }) => {
   // Internal state for module functionality
   const [internalFullResponse, setInternalFullResponse] = useState<string>('');
@@ -86,6 +90,39 @@ const Response: React.FC<ResponseProps> = ({
   const [visualData, setVisualData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const fetchControllerRef = useRef<AbortController | null>(null);
+  const stopHandlerRef = useRef<(() => void) | null>(null);
+  
+  // Simple stop handler - aborts fetch and preserves partial response
+  const handleStop = () => {
+    console.log('🛑 Stop requested - aborting fetch');
+    if (fetchControllerRef.current) {
+      fetchControllerRef.current.abort();
+      // Don't set to null yet - keep reference so we know it was aborted
+      // This prevents onStreamingComplete from being called
+    }
+    setIsLoading(false);
+    setIsThinkingStreaming(false);
+    setThinkingComplete(true);
+    
+    // Show history when stopped (for follow-up questions)
+    if (onStreamingStopped) {
+      onStreamingStopped();
+    }
+    
+    // NOTE: We DON'T call setIsStreaming(false) here - let the parent handle it
+    // The stop button should stay visible until a new request starts or user dismisses
+  };
+
+  // Expose stop handler to parent
+  useEffect(() => {
+    stopHandlerRef.current = handleStop;
+    if (onStopHandlerReady) {
+      onStopHandlerReady(handleStop);
+    }
+    return () => {
+      stopHandlerRef.current = null;
+    };
+  }, [onStopHandlerReady]);
   
   // Original Response component state
   const [streamedResponse, setStreamedResponse] = useState<string>('');
@@ -129,12 +166,15 @@ const Response: React.FC<ResponseProps> = ({
 
   // Generic function to handle Hub and Agents API streaming (same format)
   const handleAgentQuery = async (question: string, isFollowUp: boolean = false) => {
+      // IMMEDIATELY notify parent that API call is starting - show stop button NOW
+      window.dispatchEvent(new CustomEvent('augmentAiApiCallStarted'));
+      
       // Map moduleType to API method and name
-      const apiMethodMap: { [key: string]: (request: any) => Promise<Response> } = {
-        'Hub': augmentAiApi.askHub.bind(augmentAiApi),
-        'Portfolio Compass': augmentAiApi.askPortfolioCompass.bind(augmentAiApi),
-        'Resource Intelligence': augmentAiApi.askResourceIntelligence.bind(augmentAiApi),
-        'Market Pulse': augmentAiApi.askMarketPulse.bind(augmentAiApi),
+      const apiMethodMap: { [key: string]: (request: any, signal?: AbortSignal) => Promise<Response> } = {
+        'Hub': (req: any, sig?: AbortSignal) => augmentAiApi.askHub(req, sig),
+        'Portfolio Compass': (req: any, sig?: AbortSignal) => augmentAiApi.askPortfolioCompass(req, sig),
+        'Resource Intelligence': (req: any, sig?: AbortSignal) => augmentAiApi.askResourceIntelligence(req, sig),
+        'Market Pulse': (req: any, sig?: AbortSignal) => augmentAiApi.askMarketPulse(req, sig),
       };
       const apiMethod = apiMethodMap[moduleType || 'Hub'];
       const moduleName = moduleType || 'Hub';
@@ -149,6 +189,10 @@ const Response: React.FC<ResponseProps> = ({
       setIsThinkingStreaming(false);
       setThinkingComplete(false);
       setIsLoading(true);
+
+      // Create AbortController for this request
+      const controller = new AbortController();
+      fetchControllerRef.current = controller;
 
       // Determine if this is a follow-up question
       const isActualFollowUp = isFollowUp || (currentChatId !== null && conversationContext.length > 0);
@@ -192,7 +236,7 @@ const Response: React.FC<ResponseProps> = ({
         isCallfromAugmentAI: requestPayload.isCallfromAugmentAI,
       });
 
-      const response = await apiMethod(requestPayload);
+      const response = await apiMethod(requestPayload, controller.signal);
 
       const reader = response.body?.getReader();
       const decoder = new TextDecoder('utf-8');
@@ -202,6 +246,12 @@ const Response: React.FC<ResponseProps> = ({
 
       if (reader) {
         while (true) {
+          // Check if aborted - break immediately if stopped
+          if (controller.signal.aborted) {
+            console.log('🛑 Request aborted - breaking from loop');
+            break;
+          }
+          
           const { done, value } = await reader.read();
           if (done) break;
 
@@ -338,17 +388,24 @@ const Response: React.FC<ResponseProps> = ({
       }
 
 
-      const updatedContext = [
-        ...conversationContext,
-        { role: 'user', content: question },
-        { role: 'assistant', content: completeResponse },
-      ];
-      if (onContextUpdate) {
-        onContextUpdate(updatedContext);
+      // Save response to context (even if aborted - save partial response)
+      if (completeResponse) {
+        const updatedContext = [
+          ...conversationContext,
+          { role: 'user', content: question },
+          { role: 'assistant', content: completeResponse },
+        ];
+        if (onContextUpdate) {
+          onContextUpdate(updatedContext);
+        }
+        
+        if (controller.signal.aborted) {
+          console.log('🛑 Request stopped - saved partial response to context');
+        } else {
+          console.log(`✅ ${moduleName} API response complete`);
+        }
+        console.log('📝 Conversation context updated:', updatedContext.length, 'messages');
       }
-
-      console.log(`✅ ${moduleName} API response complete`);
-      console.log('📝 Conversation context updated:', updatedContext.length, 'messages');
       
       // Refresh chat history for new conversations (not follow-ups)
       if (!isActualFollowUp && completeResponse && onNewChatCreated) {
@@ -362,25 +419,35 @@ const Response: React.FC<ResponseProps> = ({
         onNewChatCreated(modelName);
       }
       
-      if (onStreamingComplete && completeResponse) {
+      // Only call onStreamingComplete if NOT aborted (aborted requests should not trigger completion)
+      if (onStreamingComplete && completeResponse && !controller.signal.aborted) {
         setTimeout(() => {
           onStreamingComplete();
         }, 100);
+      } else if (controller.signal.aborted) {
+        console.log('🛑 Request was stopped - not calling onStreamingComplete');
       }
-    } catch (error) {
-      console.error(`❌ Error calling ${moduleName} API:`, error);
-      const errorMessage = error?.message || 'Error loading response. Please try again.';
-      
-      if (errorMessage.includes('Could not validate credentials') || errorMessage.includes('Authentication failed')) {
-        setInternalFullResponse('⚠️ Authentication failed. Please refresh the page and try again. If the problem persists, please log out and log back in.');
-      } else if (errorMessage.includes('401')) {
-        setInternalFullResponse('⚠️ Session expired. Please refresh the page to re-authenticate.');
+    } catch (error: any) {
+      // Don't show error if it was an abort
+      if (error?.name === 'AbortError') {
+        console.log('🛑 Request was aborted by user');
+        // Partial response is already preserved in completeResponse and saved to context
       } else {
-        setInternalFullResponse(`Error: ${errorMessage}`);
+        console.error(`❌ Error calling ${moduleName} API:`, error);
+        const errorMessage = error?.message || 'Error loading response. Please try again.';
+        
+        if (errorMessage.includes('Could not validate credentials') || errorMessage.includes('Authentication failed')) {
+          setInternalFullResponse('⚠️ Authentication failed. Please refresh the page and try again. If the problem persists, please log out and log back in.');
+        } else if (errorMessage.includes('401')) {
+          setInternalFullResponse('⚠️ Session expired. Please refresh the page to re-authenticate.');
+        } else {
+          setInternalFullResponse(`Error: ${errorMessage}`);
+        }
       }
     } finally {
       setIsLoading(false);
       setIsThinkingStreaming(false);
+      fetchControllerRef.current = null;
     }
   };
 
@@ -389,6 +456,9 @@ const Response: React.FC<ResponseProps> = ({
 
   
   const handleInsightQuery = async (question: string, isFollowUp: boolean = false) => {
+    // IMMEDIATELY notify parent that API call is starting - show stop button NOW
+    window.dispatchEvent(new CustomEvent('augmentAiApiCallStarted'));
+    
     try {
       setInternalFullResponse('');
       setThinkingContent('');
@@ -441,7 +511,7 @@ const Response: React.FC<ResponseProps> = ({
         timestamp: new Date().toISOString(),
         description_enabled: true, // Pro+ enabled by default
         is_regeneration: false,
-      });
+      }, controller.signal);
 
       const reader = response.body?.getReader();
       const decoder = new TextDecoder('utf-8');
@@ -452,8 +522,9 @@ const Response: React.FC<ResponseProps> = ({
       if (!reader) throw new Error('No reader available');
 
       while (true) {
+        // Check if aborted
         if (controller.signal.aborted) {
-          console.log('🚫 Fetch was aborted mid-stream');
+          console.log('🛑 Request aborted - breaking from loop');
           break;
         }
 
@@ -667,19 +738,23 @@ const Response: React.FC<ResponseProps> = ({
         onNewChatCreated('Athena Insight');
       }
 
-      if (onStreamingComplete && completeResponse) {
+      // Only call onStreamingComplete if NOT aborted (aborted requests should not trigger completion)
+      if (onStreamingComplete && completeResponse && !controller.signal.aborted) {
         setTimeout(() => {
           onStreamingComplete();
         }, 100);
+      } else if (controller.signal.aborted) {
+        console.log('🛑 Request was stopped - not calling onStreamingComplete');
       }
     } catch (error: any) {
-      if (error.name === 'AbortError') {
-        console.log('Request was aborted');
+      // Don't show error if it was an abort
+      if (error?.name === 'AbortError') {
+        console.log('🛑 Request was aborted by user');
+        // Partial response is already preserved in completeResponse and saved to context
       } else {
         console.error('❌ Error calling Insight API:', error);
         const errorMessage = error?.message || 'Error loading response. Please try again.';
         
-        // Show more specific error messages
         if (errorMessage.includes('Could not validate credentials') || errorMessage.includes('Authentication failed')) {
           setInternalFullResponse('⚠️ Authentication failed. Please refresh the page and try again. If the problem persists, please log out and log back in.');
         } else if (errorMessage.includes('401')) {
@@ -691,6 +766,7 @@ const Response: React.FC<ResponseProps> = ({
     } finally {
       setIsLoading(false);
       setIsThinkingStreaming(false);
+      fetchControllerRef.current = null;
     }
   };
 
@@ -730,6 +806,7 @@ const Response: React.FC<ResponseProps> = ({
         chat_id: currentChatId,
         context_length: conversationContext.length 
       });
+      // API call is triggered NOW - handleAgentQuery will dispatch event to show stop button
       handleAgentQuery(pendingQuestion, isFollowUp);
       if (onPendingQuestionClear) {
         onPendingQuestionClear();
@@ -750,6 +827,8 @@ const Response: React.FC<ResponseProps> = ({
         chat_id: currentChatId,
         context_length: conversationContext.length,
       });
+      // API call is triggered NOW - notify parent to show stop button
+      window.dispatchEvent(new CustomEvent('augmentAiApiCallStarted'));
       handleInsightQuery(pendingQuestion, isFollowUp);
       if (onPendingQuestionClear) {
         onPendingQuestionClear();
@@ -768,16 +847,9 @@ const Response: React.FC<ResponseProps> = ({
     const hasChanged = prevResponseRef.current !== fullResponse;
     prevResponseRef.current = fullResponse;
     
-  
-    if (fullResponse && hasChanged && onStreamingComplete && !completionCalledRef.current) {
-     
-      const timer = setTimeout(() => {
-        onStreamingComplete();
-        completionCalledRef.current = true;
-      }, 100);
-      
-      return () => clearTimeout(timer);
-    }
+    // REMOVED: Don't call onStreamingComplete here - it's called in handleAgentQuery/handleInsightQuery
+    // when the reader is actually done (when done === true). This useEffect fires during streaming
+    // which causes the stop button to hide too early.
   }, [fullResponse]);
   
   

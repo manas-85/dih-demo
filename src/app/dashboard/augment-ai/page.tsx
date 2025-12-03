@@ -57,6 +57,7 @@ import {
   faDatabase,
   faBrain,
   faHardHat,
+  faSquare,
 } from '@fortawesome/pro-regular-svg-icons';
 import {
   faListCheck,
@@ -358,7 +359,22 @@ const Page = () => {
   const [assetAnalyzedImage, setAssetAnalyzedImage] = useState<string | null>(null); // Asset analyzed image
   const [assetFilename, setAssetFilename] = useState<string>(''); // Asset filename from API
   const [isProcessingAsset, setIsProcessingAsset] = useState<boolean>(false); // Asset processing state
+  const [isStreaming, setIsStreaming] = useState<boolean>(false); // Track streaming state for stop button
+  const stopHandlerRef = useRef<(() => void) | null>(null); // Ref to stop handler from Response component
   const questionTextRef = useRef<HTMLDivElement | null>(null);
+  
+  // Listen for API call start event from Response component
+  useEffect(() => {
+    const handleApiCallStarted = () => {
+      console.log('🛑 API call started - showing stop button');
+      setIsStreaming(true);
+    };
+    
+    window.addEventListener('augmentAiApiCallStarted', handleApiCallStarted);
+    return () => {
+      window.removeEventListener('augmentAiApiCallStarted', handleApiCallStarted);
+    };
+  }, []);
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
   const [toggleOption, setToggleOption] = useState<string>('Hub'); // Default to Hub (completed module)
@@ -3683,6 +3699,10 @@ const Page = () => {
                                 // Show history when streaming completes
                                 setHideHistory(false);
                               }}
+                              onStreamingStopped={() => {
+                                // Show history when streaming is stopped (for follow-up questions)
+                                setHideHistory(false);
+                              }}
                             />
                           )}
                           {toggleOption === 'Safety' && (
@@ -4026,6 +4046,8 @@ const Page = () => {
                                       }, remainingTime);
                                       // Auto-expand when thinking starts
                                       setAssistantStepsExpanded(true);
+                                      // Start streaming state - show stop button
+                                      setIsStreaming(true);
                                     }}
                                     onAssistantComplete={() => {
                                       setAssistantStepsDone(true);
@@ -4037,9 +4059,17 @@ const Page = () => {
                                     onStreamingComplete={() => {
                                       // Show history when streaming completes (so both questions are visible together)
                                       setHideHistory(false);
+                                      setIsStreaming(false); // Stop streaming state
+                                    }}
+                                    onStreamingStopped={() => {
+                                      // Show history when streaming is stopped (for follow-up questions)
+                                      setHideHistory(false);
                                     }}
                                     onPendingQuestionClear={() => setPendingHubQuestion(null)}
                                     showLikeDislike={true}
+                                    onStopHandlerReady={(handler) => {
+                                      stopHandlerRef.current = handler;
+                                    }}
                                   />
                                 </>
                               ) : (
@@ -4170,12 +4200,17 @@ const Page = () => {
                       <>
                     <OutlinedInput
                       inputRef={bottomInputRef}
-                      placeholder='Ask anything'
+                      placeholder={isStreaming ? 'Response is being generated...' : 'Ask anything'}
                       value={bottomInput}
                       multiline
                       minRows={1}
                       maxRows={10}
+                      disabled={isStreaming}
                       onChange={e => {
+                        if (isStreaming) {
+                          e.preventDefault();
+                          return; // Prevent changes during streaming
+                        }
                         const value = e.target.value;
                         setBottomInput(value);
                         // Check if text exceeds one line
@@ -4191,6 +4226,10 @@ const Page = () => {
                         }
                       }}
                       onKeyDown={e => {
+                        if (isStreaming) {
+                          e.preventDefault();
+                          return; // Prevent Enter key during streaming
+                        }
                         if (e.key === 'Enter' && !e.shiftKey) {
                           e.preventDefault();
                           const q = bottomInput.trim();
@@ -4305,7 +4344,11 @@ const Page = () => {
                               // Set pending question - this will trigger API call in Response component
                               if (isModuleWithAPI(toggleOption)) {
                                 console.log('🔄 Setting pendingHubQuestion for follow-up:', q);
+                                // Set isStreaming IMMEDIATELY when pendingQuestion is set (before API call starts)
+                                // This ensures stop button shows right away for follow-ups
+                                setIsStreaming(true);
                                 setPendingHubQuestion(q);
+                                // The event from handleAgentQuery will also fire, but this ensures button shows immediately
                               }
                             }, 0);
                             
@@ -4417,12 +4460,23 @@ const Page = () => {
                     />
                     </>
                     )}
-                    {bottomInput.trim() && (
+                    {(bottomInput.trim() || isStreaming) && (
                       <IconButton
                         size='small'
-                        onClick={() => {
+                        onClick={async () => {
+                          // If streaming, stop the request
+                          if (isStreaming && stopHandlerRef.current) {
+                            stopHandlerRef.current();
+                            // Hide stop button and enable input field immediately
+                            setIsStreaming(false);
+                            return;
+                          }
+                          
                           const q = bottomInput.trim();
                           if (!q) return;
+                          
+                          // IMMEDIATELY show stop button when query is submitted
+                          setIsStreaming(true);
 
                           // Check if we're editing an existing question
                           if (editingQuestionId) {
@@ -4622,18 +4676,18 @@ const Page = () => {
                           position: 'absolute',
                           bottom: 38,
                           right: 16,
-                          backgroundColor: theme.palette.primary.main,
+                          backgroundColor: isStreaming ? '#000000' : theme.palette.primary.main,
                           color: theme.palette.common.white,
                           borderRadius: '25px',
                           width: 36,
                           height: 36,
                           '&:hover': {
-                            backgroundColor: theme.palette.primary.dark,
+                            backgroundColor: isStreaming ? '#333333' : theme.palette.primary.dark,
                           },
                         }}
                       >
                         <FontAwesomeIcon
-                          icon={faArrowUp}
+                          icon={isStreaming ? faSquare : faArrowUp}
                           style={{
                             fontSize: '16px',
                           }}
