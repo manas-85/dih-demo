@@ -6,7 +6,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Button, Card, Menu, MenuItem, Typography, IconButton, Skeleton, Table, TableBody, TableRow, TableCell, TextField, Avatar, Snackbar, SnackbarContent, LinearProgress, SvgIcon } from '@mui/material';
 import { Box, Stack } from '@mui/system';
 import { useRouter } from 'next/navigation';
-import { GridColDef, GridDensity, useGridApiRef } from '@mui/x-data-grid-pro';
+import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
+import { useGridApiRef } from '@mui/x-data-grid-premium';
 import Link from 'next/link';
 import { Scrollbar } from 'src/components/scrollbar';
 import { UiContextType } from '@/providers/ui';
@@ -27,6 +28,7 @@ import { AdminPermissionGuard } from '@/components/guards/admin-permission-guard
 import { ticketTypesApi } from '@/app/api/ticket-types';
 import { CreateTicketTypeRequest, TicketTypeDto, UpdateTicketTypeRequest } from '@/types/ticket-types';
 import { formatTimestampForExport, formatLastModifiedDate } from '@/lib/utils/helpers';
+import { createExcelPreProcess, createExcelPostProcess } from '@/lib/utils/excel-export-helpers';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -353,11 +355,17 @@ const Page = () => {
     }
   };
 
+  // Excel export helpers
+  const exceljsPreProcess = createExcelPreProcess('Ticket Types');
+  const exceljsPostProcess = createExcelPostProcess();
+
   const handleExport = async (format: 'CSV' | 'Excel' | 'Print' = 'CSV') => {
     try {
-      // Generate filename with timestamp using helper function
-      const timestamp = formatTimestampForExport();
-      const fileName = `Ticket Types - ${timestamp}`;
+      // Filename with timestamp
+      const fileName = `Ticket Types - ${formatTimestampForExport()}`;
+
+      // Fields map directly to the data grid column field keys
+      const exportFields = ['typeName', 'description', 'createdByFullName', 'updatedAt'];
 
       // Export based on selected format
       if (format === 'CSV') {
@@ -366,7 +374,7 @@ const Page = () => {
           includeHeaders: true,
           includeColumnGroupsHeaders: false,
           allColumns: false,
-          fields: ['Template', 'Description', 'CreatedBy', 'LastUpdate'],
+          fields: exportFields,
           delimiter: ',',
           utf8WithBom: true,
         });
@@ -375,21 +383,21 @@ const Page = () => {
         apiRef.current.exportDataAsPrint({
           fileName: fileName,
           allColumns: false,
-          fields: ['Template', 'Description', 'CreatedBy', 'LastUpdate'],
+          fields: exportFields,
         });
         showSnackbar('success', 'Print preview opened successfully');
       } else if (format === 'Excel') {
-        // For Excel, we'll use CSV since DataGridPremium is not available
-        apiRef.current.exportDataAsCsv({
-          fileName: `${fileName}.csv`, // Add .csv extension for Excel compatibility
+        // Export as Excel with custom sheet name
+        apiRef.current.exportDataAsExcel({
+          fileName: fileName,
           includeHeaders: true,
           includeColumnGroupsHeaders: false,
           allColumns: false,
-          fields: ['Template', 'Description', 'CreatedBy', 'LastUpdate'],
-          delimiter: ',',
-          utf8WithBom: true,
+          fields: exportFields,
+          exceljsPreProcess: exceljsPreProcess,
+          exceljsPostProcess: exceljsPostProcess,
         });
-        showSnackbar('success', 'Data exported as CSV (Excel compatible)');
+        showSnackbar('success', 'Ticket Types exported successfully');
       }
     } catch (error) {
       console.error(`Error exporting ${format} file:`, error);
@@ -556,6 +564,17 @@ const Page = () => {
       minWidth: 160,
       flex: 0.3,
       display: 'flex',
+      valueGetter: (value: any, row: any) => {
+        const dateValue = value || row?.createdAt;
+        const updatedByFullName = row?.updatedByFullName || '';
+        
+        if (updatedByFullName && dateValue) {
+          return `${updatedByFullName} | ${formatLastModifiedDate(dateValue)}`;
+        } else if (dateValue) {
+          return formatLastModifiedDate(dateValue);
+        }
+        return '--';
+      },
       renderHeader: () => {
         return (
           <>
@@ -570,7 +589,8 @@ const Page = () => {
         );
       },
       renderCell: (params: any) => {
-        const dateValue = params.value || params.row.createdAt;
+        // Use raw date from row, not params.value (which is formatted by valueGetter)
+        const dateValue = params.row?.updatedAt || params.row?.createdAt;
         const updatedByFullName = params.row?.updatedByFullName || '';
         
         return (
@@ -809,20 +829,20 @@ const Page = () => {
                   exportButtonText: 'Export',
                   exportButtonIcon: faDownload,
                   csvOptions: {
-                    fileName: 'Ticket_Types_Export',
+                    fileName: `Ticket Types - ${formatTimestampForExport()}`,
                     delimiter: ',',
                     utf8WithBom: true,
                   },
                   printOptions: {
                     allColumns: false,
-                    fields: ['Template', 'Description', 'CreatedBy', 'LastUpdate'],
+                  fields: ['typeName', 'description', 'createdByFullName', 'updatedAt'],
                   },
                   exportMenuItems: [
                     {
                       label: 'Export',
                       icon: faDownload,
                       onClick: () => {
-                        handleExport('CSV');
+                        handleExport('Excel');
                         handleExportMenuClose();
                       },
                     },
@@ -1165,7 +1185,7 @@ const Page = () => {
         >
           <MenuItem
             onClick={() => {
-              handleExport('CSV');
+              handleExport('Excel');
               handleExportMenuClose();
             }}
           >

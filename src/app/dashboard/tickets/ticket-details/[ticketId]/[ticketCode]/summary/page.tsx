@@ -1453,37 +1453,41 @@ const Page = () => {
     setDynamicStatusMenuItems(menuItems);
   }
 
+  /**
+   * Fetch and refresh ticket data (summary, timeline, linked tickets).
+   * Reused on initial load and after successful edits from the FavIcon drawer.
+   */
+  const refreshTicketData = useCallback(async () => {
+    if (!currentTicketId) return;
+
+    setIsLoadingSummary(true);
+
+    try {
+      // Fetch all three API calls in parallel
+      const [summaryData, timelineData, linkedTicketsData] = await Promise.all([
+        ticketsApi.getTicketSummary(currentTicketId),
+        ticketsApi.getTicketTimeline(currentTicketId),
+        ticketsApi.getLinkedTickets(currentTicketId),
+      ]);
+
+      setTicketSummary(summaryData);
+      setTicketTimeline(timelineData);
+      setLinkedTickets(linkedTicketsData);
+      trigggerStatusMenuItemsCreation(summaryData.availableTransitions);
+      triggerLocationDetailsDetection(summaryData.assignedLocations);
+    } catch (error) {
+      console.error('Error fetching ticket data:', error);
+
+      showSnackbar('warning', 'Failed to load ticket data');
+    } finally {
+      setIsLoadingSummary(false);
+    }
+  }, [currentTicketId, showSnackbar]);
+
   // Fetch ticket data on page load
   useEffect(() => {
-    const fetchTicketData = async () => {
-      if (!currentTicketId) return;
-
-      setIsLoadingSummary(true);
-
-      try {
-        // Fetch all three API calls in parallel
-        const [summaryData, timelineData, linkedTicketsData] = await Promise.all([
-          ticketsApi.getTicketSummary(currentTicketId),
-          ticketsApi.getTicketTimeline(currentTicketId),
-          ticketsApi.getLinkedTickets(currentTicketId),
-        ]);
-
-        setTicketSummary(summaryData);
-        setTicketTimeline(timelineData);
-        setLinkedTickets(linkedTicketsData);
-        trigggerStatusMenuItemsCreation(summaryData.availableTransitions);
-        triggerLocationDetailsDetection(summaryData.assignedLocations);
-      } catch (error) {
-        console.error('Error fetching ticket data:', error);
-
-        showSnackbar('warning', 'Failed to load ticket data');
-      } finally {
-        setIsLoadingSummary(false);
-      }
-    };
-
-    fetchTicketData().then(r => console.log(r));
-  }, [currentTicketId]);
+    refreshTicketData().then(r => console.log(r));
+  }, [refreshTicketData]);
 
   // ------------------------------------------------Linking Drawer Functions---------------------------------------------
 
@@ -2651,7 +2655,7 @@ const Page = () => {
                     {isTicketID}
                   </Link>
                 </Breadcrumbs>
-                <FavIcon />
+                <FavIcon onEditSuccess={refreshTicketData} />
               </Stack>
             </>
           }

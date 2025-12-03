@@ -16,7 +16,7 @@ const Page = async ({ params, searchParams }: PageProps) => {
   const searchParamsResolved = await searchParams;
   const currentTab = searchParamsResolved.tab || 'system';
 
-  return <TicketFieldSetup ticketTypeId={slug[0]} ticketTypeName={decodeURI(slug[1])} />;
+  return <TicketFieldSetup ticketTypeId={slug[0]} ticketTypeName={decodeURIComponent(slug[1])} />;
 };
 
 export default Page;
