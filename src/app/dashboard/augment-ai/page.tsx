@@ -57,6 +57,7 @@ import {
   faDatabase,
   faBrain,
   faHardHat,
+  faSquare,
 } from '@fortawesome/pro-regular-svg-icons';
 import {
   faListCheck,
@@ -94,7 +95,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { LiPanelLeft } from 'src/icons/li-icons';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { paths } from 'src/paths';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { augmentAiApi } from 'src/app/api/augment-ai';
 
 // Component to conditionally show tooltip only when text is truncated
@@ -241,6 +242,8 @@ const TruncatedListItemText = ({ text, primaryTypographyProps, ...props }: { tex
 
 const Page = () => {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const isMounted = useMounted();
   const { setComponent, clearComponent } = useUI<UiContextType>();
   const theme = useTheme();
@@ -356,7 +359,22 @@ const Page = () => {
   const [assetAnalyzedImage, setAssetAnalyzedImage] = useState<string | null>(null); // Asset analyzed image
   const [assetFilename, setAssetFilename] = useState<string>(''); // Asset filename from API
   const [isProcessingAsset, setIsProcessingAsset] = useState<boolean>(false); // Asset processing state
+  const [isStreaming, setIsStreaming] = useState<boolean>(false); // Track streaming state for stop button
+  const stopHandlerRef = useRef<(() => void) | null>(null); // Ref to stop handler from Response component
   const questionTextRef = useRef<HTMLDivElement | null>(null);
+  
+  // Listen for API call start event from Response component
+  useEffect(() => {
+    const handleApiCallStarted = () => {
+      console.log('🛑 API call started - showing stop button');
+      setIsStreaming(true);
+    };
+    
+    window.addEventListener('augmentAiApiCallStarted', handleApiCallStarted);
+    return () => {
+      window.removeEventListener('augmentAiApiCallStarted', handleApiCallStarted);
+    };
+  }, []);
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
   const [toggleOption, setToggleOption] = useState<string>('Hub'); // Default to Hub (completed module)
@@ -1476,6 +1494,15 @@ const Page = () => {
         // Ensure viewMode stays as 'results' for displaying chat details
         setViewMode('results');
 
+        // Update URL to reflect the loaded chat
+        const moduleParam = newToggleOption === 'Insight' ? 'Athena Insight' 
+          : newToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
+          : newToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+          : newToggleOption === 'Market Pulse' ? 'Market Pulse'
+          : 'Athenahub';
+        const newUrl = `${paths.dashboard.augmentAi.index}?chat_id=${encodeURIComponent(chat_id)}&module=${encodeURIComponent(moduleParam)}`;
+        router.replace(newUrl, { scroll: false });
+
         // Dispatch event to notify sidebar of active chat
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
@@ -1552,6 +1579,46 @@ const Page = () => {
       };
     }
   }, []);
+
+  // Load chat from URL on mount/refresh
+  useEffect(() => {
+    // Only run on initial mount or when URL changes, not on every render
+    const chatId = searchParams.get('chat_id');
+    const moduleParam = searchParams.get('module');
+    
+    if (!chatId || !moduleParam) {
+      return;
+    }
+    
+    // Don't load if already loading or if this is already the current chat
+    if (isLoadingChatDetails || chatId === currentChatId) {
+      return;
+    }
+    
+    // Map module parameter to model name
+    const modelMap: { [key: string]: string } = {
+      'Athena Insight': 'Athena Insight',
+      'Athenahub': 'Athenahub',
+      'Portfolio Compass': 'Portfolio Compass',
+      'Resource Intelligence': 'Resource Intelligence',
+      'Market Pulse': 'Market Pulse',
+    };
+    const model = modelMap[moduleParam] || moduleParam;
+    
+    // Dispatch event to load chat details
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('augmentAiLoadChatDetails', {
+          detail: {
+            chat_id: chatId,
+            model: model,
+            title: '',
+          },
+        })
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams.toString()]); // Only depend on searchParams string representation
 
   // Toggle sidebar function
   const handleSidebarToggle = () => {
@@ -3632,6 +3699,25 @@ const Page = () => {
                                 // Show history when streaming completes
                                 setHideHistory(false);
                               }}
+                              onStreamingStopped={(wasInAssistantSteps) => {
+                                // Show history when streaming is stopped (for follow-up questions)
+                                setHideHistory(false);
+                                
+                                // If stopped during assistant steps (before response), clear the question
+                                if (wasInAssistantSteps) {
+                                  console.log('🛑 Stopped during assistant steps - clearing question');
+                                  setSubmittedQuery('');
+                                  setFullResponse('');
+                                  setHubInsightResponse('');
+                                  setHubInsightThinking('');
+                                  setHubInsightVisualData(null);
+                                  setAssistantStepsDone(false);
+                                  setAssistantStepsExpanded(false);
+                                  setAssistantStepsDelayComplete(false);
+                                  setLoadingProgress(0);
+                                  // Don't change tab - just clear the question
+                                }
+                              }}
                             />
                           )}
                           {toggleOption === 'Safety' && (
@@ -3975,6 +4061,8 @@ const Page = () => {
                                       }, remainingTime);
                                       // Auto-expand when thinking starts
                                       setAssistantStepsExpanded(true);
+                                      // Start streaming state - show stop button
+                                      setIsStreaming(true);
                                     }}
                                     onAssistantComplete={() => {
                                       setAssistantStepsDone(true);
@@ -3986,9 +4074,32 @@ const Page = () => {
                                     onStreamingComplete={() => {
                                       // Show history when streaming completes (so both questions are visible together)
                                       setHideHistory(false);
+                                      setIsStreaming(false); // Stop streaming state
+                                    }}
+                                    onStreamingStopped={(wasInAssistantSteps) => {
+                                      // Show history when streaming is stopped (for follow-up questions)
+                                      setHideHistory(false);
+                                      
+                                      // If stopped during assistant steps (before response), clear the question
+                                      if (wasInAssistantSteps) {
+                                        console.log('🛑 Stopped during assistant steps - clearing question');
+                                        setSubmittedQuery('');
+                                        setFullResponse('');
+                                        setHubInsightResponse('');
+                                        setHubInsightThinking('');
+                                        setHubInsightVisualData(null);
+                                        setAssistantStepsDone(false);
+                                        setAssistantStepsExpanded(false);
+                                        setAssistantStepsDelayComplete(false);
+                                        setLoadingProgress(0);
+                                        // Don't change tab - just clear the question
+                                      }
                                     }}
                                     onPendingQuestionClear={() => setPendingHubQuestion(null)}
                                     showLikeDislike={true}
+                                    onStopHandlerReady={(handler) => {
+                                      stopHandlerRef.current = handler;
+                                    }}
                                   />
                                 </>
                               ) : (
@@ -4119,12 +4230,17 @@ const Page = () => {
                       <>
                     <OutlinedInput
                       inputRef={bottomInputRef}
-                      placeholder='Ask anything'
+                      placeholder={isStreaming ? 'Response is being generated...' : 'Ask anything'}
                       value={bottomInput}
                       multiline
                       minRows={1}
                       maxRows={10}
+                      disabled={isStreaming}
                       onChange={e => {
+                        if (isStreaming) {
+                          e.preventDefault();
+                          return; // Prevent changes during streaming
+                        }
                         const value = e.target.value;
                         setBottomInput(value);
                         // Check if text exceeds one line
@@ -4140,6 +4256,10 @@ const Page = () => {
                         }
                       }}
                       onKeyDown={e => {
+                        if (isStreaming) {
+                          e.preventDefault();
+                          return; // Prevent Enter key during streaming
+                        }
                         if (e.key === 'Enter' && !e.shiftKey) {
                           e.preventDefault();
                           const q = bottomInput.trim();
@@ -4254,7 +4374,11 @@ const Page = () => {
                               // Set pending question - this will trigger API call in Response component
                               if (isModuleWithAPI(toggleOption)) {
                                 console.log('🔄 Setting pendingHubQuestion for follow-up:', q);
+                                // Set isStreaming IMMEDIATELY when pendingQuestion is set (before API call starts)
+                                // This ensures stop button shows right away for follow-ups
+                                setIsStreaming(true);
                                 setPendingHubQuestion(q);
+                                // The event from handleAgentQuery will also fire, but this ensures button shows immediately
                               }
                             }, 0);
                             
@@ -4366,12 +4490,23 @@ const Page = () => {
                     />
                     </>
                     )}
-                    {bottomInput.trim() && (
+                    {(bottomInput.trim() || isStreaming) && (
                       <IconButton
                         size='small'
-                        onClick={() => {
+                        onClick={async () => {
+                          // If streaming, stop the request
+                          if (isStreaming && stopHandlerRef.current) {
+                            stopHandlerRef.current();
+                            // Hide stop button and enable input field immediately
+                            setIsStreaming(false);
+                            return;
+                          }
+                          
                           const q = bottomInput.trim();
                           if (!q) return;
+                          
+                          // IMMEDIATELY show stop button when query is submitted
+                          setIsStreaming(true);
 
                           // Check if we're editing an existing question
                           if (editingQuestionId) {
@@ -4571,18 +4706,18 @@ const Page = () => {
                           position: 'absolute',
                           bottom: 38,
                           right: 16,
-                          backgroundColor: theme.palette.primary.main,
+                          backgroundColor: isStreaming ? '#000000' : theme.palette.primary.main,
                           color: theme.palette.common.white,
                           borderRadius: '25px',
                           width: 36,
                           height: 36,
                           '&:hover': {
-                            backgroundColor: theme.palette.primary.dark,
+                            backgroundColor: isStreaming ? '#333333' : theme.palette.primary.dark,
                           },
                         }}
                       >
                         <FontAwesomeIcon
-                          icon={faArrowUp}
+                          icon={isStreaming ? faSquare : faArrowUp}
                           style={{
                             fontSize: '16px',
                           }}
