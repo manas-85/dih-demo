@@ -320,6 +320,11 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
 
     const type = String(chart.type).toLowerCase();
 
+    // Always use full width for map-style and trend charts
+    if (type === 'map' || type === 'geographical_map' || type === 'area' || type === 'line') {
+      return true;
+    }
+
     // For bar-type charts, if there are more than 6 x-axis values, use full width
     if (
       (type === 'bar' || type === 'horizontal_bar' || type === 'line_bar' || type === 'bar_line') &&
@@ -476,7 +481,8 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
             background: theme.palette.mode === 'dark' ? (theme.palette as any).neutral?.[800] || theme.palette.background.paper : '#fff',
             marginBottom: 0,
             overflow: 'hidden',
-            width: isSingle ? '100%' : '49.5%',
+            // Full width for single charts; otherwise 2 columns with consistent gap
+            width: isSingle ? '100%' : 'calc(50% - 8px)',
             padding: '16px',
           }}
         >
@@ -603,7 +609,8 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
     return result;
   };
 
-  const kpiChunks = splitIntoChunks(dashboardData.kpis, 4);
+  // Split KPIs into rows of 2 items so layout is always 2 columns
+  const kpiChunks = splitIntoChunks(dashboardData.kpis, 2);
   const getRowClass = () => {
     const kpiCount = dashboardData.kpis.length;
     if (kpiCount === 1) return 'single-kpi';
@@ -1162,9 +1169,11 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             type: 'gauge',
             startAngle: 180,
             endAngle: 0,
+            // Center the semi-circle nicely within the card
+            center: ['50%', '65%'],
             min: gaugeMin,
             max: gaugeMax,
-            radius: '100%',
+            radius: '90%',
             axisLine: {
               lineStyle: {
                 width: 30,
