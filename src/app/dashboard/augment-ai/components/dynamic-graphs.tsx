@@ -131,6 +131,45 @@ const getBarColors = (isDark: boolean) => {
   return isDark ? BAR_COLORS_DARK : BAR_COLORS_LIGHT;
 };
 
+// Helper function to format numbers: 1000 -> "1k", 1500 -> "1.5k", 1000000 -> "1M"
+const formatNumber = (value: number | string | null | undefined): string => {
+  if (value === null || value === undefined || value === '') return '0';
+  
+  const num = typeof value === 'string' ? parseFloat(value) : value;
+  if (isNaN(num)) return String(value);
+  
+  const absNum = Math.abs(num);
+  const sign = num < 0 ? '-' : '';
+  
+  if (absNum < 1000) {
+    return sign + String(Math.round(num));
+  } else if (absNum < 1000000) {
+    // Format as thousands (k)
+    const kValue = absNum / 1000;
+    if (kValue % 1 === 0) {
+      return sign + Math.round(kValue) + 'k';
+    } else {
+      return sign + kValue.toFixed(1) + 'k';
+    }
+  } else if (absNum < 1000000000) {
+    // Format as millions (M)
+    const mValue = absNum / 1000000;
+    if (mValue % 1 === 0) {
+      return sign + Math.round(mValue) + 'M';
+    } else {
+      return sign + mValue.toFixed(1) + 'M';
+    }
+  } else {
+    // Format as billions (B)
+    const bValue = absNum / 1000000000;
+    if (bValue % 1 === 0) {
+      return sign + Math.round(bValue) + 'B';
+    } else {
+      return sign + bValue.toFixed(1) + 'B';
+    }
+  }
+};
+
 // Fix Leaflet default icon issue
 if (typeof window !== 'undefined') {
   delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -924,7 +963,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           nameGap: 50,
           nameRotate: 90,
           nameTextStyle: getAxisNameStyle(textColor),
-          axisLabel: getAxisLabelStyle(textColor),
+          axisLabel: {
+            ...getAxisLabelStyle(textColor),
+            formatter: function (value: number) {
+              return formatNumber(value);
+            },
+          },
           axisLine: {
             show: true,
             lineStyle: {
@@ -1202,7 +1246,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           nameGap: 50,
           nameRotate: 90,
           nameTextStyle: getAxisNameStyle(textColor),
-          axisLabel: getAxisLabelStyle(textColor),
+          axisLabel: {
+            ...getAxisLabelStyle(textColor),
+            formatter: function (value: number) {
+              return formatNumber(value);
+            },
+          },
           axisLine: {
             show: true,
             lineStyle: {
@@ -1449,7 +1498,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             fontWeight: 'normal',
             padding: [0, 0, 0, 0],
           },
-          axisLabel: getAxisLabelStyle(textColor),
+          axisLabel: {
+            ...getAxisLabelStyle(textColor),
+            formatter: function (value: number) {
+              return formatNumber(value);
+            },
+          },
           axisLine: {
             show: true,
             lineStyle: {
@@ -1503,7 +1557,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           nameLocation: 'center',
           nameGap: 35,
           nameTextStyle: getAxisNameStyle(textColor),
-          axisLabel: getAxisLabelStyle(textColor),
+          axisLabel: {
+            ...getAxisLabelStyle(textColor),
+            formatter: function (value: number) {
+              return formatNumber(value);
+            },
+          },
           axisLine: {
             show: true,
             lineStyle: {
@@ -1582,7 +1641,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           nameLocation: 'center',
           nameGap: 35,
           nameTextStyle: getAxisNameStyle(textColor),
-          axisLabel: getAxisLabelStyle(textColor),
+          axisLabel: {
+            ...getAxisLabelStyle(textColor),
+            formatter: function (value: number) {
+              return formatNumber(value);
+            },
+          },
           axisLine: {
             show: true,
             lineStyle: {
@@ -1604,7 +1668,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           nameGap: 50,
           nameRotate: 90,
           nameTextStyle: getAxisNameStyle(textColor),
-          axisLabel: getAxisLabelStyle(textColor),
+          axisLabel: {
+            ...getAxisLabelStyle(textColor),
+            formatter: function (value: number) {
+              return formatNumber(value);
+            },
+          },
           axisLine: {
             show: true,
             lineStyle: {
@@ -1792,7 +1861,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           nameTextStyle: getAxisNameStyle(textColor),
           min: 0,
           minInterval: 1,
-          axisLabel: getAxisLabelStyle(textColor),
+          axisLabel: {
+            ...getAxisLabelStyle(textColor),
+            formatter: function (value: number) {
+              return formatNumber(value);
+            },
+          },
           axisLine: {
             show: true,
             lineStyle: {
@@ -1910,7 +1984,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           nameGap: 50,
           nameRotate: 90,
           nameTextStyle: getAxisNameStyle(textColor),
-          axisLabel: getAxisLabelStyle(textColor),
+          axisLabel: {
+            ...getAxisLabelStyle(textColor),
+            formatter: function (value: number) {
+              return formatNumber(value);
+            },
+          },
           axisLine: {
             show: true,
             lineStyle: {
@@ -2482,7 +2561,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         },
         yAxis: {
           type: 'value',
-          axisLabel: getAxisLabelStyle(textColor),
+          axisLabel: {
+            ...getAxisLabelStyle(textColor),
+            formatter: function (value: number) {
+              return formatNumber(value);
+            },
+          },
           axisLine: {
             show: true,
             lineStyle: {
@@ -2571,7 +2655,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           nameGap: 50,
           nameRotate: 90,
           nameTextStyle: getAxisNameStyle(textColor),
-          axisLabel: getAxisLabelStyle(textColor),
+          axisLabel: {
+            ...getAxisLabelStyle(textColor),
+            formatter: function (value: number) {
+              return formatNumber(value);
+            },
+          },
           axisLine: {
             show: true,
             lineStyle: {
@@ -2893,7 +2982,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           type: 'value',
           name: chart.y_axis,
           nameTextStyle: getAxisNameStyle(textColor),
-          axisLabel: getAxisLabelStyle(textColor),
+          axisLabel: {
+            ...getAxisLabelStyle(textColor),
+            formatter: function (value: number) {
+              return formatNumber(value);
+            },
+          },
           axisLine: {
             show: true,
             lineStyle: {
