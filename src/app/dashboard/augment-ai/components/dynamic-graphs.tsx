@@ -251,10 +251,10 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
   const TabletSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(1030));
   const mobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(500));
   const SmallMobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(400));
-  
+
   // Track side nav state for legend positioning
   const [sideNavOpen, setSideNavOpen] = useState<boolean>(false);
-  
+
   // Use existing media queries - screen < 1920px is when baseLaptopSize or smaller is true
   // isLargeScreen = true when screen >= 1920px (i.e., NOT baseLaptopSize and NOT any smaller breakpoint)
   const isLargeScreen = !baseLaptopSize;
@@ -484,44 +484,49 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
                   if (chart.type === 'map') {
                     return <LeafletMap data={chart.data} />;
                   } else {
-                    const onEvents = (chart.type === 'pie' || chart.type === 'donut') ? {
-                      'mouseover': (params: any) => {
-                        if (params.componentType === 'series') {
-                          // This is handled by default ECharts behavior
-                        }
-                      },
-                    } : undefined;
-                    
-                    return <ReactECharts 
-                      option={getEChartOption(chart, theme, isLargeScreen, sideNavOpen)} 
-                      style={{ height: '100%', width: '100%' }} 
-                      opts={{ renderer: 'canvas' }}
-                      onEvents={onEvents}
-                      onChartReady={(echartInstance: any) => {
-                        if (chart.type === 'pie' || chart.type === 'donut') {
-                          // Listen for mouse events on legend
-                          echartInstance.on('mouseover', (params: any) => {
-                            if (params.componentType === 'legend') {
-                              // Show tooltip for the corresponding series data
-                              echartInstance.dispatchAction({
-                                type: 'showTip',
-                                seriesIndex: 0,
-                                name: params.name
-                              });
-                            }
-                          });
-                          
-                          echartInstance.on('mouseout', (params: any) => {
-                            if (params.componentType === 'legend') {
-                              // Hide tooltip
-                              echartInstance.dispatchAction({
-                                type: 'hideTip'
-                              });
-                            }
-                          });
-                        }
-                      }}
-                    />;
+                    const onEvents =
+                      chart.type === 'pie' || chart.type === 'donut'
+                        ? {
+                            mouseover: (params: any) => {
+                              if (params.componentType === 'series') {
+                                // This is handled by default ECharts behavior
+                              }
+                            },
+                          }
+                        : undefined;
+
+                    return (
+                      <ReactECharts
+                        option={getEChartOption(chart, theme, isLargeScreen, sideNavOpen)}
+                        style={{ height: '100%', width: '100%' }}
+                        opts={{ renderer: 'canvas' }}
+                        onEvents={onEvents}
+                        onChartReady={(echartInstance: any) => {
+                          if (chart.type === 'pie' || chart.type === 'donut') {
+                            // Listen for mouse events on legend
+                            echartInstance.on('mouseover', (params: any) => {
+                              if (params.componentType === 'legend') {
+                                // Show tooltip for the corresponding series data
+                                echartInstance.dispatchAction({
+                                  type: 'showTip',
+                                  seriesIndex: 0,
+                                  name: params.name,
+                                });
+                              }
+                            });
+
+                            echartInstance.on('mouseout', (params: any) => {
+                              if (params.componentType === 'legend') {
+                                // Hide tooltip
+                                echartInstance.dispatchAction({
+                                  type: 'hideTip',
+                                });
+                              }
+                            });
+                          }
+                        }}
+                      />
+                    );
                   }
                 } catch (error) {
                   console.error(`Failed to render chart "${chart.title}":`, error);
@@ -662,19 +667,19 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
 const getLegendOrientation = (isLargeScreen: boolean, sideNavOpen: boolean) => {
   // Screen >= 1920px: legends on the right (closer when side nav open)
   if (isLargeScreen) {
-    return { 
-      orient: 'vertical' as const, 
-      left: sideNavOpen ? '65%' : '70%', 
-      right: 'auto', 
-      top: 'middle' 
+    return {
+      orient: 'vertical' as const,
+      left: sideNavOpen ? '65%' : '70%',
+      right: 'auto',
+      top: 'middle',
     };
   }
-  
+
   // Screen < 1920px AND side nav closed: legends on the right
   if (!sideNavOpen) {
     return { orient: 'vertical' as const, left: '70%', right: 'auto', top: 'middle' };
   }
-  
+
   // Screen < 1920px AND side nav open: legends on top
   return { orient: 'horizontal' as const, left: 'center', top: 0 };
 };
@@ -733,7 +738,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           itemHeight: 14,
         },
         grid: {
-          left: 30,
+          left: 50,
           right: 20,
           bottom: 80,
           top: 40,
@@ -1004,7 +1009,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         grid: {
-          left: 70,
+          left: 50,
           right: 20,
           bottom: 40,
           top: 70,
@@ -1162,7 +1167,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
       let yData = chart.data.y;
       let statusTypes = Object.keys(yData);
       const colorPalette = getColorPalette(isDark);
-      
+
       // Store original full labels for tooltip
       const fullLabels = [...categories];
 
@@ -1189,15 +1194,15 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         color: colorPalette,
         tooltip: {
           trigger: 'axis',
-          axisPointer: { 
+          axisPointer: {
             type: 'shadow',
             label: {
               show: true,
               formatter: function (params: any) {
                 // Show full label in axis pointer
                 return fullLabels[params.value] || params.value;
-              }
-            }
+              },
+            },
           },
           backgroundColor: isDark ? theme.palette.background.paper : '#fff',
           borderColor: gridColor,
@@ -1235,7 +1240,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         grid: {
-          left: 35,
+          left: 50,
           right: 20,
           bottom: 40,
           top: 60,
@@ -1325,7 +1330,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         grid: {
-          left: 70,
+          left: 30,
           right: 20,
           bottom: 40,
           top: 70,
@@ -1356,11 +1361,6 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         yAxis: {
           type: 'category',
           data: chart.data.x,
-          name: chart.y_axis,
-          nameLocation: 'center',
-          nameGap: 50,
-          nameRotate: 90,
-          nameTextStyle: getAxisNameStyle(textColor),
           axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
@@ -1402,7 +1402,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         grid: {
-          left: 70,
+          left: 50,
           right: 20,
           bottom: 40,
           top: 70,
@@ -1590,7 +1590,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         grid: {
-          left: 70,
+          left: 50,
           right: 20,
           bottom: 40,
           top: 70,
@@ -1710,7 +1710,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         },
         legend: { show: false },
         grid: {
-          left: 70,
+          left: 50,
           right: 40,
           bottom: 60,
           top: 70,
@@ -1937,7 +1937,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         grid: {
-          left: 30,
+          left: 50,
           right: 20,
           bottom: 80,
           top: 60,
@@ -2115,10 +2115,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 if (parent) {
                   if (valueIndex < valuesArray.length) {
                     const rawValue = valuesArray[valueIndex];
-                    const safeValue =
-                      rawValue === null || rawValue === undefined || isNaN(rawValue)
-                        ? 0
-                        : Number(rawValue);
+                    const safeValue = rawValue === null || rawValue === undefined || isNaN(rawValue) ? 0 : Number(rawValue);
                     const node = nodes.get(label);
                     node.value += safeValue;
                     valueIndex++;
@@ -2143,10 +2140,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 if (!node.children || node.children.length === 0) {
                   return typeof node.value === 'number' ? node.value : 0;
                 }
-                const childrenTotal = node.children.reduce(
-                  (sum: number, child: any) => sum + aggregateValues(child),
-                  0
-                );
+                const childrenTotal = node.children.reduce((sum: number, child: any) => sum + aggregateValues(child), 0);
                 node.value = childrenTotal;
                 return node.value;
               };
@@ -2238,7 +2232,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         grid: {
-          left: 70,
+          left: 50,
           right: 20,
           bottom: 40,
           top: 30,
@@ -2318,7 +2312,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         grid: {
-          left: 70,
+          left: 50,
           right: 20,
           bottom: 40,
           top: 70,
@@ -2643,7 +2637,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         grid: {
-          left: 70,
+          left: 50,
           right: 20,
           bottom: 40,
           top: 70,
