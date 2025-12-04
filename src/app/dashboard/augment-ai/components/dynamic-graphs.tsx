@@ -2081,71 +2081,54 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             nodeClick: false, // avoid re-rooting / collapsing on click which can hide segments
             data: (() => {
               const shuffledPalette = [...sunburstColors].sort(() => Math.random() - 0.5);
-              const nodes = new Map<string, any>();
-              const roots: any[] = [];
-              let colorIndex = 0;
-
-              // 1) Create a node for every label with initial value 0
-              chart.data.labels.forEach((label: string) => {
-                if (!nodes.has(label)) {
-                  nodes.set(label, {
-                    name: label,
-                    value: 0,
-                    children: [],
-                    itemStyle: {
-                      color: shuffledPalette[colorIndex % shuffledPalette.length],
-                      borderRadius: 6,
-                      borderWidth: 3,
-                      borderColor: isDark ? theme.palette.background.paper : '#fff',
-                      shadowBlur: 5,
-                      shadowColor: isDark ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.2)',
-                    },
-                  });
-                  colorIndex++;
-                }
-              });
-
-              // 2) Assign numeric values ONLY to leaf nodes (those that have a parent)
-              // This safely handles cases where labels.length !== values.length
-              let valueIndex = 0;
               const valuesArray = Array.isArray(chart.data.values) ? chart.data.values : [];
-
-              chart.data.labels.forEach((label: string, i: number) => {
-                const parent = chart.data.parents?.[i];
-                if (parent) {
-                  if (valueIndex < valuesArray.length) {
-                    const rawValue = valuesArray[valueIndex];
-                    const safeValue = rawValue === null || rawValue === undefined || isNaN(rawValue) ? 0 : Number(rawValue);
-                    const node = nodes.get(label);
-                    node.value += safeValue;
-                    valueIndex++;
-                  }
-                }
+              
+              // Create a unique node for EACH index (not merged by label)
+              // This ensures each label-value pair from backend gets its own segment
+              const nodes: any[] = chart.data.labels.map((label: string, i: number) => {
+                const rawValue = i < valuesArray.length ? valuesArray[i] : 0;
+                const safeValue = rawValue === null || rawValue === undefined || isNaN(rawValue) ? 0 : Number(rawValue);
+                
+                return {
+                  name: label,
+                  value: safeValue,
+                  children: [],
+                  itemStyle: {
+                    color: shuffledPalette[i % shuffledPalette.length],
+                    borderRadius: 6,
+                    borderWidth: 3,
+                    borderColor: isDark ? theme.palette.background.paper : '#fff',
+                    shadowBlur: 5,
+                    shadowColor: isDark ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.2)',
+                  },
+                };
               });
 
-              // 3) Link children to parents and collect root nodes
+              // Build a map of label -> all node indices with that label
+              const labelToIndices = new Map<string, number[]>();
               chart.data.labels.forEach((label: string, i: number) => {
-                const parent = chart.data.parents?.[i];
-                const node = nodes.get(label);
-                if (parent && nodes.has(parent)) {
-                  const parentNode = nodes.get(parent);
-                  parentNode.children.push(node);
+                if (!labelToIndices.has(label)) {
+                  labelToIndices.set(label, []);
+                }
+                labelToIndices.get(label)!.push(i);
+              });
+
+              // Link children to parents and collect root nodes
+              const roots: any[] = [];
+              chart.data.labels.forEach((label: string, i: number) => {
+                const parentLabel = chart.data.parents?.[i];
+                const node = nodes[i];
+
+                if (parentLabel && labelToIndices.has(parentLabel)) {
+                  // Find the parent node (use the first occurrence of the parent label)
+                  const parentIndices = labelToIndices.get(parentLabel)!;
+                  const parentIndex = parentIndices[0];
+                  nodes[parentIndex].children.push(node);
                 } else {
+                  // No parent, this is a root node
                   roots.push(node);
                 }
               });
-
-              // 4) Aggregate parent values from their children
-              const aggregateValues = (node: any): number => {
-                if (!node.children || node.children.length === 0) {
-                  return typeof node.value === 'number' ? node.value : 0;
-                }
-                const childrenTotal = node.children.reduce((sum: number, child: any) => sum + aggregateValues(child), 0);
-                node.value = childrenTotal;
-                return node.value;
-              };
-
-              roots.forEach(aggregateValues);
 
               return roots;
             })(),
@@ -2168,33 +2151,29 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 fontWeight: 'bold',
               },
             },
-            // Map depths to three visually distinct rings:
-            // depth 0: inner (e.g., Telecom)
-            // depth 1: middle
-            // depth 2: outer (e.g., Power, Transmission, Radio, Other)
             levels: [
               {
                 r0: '30%',
-                r: '50%',
+                r: '0%',
                 label: {
                   position: 'inside',
-                  fontSize: 13,
+                  fontSize: 14,
                 },
               },
               {
-                r0: '50%',
-                r: '68%',
+                r0: '40%',
+                r: '0%',
                 label: {
                   position: 'inside',
-                  fontSize: 12,
+                  fontSize: 14,
                 },
               },
               {
-                r0: '68%',
-                r: '82%',
+                r0: '45%',
+                r: '75%',
                 label: {
                   position: 'outside',
-                  fontSize: 13,
+                  fontSize: 14,
                   padding: 2,
                   silent: false,
                 },
