@@ -314,6 +314,24 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
     }
   }, [visualData]);
 
+  // Determine if a chart should span full width (single column)
+  const shouldUseFullWidth = (chart: any): boolean => {
+    if (!chart || !chart.type || !chart.data) return false;
+
+    const type = String(chart.type).toLowerCase();
+
+    // For bar-type charts, if there are more than 6 x-axis values, use full width
+    if (
+      (type === 'bar' || type === 'horizontal_bar' || type === 'line_bar' || type === 'bar_line') &&
+      Array.isArray(chart.data?.x) &&
+      chart.data.x.length > 6
+    ) {
+      return true;
+    }
+
+    return false;
+  };
+
   const renderChartsInRows = (charts: any[]) => {
     console.log('📊 renderChartsInRows called with charts:', charts?.length);
 
@@ -332,10 +350,25 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
     console.log('📊 Valid charts count:', validCharts.length);
 
     const rows = [];
-    for (let i = 0; i < validCharts.length; i += 2) {
+    for (let i = 0; i < validCharts.length; ) {
+      const currentChart = validCharts[i];
+
+      // If this chart should span full width, render it alone in the row
+      if (shouldUseFullWidth(currentChart)) {
+        rows.push(
+          <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
+            <div className='single-chart' key={i} style={{ width: '100%' }}>
+              {renderChartCard(currentChart, i, true)}
+            </div>
+          </div>
+        );
+        i += 1;
+        continue;
+      }
+
       const rowCharts = validCharts.slice(i, i + 2);
       rows.push(
-        <div className='row chart-row' key={i} style={{ gap: '0.9%', marginBottom: '24px', display: 'flex', width: '100%' }}>
+        <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
           {rowCharts.length === 1 ? (
             <div className='single-chart' key={i} style={{ width: '100%' }}>
               {renderChartCard(rowCharts[0], i, true)}
@@ -345,6 +378,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
           )}
         </div>
       );
+      i += 2;
     }
     console.log('📊 Returning rows:', rows.length);
     return rows;
@@ -656,7 +690,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
           >
             Charts
           </Typography>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>{renderChartsInRows(dashboardData.charts)}</Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>{renderChartsInRows(dashboardData.charts)}</Box>
         </Box>
       ) : null}
     </Box>
@@ -729,6 +763,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           bottom: 0,
           type: 'scroll',
           orient: 'horizontal',
+          data: chart.data.x, // region names in legend
           textStyle: {
             color: textColor,
             fontSize: 12,
@@ -747,13 +782,15 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         },
         xAxis: {
           type: 'category',
-          data: chart.data.x.map((_: any, i: number) => `Category ${i + 1}`),
+          data: chart.data.x,
           name: chart.x_axis,
           nameLocation: 'center',
           nameGap: 30,
           nameTextStyle: getAxisNameStyle(textColor),
           axisLabel: {
             show: false,
+            ...getAxisLabelStyle(textColor),
+            rotate: 0,
           },
           axisLine: {
             show: true,
@@ -793,10 +830,16 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             },
           },
         },
+        // One series per region, but overlapped so you still see a single bar per category
         series: chart.data.x.map((label: string, i: number) => ({
           name: label,
           type: 'bar',
-          data: chart.data.x.map((_: any, j: number) => (i === j ? chart.data.y[i] : null)),
+          // Only give this series a value at its own index; others are zero
+          data: chart.data.x.map((_: any, j: number) =>
+            j === i ? chart.data.y[i] : 0
+          ),
+          barWidth: '40%', // nice thick bars
+          barGap: '-100%', // overlap all region series so width is not multiplied
           itemStyle: {
             color: barColors.vertical[i % barColors.vertical.length],
             borderRadius: [6, 6, 0, 0],
@@ -2082,13 +2125,13 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             data: (() => {
               const shuffledPalette = [...sunburstColors].sort(() => Math.random() - 0.5);
               const valuesArray = Array.isArray(chart.data.values) ? chart.data.values : [];
-              
+
               // Create a unique node for EACH index (not merged by label)
               // This ensures each label-value pair from backend gets its own segment
               const nodes: any[] = chart.data.labels.map((label: string, i: number) => {
                 const rawValue = i < valuesArray.length ? valuesArray[i] : 0;
                 const safeValue = rawValue === null || rawValue === undefined || isNaN(rawValue) ? 0 : Number(rawValue);
-                
+
                 return {
                   name: label,
                   value: safeValue,
