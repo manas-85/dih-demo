@@ -2822,7 +2822,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             </Button>
 
             {assetId && (
-              <Button onClick={handleUpdate} color='primary' variant='contained' disabled={isUploadInProgress}>
+              <Button onClick={handleUpdate} color='primary' variant='contained' disabled={isUploadInProgress || !isDirty || !isValid}>
                 Update
               </Button>
             )}
@@ -2832,7 +2832,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             </Button> */}
 
             {!assetId && (
-              <Button onClick={handleCreate} color='primary' variant='contained' disabled={isUploadInProgress}>
+              <Button onClick={handleCreate} color='primary' variant='contained' disabled={isUploadInProgress || !isValid}>
                 Create
               </Button>
             )}
