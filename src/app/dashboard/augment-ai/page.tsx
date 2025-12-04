@@ -1543,7 +1543,6 @@ const Page = () => {
           ...prev,
         ]);
       }
-      // Hide history and reset streaming state
       setHideHistory(true);
       setShouldStartStreaming(false);
       setFullResponse('');
@@ -1554,7 +1553,6 @@ const Page = () => {
       setQuestionExpanded(false);
       progressBarStartTimeRef.current = null;
       
-        // Reset Safety results when new file is uploaded (clear previous response completely)
         if (toggleOption === 'Safety') {
           console.log('🧹 Clearing previous Safety data for new upload');
           setSafetyResults(null);
@@ -1564,7 +1562,6 @@ const Page = () => {
           setIsProcessingSafety(false);
         }
         
-        // Reset Asset results when new file is uploaded (clear previous response completely)
         if (toggleOption === 'Asset') {
           console.log('🧹 Clearing previous Asset data for new upload');
           setAssetResults(null);
@@ -1574,7 +1571,6 @@ const Page = () => {
           setIsProcessingAsset(false);
         }
       
-      // Reset state first, then set new question
       setTimeout(() => {
         console.log('🔍 File uploaded - toggleOption:', toggleOption);
         setSelectedAugmentOption(toggleOption);
@@ -1666,7 +1662,6 @@ const Page = () => {
                       },
                     }}
                   >
-                    {/* Insight Menu Item */}
                     <MenuItem
                       onClick={() => handleAugmentMenuItemClick('Augment: Insight')}
                       sx={{
