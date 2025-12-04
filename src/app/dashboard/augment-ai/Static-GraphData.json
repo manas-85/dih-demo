@@ -1,0 +1,678 @@
+{
+    "kpis": [
+        {
+            "title": "Total Assets",
+            "value": "18,416",
+            "description": "Total assets under management across all regions based on asset_id count from the dataset"
+        },
+        {
+            "title": "Fault Rate",
+            "value": "7.19%",
+            "description": "Percentage of faulty assets (1,324) out of total assets (18,416), calculated from asset_status distribution"
+        },
+        {
+            "title": "Average Asset Age",
+            "value": "3.3 years",
+            "description": "Mean age of all assets calculated from the 'asset age' field across the portfolio"
+        },
+        {
+            "title": "Average Installer Experience",
+            "value": "7.63 years",
+            "description": "Mean experience level of installers calculated from 'installerexperience' field across all installations"
+        },
+        {
+            "title": "Inventory Assets",
+            "value": "16,570 (90%)",
+            "description": "Assets currently in inventory status, ready for deployment, from asset_status_distribution"
+        }
+    ],
+    "charts": [
+        {
+            "type": "pie",
+            "title": "Asset Status Distribution",
+            "data": {
+                "labels": [
+                    "Inventory",
+                    "Faulty",
+                    "Consumable",
+                    "RMA",
+                    "Scrap",
+                    "In Transit"
+                ],
+                "values": [
+                    16570,
+                    1324,
+                    461,
+                    56,
+                    3,
+                    2
+                ]
+            }
+        },
+        {
+            "type": "donut",
+            "title": "Top 5 Asset Categories Distribution",
+            "data": {
+                "labels": [
+                    "Remote Radio Head (RRH)",
+                    "Rectifier",
+                    "Antenna",
+                    "Inline Surge Protector",
+                    "Battery"
+                ],
+                "values": [
+                    3245,
+                    2714,
+                    2180,
+                    2150,
+                    1650
+                ]
+            }
+        },
+        {
+            "type": "bar",
+            "title": "Assets by Region",
+            "data": {
+                "x": [
+                    "Southeast",
+                    "Mid-Atlantic",
+                    "Great Plains",
+                    "Midwest",
+                    "Grand Prairies",
+                    "Rockies",
+                    "Great Lakes",
+                    "Northeast",
+                    "Gulf",
+                    "Northwest"
+                ],
+                "y": [
+                    2135,
+                    1937,
+                    1902,
+                    1648,
+                    1593,
+                    1478,
+                    1405,
+                    1323,
+                    1308,
+                    1213
+                ]
+            },
+            "x_axis": "Region",
+            "y_axis": "Number of Assets"
+        },
+        {
+            "type": "horizontal_bar",
+            "title": "Top 10 Teams by Asset Count",
+            "data": {
+                "x": [
+                    4364,
+                    3826,
+                    2884,
+                    2566,
+                    1478,
+                    1117,
+                    820,
+                    681,
+                    10
+                ],
+                "y": [
+                    "Electrical",
+                    "RF",
+                    "Environmental and Safety",
+                    "Drone & GPS Operation",
+                    "Network Engineering",
+                    "Installation",
+                    "Telecom Equipment Installation",
+                    "Integration and Commissioning",
+                    "Fiber Optic"
+                ]
+            },
+            "x_axis": "Number of Assets",
+            "y_axis": "Team"
+        },
+        {
+            "type": "line",
+            "title": "Asset Age Distribution Trend",
+            "data": {
+                "x": [
+                    "0-1 years",
+                    "1-2 years",
+                    "2-3 years",
+                    "3-4 years",
+                    "4-5 years",
+                    "5+ years"
+                ],
+                "y": [
+                    794,
+                    3115,
+                    5997,
+                    1070,
+                    3728,
+                    3712
+                ]
+            },
+            "x_axis": "Age Group",
+            "y_axis": "Number of Assets",
+            "color": "#3A6EA5"
+        },
+        {
+            "type": "area",
+            "title": "Monthly Asset Activations (2018-2019)",
+            "data": {
+                "x": [
+                    "2018-08",
+                    "2018-09",
+                    "2018-10",
+                    "2018-11",
+                    "2018-12",
+                    "2019-01",
+                    "2019-02",
+                    "2019-03",
+                    "2019-04",
+                    "2019-05",
+                    "2019-06",
+                    "2019-07"
+                ],
+                "y": [
+                    7,
+                    30,
+                    78,
+                    243,
+                    499,
+                    1471,
+                    420,
+                    166,
+                    484,
+                    492,
+                    348,
+                    307
+                ]
+            },
+            "x_axis": "Month",
+            "y_axis": "Activations",
+            "color": "#3A6EA5"
+        },
+        {
+            "type": "stacked_bar",
+            "title": "Regional Performance Metrics",
+            "data": {
+                "x": [
+                    "Southeast",
+                    "Mid-Atlantic",
+                    "Great Plains",
+                    "Midwest",
+                    "Grand Prairies"
+                ],
+                "y": {
+                    "Asset Count (scaled /10)": [
+                        213,
+                        193,
+                        190,
+                        164,
+                        159
+                    ],
+                    "Avg Age (years)": [
+                        3.94,
+                        3.61,
+                        2.5,
+                        3.43,
+                        3.49
+                    ],
+                    "Avg Installer Exp (years)": [
+                        7.47,
+                        8.15,
+                        5.19,
+                        8.42,
+                        6.87
+                    ]
+                }
+            },
+            "x_axis": "Region",
+            "y_axis": "Metrics"
+        },
+        {
+            "type": "scatter",
+            "title": "Installer Experience vs Faulty Assets",
+            "data": {
+                "x": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    10,
+                    11,
+                    12,
+                    13,
+                    14,
+                    15
+                ],
+                "y": [
+                    110,
+                    363,
+                    601,
+                    31,
+                    52,
+                    52,
+                    24,
+                    25,
+                    10,
+                    25,
+                    21,
+                    10
+                ],
+                "text": [
+                    "936 assets",
+                    "1664 assets",
+                    "4016 assets",
+                    "900 assets",
+                    "1395 assets",
+                    "478 assets",
+                    "994 assets",
+                    "922 assets",
+                    "1191 assets",
+                    "975 assets",
+                    "2566 assets",
+                    "1162 assets"
+                ]
+            },
+            "x_axis": "Installer Experience (years)",
+            "y_axis": "Faulty Assets"
+        },
+        {
+            "type": "bubble",
+            "title": "Vendor Performance Analysis",
+            "data": {
+                "x": [
+                    2884,
+                    2585,
+                    2547,
+                    2180,
+                    1598,
+                    1256,
+                    1192,
+                    676,
+                    573,
+                    449
+                ],
+                "y": [
+                    2,
+                    601,
+                    128,
+                    0,
+                    1,
+                    27,
+                    535,
+                    0,
+                    6,
+                    11
+                ],
+                "size": [
+                    30,
+                    60,
+                    40,
+                    20,
+                    25,
+                    35,
+                    55,
+                    20,
+                    28,
+                    30
+                ],
+                "text": [
+                    "RAYCAP",
+                    "Emerson",
+                    "Plexus",
+                    "CCI",
+                    "Northstar",
+                    "WSS",
+                    "GE",
+                    "Various",
+                    "Ceragon",
+                    "Cisco"
+                ]
+            },
+            "x_axis": "Total Assets",
+            "y_axis": "Faulty Assets"
+        },
+        {
+            "type": "radar",
+            "title": "Top 5 Regions Performance Profile",
+            "data": {
+                "categories": [
+                    "Southeast",
+                    "Mid-Atlantic",
+                    "Great Plains",
+                    "Midwest",
+                    "Grand Prairies"
+                ],
+                "values": [
+                    2135,
+                    1937,
+                    1902,
+                    1648,
+                    1593
+                ]
+            }
+        },
+        {
+            "type": "treemap",
+            "title": "Top 10 Asset Categories",
+            "data": {
+                "labels": [
+                    "Remote Radio Head",
+                    "Rectifier",
+                    "Antenna",
+                    "Inline Surge Protector",
+                    "Battery",
+                    "Baseband Unit",
+                    "Sector Frame",
+                    "Microwave Radio",
+                    "Router",
+                    "NCU"
+                ],
+                "values": [
+                    3245,
+                    2714,
+                    2180,
+                    2150,
+                    1650,
+                    918,
+                    670,
+                    581,
+                    489,
+                    422
+                ]
+            }
+        },
+        {
+            "type": "sunburst",
+            "title": "Asset Hierarchy by Status and Category",
+            "data": {
+                "labels": [
+                    "Total",
+                    "Inventory",
+                    "Faulty",
+                    "RRH",
+                    "Rectifier",
+                    "Antenna",
+                    "Battery",
+                    "Surge Protector"
+                ],
+                "parents": [
+                    "",
+                    "Total",
+                    "Total",
+                    "Inventory",
+                    "Inventory",
+                    "Inventory",
+                    "Faulty",
+                    "Faulty"
+                ],
+                "values": [
+                    18416,
+                    16570,
+                    1324,
+                    3245,
+                    2714,
+                    2180,
+                    1650,
+                    2150
+                ]
+            }
+        },
+        {
+            "type": "funnel",
+            "title": "Vendor Asset Volume Funnel",
+            "data": {
+                "labels": [
+                    "RAYCAP",
+                    "Emerson",
+                    "Plexus",
+                    "CCI",
+                    "Northstar",
+                    "WSS"
+                ],
+                "values": [
+                    2884,
+                    2585,
+                    2547,
+                    2180,
+                    1598,
+                    1256
+                ]
+            }
+        },
+        {
+            "type": "heatmap",
+            "title": "Regional Asset Status Distribution",
+            "data": {
+                "x": [
+                    "Inventory",
+                    "Faulty",
+                    "Consumable"
+                ],
+                "y": [
+                    "Southeast",
+                    "Mid-Atlantic",
+                    "Great Plains",
+                    "Midwest",
+                    "Grand Prairies"
+                ],
+                "z": [
+                    [
+                        1920,
+                        152,
+                        53
+                    ],
+                    [
+                        1742,
+                        139,
+                        46
+                    ],
+                    [
+                        1712,
+                        136,
+                        44
+                    ],
+                    [
+                        1483,
+                        118,
+                        37
+                    ],
+                    [
+                        1434,
+                        114,
+                        35
+                    ]
+                ]
+            },
+            "x_axis": "Asset Status",
+            "y_axis": "Region",
+            "color_label": "Asset Count"
+        },
+        {
+            "type": "waterfall",
+            "title": "Asset Status Flow",
+            "data": {
+                "x": [
+                    "Total Assets",
+                    "Inventory",
+                    "Faulty",
+                    "Consumable",
+                    "RMA",
+                    "Other"
+                ],
+                "y": [
+                    18416,
+                    16570,
+                    -1324,
+                    -461,
+                    -56,
+                    -5
+                ]
+            },
+            "x_axis": "Status Category",
+            "y_axis": "Asset Count"
+        },
+        {
+            "type": "gauge",
+            "title": "Asset Health Score",
+            "data": {
+                "value": 92.81,
+                "min": 0,
+                "max": 100
+            }
+        },
+        {
+            "type": "boxplot",
+            "title": "Asset Age Distribution by Top Categories",
+            "data": {
+                "x": [
+                    "RRH",
+                    "Rectifier",
+                    "Antenna",
+                    "Battery"
+                ],
+                "y": [
+                    [
+                        0.2,
+                        3.03,
+                        5.8
+                    ],
+                    [
+                        0.2,
+                        4.25,
+                        6
+                    ],
+                    [
+                        0.2,
+                        3.26,
+                        5.8
+                    ],
+                    [
+                        0.2,
+                        1.58,
+                        2.5
+                    ]
+                ]
+            },
+            "x_axis": "Asset Category",
+            "y_axis": "Age (years)"
+        },
+        {
+            "type": "line_bar",
+            "title": "Regional Assets and Average Age",
+            "data": {
+                "x": [
+                    "Southeast",
+                    "Mid-Atlantic",
+                    "Great Plains",
+                    "Midwest",
+                    "Grand Prairies"
+                ],
+                "bar": [
+                    2135,
+                    1937,
+                    1902,
+                    1648,
+                    1593
+                ],
+                "line": [
+                    3.94,
+                    3.61,
+                    2.5,
+                    3.43,
+                    3.49
+                ],
+                "bar_name": "Asset Count",
+                "line_name": "Avg Age (years)"
+            },
+            "x_axis": "Region",
+            "y_axis": "Count / Age"
+        },
+        {
+            "type": "map",
+            "title": "Geographic Asset Distribution",
+            "data": {
+                "regions": [
+                    {
+                        "name": "Northeast Region",
+                        "latitude": 43.6507855,
+                        "longitude": -72.327016,
+                        "locations": 1323,
+                        "markerSize": 35,
+                        "color": "#3A6EA5"
+                    },
+                    {
+                        "name": "Southeast Region",
+                        "latitude": 34.1147537,
+                        "longitude": -84.4789035,
+                        "locations": 2135,
+                        "markerSize": 45,
+                        "color": "#1a5490"
+                    },
+                    {
+                        "name": "Great Lakes Region",
+                        "latitude": 41.92134,
+                        "longitude": -83.66346,
+                        "locations": 1405,
+                        "markerSize": 37,
+                        "color": "#2d6ba8"
+                    },
+                    {
+                        "name": "Mid-Atlantic Region",
+                        "latitude": 39.5963282,
+                        "longitude": -76.9890526,
+                        "locations": 1937,
+                        "markerSize": 42,
+                        "color": "#4580c2"
+                    }
+                ]
+            }
+        },
+        {
+            "type": "network_graph",
+            "title": "Installation Vendor Network (Top Connections)",
+            "data": {
+                "nodes": [
+                    "ABC Telecom",
+                    "Delta Networks",
+                    "Global Tech Install",
+                    "Southeast",
+                    "Great Plains",
+                    "Midwest",
+                    "Great Lakes"
+                ],
+                "links": [
+                    {
+                        "source": "ABC Telecom",
+                        "target": "Southeast"
+                    },
+                    {
+                        "source": "ABC Telecom",
+                        "target": "Midwest"
+                    },
+                    {
+                        "source": "ABC Telecom",
+                        "target": "Great Lakes"
+                    },
+                    {
+                        "source": "Delta Networks",
+                        "target": "Great Plains"
+                    },
+                    {
+                        "source": "Delta Networks",
+                        "target": "Southeast"
+                    },
+                    {
+                        "source": "Global Tech Install",
+                        "target": "Great Plains"
+                    }
+                ]
+            }
+        }
+    ]
+}
