@@ -97,7 +97,7 @@ import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { paths } from 'src/paths';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { augmentAiApi } from 'src/app/api/augment-ai';
-
+import StaticGraphData from './Static-GraphData.json';
 // Component to conditionally show tooltip only when text is truncated
 const TruncatedTypography = ({ text, sx, ...props }: { text: string; sx?: any; [key: string]: any }) => {
   const [isTruncated, setIsTruncated] = useState(false);
@@ -3738,12 +3738,15 @@ const Page = () => {
                               isProcessing={isProcessingAsset}
                             />
                           )}
+
+                          {/* Graph Things Start */}
                           {/* Display visual data for Insight history items */}
                           {item.visualData && toggleOption === 'Insight' && (
                             <Box sx={{ mt: 3, width: '100%' }}>
                               <DynamicGraphs visualData={item.visualData} />
                             </Box>
                           )}
+                          {/* <DynamicGraphs visualData={StaticGraphData} /> */}
                           {/* Tab Content - Commented out */}
                           {/* {item.activeTab === 'response' && (
                               <Response
@@ -4044,6 +4047,7 @@ const Page = () => {
                                     }}
                                     onVisualDataUpdate={(visualData) => {
                                       // Track visual data for Insight modules
+                                      console.log(' Grpah Things Received *****', visualData);
                                       setHubInsightVisualData(visualData);
                                     }}
                                     onThinkingStart={() => {
