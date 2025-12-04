@@ -2569,8 +2569,8 @@ const Page = () => {
                     boxShadow: theme.shadows[2],
                   }}
                 >
-                  {/* FileDropzone - hidden for Insight and Hub */}
-                  {(toggleOption !== 'Insight' && toggleOption !== 'Hub') && (
+                  {/* FileDropzone - only for Safety and Asset */}
+                  {(toggleOption === 'Safety' || toggleOption === 'Asset') && (
                     <Box
                       sx={{
                         minHeight: (toggleOption === 'Safety' || toggleOption === 'Asset') ? '120px' : 'auto',
@@ -3038,13 +3038,19 @@ const Page = () => {
                         px: 2,
                         py: 1.5,
                         borderRadius: '20px',
-                        border: '1px solid',
+                        border: isSelected ? '2px solid' : '1px solid',
                         borderColor: isSelected
-                          ? '#ec4899'
-                          : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                          ? theme.palette.primary.main
+                          : theme.palette.mode === 'dark'
+                            ? 'rgba(255, 255, 255, 0.1)'
+                            : '#e0e0e0',
                         backgroundColor: isSelected
-                          ? 'primary.main'
-                          : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
+                          ? theme.palette.mode === 'dark'
+                            ? theme.palette.common.white
+                            : theme.palette.common.white
+                          : theme.palette.mode === 'dark'
+                            ? 'rgba(255, 255, 255, 0.05)'
+                            : '#ffffff',
                         flex: '1 1 200px',
                         minWidth: '180px',
                         maxWidth: '200px',
@@ -3058,12 +3064,11 @@ const Page = () => {
                         '&:hover': {
                           boxShadow: theme.shadows[4],
                           transform: 'translateY(-2px)',
-                          borderColor: isSelected ? 'transparent' : 'primary.main',
-                          backgroundColor: isSelected
-                            ? 'primary.main'
-                            : theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                          borderColor: theme.palette.primary.main,
+                          backgroundColor:
+                            theme.palette.mode === 'dark' ? theme.palette.common.white : '#ffffff',
                           '& .MuiTypography-root': {
-                            color: isSelected ? '#ffffff' : 'primary.main',
+                            color: theme.palette.primary.main,
                           },
                         },
                       }}
@@ -3094,9 +3099,11 @@ const Page = () => {
                         sx={{
                           fontWeight: 500,
                           fontSize: '16px',
-                          color: isSelected
-                            ? '#ffffff'
-                            : theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
+                        color: isSelected
+                          ? theme.palette.primary.main
+                          : theme.palette.mode === 'dark'
+                            ? theme.palette.text.primary
+                            : '#1a1a1a',
                         }}
                       >
                         {agent.name}
@@ -5200,6 +5207,23 @@ const Page = () => {
                                   onClick={(event) => {
                                     event.stopPropagation();
                                     event.preventDefault();
+                                    
+                                     if (typeof window !== 'undefined' && chat.chat_id) {
+                                       // Map current toggle option to module name used in URL
+                                       const moduleParam =
+                                         toggleOption === 'Insight' ? 'Athena Insight'
+                                         : toggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
+                                         : toggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+                                         : toggleOption === 'Market Pulse' ? 'Market Pulse'
+                                         : 'Athenahub';
+
+                                       const baseUrl = `${window.location.origin}${paths.dashboard.augmentAi.index}`;
+                                       const url = `${baseUrl}?chat_id=${encodeURIComponent(
+                                         chat.chat_id
+                                       )}&module=${encodeURIComponent(moduleParam)}`;
+
+                                       window.open(url, '_blank', 'noopener,noreferrer');
+                                     }
                                   }}
                                 >
                                   <SvgIcon sx={{ fontSize: '16px' }}>
