@@ -51,17 +51,35 @@ const BAR_COLORS_LIGHT = {
     '#2970FF', // Blue
     '#16B364', // Green
     '#ffd200', // Gold
-    '#F79009', // Orange
+    '#06AED4', // Cyan
     '#875BF7', // Violet
+    '#F79009', // Orange
+    '#D444F1', // Fuchsia
     '#F63D68', // Rosé
+    '#fff0af', // Vanilla
+    '#ebdcdc', // Timberwolf
+    '#2970FF', // Repeat for larger datasets
+    '#16B364',
+    '#ffd200',
+    '#06AED4',
+    '#875BF7',
   ],
   horizontal: [
     '#2970FF', // Blue
     '#16B364', // Green
+    '#ffd200', // Gold
     '#06AED4', // Cyan
+    '#875BF7', // Violet
     '#F79009', // Orange
     '#D444F1', // Fuchsia
-    '#875BF7', // Violet
+    '#F63D68', // Rosé
+    '#fff0af', // Vanilla
+    '#ebdcdc', // Timberwolf
+    '#2970FF', // Repeat for larger datasets
+    '#16B364',
+    '#ffd200',
+    '#06AED4',
+    '#875BF7',
   ],
 };
 
@@ -71,17 +89,35 @@ const BAR_COLORS_DARK = {
     '#2970FF', // Blue
     '#16B364', // Green
     '#ffd200', // Gold
-    '#F79009', // Orange
+    '#06AED4', // Cyan
     '#875BF7', // Violet
+    '#F79009', // Orange
+    '#D444F1', // Fuchsia
     '#F63D68', // Rosé
+    '#fff0af', // Vanilla
+    '#ebdcdc', // Timberwolf
+    '#2970FF', // Repeat for larger datasets
+    '#16B364',
+    '#ffd200',
+    '#06AED4',
+    '#875BF7',
   ],
   horizontal: [
     '#2970FF', // Blue
     '#16B364', // Green
+    '#ffd200', // Gold
     '#06AED4', // Cyan
+    '#875BF7', // Violet
     '#F79009', // Orange
     '#D444F1', // Fuchsia
-    '#875BF7', // Violet
+    '#F63D68', // Rosé
+    '#fff0af', // Vanilla
+    '#ebdcdc', // Timberwolf
+    '#2970FF', // Repeat for larger datasets
+    '#16B364',
+    '#ffd200',
+    '#06AED4',
+    '#875BF7',
   ],
 };
 
@@ -318,11 +354,56 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
   const shouldUseFullWidth = (chart: any): boolean => {
     if (!chart || !chart.type || !chart.data) return false;
 
-    const type = String(chart.type).toLowerCase();
+    // Normalize type: lowercase, replace dashes/underscores, handle aliases
+    let type = String(chart.type).toLowerCase().replace(/-/g, '_').replace(/\s+/g, '_').trim();
+    
+    // Handle common aliases - be more aggressive in matching
+    if (type.includes('area')) {
+      type = 'area';
+    }
+    if (type.includes('line') && !type.includes('bar')) {
+      // Don't convert line_bar or bar_line to just 'line'
+      if (type !== 'line_bar' && type !== 'bar_line') {
+        type = 'line';
+      }
+    }
+    if (type === 'trend') {
+      type = 'line';
+    }
 
-    // Always use full width for map-style and trend charts
+    // Always use full width for map-style, area, and line charts
     if (type === 'map' || type === 'geographical_map' || type === 'area' || type === 'line') {
+      console.log(`✅ Chart "${chart.title || 'Untitled'}" (type: ${chart.type} -> ${type}) using full width`);
       return true;
+    }
+    
+    // Fallback: Check chart title for area/line chart keywords (for cases where type might be mislabeled)
+    const title = String(chart.title || '').toLowerCase();
+    const isAreaLikeTitle = title.includes('projection') || title.includes('cumulative') || 
+                           title.includes('trend') || title.includes('forecast') ||
+                           title.includes('over time') || title.includes('timeline');
+    
+    // If title suggests area/line chart AND we have time-series-like data structure, treat as full width
+    if (isAreaLikeTitle && Array.isArray(chart.data?.x) && Array.isArray(chart.data?.y)) {
+      // Check if x-axis looks like time-series data (years, dates, etc.)
+      const xValues = chart.data.x;
+      const hasTimeSeriesPattern = xValues.some((x: any) => 
+        String(x).match(/\d{4}/) || // Contains 4-digit year
+        String(x).match(/\d{1,2}\/\d{1,2}\/\d{2,4}/) || // Date pattern
+        String(x).toLowerCase().includes('year') ||
+        String(x).toLowerCase().includes('month')
+      );
+      
+      if (hasTimeSeriesPattern) {
+        console.log(`✅ Chart "${chart.title}" detected as area/line chart from title and data pattern, using full width`);
+        return true;
+      }
+    }
+    
+    // Debug: log charts that might be area/line but aren't matching
+    const originalType = String(chart.type || '').toLowerCase();
+    if (originalType.includes('area') || originalType.includes('line') || originalType.includes('trend')) {
+      console.log(`⚠️ Chart "${chart.title || 'Untitled'}" has area/line/trend in type (${chart.type} -> normalized: ${type}) but not matching full width`);
     }
 
     // For bar-type charts, if there are more than 6 x-axis values, use full width
@@ -331,6 +412,18 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
       Array.isArray(chart.data?.x) &&
       chart.data.x.length > 6
     ) {
+      return true;
+    }
+
+    // For stacked_bar charts, if there are more than 3 categories (x values), use full width
+    if (
+      type === 'stacked_bar' &&
+      Array.isArray(chart.data?.x) &&
+      chart.data.x.length > 3
+    ) {
+      console.log(
+        `✅ Stacked bar chart "${chart.title || 'Untitled'}" has ${chart.data.x.length} x values, using full width`
+      );
       return true;
     }
 
@@ -357,9 +450,24 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
     const rows = [];
     for (let i = 0; i < validCharts.length; ) {
       const currentChart = validCharts[i];
+      const nextChart = i + 1 < validCharts.length ? validCharts[i + 1] : null;
 
       // If this chart should span full width, render it alone in the row
       if (shouldUseFullWidth(currentChart)) {
+        rows.push(
+          <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
+            <div className='single-chart' key={i} style={{ width: '100%' }}>
+              {renderChartCard(currentChart, i, true)}
+            </div>
+          </div>
+        );
+        i += 1;
+        continue;
+      }
+
+      // If the NEXT chart should be full width (e.g. area/line chart), 
+      // render the current one alone so the next one can also be full width
+      if (nextChart && shouldUseFullWidth(nextChart)) {
         rows.push(
           <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
             <div className='single-chart' key={i} style={{ width: '100%' }}>
@@ -1423,16 +1531,23 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         },
         series: [
           {
-            data: chart.data.y.map((value: any, i: number) => ({
-              value,
-              itemStyle: { color: barColors.horizontal[i % barColors.horizontal.length] },
-            })),
+            name: chart.title || 'Series',
             type: 'bar',
-            itemStyle: {
-              borderRadius: [0, 6, 6, 0],
-              shadowBlur: 8,
-              shadowColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.08)',
-            },
+            data: chart.data.y.map((value: any, i: number) => {
+              const numValue = typeof value === 'number' ? value : parseFloat(value) || 0;
+              return {
+                value: numValue,
+                itemStyle: {
+                  color: barColors.horizontal[i % barColors.horizontal.length],
+                  borderRadius: [0, 6, 6, 0],
+                  shadowBlur: 8,
+                  shadowColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.08)',
+                },
+              };
+            }),
+            barWidth: '60%',
+            barMaxWidth: 50,
+            barCategoryGap: '10%',
             emphasis: { focus: 'series' },
           },
         ],
@@ -1815,33 +1930,37 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             type: 'scatter',
             data: chart.data.x.map((x: any, i: number) => ({
               name: x.toString(),
+              // value: [x, y, size] where size (index 2) will control bubble size
               value: typeof x === 'number' ? [x, chart.data.y[i], chart.data.size[i]] : [i, chart.data.y[i], chart.data.size[i]],
-              symbolSize: function (data: any) {
-                const minSize = 60;
-                const scaleFactor = 0.8;
-                return minSize + Math.sqrt(data[2]) * scaleFactor;
-              },
-              itemStyle: {
-                color: function (params: any) {
-                  return {
-                    type: 'radial',
-                    x: 0.5,
-                    y: 0.5,
-                    r: 0.5,
-                    colorStops: [
-                      { offset: 0, color: bubbleColors[params.dataIndex % bubbleColors.length] },
-                      { offset: 0.7, color: bubbleColors[(params.dataIndex + 1) % bubbleColors.length] },
-                      { offset: 1, color: bubbleColors[(params.dataIndex + 2) % bubbleColors.length] },
-                    ],
-                  };
-                },
-                borderColor: bubbleColors[0],
-                borderWidth: 3,
-                shadowBlur: 20,
-                shadowColor: isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.35)',
-                opacity: 0.9,
-              },
             })),
+            // Control bubble radius based on the 3rd value (size)
+            symbolSize: function (val: any) {
+              const sizeValue = Array.isArray(val) ? val[2] : 0;
+              if (sizeValue == null || isNaN(sizeValue)) return 0;
+              const minSize = 1;
+              const scaleFactor = 0.3;
+              return minSize + Math.sqrt(sizeValue) * scaleFactor;
+            },
+            itemStyle: {
+              color: function (params: any) {
+                return {
+                  type: 'radial',
+                  x: 0.5,
+                  y: 0.5,
+                  r: 0.5,
+                  colorStops: [
+                    { offset: 0, color: bubbleColors[params.dataIndex % bubbleColors.length] },
+                    { offset: 0.7, color: bubbleColors[(params.dataIndex + 1) % bubbleColors.length] },
+                    { offset: 1, color: bubbleColors[(params.dataIndex + 2) % bubbleColors.length] },
+                  ],
+                };
+              },
+              borderColor: bubbleColors[0],
+              borderWidth: 1,
+              // shadowBlur: 20,
+              shadowColor: isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.35)',
+              opacity: 0.9,
+            },
             emphasis: {
               scale: true,
               focus: 'self',
@@ -1855,7 +1974,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 show: true,
                 formatter: function (params: any) {
                   const value = params.value;
-                  return typeof value[0] === 'number' ? chart.data.x[value[0]] : params.data.name;
+                  return typeof value[0] === 'number' ? chart.data.x[params.dataIndex] : params.data.name;
                 },
                 position: 'top',
                 fontSize: 16,
@@ -2111,12 +2230,116 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
 
     case 'sunburst':
       const sunburstColors = getColorPalette(isDark);
+      
+      // Shuffle the color palette to randomize color assignment
+      const shuffledColors = [...sunburstColors].sort(() => Math.random() - 0.5);
+      
+      // Build hierarchical data structure similar to D3.js example
+      const buildSunburstData = (() => {
+        const valuesArray = Array.isArray(chart.data.values) ? chart.data.values : [];
+        
+        // Create nodes with proper hierarchy
+        const nodes: any[] = chart.data.labels.map((label: string, i: number) => {
+          const rawValue = i < valuesArray.length ? valuesArray[i] : 0;
+          const safeValue = rawValue === null || rawValue === undefined || isNaN(rawValue) ? 0 : Number(rawValue);
+
+          return {
+            name: label,
+            value: safeValue,
+            children: [],
+            _index: i,
+            _parent: chart.data.parents?.[i] || null,
+          };
+        });
+
+        // Build parent-child relationships
+        const nodeMap = new Map<string, any>();
+        const roots: any[] = [];
+        
+        // First pass: create map of all nodes by name
+        nodes.forEach(node => {
+          if (!nodeMap.has(node.name)) {
+            nodeMap.set(node.name, node);
+          }
+        });
+        
+        // Second pass: link children to parents
+        nodes.forEach(node => {
+          if (node._parent && nodeMap.has(node._parent)) {
+            const parent = nodeMap.get(node._parent);
+            parent.children.push(node);
+          } else {
+            roots.push(node);
+          }
+        });
+        
+        // Assign random colors from palette to each segment individually
+        let colorIndex = 0;
+        const assignColorsToNode = (node: any) => {
+          // Get a random color from the shuffled palette
+          const color = shuffledColors[colorIndex % shuffledColors.length];
+          colorIndex++;
+          
+          // Set color both directly on the node and in itemStyle
+          node.color = color;
+          node.itemStyle = {
+            color: color,
+            borderColor: isDark ? theme.palette.background.paper : '#fff',
+            borderWidth: 2,
+            borderRadius: 4,
+          };
+          
+          // Recursively assign colors to all children
+          if (node.children && node.children.length > 0) {
+            node.children.forEach((child: any) => {
+              assignColorsToNode(child);
+            });
+          }
+        };
+        
+        // Assign colors to all nodes starting from roots
+        roots.forEach((root) => {
+          assignColorsToNode(root);
+        });
+        
+        return roots;
+      })();
+      
+      // Calculate total for percentage display
+      const calculateTotal = (nodes: any[]): number => {
+        let total = 0;
+        const sumNode = (node: any) => {
+          if (node.value) total += node.value;
+          if (node.children && node.children.length > 0) {
+            node.children.forEach((child: any) => sumNode(child));
+          }
+        };
+        nodes.forEach(sumNode);
+        return total;
+      };
+      
+      const sunburstTotalValue = calculateTotal(buildSunburstData);
+      
       return {
         backgroundColor,
+        // Don't set color at series level - use node-level colors instead
         tooltip: {
           trigger: 'item',
           formatter: function (params: any) {
-            return `<div style="font-family: 'Inter';">${params.name}<br/>Value: ${params.value}</div>`;
+            // Show hierarchical path like D3.js example: "parent/child/grandchild"
+            const path = params.treePathInfo
+              ?.slice(1) // Skip root
+              .map((node: any) => node.name)
+              .join(' / ') || params.name;
+            
+            const value = params.value || 0;
+            const percentage = sunburstTotalValue > 0 ? ((100 * value) / sunburstTotalValue).toFixed(1) : '0';
+            
+            return `<div style="font-family: 'Inter'; padding: 8px;">
+                      <div style="font-weight: 600; margin-bottom: 4px; font-size: 13px;">${path}</div>
+                      <div style="margin: 2px 0; font-size: 12px;">Value: ${value.toLocaleString()}</div>
+                      <div style="margin: 2px 0; font-size: 12px; color: ${theme.palette.primary.main};">${percentage}%</div>
+                    </div>`;
           },
           backgroundColor: isDark ? theme.palette.background.paper : '#fff',
           borderColor: gridColor,
@@ -2127,110 +2350,86 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         series: [
           {
             type: 'sunburst',
-            // Use a clear donut-style layout with three distinct rings
-            radius: ['30%', '82%'],
-            sort: null, // keep original order of labels (e.g., Power, Transmission, Radio, Other)
-            nodeClick: false, // avoid re-rooting / collapsing on click which can hide segments
-            data: (() => {
-              const shuffledPalette = [...sunburstColors].sort(() => Math.random() - 0.5);
-              const valuesArray = Array.isArray(chart.data.values) ? chart.data.values : [];
-
-              // Create a unique node for EACH index (not merged by label)
-              // This ensures each label-value pair from backend gets its own segment
-              const nodes: any[] = chart.data.labels.map((label: string, i: number) => {
-                const rawValue = i < valuesArray.length ? valuesArray[i] : 0;
-                const safeValue = rawValue === null || rawValue === undefined || isNaN(rawValue) ? 0 : Number(rawValue);
-
-                return {
-                  name: label,
-                  value: safeValue,
-                  children: [],
-                  itemStyle: {
-                    color: shuffledPalette[i % shuffledPalette.length],
-                    borderRadius: 6,
-                    borderWidth: 3,
-                    borderColor: isDark ? theme.palette.background.paper : '#fff',
-                    shadowBlur: 5,
-                    shadowColor: isDark ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.2)',
-                  },
-                };
-              });
-
-              // Build a map of label -> all node indices with that label
-              const labelToIndices = new Map<string, number[]>();
-              chart.data.labels.forEach((label: string, i: number) => {
-                if (!labelToIndices.has(label)) {
-                  labelToIndices.set(label, []);
-                }
-                labelToIndices.get(label)!.push(i);
-              });
-
-              // Link children to parents and collect root nodes
-              const roots: any[] = [];
-              chart.data.labels.forEach((label: string, i: number) => {
-                const parentLabel = chart.data.parents?.[i];
-                const node = nodes[i];
-
-                if (parentLabel && labelToIndices.has(parentLabel)) {
-                  // Find the parent node (use the first occurrence of the parent label)
-                  const parentIndices = labelToIndices.get(parentLabel)!;
-                  const parentIndex = parentIndices[0];
-                  nodes[parentIndex].children.push(node);
-                } else {
-                  // No parent, this is a root node
-                  roots.push(node);
-                }
-              });
-
-              return roots;
-            })(),
+            data: buildSunburstData,
+            radius: [0, '90%'],
+            sort: (a: any, b: any) => b.value - a.value, // Sort by value descending like D3.js
+            nodeClick: false,
             center: ['50%', '50%'],
             label: {
-              rotate: 0,
+              show: true,
+              rotate: 'radial',
+              align: 'center',
               minAngle: 10,
-              fontSize: 13,
-              color: textColor,
-              overflow: 'truncate',
+              fontSize: 11,
+              color: isDark ? '#fff' : '#000',
+              fontFamily: 'Inter',
+              formatter: function (params: any) {
+                // Only show label if there's enough space (like D3.js condition)
+                const angle = params.data.x1 - params.data.x0;
+                const radius = (params.data.y0 + params.data.y1) / 2;
+                if (angle * radius > 10) {
+                  return params.name;
+                }
+                return '';
+              },
             },
+            // Don't set itemStyle at series level - let individual nodes use their assigned colors
             emphasis: {
-              focus: 'none', // keep all segments visible when one is hovered
+              focus: 'ancestor', // Highlight ancestor path on hover
               itemStyle: {
-                shadowBlur: 15,
-                shadowColor: isDark ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0.25)',
+                shadowBlur: 20,
+                shadowColor: isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.3)',
               },
               label: {
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: 'bold',
               },
             },
+            blur: {
+              itemStyle: {
+                opacity: 0.4,
+              },
+              label: {
+                opacity: 0.4,
+              },
+            },
             levels: [
+              {},
               {
-                r0: '30%',
-                r: '0%',
-                label: {
-                  position: 'inside',
-                  fontSize: 14,
-                },
-              },
-              {
-                r0: '40%',
-                r: '0%',
-                label: {
-                  position: 'inside',
-                  fontSize: 14,
-                },
-              },
-              {
-                r0: '45%',
-                r: '75%',
-                label: {
-                  position: 'outside',
-                  fontSize: 14,
-                  padding: 2,
-                  silent: false,
-                },
+                // Level 1 (root children) - inherit color from parent
+                r0: '15%',
+                r: '35%',
                 itemStyle: {
                   borderWidth: 2,
+                },
+                label: {
+                  rotate: 0,
+                  fontSize: 12,
+                },
+              },
+              {
+                // Level 2 - children inherit parent's color with slight variation
+                r0: '35%',
+                r: '65%',
+                itemStyle: {
+                  borderWidth: 2,
+                },
+                label: {
+                  rotate: 0,
+                  fontSize: 11,
+                },
+              },
+              {
+                // Level 3 - grandchildren
+                r0: '65%',
+                r: '90%',
+                itemStyle: {
+                  borderWidth: 2,
+                },
+                label: {
+                  rotate: 0,
+                  fontSize: 10,
+                  padding: 0,
                 },
               },
             ],
