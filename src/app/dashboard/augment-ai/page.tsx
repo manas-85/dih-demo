@@ -98,7 +98,6 @@ import { paths } from 'src/paths';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { augmentAiApi } from 'src/app/api/augment-ai';
 import StaticGraphData from './Static-GraphData.json';
-// Component to conditionally show tooltip only when text is truncated
 const TruncatedTypography = ({ text, sx, ...props }: { text: string; sx?: any; [key: string]: any }) => {
   const [isTruncated, setIsTruncated] = useState(false);
   const textRef = useRef<HTMLElement>(null);
@@ -107,15 +106,12 @@ const TruncatedTypography = ({ text, sx, ...props }: { text: string; sx?: any; [
     const checkTruncation = () => {
       if (textRef.current) {
         const element = textRef.current;
-        // Check if text is truncated by comparing scrollHeight with clientHeight
         setIsTruncated(element.scrollHeight > element.clientHeight);
       }
     };
 
-    // Use setTimeout to ensure DOM is rendered
     const timeoutId = setTimeout(checkTruncation, 0);
     
-    // Recheck on window resize
     window.addEventListener('resize', checkTruncation);
     return () => {
       clearTimeout(timeoutId);
@@ -166,7 +162,6 @@ const TruncatedTypography = ({ text, sx, ...props }: { text: string; sx?: any; [
   return typography;
 };
 
-// Component for ListItemText with conditional tooltip
 const TruncatedListItemText = ({ text, primaryTypographyProps, ...props }: { text: string; primaryTypographyProps?: any; [key: string]: any }) => {
   const [isTruncated, setIsTruncated] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -174,19 +169,15 @@ const TruncatedListItemText = ({ text, primaryTypographyProps, ...props }: { tex
   useEffect(() => {
     const checkTruncation = () => {
       if (containerRef.current) {
-        // Find the Typography element inside ListItemText
         const typographyElement = containerRef.current.querySelector('.MuiTypography-root') as HTMLElement;
         if (typographyElement) {
-          // Check if text is truncated by comparing scrollHeight with clientHeight
           setIsTruncated(typographyElement.scrollHeight > typographyElement.clientHeight);
         }
       }
     };
 
-    // Use setTimeout to ensure DOM is rendered
     const timeoutId = setTimeout(checkTruncation, 0);
     
-    // Recheck on window resize
     window.addEventListener('resize', checkTruncation);
     return () => {
       clearTimeout(timeoutId);
@@ -248,7 +239,6 @@ const Page = () => {
   const { setComponent, clearComponent } = useUI<UiContextType>();
   const theme = useTheme();
   
-  // Helper function to check if toggleOption is a module with API (Hub, Insight, or Agents)
   const isModuleWithAPI = (option: string): boolean => {
     return option === 'Hub' || option === 'Insight' || 
            option === 'Portfolio Compass' || option === 'Resource Intelligence' || option === 'Market Pulse';
@@ -266,7 +256,6 @@ const Page = () => {
     { key: 'tickets', label: 'Tickets Status', icon: faFilter },
   ] as const;
 
-  // const carouselTexts = ['Your Intelligence', 'Your Advantage', 'Your Enterprise'];
   const carouselTexts = ['intelligence', 'advantage', 'enterprise'];
 
   const aiAgents = [
@@ -291,13 +280,6 @@ const Page = () => {
       iconColor: theme.palette.mode === 'dark' ? '#ffffff' : '#1a1a1a',
       iconBgColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5',
     },
-    // {
-    //   name: 'Bot GPT 5.0',
-    //   icon: faMessage,
-    //   avatar: '/assets/ai-images/agent-4.png',
-    //   iconColor: '#3b82f6',
-    //   iconBgColor: theme.palette.mode === 'dark' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)',
-    // },
   ];
   const [viewMode, setViewMode] = useState<'prompt' | 'results'>('prompt');
   const [activeTab, setActiveTab] = useState<'response' | 'sources' | 'steps'>('response');
@@ -363,7 +345,6 @@ const Page = () => {
   const stopHandlerRef = useRef<(() => void) | null>(null); // Ref to stop handler from Response component
   const questionTextRef = useRef<HTMLDivElement | null>(null);
   
-  // Listen for API call start event from Response component
   useEffect(() => {
     const handleApiCallStarted = () => {
       console.log('🛑 API call started - showing stop button');
@@ -377,13 +358,11 @@ const Page = () => {
   }, []);
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
-  const [toggleOption, setToggleOption] = useState<string>('Hub'); // Default to Hub (completed module)
+  const [toggleOption, setToggleOption] = useState<string>('Hub');
 
-  // Helper function to change toggle option and dispatch event immediately
   const handleToggleOptionChange = (newOption: string) => {
     console.log(`📋 Page: Changing toggle option from ${toggleOption} to ${newOption}`);
     
-    // Clear Safety data when switching away from Safety
     if (toggleOption === 'Safety' && newOption !== 'Safety') {
       console.log('🧹 Clearing Safety data');
       setSafetyResults(null);
@@ -393,7 +372,6 @@ const Page = () => {
       setIsProcessingSafety(false);
     }
     
-    // Clear Asset data when switching away from Asset
     if (toggleOption === 'Asset' && newOption !== 'Asset') {
       console.log('🧹 Clearing Asset data');
       setAssetResults(null);
@@ -403,7 +381,6 @@ const Page = () => {
       setIsProcessingAsset(false);
     }
     
-    // Clear all conversation data when switching modules (to prevent showing previous module's data)
     console.log('🧹 Clearing conversation data for module switch');
     setSubmittedQuery('');
     setFullResponse('');
@@ -418,31 +395,25 @@ const Page = () => {
     setQuestionExpanded(false);
     setShowQuestionMore(false);
     
-    // Reset to prompt view when switching modules (unless switching to Safety/Asset)
     if (newOption !== 'Safety' && newOption !== 'Asset') {
       setViewMode('prompt');
     }
     
     setToggleOption(newOption);
 
-    // Clear input and suggestions when switching to Safety or Asset
     if (newOption === 'Safety' || newOption === 'Asset') {
       setSearchInput('');
       setShowSuggestions(false);
     }
 
-    // Only hide history for Safety or Asset Detection, show for all other modules
     setHideHistory(newOption === 'Safety' || newOption === 'Asset');
 
-    // Reset assistant steps and progress bar states when switching modules
-    // This ensures progress bar shows correctly when asking a question in the new module
     setAssistantStepsDone(false);
     setAssistantStepsExpanded(false);
     setAssistantStepsDelayComplete(false);
     setLoadingProgress(0);
     progressBarStartTimeRef.current = null;
 
-    // Update selectedAugmentOption to match the format shown in NavInfo
     const optionMap: { [key: string]: string } = {
       'Insight': 'Augment: Insight',
       'Hub': 'Augment: Hub',
@@ -454,7 +425,6 @@ const Page = () => {
     };
     setSelectedAugmentOption(optionMap[newOption] || `Augment: ${newOption}`);
 
-    // Dispatch event immediately
     if (typeof window !== 'undefined') {
       console.log(`📋 Page: Dispatching toggle option change event: ${newOption}`);
       window.dispatchEvent(
@@ -466,7 +436,6 @@ const Page = () => {
     }
   };
 
-  // Also dispatch on mount (for initial state)
   useEffect(() => {
     if (typeof window !== 'undefined') {
       console.log(`📋 Page: Initial mount, dispatching toggle option: ${toggleOption}`);
@@ -475,7 +444,6 @@ const Page = () => {
           detail: { toggleOption },
         })
       );
-      // Set initial selectedAugmentOption based on default toggleOption
       const optionMap: { [key: string]: string } = {
         'Insight': 'Augment: Insight',
         'Hub': 'Augment: Hub',
@@ -484,25 +452,22 @@ const Page = () => {
       };
       setSelectedAugmentOption(optionMap[toggleOption] || `Augment: ${toggleOption}`);
     }
-  }, []); // Only on mount
+  }, []);
 
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
   const menuOpen = Boolean(menuAnchorEl);
   const [augmentMenuAnchorEl, setAugmentMenuAnchorEl] = useState<null | HTMLElement>(null);
   const augmentMenuOpen = Boolean(augmentMenuAnchorEl);
-  const [selectedAugmentOption, setSelectedAugmentOption] = useState<string>('Augment: Hub'); // Match default toggleOption
+  const [selectedAugmentOption, setSelectedAugmentOption] = useState<string>('Augment: Hub');
 
-  /* Start Search Dialog */
   const [searchQuery, setSearchQuery] = useState('');
   const [chatHistory, setChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }>>([]);
   const [isLoadingChatHistory, setIsLoadingChatHistory] = useState<boolean>(false);
   const [isBottomInputMultiLine, setIsBottomInputMultiLine] = useState<boolean>(false);
 
-  // Fetch chat history function (reusable for search dialog)
   const fetchChatHistoryForSearch = async (model?: string) => {
     try {
       setIsLoadingChatHistory(true);
-      // Use provided model or determine based on toggleOption
       const modelToUse = model || (
         toggleOption === 'Insight' ? 'Athena Insight' 
         : toggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
@@ -527,30 +492,24 @@ const Page = () => {
     }
   };
 
-  // Fetch chat history when search dialog opens or toggleOption changes
   useEffect(() => {
     if (searchDialogOpen) {
       fetchChatHistoryForSearch();
     }
-  }, [searchDialogOpen, toggleOption]); // Refetch when toggleOption changes
+  }, [searchDialogOpen, toggleOption]);
 
-  // Handle new chat created - refresh chat history
   const handleNewChatCreated = useCallback((model: string) => {
     console.log(`📋 New chat created for model: ${model}, refreshing chat history...`);
     
-    // Determine expected toggle option based on model
     const expectedToggleOption = model === 'Athena Insight' ? 'Insight' 
       : model === 'Portfolio Compass' ? 'Portfolio Compass'
       : model === 'Resource Intelligence' ? 'Resource Intelligence'
       : model === 'Market Pulse' ? 'Market Pulse'
       : 'Hub';
     
-    // Only refresh if the model matches the current toggle option
     if (expectedToggleOption === toggleOption) {
-      // Refresh search dialog chat history
       fetchChatHistoryForSearch(model);
       
-      // Dispatch event to refresh side nav chat history
       if (typeof window !== 'undefined') {
         window.dispatchEvent(
           new CustomEvent('augmentAiRefreshChatHistory', {
@@ -563,7 +522,6 @@ const Page = () => {
     }
   }, [toggleOption]);
 
-  // Format date to "DD MMM" format (e.g., "30 Oct")
   const formatDate = (timestamp: string): string => {
     const date = new Date(timestamp);
     const day = date.getDate();
@@ -572,7 +530,6 @@ const Page = () => {
     return `${day} ${month}`;
   };
 
-  // Group chats by date periods (matching original design structure)
   const groupChatsByPeriod = (chats: Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }>) => {
     const now = new Date();
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -598,7 +555,6 @@ const Page = () => {
       }
     });
 
-    // Add Previous 30 Days section if there are chats
     if (previous30Days.length > 0) {
       sections.push({
         period: 'Previous 30 Days',
@@ -606,7 +562,6 @@ const Page = () => {
       });
     }
 
-    // Add monthly sections sorted by date (newest first)
     const sortedMonths = Object.keys(byMonth).sort((a, b) => b.localeCompare(a));
     sortedMonths.forEach(monthKey => {
       const monthData = byMonth[monthKey];
@@ -621,7 +576,6 @@ const Page = () => {
     return sections;
   };
 
-  // Group and filter chat history based on search query
   const groupedChatHistory = groupChatsByPeriod(chatHistory);
   const filteredChatHistory = searchQuery.trim()
     ? groupedChatHistory
@@ -636,23 +590,16 @@ const Page = () => {
     : groupedChatHistory;
 
   const handleNewChatClick = () => {
-    // Navigate to the augment-ai page to reset to default view
-    // Using replace to avoid adding to history, and adding a timestamp to force navigation
     router.replace(`${paths.dashboard.augmentAi.index}?new=${Date.now()}`);
 
-    // Dispatch custom event to reset state immediately (in case we're already on the page)
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
     }
   };
 
-  // Handle agent card click - switch to New Chat view with selected agent
   const handleAgentCardClick = (agentName: string) => {
-    // Set the selected agent in the top nav
     setSelectedAugmentOption(agentName);
-    // Update toggleOption to match the agent
     handleToggleOptionChange(agentName);
-    // Reset to empty results view with bottom input visible (New Chat view)
     setViewMode('results');
     setSearchInput('');
     setBottomInput('');
@@ -663,7 +610,6 @@ const Page = () => {
     setActiveTab('response');
     setBannerVisible(false);
     setConversationHistory([]);
-    // Only hide history for Safety or Asset Detection, not for API modules (Hub, Insight, or the three agents)
     setHideHistory(agentName === 'Safety' || agentName === 'Asset');
     setAssistantStepsDone(false);
     setAssistantStepsExpanded(false);
@@ -672,7 +618,6 @@ const Page = () => {
     setQuestionExpanded(false);
     setShowQuestionMore(false);
     setEditingQuestionId(null);
-    // Reset chat context for new agent
     setCurrentChatId(null);
     setConversationContext([]);
     setHubInsightResponse('');
@@ -680,31 +625,24 @@ const Page = () => {
     setHubInsightVisualData(null);
   };
 
-  /* End Search Dialog */
-
-  // Helper function to clean thinking content (same as Response component)
   const getCleanThinkingText = (thinkingContent: string): string => {
     if (!thinkingContent) return '';
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = thinkingContent;
     const textContent = tempDiv.textContent || tempDiv.innerText || '';
-    // Remove "View Thinking Process" and arrow symbols
     return textContent.replace(/View Thinking Process/g, '').replace(/▶/g, '').replace(/►/g, '').trim();
   };
 
-  /* Start Bookmark Dialog */
   const [bookmarkDialogOpen, setBookmarkDialogOpen] = useState<boolean>(false);
   const [bookmarkSearchQuery, setBookmarkSearchQuery] = useState<string>('');
   const [bookmarkChatHistory, setBookmarkChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: boolean | string | null }>>([]);
   const [isLoadingBookmarkHistory, setIsLoadingBookmarkHistory] = useState<boolean>(false);
 
-  // Fetch pinned chat history when bookmark dialog opens
   useEffect(() => {
     if (bookmarkDialogOpen) {
       const fetchPinnedChatHistory = async () => {
         try {
           setIsLoadingBookmarkHistory(true);
-          // Determine model based on toggleOption
           const model = toggleOption === 'Insight' ? 'Athena Insight' 
             : toggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
             : toggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
@@ -714,11 +652,10 @@ const Page = () => {
 
           const response = await augmentAiApi.getChatHistory({
             model: model,
-            limit: 100, // Get more chats to find all pinned ones
+            limit: 100,
             summary: true,
           });
           
-          // Filter only pinned chats and sort by date (newest first)
           const pinnedChats = (response.chats || [])
             .filter(chat => {
               const pinned = chat.pinned as any; // API can return boolean or string
@@ -740,9 +677,7 @@ const Page = () => {
     }
   }, [bookmarkDialogOpen, toggleOption]);
 
-  // Group pinned chats by date periods
   const groupedBookmarkChatHistory = useMemo(() => {
-    // Convert pinned type to match groupChatsByPeriod signature
     const chatsWithStringPinned = bookmarkChatHistory.map(chat => ({
       ...chat,
       pinned: chat.pinned === true ? 'true' : (chat.pinned || null),
@@ -750,7 +685,6 @@ const Page = () => {
     return groupChatsByPeriod(chatsWithStringPinned);
   }, [bookmarkChatHistory]);
 
-  // Filter bookmark chat history by search query
   const filteredBookmarkChatHistory = useMemo(() => {
     if (!bookmarkSearchQuery.trim()) {
       return groupedBookmarkChatHistory;
@@ -767,14 +701,9 @@ const Page = () => {
       .filter((section) => section.chats.length > 0);
   }, [bookmarkSearchQuery, groupedBookmarkChatHistory]);
 
-  /* End Bookmark Dialog */
-
-  // Check if this is the first question (no conversation history)
   const isFirstQuestion = conversationHistory.length === 0 && submittedQuery !== '';
 
-  // Get the active question text
   const getActiveQuestionText = (): string => {
-    // If no active question detected, default to first question if available
     const questionId = activeQuestionId || (submittedQuery ? 'first' : null);
 
     if (!questionId) return '';
@@ -785,19 +714,15 @@ const Page = () => {
     return activeItem?.query || submittedQuery || '';
   };
 
-  // Helper function to find the scrollable element
   const getScrollableElement = (): HTMLElement | null => {
-    // Try to find the scrollable container from the first response element
     if (firstResponseRef.current) {
       const scrollElement = firstResponseRef.current.closest('.simplebar-content-wrapper') as HTMLElement;
       if (scrollElement) return scrollElement;
     }
-    // Fallback: find any scrollable container in the results view
     const scrollElement = document.querySelector('.simplebar-content-wrapper') as HTMLElement;
     return scrollElement;
   };
 
-  // Dynamic suggestions based on selected module (Hub or Insight)
   const allSuggestions = useMemo(
     () =>
       toggleOption === 'Hub'
@@ -821,7 +746,6 @@ const Page = () => {
     [toggleOption]
   );
 
-  // Filter suggestions based on input value - only show matching suggestions
   const filteredSuggestions = useMemo(() => {
     if (!searchInput.trim()) {
       return [];
@@ -832,7 +756,6 @@ const Page = () => {
     );
   }, [searchInput, allSuggestions]);
 
-  // Use filtered suggestions for display
   const suggestions = filteredSuggestions;
   const fullDemoResponse =
     'Fault Forecast by Asset Category\n' +
@@ -847,7 +770,6 @@ const Page = () => {
     'Fault Likelihood Score = (Fault Count / Total Faults) * 100\n\n' +
     'Using this equation, Rectifiers have a Fault Likelihood Score of approximately 86%, indicating they are significantly more likely to experience faults compared to other asset categories.';
 
-  // Get sidebar state from localStorage
   const [sidebarExpanded, setSidebarExpanded] = useState(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('augmentAiSidebarExpanded');
@@ -856,9 +778,6 @@ const Page = () => {
     return true;
   });
 
-  // Module handlers are now integrated into Response component (unified)
-
-  // Check and establish session on page load
   useEffect(() => {
     const checkAndEstablishSession = async () => {
       try {
@@ -869,14 +788,12 @@ const Page = () => {
           console.log('🔑 JWT token preview:', jwtToken.substring(0, 50) + '...');
         }
 
-        // Step 1: Check if session exists
         let sessionData: any = { authenticated: false };
         try {
           sessionData = await augmentAiApi.checkSession();
           console.log('📊 Session data received:', sessionData);
         } catch (sessionError) {}
 
-        // Step 2: If no session or not authenticated, establish one
         if (!sessionData || !sessionData.authenticated) {
           if (!jwtToken) {
             throw new Error('No authentication token found. Please log in again.');
@@ -894,9 +811,8 @@ const Page = () => {
     };
 
     checkAndEstablishSession();
-  }, []); // Run once on mount
+  }, []);
 
-  // Listen for sidebar state changes from layout
   useEffect(() => {
     const handleSidebarChange = (event: Event) => {
       const customEvent = event as CustomEvent<{ expanded: boolean }>;
@@ -908,7 +824,6 @@ const Page = () => {
     };
   }, []);
 
-  // Update refs when state changes
   useEffect(() => {
     conversationHistoryRef.current = conversationHistory;
   }, [conversationHistory]);
@@ -917,7 +832,6 @@ const Page = () => {
     shouldStartStreamingRef.current = shouldStartStreaming;
   }, [shouldStartStreaming]);
 
-  // Handle clicks outside input container to close suggestions
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (inputContainerRef.current && !inputContainerRef.current.contains(event.target as Node) && showSuggestions) {
@@ -931,10 +845,9 @@ const Page = () => {
     };
   }, [showSuggestions]);
 
-  // Text carousel animation
   useEffect(() => {
-    const holdTime = 3000; // 3 seconds
-    const animationDuration = 800; // 0.8 seconds
+    const holdTime = 3000;
+    const animationDuration = 800;
 
     const moveCarousel = () => {
       if (!carouselTrackRef.current) return;
@@ -942,27 +855,20 @@ const Page = () => {
       setCarouselIndex((prevIndex) => {
         const nextIndex = prevIndex + 1;
 
-        // Loop seamlessly: when we reach the duplicate items, instantly reset to start
         if (nextIndex >= carouselTexts.length) {
-          // Show the duplicate item first (index 3, which is same as index 0)
-          // Then after animation completes, instantly jump back to start without transition
           setTimeout(() => {
             if (carouselTrackRef.current) {
-              // Disable transition for instant reset
               carouselTrackRef.current.style.transition = 'none';
               carouselTrackRef.current.style.transform = 'translateY(0)';
 
-              // Re-enable transition after reset
               setTimeout(() => {
                 if (carouselTrackRef.current) {
                   carouselTrackRef.current.style.transition = `transform ${animationDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`;
                 }
-                // Reset state after DOM manipulation
                 setCarouselIndex(0);
               }, 50);
             }
           }, animationDuration);
-          // Return the duplicate index to continue the animation seamlessly
           return carouselTexts.length;
         }
 
@@ -974,13 +880,11 @@ const Page = () => {
     return () => clearInterval(interval);
   }, [carouselTexts.length]);
 
-  // Update carousel transform when index changes
   useEffect(() => {
     if (!carouselTrackRef.current) return;
-    const itemHeight = 60; // Height of each text item (matches Box height)
-    const animationDuration = 600; // 0.6 seconds
+    const itemHeight = 60;
+    const animationDuration = 600;
 
-    // Ensure transition is set
     if (!carouselTrackRef.current.style.transition || carouselTrackRef.current.style.transition === 'none') {
       carouselTrackRef.current.style.transition = `transform ${animationDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`;
     }
@@ -988,7 +892,6 @@ const Page = () => {
     carouselTrackRef.current.style.transform = `translateY(-${carouselIndex * itemHeight}px)`;
   }, [carouselIndex]);
 
-  // Measure bottom input box height
   useEffect(() => {
     if (!bottomInputBoxRef.current) return;
 
@@ -1005,12 +908,9 @@ const Page = () => {
     };
   }, [bottomInput]);
 
-  // Auto-scroll to new conversation items - continuously while typing
-  // Track only typing state, not UI state changes like assistantStepsExpanded
   const typingItemsString = useMemo(
     () => JSON.stringify(conversationHistory.filter(item => item.shouldStart).map(item => ({ id: item.id, shouldStart: item.shouldStart }))),
     [
-      // Only recalculate when conversationHistory length or typing state changes
       conversationHistory.map(item => `${item.id}:${item.shouldStart}`).join(','),
     ]
   );
@@ -1022,12 +922,9 @@ const Page = () => {
     let startTime = 0;
     let targetId: string | null = null;
 
-    // Priority: Check conversation history items first (most recent), then first response
-    // Use ref to get current value to avoid dependency on full conversationHistory
     const typingItems = conversationHistoryRef.current.filter(item => item.shouldStart);
 
     if (typingItems.length > 0) {
-      // Scroll to the last (most recent) typing item
       const lastTypingItem = typingItems[typingItems.length - 1];
       targetRef = conversationRefs.current[lastTypingItem.id];
       targetId = lastTypingItem.id;
@@ -1036,18 +933,15 @@ const Page = () => {
         estimatedDuration = (lastTypingItem.response.length / 2) * 12;
         startTime = Date.now();
 
-        // Initial scroll
         setTimeout(() => {
           if (targetRef) {
             targetRef.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }
         }, 100);
 
-        // Continuous scrolling while typing
         scrollInterval = setInterval(() => {
           const elapsed = Date.now() - startTime;
 
-          // Stop scrolling if estimated typing time has passed
           if (elapsed >= estimatedDuration) {
             if (scrollInterval) {
               clearInterval(scrollInterval);
@@ -1066,15 +960,12 @@ const Page = () => {
             return;
           }
 
-          // Check if item is still in conversation history and shouldStart is still true
-          // Use ref to get current value
           const currentItem = conversationHistoryRef.current.find(item => item.id === targetId);
           if (!currentItem || !currentItem.shouldStart || !targetRef) {
             if (scrollInterval) {
               clearInterval(scrollInterval);
               scrollInterval = null;
             }
-            // Scroll to the end of the page when typing stops
             setTimeout(() => {
               const scrollElement = getScrollableElement();
               if (scrollElement) {
@@ -1087,36 +978,30 @@ const Page = () => {
             return;
           }
 
-          // Continuously scroll to keep up with typing
           if (targetRef) {
             targetRef.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }
-        }, 100); // Scroll every 100ms while typing
+        }, 100);
       }
     } else if (shouldStartStreaming && fullResponse && firstResponseRef.current) {
-      // Fallback to first response if no conversation items are typing
       targetRef = firstResponseRef.current;
       estimatedDuration = (fullResponse.length / 2) * 12;
       startTime = Date.now();
 
-      // Initial scroll
       setTimeout(() => {
         if (targetRef) {
           targetRef.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       }, 100);
 
-      // Continuous scrolling while typing
       scrollInterval = setInterval(() => {
         const elapsed = Date.now() - startTime;
 
-        // Stop scrolling if estimated typing time has passed
         if (elapsed >= estimatedDuration) {
           if (scrollInterval) {
             clearInterval(scrollInterval);
             scrollInterval = null;
           }
-          // Scroll to the end of the page when typing stops
           setTimeout(() => {
             const scrollElement = getScrollableElement();
             if (scrollElement) {
@@ -1129,13 +1014,11 @@ const Page = () => {
           return;
         }
 
-        // Check if first response is still typing - use ref to get current value
         if (!shouldStartStreamingRef.current || !targetRef) {
           if (scrollInterval) {
             clearInterval(scrollInterval);
             scrollInterval = null;
           }
-          // Scroll to the end of the page when typing stops
           setTimeout(() => {
             const scrollElement = getScrollableElement();
             if (scrollElement) {
@@ -1148,11 +1031,10 @@ const Page = () => {
           return;
         }
 
-        // Continuously scroll to keep up with typing
         if (targetRef) {
           targetRef.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
-      }, 100); // Scroll every 100ms while typing
+      }, 100);
     }
 
     return () => {
@@ -1162,15 +1044,12 @@ const Page = () => {
     };
   }, [typingItemsString, submittedQuery, shouldStartStreaming, fullResponse]);
 
-  // Check if question text exceeds 3 lines and has multiple lines
   useEffect(() => {
     if (questionTextRef.current && submittedQuery) {
-      // Use setTimeout to ensure the element is rendered
       const timeoutId = setTimeout(() => {
         const element = questionTextRef.current;
         if (!element) return;
 
-        // Create a temporary clone to measure full height
         const clone = element.cloneNode(true) as HTMLElement;
         clone.style.position = 'absolute';
         clone.style.visibility = 'hidden';
@@ -1185,21 +1064,17 @@ const Page = () => {
 
         const fullHeight = clone.scrollHeight;
 
-        // Measure single line height
         clone.style.webkitLineClamp = '1';
         clone.style.overflow = 'hidden';
         const singleLineHeight = clone.scrollHeight;
 
-        // Measure clamped height (3 lines)
         clone.style.webkitLineClamp = '3';
         const clampedHeight = clone.scrollHeight;
 
         document.body.removeChild(clone);
 
-        // Check if text has more than 1 line
         setQuestionHasMultipleLines(fullHeight > singleLineHeight + 2);
 
-        // Show "show more" if full height is greater than clamped height (with small threshold)
         if (!questionExpanded) {
           setShowQuestionMore(fullHeight > clampedHeight + 2);
         }
@@ -1212,17 +1087,14 @@ const Page = () => {
     }
   }, [submittedQuery, questionExpanded]);
 
-  // Start loading bar when any question is submitted
   useEffect(() => {
     if (!assistantStepsDelayComplete && submittedQuery) {
       console.log('⏳ Starting progress bar - submittedQuery:', submittedQuery, 'toggleOption:', toggleOption);
-      // Start 1-second delay with loading bar
-      const delayDuration = 1000; // 1 second
-      const intervalDuration = 50; // Update every 50ms for smooth animation
+      const delayDuration = 1000;
+      const intervalDuration = 50;
       const totalSteps = delayDuration / intervalDuration;
       let currentStep = 0;
 
-      // Reset progress and track start time
       setLoadingProgress(0);
       progressBarStartTimeRef.current = Date.now();
 
@@ -1246,7 +1118,6 @@ const Page = () => {
     }
   }, [submittedQuery, assistantStepsDelayComplete]);
 
-  // Trigger Safety API call after progress bar completes
   useEffect(() => {
     if (assistantStepsDelayComplete && toggleOption === 'Safety' && files.length > 0 && !safetyResults && !isProcessingSafety) {
       const file = files[0];
@@ -1271,14 +1142,12 @@ const Page = () => {
             setSafetyResults(reportData);
             setSafetyFilename(fileName);
             
-            // Construct full URL for analyzed image with base URL
             const baseUrl = augmentAiApi.getBaseUrl();
             const imagePath = `/UI/static/results/results_${fileName}`;
             const fullImageUrl = `${baseUrl}${imagePath}`;
             console.log('✅ Setting analyzed image URL:', fullImageUrl);
             setSafetyAnalyzedImage(fullImageUrl);
             
-            // Create image preview
             const reader = new FileReader();
             reader.onload = (e) => {
               setSafetyImagePreview(e.target?.result as string);
@@ -1294,10 +1163,8 @@ const Page = () => {
         }
       })();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assistantStepsDelayComplete, toggleOption, files]);
 
-  // Trigger Asset API call after progress bar completes
   useEffect(() => {
     if (assistantStepsDelayComplete && toggleOption === 'Asset' && files.length > 0 && !assetResults && !isProcessingAsset) {
       const file = files[0];
@@ -1326,8 +1193,6 @@ const Page = () => {
             setAssetResults(extractedData);
             setAssetFilename(fileName);
             
-            // Construct full URL for analyzed image from result_image_path
-            // Extract filename from path (handle both Windows and Unix paths)
             const processedImage = resultImagePath.split(/[\\/]/).pop() || '';
             const baseUrl = augmentAiApi.getBaseUrl();
             const imagePath = `/UI/static/results/${processedImage}`;
@@ -1335,7 +1200,6 @@ const Page = () => {
             console.log('✅ Setting analyzed image URL:', fullImageUrl);
             setAssetAnalyzedImage(fullImageUrl);
             
-            // Create image preview
             const reader = new FileReader();
             reader.onload = (e) => {
               setAssetImagePreview(e.target?.result as string);
@@ -1351,13 +1215,10 @@ const Page = () => {
         }
       })();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assistantStepsDelayComplete, toggleOption, files]);
 
-  // Listen for new chat event to reset to default prompt view
   useEffect(() => {
     const handleNewChat = () => {
-      // Reset to default prompt view
       setViewMode('prompt');
       setSearchInput('');
       setBottomInput('');
@@ -1369,19 +1230,17 @@ const Page = () => {
       setBannerVisible(true);
       setConversationHistory([]);
       setHideHistory(false);
-      setShowSuggestions(false); // Close suggestions box
+      setShowSuggestions(false);
 
-      // Reset assistant steps and progress bar states
       setAssistantStepsDone(false);
       setAssistantStepsExpanded(false);
       setAssistantStepsDelayComplete(false);
       setLoadingProgress(0);
       progressBarStartTimeRef.current = null;
 
-      // Reset chat_id and conversation context for new conversation
       setCurrentChatId(null);
       setConversationContext([]);
-      setIsViewingLoadedHistory(false); // Reset flag when starting new chat
+      setIsViewingLoadedHistory(false);
       console.log('🆕 New Chat: Reset chat_id and conversation context');
     };
     window.addEventListener('augmentAiNewChat', handleNewChat);
@@ -1390,10 +1249,8 @@ const Page = () => {
     };
   }, []);
 
-  // Listen for search dialog event to open the dialog (only for Hub and Insight)
   useEffect(() => {
     const handleSearchDialog = () => {
-      // Only open search dialog for Hub, Insight, and Agents, not for Safety or Asset Detection
       if (isModuleWithAPI(toggleOption)) {
         setSearchDialogOpen(true);
       }
@@ -1404,7 +1261,6 @@ const Page = () => {
     };
   }, [toggleOption]);
 
-  // Listen for chat details load event
   useEffect(() => {
     const handleLoadChatDetails = async (event: Event) => {
       const customEvent = event as CustomEvent<{
@@ -1417,10 +1273,8 @@ const Page = () => {
       try {
         console.log('📋 Loading chat details:', { chat_id, model, title });
         
-        // Show loader
         setIsLoadingChatDetails(true);
         
-        // Reset current state
         setViewMode('results');
         setSearchInput('');
         setBottomInput('');
@@ -1439,9 +1293,8 @@ const Page = () => {
         setQuestionExpanded(false);
         setShowQuestionMore(false);
         setEditingQuestionId(null);
-        setIsViewingLoadedHistory(true); // Mark that we're viewing loaded history
+        setIsViewingLoadedHistory(true);
         
-        // Fetch chat details
         const chatDetails = await augmentAiApi.getChatDetails({
           chat_id,
           model,
@@ -1449,14 +1302,12 @@ const Page = () => {
 
         console.log('✅ Chat details loaded:', chatDetails);
 
-        // Set chat_id and determine module type
         const isInsight = model === 'Athena Insight';
         const isPortfolioCompass = model === 'Portfolio Compass';
         const isResourceIntelligence = model === 'Resource Intelligence';
         const isMarketPulse = model === 'Market Pulse';
         setCurrentChatId(chat_id);
         
-        // Determine the toggle option based on model
         let newToggleOption = 'Hub';
         if (isInsight) {
           newToggleOption = 'Insight';
@@ -1468,8 +1319,6 @@ const Page = () => {
           newToggleOption = 'Market Pulse';
         }
         
-        // Update toggle option without clearing conversation data (we already set it above)
-        // Just update the toggle option and selected option
         setToggleOption(newToggleOption);
         const optionMap: { [key: string]: string } = {
           'Insight': 'Augment: Insight',
@@ -1491,10 +1340,8 @@ const Page = () => {
           );
         }
         
-        // Ensure viewMode stays as 'results' for displaying chat details
         setViewMode('results');
 
-        // Update URL to reflect the loaded chat
         const moduleParam = newToggleOption === 'Insight' ? 'Athena Insight' 
           : newToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
           : newToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
@@ -1503,7 +1350,6 @@ const Page = () => {
         const newUrl = `${paths.dashboard.augmentAi.index}?chat_id=${encodeURIComponent(chat_id)}&module=${encodeURIComponent(moduleParam)}`;
         router.replace(newUrl, { scroll: false });
 
-        // Dispatch event to notify sidebar of active chat
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
             new CustomEvent('augmentAiActiveChatChanged', {
@@ -1512,10 +1358,8 @@ const Page = () => {
           );
         }
 
-        // Parse messages and convert to conversation history format
         if (chatDetails.messages && Array.isArray(chatDetails.messages)) {
           const parsedHistory = chatDetails.messages.map((msg: any, index: number) => {
-            // Extract visual data from script tags in response
             let visualData = null;
             let cleanResponse = msg.response || '';
             
@@ -1532,7 +1376,6 @@ const Page = () => {
                     console.error('Error parsing visual data:', e);
                   }
                 }
-                // Remove script tags from response
                 cleanResponse = cleanResponse.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
               } catch (error) {
                 console.error('Error extracting visual data:', error);
@@ -1548,15 +1391,14 @@ const Page = () => {
               assistantStepsExpanded: false,
               questionExpanded: false,
               showQuestionMore: false,
-              thinkingContent: undefined, // Chat details API doesn't provide thinking content
-              visualData: visualData, // Store visual data for Insight
+              thinkingContent: undefined,
+              visualData: visualData,
             };
           });
 
           setConversationHistory(parsedHistory);
           console.log('✅ Conversation history set:', parsedHistory.length, 'messages');
           
-          // Build conversation context from loaded messages for follow-up questions
           const contextMessages = parsedHistory.flatMap((item: any) => [
             { role: 'user', content: item.query },
             { role: 'assistant', content: item.response },
@@ -1567,7 +1409,6 @@ const Page = () => {
       } catch (error) {
         console.error('❌ Error loading chat details:', error);
       } finally {
-        // Hide loader
         setIsLoadingChatDetails(false);
       }
     };
@@ -1580,9 +1421,7 @@ const Page = () => {
     }
   }, []);
 
-  // Load chat from URL on mount/refresh
   useEffect(() => {
-    // Only run on initial mount or when URL changes, not on every render
     const chatId = searchParams.get('chat_id');
     const moduleParam = searchParams.get('module');
     
@@ -1590,12 +1429,10 @@ const Page = () => {
       return;
     }
     
-    // Don't load if already loading or if this is already the current chat
     if (isLoadingChatDetails || chatId === currentChatId) {
       return;
     }
     
-    // Map module parameter to model name
     const modelMap: { [key: string]: string } = {
       'Athena Insight': 'Athena Insight',
       'Athenahub': 'Athenahub',
@@ -1605,7 +1442,6 @@ const Page = () => {
     };
     const model = modelMap[moduleParam] || moduleParam;
     
-    // Dispatch event to load chat details
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
         new CustomEvent('augmentAiLoadChatDetails', {
@@ -1617,10 +1453,8 @@ const Page = () => {
         })
       );
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams.toString()]); // Only depend on searchParams string representation
+  }, [searchParams.toString()]);
 
-  // Toggle sidebar function
   const handleSidebarToggle = () => {
     const newState = !sidebarExpanded;
     setSidebarExpanded(newState);
@@ -1634,7 +1468,6 @@ const Page = () => {
     }
   };
 
-  // Menu handlers
   const handleMenuClick = (event: React.MouseEvent<HTMLElement>) => {
     setMenuAnchorEl(event.currentTarget);
   };
@@ -1645,11 +1478,9 @@ const Page = () => {
 
   const handleMenuItemClick = (option: string) => {
     handleMenuClose();
-    // Handle menu item selection here
     console.log('Selected:', option);
   };
 
-  // Augment menu handlers
   const handleAugmentMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
@@ -1666,11 +1497,9 @@ const Page = () => {
     setSelectedAugmentOption(option);
     handleAugmentMenuClose();
     
-    // Clear input boxes when selecting any option
     setSearchInput('');
     setBottomInput('');
     
-    // Map menu option to toggleOption
     const menuToToggleMap: { [key: string]: string } = {
       'Augment: Hub': 'Hub',
       'Augment: Insight': 'Insight',
@@ -1683,26 +1512,21 @@ const Page = () => {
     const toggleValue = menuToToggleMap[option] || option.replace('Augment: ', '');
     handleToggleOptionChange(toggleValue);
     
-    // Return to main page (prompt view) when clicking any module option in results view
     const moduleOptions = ['Augment: Hub', 'Augment: Insight', 'Safety', 'Asset', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'];
     if (viewMode === 'results' && moduleOptions.includes(option)) {
       setViewMode('prompt');
     }
     
-    // Handle menu item selection here
     console.log('Selected:', option);
   };
 
-  // Define the onDrop handler function separately so it can be reused
   const handleFileDrop = (acceptedFiles: File[]) => {
     console.log('📁 File dropped/uploaded:', acceptedFiles.length, 'files');
     setFiles(acceptedFiles);
-    // If Safety or Asset is selected and files are uploaded, show response screen
     if (
       (toggleOption === 'Safety' || toggleOption === 'Asset') &&
       acceptedFiles.length > 0
     ) {
-      // Move current question to history if it exists
       if (submittedQuery && fullResponse) {
         const newId = `conv-${Date.now()}-${Math.random()}`;
         setConversationHistory(prev => [
@@ -3812,7 +3636,7 @@ const Page = () => {
                         }}
                       >
                         {(() => {
-                          console.log('📋 First response section rendering - submittedQuery:', submittedQuery, 'toggleOption:', toggleOption, 'assistantStepsDelayComplete:', assistantStepsDelayComplete);
+                          
                           return null;
                         })()}
                         {/* Heading */}
@@ -3960,13 +3784,13 @@ const Page = () => {
                             <>
                               {/* For Safety/Asset: Show response directly when file is uploaded */}
                               {(() => {
-                                console.log('🎯 Rendering after progress bar - toggleOption:', toggleOption, 'submittedQuery:', submittedQuery);
+                                
                                 return null;
                               })()}
                               {toggleOption === 'Safety' || toggleOption === 'Asset' ? (
                                 <>
                                   {(() => {
-                                    console.log('✅ Rendering Safety/Asset response for:', toggleOption);
+                                    
                                     return null;
                                   })()}
                                   {toggleOption === 'Safety' && (
@@ -4077,23 +3901,23 @@ const Page = () => {
                                     }}
                                     onAssistantComplete={() => {
                                       setAssistantStepsDone(true);
-                                      // Auto-collapse when thinking completes
+                                     
                                       setAssistantStepsExpanded(false);
-                                      console.log(`${toggleOption} assistant complete`);
+                                      
                                     }}
                                     onNewChatCreated={handleNewChatCreated}
                                     onStreamingComplete={() => {
-                                      // Show history when streaming completes (so both questions are visible together)
+                                      
                                       setHideHistory(false);
-                                      setIsStreaming(false); // Stop streaming state
+                                      setIsStreaming(false);
                                     }}
                                     onStreamingStopped={(wasInAssistantSteps) => {
-                                      // Show history when streaming is stopped (for follow-up questions)
+                                     
                                       setHideHistory(false);
                                       
-                                      // If stopped during assistant steps (before response), clear the question
+                                      
                                       if (wasInAssistantSteps) {
-                                        console.log('🛑 Stopped during assistant steps - clearing question');
+                                        
                                         setSubmittedQuery('');
                                         setFullResponse('');
                                         setHubInsightResponse('');
@@ -4103,7 +3927,7 @@ const Page = () => {
                                         setAssistantStepsExpanded(false);
                                         setAssistantStepsDelayComplete(false);
                                         setLoadingProgress(0);
-                                        // Don't change tab - just clear the question
+                                        
                                       }
                                     }}
                                     onPendingQuestionClear={() => setPendingHubQuestion(null)}
@@ -4115,14 +3939,15 @@ const Page = () => {
                                 </>
                               ) : (
                                 <>
-                                  {/* For other modules: Keep static Assistant */}
+                                  
                                   {!assistantStepsDone ? (
-                                        // Show assistant steps directly while typing (no button)
+                                        
                                         <Box sx={{ mb: 2 }}>
                                           <Assistant
                                             onTypingComplete={() => {
                                               setAssistantStepsDone(true);
-                                              setAssistantStepsExpanded(false); // Collapse by default when response starts
+                                                    setAssistantStepsExpanded(false);
+                                                    // Collapse by default when response starts
                                             }}
                                           />
                                         </Box>
@@ -4186,7 +4011,7 @@ const Page = () => {
                   </Box>
                 </Box>
 
-                {/* Bottom input - sticky - Hide when loading chat details */}
+                
                 {!isLoadingChatDetails && (
                 <Box
                   ref={bottomInputBoxRef}
@@ -4250,14 +4075,14 @@ const Page = () => {
                       onChange={e => {
                         if (isStreaming) {
                           e.preventDefault();
-                          return; // Prevent changes during streaming
+                          return; 
                         }
                         const value = e.target.value;
                         setBottomInput(value);
-                        // Check if text exceeds one line
+                        
                         const textarea = e.target as HTMLTextAreaElement;
                         if (textarea) {
-                          // Use a small delay to ensure scrollHeight is updated
+                          
                           setTimeout(() => {
                             const isMultiLine = textarea.scrollHeight > textarea.clientHeight || value.includes('\n');
                             setIsBottomInputMultiLine(isMultiLine);
@@ -4269,17 +4094,17 @@ const Page = () => {
                       onKeyDown={e => {
                         if (isStreaming) {
                           e.preventDefault();
-                          return; // Prevent Enter key during streaming
+                          return; 
                         }
                         if (e.key === 'Enter' && !e.shiftKey) {
                           e.preventDefault();
                           const q = bottomInput.trim();
                           if (!q) return;
 
-                          // Check if we're editing an existing question
+                          
                           if (editingQuestionId) {
                             if (editingQuestionId === 'first') {
-                              // Update first question
+                              
                               setShouldStartStreaming(false);
                               setFullResponse('');
                               setTimeout(() => {
@@ -4291,7 +4116,7 @@ const Page = () => {
                                 setBottomInput('');
                               }, 50);
                             } else {
-                              // Update conversation history item
+                             
                               setConversationHistory(prev =>
                                 prev.map(prevItem =>
                                   prevItem.id === editingQuestionId
@@ -4311,13 +4136,13 @@ const Page = () => {
                             return;
                           }
 
-                          // Check if this is a follow-up question (for Hub/Insight/Agents modules)
+                          
                           const isFollowUp = isModuleWithAPI(toggleOption) &&
                             currentChatId !== null && 
                             conversationHistory.length > 0;
 
                           if (isFollowUp) {
-                            // For follow-ups: Store previous question in history BEFORE clearing
+                            
                             const previousResponse = isModuleWithAPI(toggleOption)
                               ? hubInsightResponse 
                               : fullResponse;
@@ -4325,13 +4150,7 @@ const Page = () => {
                               ? hubInsightThinking 
                               : undefined;
                             
-                            console.log('🔄 Follow-up: Storing previous question in history', {
-                              query: submittedQuery,
-                              hasResponse: !!previousResponse,
-                              hasThinking: !!previousThinking,
-                              thinkingLength: previousThinking?.length || 0,
-                              hasVisualData: !!(toggleOption === 'Insight' && hubInsightVisualData),
-                            });
+                            
                             
                             if (submittedQuery && previousResponse) {
                               const newId = `conv-${Date.now()}-${Math.random()}`;
@@ -4346,54 +4165,51 @@ const Page = () => {
                                   assistantStepsExpanded: false,
                                   questionExpanded: false,
                                   showQuestionMore: false,
-                                  thinkingContent: previousThinking, // Store complete thinking content BEFORE clearing
-                                  visualData: (toggleOption === 'Insight') ? hubInsightVisualData : undefined, // Store visual data for Insight
+                                  thinkingContent: previousThinking, 
+                                  visualData: (toggleOption === 'Insight') ? hubInsightVisualData : undefined, 
                                 },
                               ]);
                             }
                             
-                            // Follow-up question: Skip assistant steps, directly call API
+                            
                             setBottomInput('');
                             setIsBottomInputMultiLine(false);
                             setSelectedAugmentOption(toggleOption);
                             setSubmittedQuery(q);
                             setActiveTab('response');
                             
-                            // Hide history initially - will be shown when response completes
+                           
                             setHideHistory(true);
                             
-                            // Ensure assistant steps are done for follow-ups (skip animation)
-                            setAssistantStepsDone(true);
-                            setAssistantStepsExpanded(false); // Don't expand
                             
-                            // Reset progress bar for Hub/Insight follow-up questions
+                            setAssistantStepsDone(true);
+                            setAssistantStepsExpanded(false); 
+                            
+                            
                             if (toggleOption === 'Hub' || toggleOption === 'Insight') {
                               setAssistantStepsDelayComplete(false);
                               setLoadingProgress(0);
                             }
                             
-                            // Clear current response to show new one (AFTER storing in history)
+                            
                             setFullResponse('');
                             setHubInsightResponse('');
                             setHubInsightThinking('');
-                            setHubInsightVisualData(null); // Clear visual data
+                            setHubInsightVisualData(null); 
                             setShouldStartStreaming(false);
                             
-                            // IMPORTANT: Set pending question AFTER state updates to ensure it triggers useEffect
-                            // Use flushSync or setTimeout to ensure state is updated before setting pendingQuestion
+                            
                             setTimeout(() => {
-                              // Set pending question - this will trigger API call in Response component
+                              
                               if (isModuleWithAPI(toggleOption)) {
-                                console.log('🔄 Setting pendingHubQuestion for follow-up:', q);
-                                // Set isStreaming IMMEDIATELY when pendingQuestion is set (before API call starts)
-                                // This ensures stop button shows right away for follow-ups
+                               
                                 setIsStreaming(true);
                                 setPendingHubQuestion(q);
-                                // The event from handleAgentQuery will also fire, but this ensures button shows immediately
+                                
                               }
                             }, 0);
                             
-                            // Scroll to show new question
+                            
                             setTimeout(() => {
                               const scrollElement = getScrollableElement();
                               if (scrollElement) {
@@ -4404,9 +4220,7 @@ const Page = () => {
                               }
                             }, 50);
                           } else {
-                            // New question: Show assistant steps (original behavior)
-                            // New question - move current question to history if it exists
-                            // For Hub/Insight/Agents, use hubInsightResponse; for others, use fullResponse
+                            
                             const currentResponse = isModuleWithAPI(toggleOption)
                               ? hubInsightResponse 
                               : fullResponse;
@@ -4426,38 +4240,37 @@ const Page = () => {
                                   showQuestionMore: false,
                                   thinkingContent: isModuleWithAPI(toggleOption)
                                     ? hubInsightThinking 
-                                    : undefined, // Store thinking content for Hub/Insight/Agents
+                                    : undefined, 
                                   visualData: (toggleOption === 'Insight') ? hubInsightVisualData : undefined, // Store visual data for Insight
                                 },
                               ]);
                             }
 
-                            // Hide history and reset streaming state
+                            
                             setHideHistory(true);
                             setShouldStartStreaming(false);
                             setFullResponse('');
-                            setHubInsightResponse(''); // Clear Hub/Insight/Agents response
-                            setHubInsightThinking(''); // Clear Hub/Insight/Agents thinking
-                            setHubInsightVisualData(null); // Clear visual data
+                            setHubInsightResponse('');
+                            setHubInsightThinking(''); 
+                            setHubInsightVisualData(null);
                             setBottomInput('');
                             setIsBottomInputMultiLine(false);
                             setAssistantStepsDone(false);
-                            setAssistantStepsExpanded(true); // Show expanded by default for first question
+                            setAssistantStepsExpanded(true); 
                             setAssistantStepsDelayComplete(false);
                             setLoadingProgress(0);
                             setQuestionExpanded(false);
-                            // Reset state first, then set new question
+                            
                             setTimeout(() => {
                               setSelectedAugmentOption(toggleOption);
                               setSubmittedQuery(q);
                               setFullResponse(fullDemoResponse);
-                              // Don't start streaming yet - wait for assistant steps to complete
-                              // setShouldStartStreaming(true);
+                              
                               setActiveTab('response');
 
-                              // Store question for API call after assistant steps (Hub, Insight, and Agents)
+                              
                               if (isModuleWithAPI(toggleOption)) {
-                                setPendingHubQuestion(q); // Will be called after assistant steps complete
+                                setPendingHubQuestion(q); 
                               }
 
                               // Scroll to top
@@ -4505,10 +4318,10 @@ const Page = () => {
                       <IconButton
                         size='small'
                         onClick={async () => {
-                          // If streaming, stop the request
+                      
                           if (isStreaming && stopHandlerRef.current) {
                             stopHandlerRef.current();
-                            // Hide stop button and enable input field immediately
+                           
                             setIsStreaming(false);
                             return;
                           }
@@ -4516,13 +4329,13 @@ const Page = () => {
                           const q = bottomInput.trim();
                           if (!q) return;
                           
-                          // IMMEDIATELY show stop button when query is submitted
+                   
                           setIsStreaming(true);
 
-                          // Check if we're editing an existing question
+                 
                           if (editingQuestionId) {
                             if (editingQuestionId === 'first') {
-                              // Update first question
+                           
                               setShouldStartStreaming(false);
                               setFullResponse('');
                               setTimeout(() => {
@@ -4535,7 +4348,7 @@ const Page = () => {
                                 setIsBottomInputMultiLine(false);
                               }, 50);
                             } else {
-                              // Update conversation history item
+                             
                               setConversationHistory(prev =>
                                 prev.map(prevItem =>
                                   prevItem.id === editingQuestionId
@@ -4555,13 +4368,13 @@ const Page = () => {
                             return;
                           }
 
-                          // Check if this is a follow-up question (for Hub/Insight/Agents modules)
+                          
                           const isFollowUp = isModuleWithAPI(toggleOption) &&
                             currentChatId !== null && 
                             conversationHistory.length > 0;
 
                           if (isFollowUp) {
-                            // For follow-ups: Store previous question in history BEFORE clearing
+                            
                             const previousResponse = isModuleWithAPI(toggleOption)
                               ? hubInsightResponse 
                               : fullResponse;
@@ -4569,13 +4382,7 @@ const Page = () => {
                               ? hubInsightThinking 
                               : undefined;
                             
-                            console.log('🔄 Follow-up (Send button): Storing previous question in history', {
-                              query: submittedQuery,
-                              hasResponse: !!previousResponse,
-                              hasThinking: !!previousThinking,
-                              thinkingLength: previousThinking?.length || 0,
-                              hasVisualData: !!(toggleOption === 'Insight' && hubInsightVisualData),
-                            });
+                            
                             
                             if (submittedQuery && previousResponse) {
                               const newId = `conv-${Date.now()}-${Math.random()}`;
@@ -4590,50 +4397,49 @@ const Page = () => {
                                   assistantStepsExpanded: false,
                                   questionExpanded: false,
                                   showQuestionMore: false,
-                                  thinkingContent: previousThinking, // Store complete thinking content BEFORE clearing
-                                  visualData: (toggleOption === 'Insight') ? hubInsightVisualData : undefined, // Store visual data for Insight
+                                  thinkingContent: previousThinking, 
+                                  visualData: (toggleOption === 'Insight') ? hubInsightVisualData : undefined, 
                                 },
                               ]);
                             }
                             
-                            // Follow-up question: Skip assistant steps, directly call API
+                            
                             setBottomInput('');
                             setIsBottomInputMultiLine(false);
                             setSelectedAugmentOption(toggleOption);
                             setSubmittedQuery(q);
                             setActiveTab('response');
                             
-                            // Hide history initially - will be shown when response completes
+                            
                             setHideHistory(true);
                             
-                            // Ensure assistant steps are done for follow-ups (skip animation)
-                            setAssistantStepsDone(true);
-                            setAssistantStepsExpanded(false); // Don't expand
                             
-                            // Reset progress bar for Hub/Insight follow-up questions
+                            setAssistantStepsDone(true);
+                            setAssistantStepsExpanded(false);
+                            
+                            
                             if (toggleOption === 'Hub' || toggleOption === 'Insight') {
                               setAssistantStepsDelayComplete(false);
                               setLoadingProgress(0);
                             }
                             
-                              // Clear current response to show new one (AFTER storing in history)
+                              
                               setFullResponse('');
                               setHubInsightResponse('');
                               setHubInsightThinking('');
-                              setHubInsightVisualData(null); // Clear visual data
+                              setHubInsightVisualData(null); 
                               setShouldStartStreaming(false);
                             
-                            // IMPORTANT: Set pending question AFTER state updates to ensure it triggers useEffect
-                            // Use setTimeout to ensure state is updated before setting pendingQuestion
+                            
                             setTimeout(() => {
-                              // Set pending question - this will trigger API call in Response component
+                              
                               if (toggleOption === 'Hub' || toggleOption === 'Insight') {
-                                console.log('🔄 Setting pendingHubQuestion for follow-up:', q);
+                             
                                 setPendingHubQuestion(q);
                               }
                             }, 0);
                             
-                            // Scroll to show new question
+                          
                             setTimeout(() => {
                               const scrollElement = getScrollableElement();
                               if (scrollElement) {
@@ -4644,9 +4450,7 @@ const Page = () => {
                               }
                             }, 50);
                           } else {
-                            // New question: Show assistant steps (original behavior)
-                            // New question - move current question to history if it exists
-                            // For Hub/Insight/Agents, use hubInsightResponse; for others, use fullResponse
+                            
                             const currentResponse = isModuleWithAPI(toggleOption)
                               ? hubInsightResponse 
                               : fullResponse;
@@ -4666,41 +4470,40 @@ const Page = () => {
                                   showQuestionMore: false,
                                   thinkingContent: isModuleWithAPI(toggleOption)
                                     ? hubInsightThinking 
-                                    : undefined, // Store thinking content for Hub/Insight/Agents
+                                    : undefined, 
                                   visualData: (toggleOption === 'Insight') ? hubInsightVisualData : undefined, // Store visual data for Insight
                                 },
                               ]);
                             }
 
-                            // Hide history and reset streaming state
+                            
                             setHideHistory(true);
                             setShouldStartStreaming(false);
                             setFullResponse('');
-                            setHubInsightResponse(''); // Clear Hub/Insight/Agents response
-                            setHubInsightThinking(''); // Clear Hub/Insight/Agents thinking
-                            setHubInsightVisualData(null); // Clear visual data
+                            setHubInsightResponse('');
+                            setHubInsightThinking(''); 
+                            setHubInsightVisualData(null); 
                             setBottomInput('');
                             setIsBottomInputMultiLine(false);
                             setAssistantStepsDone(false);
-                            setAssistantStepsExpanded(true); // Show expanded by default for first question
+                            setAssistantStepsExpanded(true); 
                             setAssistantStepsDelayComplete(false);
                             setLoadingProgress(0);
                             setQuestionExpanded(false);
-                            // Reset state first, then set new question
+                            
                             setTimeout(() => {
                               setSelectedAugmentOption(toggleOption);
                               setSubmittedQuery(q);
                               setFullResponse(fullDemoResponse);
-                              // Don't start streaming yet - wait for assistant steps to complete
-                              // setShouldStartStreaming(true);
+                             
                               setActiveTab('response');
 
-                              // Store question for API call after assistant steps (Hub, Insight, and Agents)
+                              
                               if (isModuleWithAPI(toggleOption)) {
-                                setPendingHubQuestion(q); // Will be called after assistant steps complete
+                                setPendingHubQuestion(q); 
                               }
 
-                              // Scroll to top
+                              
                               setTimeout(() => {
                                 const scrollElement = getScrollableElement();
                                 if (scrollElement) {
@@ -4757,7 +4560,7 @@ const Page = () => {
         </Stack>
       </Box>
 
-      {/* Hide Search Dialog for Safety and Asset Detection */}
+      
       {toggleOption !== 'Safety' && toggleOption !== 'Asset' && (
         <CustomDialog
           isOpen={searchDialogOpen}
@@ -4915,7 +4718,7 @@ const Page = () => {
                             key={chat.chat_id}
                             button
                             onClick={() => {
-                              // Dispatch event to load chat details
+                              
                               if (typeof window !== 'undefined') {
                                 const model = toggleOption === 'Insight' ? 'Athena Insight' 
                                   : toggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
@@ -4931,7 +4734,7 @@ const Page = () => {
                                     },
                                   })
                                 );
-                                // Close the search dialog
+                                
                                 setSearchDialogOpen(false);
                               }
                             }}
@@ -5135,7 +4938,7 @@ const Page = () => {
                             key={chat.chat_id || chatIndex}
                             button
                             onClick={() => {
-                              // Dispatch event to load chat details
+                              
                               if (typeof window !== 'undefined') {
                                 const model = toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
                                 window.dispatchEvent(
@@ -5147,7 +4950,7 @@ const Page = () => {
                                     },
                                   })
                                 );
-                                // Close the bookmark dialog
+                                
                                 setBookmarkDialogOpen(false);
                               }
                             }}
@@ -5209,7 +5012,7 @@ const Page = () => {
                                     event.preventDefault();
                                     
                                      if (typeof window !== 'undefined' && chat.chat_id) {
-                                       // Map current toggle option to module name used in URL
+                                      
                                        const moduleParam =
                                          toggleOption === 'Insight' ? 'Athena Insight'
                                          : toggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
