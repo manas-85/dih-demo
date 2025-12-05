@@ -676,6 +676,11 @@ const Page = () => {
       value: 'workflow',
       href: paths.dashboard.assetTypes.workflow.index,
     },
+    {
+      label: 'BOM',
+      value: 'BOM',
+      href: paths.dashboard.assetTypes.bom.index,
+    },
   ];
 
   const [currentTab, setCurrentTab] = useState<string>('type');
@@ -704,13 +709,6 @@ const Page = () => {
   return (
     <>
       <AdminPermissionGuard>
-        <Divider
-          sx={{
-            mb: 2,
-            marginLeft: 2,
-            marginRight: 2,
-          }}
-        />
         <Box
           sx={theme => ({
             borderBottom: '1px solid',
