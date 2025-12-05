@@ -1714,12 +1714,61 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
 
     case 'radar':
       const radarColors = getColorPalette(isDark);
+      // Store categories and values for use in tooltip formatter
+      const radarCategories = chart.data.categories || chart.data.labels || [];
+      const radarValues = chart.data.values || [];
+      
       return {
         backgroundColor,
         color: radarColors,
         tooltip: {
           trigger: 'item',
-          formatter: '{b}: {c}',
+          formatter: function (params: any) {
+            // For radar charts, params.value is an array of all values
+            // We need to identify which indicator point is being hovered
+            if (!params || !params.value || !Array.isArray(params.value)) {
+              return '';
+            }
+            
+            let indicatorIndex = -1;
+            
+            // Try to get indicator index from params
+            if (params.dimensionIndex !== undefined && params.dimensionIndex !== null) {
+              const dimIndex = Number(params.dimensionIndex);
+              if (!isNaN(dimIndex) && dimIndex >= 0 && dimIndex < radarCategories.length) {
+                indicatorIndex = dimIndex;
+              }
+            } else if (params.axisValue !== undefined && typeof params.axisValue === 'string') {
+              const foundIndex = radarCategories.indexOf(params.axisValue);
+              if (foundIndex >= 0) {
+                indicatorIndex = foundIndex;
+              }
+            }
+            
+            // If we found the index, show that specific category and value using map
+            if (indicatorIndex >= 0 && indicatorIndex < radarCategories.length && indicatorIndex < radarValues.length) {
+              const categoryName = radarCategories[indicatorIndex];
+              const categoryValue = radarValues[indicatorIndex];
+              
+              // Use map to format the value display
+              const formattedValue = [categoryValue].map((val: number) => val.toLocaleString()).join('');
+              
+              return `<div style="padding: 4px 8px; font-family: 'Inter';">
+                        <div style="font-weight: 600; margin-bottom: 8px;">${categoryName}</div>
+                        <div style="font-size: 14px;">Value: ${formattedValue}</div>
+                      </div>`;
+            }
+            
+            // Fallback: if we can't determine the index, map over all categories and values
+            const valuesList = radarCategories.map((category: string, index: number) => {
+              const value = radarValues[index];
+              return `<div style="font-size: 14px; margin-bottom: 2px;">${category}: ${value ? value.toLocaleString() : ''}</div>`;
+            }).join('');
+            
+            return `<div style="padding: 4px 8px; font-family: 'Inter';">
+                      ${valuesList}
+                    </div>`;
+          },
           backgroundColor: isDark ? theme.palette.background.paper : '#fff',
           borderColor: gridColor,
           textStyle: {
@@ -1736,8 +1785,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 name: label,
                 max: Math.max(...chart.data.values) * 1.2,
               })),
-          radius: '75%',
-          center: ['50%', '60%'],
+          radius: '65%',
+          center: ['50%', '50%'],
           splitLine: {
             lineStyle: {
               color: radarColors[1],
