@@ -31,6 +31,11 @@ const tabs = [
     value: 'workflow',
     href: paths.dashboard.assetTypes.workflow.index,
   },
+  {
+    label: 'BOM',
+    value: 'BOM',
+    href: paths.dashboard.assetTypes.bom.index,
+  },
 ];
 
 const Page = () => {
@@ -54,8 +59,7 @@ const Page = () => {
       setComponent(
         <NavInfo
           title="Asset Type"
-          showProjectInfo={false}
-          subTitle="Fundamental infrastructure components configured and managed within the platform"
+          showProjectInfo={true} subTitle='Categories of assets that define their characteristics and management within the platform.'
         />
       );
     }
