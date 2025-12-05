@@ -690,20 +690,67 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
                         onEvents={onEvents}
                         onChartReady={(echartInstance: any) => {
                           if (chart.type === 'pie' || chart.type === 'donut') {
-                            // Listen for mouse events on legend
+                            // Store original full names for tooltip
+                            const fullNames = chart.data.labels || [];
+                            // Store flag on chart instance to track legend hover
+                            (echartInstance as any).__isLegendHover = false;
+                            
+                            // Listen for mouse events on legend to show tooltip with full text
                             echartInstance.on('mouseover', (params: any) => {
                               if (params.componentType === 'legend') {
-                                // Show tooltip for the corresponding series data
-                                echartInstance.dispatchAction({
-                                  type: 'showTip',
-                                  seriesIndex: 0,
-                                  name: params.name,
-                                });
+                                // Find the full name - params.name might be truncated (ends with '...')
+                                let fullName = params.name;
+                                const displayedName = params.name;
+                                
+                                // If the displayed name ends with '...', it's truncated
+                                if (displayedName.endsWith('...')) {
+                                  const truncatedPart = displayedName.replace('...', '');
+                                  // Find the full name that starts with the truncated part
+                                  const matchedFullName = fullNames.find((name: string) => 
+                                    name.startsWith(truncatedPart)
+                                  );
+                                  if (matchedFullName) {
+                                    fullName = matchedFullName;
+                                  }
+                                } else {
+                                  // If not truncated, try to find exact match or use as-is
+                                  const exactMatch = fullNames.find((name: string) => name === displayedName);
+                                  if (exactMatch) {
+                                    fullName = exactMatch;
+                                  }
+                                }
+                                
+                                // Find the data index for this name
+                                const dataIndex = fullNames.indexOf(fullName);
+                                
+                                // Show tooltip when hovering over legend
+                                if (dataIndex >= 0) {
+                                  // Try multiple approaches to ensure tooltip appears
+                                  try {
+                                    // First, hide any existing tooltip
+                                    echartInstance.dispatchAction({
+                                      type: 'hideTip',
+                                    });
+                                    
+                                    // Then show the tooltip for this legend item
+                                    setTimeout(() => {
+                                      echartInstance.dispatchAction({
+                                        type: 'showTip',
+                                        seriesIndex: 0,
+                                        name: fullName,
+                                      });
+                                    }, 50);
+                                  } catch (error) {
+                                    console.warn('Error showing tooltip on legend hover:', error);
+                                  }
+                                }
                               }
                             });
 
                             echartInstance.on('mouseout', (params: any) => {
                               if (params.componentType === 'legend') {
+                                // Reset flag
+                                (echartInstance as any).__isLegendHover = false;
                                 // Hide tooltip
                                 echartInstance.dispatchAction({
                                   type: 'hideTip',
@@ -1121,11 +1168,15 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
       const primaryColor = isDark ? theme.palette.common.white : theme.palette.common.black;
       const donutColors = getColorPalette(isDark);
       const donutLegendConfig = getLegendOrientation(isLargeScreen, sideNavOpen);
+      // Store original full names for tooltip
+      const donutFullNames = chart.data.labels || [];
       return {
         backgroundColor,
         color: donutColors.slice(0, 8), // Use first 8 colors from palette
         tooltip: {
           trigger: 'item',
+          show: true,
+          alwaysShowContent: false,
           backgroundColor: isDark ? theme.palette.background.paper : '#fff',
           borderColor: gridColor,
           borderWidth: 1,
@@ -1134,10 +1185,11 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             fontSize: 13,
           },
           formatter: function (params: any) {
-            const percent = params.percent.toFixed(1);
+            // Show the same tooltip format for both chart hover and legend hover
+            const percent = params.percent ? params.percent.toFixed(1) : '0';
             return `<div style="padding: 4px 8px; font-family: 'Inter';">
                       <div style="font-weight: 600; margin-bottom: 4px;">${params.name}</div>
-                      <div style="font-size: 12px;">Value: ${params.value.toLocaleString()} (${percent}%)</div>
+                      <div style="font-size: 12px;">Value: ${params.value ? params.value.toLocaleString() : 0} (${percent}%)</div>
                     </div>`;
           },
         },
@@ -1150,9 +1202,62 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
           itemGap: donutLegendConfig.orient === 'vertical' ? 12 : 20,
           triggerEvent: true,
-          // itemWidth: 12,
-          // itemHeight: 12,
-          // icon: 'circle',
+          formatter: function (name: string) {
+            // If legend is horizontal (at bottom), show full text without truncation or line breaks
+            if (donutLegendConfig.orient === 'horizontal') {
+              return name;
+            }
+            
+            // For vertical legends (on right), break into multiple lines at word boundaries
+            if (name.length <= 18) {
+              return name;
+            }
+            
+            const maxLineLength = 18;
+            const maxTotalChars = 30; // Allow up to 2 lines
+            
+            // Find the last space before maxLineLength to break at word boundary for first line
+            let firstLineEnd = maxLineLength;
+            const firstSpaceIndex = name.lastIndexOf(' ', maxLineLength);
+            if (firstSpaceIndex > 0) {
+              firstLineEnd = firstSpaceIndex;
+            }
+            
+            const firstLine = name.substring(0, firstLineEnd).trim();
+            let remaining = name.substring(firstLineEnd).trim();
+            
+            // If remaining fits in available space, show it
+            if (remaining.length <= maxLineLength && name.length <= maxTotalChars) {
+              return firstLine + '\n' + remaining;
+            }
+            
+            // If remaining is longer, break second line at word boundary
+            if (remaining.length > maxLineLength) {
+              const secondSpaceIndex = remaining.lastIndexOf(' ', maxLineLength);
+              let secondLineEnd = maxLineLength;
+              if (secondSpaceIndex > 0) {
+                secondLineEnd = secondSpaceIndex;
+              }
+              
+              let secondLine = remaining.substring(0, secondLineEnd).trim();
+              
+              // If still too long, truncate and add ellipsis
+              if (name.length > maxTotalChars) {
+                secondLine = remaining.substring(0, maxLineLength);
+                if (remaining.length > maxLineLength) {
+                  secondLine += '...';
+                }
+              }
+              
+              return firstLine + '\n' + secondLine;
+            }
+            
+            // Fallback
+            return firstLine + '\n' + remaining;
+          },
+          itemHeight: donutLegendConfig.orient === 'horizontal' ? 16 : 36, // Horizontal: shorter height for horizontal rectangles, Vertical: taller for 2 lines
+          itemWidth: donutLegendConfig.orient === 'horizontal' ? 28 : 12, // Horizontal: wider for horizontal rectangles, Vertical: narrower
+          icon: 'rect', // Use rectangle icon
         },
         title: [
           {
