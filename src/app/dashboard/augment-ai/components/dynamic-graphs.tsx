@@ -912,6 +912,41 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           textStyle: {
             color: textColor,
           },
+          formatter: function (params: any) {
+            // With trigger: 'axis', params is an array of all series at the hovered x position
+            if (!params) return '';
+            
+            // Handle array case (trigger: 'axis')
+            if (Array.isArray(params)) {
+              // Find the series with a non-zero value
+              const activeParam = params.find((p: any) => p.value && p.value !== 0) || params[0];
+              
+              if (activeParam) {
+                const dataIndex = activeParam.dataIndex;
+                const categoryName = chart.data.x && chart.data.x[dataIndex] ? chart.data.x[dataIndex] : activeParam.axisValue || '';
+                // Get the actual value from chart.data.y
+                const value = chart.data.y && chart.data.y[dataIndex] ? chart.data.y[dataIndex] : (activeParam.value || 0);
+                
+                return `<div style="padding: 4px 8px; font-family: 'Inter';">
+                          <div style="font-weight: 600; margin-bottom: 4px;">${categoryName}</div>
+                          <div style="font-size: 14px;">Value: ${Number(value).toLocaleString()}</div>
+                        </div>`;
+              }
+            }
+            
+            // Handle single param case (fallback)
+            if (params.dataIndex !== undefined && chart.data.y && chart.data.y[params.dataIndex]) {
+              const categoryName = chart.data.x && chart.data.x[params.dataIndex] ? chart.data.x[params.dataIndex] : params.name || '';
+              const value = chart.data.y[params.dataIndex];
+              
+              return `<div style="padding: 4px 8px; font-family: 'Inter';">
+                        <div style="font-weight: 600; margin-bottom: 4px;">${categoryName}</div>
+                        <div style="font-size: 14px;">Value: ${Number(value).toLocaleString()}</div>
+                      </div>`;
+            }
+            
+            return '';
+          },
         },
         legend: {
           bottom: 0,
