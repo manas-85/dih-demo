@@ -74,6 +74,7 @@ export interface CustomToolbarProps extends GridToolbarProps {
   singleButtonIcon?: IconProp; // Button Icon
   onCreateButtonClick?: () => void; // Button onCLick function
   createButtonDisabled?: boolean; // Disable the create button
+  createButtonTooltip?: string; // Tooltip text for disabled create button
   showCustomMenuButton?: boolean; // The First Custom menu button that can be used instead of showCreateButton
   customMenuButtonProps?: CustomMenuButtonProps; // Props from the CustomMenuButton component for the above Menu Button
   showCustomGroupButton?: boolean; // The First Custom group button that can be used instead of showCreateButton
@@ -220,6 +221,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
   singleButtonIcon = faPlus, // Button Icon
   onCreateButtonClick, // Button onCLick function
   createButtonDisabled = false, // Disable the create button
+  createButtonTooltip, // Tooltip text for disabled create button
   showCustomMenuButton = false, // The First Custom menu button that can be used instead of showCreateButton
   customMenuButtonProps, // Props from the CustomMenuButton component for the above Menu Button
   showCustomGroupButton = false, // The First Custom menu button that can be used instead of showCreateButton
@@ -499,21 +501,25 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                 {loadingState ? (
                   <Skeleton animation='wave' variant='rounded' width={108} height={40} />
                 ) : (
-                  <Button
-                    sx={{
-                      '& .MuiButton-startIcon': {
-                        '& .svg-inline--fa': {
-                          fontSize: '18px !important',
-                        },
-                      },
-                    }}
-                    variant='contained'
-                    startIcon={<FontAwesomeIcon icon={singleButtonIcon} />}
-                    onClick={onCreateButtonClick}
-                    disabled={createButtonDisabled}
-                  >
-                    {buttonText}
-                  </Button>
+                  <Tooltip title={createButtonDisabled && createButtonTooltip ? createButtonTooltip : ''}>
+                    <span>
+                      <Button
+                        sx={{
+                          '& .MuiButton-startIcon': {
+                            '& .svg-inline--fa': {
+                              fontSize: '18px !important',
+                            },
+                          },
+                        }}
+                        variant='contained'
+                        startIcon={<FontAwesomeIcon icon={singleButtonIcon} />}
+                        onClick={onCreateButtonClick}
+                        disabled={createButtonDisabled}
+                      >
+                        {buttonText}
+                      </Button>
+                    </span>
+                  </Tooltip>
                 )}
               </>
             )}

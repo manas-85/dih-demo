@@ -315,7 +315,7 @@ export const paths = {
       bom: {
         index: '/dashboard/asset-types/bom',
         bomFlow: {
-          index: '/dashboard/asset-types/bom/bom-flow',
+          index: '/dashboard/asset-types/bom/:bomId/:bomName/:bomStatus/bom-flow',
         },
       },
     },

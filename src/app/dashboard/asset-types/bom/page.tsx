@@ -1,40 +1,17 @@
 'use client';
 
-import React, { ElementRef, useEffect, useState, useCallback } from 'react';
-import { faEllipsisStrokeVertical, faFileExport, faPlus, faTableColumns, faTrash } from '@fortawesome/pro-light-svg-icons';
+import React, { useEffect, useState } from 'react';
+import { faEllipsisStrokeVertical, faPlus, faTrash, faArrowsRotate, faDownload } from '@fortawesome/pro-light-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
-import CloseIcon from '@mui/icons-material/Close';
 import {
   Button,
   Card,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Drawer,
-  Grid,
   Menu,
   MenuItem,
   Typography,
-  FormGroup,
-  FormControl,
-  FormControlLabel,
-  Switch,
-  OutlinedInput,
-  InputLabel,
-  Select,
-  InputAdornment,
-  SvgIcon,
   IconButton,
   Avatar,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemText,
-  Checkbox,
-  Chip,
   Skeleton,
-  Divider,
   Table,
   TableBody,
   TableRow,
@@ -46,18 +23,8 @@ import {
 } from '@mui/material';
 import { Box, Stack } from '@mui/system';
 import { useRouter } from 'next/navigation';
-import {
-  DataGridPro,
-  GridColDef,
-  GridRowSelectionModel,
-  GridToolbarColumnsButton,
-  GridToolbarContainer,
-  GridToolbarDensitySelector,
-  GridToolbarExport,
-  GridToolbarFilterButton,
-  GridToolbarQuickFilter,
-  gridClasses,
-} from '@mui/x-data-grid-pro';
+import { GridColDef, GridRowSelectionModel, GridDensity } from '@mui/x-data-grid-pro';
+import { useGridApiRef } from '@mui/x-data-grid-premium';
 import Link from 'next/link';
 import { Scrollbar } from 'src/components/scrollbar';
 import { UiContextType } from 'src/providers/ui';
@@ -68,25 +35,20 @@ import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay, convertHexToRGBA, stringAvatar } from 'src/custom-components/reusable-functions/functions';
-import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { SeverityPill } from 'src/components/severity-pill';
 import { paths } from 'src/paths';
-import type { PaletteColor } from '@mui/material/styles/createPalette';
+import { BOM, BOMType } from '@/types/bom';
+import { bomApi } from '@/app/api/assets/asset-types/bom';
+import { getAvatarColorForUsername } from '@/lib/utils/avatar-utils';
+import { formatLastModifiedDate, formatTimestampForExport } from '@/lib/utils/helpers';
+import { createExcelPreProcess, createExcelPostProcess } from '@/lib/utils/excel-export-helpers';
 
 const Page = () => {
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const { showSnackbar } = useUI();
-  const loading = useLoadingDelay(1000);
-
-  // Define createFromOptions before useState hooks that use it
-  const createFromOptions = [
-    { value: 'basebandunit', label: 'Base Band Unit' },
-    { value: 'rectifier', label: 'Rectifier' },
-    { value: 'microwave', label: 'Microwave' },
-  ];
+  const apiRef = useGridApiRef();
 
   const tabs = [
     {
@@ -113,20 +75,16 @@ const Page = () => {
   const router = useRouter();
   const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = React.useState(true);
-  const [isDescriptionValue, setDescriptionValue] = useState<string>('');
-  const [isMaxLength, setMaxLength] = useState<number>(500);
-  const [categories, setCategories] = useState<string[]>([]);
-  const [newCategory, setNewCategory] = useState<string>('');
-  const [enableCategories, setEnableCategories] = useState<boolean>(true);
   const [typeName, setTypeName] = useState<string>('');
-  const [formType, setFormType] = useState<string>('empty');
+  const [formType, setFormType] = useState<'create' | 'edit'>('create');
   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
-  const [createFromValue, setCreateFromValue] = useState<string>('emptyform');
-  const [isPrefixValue, setPrefixValue] = useState<string>('');
-  const [autocompleteInputValue, setAutocompleteInputValue] = useState<string>('');
-  const [createFromOptionsState, setCreateFromOptionsState] = useState<typeof createFromOptions>(createFromOptions);
+  const [descriptionValue, setDescriptionValue] = useState<string>('');
+  const [searchValue, setSearchValue] = useState<string>('');
+  const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
+  const openExportMenu = Boolean(exportAnchorEl);
 
-  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
+
+  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: string | number) => {
     setAnchorProjectBtn(event.currentTarget);
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
@@ -135,8 +93,11 @@ const Page = () => {
       }
     }, 0);
   };
+  
   const handleDialogClose = () => {
     setDialogOpen(false);
+    setIsBulkDelete(false);
+    setBomToDeleteId(null);
   };
 
   const handleClose = () => {
@@ -147,20 +108,32 @@ const Page = () => {
     });
   };
 
-  const handleAddCategory = () => {
-    if (newCategory.trim() && !categories.includes(newCategory.trim())) {
-      setCategories([...categories, newCategory.trim()]);
-      setNewCategory('');
-    }
-  };
+  const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
+  const [mainGridSelectedRows, setMainGridSelectedRows] = React.useState<GridRowSelectionModel>([]);
+  const [bomList, setBomList] = React.useState<BOM[]>([]);
+  const [filteredBomList, setFilteredBomList] = React.useState<BOM[]>([]);
+  const [selectedBom, setSelectedBom] = React.useState<BOM | null>(null);
+  const [bomToDeleteId, setBomToDeleteId] = React.useState<string | null>(null);
+  const [isBulkDelete, setIsBulkDelete] = React.useState<boolean>(false);
+  const [bomTypes, setBomTypes] = useState<BOMType[]>([]);
+  const [selectedBomType, setSelectedBomType] = useState<BOMType | null>(null);
+  const [editingBomId, setEditingBomId] = useState<string | null>(null);
+  const [showPagination, setShowPagination] = React.useState<boolean>(false);
+  const [loading, setLoading] = React.useState<boolean>(false);
+  const [bomNameError, setBomNameError] = useState<string>('');
+
+  // Density state management
+  const storedGridDensity = (localStorage.getItem('gridDensity') || 'comfortable').toLowerCase();
+  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
 
   const columns: GridColDef[] = [
     {
-      field: 'Name',
+      field: 'name',
       headerName: 'Name',
       minWidth: 300,
       flex: 0.3,
       display: 'flex',
+      hideable: false,
       renderHeader: () => {
         return (
           <>
@@ -191,30 +164,19 @@ const Page = () => {
                 },
               }}
             >
-              <Link href={paths.dashboard.assetTypes.bom.bomFlow.index}>{params.value}</Link>
-              {/* {params.row.status && (
-                <Chip
-                  sx={{
-                    backgroundColor: 'primary.light',
-                    width: 'auto',
-                    ml: 1,
-                    height: '24px',
-                    color: 'primary.main',
-                  }}
-                  label={params.row.status}
-                />
-              )} */}
+              <Link href={paths.dashboard.assetTypes.bom.bomFlow.index.replace(':bomId', params.row.id).replace(':bomName', encodeURIComponent(params.value)).replace(':bomStatus', params.row.statusId.toString())}>{params.value}</Link>
             </Box>
           )}
         </>
       ),
     },
     {
-      field: 'Category',
+      field: 'type',
       headerName: 'Type',
       minWidth: 180,
       flex: 0.2,
       display: 'flex',
+      hideable: false,
       renderHeader: () => {
         return (
           <>
@@ -233,8 +195,8 @@ const Page = () => {
     {
       field: 'description',
       headerName: 'Description',
-      minWidth: 300,
-      flex: 0.4,
+      minWidth: 200,
+      flex: 0.3,
       display: 'flex',
       renderHeader: () => {
         return (
@@ -274,6 +236,7 @@ const Page = () => {
       minWidth: 160,
       flex: 0.2,
       display: 'flex',
+      hideable: false,
       renderHeader: () => {
         return (
           <>
@@ -288,46 +251,21 @@ const Page = () => {
         );
       },
       renderCell: (params: any) => {
-        let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success' | 'neutral';
-        switch (params.value) {
-          case 'Active':
-            color = 'success';
-            break;
-          case 'Draft':
-            color = 'neutral';
-            break;
-          case 'In Review':
-            color = 'warning';
-            break;
-          case 'Approved':
-            color = 'info';
-            break;
-          default:
-            color = 'secondary';
-        }
-
         return (
           <>
             {loading ? (
               <Skeleton animation='wave' variant='rounded' width={80} />
             ) : (
               <SeverityPill
-                sx={theme => {
-                  let colorValue: string;
-                  if (color === 'neutral') {
-                    colorValue = theme.palette.neutral[500];
-                  } else {
-                    colorValue = (theme.palette[color] as PaletteColor).main;
-                  }
-
-                  return {
-                    color: colorValue,
-                    backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(colorValue, 0.2),
-                    borderColor: colorValue,
+                sx={
+                  theme => ({
+                    color: params.row.statusColor,
+                    backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(params.row.statusColor, 0.2),
+                    borderColor: params.row.statusColor,
                     borderStyle: 'solid',
                     borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
-                  };
-                }}
+                  })
+                }
               >
                 {params.value}
               </SeverityPill>
@@ -337,7 +275,7 @@ const Page = () => {
       },
     },
     {
-      field: 'CreatedBy',
+      field: 'createdBy',
       headerName: 'Created By',
       minWidth: 180,
       flex: 0.3,
@@ -367,7 +305,7 @@ const Page = () => {
                     width: '25px',
                     height: '25px',
                     fontSize: '12px',
-                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
+                    backgroundColor: getAvatarColorForUsername(params.value),
                   }}
                   {...stringAvatar(params.value)}
                 />
@@ -379,11 +317,22 @@ const Page = () => {
       ),
     },
     {
-      field: 'LastUpdate',
+      field: 'lastModifiedAt',
       headerName: 'Last Modified',
       minWidth: 350,
       flex: 0.4,
       display: 'flex',
+      valueGetter: (value: any, row: any) => {
+        const dateValue = value || row?.createdAt;
+        const lastModifiedBy = row?.lastModifiedBy || '';
+        
+        if (lastModifiedBy && dateValue) {
+          return `${lastModifiedBy} | ${formatLastModifiedDate(dateValue)}`;
+        } else if (dateValue) {
+          return formatLastModifiedDate(dateValue);
+        }
+        return '--';
+      },
       renderHeader: () => {
         return (
           <>
@@ -397,26 +346,40 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton width={170} />
-          ) : (
-            <Stack direction='row' gap={1} alignItems='center'>
-              <Avatar
-                sx={{
-                  width: '25px',
-                  height: '25px',
-                  fontSize: '12px',
-                  backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
-                }}
-                {...stringAvatar(params.row.CreatedBy)}
-              />
-              {params.row.CreatedBy} | {params.value}
-            </Stack>
-          )}
-        </>
-      ),
+      renderCell: (params: any) => {
+        // Use raw date from row, not params.value (which is formatted by valueGetter)
+        const dateValue = params.row?.lastModifiedAt || params.row?.createdAt;
+        const lastModifiedBy = params.row?.lastModifiedBy || '';
+        
+        return (
+          <>
+            {loading ? (
+              <Skeleton width={170} />
+            ) : (
+              <Stack direction='row' gap={1} alignItems='center'>
+                {lastModifiedBy && (
+                  <Avatar
+                    sx={{
+                      width: '25px',
+                      height: '25px',
+                      fontSize: '12px',
+                      backgroundColor: getAvatarColorForUsername(lastModifiedBy || ''),
+                    }}
+                    {...stringAvatar(lastModifiedBy || '')}
+                  />
+                )}
+                <Typography variant='body2' color='text.secondary'>
+                  {lastModifiedBy && dateValue
+                    ? `${lastModifiedBy} | ${formatLastModifiedDate(dateValue)}`
+                    : dateValue
+                    ? formatLastModifiedDate(dateValue)
+                    : '--'}
+                </Typography>
+              </Stack>
+            )}
+          </>
+        );
+      },
     },
     {
       field: 'Action',
@@ -432,111 +395,249 @@ const Page = () => {
       align: 'right',
       cellClassName: 'option-cell',
       display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton width={30} height={30} animation='wave' variant='rounded' />
-          ) : (
-            <IconButton
-              aria-label='project-menu'
-              sx={{ width: '34px' }}
-              onClick={e => {
-                handleProjectBtn(e, params.row.id);
-              }}
-              disabled={mainGridSelectedRows.length > 1}
-            >
-              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
-            </IconButton>
-          )}
-        </>
-      ),
+      renderCell: (params: any) => {
+        const canShowActions = Boolean(params.row?.canEdit) || Boolean(params.row?.canDelete);
+        const isBulkSelected = mainGridSelectedRows.length > 0;
+
+        return (
+          <>
+            {loading ? (
+              <Skeleton width={30} height={30} animation='wave' variant='rounded' />
+            ) : (
+              canShowActions && !isBulkSelected && (
+                <IconButton
+                  aria-label='project-menu'
+                  sx={{ width: '34px' }}
+                  onClick={e => {
+                    handleProjectBtn(e, params.row.id);
+                    setSelectedBom(params.row || null);
+                  }}
+                >
+                  <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
+                </IconButton>
+              )
+            )}
+          </>
+        );
+      },
     },
   ];
-
-  const formTypes = [
-    { value: 'category', label: 'Asset Category' },
-    { value: 'movement', label: 'Asset Movement' },
-  ];
-
-  const rows = [
-    {
-      id: 0,
-      Name: 'Data Center Core Infrastructure',
-      Category: 'Infrastructure',
-      description: 'Core setup including structural, network backbone, power redundancy and cable trays',
-      CreatedBy: 'David Taylor',
-      LastUpdate: 'November 22, 2024',
-      status: 'Draft',
-    },
-    {
-      id: 1,
-      Name: 'Server & Compute Hardware',
-      Category: 'Hardware',
-      description: 'UPS system, diesel generator, automatic transfer switch, PDUs',
-      CreatedBy: 'Sarah Paul',
-      LastUpdate: 'November 27, 2025',
-      status: 'In Review',
-    },
-    {
-      id: 2,
-      Name: 'Network & Security Infrastructure',
-      Category: 'Infrastructure',
-      description: 'Firewalls, core switches, access switches, patch panels, structured cabling',
-      CreatedBy: 'Michael Chen',
-      LastUpdate: 'October 12, 2025',
-      status: 'Approved',
-    },
-    {
-      id: 3,
-      Name: 'Cooling & HVAC System',
-      Category: 'Mechanical',
-      description: 'Precision cooling units, CRAC/CRAH systems, chilled water piping, temperature sensors',
-      CreatedBy: 'David Taylor',
-      LastUpdate: 'December 18, 2025',
-      status: 'Active',
-    },
-    {
-      id: 4,
-      Name: 'Backup Power System',
-      Category: 'Electrical',
-      description: 'Battery banks, rectifiers, power distribution units, transfer panels',
-      CreatedBy: 'Carlos Mendes',
-      LastUpdate: 'November 10, 2025',
-      status: 'Active',
-    },
-    {
-      id: 5,
-      Name: 'Rack Mount Accessories',
-      Category: 'Hardware',
-      description: 'Cable managers, shelves, rack rails, airflow management panels',
-      CreatedBy: 'Sarah Paul',
-      LastUpdate: 'October 5, 2025',
-      status: 'Approved',
-    },
-  ];
-
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
-
-  const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
-  const showPagination = rows.length >= 100; // Determine if pagination should be shown
-  const [mainGridSelectedRows, setMainGridSelectedRows] = React.useState<GridRowSelectionModel>([]);
 
   useEffect(() => {
-    if (formType === 'empty') {
-      setCreateFromValue('emptyform');
+    loadBomList();
+  }, []);
+
+  const loadBomList = async () => {
+    try {
+      setLoading(true);
+      const bomList = await bomApi.getBOMs();
+      setBomList(bomList);
+      setFilteredBomList(bomList);
+      setShowPagination(bomList.length >= 100); // Determine if pagination should be shown
+    } catch (error) {
+      showSnackbar('error', error?.error?.message || 'Failed to load BOM list');
+      console.error('Error loading BOM list:', error);
+    } finally {
+      setLoading(false);
     }
-    const initialColors = rows.map((row, index) => ({
-      id: row.id,
-      color: getColorByIndex(index),
-      lighterColor: getLighterColorByIndex(index),
-    }));
-    setAvatarBackgroundColors(initialColors);
+  };
+
+  const handleSearchFilter = (searchTerm: string) => {
+    setSearchValue(searchTerm);
+
+    if (!searchTerm.trim()) {
+      setFilteredBomList(bomList);
+      return;
+    }
+
+    const searchLower = searchTerm.toLowerCase();
+
+    const filtered = bomList.filter(bom => {
+      const name = (bom.name || '').toLowerCase();
+      const description = (bom.description || '').toLowerCase();
+      const type = (bom.type || '').toLowerCase();
+      const createdBy = (bom.createdBy || '').toLowerCase();
+      const status = (bom.status || '').toLowerCase();
+
+      return (
+        name.includes(searchLower) ||
+        description.includes(searchLower) ||
+        type.includes(searchLower) ||
+        createdBy.includes(searchLower) ||
+        status.includes(searchLower)
+      );
+    });
+
+    setFilteredBomList(filtered);
+  };
+
+  const exceljsPreProcess = createExcelPreProcess('BOM List');
+  const exceljsPostProcess = createExcelPostProcess();
+
+  const handleExport = async (format: 'Excel' | 'Print' = 'Excel') => {
+    try {
+      const timestamp = formatTimestampForExport();
+      const fileName = `BOM Export - ${timestamp}`;
+
+      const exportFields = ['name', 'type', 'description', 'status', 'createdBy', 'lastModifiedAt'];
+
+      if (format === 'Print') {
+        apiRef.current.exportDataAsPrint({
+          fileName,
+          allColumns: false,
+          fields: exportFields,
+        });
+        showSnackbar('success', 'Print preview opened successfully');
+      } else if (format === 'Excel') {
+        apiRef.current.exportDataAsExcel({
+          fileName,
+          includeHeaders: true,
+          includeColumnGroupsHeaders: false,
+          allColumns: false,
+          fields: exportFields,
+          exceljsPreProcess,
+          exceljsPostProcess,
+        });
+        showSnackbar('success', 'BOM list exported successfully');
+      }
+    } catch (error) {
+      console.error(`Error exporting ${format} file:`, error);
+      showSnackbar('error', `Failed to export ${format} file`);
+    }
+  };
+
+  const handleExportButtonClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setExportAnchorEl(event.currentTarget);
+  };
+
+  const handleExportMenuClose = () => {
+    setExportAnchorEl(null);
+  };
+
+  const loadBomTypes = async () => {
+    try {
+      const bomTypes = await bomApi.getBOMTypes();
+      setBomTypes(bomTypes);
+    } catch (error) {
+      showSnackbar('error', error?.error?.message || 'Failed to load BOM types');
+      console.error('Error loading BOM types:', error);
+    }
+  };
+
+  const handleAddBomType = async (newTypeValue: string): Promise<BOMType | null> => {
+    try {
+      const bomType = await bomApi.createBOMType({ name: newTypeValue });
+      setBomTypes(prev => [...prev, bomType]);
+      return bomType;
+    } catch (error) {
+      showSnackbar('error', error?.error?.message || 'Failed to add BOM type');
+      console.error('Error adding BOM type:', error);
+      return null;
+    }
+  };
+
+  const checkBomNameUnique = (name: string): boolean => {
+    if (!name.trim()) {
+      setBomNameError('');
+      return false;
+    }
+
+    if (name.length > 50) {
+      setBomNameError('');
+      return false;
+    }
+
+    // For edit mode, exclude the current BOM from duplicate check
+    const existingBom = bomList.find(
+      bom => bom.name.toLowerCase() === name.trim().toLowerCase() && bom.id !== editingBomId
+    );
+
+    if (existingBom) {
+      setBomNameError('BOM already exists. Please enter a unique name.');
+      return false;
+    }
+
+    setBomNameError('');
+    return true;
+  };
+
+  const handleBomNameChange = (value: string) => {
+    setTypeName(value);
+    if (value.trim()) {
+      checkBomNameUnique(value);
+    } else {
+      setBomNameError('');
+    }
+  };
+
+  const isFormValid = (): boolean => {
+    const isNameValid = typeName.trim().length > 0 && typeName.trim().length <= 50 && !bomNameError;
+    const isTypeSelected = selectedBomType && selectedBomType.id;
+    return isNameValid && Boolean(isTypeSelected);
+  };
+
+  const handleCreateBOM = async (bomName: string, bomTypeId: string, description: string) => {
+    try {
+      const response = await bomApi.createBOM({ name: bomName, assetBOMTypeId: bomTypeId, description: description });
+      showSnackbar('success', 'BOM created successfully.');
+      return response;
+    } catch (error) {
+      showSnackbar('error', error?.error?.message || 'Unable to create the BOM. Please try again.');
+      console.error('Error creating BOM:', error);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    try {
+      const selectedBoms = bomList.filter(bom => mainGridSelectedRows.includes(bom.id));
+      const nonDraftBoms = selectedBoms.filter(bom => bom.status !== 'Draft');
+
+      if (nonDraftBoms.length > 0) {
+        showSnackbar('error', 'BOMs in Active status are tied to current Material Requests and cannot be deleted. Only Draft BOMs can be selected');
+        return;
+      }
+
+      const draftBoms = selectedBoms.filter(bom => bom.status === 'Draft');
+      if (draftBoms.length === 0) {
+        showSnackbar('error', 'No Draft BOMs selected for deletion');
+        return;
+      }
+
+      const deletePromises = draftBoms.map(bom => bomApi.deleteBOM(bom.id));
+      await Promise.all(deletePromises);
+
+      const message = draftBoms.length === 1 ? 'BOM deleted successfully.' : 'BOMs deleted successfully.';
+      showSnackbar('success', message);
+      setMainGridSelectedRows([]);
+      setRowSelectionModel(false);
+      await loadBomList();
+    } catch (error: any) {
+      showSnackbar('error', error?.error?.message || 'Failed to delete BOMs');
+      console.error('Error deleting BOMs:', error);
+    }
+  };
+
+  useEffect(() => {
     if (isMounted()) {
       setComponent(
         <NavInfo title='Asset Type' showProjectInfo={true} subTitle='Categories of assets that define their characteristics and management within the platform.' />
       );
     }
   }, [isMounted, setComponent]);
+
+  // When editing, select BOM type once types are loaded
+  useEffect(() => {
+    if (formType !== 'edit' || !selectedBom || !bomTypes.length) return;
+    const match = bomTypes.find(t => t.name === selectedBom.type);
+    if (match) {
+      setSelectedBomType(match);
+    }
+  }, [formType, selectedBom, bomTypes]);
+
+  // Persist density changes to localStorage
+  useEffect(() => {
+    localStorage.setItem('gridDensity', density);
+  }, [density]);
 
   return (
     <>
@@ -584,10 +685,13 @@ const Page = () => {
         }}
       >
         <div style={{ height: 'calc(100vh - 148px)' }}>
-          <StyledDataGrid
-            rows={rows}
+            <StyledDataGrid
+            apiRef={apiRef}
+            rows={filteredBomList}
             columns={columns}
-            density='standard'
+            loading={loading}
+            density={density}
+            onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
             sx={dataGridStylesListView}
             pagination={showPagination}
             initialState={{
@@ -596,11 +700,22 @@ const Page = () => {
                   pageSize: 100,
                 },
               },
+              sorting: {
+                sortModel: [{ field: 'createdAt', sort: 'desc' }],
+              },
             }}
             slots={{
-              toolbar: CustomToolbar,
-              noRowsOverlay: CustomNoRowsOverlay,
-              noResultsOverlay: CustomNoResultOverlay,
+            toolbar: CustomToolbar,
+            noRowsOverlay: () =>
+              searchValue.trim() ? (
+                <CustomNoResultOverlay />
+              ) : (
+                <CustomNoRowsOverlay
+                  text='No BOMs have been created yet.'
+                  description='Use the + Create button to add a Bill of Materials to the system.'
+                />
+              ),
+            noResultsOverlay: CustomNoResultOverlay,
             }}
             slotProps={{
               panel: {
@@ -614,26 +729,55 @@ const Page = () => {
                 setColumnsButtonEl,
                 setFilterActive,
                 loadingState: loading,
+                showSearchBar: true,
+                searchPlaceholder: 'Search',
+                enableRealTimeFiltering: false,
+                onSearchSubmit: (value: string) => {
+                  handleSearchFilter(value);
+                },
+                showExportButton: true,
+                onExportButtonClick: handleExportButtonClick,
+                exportButtonText: 'Export',
+                exportButtonIcon: faDownload,
+                exportMenuItems: [
+                  {
+                    label: 'Export',
+                    icon: faDownload,
+                    onClick: () => {
+                      handleExport('Excel');
+                      handleExportMenuClose();
+                    },
+                  },
+                  {
+                    label: 'Print',
+                    icon: faArrowsRotate,
+                    onClick: () => {
+                      handleExport('Print');
+                      handleExportMenuClose();
+                    },
+                  },
+                ],
                 showCreateButton: true,
                 buttonText: 'Create',
                 singleButtonIcon: faPlus,
                 onCreateButtonClick: () => {
+                  setFormType('create');
+                  setEditingBomId(null);
+                  setSelectedBom(null);
+                  setSelectedBomType(null);
+                  setTypeName('');
+                  setDescriptionValue('');
+                  setBomNameError('');
                   setCreateDrawer(true);
+                  loadBomTypes();
                 },
                 RowSelectionModel: rowSelectionModel,
-                showCustomMenuButton: false,
+                showCustomMenuButton: mainGridSelectedRows.length > 0,
                 onTrashButtonClick: () => {
+                  setIsBulkDelete(true);
                   setDialogOpen(true);
                 },
-                showEllipsisButton: true,
-                menuItems: [
-                  {
-                    text: 'Change Description',
-                    onClick: () => {
-                      handleClose();
-                    },
-                  },
-                ],
+                showEllipsisButton: false,
                 showEllipsisMenuButton: false,
               },
               columnsPanel: {
@@ -663,6 +807,34 @@ const Page = () => {
         </div>
       </Card>
       <Menu
+        id='export-options-menu'
+        anchorEl={exportAnchorEl}
+        open={openExportMenu}
+        onClose={handleExportMenuClose}
+        MenuListProps={{
+          'aria-labelledby': 'export-options-menu',
+        }}
+      >
+        <MenuItem
+          onClick={() => {
+            handleExport('Excel');
+            handleExportMenuClose();
+          }}
+        >
+          <FontAwesomeIcon icon={faDownload} style={{ marginRight: '8px' }} />
+          Export
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            handleExport('Print');
+            handleExportMenuClose();
+          }}
+        >
+          <FontAwesomeIcon icon={faArrowsRotate} style={{ marginRight: '8px' }} />
+          Print
+        </MenuItem>
+      </Menu>
+      <Menu
         id='project-menu'
         anchorEl={anchorProjectBtn}
         open={openProjectBtn}
@@ -673,30 +845,86 @@ const Page = () => {
           'aria-labelledby': 'project-menu',
         }}
       >
-        <MenuItem onClick={handleClose}>Edit</MenuItem>
-        <MenuItem onClick={handleClose}>Delete</MenuItem>
+        {selectedBom?.canEdit && (
+          <MenuItem
+            onClick={() => {
+              if (!selectedBom) return;
+              setFormType('edit');
+              setEditingBomId(selectedBom.id);
+              setTypeName(selectedBom.name);
+              setDescriptionValue(selectedBom.description ?? '');
+              setBomNameError('');
+              loadBomTypes();
+              setCreateDrawer(true);
+              handleClose();
+            }}
+          >
+            Edit
+          </MenuItem>
+        )}
+        {selectedBom?.canDelete && selectedBom?.status === 'Draft' && (
+          <MenuItem
+            onClick={() => {
+              setBomToDeleteId(selectedBom?.id ?? null);
+              setDialogOpen(true);
+              handleClose();
+            }}
+          >
+            Delete
+          </MenuItem>
+        )}
       </Menu>
       <CustomDialog
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
         iconBackgroundColor='#FF1100'
-        title={'Delete Asset Template ?'}
-        content={'Are you sure you want to delete this Asset Template?'}
+        title={isBulkDelete ? 'Delete BOMs' : 'Delete BOM?'}
+        content={
+          isBulkDelete
+            ? 'Are you sure you want to delete the selected BOMs?'
+            : 'Are you sure you want to delete this BOM?'
+        }
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
+          setIsBulkDelete(false);
+          setBomToDeleteId(null);
           setDialogOpen(false);
         }}
-        Button2={() => {
-          showSnackbar('error', 'Asset Template has been Deleted!');
-          setDialogOpen(false);
+        Button2={async () => {
+          if (isBulkDelete) {
+            await handleBulkDelete();
+            setDialogOpen(false);
+            setIsBulkDelete(false);
+          } else {
+            if (!bomToDeleteId) {
+              setDialogOpen(false);
+              setIsBulkDelete(false);
+              return;
+            }
+            try {
+              await bomApi.deleteBOM(bomToDeleteId);
+              showSnackbar('success', 'BOM deleted successfully.');
+              await loadBomList();
+            } catch (error: any) {
+              showSnackbar('error', error?.error?.message || 'Failed to delete BOM');
+              console.error('Error deleting BOM:', error);
+            } finally {
+              setDialogOpen(false);
+              setBomToDeleteId(null);
+              setIsBulkDelete(false);
+            }
+          }
         }}
       />
 
       <CustomDrawer
         isOpen={createDrawer}
-        onClose={() => setCreateDrawer(false)}
+        onClose={() => {
+          setCreateDrawer(false);
+          setBomNameError('');
+        }}
         title={'BOM'}
         subTitle={'Create BOM'}
         drawerWidth={'50vw'}
@@ -712,15 +940,50 @@ const Page = () => {
               Cancel
             </Button>
             <Button
-              onClick={() => {
-                setCreateDrawer(false);
-                showSnackbar('success', 'BOM has been Created!');
-                router.push(paths.dashboard.assetTypes.bom.bomFlow.index);
+              onClick={async () => {
+                if (!selectedBomType || !selectedBomType.id) {
+                  showSnackbar('error', 'Please select or create a BOM Type.');
+                  return;
+                }
+
+                // Validate BOM name before submission
+                if (!checkBomNameUnique(typeName)) {
+                  return;
+                }
+
+                if (formType === 'edit' && editingBomId) {
+                  try {
+                    await bomApi.updateBOM(editingBomId, {
+                      id: editingBomId,
+                      name: typeName,
+                      assetBOMTypeId: selectedBomType.id,
+                      description: descriptionValue,
+                    });
+                    showSnackbar('success', 'BOM edited successfully.');
+                    await loadBomList();
+                  } catch (error: any) {
+                    showSnackbar('error', error?.error?.message || 'Failed to update BOM');
+                    console.error('Error updating BOM:', error);
+                  } finally {
+                    setCreateDrawer(false);
+                    setEditingBomId(null);
+                    setFormType('create');
+                    setBomNameError('');
+                  }
+                } else {
+                  const response = await handleCreateBOM(typeName, selectedBomType.id, descriptionValue);
+                  if (response) {
+                    setCreateDrawer(false);
+                    setBomNameError('');
+                    router.push(paths.dashboard.assetTypes.bom.bomFlow.index.replace(':bomId', response.id).replace(':bomName', encodeURIComponent(response.name)).replace(':bomStatus', response.statusId.toString()));
+                  }
+                }
               }}
               color='primary'
               variant='contained'
+              disabled={!isFormValid()}
             >
-              Create
+              {formType === 'edit' ? 'Save' : 'Create'}
             </Button>
           </>
         }
@@ -740,14 +1003,21 @@ const Page = () => {
                 <TableBody>
                   <TableRow>
                     <TableCell>
-                      <Typography>BOM Name</Typography>
+                      <Typography>
+                        BOM Name <sup className='required-asterisk'>*</sup>
+                      </Typography>
                     </TableCell>
                     <TableCell>
                       <TextField
                         type='text'
                         placeholder='BOM Name'
                         value={typeName}
-                        onChange={e => setTypeName(e.target.value)}
+                        onChange={e => handleBomNameChange(e.target.value)}
+                        error={Boolean(bomNameError)}
+                        helperText={bomNameError}
+                        inputProps={{
+                          maxLength: 50,
+                        }}
                         fullWidth
                         sx={{
                           flexGrow: 1,
@@ -779,11 +1049,7 @@ const Page = () => {
                       <Autocomplete
                         freeSolo
                         fullWidth
-                        inputValue={autocompleteInputValue}
-                        onInputChange={(_, newInputValue) => {
-                          setAutocompleteInputValue(newInputValue);
-                        }}
-                        options={createFromOptionsState.map(type => type.label)}
+                        options={bomTypes.map(type => type.name)}
                         filterOptions={(options, { inputValue }) => {
                           const filtered = options.filter(option => option.toLowerCase().includes(inputValue.toLowerCase()));
 
@@ -794,64 +1060,42 @@ const Page = () => {
 
                           return filtered;
                         }}
-                        value={
-                          createFromValue === 'emptyform' ? '' : createFromOptionsState.find(type => type.value === createFromValue)?.label || createFromValue
-                        }
-                        onChange={(_, newValue) => {
-                          if (!newValue) {
-                            setCreateFromValue('emptyform');
-                            setAutocompleteInputValue('');
+                        value={selectedBomType?.name ?? ''}
+                        onInputChange={(_, newInputValue) => {
+                          if (!newInputValue) {
+                            setSelectedBomType(null);
                             return;
                           }
 
-                          // Check if it's the "Add" option
-                          if (typeof newValue === 'string' && newValue.startsWith('__ADD__')) {
-                            const newTypeValue = newValue.replace('__ADD__', '');
-
-                            setCreateFromOptionsState(prev => {
-                              const exists = prev.some(opt => opt.label.toLowerCase() === newTypeValue.toLowerCase().trim());
-                              if (exists) {
-                                return prev;
-                              }
-                              return [
-                                ...prev,
-                                {
-                                  value: newTypeValue,
-                                  label: newTypeValue,
-                                },
-                              ];
-                            });
-
-                            setCreateFromValue(newTypeValue);
-                            setAutocompleteInputValue(newTypeValue);
-                            return;
-                          }
-
-                          const matchedOption = createFromOptionsState.find(type => type.label === newValue);
+                          const matchedOption = bomTypes.find(type => type.name === newInputValue);
 
                           if (matchedOption) {
-                            setCreateFromValue(matchedOption.value);
-                            setAutocompleteInputValue(matchedOption.label);
+                            setSelectedBomType(matchedOption);
                           } else {
-                            // New value typed by user (not yet in options) -> add to options
-                            const newTypeValue = String(newValue);
-
-                            setCreateFromOptionsState(prev => {
-                              const exists = prev.some(opt => opt.label.toLowerCase() === newTypeValue.toLowerCase().trim());
-                              if (exists) {
-                                return prev;
-                              }
-                              return [
-                                ...prev,
-                                {
-                                  value: newTypeValue,
-                                  label: newTypeValue,
-                                },
-                              ];
+                            // Track a local (not yet created) BOMType using the typed name
+                            setSelectedBomType({
+                              id: '',
+                              name: newInputValue,
+                              isActive: false,
+                              createdAt: '',
                             });
+                          }
+                        }}
+                        onChange={(_, newValue) => {
+                          if (!newValue) {
+                            setSelectedBomType(null);
+                            return;
+                          }
 
-                            setCreateFromValue(newTypeValue);
-                            setAutocompleteInputValue(newTypeValue);
+                          // Ignore synthetic "Add" option here; it is handled via the button click
+                          if (typeof newValue === 'string' && newValue.startsWith('__ADD__')) {
+                            return;
+                          }
+
+                          const matchedOption = bomTypes.find(type => type.name === newValue);
+
+                          if (matchedOption) {
+                            setSelectedBomType(matchedOption);
                           }
                         }}
                         getOptionLabel={option => {
@@ -877,6 +1121,12 @@ const Page = () => {
                                     '&:hover': {
                                       backgroundColor: 'action.hover',
                                     },
+                                  }}
+                                  onClick={async () => {
+                                    const created = await handleAddBomType(newTypeValue);
+                                    if (created) {
+                                      setSelectedBomType(created);
+                                    }
                                   }}
                                 >
                                   Add "{newTypeValue}"
@@ -914,12 +1164,12 @@ const Page = () => {
                         fullWidth
                         multiline={true}
                         rows={3}
-                        value={isPrefixValue}
+                        value={descriptionValue}
                         inputProps={{
                           maxLength: 500,
                         }}
                         onChange={e => {
-                          setPrefixValue(e.target.value);
+                          setDescriptionValue(e.target.value);
                         }}
                         sx={{
                           flexGrow: 1,
@@ -941,7 +1191,7 @@ const Page = () => {
                           fontSize: '0.75em',
                           fontWeight: 300,
                         }}
-                      >{`${isPrefixValue.length}/500`}</div>
+                      >{`${descriptionValue.length}/500`}</div>
                     </TableCell>
                   </TableRow>
                 </TableBody>
