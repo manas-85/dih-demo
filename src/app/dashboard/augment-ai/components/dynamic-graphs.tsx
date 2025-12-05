@@ -1096,19 +1096,19 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               show: false,
             },
             labelLine: {
-              show: true,
+              show: false,
             },
             emphasis: {
               label: {
-                show: true,
+                show: false,
                 fontSize: 14,
                 formatter: function (params: any) {
                   return `${params.name} ${params.percent.toFixed(1)}%`;
                 },
               },
               labelLine: {
-                show: true,
-                length: 20,
+                show: false,
+                length: 0,
                 length2: 15,
               },
             },
