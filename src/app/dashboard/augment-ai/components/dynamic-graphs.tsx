@@ -1265,9 +1265,9 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             // Fallback
             return firstLine + '\n' + remaining;
           },
-          itemHeight: donutLegendConfig.orient === 'horizontal' ? 16 : 36, // Horizontal: shorter height for horizontal rectangles, Vertical: taller for 2 lines
-          itemWidth: donutLegendConfig.orient === 'horizontal' ? 28 : 12, // Horizontal: wider for horizontal rectangles, Vertical: narrower
-          icon: 'rect', // Use rectangle icon
+          // itemHeight: donutLegendConfig.orient === 'horizontal' ? 16 : 36, // Horizontal: shorter height for horizontal rectangles, Vertical: taller for 2 lines
+          // itemWidth: donutLegendConfig.orient === 'horizontal' ? 28 : 12, // Horizontal: wider for horizontal rectangles, Vertical: narrower
+          // icon: 'rect', // Use rectangle icon
         },
         title: [
           {
@@ -1674,7 +1674,17 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
       };
     }
 
-    case 'horizontal_bar':
+    case 'horizontal_bar': {
+      // Determine which array contains categories (strings) and which contains values (numbers)
+      // For horizontal bar: y-axis = categories (strings), x-axis = values (numbers)
+      const xIsNumeric = chart.data.x && chart.data.x.length > 0 && typeof chart.data.x[0] === 'number';
+      const yIsNumeric = chart.data.y && chart.data.y.length > 0 && typeof chart.data.y[0] === 'number';
+      
+      // If x is numeric and y is not, then x=values, y=categories (standard case)
+      // If y is numeric and x is not, then y=values, x=categories (swapped case)
+      const categories = (xIsNumeric && !yIsNumeric) ? chart.data.y : chart.data.x;
+      const values = (xIsNumeric && !yIsNumeric) ? chart.data.x : chart.data.y;
+      
       return {
         backgroundColor,
         color: barColors.horizontal,
@@ -1694,8 +1704,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         grid: {
-          left: 30,
-          right: 20,
+          left: 50,
+          right: 30,
           bottom: 40,
           top: 70,
           containLabel: true,
@@ -1703,7 +1713,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         },
         xAxis: {
           type: 'value',
-          name: chart.y_axis, // In horizontal bar chart, x-axis shows values (y_axis label)
+          name: chart.x_axis, // X-axis shows numeric values
           nameLocation: 'center',
           nameGap: 35,
           nameTextStyle: getAxisNameStyle(textColor),
@@ -1729,8 +1739,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         },
         yAxis: {
           type: 'category',
-          data: chart.data.y, // In horizontal bar chart, y-axis shows categories (height ranges)
-          name: chart.x_axis, // Categories label (e.g., "Height Range (meters)")
+          data: categories, // Y-axis shows category labels
+          name: chart.y_axis, // Y-axis label for categories
           nameLocation: 'center',
           nameGap: 50,
           nameRotate: 90,
@@ -1747,8 +1757,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           {
             name: chart.title || 'Series',
             type: 'bar',
-            data: chart.data.x.map((value: any, i: number) => {
-              // In horizontal bar chart, x-axis shows values (tower counts)
+            data: values.map((value: any, i: number) => {
+              // Series data uses numeric values which map to x-axis
               const numValue = typeof value === 'number' ? value : parseFloat(value) || 0;
               return {
                 value: numValue,
@@ -1769,6 +1779,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         animationDuration: 900,
         animationEasing: 'cubicOut',
       };
+    }
 
     case 'scatter':
       const scatterColors = getColorPalette(isDark);
