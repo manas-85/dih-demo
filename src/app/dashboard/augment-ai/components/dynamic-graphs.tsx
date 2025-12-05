@@ -3057,10 +3057,13 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             type: 'bar',
             data: chart.data.bar,
             itemStyle: {
-              color: isDark ? lineBarColors[5] : '#f3d9ed',
+              // Use function to assign different colors from palette for each bar
+              color: function (params: any) {
+                return lineBarColors[params.dataIndex % lineBarColors.length];
+              },
               borderRadius: [6, 6, 0, 0],
               shadowBlur: 8,
-              shadowColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(130, 2, 99, 0.08)',
+              shadowColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.08)',
             },
             emphasis: { focus: 'series' },
           },
@@ -3073,12 +3076,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             symbolSize: 10,
             lineStyle: {
               width: 4,
-              color: isDark ? lineBarColors[0] : '#820263',
+              color: lineBarColors[0], // Blue from palette
             },
             itemStyle: {
-              color: lineBarColors[0],
+              color: lineBarColors[0], // Blue from palette
               shadowBlur: 8,
-              shadowColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(130, 2, 99, 0.15)',
+              shadowColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(41, 112, 255, 0.15)', // Using palette color with opacity
             },
           },
         ],
