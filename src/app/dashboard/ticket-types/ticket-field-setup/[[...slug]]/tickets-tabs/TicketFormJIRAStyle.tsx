@@ -270,6 +270,8 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
   const [loading, setLoading] = useState<boolean>(true);
 
   const [fields, setFields] = useState<any[]>(initialFields);
+  const [savedFields, setSavedFields] = useState<any[]>(initialFields); // Track saved state for comparison
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
   const [coreFields, setCoreFields] = useState(initialCoreFields);
   const [sections, setSections] = useState<Section[]>(initialSections);
   const [selectedSection, setSelectedSection] = useState<number>(1);
@@ -307,6 +309,14 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
     showInSummary: false,
     dropdownOptions: [],
   });
+  const [initialEditCustomField, setInitialEditCustomField] = useState<{
+    label: string;
+    alias: string;
+    type: DataTypeEnum;
+    required: boolean;
+    showInSummary: boolean;
+    dropdownOptions: DropdownOption[];
+  } | null>(null);
 
   // Add field modal state
   const [openAddField, setOpenAddField] = useState(false);
@@ -461,7 +471,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
               isGlobal: false,
               allowMultiSelect: false,
               values: field.dropdownOptions.map((option: DropdownOption, index: number) => ({
-                id: uuidv7(),
+                id: option.id || uuidv7(), // Use existing ID if available, otherwise generate new one
                 value: option.value,
                 displayText: option.value,
                 sortOrder: index,
@@ -520,7 +530,11 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
 
       showSnackbar('success', 'Configuration saved successfully.');
 
-      // Optionally refresh the data
+      // Update saved fields state immediately to disable save button
+      setSavedFields(JSON.parse(JSON.stringify(fields))); // Deep copy
+      setHasUnsavedChanges(false);
+
+      // Refresh the data to get latest from server
       await fetchFieldBankData();
 
       return { success: true, response };
@@ -560,8 +574,22 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
       console.log('Transformed fields:', transformedFields);
       console.log('Field bank data:', fieldBankData);
       setFields(transformedFields);
+      setSavedFields(JSON.parse(JSON.stringify(transformedFields))); // Deep copy for comparison
+      setHasUnsavedChanges(false);
     }
   }, [fieldBankData]);
+
+  // Compare current fields with saved fields to detect changes
+  useEffect(() => {
+    if (savedFields.length === 0 && fields.length === 0) {
+      setHasUnsavedChanges(false);
+      return;
+    }
+
+    // Deep comparison of fields
+    const fieldsChanged = JSON.stringify(fields) !== JSON.stringify(savedFields);
+    setHasUnsavedChanges(fieldsChanged);
+  }, [fields, savedFields]);
 
   const handleAddDropdownOption = (isEdit: boolean = false) => {
     if (!isEdit) return;
@@ -570,16 +598,17 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
 
     // Check for duplicate options (case-insensitive), excluding deleted ones
     const existingOptions = (editCustomField.dropdownOptions || []).filter(opt => !opt.isDeleted);
-    const isDuplicate = existingOptions.some(existingOption => existingOption.value.toLowerCase() === option.toLowerCase());
+    const existingOption = existingOptions.find(existingOption => existingOption.value.toLowerCase() === option.toLowerCase());
 
-    if (isDuplicate) {
+    if (existingOption) {
       showSnackbar('error', 'This dropdown option already exists. Please enter a different value.');
       return;
     }
 
+    // Generate new ID for new option
     setEditCustomField({
       ...editCustomField,
-      dropdownOptions: [...editCustomField.dropdownOptions, { value: option, isDeleted: false }],
+      dropdownOptions: [...editCustomField.dropdownOptions, { id: uuidv7(), value: option, isDeleted: false }],
     });
     setEditDropdownOption('');
   };
@@ -591,16 +620,17 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
 
     // Check for duplicate options (case-insensitive), excluding deleted ones
     const existingOptions = (newField.dropdownOptions || []).filter(opt => !opt.isDeleted);
-    const isDuplicate = existingOptions.some(existingOption => existingOption.value.toLowerCase() === option.toLowerCase());
+    const existingOption = existingOptions.find(existingOption => existingOption.value.toLowerCase() === option.toLowerCase());
 
-    if (isDuplicate) {
+    if (existingOption) {
       showSnackbar('error', 'This dropdown option already exists. Please enter a different value.');
       return;
     }
 
+    // Generate new ID for new option
     setNewField({
       ...newField,
-      dropdownOptions: [...newField.dropdownOptions, { value: option, isDeleted: false }],
+      dropdownOptions: [...newField.dropdownOptions, { id: uuidv7(), value: option, isDeleted: false }],
     });
     setNewDropdownOption('');
   };
@@ -1308,6 +1338,12 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
     showSnackbar('success', 'Field updated');
     setOpenEditField(false);
     setEditingFieldIdForDrawer(null);
+    setInitialEditCustomField(null); // Reset initial state
+  };
+
+  const handleCloseEditField = () => {
+    setOpenEditField(false);
+    setInitialEditCustomField(null); // Reset initial state
   };
 
   // Field menu handlers
@@ -1483,14 +1519,17 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
       dropdownOptions = field.dropdownOptions.map((opt: any) => (typeof opt === 'string' ? { value: opt, isDeleted: false } : opt));
     }
 
-    setEditCustomField({
+    const initialFieldData = {
       label: field?.label || '',
       alias: field?.alias || '',
       type: getFieldTypeValue(field?.type),
       required: !!field?.mandatory,
       showInSummary: !!field?.showInSummary,
-      dropdownOptions: dropdownOptions,
-    });
+      dropdownOptions: JSON.parse(JSON.stringify(dropdownOptions)), // Deep copy for comparison
+    };
+    
+    setEditCustomField(initialFieldData);
+    setInitialEditCustomField(initialFieldData); // Store initial state for comparison
     setEditingFieldIdForDrawer(field?.id ?? null);
     setOpenEditField(true);
   };
@@ -1775,8 +1814,8 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                       : fields
                           .filter((field: any) => field.showInForm && !field.isDeleted)
                           .sort((a: any, b: any) => {
-                            const orderA = a.order !== undefined ? a.order : a.id;
-                            const orderB = b.order !== undefined ? b.order : b.id;
+                            const orderA = a.order ?? 0;
+                            const orderB = b.order ?? 0;
                             return orderA - orderB;
                           })
                           .map(field => (
@@ -2006,6 +2045,11 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                       ) : (
                         fields
                           .filter(field => field.label.toLowerCase().includes(searchValue.toLowerCase()) && !field.showInForm && !field.isDeleted)
+                          .sort((a: any, b: any) => {
+                            const orderA = a.order ?? 0;
+                            const orderB = b.order ?? 0;
+                            return orderA - orderB;
+                          })
                           .map(field => (
                             <Card
                               sx={{
@@ -2144,7 +2188,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
             >
               Cancel
             </Button>
-            <Button variant='contained' color='primary' onClick={handleSave} disabled={loading}>
+            <Button variant='contained' color='primary' onClick={handleSave} disabled={loading || !hasUnsavedChanges}>
               Save
             </Button>
           </Stack>
@@ -2153,7 +2197,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
 
       <CustomDrawer
         isOpen={openEditField}
-        onClose={() => setOpenEditField(false)}
+        onClose={handleCloseEditField}
         title='Edit Field'
         subTitle='Edit Field'
         titleColor='text.primary'
@@ -2377,7 +2421,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
               </Stack>
             </Scrollbar>
             <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
-              <Button onClick={() => setOpenEditField(false)} variant='outlined'>
+              <Button onClick={handleCloseEditField} variant='outlined'>
                 Cancel
               </Button>
               <Button
@@ -2386,7 +2430,8 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                 disabled={
                   !editCustomField.label.trim() ||
                   (editCustomField.type === DataTypeEnum.Dropdown &&
-                    (!editCustomField.dropdownOptions || editCustomField.dropdownOptions.filter(opt => !opt.isDeleted).length === 0))
+                    (!editCustomField.dropdownOptions || editCustomField.dropdownOptions.filter(opt => !opt.isDeleted).length === 0)) ||
+                  (initialEditCustomField !== null && JSON.stringify(editCustomField) === JSON.stringify(initialEditCustomField))
                 }
                 sx={{
                   '&:disabled': {

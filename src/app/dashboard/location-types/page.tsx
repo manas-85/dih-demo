@@ -40,7 +40,8 @@ import {
 } from '@mui/material';
 import { Box, Stack } from '@mui/system';
 import { useRouter } from 'next/navigation';
-import { DataGridPro, GridColDef, GridDensity, useGridApiRef } from '@mui/x-data-grid-pro';
+import { DataGridPro, GridColDef, GridDensity } from '@mui/x-data-grid-pro';
+import { useGridApiRef } from '@mui/x-data-grid-premium';
 import Link from 'next/link';
 import { Scrollbar } from 'src/components/scrollbar';
 import { UiContextType } from 'src/providers/ui';
@@ -57,6 +58,8 @@ import { paths } from 'src/paths';
 import { locationsApi } from 'src/app/api/locations';
 import { LocationType, CreateLocationTypeRequest, UpdateLocationTypeRequest, AddCategoryRequest } from 'src/types/location-types';
 import { AdminPermissionGuard } from '@/components/guards/admin-permission-guard';
+import { formatTimestampForExport } from '@/lib/utils/helpers';
+import { createExcelPreProcess, createExcelPostProcess } from '@/lib/utils/excel-export-helpers';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -436,12 +439,18 @@ const Page = () => {
     }
   };
 
+  // Excel export helpers
+  const exceljsPreProcess = createExcelPreProcess('Location Types');
+  const exceljsPostProcess = createExcelPostProcess();
+
   // Export functionality
   const handleExport = async (format: 'CSV' | 'Excel' | 'Print' = 'CSV') => {
     try {
       // Generate filename with timestamp
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-      const fileName = `Location Types Export - ${timestamp}`;
+      const timestamp = formatTimestampForExport();
+      const fileName = `Location Types - ${timestamp}`;
+
+      const exportFields = ['name', 'description', 'createdByName', 'createdAt'];
 
       // Export based on selected format
       if (format === 'CSV') {
@@ -450,7 +459,7 @@ const Page = () => {
           includeHeaders: true,
           includeColumnGroupsHeaders: false,
           allColumns: false,
-          fields: ['name', 'description', 'createdByName', 'createdAt'],
+          fields: exportFields,
           delimiter: ',',
           utf8WithBom: true,
         });
@@ -459,21 +468,21 @@ const Page = () => {
         apiRef.current.exportDataAsPrint({
           fileName: fileName,
           allColumns: false,
-          fields: ['name', 'description', 'createdByName', 'createdAt'],
+          fields: exportFields,
         });
         showSnackbar('success', 'Print preview opened successfully');
       } else if (format === 'Excel') {
-        // For Excel, we'll use CSV since DataGridPremium is not available
-        apiRef.current.exportDataAsCsv({
-          fileName: `${fileName}.csv`, // Add .csv extension for Excel compatibility
+        // Export as Excel with custom sheet name
+        apiRef.current.exportDataAsExcel({
+          fileName: fileName,
           includeHeaders: true,
           includeColumnGroupsHeaders: false,
           allColumns: false,
-          fields: ['name', 'description', 'createdByName', 'createdAt'],
-          delimiter: ',',
-          utf8WithBom: true,
+          fields: exportFields,
+          exceljsPreProcess: exceljsPreProcess,
+          exceljsPostProcess: exceljsPostProcess,
         });
-        showSnackbar('success', 'Data exported as CSV (Excel compatible)');
+        showSnackbar('success', 'Location Types list exported successfully');
       }
     } catch (error) {
       console.error(`Error exporting ${format} file:`, error);
@@ -823,7 +832,7 @@ const Page = () => {
                       label: 'Export',
                       icon: faDownload,
                       onClick: () => {
-                        handleExport('CSV');
+                        handleExport('Excel');
                         handleExportMenuClose();
                       },
                     },
@@ -1440,7 +1449,7 @@ const Page = () => {
         >
           <MenuItem
             onClick={() => {
-              handleExport('CSV');
+              handleExport('Excel');
               handleExportMenuClose();
             }}
           >

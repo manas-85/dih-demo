@@ -15,7 +15,6 @@ import {
   Checkbox,
   FormControlLabel,
   Switch,
-  CardHeader,
   CardContent,
   Divider,
   Chip,
@@ -32,19 +31,14 @@ import {
   TableBody,
   TableRow,
   TableCell,
-  CircularProgress,
   Skeleton,
 } from '@mui/material';
-import { SeverityPill } from 'src/components/severity-pill';
 import { useCallback, useState, useEffect, useRef, useMemo } from 'react';
 import {
-  faArrowRight,
   faEdit,
   faCheck,
   faTimes,
-  faLock,
   faChevronDown,
-  faChevronUp,
   faChevronRight,
   faChevronLeft,
   faList,
@@ -67,15 +61,11 @@ import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { faGripDotsVertical, faEllipsisVertical, faClone, faTrash, faSquareList } from '@fortawesome/pro-regular-svg-icons';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
-import { EntityCustomFields } from './customFields';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { HomeOutlined } from '@mui/icons-material';
-import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid, convertHexToRGBA } from 'src/custom-components/reusable-functions/functions';
 import { GridDensity } from '@mui/x-data-grid-premium';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import { GridColDef, GridRowSelectionModel } from '@mui/x-data-grid-pro';
-import { dataGridStylesDrawerListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
+import { GridRowSelectionModel } from '@mui/x-data-grid-pro';
 import {
   CategoryConfigurationDTO,
   LocationTypeCategory,
@@ -84,12 +74,11 @@ import {
   Field as LocationField,
   Section as LocationSection,
   PublishDraftRequest,
-  PublishDraftResponse,
   DataType,
   Section,
   Field,
 } from '@/types/location-types';
-import { FieldType } from '@/types/field-types';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { LocationTypeAPI as APILocationTypeInstance } from '../../../../../api/locations/types/index';
 import { HttpStatusCode } from 'axios';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
@@ -108,43 +97,49 @@ interface DropdownOption {
 }
 
 /**
- * Helper function to check if a field type ID matches a specific FieldType enum value
+ * Helper function to check if a field type ID matches a specific DataTypeEnum value
  */
-const isFieldType = (fieldTypeId: string | undefined, fieldType: FieldType): boolean => {
-  return fieldTypeId === fieldType;
+const isFieldType = (fieldTypeId: string | undefined, fieldType: DataTypeEnum): boolean => {
+  if (!fieldTypeId) return false;
+  // Parse fieldTypeId to integer and compare with enum value
+  const parsedId = parseInt(fieldTypeId, 10);
+  return !isNaN(parsedId) && parsedId === fieldType;
 };
 
 /**
- * Helper function to map FieldType enum to display name
+ * Helper function to map DataTypeEnum to display name
  * Falls back to fieldTypes array lookup if field type is not in enum
  */
 const getFieldTypeDisplayName = (fieldTypeId: string | undefined, fieldTypes?: any[]): string => {
   if (!fieldTypeId) return 'Text';
 
-  // First, try to map using FieldType enum
-  const fieldTypeMap: { [key in FieldType]: string } = {
-    [FieldType.Text]: 'Text',
-    [FieldType.TextArea]: 'Text',
-    [FieldType.Date]: 'Date',
-    [FieldType.DateTime]: 'Date',
-    [FieldType.Dropdown]: 'Dropdown',
-    [FieldType.Picture]: 'Image',
-    [FieldType.Document]: 'Image',
-    [FieldType.Number]: 'Number',
-    [FieldType.Latitude]: 'Number',
-    [FieldType.Longitude]: 'Number',
-    [FieldType.Email]: 'Email',
-    [FieldType.Phone]: 'Phone',
+  // First, try to map using DataTypeEnum
+  const fieldTypeMap: { [key in DataTypeEnum]: string } = {
+    [DataTypeEnum.Text]: 'Text',
+    [DataTypeEnum.Date]: 'Date',
+    [DataTypeEnum.DateTime]: 'Date',
+    [DataTypeEnum.Dropdown]: 'Dropdown',
+    [DataTypeEnum.Image]: 'Image',
+    [DataTypeEnum.Document]: 'Image',
+    [DataTypeEnum.WholeNumber]: 'Number',
+    [DataTypeEnum.Latitude]: 'Number',
+    [DataTypeEnum.Longitude]: 'Number',
+    [DataTypeEnum.Email]: 'Email',
+    [DataTypeEnum.PhoneNumber]: 'Phone',
+    [DataTypeEnum.Media]: 'Media',
+    [DataTypeEnum.Notes]: 'Notes',
+    [DataTypeEnum.Decimal]: 'Number',
   };
 
-  // Check if fieldTypeId matches an enum value
-  if (fieldTypeMap[fieldTypeId as FieldType]) {
-    return fieldTypeMap[fieldTypeId as FieldType];
+  // Check if fieldTypeId matches an enum value (parse to integer first)
+  const parsedId = parseInt(fieldTypeId, 10);
+  if (!isNaN(parsedId) && fieldTypeMap[parsedId as DataTypeEnum]) {
+    return fieldTypeMap[parsedId as DataTypeEnum];
   }
 
   // Fallback: look up in fieldTypes array if provided
   if (fieldTypes) {
-    const foundFieldType = fieldTypes.find(type => type.id === fieldTypeId);
+    const foundFieldType = fieldTypes.find(type => type.id == fieldTypeId);
     if (foundFieldType) {
       // Map typeName to display name
       const typeNameMap: { [key: string]: string } = {
@@ -222,9 +217,11 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
   // Extract dropdown options if available - preserve full object structure
   const dropdownOptions: DropdownOption[] = [];
   let dropdownGroupId: string | undefined = undefined;
+  let dropdownGroupIsGlobal: boolean | undefined = undefined;
   if (apiField.dropdownGroup?.values && Array.isArray(apiField.dropdownGroup.values)) {
-    // Store the dropdownGroup.id from API for later use when saving back
+    // Store the dropdownGroup.id and isGlobal from API for later use when saving back
     dropdownGroupId = apiField.dropdownGroup.id;
+    dropdownGroupIsGlobal = apiField.dropdownGroup.isGlobal ?? false; // Extract isGlobal, default to false if not provided
     apiField.dropdownGroup.values.forEach((value, index) => {
       // Only include active values
       if (value.isActive !== false) {
@@ -330,6 +327,7 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
     isPreviewField: sectionId !== null, // Fields in sections are preview fields
     dropdownOptions: dropdownOptions.length > 0 ? dropdownOptions : undefined,
     dropdownGroupId: dropdownGroupId, // Store the original dropdownGroup.id from API
+    dropdownGroupIsGlobal: dropdownGroupIsGlobal, // Store the original dropdownGroup.isGlobal from API
     maxDropdownSelections: apiField.maxDropdownSelections ?? null, // Preserve maxDropdownSelections
     defaultFieldId: apiField.defaultFieldId ?? null, // Preserve defaultFieldId
     order: apiField.sortOrder ?? 0, // Use API's sortOrder, fallback to 0 if not provided
@@ -497,9 +495,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const [editingFieldId, setEditingFieldId] = useState<number | null>(null);
   const [tempAlias, setTempAlias] = useState<string>('');
   const [searchValue, setSearchValue] = useState<string>('');
-  const [isCoreFieldsExpanded, setIsCoreFieldsExpanded] = useState(true);
-  const [isAdditionalFieldsExpanded, setIsAdditionalFieldsExpanded] = useState(false);
-  const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
+
   const [expandedSections, setExpandedSections] = useState<Set<number | string>>(new Set([1])); // Section 1 is expanded by default
   const { showSnackbar } = useUI();
   const router = useRouter();
@@ -550,10 +546,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const [createFromValue, setCreateFromValue] = useState<string>('emptyform');
   const [source, setSource] = useState<string>('gallery');
   const loading = useLoadingDelay(1000);
-  const [density, setDensity] = useState<GridDensity>('standard');
-  const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
-  const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = useState(true);
+
   const showPaginationProject = ticketTypeRows.length >= 100;
 
   // Horizontal scroll for chip views
@@ -678,7 +671,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
   const [newField, setNewField] = useState({
     label: '',
-    type: '',
+    type: null,
     id: '',
     required: false,
     showInSummary: false,
@@ -712,13 +705,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const [dragOverDropdownOptionIndex, setDragOverDropdownOptionIndex] = useState<number | null>(null);
 
   // Drag and drop state for core fields
-  const [draggedCoreFieldId, setDraggedCoreFieldId] = useState<number | null>(null);
-  const [dragOverCoreFieldId, setDragOverCoreFieldId] = useState<number | null>(null);
-  const [dragOverCoreField, setDragOverCoreField] = useState<any>(null);
 
   // Drag and drop state for optional fields
-  const [draggedFieldId, setDraggedFieldId] = useState<number | null>(null);
-  const [dragOverFieldId, setDragOverFieldId] = useState<number | null>(null);
 
   // Cross-type drag and drop state
   const [draggedItem, setDraggedItem] = useState<{
@@ -1027,23 +1015,23 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       textarea: 'textarea',
     };
 
-    // Static display name to FieldType enum mappings (fallback)
-    const displayNameToFieldTypeEnum: Record<string, FieldType> = {
-      alphanumeric: FieldType.Text,
-      text: FieldType.Text,
-      dropdown: FieldType.Dropdown,
-      date: FieldType.Date,
-      time: FieldType.DateTime,
-      datetime: FieldType.DateTime,
-      image: FieldType.Picture,
-      picture: FieldType.Picture,
-      document: FieldType.Document,
-      number: FieldType.Number,
-      email: FieldType.Email,
-      phone: FieldType.Phone,
-      textarea: FieldType.TextArea,
-      latitude: FieldType.Latitude,
-      longitude: FieldType.Longitude,
+    // Static display name to DataTypeEnum mappings (fallback)
+    const displayNameToDataTypeEnum: Record<string, DataTypeEnum> = {
+      alphanumeric: DataTypeEnum.Text,
+      text: DataTypeEnum.Text,
+      dropdown: DataTypeEnum.Dropdown,
+      date: DataTypeEnum.Date,
+      time: DataTypeEnum.DateTime,
+      datetime: DataTypeEnum.DateTime,
+      image: DataTypeEnum.Image,
+      picture: DataTypeEnum.Media,
+      document: DataTypeEnum.Document,
+      number: DataTypeEnum.WholeNumber,
+      email: DataTypeEnum.Email,
+      phone: DataTypeEnum.PhoneNumber,
+      textarea: DataTypeEnum.Text,
+      latitude: DataTypeEnum.Latitude,
+      longitude: DataTypeEnum.Longitude,
     };
 
     // Build lookup map from fieldTypes array
@@ -1071,12 +1059,12 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       }
     });
 
-    // Add FieldType enum mappings as additional fallbacks
+    // Add DataTypeEnum mappings as additional fallbacks
     // This ensures we can find types even if the fieldTypes array doesn't have all variations
-    Object.entries(displayNameToFieldTypeEnum).forEach(([displayName, enumValue]) => {
+    Object.entries(displayNameToDataTypeEnum).forEach(([displayName, enumValue]) => {
       if (!lookupMap.has(displayName)) {
         // Find the fieldType that matches this enum value
-        const matchingType = fieldTypes.find(type => type.id === enumValue);
+        const matchingType = fieldTypes.find(type => parseInt(type.id, 10) === enumValue);
         if (matchingType?.id) {
           lookupMap.set(displayName, matchingType.id);
         }
@@ -1097,7 +1085,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
    * Default field type ID (Text/Alphanumeric) - memoized to avoid repeated lookups
    */
   const defaultFieldTypeId = useMemo(() => {
-    return fieldTypes.find(x => isFieldType(x.id, FieldType.Text))?.id || '';
+    return fieldTypes.find(x => isFieldType(x.id, DataTypeEnum.Text))?.id || '';
   }, [fieldTypes]);
 
   /**
@@ -1176,7 +1164,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                   ? {
                       dropdownGroup: {
                         groupName: `${field.label}_options`,
-                        isGlobal: false,
+                        isGlobal: (field as any).dropdownGroupIsGlobal ?? false, // Use stored isGlobal value from API, default to false
                         allowMultiSelect: false,
                         id: (field as any).dropdownGroupId ? (field as any).dropdownGroupId.toString() : null,
                         values: field.dropdownOptions || [],
@@ -1212,7 +1200,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 ? {
                     dropdownGroup: {
                       groupName: `${field.label}_options`,
-                      isGlobal: false,
+                      isGlobal: (field as any).dropdownGroupIsGlobal ?? false, // Use stored isGlobal value from API, default to false
                       allowMultiSelect: false,
                       id: (field as any).dropdownGroupId ? (field as any).dropdownGroupId.toString() : null,
                       values: field.dropdownOptions || [],
@@ -1500,10 +1488,10 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         clearTimeout(autoSaveTimerRef);
       }
 
-      // Set new auto-save timer (30 seconds)
+      // Set new auto-save timer (20 seconds)
       const timer = setTimeout(() => {
         triggerDraftChanges(false);
-      }, 30000);
+      }, 20000);
 
       setAutoSaveTimerRef(timer);
     }
@@ -1684,8 +1672,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
   const handleAddField = () => {
     if (newField.label.trim()) {
-      // Check if field type is dropdown using FieldType enum
-      const isDropdownType = isFieldType(newField.type, FieldType.Dropdown);
+      // Check if field type is dropdown using DataTypeEnum
+      const isDropdownType = isFieldType(newField.type, DataTypeEnum.Dropdown);
 
       // Validate dropdown fields must have at least one option
       if (isDropdownType && (!newField.dropdownOptions || newField.dropdownOptions.length === 0)) {
@@ -1696,7 +1684,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       // Generate ULID for new field
       const newFieldId = uuidv7();
 
-      // Map field type ID to display name using FieldType enum (with fallback to fieldTypes array)
+      // Map field type ID to display name using DataTypeEnum (with fallback to fieldTypes array)
       const fieldTypeDisplayName = getFieldTypeDisplayName(newField.type, fieldTypes);
 
       // Generate new dropdownGroupId if field has dropdown options
@@ -1713,6 +1701,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         type: fieldTypeDisplayName,
         dropdownOptions: dropdownOptions,
         dropdownGroupId: newDropdownGroupId, // Generate new dropdownGroupId for dropdown fields
+        dropdownGroupIsGlobal: false, // New fields default to non-global dropdown groups
         isSystemField: false,
         isPreviewField: false,
         sectionId: null, // Newly created fields are standalone (not in any section initially)
@@ -2096,6 +2085,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           alias: `${field.alias || field.label} (Copy)`, // Append "(Copy)" to field alias
           dropdownOptions: clonedDropdownOptions, // Use cloned dropdown options with new IDs
           dropdownGroupId: newDropdownGroupId, // Generate new dropdownGroupId for cloned dropdownGroup
+          dropdownGroupIsGlobal: false, // New dropdown group defaults to non-global
         };
       });
 
@@ -2288,8 +2278,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
   const handleUpdateCustomField = () => {
     if (editingFieldIdForDrawer !== null) {
-      // Check if field type is dropdown using FieldType enum
-      const isDropdown = isFieldType(editCustomField.type, FieldType.Dropdown);
+      // Check if field type is dropdown using DataTypeEnum
+      const isDropdown = isFieldType(editCustomField.type, DataTypeEnum.Dropdown);
 
       // Validate dropdown fields must have at least one option
       if (isDropdown && (!editCustomField.dropdownOptions || editCustomField.dropdownOptions.length === 0)) {
@@ -2297,7 +2287,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         return;
       }
 
-      // Map field type ID to display name using FieldType enum (with fallback to fieldTypes array)
+      // Map field type ID to display name using DataTypeEnum (with fallback to fieldTypes array)
       const fieldTypeDisplayName = getFieldTypeDisplayName(editCustomField.type, fieldTypes);
 
       setFields(prevFields =>
@@ -2366,6 +2356,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         order: fields.length, // Set order to the current length
         dropdownOptions: clonedDropdownOptions, // Use cloned dropdown options with new IDs
         dropdownGroupId: newDropdownGroupId, // Generate new dropdownGroupId for cloned dropdownGroup
+        dropdownGroupIsGlobal: false, // New dropdown group defaults to non-global
       };
       setFields([...fields, clonedField]);
       showSnackbar('success', 'Field cloned successfully');
@@ -2441,6 +2432,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           order: fields.length, // Set order to the current length
           dropdownOptions: clonedDropdownOptions, // Use cloned dropdown options with new IDs
           dropdownGroupId: newDropdownGroupId, // Generate new dropdownGroupId for cloned dropdownGroup
+          dropdownGroupIsGlobal: false, // New dropdown group defaults to non-global
         };
         setFields([...fields, clonedField]);
         showSnackbar('success', 'Field cloned successfully');
@@ -2496,8 +2488,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         x.displayName?.toLowerCase() === fieldTypeDisplayName.toLowerCase()
     );
 
-    // Check if field type is dropdown using FieldType enum
-    const isDropdown = foundFieldType ? isFieldType(foundFieldType.id, FieldType.Dropdown) : false;
+    // Check if field type is dropdown using DataTypeEnum
+    const isDropdown = foundFieldType ? isFieldType(foundFieldType.id, DataTypeEnum.Dropdown) : false;
     // Extract dropdownOptions - handle undefined, null, and array cases
     // dropdownOptions can be undefined (from API mapping) or an array
     const fieldDropdownOptions = (field as any)?.dropdownOptions;
@@ -2509,7 +2501,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         : [];
 
     // Use foundFieldType.id if found, otherwise try to find a default alphanumeric type (Text from enum)
-    const defaultAlphanumericType = fieldTypes.find(x => isFieldType(x.id, FieldType.Text));
+    const defaultAlphanumericType = fieldTypes.find(x => isFieldType(x.id, DataTypeEnum.Text));
     const fieldTypeId = foundFieldType?.id || defaultAlphanumericType?.id || '';
 
     setEditCustomField({
@@ -4126,7 +4118,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                     }
                     triggerDraftChanges(true);
                   }}
-                  disabled={isSavingDraft || !validationResult.isValid}
+                  disabled={isSavingDraft || !validationResult.isValid || !hasUnsavedChanges}
                 >
                   {isSavingDraft ? 'Saving...' : 'Save Draft'}
                 </Button>
@@ -4220,8 +4212,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                       value={editCustomField.type}
                       onChange={e => {
                         const newTypeId = e.target.value as string;
-                        // Check if field type is dropdown using FieldType enum
-                        const isDropdownType = isFieldType(newTypeId, FieldType.Dropdown);
+                        // Check if field type is dropdown using DataTypeEnum
+                        const isDropdownType = isFieldType(newTypeId, DataTypeEnum.Dropdown);
                         // Initialize dropdownOptions array if switching to dropdown type and it doesn't exist
                         const updatedDropdownOptions =
                           isDropdownType && !editCustomField.dropdownOptions
@@ -4269,7 +4261,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                   />
                 )}
 
-                {isFieldType(editCustomField.type, FieldType.Dropdown) && (
+                {isFieldType(editCustomField.type, DataTypeEnum.Dropdown) && (
                   <Box sx={{ mb: 1.5 }}>
                     <Typography variant='subtitle1' sx={{ mb: 1 }}>
                       Dropdown Options
@@ -4449,7 +4441,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 variant='contained'
                 disabled={
                   !editCustomField.label.trim() ||
-                  (isFieldType(editCustomField.type, FieldType.Dropdown) && (!editCustomField.dropdownOptions || editCustomField.dropdownOptions.length === 0))
+                  (isFieldType(editCustomField.type, DataTypeEnum.Dropdown) &&
+                    (!editCustomField.dropdownOptions || editCustomField.dropdownOptions.length === 0))
                 }
                 sx={{
                   '&:disabled': {
@@ -4510,7 +4503,19 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                       labelId='new-field-type-label'
                       placeholder='Select field type'
                       value={newField.type}
-                      onChange={e => setNewField({ ...newField, type: e.target.value as string })}
+                      onChange={e => {
+                        const newTypeId = e.target.value as string;
+                        // Check if field type is dropdown using DataTypeEnum
+                        const isDropdownType = isFieldType(newTypeId, DataTypeEnum.Dropdown);
+                        // Initialize dropdownOptions array if switching to dropdown type and it doesn't exist
+                        const updatedDropdownOptions =
+                          isDropdownType && !newField.dropdownOptions
+                            ? []
+                            : !isDropdownType
+                              ? [] // Clear dropdownOptions if switching away from dropdown
+                              : newField.dropdownOptions || [];
+                        setNewField({ ...newField, type: newTypeId, dropdownOptions: updatedDropdownOptions });
+                      }}
                       displayEmpty
                     >
                       {fieldTypes.map(type => (
@@ -4525,7 +4530,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                   </FormControl>
                 </Box>
 
-                {newField.type === FieldType.Dropdown && (
+                {isFieldType(newField.type, DataTypeEnum.Dropdown) && (
                   <Box sx={{ mb: 1.5 }}>
                     <Typography variant='subtitle1' sx={{ mb: 1 }}>
                       Dropdown Options
@@ -4679,7 +4684,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
               <Button
                 onClick={handleAddField}
                 variant='contained'
-                disabled={!newField.label.trim() || (newField.type === FieldType.Dropdown && newField.dropdownOptions.length === 0)}
+                disabled={!newField.label.trim() || (isFieldType(newField.type, DataTypeEnum.Dropdown) && newField.dropdownOptions.length === 0)}
                 sx={{
                   backgroundColor: 'grey.300',
                   color: 'grey.600',

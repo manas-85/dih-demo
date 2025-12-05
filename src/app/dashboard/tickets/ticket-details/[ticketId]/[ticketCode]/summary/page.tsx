@@ -124,6 +124,7 @@ import { DefaultFieldIds } from '@/types/tickets';
 import { googleMapConfig } from '@/config';
 import { HttpStatusCode } from 'axios';
 import { error } from 'console';
+import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from '@/custom-components/avatar-background-color/avatarBgColor';
 
 type TimelineItemType = {
   id: number;
@@ -925,6 +926,9 @@ const Page = () => {
   const [drawerTotalCount, setDrawerTotalCount] = useState(0);
   const [isLinking, setIsLinking] = useState<boolean>(false);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
+  AvatarBackgroundColor[]
+>([]);
 
   /**
    * Persistent selection state - stores actual ticket IDs (not row indices)
@@ -1453,37 +1457,41 @@ const Page = () => {
     setDynamicStatusMenuItems(menuItems);
   }
 
+  /**
+   * Fetch and refresh ticket data (summary, timeline, linked tickets).
+   * Reused on initial load and after successful edits from the FavIcon drawer.
+   */
+  const refreshTicketData = useCallback(async () => {
+    if (!currentTicketId) return;
+
+    setIsLoadingSummary(true);
+
+    try {
+      // Fetch all three API calls in parallel
+      const [summaryData, timelineData, linkedTicketsData] = await Promise.all([
+        ticketsApi.getTicketSummary(currentTicketId),
+        ticketsApi.getTicketTimeline(currentTicketId),
+        ticketsApi.getLinkedTickets(currentTicketId),
+      ]);
+
+      setTicketSummary(summaryData);
+      setTicketTimeline(timelineData);
+      setLinkedTickets(linkedTicketsData);
+      trigggerStatusMenuItemsCreation(summaryData.availableTransitions);
+      triggerLocationDetailsDetection(summaryData.assignedLocations);
+    } catch (error) {
+      console.error('Error fetching ticket data:', error);
+
+      showSnackbar('warning', 'Failed to load ticket data');
+    } finally {
+      setIsLoadingSummary(false);
+    }
+  }, [currentTicketId, showSnackbar]);
+
   // Fetch ticket data on page load
   useEffect(() => {
-    const fetchTicketData = async () => {
-      if (!currentTicketId) return;
-
-      setIsLoadingSummary(true);
-
-      try {
-        // Fetch all three API calls in parallel
-        const [summaryData, timelineData, linkedTicketsData] = await Promise.all([
-          ticketsApi.getTicketSummary(currentTicketId),
-          ticketsApi.getTicketTimeline(currentTicketId),
-          ticketsApi.getLinkedTickets(currentTicketId),
-        ]);
-
-        setTicketSummary(summaryData);
-        setTicketTimeline(timelineData);
-        setLinkedTickets(linkedTicketsData);
-        trigggerStatusMenuItemsCreation(summaryData.availableTransitions);
-        triggerLocationDetailsDetection(summaryData.assignedLocations);
-      } catch (error) {
-        console.error('Error fetching ticket data:', error);
-
-        showSnackbar('warning', 'Failed to load ticket data');
-      } finally {
-        setIsLoadingSummary(false);
-      }
-    };
-
-    fetchTicketData().then(r => console.log(r));
-  }, [currentTicketId]);
+    refreshTicketData().then(r => console.log(r));
+  }, [refreshTicketData]);
 
   // ------------------------------------------------Linking Drawer Functions---------------------------------------------
 
@@ -1560,7 +1568,7 @@ const Page = () => {
   /**
    * Cleanup abort controller on unmount
    */
-  useEffect(() => {
+  useEffect(() => {    
     return () => {
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
@@ -2615,6 +2623,15 @@ const Page = () => {
     setSearchTermComments('');
   };
 
+  useEffect(() => {
+    const initialColors = (PMpropertiesMerged).map((id, index) => ({
+      id: index,
+      color: getColorByIndex(index),
+      lighterColor: getLighterColorByIndex(index),
+    }));
+    setAvatarBackgroundColors(initialColors);
+  }, [PMpropertiesMerged]);
+
   // ---------------------------------------------------------------------------------------------
   useEffect(() => {
     if (isMounted()) {
@@ -2651,7 +2668,7 @@ const Page = () => {
                     {isTicketID}
                   </Link>
                 </Breadcrumbs>
-                <FavIcon />
+                <FavIcon onEditSuccess={refreshTicketData} />
               </Stack>
             </>
           }
@@ -3019,23 +3036,54 @@ const Page = () => {
                                 ) : isAssignedToField ? (
                                   // Render Assigned Users as plain text
                                   ticketSummary?.assignedUsers && ticketSummary.assignedUsers.length > 0 ? (
-                                    <Typography
-                                      variant='body2'
-                                      sx={{
-                                        fontWeight: 500,
-                                        textOverflow: 'ellipsis',
-                                        overflow: 'hidden',
-                                        whiteSpace: 'nowrap',                                        
-                                      }}
-                                      color={'text.primary'}
-                                    >
-                                      {ticketSummary.assignedUsers.map((user, userIndex) => (
-                                        <React.Fragment key={user.userId || userIndex}>
-                                          {user.fullName || 'Unknown'}
-                                          {userIndex < ticketSummary.assignedUsers.length - 1 && ', '}
-                                        </React.Fragment>
-                                      ))}
-                                    </Typography>
+                                    <>
+                                    {ticketSummary.assignedUsers.length > 1 ? (
+                                      <AvatarGroup
+                                        max={5}
+                                        sx={{
+                                          '& .MuiAvatarGroup-avatar': {
+                                            height: 25,
+                                            width: 25,
+                                          },
+                                        }}
+                                      >
+                                        {ticketSummary.assignedUsers.map((user, userIndex) => (
+                                          <Tooltip key={userIndex} title={user.fullName || 'Unknown'}>
+                                            <Avatar
+                                              sx={{
+                                                width: '32px',
+                                                height: '32px',
+                                                textTransform: 'Uppercase',
+                                                backgroundColor: avatarBackgroundColors.find((color) => color.id === userIndex)?.color || '#FFFFFF',
+                                              }}
+                                            >
+                                              {stringAvatar(user.fullName || 'UN').children}
+                                            </Avatar>
+                                          </Tooltip>
+                                        ))}
+                                      </AvatarGroup>
+                                    ) : (
+                                      <>
+                                        {ticketSummary.assignedUsers.map((user, userIndex) => (
+                                          <>
+                                            <Avatar
+                                              key={userIndex}
+                                              sx={{
+                                                width: '32px',
+                                                height: '32px',
+                                                textTransform: 'Uppercase',
+                                                backgroundColor: avatarBackgroundColors.find((color) => color.id === userIndex)?.color || '#FFFFFF',
+                                              }}
+                                            >
+                                              {stringAvatar(user.fullName || 'UN').children}
+                                            </Avatar>
+                                            {user.fullName || 'UN'}
+                                          </>
+                                        ))}
+                                      </>
+                                    )}
+                                    </>
+                                    
                                   ) : (
                                     <Typography variant='body2' color='text.secondary' sx={{ fontWeight: 500 }}>
                                       Unassigned

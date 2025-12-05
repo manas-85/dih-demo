@@ -103,6 +103,7 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
                     sx={{
                       textDecoration: 'none !important',
                       fontWeight: 'bold',
+                      textTransform: 'none',
                     }}
                   >
                     {ticketTypeName}

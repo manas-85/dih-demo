@@ -265,7 +265,7 @@ class AugmentAiApi {
     is_follow_up?: boolean;
     is_regeneration?: boolean;
     isCallfromAugmentAI?: boolean;
-  }): Promise<Response> {
+  }, signal?: AbortSignal): Promise<Response> {
     const baseUrl = this.getBaseUrl();
     
     // First, ensure we have a valid session
@@ -297,6 +297,7 @@ class AugmentAiApi {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(request),
+      signal: signal, // Pass abort signal to cancel the request
     });
 
     // If we get a 401, try to re-authenticate once and retry
@@ -316,6 +317,7 @@ class AugmentAiApi {
               'Content-Type': 'application/json',
             },
             body: JSON.stringify(request),
+            signal: signal, // Pass abort signal to retry request as well
           });
           
           if (!retryResponse.ok) {
@@ -352,8 +354,8 @@ class AugmentAiApi {
     history_context?: any;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
-  }): Promise<Response> {
-    return this.askAgent('/m1/ask', request);
+  }, signal?: AbortSignal): Promise<Response> {
+    return this.askAgent('/m1/ask', request, signal);
   }
 
   /**
@@ -367,8 +369,8 @@ class AugmentAiApi {
     is_follow_up?: boolean;
     isCallfromAugmentAI?: boolean;
     is_regeneration?: boolean;
-  }): Promise<Response> {
-    return this.askAgent('/m1_ag/ask', request);
+  }, signal?: AbortSignal): Promise<Response> {
+    return this.askAgent('/m1_ag/ask', request, signal);
   }
 
   /**
@@ -382,8 +384,8 @@ class AugmentAiApi {
     is_follow_up?: boolean;
     is_regeneration?: boolean;
     isCallfromAugmentAI?: boolean;
-  }): Promise<Response> {
-    return this.askAgent('/m1_ina/ask', request);
+  }, signal?: AbortSignal): Promise<Response> {
+    return this.askAgent('/m1_ina/ask', request, signal);
   }
 
   /**
@@ -397,8 +399,8 @@ class AugmentAiApi {
     is_follow_up?: boolean;
     is_regeneration?: boolean;
     isCallfromAugmentAI?: boolean;
-  }): Promise<Response> {
-    return this.askAgent('/m1_pg/ask', request);
+  }, signal?: AbortSignal): Promise<Response> {
+    return this.askAgent('/m1_pg/ask', request, signal);
   }
 
 
@@ -416,7 +418,7 @@ class AugmentAiApi {
     is_regeneration?: boolean;
     timestamp?: string;
     description_enabled?: boolean;
-  }): Promise<Response> {
+  }, signal?: AbortSignal): Promise<Response> {
     const baseUrl = this.getBaseUrl();
     
     // First, ensure we have a valid session
@@ -449,6 +451,7 @@ class AugmentAiApi {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(request),
+      signal: signal, // Pass abort signal to cancel the request
     });
 
     // If we get a 401, try to re-authenticate once and retry
@@ -469,6 +472,7 @@ class AugmentAiApi {
               'Content-Type': 'application/json',
             },
             body: JSON.stringify(request),
+            signal: signal, // Pass abort signal to retry as well
           });
           
           if (!retryResponse.ok) {
