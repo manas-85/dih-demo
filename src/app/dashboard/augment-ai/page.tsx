@@ -1068,7 +1068,7 @@ const Page = () => {
         clone.style.overflow = 'hidden';
         const singleLineHeight = clone.scrollHeight;
 
-        clone.style.webkitLineClamp = '3';
+        clone.style.webkitLineClamp = '2';
         const clampedHeight = clone.scrollHeight;
 
         document.body.removeChild(clone);
@@ -1086,6 +1086,60 @@ const Page = () => {
       setQuestionHasMultipleLines(false);
     }
   }, [submittedQuery, questionExpanded]);
+
+  // Check truncation for history items
+  useEffect(() => {
+    const timeoutIds: NodeJS.Timeout[] = [];
+
+    conversationHistory.forEach(item => {
+      const element = historyQuestionTextRefs.current[item.id];
+      if (element && item.query) {
+        const timeoutId = setTimeout(() => {
+          const currentElement = historyQuestionTextRefs.current[item.id];
+          if (!currentElement) return;
+
+          const clone = currentElement.cloneNode(true) as HTMLElement;
+          clone.style.position = 'absolute';
+          clone.style.visibility = 'hidden';
+          clone.style.height = 'auto';
+          clone.style.width = currentElement.offsetWidth + 'px';
+          clone.style.webkitLineClamp = 'unset';
+          clone.style.overflow = 'visible';
+          clone.style.display = '-webkit-box';
+          clone.style.webkitBoxOrient = 'vertical';
+          clone.style.whiteSpace = 'normal';
+          document.body.appendChild(clone);
+
+          const fullHeight = clone.scrollHeight;
+
+          clone.style.webkitLineClamp = '2';
+          clone.style.overflow = 'hidden';
+          const clampedHeight = clone.scrollHeight;
+
+          document.body.removeChild(clone);
+
+          const needsTruncation = fullHeight > clampedHeight + 2;
+
+          setConversationHistory(prev =>
+            prev.map(prevItem =>
+              prevItem.id === item.id
+                ? {
+                    ...prevItem,
+                    showQuestionMore: needsTruncation && !(prevItem.questionExpanded ?? false),
+                  }
+                : prevItem
+            )
+          );
+        }, 100);
+
+        timeoutIds.push(timeoutId);
+      }
+    });
+
+    return () => {
+      timeoutIds.forEach(id => clearTimeout(id));
+    };
+  }, [conversationHistory.map(item => `${item.id}:${item.query}`).join(',')]);
 
   useEffect(() => {
     if (!assistantStepsDelayComplete && submittedQuery) {
@@ -3212,14 +3266,47 @@ const Page = () => {
                             <Stack direction='row' display='flex' alignItems='center' gap={2}>
                               <Box sx={{ width: '93%' }}>
                                 <Typography
+                                  ref={el => {
+                                    historyQuestionTextRefs.current[item.id] = el as HTMLDivElement | null;
+                                  }}
                                   variant='h5'
                                   sx={{
                                     fontWeight: 600,
                                     color: theme.palette.text.primary,
+                                    display: '-webkit-box',
+                                    WebkitLineClamp: item.questionExpanded ? 'unset' : 2,
+                                    WebkitBoxOrient: 'vertical',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
                                   }}
                                 >
                                   {item.query}
                                 </Typography>
+                                {(item.showQuestionMore || (item.query && item.query.length > 100)) && (
+                                  <Typography
+                                    onClick={() => {
+                                      setConversationHistory(prev =>
+                                        prev.map(prevItem =>
+                                          prevItem.id === item.id
+                                            ? { ...prevItem, questionExpanded: !(prevItem.questionExpanded ?? false) }
+                                            : prevItem
+                                        )
+                                      );
+                                    }}
+                                    sx={{
+                                      mt: 0.5,
+                                      cursor: 'pointer',
+                                      color: theme.palette.primary.main,
+                                      fontSize: '0.875rem',
+                                      fontWeight: 500,
+                                      '&:hover': {
+                                        textDecoration: 'underline',
+                                      },
+                                    }}
+                                  >
+                                    {item.questionExpanded ? 'Show less' : 'Show more'}
+                                  </Typography>
+                                )}
                               </Box>
                               <Box
                                 className='action-buttons'
@@ -3653,7 +3740,7 @@ const Page = () => {
                                   fontWeight: 600,
                                   color: theme.palette.text.primary,
                                   display: '-webkit-box',
-                                  WebkitLineClamp: questionExpanded ? 'unset' : 3,
+                                  WebkitLineClamp: questionExpanded ? 'unset' : 2,
                                   WebkitBoxOrient: 'vertical',
                                   overflow: 'hidden',
                                   textOverflow: 'ellipsis',
@@ -3661,7 +3748,7 @@ const Page = () => {
                               >
                                 {submittedQuery}
                               </Typography>
-                              {(showQuestionMore || (submittedQuery && submittedQuery.length > 150)) && (
+                              {(showQuestionMore || (submittedQuery && submittedQuery.length > 100)) && (
                                 <Typography
                                   onClick={() => setQuestionExpanded(!questionExpanded)}
                                   sx={{
@@ -4966,16 +5053,15 @@ const Page = () => {
                               </SvgIcon>
                             </ListItemIcon>
                             <Box sx={{ flex: 1, minWidth: 0 }}>
-                              <Typography
+                              <TruncatedTypography
+                                text={chat.title}
                                 variant="body1"
                                 sx={{
                                   color: 'text.primary',
                                   fontWeight: 600,
                                   fontSize: '14px',
                                 }}
-                              >
-                                {chat.title}
-                              </Typography>
+                              />
                             </Box>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                               <Typography

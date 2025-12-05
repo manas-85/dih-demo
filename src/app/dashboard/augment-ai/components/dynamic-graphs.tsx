@@ -690,20 +690,77 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
                         onEvents={onEvents}
                         onChartReady={(echartInstance: any) => {
                           if (chart.type === 'pie' || chart.type === 'donut') {
-                            // Listen for mouse events on legend
+                            // Store original full names for tooltip
+                            const fullNames = chart.data.labels || [];
+                            // Store flag on chart instance to track legend hover
+                            (echartInstance as any).__isLegendHover = false;
+                            
+                            // Listen for mouse events on legend to show tooltip with full text
                             echartInstance.on('mouseover', (params: any) => {
                               if (params.componentType === 'legend') {
-                                // Show tooltip for the corresponding series data
-                                echartInstance.dispatchAction({
-                                  type: 'showTip',
-                                  seriesIndex: 0,
-                                  name: params.name,
-                                });
+                                // Find the full name - params.name might be truncated (ends with '...')
+                                let fullName = params.name;
+                                const displayedName = params.name;
+                                
+                                // Safety check: ensure displayedName exists and is a string
+                                if (!displayedName || typeof displayedName !== 'string') {
+                                  return;
+                                }
+                                
+                                // If the displayed name ends with '...', it's truncated
+                                if (displayedName.endsWith('...')) {
+                                  const truncatedPart = displayedName.replace('...', '');
+                                  // Find the full name that starts with the truncated part
+                                  const matchedFullName = fullNames.find((name: string) => 
+                                    name.startsWith(truncatedPart)
+                                  );
+                                  if (matchedFullName) {
+                                    fullName = matchedFullName;
+                                  }
+                                } else {
+                                  // If not truncated, try to find exact match or use as-is
+                                  const exactMatch = fullNames.find((name: string) => name === displayedName);
+                                  if (exactMatch) {
+                                    fullName = exactMatch;
+                                  }
+                                }
+                                
+                                // Safety check: ensure fullName is valid before proceeding
+                                if (!fullName || typeof fullName !== 'string') {
+                                  return;
+                                }
+                                
+                                // Find the data index for this name
+                                const dataIndex = fullNames.indexOf(fullName);
+                                
+                                // Show tooltip when hovering over legend
+                                if (dataIndex >= 0) {
+                                  // Try multiple approaches to ensure tooltip appears
+                                  try {
+                                    // First, hide any existing tooltip
+                                    echartInstance.dispatchAction({
+                                      type: 'hideTip',
+                                    });
+                                    
+                                    // Then show the tooltip for this legend item
+                                    setTimeout(() => {
+                                      echartInstance.dispatchAction({
+                                        type: 'showTip',
+                                        seriesIndex: 0,
+                                        name: fullName,
+                                      });
+                                    }, 50);
+                                  } catch (error) {
+                                    console.warn('Error showing tooltip on legend hover:', error);
+                                  }
+                                }
                               }
                             });
 
                             echartInstance.on('mouseout', (params: any) => {
                               if (params.componentType === 'legend') {
+                                // Reset flag
+                                (echartInstance as any).__isLegendHover = false;
                                 // Hide tooltip
                                 echartInstance.dispatchAction({
                                   type: 'hideTip',
@@ -912,6 +969,41 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           textStyle: {
             color: textColor,
           },
+          formatter: function (params: any) {
+            // With trigger: 'axis', params is an array of all series at the hovered x position
+            if (!params) return '';
+            
+            // Handle array case (trigger: 'axis')
+            if (Array.isArray(params)) {
+              // Find the series with a non-zero value
+              const activeParam = params.find((p: any) => p.value && p.value !== 0) || params[0];
+              
+              if (activeParam) {
+                const dataIndex = activeParam.dataIndex;
+                const categoryName = chart.data.x && chart.data.x[dataIndex] ? chart.data.x[dataIndex] : activeParam.axisValue || '';
+                // Get the actual value from chart.data.y
+                const value = chart.data.y && chart.data.y[dataIndex] ? chart.data.y[dataIndex] : (activeParam.value || 0);
+                
+                return `<div style="padding: 4px 8px; font-family: 'Inter';">
+                          <div style="font-weight: 600; margin-bottom: 4px;">${categoryName}</div>
+                          <div style="font-size: 14px;">Value: ${Number(value).toLocaleString()}</div>
+                        </div>`;
+              }
+            }
+            
+            // Handle single param case (fallback)
+            if (params.dataIndex !== undefined && chart.data.y && chart.data.y[params.dataIndex]) {
+              const categoryName = chart.data.x && chart.data.x[params.dataIndex] ? chart.data.x[params.dataIndex] : params.name || '';
+              const value = chart.data.y[params.dataIndex];
+              
+              return `<div style="padding: 4px 8px; font-family: 'Inter';">
+                        <div style="font-weight: 600; margin-bottom: 4px;">${categoryName}</div>
+                        <div style="font-size: 14px;">Value: ${Number(value).toLocaleString()}</div>
+                      </div>`;
+            }
+            
+            return '';
+          },
         },
         legend: {
           bottom: 0,
@@ -1061,19 +1153,19 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               show: false,
             },
             labelLine: {
-              show: true,
+              show: false,
             },
             emphasis: {
               label: {
-                show: true,
+                show: false,
                 fontSize: 14,
                 formatter: function (params: any) {
                   return `${params.name} ${params.percent.toFixed(1)}%`;
                 },
               },
               labelLine: {
-                show: true,
-                length: 20,
+                show: false,
+                length: 0,
                 length2: 15,
               },
             },
@@ -1086,11 +1178,15 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
       const primaryColor = isDark ? theme.palette.common.white : theme.palette.common.black;
       const donutColors = getColorPalette(isDark);
       const donutLegendConfig = getLegendOrientation(isLargeScreen, sideNavOpen);
+      // Store original full names for tooltip
+      const donutFullNames = chart.data.labels || [];
       return {
         backgroundColor,
         color: donutColors.slice(0, 8), // Use first 8 colors from palette
         tooltip: {
           trigger: 'item',
+          show: true,
+          alwaysShowContent: false,
           backgroundColor: isDark ? theme.palette.background.paper : '#fff',
           borderColor: gridColor,
           borderWidth: 1,
@@ -1099,10 +1195,11 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             fontSize: 13,
           },
           formatter: function (params: any) {
-            const percent = params.percent.toFixed(1);
+            // Show the same tooltip format for both chart hover and legend hover
+            const percent = params.percent ? params.percent.toFixed(1) : '0';
             return `<div style="padding: 4px 8px; font-family: 'Inter';">
                       <div style="font-weight: 600; margin-bottom: 4px;">${params.name}</div>
-                      <div style="font-size: 12px;">Value: ${params.value.toLocaleString()} (${percent}%)</div>
+                      <div style="font-size: 12px;">Value: ${params.value ? params.value.toLocaleString() : 0} (${percent}%)</div>
                     </div>`;
           },
         },
@@ -1115,9 +1212,62 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
           itemGap: donutLegendConfig.orient === 'vertical' ? 12 : 20,
           triggerEvent: true,
-          // itemWidth: 12,
-          // itemHeight: 12,
-          // icon: 'circle',
+          formatter: function (name: string) {
+            // If legend is horizontal (at bottom), show full text without truncation or line breaks
+            if (donutLegendConfig.orient === 'horizontal') {
+              return name;
+            }
+            
+            // For vertical legends (on right), break into multiple lines at word boundaries
+            if (name.length <= 18) {
+              return name;
+            }
+            
+            const maxLineLength = 18;
+            const maxTotalChars = 30; // Allow up to 2 lines
+            
+            // Find the last space before maxLineLength to break at word boundary for first line
+            let firstLineEnd = maxLineLength;
+            const firstSpaceIndex = name.lastIndexOf(' ', maxLineLength);
+            if (firstSpaceIndex > 0) {
+              firstLineEnd = firstSpaceIndex;
+            }
+            
+            const firstLine = name.substring(0, firstLineEnd).trim();
+            let remaining = name.substring(firstLineEnd).trim();
+            
+            // If remaining fits in available space, show it
+            if (remaining.length <= maxLineLength && name.length <= maxTotalChars) {
+              return firstLine + '\n' + remaining;
+            }
+            
+            // If remaining is longer, break second line at word boundary
+            if (remaining.length > maxLineLength) {
+              const secondSpaceIndex = remaining.lastIndexOf(' ', maxLineLength);
+              let secondLineEnd = maxLineLength;
+              if (secondSpaceIndex > 0) {
+                secondLineEnd = secondSpaceIndex;
+              }
+              
+              let secondLine = remaining.substring(0, secondLineEnd).trim();
+              
+              // If still too long, truncate and add ellipsis
+              if (name.length > maxTotalChars) {
+                secondLine = remaining.substring(0, maxLineLength);
+                if (remaining.length > maxLineLength) {
+                  secondLine += '...';
+                }
+              }
+              
+              return firstLine + '\n' + secondLine;
+            }
+            
+            // Fallback
+            return firstLine + '\n' + remaining;
+          },
+          itemHeight: donutLegendConfig.orient === 'horizontal' ? 16 : 36, // Horizontal: shorter height for horizontal rectangles, Vertical: taller for 2 lines
+          itemWidth: donutLegendConfig.orient === 'horizontal' ? 28 : 12, // Horizontal: wider for horizontal rectangles, Vertical: narrower
+          icon: 'rect', // Use rectangle icon
         },
         title: [
           {
@@ -1553,7 +1703,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         },
         xAxis: {
           type: 'value',
-          name: chart.x_axis,
+          name: chart.y_axis, // In horizontal bar chart, x-axis shows values (y_axis label)
           nameLocation: 'center',
           nameGap: 35,
           nameTextStyle: getAxisNameStyle(textColor),
@@ -1579,7 +1729,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         },
         yAxis: {
           type: 'category',
-          data: chart.data.x,
+          data: chart.data.y, // In horizontal bar chart, y-axis shows categories (height ranges)
+          name: chart.x_axis, // Categories label (e.g., "Height Range (meters)")
+          nameLocation: 'center',
+          nameGap: 50,
+          nameRotate: 90,
+          nameTextStyle: getAxisNameStyle(textColor),
           axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
@@ -1592,7 +1747,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           {
             name: chart.title || 'Series',
             type: 'bar',
-            data: chart.data.y.map((value: any, i: number) => {
+            data: chart.data.x.map((value: any, i: number) => {
+              // In horizontal bar chart, x-axis shows values (tower counts)
               const numValue = typeof value === 'number' ? value : parseFloat(value) || 0;
               return {
                 value: numValue,
@@ -1714,12 +1870,61 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
 
     case 'radar':
       const radarColors = getColorPalette(isDark);
+      // Store categories and values for use in tooltip formatter
+      const radarCategories = chart.data.categories || chart.data.labels || [];
+      const radarValues = chart.data.values || [];
+      
       return {
         backgroundColor,
         color: radarColors,
         tooltip: {
           trigger: 'item',
-          formatter: '{b}: {c}',
+          formatter: function (params: any) {
+            // For radar charts, params.value is an array of all values
+            // We need to identify which indicator point is being hovered
+            if (!params || !params.value || !Array.isArray(params.value)) {
+              return '';
+            }
+            
+            let indicatorIndex = -1;
+            
+            // Try to get indicator index from params
+            if (params.dimensionIndex !== undefined && params.dimensionIndex !== null) {
+              const dimIndex = Number(params.dimensionIndex);
+              if (!isNaN(dimIndex) && dimIndex >= 0 && dimIndex < radarCategories.length) {
+                indicatorIndex = dimIndex;
+              }
+            } else if (params.axisValue !== undefined && typeof params.axisValue === 'string') {
+              const foundIndex = radarCategories.indexOf(params.axisValue);
+              if (foundIndex >= 0) {
+                indicatorIndex = foundIndex;
+              }
+            }
+            
+            // If we found the index, show that specific category and value using map
+            if (indicatorIndex >= 0 && indicatorIndex < radarCategories.length && indicatorIndex < radarValues.length) {
+              const categoryName = radarCategories[indicatorIndex];
+              const categoryValue = radarValues[indicatorIndex];
+              
+              // Use map to format the value display
+              const formattedValue = [categoryValue].map((val: number) => val.toLocaleString()).join('');
+              
+              return `<div style="padding: 4px 8px; font-family: 'Inter';">
+                        <div style="font-weight: 600; margin-bottom: 8px;">${categoryName}</div>
+                        <div style="font-size: 14px;">Value: ${formattedValue}</div>
+                      </div>`;
+            }
+            
+            // Fallback: if we can't determine the index, map over all categories and values
+            const valuesList = radarCategories.map((category: string, index: number) => {
+              const value = radarValues[index];
+              return `<div style="font-size: 14px; margin-bottom: 2px;">${category}: ${value ? value.toLocaleString() : ''}</div>`;
+            }).join('');
+            
+            return `<div style="padding: 4px 8px; font-family: 'Inter';">
+                      ${valuesList}
+                    </div>`;
+          },
           backgroundColor: isDark ? theme.palette.background.paper : '#fff',
           borderColor: gridColor,
           textStyle: {
@@ -1736,8 +1941,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 name: label,
                 max: Math.max(...chart.data.values) * 1.2,
               })),
-          radius: '75%',
-          center: ['50%', '60%'],
+          radius: '65%',
+          center: ['50%', '50%'],
           splitLine: {
             lineStyle: {
               color: radarColors[1],
@@ -3008,10 +3213,13 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             type: 'bar',
             data: chart.data.bar,
             itemStyle: {
-              color: isDark ? lineBarColors[5] : '#f3d9ed',
+              // Use function to assign different colors from palette for each bar
+              color: function (params: any) {
+                return lineBarColors[params.dataIndex % lineBarColors.length];
+              },
               borderRadius: [6, 6, 0, 0],
               shadowBlur: 8,
-              shadowColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(130, 2, 99, 0.08)',
+              shadowColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.08)',
             },
             emphasis: { focus: 'series' },
           },
@@ -3024,12 +3232,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             symbolSize: 10,
             lineStyle: {
               width: 4,
-              color: isDark ? lineBarColors[0] : '#820263',
+              color: lineBarColors[0], // Blue from palette
             },
             itemStyle: {
-              color: lineBarColors[0],
+              color: lineBarColors[0], // Blue from palette
               shadowBlur: 8,
-              shadowColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(130, 2, 99, 0.15)',
+              shadowColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(41, 112, 255, 0.15)', // Using palette color with opacity
             },
           },
         ],
