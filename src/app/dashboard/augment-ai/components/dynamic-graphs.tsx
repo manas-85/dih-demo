@@ -702,6 +702,11 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
                                 let fullName = params.name;
                                 const displayedName = params.name;
                                 
+                                // Safety check: ensure displayedName exists and is a string
+                                if (!displayedName || typeof displayedName !== 'string') {
+                                  return;
+                                }
+                                
                                 // If the displayed name ends with '...', it's truncated
                                 if (displayedName.endsWith('...')) {
                                   const truncatedPart = displayedName.replace('...', '');
@@ -718,6 +723,11 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
                                   if (exactMatch) {
                                     fullName = exactMatch;
                                   }
+                                }
+                                
+                                // Safety check: ensure fullName is valid before proceeding
+                                if (!fullName || typeof fullName !== 'string') {
+                                  return;
                                 }
                                 
                                 // Find the data index for this name
@@ -1693,7 +1703,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         },
         xAxis: {
           type: 'value',
-          name: chart.x_axis,
+          name: chart.y_axis, // In horizontal bar chart, x-axis shows values (y_axis label)
           nameLocation: 'center',
           nameGap: 35,
           nameTextStyle: getAxisNameStyle(textColor),
@@ -1719,7 +1729,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         },
         yAxis: {
           type: 'category',
-          data: chart.data.x,
+          data: chart.data.y, // In horizontal bar chart, y-axis shows categories (height ranges)
+          name: chart.x_axis, // Categories label (e.g., "Height Range (meters)")
+          nameLocation: 'center',
+          nameGap: 50,
+          nameRotate: 90,
+          nameTextStyle: getAxisNameStyle(textColor),
           axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
@@ -1732,7 +1747,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           {
             name: chart.title || 'Series',
             type: 'bar',
-            data: chart.data.y.map((value: any, i: number) => {
+            data: chart.data.x.map((value: any, i: number) => {
+              // In horizontal bar chart, x-axis shows values (tower counts)
               const numValue = typeof value === 'number' ? value : parseFloat(value) || 0;
               return {
                 value: numValue,

@@ -27,7 +27,7 @@ table,
 /* Table Header - Match MUI DataGrid header style */
 table thead,
 .data-table thead {
-  background-color: var(--table-header-background, #fafafa);
+  background-color: #fafafa !important; /* Fixed background color for both light and dark mode */
   border-bottom: 1px solid var(--table-border-color, rgba(224, 224, 224, 1));
 }
 
@@ -361,16 +361,16 @@ table.table-loading,
 
 [data-theme*="dark"] table thead,
 [data-theme*="dark"] .data-table thead {
-  background-color: var(--table-header-background) !important;
+  background-color: #1c2536 !important; /* Fixed background color for both light and dark mode */
 }
 
 [data-theme*="dark"] table tbody tr:hover,
 [data-theme*="dark"] .data-table tbody tr:hover {
-  background-color: var(--mui-palette-primary-light-hover, var(--mui-palette-primary-light, rgba(230, 179, 192, 0.315))) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important; /* Light grey hover for dark mode */
 }
 
 [data-theme*="dark"] .data-table-striped tbody tr:nth-child(even):hover {
-  background-color: var(--mui-palette-primary-light-hover, var(--mui-palette-primary-light, rgba(230, 179, 192, 0.315))) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important; /* Light grey hover for dark mode */
 }
 
 [data-theme*="dark"] table thead th,

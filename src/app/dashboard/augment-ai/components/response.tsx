@@ -1298,6 +1298,9 @@ const Response: React.FC<ResponseProps> = ({
             borderColor: 'divider',
             boxShadow: '0 4px 16px rgba(30,77,120,0.10)',
             borderRadius: '12px',
+            '& thead': {
+              backgroundColor: '#fafafa', // Fixed background color for both light and dark mode
+            },
             '& tbody tr': {
               transition: 'background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
               '&:hover': {
