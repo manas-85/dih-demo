@@ -35,9 +35,7 @@ import {
 } from '@mui/material';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { Scrollbar } from 'src/components/scrollbar';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { CustomEditableInputFields } from 'src/custom-components/custom-input-fields/custom-editable-input-fields';
 import { alpha } from '@mui/system/colorManipulator';
 import { locationsApi } from 'src/app/api/locations';
@@ -54,14 +52,12 @@ import {
   FieldsMapperWithInstance,
 } from '@/types/location-types';
 import { LocationTypeAPI } from 'src/app/api/locations/types';
-import AddIcon from '@mui/icons-material/Add';
 import { DropdownSelection, MediaFile, FilterOperator, FilterOption } from '@/types/common';
 
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import { HttpStatusCode } from 'axios';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { ApiSearchOption, CustomApiSearchDropdown } from '@/custom-components/custom-api-search-dropdown';
-import { FireplaceRounded } from '@mui/icons-material';
 
 // Initial values for the system defined fields
 const systemDefinedInitialValues = {
@@ -152,14 +148,14 @@ type LockState = 'unlocked' | 'soft-locked' | 'hard-locked' | 'permanently-locke
 const Page = () => {
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
-  const loading = useLoadingDelay();
+  // const loading = useLoadingDelay();
   const { showSnackbar } = useUI();
   const router = useRouter();
   const theme = useTheme();
-  const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
-  const locationIDRef = useRef<HTMLInputElement>(null);
-  const latitudeRef = useRef<HTMLInputElement>(null);
-  const longitudeRef = useRef<HTMLInputElement>(null);
+  // const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
+  // const locationIDRef = useRef<HTMLInputElement>(null);
+  // const latitudeRef = useRef<HTMLInputElement>(null);
+  // const longitudeRef = useRef<HTMLInputElement>(null);
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [isCancelDialogOpen, setCancelDialogOpen] = React.useState(false);
 
@@ -182,8 +178,8 @@ const Page = () => {
     value: LocationType | LocationTypeCategory | null;
   } | null>(null);
   const [isFormSaved, setIsFormSaved] = useState<boolean>(false);
-  const [selectedCity, setSelectedCity] = useState<string[]>([]);
-  const [selectedAssignee, setSelectedAssignee] = useState<string[]>([]);
+  // const [selectedCity, setSelectedCity] = useState<string[]>([]);
+  // const [selectedAssignee, setSelectedAssignee] = useState<string[]>([]);
   const [inputValue, setInputValue] = useState<string>('');
   const [files, setFiles] = useState<File[]>([]);
   const [locationTypes, setLocationTypes] = useState<LocationType[]>([]);
