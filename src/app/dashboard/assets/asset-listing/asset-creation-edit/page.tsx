@@ -131,6 +131,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   const [partSelected, setPartSelected] = useState<string | null>(null);
   const [partNameSelected, setPartNameSelected] = useState<string | null>(null);
   const [partNameInputValue, setPartNameInputValue] = useState('');
+  const [partNumberInputValue, setPartNumberInputValue] = useState('');
   const [manufacturerValue, setManufacturerValue] = useState<string | null>(null);
   const [manufacturerInputValue, setManufacturerInputValue] = useState('');
   const [description, setDescription] = useState('');
@@ -175,6 +176,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   const partNumberfileInputRef = useRef<HTMLInputElement | null>(null);
   const serialNumberfileInputRef = useRef<HTMLInputElement | null>(null);
   const previousDrawerOpenRef = useRef<boolean>(false);
+  // Refs to track if user is actively editing (to prevent sync loops)
+  const isPartNumberUserEditRef = useRef<boolean>(false);
+  const isPartNameUserEditRef = useRef<boolean>(false);
 
   // Form validation hook
   const { isDirty, isValid } = useAssetFormValidation({
@@ -403,6 +407,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
               if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.part_number || fieldResponse.fieldName === 'part_number') {
                 setPartSelected(fieldValue);
+                setPartNumberInputValue(fieldValue || '');
                 setFormFieldValues(prev => ({ ...prev, part_number: fieldValue }));
 
                 // Filter part name options based on loaded Part Number (for edit mode)
@@ -522,6 +527,58 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
     fetchAssetData().then(r => console.log(r));
   }, [assetId, drawerOpen, fetchPartDefinitions]);
+
+  // Synchronize partSelected with assetDefinedQuestion.fieldResponses (for Part Number field)
+  // This ensures UI state stays in sync with model state when model state changes externally
+  // Only syncs when not in a user edit session to avoid overriding user input
+  useEffect(() => {
+    if (!assetDefinedQuestion.fieldResponses) return;
+
+    // Skip sync if user is actively editing Part Number
+    if (isPartNumberUserEditRef.current) {
+      isPartNumberUserEditRef.current = false; // Reset flag after skipping
+      return;
+    }
+
+    const partNumberField = assetDefinedQuestion.fieldResponses.find(
+      field => field.defaultFieldId === AssetDefaultQuestionsType.part_number || field.fieldName === 'part_number'
+    );
+
+    if (partNumberField) {
+      const fieldValue = partNumberField.value || null;
+      // Only sync if there's a mismatch (model changed externally, e.g., from Part Name change)
+      if (partSelected !== fieldValue) {
+        setPartSelected(fieldValue);
+        setPartNumberInputValue(fieldValue || '');
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assetDefinedQuestion.fieldResponses]);
+
+  // Synchronize partNameSelected with assetDefinedQuestion.fieldResponses (for Part Name field)
+  useEffect(() => {
+    if (!assetDefinedQuestion.fieldResponses) return;
+
+    // Skip sync if user is actively editing Part Name
+    if (isPartNameUserEditRef.current) {
+      isPartNameUserEditRef.current = false; // Reset flag after skipping
+      return;
+    }
+
+    const partNameField = assetDefinedQuestion.fieldResponses.find(
+      field => field.defaultFieldId === AssetDefaultQuestionsType.part_name || field.fieldName === 'part_name'
+    );
+
+    if (partNameField) {
+      const fieldValue = partNameField.value || null;
+      // Only sync if there's a mismatch (model changed externally)
+      if (partNameSelected !== fieldValue) {
+        setPartNameSelected(fieldValue);
+        setPartNameInputValue(fieldValue || '');
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assetDefinedQuestion.fieldResponses]);
 
   /**
    *
@@ -660,6 +717,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     setSerializedValue(null);
     setPartSelected(null);
     setPartNameSelected(null);
+    setPartNumberInputValue('');
+    setPartNameInputValue('');
     setManufacturerValue(null);
     setDomainNameSelected(null);
     setDescription('');
@@ -668,6 +727,17 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     setFilteredPartNameOptions([]);
     setFilteredPartNumberOptions([]);
   };
+
+  // Helper function to mark a field as dirty (for edit mode)
+  const markFieldAsDirty = useCallback(
+    (fieldTemplateId: string) => {
+      if (assetId) {
+        // Only track dirty fields in edit mode
+        setDirtyFields(prev => new Set(prev).add(fieldTemplateId));
+      }
+    },
+    [assetId]
+  );
 
   // Helper function to check if Part Number and Part Name match a part definition and set description & manufacturer
   const updateDescriptionFromPartDefinition = useCallback(
@@ -726,6 +796,11 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     const partNumberValue = typeof newValue === 'string' ? newValue : newValue?.partNumber || null;
     const isPartDefinitionObject = typeof newValue === 'object' && newValue !== null;
 
+    // Update input value state to match the selected value
+    setPartNumberInputValue(partNumberValue || '');
+
+    // Mark that this is a user-initiated change to prevent sync loop
+    isPartNumberUserEditRef.current = true;
     setPartSelected(partNumberValue);
     setFormFieldValues(prev => ({ ...prev, part_number: partNumberValue }));
 
@@ -754,7 +829,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
         if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
           // Mark part_number as dirty in edit mode
           if (assetId) markFieldAsDirty(field.fieldTemplateId);
-          return { ...field, value: partNumberValue || '' }; // Use empty string instead of null for freeSolo values
+          // Use null for cleared values, empty string only for freeSolo custom values
+          return { ...field, value: partNumberValue || null };
         }
         if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
           // Mark part_name as dirty in edit mode
@@ -817,16 +893,21 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       // Also clear filtered Part Number options when Part Number is cleared
       setFilteredPartNumberOptions([]);
 
-      // When Part Number is cleared (null/empty), explicitly ensure Part Name field.value is cleared
-      // This is a safety check to ensure field.value is definitely cleared, even if the first update didn't work
+      // When Part Number is cleared (null/empty), ensure both Part Number and Part Name field.value are cleared
+      // This ensures model state is synchronized with UI state
       if (!partNumberValue) {
-        // Force clear Part Name field.value by updating assetDefinedQuestion again
         setAssetDefinedQuestion(prev => {
           if (!prev.fieldResponses) return prev;
 
           const updatedFieldResponses = prev.fieldResponses.map(field => {
+            // Clear Part Number field value
+            if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
+              if (assetId) markFieldAsDirty(field.fieldTemplateId);
+              return { ...field, value: null };
+            }
+            // Clear Part Name field value
             if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
-              // Explicitly set to null to ensure it's cleared
+              if (assetId) markFieldAsDirty(field.fieldTemplateId);
               return { ...field, value: null };
             }
             return field;
@@ -839,7 +920,11 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   };
 
   // Handle input change for freeSolo to capture custom typed values
+  // Only updates local input state during typing - form state is updated on blur via handlePartNumberBlur
   const handlePartInputChange = (event: React.SyntheticEvent, newInputValue: string, reason: string) => {
+    // Always update the input value for display (this doesn't cause focus loss)
+    setPartNumberInputValue(newInputValue);
+
     // Skip programmatic resets triggered when value/inputValue props change (e.g., during initial load)
     if (reason === 'reset') {
       return;
@@ -851,75 +936,112 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       return;
     }
 
-    // Check if the typed value matches a part definition
+    // Check if the typed value matches a part definition - only trigger full update on exact match
     const matchingPart = partDefinitions.find(pd => pd.partNumber === newInputValue);
 
     if (matchingPart) {
-      // If it matches, use the PartDefinition object to trigger filtering and auto-selection logic
-      // This ensures Part Name options are filtered and auto-selected if there's only one
+      // If it matches exactly, use the PartDefinition object to trigger filtering and auto-selection logic
       handlePartChange(event, matchingPart);
       return;
     }
 
-    // This is a custom value (doesn't match any part definition), update it immediately
+    // For custom values (no exact match), only update local state during typing
+    // The form state (assetDefinedQuestion) will be updated on blur
     if (newInputValue) {
       setPartSelected(newInputValue);
-      // Preserve Part Name if it's already set (especially if it's a custom value)
-      // Only clear Manufacturer and Description when typing a custom Part Number
-      setFormFieldValues(prev => ({ ...prev, part_number: newInputValue, manufacturer: null, description: null }));
-
-      // Only clear Manufacturer and Description when typing a custom Part Number
-      // Preserve Part Name if it was already set
-      setManufacturerValue(null);
-      setManufacturerInputValue('');
-      setDescription('');
-
-      setAssetDefinedQuestion(prev => {
-        const updatedFieldResponses = prev.fieldResponses?.map(field => {
-          if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
-            return { ...field, value: newInputValue };
-          }
-          // Don't clear Part Name when typing custom Part Number - preserve existing Part Name
-          // Only clear Manufacturer and Description
-          if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
-            return { ...field, value: null, dropdownSelections: [] };
-          }
-          if (field.defaultFieldId === AssetDefaultQuestionsType.description) {
-            return { ...field, value: null };
-          }
-          return field;
-        });
-        return { ...prev, fieldResponses: updatedFieldResponses };
-      });
-      // Clear filtered options for custom Part Numbers
-      setFilteredPartNameOptions([]);
-      setFilteredPartNumberOptions([]);
     }
   };
+
+  // Handle blur for Part Number field - commits the typed value to form state
+  const handlePartNumberBlur = useCallback(() => {
+    const currentInputValue = partNumberInputValue;
+
+    // Skip if empty (already handled by onChange with null)
+    if (!currentInputValue) return;
+
+    // Check if it matches a part definition
+    const matchingPart = partDefinitions.find(pd => pd.partNumber === currentInputValue);
+
+    // If it matches a part definition, the onChange already handled it
+    if (matchingPart) return;
+
+    // Commit custom value to form state on blur
+    setFormFieldValues(prev => ({ ...prev, part_number: currentInputValue, manufacturer: null, description: null }));
+    setManufacturerValue(null);
+    setManufacturerInputValue('');
+    setDescription('');
+
+    setAssetDefinedQuestion(prev => {
+      const updatedFieldResponses = prev.fieldResponses?.map(field => {
+        if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
+          // Mark as dirty in edit mode
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
+          return { ...field, value: currentInputValue };
+        }
+        // Clear Manufacturer and Description for custom Part Numbers
+        if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
+          return { ...field, value: null, dropdownSelections: [] };
+        }
+        if (field.defaultFieldId === AssetDefaultQuestionsType.description) {
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
+          return { ...field, value: null };
+        }
+        return field;
+      });
+      return { ...prev, fieldResponses: updatedFieldResponses };
+    });
+
+    // Clear filtered options for custom Part Numbers
+    setFilteredPartNameOptions([]);
+    setFilteredPartNumberOptions([]);
+  }, [partNumberInputValue, partDefinitions, assetId, markFieldAsDirty]);
 
   const handlePartNameChange = (event: React.SyntheticEvent, newValue: PartDefinition | string | null) => {
     // Handle both PartDefinition object and string (when user types custom value)
     const partNameValue = typeof newValue === 'string' ? newValue : newValue?.partName || null;
 
+    // Mark that this is a user-initiated change to prevent sync loop
+    isPartNameUserEditRef.current = true;
     setPartNameSelected(partNameValue);
     setPartNameInputValue(partNameValue || '');
 
     // If Part Name is cleared, also clear Part Number, Manufacturer and Description
     if (!partNameValue) {
-      // Clear Part Number when Part Name is cleared
+      // Clear Part Number when Part Name is cleared - update both UI state and model state synchronously
       setPartSelected(null);
+      setPartNumberInputValue('');
       setManufacturerValue(null);
       setManufacturerInputValue('');
       setDescription('');
       setFormFieldValues(prev => ({ ...prev, part_name: null, part_number: null, manufacturer: null, description: null }));
       // Clear filtered Part Number options when Part Name is cleared
       setFilteredPartNumberOptions([]);
+
+      // Immediately update assetDefinedQuestion to clear Part Number value
+      // This ensures model state is updated synchronously with UI state
+      setAssetDefinedQuestion(prev => {
+        const updatedFieldResponses = prev.fieldResponses?.map(field => {
+          if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
+            if (assetId) markFieldAsDirty(field.fieldTemplateId);
+            return { ...field, value: null };
+          }
+          return field;
+        });
+        return { ...prev, fieldResponses: updatedFieldResponses };
+      });
     } else {
       setFormFieldValues(prev => ({ ...prev, part_name: partNameValue }));
 
       // Filter Part Number options based on selected Part Name (only if Part Number is not already selected)
       // This enables bidirectional filtering when Part Name is selected first
-      if (!partSelected) {
+      // Read from current state to check if Part Number is already set
+      const partNumberField = assetDefinedQuestion.fieldResponses?.find(
+        f => f.defaultFieldId === AssetDefaultQuestionsType.part_number || f.fieldName === 'part_number'
+      );
+      const currentPartNumberValue = partNumberField?.value || null;
+
+      if (!currentPartNumberValue) {
         const matchingParts = partDefinitions.filter(pd => pd.partName === partNameValue);
         setFilteredPartNumberOptions(matchingParts);
         console.log('🔍 Filtered part number options based on part name:', matchingParts);
@@ -932,9 +1054,13 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
           // Update the Part Number field value in assetDefinedQuestion
           setAssetDefinedQuestion(prev => {
-            const updatedFieldResponses = prev.fieldResponses?.map(field =>
-              field.defaultFieldId === AssetDefaultQuestionsType.part_number ? { ...field, value: singlePartNumber || '' } : field
-            );
+            const updatedFieldResponses = prev.fieldResponses?.map(field => {
+              if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
+                if (assetId) markFieldAsDirty(field.fieldTemplateId);
+                return { ...field, value: singlePartNumber || '' };
+              }
+              return field;
+            });
             return { ...prev, fieldResponses: updatedFieldResponses };
           });
 
@@ -952,6 +1078,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     setAssetDefinedQuestion(prev => {
       const updatedFieldResponses = prev.fieldResponses?.map(field => {
         if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
+          // Mark part_name as dirty in edit mode
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
           // Use null when clearing, otherwise use the value
           return { ...field, value: partNameValue };
         }
@@ -963,10 +1091,26 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             return { ...field, value: null };
           }
           if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
+            if (assetId) markFieldAsDirty(field.fieldTemplateId);
             return { ...field, value: null, dropdownSelections: [] };
           }
           if (field.defaultFieldId === AssetDefaultQuestionsType.description) {
+            if (assetId) markFieldAsDirty(field.fieldTemplateId);
             return { ...field, value: null };
+          }
+        } else {
+          // When Part Name is updated with a new value (not cleared)
+          // Ensure Part Number stays null if it was already null (unless auto-selected above)
+          if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
+            // If Part Number is currently null, keep it null (don't change it)
+            // This ensures that when Part Name is cleared and then updated, Part Number stays null
+            const currentPartNumberValue = field.value;
+            if (currentPartNumberValue === null || currentPartNumberValue === undefined || currentPartNumberValue === '') {
+              // Part Number is already null, keep it null
+              return field;
+            }
+            // Part Number has a value, keep it (unless it was auto-selected above, which is handled separately)
+            return field;
           }
         }
         return field;
@@ -979,11 +1123,15 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   };
 
   // Handle input change for freeSolo to capture custom typed values for Part Name
+  // Only updates local input state during typing - form state is updated on blur via handlePartNameBlur
   const handlePartNameInputChange = (event: React.SyntheticEvent, newInputValue: string, reason: string) => {
     // Ignore programmatic resets to prevent wiping pre-filled descriptions while loading
     if (reason === 'reset') {
       return;
     }
+
+    // Always update the input value for display (this doesn't cause focus loss)
+    setPartNameInputValue(newInputValue);
 
     // If input is cleared manually, trigger the change handler with null to clear dependent fields
     if (newInputValue === '') {
@@ -991,83 +1139,74 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       return;
     }
 
-    // Only update if it's a custom typed value (not matching any option)
-    const matchingPart = filteredPartNameOptions.find(pd => pd.partName === newInputValue);
-    if (!matchingPart && newInputValue) {
-      // This is a custom value, update it immediately
+    // Check if it matches an option exactly - only trigger full update on exact match
+    const matchingPart = filteredPartNameOptions.length > 0
+      ? filteredPartNameOptions.find(pd => pd.partName === newInputValue)
+      : partDefinitions.find(pd => pd.partName === newInputValue);
+
+    if (matchingPart) {
+      // If it matches exactly, trigger the full change handler
+      handlePartNameChange(event, matchingPart);
+      return;
+    }
+
+    // For custom values (no exact match), only update local state during typing
+    // The form state (assetDefinedQuestion) will be updated on blur
+    if (newInputValue) {
       setPartNameSelected(newInputValue);
-      setPartNameInputValue(newInputValue);
-      setFormFieldValues(prev => ({ ...prev, part_name: newInputValue }));
-
-      // Clear Manufacturer and Description when typing a custom Part Name (before checking for match)
-      setManufacturerValue(null);
-      setManufacturerInputValue('');
-      setDescription('');
-
-      // Filter Part Number options based on typed Part Name (only if Part Number is not already selected)
-      if (!partSelected) {
-        const matchingParts = partDefinitions.filter(pd => pd.partName === newInputValue);
-        setFilteredPartNumberOptions(matchingParts);
-        console.log('🔍 Filtered part number options based on custom part name:', matchingParts);
-
-        // If there's exactly one Part Number option, automatically set it
-        if (matchingParts.length === 1) {
-          const singlePartNumber = matchingParts[0].partNumber;
-          setPartSelected(singlePartNumber);
-          setFormFieldValues(prev => ({ ...prev, part_number: singlePartNumber }));
-
-          // Update the Part Number field value in assetDefinedQuestion
-          setAssetDefinedQuestion(prev => {
-            const updatedFieldResponses = prev.fieldResponses?.map(field =>
-              field.defaultFieldId === AssetDefaultQuestionsType.part_number ? { ...field, value: singlePartNumber || '' } : field
-            );
-            return { ...prev, fieldResponses: updatedFieldResponses };
-          });
-
-          // Check if Part Number and Part Name match and update Description & Manufacturer
-          updateDescriptionFromPartDefinition(singlePartNumber, newInputValue);
-          console.log('✅ Auto-selected Part Number from custom Part Name:', singlePartNumber);
-        }
-      } else {
-        // If Part Number is already selected, clear filtered Part Number options
-        setFilteredPartNumberOptions([]);
-      }
-
-      setAssetDefinedQuestion(prev => {
-        const updatedFieldResponses = prev.fieldResponses?.map(field => {
-          if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
-            return { ...field, value: newInputValue };
-          }
-          // Clear Manufacturer and Description for custom Part Name values
-          if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
-            return { ...field, value: null, dropdownSelections: [] };
-          }
-          if (field.defaultFieldId === AssetDefaultQuestionsType.description) {
-            return { ...field, value: null };
-          }
-          return field;
-        });
-        return { ...prev, fieldResponses: updatedFieldResponses };
-      });
-
-      // Check if this custom Part Name + Part Number combination matches a part definition
-      // This allows auto-population of Description and Manufacturer even for custom values
-      if (partSelected) {
-        updateDescriptionFromPartDefinition(partSelected, newInputValue);
-      }
     }
   };
 
-  // Helper function to mark a field as dirty (for edit mode)
-  const markFieldAsDirty = useCallback(
-    (fieldTemplateId: string) => {
-      if (assetId) {
-        // Only track dirty fields in edit mode
-        setDirtyFields(prev => new Set(prev).add(fieldTemplateId));
-      }
-    },
-    [assetId]
-  );
+  // Handle blur for Part Name field - commits the typed value to form state
+  const handlePartNameBlur = useCallback(() => {
+    const currentInputValue = partNameInputValue;
+
+    // Skip if empty (already handled by onChange with null)
+    if (!currentInputValue) return;
+
+    // Check if it matches a part definition
+    const matchingPart = filteredPartNameOptions.length > 0
+      ? filteredPartNameOptions.find(pd => pd.partName === currentInputValue)
+      : partDefinitions.find(pd => pd.partName === currentInputValue);
+
+    // If it matches a part definition, the onChange already handled it
+    if (matchingPart) return;
+
+    // Commit custom value to form state on blur
+    setFormFieldValues(prev => ({ ...prev, part_name: currentInputValue, part_number: null, manufacturer: null, description: null }));
+
+    // Clear dependent fields for custom Part Name
+    setPartSelected(null);
+    setPartNumberInputValue('');
+    setManufacturerValue(null);
+    setManufacturerInputValue('');
+    setDescription('');
+    setFilteredPartNumberOptions([]);
+
+    setAssetDefinedQuestion(prev => {
+      const updatedFieldResponses = prev.fieldResponses?.map(field => {
+        if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
+          return { ...field, value: currentInputValue };
+        }
+        // Clear Part Number, Manufacturer and Description for custom Part Name values
+        if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
+          return { ...field, value: null };
+        }
+        if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
+          return { ...field, value: null, dropdownSelections: [] };
+        }
+        if (field.defaultFieldId === AssetDefaultQuestionsType.description) {
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
+          return { ...field, value: null };
+        }
+        return field;
+      });
+      return { ...prev, fieldResponses: updatedFieldResponses };
+    });
+  }, [partNameInputValue, filteredPartNameOptions, partDefinitions, assetId, markFieldAsDirty]);
 
   // Generic file upload handler for Part Name, Part Number, and Serial Number fields (input type="file")
   const handleSpecialFieldFilesDrop = useCallback(
@@ -1900,7 +2039,13 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                 options={
                   // Use filtered Part Number options if Part Name is selected first and Part Number is not selected
                   // Otherwise use all part definitions
-                  filteredPartNumberOptions.length > 0 && !partSelected ? filteredPartNumberOptions : partDefinitions
+                  (() => {
+                    const partNumberField = assetDefinedQuestion.fieldResponses?.find(
+                      f => f.defaultFieldId === AssetDefaultQuestionsType.part_number || f.fieldName === 'part_number'
+                    );
+                    const partNumberValue = partNumberField?.value || null;
+                    return filteredPartNumberOptions.length > 0 && !partNumberValue ? filteredPartNumberOptions : partDefinitions;
+                  })()
                 }
                 freeSolo
                 getOptionLabel={option => (typeof option === 'string' ? option : option.partNumber || '')}
@@ -1912,13 +2057,42 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                 }}
                 className='no-label-autocomplete-field'
                 value={
-                  // Check both filtered and all part definitions for value matching
-                  (filteredPartNumberOptions.length > 0 && !partSelected ? filteredPartNumberOptions : partDefinitions).find(
-                    pd => pd.partNumber === (partSelected || field.value)
-                  ) || (partSelected || field.value ? ((partSelected || field.value) as string) : null)
+                  // Read directly from assetDefinedQuestion.fieldResponses to ensure UI reflects current state
+                  // This is critical when Part Name is cleared/updated - partSelected state might be stale
+                  (() => {
+                    // Always read from current state, not from partSelected (which might be stale due to sync delay)
+                    const partNumberField = assetDefinedQuestion.fieldResponses?.find(
+                      f => f.defaultFieldId === AssetDefaultQuestionsType.part_number || f.fieldName === 'part_number'
+                    );
+                    const currentValue =
+                      partNumberField?.value === '' || partNumberField?.value === undefined || partNumberField?.value === null
+                        ? null
+                        : partNumberField?.value || null;
+
+                    if (!currentValue) return null;
+
+                    // Try to find matching PartDefinition object first
+                    const options = filteredPartNumberOptions.length > 0 && !currentValue ? filteredPartNumberOptions : partDefinitions;
+                    const matchingPart = options.find(pd => pd.partNumber === currentValue);
+
+                    // Return PartDefinition object if found, otherwise return string value for freeSolo
+                    return matchingPart || (currentValue as string);
+                  })()
+                }
+                inputValue={
+                  // Use partNumberInputValue if user is typing, otherwise read from current state
+                  partNumberInputValue !== undefined && partNumberInputValue !== ''
+                    ? partNumberInputValue
+                    : (() => {
+                        const partNumberField = assetDefinedQuestion.fieldResponses?.find(
+                          f => f.defaultFieldId === AssetDefaultQuestionsType.part_number || f.fieldName === 'part_number'
+                        );
+                        return partNumberField?.value || '';
+                      })()
                 }
                 onChange={handlePartChange}
                 onInputChange={(event, newInputValue, reason) => handlePartInputChange(event, newInputValue, reason)}
+                onBlur={handlePartNumberBlur}
                 loading={partDefinitionsLoading}
                 sx={{ flexGrow: 1 }}
                 renderInput={params => (
@@ -2038,10 +2212,24 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
           <TableCell>
             <Box display='flex' alignItems='center'>
               <Autocomplete
+                key={`part-name-${field.fieldTemplateId}-${(() => {
+                  // Only change key when value transitions between null and non-null (not on every keystroke)
+                  const partNameField = assetDefinedQuestion.fieldResponses?.find(
+                    f => f.defaultFieldId === AssetDefaultQuestionsType.part_name || f.fieldName === 'part_name'
+                  );
+                  const value = partNameField?.value;
+                  return value === null || value === undefined || value === '' ? 'null' : 'has-value';
+                })()}`}
                 options={
                   // Use filtered Part Name options if Part Number is selected
                   // Otherwise use all part definitions
-                  filteredPartNameOptions.length > 0 && partSelected ? filteredPartNameOptions : partDefinitions
+                  (() => {
+                    const partNumberField = assetDefinedQuestion.fieldResponses?.find(
+                      f => f.defaultFieldId === AssetDefaultQuestionsType.part_number || f.fieldName === 'part_number'
+                    );
+                    const partNumberValue = partNumberField?.value || null;
+                    return filteredPartNameOptions.length > 0 && partNumberValue ? filteredPartNameOptions : partDefinitions;
+                  })()
                 }
                 getOptionLabel={option => (typeof option === 'string' ? option : option.partName || '')}
                 isOptionEqualToValue={(option, value) => {
@@ -2056,18 +2244,41 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                 freeSolo
                 className='no-label-autocomplete-field'
                 value={
-                  partNameSelected !== null
-                    ? // Check both filtered and all part definitions for value matching
-                      (filteredPartNameOptions.length > 0 && partSelected ? filteredPartNameOptions : partDefinitions).find(
-                        pd => pd.partName === partNameSelected
-                      ) || partNameSelected
-                    : field.value
-                      ? (filteredPartNameOptions.length > 0 && partSelected ? filteredPartNameOptions : partDefinitions).find(
-                          pd => pd.partName === field.value
-                        ) || field.value
-                      : null
+                  // Read directly from assetDefinedQuestion.fieldResponses to ensure UI reflects current state
+                  (() => {
+                    // Always read from current state, not from partNameSelected (which might be stale due to sync delay)
+                    const partNameField = assetDefinedQuestion.fieldResponses?.find(
+                      f => f.defaultFieldId === AssetDefaultQuestionsType.part_name || f.fieldName === 'part_name'
+                    );
+                    const currentValue =
+                      partNameField?.value === '' || partNameField?.value === undefined || partNameField?.value === null ? null : partNameField?.value || null;
+
+                    if (!currentValue) return null;
+
+                    // Try to find matching PartDefinition object first
+                    const partNumberField = assetDefinedQuestion.fieldResponses?.find(
+                      f => f.defaultFieldId === AssetDefaultQuestionsType.part_number || f.fieldName === 'part_number'
+                    );
+                    const partNumberValue = partNumberField?.value || null;
+                    const options = filteredPartNameOptions.length > 0 && partNumberValue ? filteredPartNameOptions : partDefinitions;
+                    const matchingPart = options.find(pd => pd.partName === currentValue);
+
+                    // Return PartDefinition object if found, otherwise return string value for freeSolo
+                    return matchingPart || (currentValue as string);
+                  })()
                 }
-                inputValue={partNameInputValue}
+                inputValue={
+                  // Control input value explicitly to ensure it clears when value is null
+                  // Use partNameInputValue if user is typing, otherwise read from current state
+                  partNameInputValue !== undefined && partNameInputValue !== ''
+                    ? partNameInputValue
+                    : (() => {
+                        const partNameField = assetDefinedQuestion.fieldResponses?.find(
+                          f => f.defaultFieldId === AssetDefaultQuestionsType.part_name || f.fieldName === 'part_name'
+                        );
+                        return partNameField?.value || '';
+                      })()
+                }
                 onChange={handlePartNameChange}
                 onInputChange={(event, newInputValue, reason) => {
                   // Always update the input value for display
@@ -2075,6 +2286,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   // Call the original handler for business logic
                   handlePartNameInputChange(event, newInputValue, reason);
                 }}
+                onBlur={handlePartNameBlur}
                 sx={{ flexGrow: 1 }}
                 renderInput={params => <TextField {...params} placeholder='Part Name' />}
               />
