@@ -15,7 +15,6 @@ import {
   Checkbox,
   FormControlLabel,
   Switch,
-  CardHeader,
   CardContent,
   Divider,
   Chip,
@@ -32,19 +31,14 @@ import {
   TableBody,
   TableRow,
   TableCell,
-  CircularProgress,
   Skeleton,
 } from '@mui/material';
-import { SeverityPill } from 'src/components/severity-pill';
 import { useCallback, useState, useEffect, useRef, useMemo } from 'react';
 import {
-  faArrowRight,
   faEdit,
   faCheck,
   faTimes,
-  faLock,
   faChevronDown,
-  faChevronUp,
   faChevronRight,
   faChevronLeft,
   faList,
@@ -67,15 +61,11 @@ import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { faGripDotsVertical, faEllipsisVertical, faClone, faTrash, faSquareList } from '@fortawesome/pro-regular-svg-icons';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
-import { EntityCustomFields } from './customFields';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { HomeOutlined } from '@mui/icons-material';
-import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid, convertHexToRGBA } from 'src/custom-components/reusable-functions/functions';
 import { GridDensity } from '@mui/x-data-grid-premium';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import { GridColDef, GridRowSelectionModel } from '@mui/x-data-grid-pro';
-import { dataGridStylesDrawerListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
+import { GridRowSelectionModel } from '@mui/x-data-grid-pro';
 import {
   CategoryConfigurationDTO,
   LocationTypeCategory,
@@ -84,7 +74,6 @@ import {
   Field as LocationField,
   Section as LocationSection,
   PublishDraftRequest,
-  PublishDraftResponse,
   DataType,
   Section,
   Field,
@@ -506,9 +495,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const [editingFieldId, setEditingFieldId] = useState<number | null>(null);
   const [tempAlias, setTempAlias] = useState<string>('');
   const [searchValue, setSearchValue] = useState<string>('');
-  const [isCoreFieldsExpanded, setIsCoreFieldsExpanded] = useState(true);
-  const [isAdditionalFieldsExpanded, setIsAdditionalFieldsExpanded] = useState(false);
-  const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
+
   const [expandedSections, setExpandedSections] = useState<Set<number | string>>(new Set([1])); // Section 1 is expanded by default
   const { showSnackbar } = useUI();
   const router = useRouter();
@@ -559,10 +546,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const [createFromValue, setCreateFromValue] = useState<string>('emptyform');
   const [source, setSource] = useState<string>('gallery');
   const loading = useLoadingDelay(1000);
-  const [density, setDensity] = useState<GridDensity>('standard');
-  const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
-  const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = useState(true);
+
   const showPaginationProject = ticketTypeRows.length >= 100;
 
   // Horizontal scroll for chip views
@@ -721,13 +705,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const [dragOverDropdownOptionIndex, setDragOverDropdownOptionIndex] = useState<number | null>(null);
 
   // Drag and drop state for core fields
-  const [draggedCoreFieldId, setDraggedCoreFieldId] = useState<number | null>(null);
-  const [dragOverCoreFieldId, setDragOverCoreFieldId] = useState<number | null>(null);
-  const [dragOverCoreField, setDragOverCoreField] = useState<any>(null);
 
   // Drag and drop state for optional fields
-  const [draggedFieldId, setDraggedFieldId] = useState<number | null>(null);
-  const [dragOverFieldId, setDragOverFieldId] = useState<number | null>(null);
 
   // Cross-type drag and drop state
   const [draggedItem, setDraggedItem] = useState<{
@@ -1509,10 +1488,10 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         clearTimeout(autoSaveTimerRef);
       }
 
-      // Set new auto-save timer (30 seconds)
+      // Set new auto-save timer (20 seconds)
       const timer = setTimeout(() => {
         triggerDraftChanges(false);
-      }, 30000);
+      }, 20000);
 
       setAutoSaveTimerRef(timer);
     }
@@ -4139,7 +4118,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                     }
                     triggerDraftChanges(true);
                   }}
-                  disabled={isSavingDraft || !validationResult.isValid}
+                  disabled={isSavingDraft || !validationResult.isValid || !hasUnsavedChanges}
                 >
                   {isSavingDraft ? 'Saving...' : 'Save Draft'}
                 </Button>
