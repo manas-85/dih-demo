@@ -4966,16 +4966,15 @@ const Page = () => {
                               </SvgIcon>
                             </ListItemIcon>
                             <Box sx={{ flex: 1, minWidth: 0 }}>
-                              <Typography
+                              <TruncatedTypography
+                                text={chat.title}
                                 variant="body1"
                                 sx={{
                                   color: 'text.primary',
                                   fontWeight: 600,
                                   fontSize: '14px',
                                 }}
-                              >
-                                {chat.title}
-                              </Typography>
+                              />
                             </Box>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                               <Typography
