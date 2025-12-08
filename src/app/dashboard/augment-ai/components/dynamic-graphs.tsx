@@ -2232,8 +2232,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             symbolSize: function (val: any) {
               const sizeValue = Array.isArray(val) ? val[2] : 0;
               if (sizeValue == null || isNaN(sizeValue)) return 0;
-              const minSize = 1;
-              const scaleFactor = 0.3;
+              const minSize = 10;
+              const scaleFactor = 1.0;
               return minSize + Math.sqrt(sizeValue) * scaleFactor;
             },
             itemStyle: {
