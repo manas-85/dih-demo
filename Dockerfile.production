@@ -7,13 +7,11 @@ WORKDIR /app
 # Install pnpm (specific version to match workflow and lockfile)
 RUN corepack enable && corepack prepare pnpm@10 --activate
 
-# Copy package files for better layer caching
-COPY package.json pnpm-lock.yaml ./
-# Install dependencies with optimizations
-RUN pnpm config set store-dir /app/.pnpm-store && \
-    pnpm config set "@fortawesome:registry" https://npm.fontawesome.com/ && \
-    pnpm config set "//npm.fontawesome.com/:_authToken" B02BE582-50E7-4862-BA30-61282E45D5DD && \
-    pnpm install
+# Copy package files and npm configuration
+COPY package.json pnpm-lock.yaml* .npmrc* ./
+
+# Install dependencies
+RUN pnpm install --frozen-lockfile
 
 
 # Stage 2: Builder
