@@ -43,7 +43,7 @@ RUN pnpm install --save-dev env-cmd && \
     rm -rf .pnpm-store
 
 # Production image with minimal footprint
-FROM node:18-alpine AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 
 # Install only runtime dependencies
