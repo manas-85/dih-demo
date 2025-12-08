@@ -97,6 +97,9 @@ const nextConfig = {
   reactStrictMode: false,
   transpilePackages: ['ui'],
   output: 'standalone',
+  experimental: {
+    turbopackFileSystemCacheForDev: true,
+  },
   typescript: {
     // !! WARN !!
     // Dangerously allow production builds to successfully complete even if
@@ -104,11 +107,8 @@ const nextConfig = {
     // !! WARN !!
     ignoreBuildErrors: false,
   },
-  eslint: {
-    // Warning: This allows production builds to successfully complete even if
-    // your project has ESLint errors.
-    ignoreDuringBuilds: true,
-  },
+  // Note: eslint config moved to next lint CLI options (Next.js 15+)
+  // Use: next lint --ignore-during-builds
   // Image optimization configuration
   images: {
     // Enable modern formats for better compression

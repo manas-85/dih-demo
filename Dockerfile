@@ -1,5 +1,5 @@
-# Use the official Node.js 18 Alpine image as base
-FROM node:18-alpine AS base
+# Use the official Node.js 22 Alpine image as base
+FROM node:22-alpine AS base
 
 # Install dependencies only when needed
 FROM base AS deps
@@ -43,7 +43,7 @@ RUN pnpm install --save-dev env-cmd && \
     rm -rf .pnpm-store
 
 # Production image with minimal footprint
-FROM node:18-alpine AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 
 # Install only runtime dependencies

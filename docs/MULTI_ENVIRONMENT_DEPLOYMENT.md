@@ -1,6 +1,7 @@
 # Multi-Environment Deployment Guide
 
-This guide explains how to set up and deploy the Augment-UI application across multiple environments (QA and Production) with proper environment variable management.
+This guide explains how to set up and deploy the Augment-UI application across multiple environments (QA and Production) with proper environment variable
+management.
 
 ## Table of Contents
 
@@ -44,6 +45,7 @@ This will create `.env.qa` and `.env.production` files from the example template
 Edit the created environment files with your actual values:
 
 #### QA Environment (`.env.qa`)
+
 ```bash
 # Update these values for your QA environment
 NEXT_PUBLIC_API_URL=https://api-qa.yourdomain.com
@@ -54,6 +56,7 @@ DATABASE_URL=postgresql://qa_user:qa_password@qa-db.yourdomain.com:5432/augment_
 ```
 
 #### Production Environment (`.env.production`)
+
 ```bash
 # Update these values for your production environment
 NEXT_PUBLIC_API_URL=https://api.yourdomain.com
@@ -79,23 +82,25 @@ npm run env:validate:prod
 
 All environments require these variables:
 
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `NODE_ENV` | Node environment | `production` |
-| `NEXT_PUBLIC_ENV` | Application environment | `qa`, `production` |
-| `NEXT_PUBLIC_APP_NAME` | Application name | `Augment UI - QA` |
-| `NEXT_PUBLIC_API_URL` | Backend API URL | `https://api-qa.yourdomain.com` |
-| `JWT_SECRET` | JWT signing secret | `your-secret-key` |
-| `NEXTAUTH_SECRET` | NextAuth.js secret | `your-nextauth-secret` |
+| Variable               | Description             | Example                         |
+| ---------------------- | ----------------------- | ------------------------------- |
+| `NODE_ENV`             | Node environment        | `production`                    |
+| `NEXT_PUBLIC_ENV`      | Application environment | `qa`, `production`              |
+| `NEXT_PUBLIC_APP_NAME` | Application name        | `Augment UI - QA`               |
+| `NEXT_PUBLIC_API_URL`  | Backend API URL         | `https://api-qa.yourdomain.com` |
+| `JWT_SECRET`           | JWT signing secret      | `your-secret-key`               |
+| `NEXTAUTH_SECRET`      | NextAuth.js secret      | `your-nextauth-secret`          |
 
 ### Environment-Specific Variables
 
 #### QA Environment
+
 - `NEXT_PUBLIC_APP_URL`: QA application URL
 - `NEXT_PUBLIC_WS_URL`: QA WebSocket URL
 - `DATABASE_URL`: QA database connection
 
 #### Production Environment
+
 - `NEXT_PUBLIC_APP_URL`: Production application URL
 - `NEXT_PUBLIC_WS_URL`: Production WebSocket URL
 - `DATABASE_URL`: Production database connection
@@ -154,7 +159,7 @@ TARGET_ENV=production NODE_ENV=production npm run build && npm run start
 
 ```dockerfile
 # Dockerfile.qa
-FROM node:18-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 COPY package*.json ./
@@ -163,7 +168,7 @@ RUN npm ci --only=production
 COPY . .
 RUN TARGET_ENV=qa NODE_ENV=production npm run build
 
-FROM node:18-alpine AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
@@ -190,7 +195,7 @@ CMD ["node", "server.js"]
 
 ```dockerfile
 # Dockerfile.production
-FROM node:18-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 COPY package*.json ./
@@ -199,7 +204,7 @@ RUN npm ci --only=production
 COPY . .
 RUN TARGET_ENV=production NODE_ENV=production npm run build
 
-FROM node:18-alpine AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
@@ -283,7 +288,7 @@ jobs:
         with:
           node-version: '18'
           cache: 'npm'
-      
+
       - run: npm ci
       - run: npm run lint
       - run: npm run type-check
@@ -300,11 +305,11 @@ jobs:
         with:
           node-version: '18'
           cache: 'npm'
-      
+
       - run: npm ci
       - run: npm run env:validate:qa
       - run: npm run build:qa
-      
+
       - name: Deploy to QA
         run: |
           # Your QA deployment commands here
@@ -320,11 +325,11 @@ jobs:
         with:
           node-version: '18'
           cache: 'npm'
-      
+
       - run: npm ci
       - run: npm run env:validate:prod
       - run: npm run build:prod
-      
+
       - name: Deploy to Production
         run: |
           # Your production deployment commands here
@@ -336,6 +341,7 @@ jobs:
 Store sensitive environment variables in your CI/CD platform's secret management:
 
 #### GitHub Secrets
+
 - `QA_JWT_SECRET`
 - `QA_NEXTAUTH_SECRET`
 - `QA_DATABASE_URL`
@@ -344,6 +350,7 @@ Store sensitive environment variables in your CI/CD platform's secret management
 - `PROD_DATABASE_URL`
 
 #### CI/CD Environment Setup
+
 ```yaml
 - name: Setup QA Environment
   run: |
@@ -420,6 +427,7 @@ docker logs augment-ui-production
 **Problem**: Environment variables are not being loaded correctly.
 
 **Solution**:
+
 ```bash
 # Check if environment file exists
 ls -la .env.qa .env.production
@@ -437,6 +445,7 @@ echo $TARGET_ENV
 **Problem**: Build fails with environment-related errors.
 
 **Solution**:
+
 ```bash
 # Clear Next.js cache
 rm -rf .next
@@ -450,6 +459,7 @@ TARGET_ENV=qa NODE_ENV=production npm run build:qa
 **Problem**: Application fails to start or crashes.
 
 **Solution**:
+
 ```bash
 # Check environment variables are loaded
 npm run env:check
@@ -464,6 +474,7 @@ npm run start:prod 2>&1 | tee prod.log
 **Problem**: CSP or other security headers blocking resources.
 
 **Solution**:
+
 - Check `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_WS_URL` are correct
 - Verify domains are included in CSP `connect-src` directive
 - Update `next.config.js` security headers if needed
@@ -498,6 +509,7 @@ tail -f log/$(date +%Y-%m-%d-%H).log | jq .
 ### Environment File Security
 
 1. **Never commit sensitive files**:
+
    ```bash
    # Add to .gitignore
    .env.qa
@@ -535,4 +547,3 @@ For questions about multi-environment deployment:
 - Check application logs for specific errors
 - Consult the Next.js documentation for environment variables
 - Contact the development team for assistance
-

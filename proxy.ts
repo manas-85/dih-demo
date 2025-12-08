@@ -23,11 +23,11 @@ const protectedRoutes = ['/dashboard', '/users', '/settings', '/reports'];
 // API routes that require authentication
 const protectedApiRoutes = ['/api/users', '/api/dashboard', '/api/reports', '/api/analytics'];
 
-export async function middleware(request: NextRequest) {
+export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get('auth-token')?.value || request.headers.get('authorization')?.replace('Bearer ', '');
 
-  // Skip middleware for static files and Next.js internals
+  // Skip proxy for static files and Next.js internals
   if (pathname.startsWith('/_next/') || pathname.startsWith('/api/_') || pathname.includes('.') || pathname === '/favicon.ico') {
     return NextResponse.next();
   }
@@ -159,3 +159,5 @@ export const config = {
     '/((?!_next/static|_next/image|favicon.ico|public|images|icons).*)',
   ],
 };
+
+
