@@ -79,6 +79,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=min
           build-args: |
+            FONTAWESOME_TOKEN=${{ secrets.FONTAWESOME_TOKEN }}
             NEXT_PUBLIC_API_URL=https://sandboxapi.augmentgroup.ai
             NEXTAUTH_URL=https://sandbox.augmentgroup.ai
 
