@@ -22,6 +22,8 @@ env:
   GCR_REGISTRY: gcr.io
   VM_NAME: dev-linux-vm-use4
   VM_ZONE: us-east4-a
+  PRIVATE_VM_USER: saadhanif
+  PRIVATE_VM_IP: 10.15.20.2
 
 jobs:
   build-and-deploy:
@@ -86,72 +88,79 @@ jobs:
 
       - name: Deploy to VM
         run: |
-          # Get auth token and copy it to VM
+          # Get auth token to pass to private VM
           AUTH_TOKEN=$(gcloud auth print-access-token)
 
-          # Deploy using gcloud compute ssh with auth token
+          # Create deployment script to run on private VM
+          DEPLOY_SCRIPT=$(cat << 'SCRIPT_EOF'
+          # Authenticate using the access token
+          echo '__AUTH_TOKEN__' | sudo docker login -u oauth2accesstoken --password-stdin https://gcr.io
+
+          # Set variables
+          IMAGE_NAME='__IMAGE_NAME__'
+          CONTAINER_NAME='augment-sandbox-ui'
+
+          # Pull the new image
+          sudo docker pull $IMAGE_NAME
+
+          # Stop and remove existing container if it exists
+          sudo docker stop $CONTAINER_NAME 2>/dev/null || true
+          sudo docker rm $CONTAINER_NAME 2>/dev/null || true
+
+          # Ensure sandbox network exists
+          sudo docker network create sandbox-network 2>/dev/null || true
+
+          # Run the new container with sandbox network
+          sudo docker run -d \
+            --name $CONTAINER_NAME \
+            --restart unless-stopped \
+            --network sandbox-network \
+            -p 3000:3000 \
+            -e NODE_ENV=production \
+            -e NEXT_PUBLIC_API_URL=https://sandboxapi.augmentgroup.ai \
+            -e NEXTAUTH_URL=https://sandbox.augmentgroup.ai \
+            -e NEXTAUTH_SECRET='__NEXTAUTH_SECRET__' \
+            -e JWT_SECRET='__JWT_SECRET__' \
+            --log-driver json-file \
+            --log-opt max-size=50m \
+            --log-opt max-file=10 \
+            $IMAGE_NAME
+
+          # Health check
+          sleep 10
+          curl -f http://localhost:3000 || exit 1
+
+          # Cleanup old images
+          sudo docker image prune -af --filter="label!=keep"
+
+          echo 'UI deployment completed successfully!'
+          SCRIPT_EOF
+          )
+
+          # Replace placeholders in script
+          DEPLOY_SCRIPT="${DEPLOY_SCRIPT/__AUTH_TOKEN__/$AUTH_TOKEN}"
+          DEPLOY_SCRIPT="${DEPLOY_SCRIPT/__IMAGE_NAME__/${{ env.GCR_REGISTRY }}/${{ env.PROJECT_ID }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.image_tag }}}"
+          DEPLOY_SCRIPT="${DEPLOY_SCRIPT/__NEXTAUTH_SECRET__/${{ secrets.SANDBOX_NEXTAUTH_SECRET }}}"
+          DEPLOY_SCRIPT="${DEPLOY_SCRIPT/__JWT_SECRET__/${{ secrets.SANDBOX_JWT_SECRET }}}"
+
+          # SSH to public VM, then hop to private VM and execute deployment
           gcloud compute ssh ${{ env.VM_NAME }} \
             --zone=${{ env.VM_ZONE }} \
             --project=${{ env.PROJECT_ID }} \
-            --command="
-              # Authenticate using the access token
-              echo '$AUTH_TOKEN' | sudo docker login -u oauth2accesstoken --password-stdin https://gcr.io
-
-              # Set variables
-              IMAGE_NAME='${{ env.GCR_REGISTRY }}/${{ env.PROJECT_ID }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.image_tag }}'
-              CONTAINER_NAME='augment-sandbox-ui'
-
-              # Pull the new image
-              sudo docker pull \$IMAGE_NAME
-
-              # Stop and remove existing container if it exists
-              sudo docker stop \$CONTAINER_NAME 2>/dev/null || true
-              sudo docker rm \$CONTAINER_NAME 2>/dev/null || true
-
-              # Ensure sandbox network exists
-              sudo docker network create sandbox-network 2>/dev/null || true
-
-              # Run the new container with sandbox network
-              sudo docker run -d \
-                --name \$CONTAINER_NAME \
-                --restart unless-stopped \
-                --network sandbox-network \
-                -p 3000:3000 \
-                -e NODE_ENV=production \
-                -e NEXT_PUBLIC_API_URL=https://sandboxapi.augmentgroup.ai \
-                -e NEXTAUTH_URL=https://sandbox.augmentgroup.ai \
-                -e NEXTAUTH_SECRET='${{ secrets.SANDBOX_NEXTAUTH_SECRET }}' \
-                -e JWT_SECRET='${{ secrets.SANDBOX_JWT_SECRET }}' \
-                --log-driver json-file \
-                --log-opt max-size=50m \
-                --log-opt max-file=10 \
-                \$IMAGE_NAME
-
-              # Health check
-              sleep 10
-              curl -f http://localhost:3000 || exit 1
-
-              # Cleanup old images
-              sudo docker image prune -af --filter=\"label!=keep\"
-
-              echo 'UI deployment completed successfully!'
-            "
+            --command="ssh -o StrictHostKeyChecking=no ${{ env.PRIVATE_VM_USER }}@${{ env.PRIVATE_VM_IP }} 'bash -s' << 'EOF'
+          $DEPLOY_SCRIPT
+          EOF"
 
       - name: Verify deployment
         run: |
-          # Verify deployment using gcloud compute ssh
+          # Verify deployment by hopping through public VM to private VM
           gcloud compute ssh ${{ env.VM_NAME }} \
             --zone=${{ env.VM_ZONE }} \
             --project=${{ env.PROJECT_ID }} \
-            --command="
-              # Check if container is running (with sudo)
-              sudo docker ps | grep augment-sandbox-ui || exit 1
-
-              # Check application health
-              curl -f http://localhost:3000 || exit 1
-
-              echo 'UI application is running and healthy!'
-            "
+            --command="ssh -o StrictHostKeyChecking=no ${{ env.PRIVATE_VM_USER }}@${{ env.PRIVATE_VM_IP }} '\
+              sudo docker ps | grep augment-sandbox-ui || exit 1 && \
+              curl -f http://localhost:3000 || exit 1 && \
+              echo UI application is running and healthy!'"
 
       - name: Create deployment summary
         if: success()
