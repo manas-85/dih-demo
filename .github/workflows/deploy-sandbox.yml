@@ -147,7 +147,7 @@ jobs:
           gcloud compute ssh ${{ env.VM_NAME }} \
             --zone=${{ env.VM_ZONE }} \
             --project=${{ env.PROJECT_ID }} \
-            --command="ssh -o StrictHostKeyChecking=no ${{ env.PRIVATE_VM_USER }}@${{ env.PRIVATE_VM_IP }} 'bash -s' << 'EOF'
+            --command="ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no ${{ env.PRIVATE_VM_USER }}@${{ env.PRIVATE_VM_IP }} 'bash -s' << 'EOF'
           $DEPLOY_SCRIPT
           EOF"
 
@@ -157,7 +157,7 @@ jobs:
           gcloud compute ssh ${{ env.VM_NAME }} \
             --zone=${{ env.VM_ZONE }} \
             --project=${{ env.PROJECT_ID }} \
-            --command="ssh -o StrictHostKeyChecking=no ${{ env.PRIVATE_VM_USER }}@${{ env.PRIVATE_VM_IP }} '\
+            --command="ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no ${{ env.PRIVATE_VM_USER }}@${{ env.PRIVATE_VM_IP }} '\
               sudo docker ps | grep augment-sandbox-ui || exit 1 && \
               curl -f http://localhost:3000 || exit 1 && \
               echo UI application is running and healthy!'"
