@@ -20,7 +20,8 @@
       "Bash(claude mcp add:*)",
       "Bash(claude mcp list:*)",
       "mcp__linear-server__get_issue",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "Bash(pnpm add:*)"
     ],
     "deny": [],
     "ask": []
