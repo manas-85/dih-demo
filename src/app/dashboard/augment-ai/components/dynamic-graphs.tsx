@@ -2628,12 +2628,11 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               .join(' / ') || params.name;
             
             const value = params.value || 0;
-            const percentage = sunburstTotalValue > 0 ? ((100 * value) / sunburstTotalValue).toFixed(1) : '0';
+            // const percentage = sunburstTotalValue > 0 ? ((100 * value) / sunburstTotalValue).toFixed(1) : '0';
             
             return `<div style="font-family: 'Inter'; padding: 8px;">
                       <div style="font-weight: 600; margin-bottom: 4px; font-size: 13px;">${path}</div>
                       <div style="margin: 2px 0; font-size: 12px;">Value: ${value.toLocaleString()}</div>
-                      <div style="margin: 2px 0; font-size: 12px; color: ${theme.palette.primary.main};">${percentage}%</div>
                     </div>`;
           },
           backgroundColor: isDark ? theme.palette.background.paper : '#fff',

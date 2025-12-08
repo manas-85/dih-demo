@@ -15,7 +15,7 @@ table,
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-family: "Roboto","Helvetica","Arial",sans-serif;
+  font-family: "Roboto", "Helvetica", "Arial", sans-serif;
   font-size: 14px;
   background: var(--table-background, #fff);
   margin: 0;
@@ -27,55 +27,66 @@ table,
 /* Table Header - Match MUI DataGrid header style */
 table thead,
 .data-table thead {
-  background-color: #fafafa !important; /* Fixed background color for both light and dark mode */
+  background-color: #fafafa !important;
+  /* Fixed background color for both light and dark mode */
   border-bottom: 1px solid var(--table-border-color, rgba(224, 224, 224, 1));
 }
 
-.execution-results{
-    border-radius: 8px;
-    box-shadow: 0 2px 4px #0000001a;
-    margin: 20px 0;
-    max-height: 400px;
-    overflow-y: auto;
-    overflow: auto;
-    position: relative;
-    width: 100%;
+/* Hide execution-results only when toggle option is Insight */
+[data-toggle-option="Insight"] .execution-results {
+  display: none;
+}
+
+.execution-results {
+  border-radius: 8px;
+  box-shadow: 0 2px 4px #0000001a;
+  margin: 20px 0;
+  max-height: 400px;
+  overflow-y: auto;
+  overflow: auto;
+  position: relative;
+  width: 100%;
 }
 
 .execution-results table {
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
 }
 
 /* Scrollbar width */
 .execution-results::-webkit-scrollbar {
-    width: 6px;  
-    margin:0px        /* make it thinner */
+  width: 6px;
+  margin: 0px
+    /* make it thinner */
 }
 
 /* Scrollbar track */
 .execution-results::-webkit-scrollbar-track {
-    background: #f1f1f1; /* light background */
-    border-radius: 10px;
+  background: #f1f1f1;
+  /* light background */
+  border-radius: 10px;
 }
 
 /* Scrollbar thumb */
 .execution-results::-webkit-scrollbar-thumb {
-    background: #c1c1c1; /* light gray */
-    border-radius: 10px;
+  background: #c1c1c1;
+  /* light gray */
+  border-radius: 10px;
 }
 
 /* Hover effect */
 .execution-results::-webkit-scrollbar-thumb:hover {
-    background: #a8a8a8;
+  background: #a8a8a8;
 }
+
 .data-table thead {
-    
-    position: sticky;
-    top: 0;
-    width: 100%;
-    z-index: 1;
+
+  position: sticky;
+  top: 0;
+  width: 100%;
+  z-index: 1;
 }
+
 table thead th,
 .data-table thead th {
   padding: 16px;
@@ -293,18 +304,19 @@ table tbody td:last-child,
 
 /* Responsive Design */
 @media (max-width: 768px) {
+
   table,
   .data-table {
     font-size: 13px;
   }
-  
+
   table thead th,
   table tbody td,
   .data-table thead th,
   .data-table tbody td {
     padding: 12px 8px;
   }
-  
+
   .assignee-badges {
     flex-direction: column;
     align-items: flex-start;
@@ -361,16 +373,19 @@ table.table-loading,
 
 [data-theme*="dark"] table thead,
 [data-theme*="dark"] .data-table thead {
-  background-color: #1c2536 !important; /* Fixed background color for both light and dark mode */
+  background-color: #1c2536 !important;
+  /* Fixed background color for both light and dark mode */
 }
 
 [data-theme*="dark"] table tbody tr:hover,
 [data-theme*="dark"] .data-table tbody tr:hover {
-  background-color: rgba(255, 255, 255, 0.08) !important; /* Light grey hover for dark mode */
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  /* Light grey hover for dark mode */
 }
 
 [data-theme*="dark"] .data-table-striped tbody tr:nth-child(even):hover {
-  background-color: rgba(255, 255, 255, 0.08) !important; /* Light grey hover for dark mode */
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  /* Light grey hover for dark mode */
 }
 
 [data-theme*="dark"] table thead th,

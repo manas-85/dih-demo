@@ -2117,6 +2117,7 @@ const Page = () => {
     <>
       <Box
         component='main'
+        data-toggle-option={toggleOption}
         sx={{
           flexGrow: 1,
           height: 'calc(100vh - 180px)',
