@@ -10,8 +10,8 @@ RUN corepack enable && corepack prepare pnpm@10 --activate
 # Copy package files and npm configuration
 COPY package.json pnpm-lock.yaml* .npmrc* ./
 
-# Install dependencies (frozen lockfile for reproducible builds)
-RUN pnpm install --frozen-lockfile
+# Install dependencies (clean build from scratch, no cache or lockfile)
+RUN pnpm install --no-frozen-lockfile --force
 
 
 # Stage 2: Builder
