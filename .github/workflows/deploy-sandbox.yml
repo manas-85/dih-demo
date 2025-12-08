@@ -20,7 +20,7 @@ env:
   PROJECT_NUMBER: 792107642976
   IMAGE_NAME: augment-sandbox-ui
   GCR_REGISTRY: gcr.io
-  VM_NAME: dev-linux-vm-use4
+  VM_NAME: dev-public
   VM_ZONE: us-east4-a
   PRIVATE_VM_USER: saadhanif
   PRIVATE_VM_IP: 10.15.20.2
