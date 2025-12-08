@@ -1,2 +1,11 @@
-onlyBuiltDependencies:
+ignoredBuiltDependencies:
+  - '@fortawesome/fontawesome-common-types'
+  - '@fortawesome/pro-thin-svg-icons'
+  - '@playwright/browser-chromium'
+  - core-js
+  - inferno
+  - msw
+  - protobufjs
   - sharp
+  - unix-dgram
+  - unrs-resolver
