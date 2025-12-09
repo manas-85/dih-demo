@@ -6,6 +6,7 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import {
   Box,
+  useMediaQuery,
   Typography,
   Stack,
   OutlinedInput,
@@ -662,6 +663,7 @@ const Page = () => {
       .trim();
   };
 
+  const isMobileScreen = useMediaQuery('(max-width: 435px)');
   const [bookmarkDialogOpen, setBookmarkDialogOpen] = useState<boolean>(false);
   const [bookmarkSearchQuery, setBookmarkSearchQuery] = useState<string>('');
   const [bookmarkChatHistory, setBookmarkChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: boolean | string | null }>>(
@@ -2016,6 +2018,11 @@ const Page = () => {
                   color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.grey[600],
                   position: 'absolute',
                   left: 'calc(100% - 328px)',
+                  '@media (max-width: 435px)': {
+                    position: 'absolute',
+                    left: 'auto',
+                    right: 8,
+                  },
                 }}
               >
                 <SvgIcon sx={{ fontSize: '22px !important' }}>
@@ -2171,7 +2178,7 @@ const Page = () => {
                     src='/assets/augment-logo/Vector-black.svg'
                     alt='Augment Logo'
                     style={{
-                      height: '36px',
+                      height: isMobileScreen ? '24px' : '36px',
                       width: 'auto',
                       filter: theme.palette.mode === 'dark' ? 'brightness(0) invert(1)' : 'none',
                     }}
@@ -2184,7 +2191,7 @@ const Page = () => {
                       marginTop: '-18px',
                       fontWeight: 700,
                       color: theme.palette.mode === 'dark' ? 'text.primary' : '#0D121C',
-                      fontSize: '37px',
+                      fontSize: isMobileScreen ? '24px' : '37px',
                       letterSpacing: '-2px',
                       fontFamily: '"Manrope", sans-serif',
                     }}
@@ -2194,7 +2201,7 @@ const Page = () => {
                 </Box>
                 <Box
                   sx={{
-                    height: '60px',
+                    height: isMobileScreen ? '30px' : '60px',
                     overflow: 'hidden',
                     position: 'relative',
                     mb: 1.5,
@@ -2213,7 +2220,7 @@ const Page = () => {
                       <Box
                         key={index}
                         sx={{
-                          height: '60px',
+                          height: isMobileScreen ? '30px' : '60px',
                           display: 'flex',
                           alignItems: 'center',
                           flexShrink: 0,
@@ -2225,7 +2232,7 @@ const Page = () => {
                             marginTop: '-6px',
                             color: theme.palette.mode === 'dark' ? 'text.primary' : '#0D121C',
                             fontWeight: 700,
-                            fontSize: '37px',
+                            fontSize: isMobileScreen ? '24px' : '37px',
                             letterSpacing: '-2px',
                             fontFamily: '"Manrope", sans-serif',
                           }}
@@ -2244,7 +2251,17 @@ const Page = () => {
                 justifyContent='flex-start'
                 alignItems='center'
                 gap={2}
-                // sx={{ mb: 2 }}
+                px={isMobileScreen ? 2 : 0}
+                flexWrap='wrap'
+                sx={{
+                  '@media (max-width: 435px)': {
+                    '& > button': {
+                      flex: '1 1 calc(50% - 8px)',
+                      minWidth: 'calc(50% - 8px)',
+                      maxWidth: 'calc(50% - 8px)',
+                    },
+                  },
+                }}
               >
                 <Button
                   onClick={() => handleToggleOptionChange('Insight')}
@@ -2353,6 +2370,7 @@ const Page = () => {
                   width: '100%',
                   maxWidth: '800px',
                   position: 'relative',
+                  px: isMobileScreen ? 2 : 0,
                 }}
               >
                 <Box
@@ -2764,6 +2782,7 @@ const Page = () => {
               {/* AI Agents Section - Only visible for allowed emails */}
               {shouldShowAIAgents && (
                 <Stack
+                  px={isMobileScreen ? 2 : 0}
                   direction='column'
                   gap={3}
                   sx={{
@@ -2802,7 +2821,7 @@ const Page = () => {
 
                   {/* AI Agent Cards */}
                   <Stack
-                    direction='row'
+                    direction= {isMobileScreen ? 'column' : 'row'}
                     gap={2}
                     flexWrap='wrap'
                     justifyContent='center'
@@ -2832,7 +2851,8 @@ const Page = () => {
                                 : '#ffffff',
                             flex: '1 1 200px',
                             minWidth: '180px',
-                            maxWidth: '200px',
+                            maxWidth: isMobileScreen ? '100%' : '200px',
+                            maxHeight: isMobileScreen ? '60px' : 'auto',
                             display: 'flex',
                             flexDirection: 'row',
                             alignItems: 'center',
@@ -3129,7 +3149,14 @@ const Page = () => {
                   </Tabs> */}
 
                   {/* Tab Content */}
-                  <Box px={4}>
+                  <Box
+                    sx={{
+                      px: 4,
+                      '@media (max-width: 435px)': {
+                        px: 0,
+                      },
+                    }}
+                  >
                     {/* Show loader when loading chat details */}
                     {isLoadingChatDetails && (
                       <Box
