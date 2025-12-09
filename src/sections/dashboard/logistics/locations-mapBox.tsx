@@ -97,7 +97,7 @@ export const LocationsMapBox: FC<LogisticsFleetMapProps> = (props) => {
         }
         const newPopup = new mapboxgl.Popup({ offset: 2 }).setHTML(popupContent);
         const newMarker = new mapboxgl.Marker()
-          .setLngLat(center)
+          .setLngLat(center as [number, number])
           .setPopup(newPopup)
           .addTo(mapRef.current!)
           .togglePopup();
@@ -106,17 +106,18 @@ export const LocationsMapBox: FC<LogisticsFleetMapProps> = (props) => {
         setCurrentPopup(newPopup);
 
         // Update saved locations with the searched result
+        const locationId = existingLocation ? existingLocation.id : String(event.result.id);
         setSavedLocations((prev) => [
           ...prev,
           {
             lngLat: new mapboxgl.LngLat(center[0], center[1]),
             description: event.result.place_name,
-            id: existingLocation ? existingLocation.id : event.result.id,
-            locationType: existingLocation ? existingLocation.locationType : undefined,
-            siteStatus: existingLocation ? existingLocation.siteStatus : undefined,
+            id: locationId,
+            locationType: existingLocation?.locationType,
+            siteStatus: existingLocation?.siteStatus,
           },
         ]);
-        setCurrentLocationId(existingLocation ? existingLocation.id : event.result.id);
+        setCurrentLocationId(locationId);
       });
 
       // geocoder.on('clear', () => {

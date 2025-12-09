@@ -93,153 +93,133 @@ const Page = () => {
   const formik = useFormik({
     initialValues,
     onSubmit: async (values, helpers) => {
-      console.log('Form submitted with values:', values);
-
-      console.log('Form submitted with values:', values);
-      console.log('showWelcomeScreen:', showWelcomeScreen);
-      setButtonLoading(true);
-
-      const response = await authApi.getClientList({ email: formik.values.email });
-      console.log('Client list response:', response);
-
-      if (response && response.clientInfoList.length == 0) {
-        helpers.setFieldError('email', 'Invalid email address');
-        setButtonLoading(false);
-      } else {
-        if (!showWelcomeScreen) {
-          console.log('Showing welcome screen');
-          setShowWelcomeScreen(true);
-          setButtonLoading(false);
-          if (response.clientInfoList.length > 0) {
-            let singularTenantId = response.clientInfoList[0]?.tenantId || 0;
-            formik.values.tenantId = singularTenantId as string;
-          }
-          setAllClientList(response.clientInfoList);
-        } else {
-          console.log('Proceeding with password authentication');
-          try {
-            let signInResponse: LoginResponsePassBy = await authApi.login(formik.values);
-            let uiMode = signInResponse?.LoginResponseDTO.uiMode;
-
-            let profilePicture = signInResponse?.LoginResponseDTO.user?.profilePicture;
-            let passingJWT = signInResponse?.LoginResponseDTO.accessToken;
-            let passingJWTExpiry = new Date(signInResponse?.LoginResponseDTO.expiresAt);
-            let passingAccessToken = signInResponse?.LoginResponseDTO.accessToken;
-            const userDetailSet = signInResponse?.LoginResponseDTO.user;
-            const refreshToken = signInResponse?.LoginResponseDTO.refreshToken;
-            const passwordExpiringSoon = signInResponse?.LoginResponseDTO.passwordExpiringSoon || false;
-            const daysUntilPasswordExpiry = signInResponse?.LoginResponseDTO.daysUntilPasswordExpiry || 0;
-
-            // Store JWT token and user data in auth store
-            if (passingJWT && userDetailSet && passingJWTExpiry) {
-              const userData = {
-                id: userDetailSet.id,
-                email: userDetailSet.email,
-                name: userDetailSet.name,
-                role: userDetailSet.role,
-                tenantId: userDetailSet.tenantId,
-                tenantName: userDetailSet.tenantName,
-                profilePicture: userDetailSet?.profilePicture,
-                isSystemAdmin: userDetailSet?.isSystemAdmin || false,
-                uiMode: uiMode || 'All'
-              };
-
-              setAuth({
-                token: passingJWT,
-                refreshToken: refreshToken || '',
-                expiresAt: new Date(passingJWTExpiry),
-                user: userData,
-              });
-
-              // Set user data separately as well
-              setUser(userData);
-
-              // Set password expiry data
-              setPasswordExpiry(passwordExpiringSoon, daysUntilPasswordExpiry);
-
-              // Download profile picture asynchronously without blocking UI
-              if (profilePicture) {
-                // Fire and forget - don't await this
-                setTimeout(() => {
-                  storageApi
-                    .downloadFile(profilePicture, passingJWT) // Pass token directly
-                    .then(response => {
-                      // Update user data in auth store when download completes
-                      const authStore = useAuthStore.getState();
-                      const currentUser = authStore.user;
-                      if (currentUser) {
-                        authStore.setUser({
-                          ...currentUser,
-                          profilePicture: response,
-                        });
-                      }
-                      console.log('Profile picture downloaded successfully in background');
-                    })
-                    .catch(error => {
-                      console.warn('Failed to download profile picture in background:', error);
-                      // Optionally update user with null profile picture
-                      const authStore = useAuthStore.getState();
-                      const currentUser = authStore.user;
-                      if (currentUser) {
-                        authStore.setUser({
-                          ...currentUser,
-                          profilePicture: null,
-                        });
-                      }
-                    });
-                }, 1000);
-              }
-
-              // Store in cookies for middleware access (simplified storage)
-              if (typeof window !== 'undefined') {
-                // Set cookie for middleware (server-side auth)
-                // document.cookie = `auth-token=${passingJWT}; path=/; max-age=${Math.floor((new Date(passingJWTExpiry).getTime() - Date.now()) / 1000)}; secure; samesite=strict`;
-                // Note: Removed sessionStorage - it's redundant with localStorage in auth store
-                // The auth store already handles localStorage persistence
-              }
-            }
-
-            if (isMounted()) {
-              // Determine redirect path based on uiMode
-              let redirectPath = paths.dashboard.index; // Default to dashboard
-              
-              // If uiMode is 'AI', redirect to augment-ai page
-              if (uiMode && uiMode.toLowerCase() === 'ai') {
-                redirectPath = paths.dashboard.augmentAi.index;
-              }
-              
-              router.push(returnTo || redirectPath);
-            }
-          } catch (err: any) {
-            console.error(err);
-            if (isMounted()) {
-              // Check if it's a 423 error (account locked)
-              if (err?.status === 423 && err?.error) {
-                const lockoutInfo = err.error;
-                setAccountLocked(true);
-                setLockoutData({
-                  lockoutEndTime: lockoutInfo.lockoutEndTime,
-                  message: lockoutInfo.message,
-                  remainingMinutes: lockoutInfo.remainingMinutes,
-                  remainingSeconds: lockoutInfo.remainingSeconds,
-                });
-
-                // Show snackbar with lockout message
-                showSnackbar('error', lockoutInfo.message || 'Account is locked. Please try again later.');
-
-                // Clear password field
-                helpers.setFieldValue('password', '');
-              } else {
-                helpers.setStatus({ success: false });
-                helpers.setErrors({ password: 'Wrong password' });
-                helpers.setSubmitting(false);
-              }
-            }
-          }
-          setButtonLoading(false);
-        }
+      if (!showWelcomeScreen) {
+        return;
       }
-      setButtonLoading(false);
+
+      setButtonLoading(true);
+      try {
+        console.log('Proceeding with password authentication');
+        let signInResponse: LoginResponsePassBy = await authApi.login(values);
+        let uiMode = signInResponse?.LoginResponseDTO.uiMode;
+
+        let profilePicture = signInResponse?.LoginResponseDTO.user?.profilePicture;
+        let passingJWT = signInResponse?.LoginResponseDTO.accessToken;
+        let passingJWTExpiry = new Date(signInResponse?.LoginResponseDTO.expiresAt);
+        let passingAccessToken = signInResponse?.LoginResponseDTO.accessToken;
+        const userDetailSet = signInResponse?.LoginResponseDTO.user;
+        const refreshToken = signInResponse?.LoginResponseDTO.refreshToken;
+        const passwordExpiringSoon = signInResponse?.LoginResponseDTO.passwordExpiringSoon || false;
+        const daysUntilPasswordExpiry = signInResponse?.LoginResponseDTO.daysUntilPasswordExpiry || 0;
+
+        // Store JWT token and user data in auth store
+        if (passingJWT && userDetailSet && passingJWTExpiry) {
+          const userData = {
+            id: userDetailSet.id,
+            email: userDetailSet.email,
+            name: userDetailSet.name,
+            role: userDetailSet.role,
+            tenantId: userDetailSet.tenantId,
+            tenantName: userDetailSet.tenantName,
+            profilePicture: userDetailSet?.profilePicture,
+            isSystemAdmin: userDetailSet?.isSystemAdmin || false,
+            uiMode: uiMode || 'All',
+          };
+
+          setAuth({
+            token: passingJWT,
+            refreshToken: refreshToken || '',
+            expiresAt: new Date(passingJWTExpiry),
+            user: userData,
+          });
+
+          // Set user data separately as well
+          setUser(userData);
+
+          // Set password expiry data
+          setPasswordExpiry(passwordExpiringSoon, daysUntilPasswordExpiry);
+
+          // Download profile picture asynchronously without blocking UI
+          if (profilePicture) {
+            // Fire and forget - don't await this
+            setTimeout(() => {
+              storageApi
+                .downloadFile(profilePicture, passingJWT) // Pass token directly
+                .then(response => {
+                  // Update user data in auth store when download completes
+                  const authStore = useAuthStore.getState();
+                  const currentUser = authStore.user;
+                  if (currentUser) {
+                    authStore.setUser({
+                      ...currentUser,
+                      profilePicture: response,
+                    });
+                  }
+                  console.log('Profile picture downloaded successfully in background');
+                })
+                .catch(error => {
+                  console.warn('Failed to download profile picture in background:', error);
+                  // Optionally update user with null profile picture
+                  const authStore = useAuthStore.getState();
+                  const currentUser = authStore.user;
+                  if (currentUser) {
+                    authStore.setUser({
+                      ...currentUser,
+                      profilePicture: null,
+                    });
+                  }
+                });
+            }, 1000);
+          }
+
+          // Store in cookies for middleware access (simplified storage)
+          if (typeof window !== 'undefined') {
+            // Set cookie for middleware (server-side auth)
+            // document.cookie = `auth-token=${passingJWT}; path=/; max-age=${Math.floor((new Date(passingJWTExpiry).getTime() - Date.now()) / 1000)}; secure; samesite=strict`;
+            // Note: Removed sessionStorage - it's redundant with localStorage in auth store
+            // The auth store already handles localStorage persistence
+          }
+        }
+
+        if (isMounted()) {
+          // Determine redirect path based on uiMode
+          let redirectPath = paths.dashboard.index; // Default to dashboard
+
+          // If uiMode is 'AI', redirect to augment-ai page
+          if (uiMode && uiMode.toLowerCase() === 'ai') {
+            redirectPath = paths.dashboard.augmentAi.index;
+          }
+
+          router.push(returnTo || redirectPath);
+        }
+      } catch (err: any) {
+        console.error(err);
+        if (isMounted()) {
+          // Check if it's a 423 error (account locked)
+          if (err?.status === 423 && err?.error) {
+            const lockoutInfo = err.error;
+            setAccountLocked(true);
+            setLockoutData({
+              lockoutEndTime: lockoutInfo.lockoutEndTime,
+              message: lockoutInfo.message,
+              remainingMinutes: lockoutInfo.remainingMinutes,
+              remainingSeconds: lockoutInfo.remainingSeconds,
+            });
+
+            // Show snackbar with lockout message
+            showSnackbar('error', lockoutInfo.message || 'Account is locked. Please try again later.');
+
+            // Clear password field
+            helpers.setFieldValue('password', '');
+          } else {
+            helpers.setStatus({ success: false });
+            helpers.setErrors({ password: 'Wrong password' });
+            helpers.setSubmitting(false);
+          }
+        }
+      } finally {
+        setButtonLoading(false);
+      }
     },
   });
 
@@ -249,6 +229,29 @@ const Page = () => {
     localStorage.setItem('changeMenu', JSON.stringify(true));
     localStorage.setItem('Summary', 'true');
     localStorage.setItem('Switch', 'true');
+  };
+
+  const handleEmailSubmit = async () => {
+    setButtonLoading(true);
+    try {
+      const response = await authApi.getClientList({ email: formik.values.email });
+      console.log('Client list response:', response);
+
+      if (!response || response.clientInfoList.length === 0) {
+        formik.setFieldError('email', 'Invalid email address');
+        return;
+      }
+
+      console.log('Showing welcome screen');
+      setAllClientList(response.clientInfoList);
+      if (response.clientInfoList.length > 0) {
+        const singularTenantId = response.clientInfoList[0]?.tenantId || '';
+        formik.setFieldValue('tenantId', singularTenantId);
+      }
+      setShowWelcomeScreen(true);
+    } finally {
+      setButtonLoading(false);
+    }
   };
 
   const handleTimerComplete = () => {
@@ -397,11 +400,11 @@ const Page = () => {
                         lineHeight: '1.5',
                       }}
                     >
-                      {lockoutData.message} 
+                      {lockoutData.message}
                     </Typography>
                     <CountdownTimer lockoutEndTime={lockoutData.lockoutEndTime} onTimerComplete={handleTimerComplete} size='small' />
                   </Box>
-                 )}
+                )}
 
                 <LoadingButton
                   fullWidth
@@ -516,12 +519,12 @@ const Page = () => {
                           fullWidth
                           size='large'
                           disabled={!formik.values.email || !formik.isValid || !!formik.errors.email}
-                          type='submit'
+                          type='button'
                           variant='contained'
                           loading={buttonLoading}
                           loadingPosition='end'
                           onClick={async () => {
-                            // await handleGetClientList();
+                            await handleEmailSubmit();
                           }}
                         >
                           <span>Continue with Email</span>
@@ -580,9 +583,7 @@ const Page = () => {
                     fullWidth
                     size='large'
                     variant='outlined'
-                    startIcon={
-                      <Box component='img' src='/assets/accounts-logo/microsoft.png' alt='Microsoft' sx={{ width: 20, height: 20 }} />
-                    }
+                    startIcon={<Box component='img' src='/assets/accounts-logo/microsoft.png' alt='Microsoft' sx={{ width: 20, height: 20 }} />}
                     sx={{
                       justifyContent: 'center',
                       textTransform: 'none',

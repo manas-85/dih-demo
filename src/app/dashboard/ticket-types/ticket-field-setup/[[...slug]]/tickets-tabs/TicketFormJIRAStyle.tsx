@@ -116,7 +116,7 @@ const mapDataTypeIdToType = (dataTypeId: number): string => {
     case DataTypeEnum.Document:
       return 'Document';
     case DataTypeEnum.WholeNumber:
-      return 'Number';
+      return 'Whole Number';
     case DataTypeEnum.PhoneNumber:
       return 'Phone';
     default:
@@ -447,6 +447,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
       case 'Document':
         return DataTypeEnum.Document;
       case 'Number':
+      case 'Whole Number': // Support both old and new label format
         return DataTypeEnum.WholeNumber;
       case 'Phone':
         return DataTypeEnum.PhoneNumber;
@@ -763,6 +764,8 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
     }
 
     const newFieldId = uuidv7();
+    // Find maximum sortOrder from all fields and add 1
+    const maxOrder = fields.length > 0 ? Math.max(...fields.map(f => f.order || 0)) : -1;
     const newFieldData = {
       id: newFieldId,
       label: newField.label,
@@ -776,7 +779,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
       isSystemField: false,
       isPreviewField: false,
       sectionId: newField.showInSummary ? selectedSection : null,
-      order: fields.length, // Set order to the current length
+      order: maxOrder + 1, // Set order to max + 1
     };
 
     setFields([...fields, newFieldData]);
@@ -1376,12 +1379,14 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
           id: uuidv7(),
         })) || [];
 
+      // Find maximum sortOrder from all fields and add 1
+      const maxOrder = fields.length > 0 ? Math.max(...fields.map(f => f.order || 0)) : -1;
       const clonedField = {
         ...selectedField,
         id: newFieldId,
         label: `${selectedField.label} (Copy)`,
         alias: `${selectedField.alias} (Copy)`,
-        order: fields.length, // Set order to the current length
+        order: maxOrder + 1, // Set order to max + 1
         dropdownOptions: clonedDropdownOptions,
       };
       setFields([...fields, clonedField]);
@@ -1452,12 +1457,14 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
             id: uuidv7(),
           })) || [];
 
+        // Find maximum sortOrder from all fields and add 1
+        const maxOrder = fields.length > 0 ? Math.max(...fields.map(f => f.order || 0)) : -1;
         const clonedField = {
           ...field,
           id: newFieldId,
           label: `${field.label} (Copy)`,
           alias: `${field.alias} (Copy)`,
-          order: fields.length, // Set order to the current length
+          order: maxOrder + 1, // Set order to max + 1
           dropdownOptions: clonedDropdownOptions,
         };
         setFields([...fields, clonedField]);
@@ -1504,6 +1511,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
         case 'Document':
           return DataTypeEnum.Document;
         case 'Number':
+        case 'Whole Number': // Support both old and new label format
           return DataTypeEnum.WholeNumber;
         case 'Phone':
           return DataTypeEnum.PhoneNumber;
