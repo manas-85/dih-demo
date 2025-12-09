@@ -459,6 +459,17 @@ const Page = () => {
       ),
     },
     {
+      field: 'sortOrder',
+      headerName: 'Sort Order',
+      type: 'number',
+      sortable: true,
+      filterable: false,
+      disableColumnMenu: true,
+      hideable: false,
+      width: 0,
+      minWidth: 0,
+    },
+    {
       field: 'Action',
       hideable: false,
       filterable: false,
@@ -739,8 +750,10 @@ const Page = () => {
     setPartNumber(material.partNumber);
     setSpecifications(material.specifications || '');
     setQuantity(material.quantity);
+    setQuantityInput(material.quantity?.toString() || '');
     setUnitOfMeasure(material.unitOfMeasureId);
     setUnitPrice(material.unitPrice);
+    setUnitPriceInput(material.unitPrice?.toString() || '');
     setLocationId(material.locationId || null);
     // Set selected location if locationId exists
     if (material.locationId && material.locationName) {
@@ -753,6 +766,10 @@ const Page = () => {
       setSelectedLocation(null);
     }
     setLocationInputValue('');
+    // Clear error messages when opening edit drawer
+    setUnitPriceError('');
+    setQuantityError('');
+    setPartNumberError('');
     setCreateDrawer(true);
   };
 
@@ -761,11 +778,130 @@ const Page = () => {
     setPartNumber('');
     setSpecifications('');
     setQuantity('');
+    setQuantityInput('');
     setUnitOfMeasure(null);
     setUnitPrice('');
+    setUnitPriceInput('');
     setLocationId(null);
     setSelectedLocation(null);
     setLocationInputValue('');
+    // Clear error messages
+    setUnitPriceError('');
+    setQuantityError('');
+    setPartNumberError('');
+  };
+
+  // Validation functions for inline validation
+  const validateUnitPrice = (value: number | '', inputValue?: string): boolean => {
+    if (value === '' || value === null || value === undefined) {
+      setUnitPriceError('');
+      return false; // Don't show error on empty, required validation happens on submit
+    }
+
+    if (isNaN(Number(value))) {
+      setUnitPriceError('Invalid Unit Price. Enter up to 7 digits and 2 decimal places.');
+      return false;
+    }
+
+    const numValue = Number(value);
+    if (numValue < 0) {
+      setUnitPriceError('Invalid Unit Price. Enter up to 7 digits and 2 decimal places.');
+      return false;
+    }
+
+    // Check if value exceeds maximum (7 digits, 2 decimal places = 9999999.99)
+    if (numValue > 9999999.99) {
+      setUnitPriceError('Invalid Unit Price. Enter up to 7 digits and 2 decimal places.');
+      return false;
+    }
+
+    // Use raw input string if available to check decimal places precisely
+    const strValue = inputValue !== undefined ? inputValue : numValue.toString();
+    const parts = strValue.split('.');
+    const integerPart = parts[0].replace(/^-/, ''); // Remove negative sign if present
+    const decimalPart = parts[1] || '';
+
+    // Check integer part length (7 digits max)
+    if (integerPart.length > 7) {
+      setUnitPriceError('Invalid Unit Price. Enter up to 7 digits and 2 decimal places.');
+      return false;
+    }
+
+    // Check decimal part length (2 digits max)
+    if (decimalPart.length > 2) {
+      setUnitPriceError('Invalid Unit Price. Enter up to 7 digits and 2 decimal places.');
+      return false;
+    }
+
+    setUnitPriceError('');
+    return true;
+  };
+
+  const validateQuantity = (value: number | '', inputValue?: string): boolean => {
+    if (value === '' || value === null || value === undefined) {
+      setQuantityError('');
+      return false; // Don't show error on empty, required validation happens on submit
+    }
+
+    if (isNaN(Number(value))) {
+      setQuantityError('Invalid Quantity. Enter up to 5 digits and 2 decimal places.');
+      return false;
+    }
+
+    const numValue = Number(value);
+    if (numValue <= 0) {
+      setQuantityError('Invalid Quantity. Enter up to 5 digits and 2 decimal places.');
+      return false;
+    }
+
+    // Check if value exceeds maximum (5 digits, 2 decimal places = 99999.99)
+    if (numValue > 99999.99) {
+      setQuantityError('Invalid Quantity. Enter up to 5 digits and 2 decimal places.');
+      return false;
+    }
+
+    // Use raw input string if available to check decimal places precisely
+    const strValue = inputValue !== undefined ? inputValue : numValue.toString();
+    const parts = strValue.split('.');
+    const integerPart = parts[0].replace(/^-/, ''); // Remove negative sign if present
+    const decimalPart = parts[1] || '';
+
+    // Check integer part length (5 digits max)
+    if (integerPart.length > 5) {
+      setQuantityError('Invalid Quantity. Enter up to 5 digits and 2 decimal places.');
+      return false;
+    }
+
+    // Check decimal part length (2 digits max)
+    if (decimalPart.length > 2) {
+      setQuantityError('Invalid Quantity. Enter up to 5 digits and 2 decimal places.');
+      return false;
+    }
+
+    setQuantityError('');
+    return true;
+  };
+
+  const validatePartNumber = (value: string): boolean => {
+    if (!value.trim()) {
+      setPartNumberError('');
+      return false; // Don't show error on empty, required validation happens on submit
+    }
+
+    // Check for duplicates (case-insensitive, excluding current editing material)
+    const duplicateMaterial = bomMaterials.find(
+      material => 
+        material.partNumber.toLowerCase().trim() === value.toLowerCase().trim() &&
+        material.id !== editingMaterialId
+    );
+
+    if (duplicateMaterial) {
+      setPartNumberError('Part # already exists. Please enter a unique Part #.');
+      return false;
+    }
+
+    setPartNumberError('');
+    return true;
   };
 
   const validateMaterialForm = (): boolean => {
@@ -953,8 +1089,10 @@ const Page = () => {
   const [partName, setPartName] = useState('');
   const [specifications, setSpecifications] = useState('');
   const [quantity, setQuantity] = useState<number | ''>('');
+  const [quantityInput, setQuantityInput] = useState<string>(''); // Track raw input for validation
   const [unitOfMeasure, setUnitOfMeasure] = useState<number | null>(null);
   const [unitPrice, setUnitPrice] = useState<number | ''>('');
+  const [unitPriceInput, setUnitPriceInput] = useState<string>(''); // Track raw input for validation
   const [locationId, setLocationId] = useState<string | null>(null);
   const [selectedLocation, setSelectedLocation] = useState<LocationOption | null>(null);
   const [locationOptions, setLocationOptions] = useState<LocationOption[]>([]);
@@ -965,6 +1103,11 @@ const Page = () => {
   const [editingMaterialId, setEditingMaterialId] = useState<string | null>(null);
   const [materialToDeleteId, setMaterialToDeleteId] = useState<string | null>(null);
   const [isBulkDelete, setIsBulkDelete] = useState(false);
+  
+  // Error state for inline validation
+  const [unitPriceError, setUnitPriceError] = useState<string>('');
+  const [quantityError, setQuantityError] = useState<string>('');
+  const [partNumberError, setPartNumberError] = useState<string>('');
 
   // Unit of measure mapping (in a real app, this would come from an API)
 
@@ -1179,6 +1322,7 @@ const Page = () => {
               columns: {
                 columnVisibilityModel: {
                   locationName: false,
+                  sortOrder: false, // Hide sortOrder column but keep it sortable
                 },
               },
               pagination: {
@@ -1187,7 +1331,7 @@ const Page = () => {
                 },
               },
               sorting: {
-                sortModel: [{ field: 'sortOrder', sort: 'asc' }], // Default sort by material added
+                sortModel: [{ field: 'sortOrder', sort: 'desc' }], // Default sort by material added
               },
             }}
             slots={{
@@ -1559,7 +1703,16 @@ const Page = () => {
                         placeholder="Part Number"
                         fullWidth
                         value={partNumber}
-                        onChange={(e) => setPartNumber(e.target.value)}
+                        onChange={(e) => {
+                          setPartNumber(e.target.value);
+                          // Clear error when user starts typing
+                          if (partNumberError) {
+                            setPartNumberError('');
+                          }
+                        }}
+                        onBlur={() => validatePartNumber(partNumber)}
+                        error={!!partNumberError}
+                        helperText={partNumberError}
                         inputProps={{
                           maxLength: 70,
                         }}
@@ -1632,8 +1785,16 @@ const Page = () => {
                         value={quantity}
                         onChange={(e) => {
                           const value = e.target.value;
+                          setQuantityInput(value); // Track raw input
                           setQuantity(value === '' ? '' : parseFloat(value) || '');
+                          // Clear error when user starts typing
+                          if (quantityError) {
+                            setQuantityError('');
+                          }
                         }}
+                        onBlur={() => validateQuantity(quantity, quantityInput)}
+                        error={!!quantityError}
+                        helperText={quantityError}
                         inputProps={{
                           min: 0.01,
                           max: 99999.99,
@@ -1709,8 +1870,16 @@ const Page = () => {
                         value={unitPrice}
                         onChange={(e) => {
                           const value = e.target.value;
+                          setUnitPriceInput(value); // Track raw input
                           setUnitPrice(value === '' ? '' : parseFloat(value) || '');
+                          // Clear error when user starts typing
+                          if (unitPriceError) {
+                            setUnitPriceError('');
+                          }
                         }}
+                        onBlur={() => validateUnitPrice(unitPrice, unitPriceInput)}
+                        error={!!unitPriceError}
+                        helperText={unitPriceError}
                         inputProps={{
                           min: 0,
                           max: 9900090.99,
