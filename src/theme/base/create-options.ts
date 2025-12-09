@@ -13,7 +13,7 @@ interface Config {
 
 export const createOptions = (config: Config): ThemeOptions => {
   const { direction = 'ltr' } = config;
-  const fontSize = typeof localStorage !== 'undefined' ? localStorage.getItem('fontSize') || 'Medium' : 'Medium';
+  const fontSize = typeof window !== 'undefined' ? localStorage.getItem('fontSize') || 'Medium' : 'Medium';
 
   return {
     breakpoints: {
