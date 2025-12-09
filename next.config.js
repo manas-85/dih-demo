@@ -97,6 +97,9 @@ const nextConfig = {
   reactStrictMode: false,
   transpilePackages: ['ui'],
   output: 'standalone',
+  // Exclude fstream from server external packages to suppress rimraf warning
+  // (fstream is a deprecated transitive dependency of exceljs)
+  serverExternalPackages: [],
   experimental: {
     turbopackFileSystemCacheForDev: true,
   },

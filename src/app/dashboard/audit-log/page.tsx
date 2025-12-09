@@ -40,7 +40,7 @@ import {
   FormControl,
   InputLabel,
 } from '@mui/material';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { GridColDef, GRID_CHECKBOX_SELECTION_COL_DEF, GridRowParams, GridDensity } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -66,8 +66,16 @@ import { UiContextType } from 'src/providers/ui';
 type Severity = 'Critical' | 'Low' | 'Medium' | 'High';
 
 const Page = () => {
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
+  const [storedDateFormat, setStoredDateFormat] = useState('USA (MM/DD/YYYY)'); // default until client hydration
+  const [storedTimeFormat, setStoredTimeFormat] = useState('HH:MM XM'); // default until client hydration
+
+  useEffect(() => {
+    // localStorage is only available in the browser; guard to avoid SSR crashes
+    if (typeof window === 'undefined') return;
+
+    setStoredDateFormat(localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)');
+    setStoredTimeFormat(localStorage.getItem('timeFormat') || 'HH:MM XM');
+  }, []);
 
   // API state management
   const [auditData, setAuditData] = useState<AuditHistoryItem[]>([]);
@@ -77,10 +85,11 @@ const Page = () => {
   const [currentPage, setCurrentPage] = useState<number>(0);
   const [pageSize, setPageSize] = useState<number>(100);
 
-  // Filter state
+  // Filter state (single source of truth for pagination)
   const [filters, setFilters] = useState<AuditHistoryParams>({
     pageNumber: 1,
     pageSize: 100,
+    tabId: 1,
   });
 
   // Date filter state removed - using checklist buttons instead
@@ -97,14 +106,16 @@ const Page = () => {
   // Tab state
   const [activeTab, setActiveTab] = useState<number>(0);
 
-  // DataGrid state
-  const [paginationModel, setPaginationModel] = useState({
-    page: 0,
-    pageSize: 100,
-  });
+  // DataGrid pagination model derived from filters to avoid divergence
+  const paginationModel = useMemo(
+    () => ({
+      page: (filters.pageNumber ?? 1) - 1,
+      pageSize: filters.pageSize ?? 100,
+    }),
+    [filters.pageNumber, filters.pageSize]
+  );
 
   const [density, setDensity] = useState<GridDensity>('comfortable');
-  const [rowSelectionModel, setRowSelectionModel] = useState<boolean>(false);
   const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
   const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = useState(false);
@@ -118,7 +129,9 @@ const Page = () => {
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
 
-  function stringAvatar(name: string) {
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
+
+  const stringAvatar = useCallback((name: string) => {
     if (!name || typeof name !== 'string') {
       return { children: '??' };
     }
@@ -137,100 +150,102 @@ const Page = () => {
         children: `${nameParts[0][0]}${nameParts[1][0]}`.toUpperCase(),
       };
     }
-  }
+  }, []);
 
-  const columns: GridColDef[] = [
-    {
-      field: 'category',
-      headerName: 'Category',
-      flex: 1,
-      minWidth: 150,
-      renderCell: params => (
-        <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
-          <Typography variant='body2' sx={{ fontWeight: 500 }}>
-            {params.value || '--'}
-          </Typography>
-        </Box>
-      ),
-    },
-    {
-      field: 'subcategory',
-      headerName: 'Subcategory',
-      flex: 1,
-      minWidth: 150,
-      renderCell: params => (
-        <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
-          <Typography variant='body2'>{params.value || '--'}</Typography>
-        </Box>
-      ),
-    },
-    {
-      field: 'action',
-      headerName: 'Action',
-      flex: 1,
-      minWidth: 120,
-      renderCell: params => (
-        <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
-          <Typography variant='body2'>{params.value || '--'}</Typography>
-        </Box>
-      ),
-    },
-    {
-      field: 'modifiedBy',
-      headerName: 'Modified By',
-      flex: 1.5,
-      minWidth: 150,
-      renderCell: params => (
-        <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
-          {params.value && (
-            <Stack direction='row' gap={0.5} alignItems='center'>
-              <Avatar
-                sx={{
-                  width: '25px',
-                  height: '25px',
-                  fontSize: '12px',
-                  backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.index)?.color || '#FFFFFF',
-                }}
-                {...stringAvatar(params.value)}
-              />
-              <Typography variant='body2'>{params.value}</Typography>
-            </Stack>
-          )}
-        </Box>
-      ),
-    },
-    {
-      field: 'dateOfChange',
-      headerName: 'Modified On',
-      flex: 1.5,
-      minWidth: 180,
-      renderCell: params => (
-        <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
-          <Typography variant='body2'>
-            {formatCustomCompleteDate(new Date(params.value), storedDateFormat)} -{' '}
-            {new Date(params.value).toLocaleTimeString('en-US', {
-              hour: '2-digit',
-              minute: '2-digit',
-              second: '2-digit',
-              hour12: true,
-            })}
-          </Typography>
-        </Box>
-      ),
-    },
-    {
-      field: 'source',
-      headerName: 'Source',
-      flex: 1,
-      minWidth: 120,
-      renderCell: params => (
-        <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
-          <Typography variant='body2'>{params.value || '--'}</Typography>
-        </Box>
-      ),
-    },
-  ];
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
+  const columns: GridColDef[] = useMemo(
+    () => [
+      {
+        field: 'category',
+        headerName: 'Category',
+        flex: 1,
+        minWidth: 150,
+        renderCell: params => (
+          <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+            <Typography variant='body2' sx={{ fontWeight: 500 }}>
+              {params.value || '--'}
+            </Typography>
+          </Box>
+        ),
+      },
+      {
+        field: 'subcategory',
+        headerName: 'Subcategory',
+        flex: 1,
+        minWidth: 150,
+        renderCell: params => (
+          <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+            <Typography variant='body2'>{params.value || '--'}</Typography>
+          </Box>
+        ),
+      },
+      {
+        field: 'action',
+        headerName: 'Action',
+        flex: 1,
+        minWidth: 120,
+        renderCell: params => (
+          <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+            <Typography variant='body2'>{params.value || '--'}</Typography>
+          </Box>
+        ),
+      },
+      {
+        field: 'modifiedBy',
+        headerName: 'Modified By',
+        flex: 1.5,
+        minWidth: 150,
+        renderCell: params => (
+          <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+            {params.value && (
+              <Stack direction='row' gap={0.5} alignItems='center'>
+                <Avatar
+                  sx={{
+                    width: '25px',
+                    height: '25px',
+                    fontSize: '12px',
+                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.index)?.color || '#FFFFFF',
+                  }}
+                  {...stringAvatar(params.value)}
+                />
+                <Typography variant='body2'>{params.value}</Typography>
+              </Stack>
+            )}
+          </Box>
+        ),
+      },
+      {
+        field: 'dateOfChange',
+        headerName: 'Modified On',
+        flex: 1.5,
+        minWidth: 180,
+        renderCell: params => (
+          <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+            <Typography variant='body2'>
+              {formatCustomCompleteDate(new Date(params.value), storedDateFormat)} -{' '}
+              {new Date(params.value).toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true,
+              })}
+            </Typography>
+          </Box>
+        ),
+      },
+      {
+        field: 'source',
+        headerName: 'Source',
+        flex: 1,
+        minWidth: 120,
+        renderCell: params => (
+          <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+            <Typography variant='body2'>{params.value || '--'}</Typography>
+          </Box>
+        ),
+      },
+    ],
+    [avatarBackgroundColors, stringAvatar, storedDateFormat]
+  );
 
   const [openDrawer, setOpenDrawer] = React.useState(false);
 
@@ -242,7 +257,7 @@ const Page = () => {
   };
 
   // Fetch audit history data
-  const fetchAuditHistory = async (params: AuditHistoryParams = {}) => {
+  const fetchAuditHistory = useCallback(async (params: AuditHistoryParams = {}) => {
     setLoading(true);
     try {
       // Remove action from API params since it's client-side only
@@ -267,46 +282,20 @@ const Page = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   // Handle pagination model change for DataGrid
-  const handlePaginationModelChange = (newPaginationModel: any) => {
-    // If page size changed, reset page to 0
-    if (newPaginationModel.pageSize !== paginationModel.pageSize) {
-      setPaginationModel({
-        page: 0,
-        pageSize: newPaginationModel.pageSize,
-      });
-    } else {
-      setPaginationModel(newPaginationModel);
-    }
-
-    const updatedFilters = {
-      ...filters,
-      pageNumber: newPaginationModel.page + 1, // Convert to 1-based index
+  const handlePaginationModelChange = useCallback((newPaginationModel: { page: number; pageSize: number }) => {
+    setFilters(prev => ({
+      ...prev,
+      pageNumber: newPaginationModel.pageSize !== (prev.pageSize ?? 100) ? 1 : newPaginationModel.page + 1,
       pageSize: newPaginationModel.pageSize,
-    };
-    setFilters(updatedFilters);
-    fetchAuditHistory(updatedFilters);
-  };
+    }));
+  }, []);
 
   useEffect(() => {
-    // Fetch initial data based on current tab
-    const tabIdMap = {
-      0: 1, // All logs
-      1: 3, // Login History
-      2: 2, // Security Activity
-    };
-
-    const initialFilters = {
-      ...filters,
-      tabId: tabIdMap[activeTab as keyof typeof tabIdMap],
-      pageNumber: paginationModel.page + 1,
-      pageSize: paginationModel.pageSize,
-    };
-
-    fetchAuditHistory(initialFilters);
-  }, [paginationModel.page, paginationModel.pageSize]);
+    fetchAuditHistory(filters);
+  }, [fetchAuditHistory, filters]);
 
   useEffect(() => {
     // Update avatar colors when audit data changes
@@ -450,21 +439,18 @@ const Page = () => {
   };
 
   // Filter functions
-  const handleDateFilter = (range?: string) => {
+  const handleDateFilter = useCallback((range?: string) => {
     // Update selected date filter state
     setSelectedDateFilter(range || '');
 
     if (!range) {
       // Clear date filter
-      const updatedFilters = {
-        ...filters,
+      setFilters(prev => ({
+        ...prev,
         startDate: undefined,
         endDate: undefined,
         pageNumber: 1,
-      };
-      setFilters(updatedFilters);
-      setPaginationModel(prev => ({ ...prev, page: 0 }));
-      fetchAuditHistory(updatedFilters);
+      }));
       return;
     }
 
@@ -473,35 +459,35 @@ const Page = () => {
     const startDateISO = dateRange.startDate ? new Date(dateRange.startDate + 'T00:00:00.000Z').toISOString() : undefined;
     const endDateISO = dateRange.endDate ? new Date(dateRange.endDate + 'T23:59:59.999Z').toISOString() : undefined;
 
-    const updatedFilters = {
-      ...filters,
+    setFilters(prev => ({
+      ...prev,
       startDate: startDateISO,
       endDate: endDateISO,
       pageNumber: 1, // Reset to first page
-    };
-    setFilters(updatedFilters);
-    setPaginationModel(prev => ({ ...prev, page: 0 }));
-    fetchAuditHistory(updatedFilters);
-  };
+    }));
+  }, []);
 
   // handleDateFilterChange removed - using checklist buttons instead
 
   // Filter data client-side based on action
-  const filterDataByAction = (data: AuditHistoryItem[], action: string) => {
+  const filterDataByAction = useCallback((data: AuditHistoryItem[], action: string) => {
     if (!action || action === '') {
       return data; // Return all data if no action filter
     }
     return data.filter(item => item.action === action);
-  };
+  }, []);
 
   // Handle action filter change (UI-only filter, no API call)
-  const handleActionFilterChange = (action: string) => {
-    setActionFilter(action);
-    setSelectedActionFilter(action);
-    // Filter the existing data client-side
-    const filteredData = filterDataByAction(allAuditData, action);
-    setAuditData(filteredData);
-  };
+  const handleActionFilterChange = useCallback(
+    (action: string) => {
+      setActionFilter(action);
+      setSelectedActionFilter(action);
+      // Filter the existing data client-side
+      const filteredData = filterDataByAction(allAuditData, action);
+      setAuditData(filteredData);
+    },
+    [allAuditData, filterDataByAction]
+  );
 
   // handleDateRangeChange removed - using checklist buttons instead
 
@@ -519,8 +505,6 @@ const Page = () => {
       pageNumber: 1, // Reset to first page
     };
     setFilters(updatedFilters);
-    setPaginationModel(prev => ({ ...prev, page: 0 }));
-    fetchAuditHistory(updatedFilters);
   };
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
@@ -533,26 +517,19 @@ const Page = () => {
       2: 2, // Security Activity
     };
 
-    // Reset pagination to first page
-    setPaginationModel(prev => ({ ...prev, page: 0 }));
-
-    const updatedFilters = {
-      ...filters,
+    setFilters(prev => ({
+      ...prev,
       tabId: tabIdMap[newValue as keyof typeof tabIdMap],
       pageNumber: 1, // Reset to first page
-    };
-    setFilters(updatedFilters);
-    fetchAuditHistory(updatedFilters);
+    }));
   };
 
   const handleTabFilter = (tabId?: number) => {
-    const updatedFilters = {
-      ...filters,
+    setFilters(prev => ({
+      ...prev,
       tabId,
       pageNumber: 1, // Reset to first page
-    };
-    setFilters(updatedFilters);
-    fetchAuditHistory(updatedFilters);
+    }));
   };
 
   const handleRefresh = () => {
@@ -819,9 +796,6 @@ const Page = () => {
                   },
                 },
               },
-            }}
-            onRowSelectionModelChange={newRowSelectionModel => {
-              newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
             }}
           />
         </Card>
