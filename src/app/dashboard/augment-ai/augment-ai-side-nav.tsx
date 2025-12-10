@@ -112,7 +112,14 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const [menuItemIndex, setMenuItemIndex] = useState<number | null>(null);
   const [chatHistory, setChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }>>([]);
   const [isLoadingChatHistory, setIsLoadingChatHistory] = useState<boolean>(true);
-  const [currentToggleOption, setCurrentToggleOption] = useState<string>('Hub');
+  const [currentToggleOption, setCurrentToggleOption] = useState<string>(() => {
+    // Initialize from localStorage to match the main page
+    if (typeof window !== 'undefined') {
+      const savedToggleOption = localStorage.getItem('augmentAiToggleOption');
+      return savedToggleOption || 'Insight'; // Default to Insight to match main page
+    }
+    return 'Insight';
+  });
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState<boolean>(false);
   const [chatToDelete, setChatToDelete] = useState<{ chat_id: string; model: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
@@ -253,11 +260,24 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     }
   }, []);
 
-  // Initial fetch on mount
+  // Initial fetch on mount - use the toggle option from localStorage
   useEffect(() => {
-    const initialModel = 'Athenahub'; // Default to Hub
-    console.log('📋 Side nav: Initial mount, fetching chat history for:', initialModel);
-    fetchChatHistory(initialModel);
+    // Determine model based on currentToggleOption (which is initialized from localStorage)
+    const initialModel = currentToggleOption === 'Insight' ? 'Athena Insight' 
+      : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
+      : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+      : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
+      : 'Athenahub'; // Default to Hub
+    
+    // Only fetch if it's a module with chat history
+    const modulesWithChatHistory = ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'];
+    if (modulesWithChatHistory.includes(currentToggleOption)) {
+      console.log(`📋 Side nav: Initial mount, fetching chat history for model: ${initialModel} (toggleOption: ${currentToggleOption})`);
+      fetchChatHistory(initialModel);
+    } else {
+      console.log(`📋 Side nav: Initial mount, skipping chat history for: ${currentToggleOption}`);
+      setChatHistory([]);
+    }
   }, []); // Only on mount
 
   const handleNewChatClick = () => {

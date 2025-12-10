@@ -314,6 +314,7 @@ const Page = () => {
   const [assistantStepsDone, setAssistantStepsDone] = useState<boolean>(false);
   const [assistantStepsExpanded, setAssistantStepsExpanded] = useState<boolean>(false);
   const [assistantStepsDelayComplete, setAssistantStepsDelayComplete] = useState<boolean>(false);
+  const assistantCompletedRef = useRef<boolean>(false); // Track if onAssistantComplete has been called (prevents auto-expand after collapse)
   const [loadingProgress, setLoadingProgress] = useState<number>(0);
   const [questionExpanded, setQuestionExpanded] = useState<boolean>(false);
   const [pendingHubQuestion, setPendingHubQuestion] = useState<string | null>(null);
@@ -421,6 +422,7 @@ const Page = () => {
     setAssistantStepsDelayComplete(false);
     setLoadingProgress(0);
     progressBarStartTimeRef.current = null;
+    assistantCompletedRef.current = false; // Reset when new question is asked
 
     const optionMap: { [key: string]: string } = {
       Insight: 'Augment: Insight',
@@ -1646,6 +1648,7 @@ const Page = () => {
       setAssistantStepsDone(false);
       setAssistantStepsExpanded(true);
       setAssistantStepsDelayComplete(false);
+      assistantCompletedRef.current = false; // Reset when new question is asked
       setLoadingProgress(0);
       setQuestionExpanded(false);
       progressBarStartTimeRef.current = null;
@@ -1678,6 +1681,7 @@ const Page = () => {
               ? 'Intelligent Asset Analysis'
               : `File upload: ${acceptedFiles.map(f => f.name).join(', ')}`;
         console.log('🔍 Setting submittedQuery:', query);
+        assistantCompletedRef.current = false; // Reset when new question is asked
         setSubmittedQuery(query);
         setViewMode('results');
         setActiveTab('response');
@@ -2421,14 +2425,14 @@ const Page = () => {
                   {(toggleOption === 'Safety' || toggleOption === 'Asset') && (
                     <Box
                       sx={{
-                        minHeight: isMobileScreen && (toggleOption === 'Safety' || toggleOption === 'Asset') ? '160px' : toggleOption === 'Safety' || toggleOption === 'Asset' ? '120px' : 'auto',
+                        minHeight: isMobileScreen && (toggleOption === 'Safety' || toggleOption === 'Asset') ? '140px' : toggleOption === 'Safety' || toggleOption === 'Asset' ? '120px' : 'auto',
                         width: '100%',
                         display: 'flex',
                         alignItems: 'center',
                         backgroundColor:
                           toggleOption === 'Safety' || toggleOption === 'Asset'
                             ? theme.palette.mode === 'dark'
-                              ? 'neutral.800'
+                              ? 'neutral.900'
                               : 'common.white'
                             : 'transparent',
                         '& > *': {
@@ -2469,6 +2473,7 @@ const Page = () => {
                             setLoadingProgress(0);
                             setQuestionExpanded(false);
                             progressBarStartTimeRef.current = null;
+                            assistantCompletedRef.current = false; // Reset when new question is asked
                            
                             setTimeout(() => {
                               console.log('🔍 File uploaded - toggleOption:', toggleOption);
@@ -2480,6 +2485,7 @@ const Page = () => {
                                     ? 'Intelligent Asset Analysis'
                                     : `File upload: ${accepted.map(f => f.name).join(', ')}`;
                               
+                              assistantCompletedRef.current = false; // Reset when new question is asked
                               setSubmittedQuery(query);
                               setViewMode('results');
                               setActiveTab('response');
@@ -2528,10 +2534,10 @@ const Page = () => {
                       sx={{
                         position: 'relative',
                         width: '100%',
-                        minHeight: isMobileScreen ? '160px' : '120px',
+                        minHeight: isMobileScreen ? '140px' : '120px',
                         display: 'flex',
                         flexDirection: 'column',
-                        backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                        backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
                         borderRadius: '18px 18px 0 0',
                       }}
                     >
@@ -2583,6 +2589,7 @@ const Page = () => {
                             setLoadingProgress(0);
                             setQuestionExpanded(false);
                             setIsViewingLoadedHistory(false);
+                            assistantCompletedRef.current = false; // Reset when new question is asked
                            
                             setTimeout(() => {
                               setSubmittedQuery(q);
@@ -2611,7 +2618,7 @@ const Page = () => {
                         maxRows={9}
                         sx={{
                           fontSize: '16px',
-                          backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                          backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
                           borderRadius: '18px 18px 0 0',
                           py: 2,
                           pb: 8,
@@ -2627,10 +2634,10 @@ const Page = () => {
                             border: 'none',
                           },
                           '&:hover': {
-                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
                           },
                           '&.Mui-focused': {
-                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
                           },
                           '&:hover .MuiOutlinedInput-notchedOutline': {
                             border: 'none',
@@ -2667,6 +2674,7 @@ const Page = () => {
                             setIsViewingLoadedHistory(false);
                            
                             setTimeout(() => {
+                              assistantCompletedRef.current = false; // Reset when new question is asked
                               setSubmittedQuery(q);
                               setViewMode('results');
                               setActiveTab('response');
@@ -2728,7 +2736,7 @@ const Page = () => {
                           sx={{
                             fontSize: '16px',
                             width: '100%',
-                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
                             borderRadius: '0 0 18px 18px',
                             border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0'}`,
                             borderTop: 'none',
@@ -3540,8 +3548,10 @@ const Page = () => {
                                 setAssistantStepsDelayComplete(false);
                                 setLoadingProgress(0);
                                 setQuestionExpanded(false);
+                                assistantCompletedRef.current = false; // Reset when new question is asked
                                 // Reset state first, then set new question
                                 setTimeout(() => {
+                                  assistantCompletedRef.current = false; // Reset when new question is asked
                                   setSubmittedQuery(query);
                                   // Store question for Hub API call after assistant steps
                                   if (toggleOption === 'Hub') {
@@ -3642,6 +3652,7 @@ const Page = () => {
                                   setFullResponse('');
                                   // Reset state first, then set new question
                                   setTimeout(() => {
+                                    assistantCompletedRef.current = false; // Reset when new question is asked
                                     setSubmittedQuery(query);
                                   // Store question for API call after assistant steps
                                   setPendingHubQuestion(query);
@@ -3926,15 +3937,19 @@ const Page = () => {
                                           setLoadingProgress(100);
                                           progressBarStartTimeRef.current = null;
                                         }, remainingTime);
-                                        // Auto-expand when thinking starts
-                                        setAssistantStepsExpanded(true);
+                                        // Auto-expand when thinking starts ONLY if assistant hasn't completed (collapsed) yet
+                                        // Once onAssistantComplete is called, don't auto-expand even if more thinking arrives during streaming
+                                        if (!assistantCompletedRef.current) {
+                                          setAssistantStepsExpanded(true);
+                                        }
                                         // Start streaming state - show stop button
                                         setIsStreaming(true);
                                       }}
                                       onAssistantComplete={() => {
                                         setAssistantStepsDone(true);
-
                                         setAssistantStepsExpanded(false);
+                                        // Mark that assistant has completed (collapsed) - prevent future auto-expansion
+                                        assistantCompletedRef.current = true;
                                       }}
                                       onNewChatCreated={handleNewChatCreated}
                                       onStreamingComplete={() => {
@@ -4044,9 +4059,9 @@ const Page = () => {
                   <Box
                     ref={bottomInputBoxRef}
                     sx={{
-                      px: 5,
+                      px: isMobileScreen ? 2 : 5,
                       position: 'sticky',
-                      bottom: 0,
+                      bottom: isMobileScreen ? -1 : 0,
                       width: '100%',
                       display: 'flex',
                       justifyContent: 'center',
@@ -4134,6 +4149,7 @@ const Page = () => {
                                     setFullResponse('');
                                     setTimeout(() => {
                                       setSelectedAugmentOption(toggleOption);
+                                      assistantCompletedRef.current = false; // Reset when new question is asked
                                       setSubmittedQuery(q);
                                       setFullResponse(fullDemoResponse);
                                       setShouldStartStreaming(true);
@@ -4188,6 +4204,7 @@ const Page = () => {
                                   setBottomInput('');
                                   setIsBottomInputMultiLine(false);
                                   setSelectedAugmentOption(toggleOption);
+                                  assistantCompletedRef.current = false; // Reset when new question is asked
                                   setSubmittedQuery(q);
                                   setActiveTab('response');
 
@@ -4258,9 +4275,11 @@ const Page = () => {
                                   setAssistantStepsDelayComplete(false);
                                   setLoadingProgress(0);
                                   setQuestionExpanded(false);
+                                  assistantCompletedRef.current = false; // Reset when new question is asked
 
                                   setTimeout(() => {
                                     setSelectedAugmentOption(toggleOption);
+                                    assistantCompletedRef.current = false; // Reset when new question is asked
                                     setSubmittedQuery(q);
                                     setFullResponse(fullDemoResponse);
 
@@ -4333,6 +4352,7 @@ const Page = () => {
                                 setFullResponse('');
                                 setTimeout(() => {
                                   setSelectedAugmentOption(toggleOption);
+                                  assistantCompletedRef.current = false; // Reset when new question is asked
                                   setSubmittedQuery(q);
                                   setFullResponse(fullDemoResponse);
                                   setShouldStartStreaming(true);
@@ -4388,6 +4408,7 @@ const Page = () => {
                               setBottomInput('');
                               setIsBottomInputMultiLine(false);
                               setSelectedAugmentOption(toggleOption);
+                              assistantCompletedRef.current = false; // Reset when new question is asked
                               setSubmittedQuery(q);
                               setActiveTab('response');
 
@@ -4457,9 +4478,11 @@ const Page = () => {
                               setAssistantStepsDelayComplete(false);
                               setLoadingProgress(0);
                               setQuestionExpanded(false);
+                              assistantCompletedRef.current = false; // Reset when new question is asked
 
                               setTimeout(() => {
                                 setSelectedAugmentOption(toggleOption);
+                                assistantCompletedRef.current = false; // Reset when new question is asked
                                 setSubmittedQuery(q);
                                 setFullResponse(fullDemoResponse);
 
