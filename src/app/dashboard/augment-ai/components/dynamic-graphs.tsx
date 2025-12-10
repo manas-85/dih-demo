@@ -326,6 +326,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
   const TabletSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(1030));
   const mobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(500));
   const SmallMobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(400));
+  const isSmallScreen = useMediaQuery('(max-width: 1380px)');
 
   // Track side nav state for legend positioning
   const [sideNavOpen, setSideNavOpen] = useState<boolean>(false);
@@ -491,6 +492,19 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
       const currentChart = validCharts[i];
       const nextChart = i + 1 < validCharts.length ? validCharts[i + 1] : null;
 
+      // For screens < 435px, always render charts in full width
+      if (isSmallScreen) {
+        rows.push(
+          <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
+            <div className='single-chart' key={i} style={{ width: '100%' }}>
+              {renderChartCard(currentChart, i, true)}
+            </div>
+          </div>
+        );
+        i += 1;
+        continue;
+      }
+
       // If this chart should span full width, render it alone in the row
       if (shouldUseFullWidth(currentChart)) {
         rows.push(
@@ -628,8 +642,8 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
             background: theme.palette.mode === 'dark' ? (theme.palette as any).neutral?.[800] || theme.palette.background.paper : '#fff',
             marginBottom: 0,
             overflow: 'hidden',
-            // Full width for single charts; otherwise 2 columns with consistent gap
-            width: isSingle ? '100%' : 'calc(50% - 8px)',
+            // Full width for single charts or small screens; otherwise 2 columns with consistent gap
+            width: isSingle || isSmallScreen ? '100%' : 'calc(50% - 8px)',
             padding: '16px',
           }}
         >

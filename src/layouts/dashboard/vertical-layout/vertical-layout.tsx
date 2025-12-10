@@ -80,7 +80,7 @@ export const VerticalLayout: FC<VerticalLayoutProps> = props => {
     paths.startsWith(`${pathSchema.dashboard.augmentAi.index}/`);
 
   // Augment AI sidebar state
-  const [augmentAiSidebarExpanded, setAugmentAiSidebarExpanded] = React.useState(true);
+  const [augmentAiSidebarExpanded, setAugmentAiSidebarExpanded] = React.useState(false);
 
   // Track if we've already closed the drawer on this page visit
   const hasClosedDrawerRef = React.useRef(false);
@@ -88,12 +88,19 @@ export const VerticalLayout: FC<VerticalLayoutProps> = props => {
 
   React.useEffect(() => {
     if (isAugmentAi) {
-      const stored = localStorage.getItem('augmentAiSidebarExpanded');
-      if (stored !== null) {
-        setAugmentAiSidebarExpanded(JSON.parse(stored));
+      // On desktop, restore from localStorage; on mobile, always start closed
+      if (lgUp) {
+        const stored = localStorage.getItem('augmentAiSidebarExpanded');
+        if (stored !== null) {
+          setAugmentAiSidebarExpanded(JSON.parse(stored));
+        } else {
+          setAugmentAiSidebarExpanded(true); // Default to open on desktop
+        }
+      } else {
+        setAugmentAiSidebarExpanded(false); // Always start closed on mobile
       }
     }
-  }, [isAugmentAi]);
+  }, [isAugmentAi, lgUp]);
 
   // Reset the ref when navigating to augment-ai page (wasn't on it before)
   React.useEffect(() => {
@@ -242,10 +249,11 @@ export const VerticalLayout: FC<VerticalLayoutProps> = props => {
           userSystemAdmin={userSystemAdmin}
         />
       )}
-      {lgUp && isAugmentAi && (
+      {isAugmentAi && (
         <AugmentAiSideNav
           open={augmentAiSidebarExpanded}
           systemNavHovered={hovered}
+          isMobile={!lgUp}
           onToggle={() => {
             const newState = !augmentAiSidebarExpanded;
             setAugmentAiSidebarExpanded(newState);
