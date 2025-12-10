@@ -663,7 +663,7 @@ const Page = () => {
       .trim();
   };
 
-  const isMobileScreen = useMediaQuery('(max-width: 435px)');
+  const isMobileScreen = useMediaQuery('(max-width: 600px)');
   const [bookmarkDialogOpen, setBookmarkDialogOpen] = useState<boolean>(false);
   const [bookmarkSearchQuery, setBookmarkSearchQuery] = useState<string>('');
   const [bookmarkChatHistory, setBookmarkChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: boolean | string | null }>>(
@@ -1348,6 +1348,16 @@ const Page = () => {
   }, [toggleOption]);
 
   useEffect(() => {
+    const handleBookmarkDialog = () => {
+      setBookmarkDialogOpen(true);
+    };
+    window.addEventListener('augmentAiOpenBookmarkDialog', handleBookmarkDialog);
+    return () => {
+      window.removeEventListener('augmentAiOpenBookmarkDialog', handleBookmarkDialog);
+    };
+  }, []);
+
+  useEffect(() => {
     const handleLoadChatDetails = async (event: Event) => {
       const customEvent = event as CustomEvent<{
         chat_id: string;
@@ -1698,17 +1708,34 @@ const Page = () => {
       setComponent(
         <NavInfo
           title={
-            <Stack direction='row' alignItems='center' gap={1} justifyContent='space-between'>
-              <IconButton
-                onClick={handleSidebarToggle}
-                sx={{
-                  color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.grey[400],
-                  // transform: sidebarExpanded ? 'rotate(0deg)' : 'rotate(180deg)',
-                }}
-                size='small'
-              >
-                <LiPanelLeft color={theme.palette.mode === 'dark' ? '#FFFFFF' : theme.palette.grey[400]} width={24} height={24} />
-              </IconButton>
+            <Stack
+              direction='row'
+              alignItems='center'
+              gap={1}
+              justifyContent='space-between'
+              sx={{
+                flexWrap: 'nowrap',
+                width: '100%',
+                '@media (max-width: 600px)': {
+                  gap: 0.5,
+                },
+              }}
+            >
+              {!isMobileScreen && (
+                <Stack direction='row' alignItems='center' gap={0.5} flexShrink={0}>
+                  <IconButton
+                    onClick={handleSidebarToggle}
+                    sx={{
+                      color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.grey[400],
+                      flexShrink: 0,
+                      // transform: sidebarExpanded ? 'rotate(0deg)' : 'rotate(180deg)',
+                    }}
+                    size='small'
+                  >
+                    <LiPanelLeft color={theme.palette.mode === 'dark' ? '#FFFFFF' : theme.palette.grey[400]} width={24} height={24} />
+                  </IconButton>
+                </Stack>
+              )}
               {viewMode === 'results' && (
                 <>
                   <Button
@@ -1724,8 +1751,13 @@ const Page = () => {
                     sx={{
                       fontSize: '16px',
                       fontWeight: 400,
-                      padding: '4px 8px',
+                      padding: isMobileScreen ? '0px 8px' : '4px 8px',
                       color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                      flexShrink: 1,
+                      minWidth: 0,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
                     }}
                   >
                     {selectedAugmentOption}
@@ -2011,24 +2043,6 @@ const Page = () => {
                   </IconButton>
                 </Paper>
               )} */}
-
-              <IconButton
-                onClick={() => setBookmarkDialogOpen(true)}
-                sx={{
-                  color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.grey[600],
-                  position: 'absolute',
-                  left: 'calc(100% - 328px)',
-                  '@media (max-width: 435px)': {
-                    position: 'absolute',
-                    left: 'auto',
-                    right: 8,
-                  },
-                }}
-              >
-                <SvgIcon sx={{ fontSize: '22px !important' }}>
-                  <FontAwesomeIcon icon={faBookmark} />
-                </SvgIcon>
-              </IconButton>
             </Stack>
           }
           showProjectInfo={false}
@@ -2246,28 +2260,34 @@ const Page = () => {
               </Stack>
 
               {/* Toggle Buttons */}
-              <Stack
-                direction='row'
-                justifyContent='flex-start'
-                alignItems='center'
-                gap={2}
-                px={isMobileScreen ? 2 : 0}
-                flexWrap='wrap'
+              <Box
                 sx={{
-                  '@media (max-width: 435px)': {
-                    '& > button': {
-                      flex: '1 1 calc(50% - 8px)',
-                      minWidth: 'calc(50% - 8px)',
-                      maxWidth: 'calc(50% - 8px)',
-                    },
-                  },
+                  width: '100%',
+                  px: isMobileScreen ? 2 : 0,
                 }}
               >
+                <Stack
+                  direction='row'
+                  justifyContent='flex-start'
+                  alignItems='center'
+                  gap={2}
+                  sx={{
+                    flexWrap: isMobileScreen ? 'nowrap' : 'wrap',
+                    overflowX: isMobileScreen ? 'auto' : 'visible',
+                    overflowY: 'hidden',
+                    width: '100%',
+                    '&::-webkit-scrollbar': { display: 'none' },
+                    '-ms-overflow-style': 'none',
+                    scrollbarWidth: 'none',
+                    
+                  }}
+                >
                 <Button
                   onClick={() => handleToggleOptionChange('Insight')}
                   aria-label='insight'
                   startIcon={<FontAwesomeIcon icon={faDatabase} />}
                   sx={{
+                    minWidth: isMobileScreen ? '140px' : 'auto',
                     fontSize: '16px',
                     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
                     border: '1px solid',
@@ -2292,6 +2312,7 @@ const Page = () => {
                   aria-label='hub'
                   startIcon={<FontAwesomeIcon icon={faBrain} />}
                   sx={{
+                    minWidth: isMobileScreen ? '140px' : 'auto',
                     fontSize: '16px',
                     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
                     border: '1px solid',
@@ -2316,6 +2337,7 @@ const Page = () => {
                   aria-label='safety detection'
                   startIcon={<FontAwesomeIcon icon={faHardHat} />}
                   sx={{
+                    minWidth: isMobileScreen ? '140px' : 'auto',
                     fontSize: '16px',
                     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
                     border: '1px solid',
@@ -2341,6 +2363,7 @@ const Page = () => {
                   aria-label='asset detection'
                   startIcon={<FontAwesomeIcon icon={faBoxOpen} />}
                   sx={{
+                    minWidth: isMobileScreen ? '140px' : 'auto',
                     fontSize: '16px',
                     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
                     border: '1px solid',
@@ -2362,6 +2385,8 @@ const Page = () => {
                   Asset
                 </Button>
               </Stack>
+
+              </Box>
 
               {/* Large Input Box */}
               <Box
@@ -2394,7 +2419,7 @@ const Page = () => {
                   {(toggleOption === 'Safety' || toggleOption === 'Asset') && (
                     <Box
                       sx={{
-                        minHeight: toggleOption === 'Safety' || toggleOption === 'Asset' ? '120px' : 'auto',
+                        minHeight: isMobileScreen && (toggleOption === 'Safety' || toggleOption === 'Asset') ? '160px' : toggleOption === 'Safety' || toggleOption === 'Asset' ? '120px' : 'auto',
                         width: '100%',
                         display: 'flex',
                         alignItems: 'center',
@@ -2501,7 +2526,7 @@ const Page = () => {
                       sx={{
                         position: 'relative',
                         width: '100%',
-                        minHeight: '120px',
+                        minHeight: isMobileScreen ? '160px' : '120px',
                         display: 'flex',
                         flexDirection: 'column',
                         backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
@@ -2509,6 +2534,7 @@ const Page = () => {
                       }}
                     >
                       <OutlinedInput
+                        autoFocus
                         placeholder='Ask anything'
                         value={searchInput}
                         onChange={e => {
@@ -2786,7 +2812,7 @@ const Page = () => {
                   direction='column'
                   gap={3}
                   sx={{
-                    mt: 4,
+                    mt: isMobileScreen ? 1 : 4,
                     mb: 4,
                     width: '100%',
                     maxWidth: '1200px',
@@ -2821,7 +2847,7 @@ const Page = () => {
 
                   {/* AI Agent Cards */}
                   <Stack
-                    direction= {isMobileScreen ? 'column' : 'row'}
+                    direction={isMobileScreen ? 'column' : 'row'}
                     gap={2}
                     flexWrap='wrap'
                     justifyContent='center'
@@ -3152,7 +3178,7 @@ const Page = () => {
                   <Box
                     sx={{
                       px: 4,
-                      '@media (max-width: 435px)': {
+                      '@media (max-width: 600px)': {
                         px: 0,
                       },
                     }}
@@ -4064,6 +4090,7 @@ const Page = () => {
                       ) : (
                         <>
                           <OutlinedInput
+                            autoFocus
                             inputRef={bottomInputRef}
                             placeholder={isStreaming ? 'Response is being generated...' : 'Ask anything'}
                             value={bottomInput}

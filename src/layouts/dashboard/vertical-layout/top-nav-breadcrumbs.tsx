@@ -9,6 +9,7 @@ import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import SvgIcon from '@mui/material/SvgIcon';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles/createTheme';
 import StarIcon from '@mui/icons-material/Star';
 
@@ -17,6 +18,7 @@ import { NotificationsButton } from '../notifications-button';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import { Tooltip } from '@mui/material';
+import { LiPanelLeft } from 'src/icons/li-icons';
 import { usePathname } from 'src/lib/hooks/use-pathname';
 import { paths as pathSchema } from 'src/paths';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -31,6 +33,7 @@ import {
   faUser,
   faChevronDown,
   faChevronUp,
+  faBookmark,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useSettings } from 'src/lib/hooks/use-settings';
@@ -49,6 +52,7 @@ interface TopNavProps {
 
 export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
   const { onMobileNavOpen, open, ...other } = props;
+  const theme = useTheme();
   const lgUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('lg'));
   const { navComponent } = useUI<UiContextType>();
   const { enableNotification, showAssetDetailsToggle } = useUI();
@@ -65,6 +69,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
   const [navMenu, setNavMenu] = useState<Boolean>(false);
   const router = useRouter();
   const MobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(500));
+  const isSmallScreen = useMediaQuery((theme: Theme) => theme.breakpoints.down(600));
 
   useEffect(() => {
     const storedValue = localStorage.getItem('changeMenu');
@@ -226,9 +231,9 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
             : `calc(100% - 64px)`,
         },
         zIndex: theme => theme.zIndex.appBar,
-        pt: 2,
-        px: 2,
-        pb: isAugmentAi ? 2 : 0,
+        pt: isSmallScreen ? 1 : 2,
+        px: isSmallScreen ? 1.5 : 2,
+        pb: isSmallScreen && isAugmentAi ? 0 : !isSmallScreen && isAugmentAi ? 2 : 0,
         borderBottom: isAugmentAi
           ? (theme) =>
               theme.palette.mode === 'dark'
@@ -238,18 +243,62 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
       }}
       {...other}
     >
-      <Stack alignItems='center' direction='row' justifyContent='space-between'>
+        <Stack alignItems='center' direction='row' justifyContent='space-between'>
         {!lgUp && (
-          <IconButton onClick={onMobileNavOpen}>
-            <SvgIcon>
-              <Menu01Icon />
-            </SvgIcon>
-          </IconButton>
+          <Stack direction='row' alignItems='center' gap={0.5}>
+            <IconButton onClick={onMobileNavOpen}>
+              <SvgIcon>
+                <Menu01Icon />
+              </SvgIcon>
+            </IconButton>
+            {isAugmentAi && isSmallScreen && (
+              <IconButton
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    const stored = localStorage.getItem('augmentAiSidebarExpanded');
+                    const currentState = stored ? JSON.parse(stored) : true;
+                    const newState = !currentState;
+                    localStorage.setItem('augmentAiSidebarExpanded', JSON.stringify(newState));
+                    window.dispatchEvent(
+                      new CustomEvent('augmentAiSidebarToggle', {
+                        detail: { expanded: newState },
+                      })
+                    );
+                  }
+                }}
+                sx={{
+                  color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.grey[400],
+                }}
+                size='small'
+              >
+                <LiPanelLeft
+                  color={theme.palette.mode === 'dark' ? '#FFFFFF' : theme.palette.grey[400]}
+                  width={24}
+                  height={24}
+                />
+              </IconButton>
+            )}
+          </Stack>
         )}
         {lgUp && <Stack gap={2}>{navComponent}</Stack>}
-        <Stack alignItems='center' direction='row' spacing={{ xs: 1.5, lg: 2 }} flex={1} justifyContent='flex-end'>
+        <Stack alignItems='center' direction='row' spacing={{ xs: 1, lg: 2 }} flex={1} justifyContent='flex-end'>
           {!isAipage && (
             <>
+            {isAugmentAi && (
+                <Tooltip title='Bookmarks'>
+                  <IconButton
+                    onClick={() => {
+                      if (typeof window !== 'undefined') {
+                        window.dispatchEvent(new CustomEvent('augmentAiOpenBookmarkDialog'));
+                      }
+                    }}
+                  >
+                    <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
+                      <FontAwesomeIcon icon={faBookmark} />
+                    </SvgIcon>
+                  </IconButton>
+                </Tooltip>
+              )}
               {showAssetDetailsToggle && (
                 <Button
                   variant='outlined'
@@ -297,51 +346,53 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
                   Ask Athena
                 </Button>
               </Stack> */}
-              <Tooltip title='Create'>
-                <CustomMenuButton
-                  isIconButton={true}
-                  buttonIcon={faCirclePlus}
-                  iconButtonColor='success'
-                  menuIconColor='success'
-                  menuIconSizeLG={16}
-                  menuIconSizeXS={16}
-                  menuItems={[
-                    {
-                      icon: faTowerObservation,
-                      title: 'Create Project',
-                      onClick: () => {
-                        router.push(pathSchema.dashboard.myprojects.createProject.index);
-                        handleClose();
+              {(!isAugmentAi && isSmallScreen) && (
+                <Tooltip title='Create'>
+                  <CustomMenuButton
+                    isIconButton={true}
+                    buttonIcon={faCirclePlus}
+                    iconButtonColor='success'
+                    menuIconColor='success'
+                    menuIconSizeLG={16}
+                    menuIconSizeXS={16}
+                    menuItems={[
+                      {
+                        icon: faTowerObservation,
+                        title: 'Create Project',
+                        onClick: () => {
+                          router.push(pathSchema.dashboard.myprojects.createProject.index);
+                          handleClose();
+                        },
                       },
-                    },
-                    {
-                      icon: faUser,
-                      title: 'Create User',
-                      onClick: () => {
-                        router.push(pathSchema.dashboard.users.createUser.index);
-                        handleClose();
+                      {
+                        icon: faUser,
+                        title: 'Create User',
+                        onClick: () => {
+                          router.push(pathSchema.dashboard.users.createUser.index);
+                          handleClose();
+                        },
                       },
-                    },
-                    {
-                      icon: faLocationPlus,
-                      title: 'Create Location',
-                      onClick: () => {
-                        router.push(pathSchema.dashboard.locations.createLoc);
-                        handleClose();
+                      {
+                        icon: faLocationPlus,
+                        title: 'Create Location',
+                        onClick: () => {
+                          router.push(pathSchema.dashboard.locations.createLoc);
+                          handleClose();
+                        },
                       },
-                    },
-                    {
-                      icon: faBallotCheck,
-                      title: 'Create Ticket',
-                      onClick: () => {
-                        router.push(pathSchema.dashboard.tickets.index);
-                        handleClose();
-                        localStorage.setItem('createTicket', 'true');
+                      {
+                        icon: faBallotCheck,
+                        title: 'Create Ticket',
+                        onClick: () => {
+                          router.push(pathSchema.dashboard.tickets.index);
+                          handleClose();
+                          localStorage.setItem('createTicket', 'true');
+                        },
                       },
-                    },
-                  ]}
-                />
-              </Tooltip>
+                    ]}
+                  />
+                </Tooltip>
+              )}
             </>
           )}
           {isAipage && (
@@ -353,22 +404,26 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
               </IconButton>
             </Tooltip>
           )}
-          <Tooltip title='Settings'>
-            <IconButton onClick={settings.handleDrawerOpen}>
-              <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
-                <FontAwesomeIcon icon={faSlidersSimple} />
-              </SvgIcon>
-            </IconButton>
-          </Tooltip>
+          {(!isAugmentAi && isSmallScreen)&& (
+            <Tooltip title='Settings'>
+              <IconButton onClick={settings.handleDrawerOpen}>
+                <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
+                  <FontAwesomeIcon icon={faSlidersSimple} />
+                </SvgIcon>
+              </IconButton>
+            </Tooltip>
+          )}
           {!isAipage && (
             <>
-              <Tooltip title='Information'>
-                <IconButton>
-                  <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
-                    <FontAwesomeIcon icon={faCircleInfo} />
-                  </SvgIcon>
-                </IconButton>
-              </Tooltip>
+              {(!isAugmentAi && isSmallScreen) && (
+                <Tooltip title='Information'>
+                  <IconButton>
+                    <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
+                      <FontAwesomeIcon icon={faCircleInfo} />
+                    </SvgIcon>
+                  </IconButton>
+                </Tooltip>
+              )}
               {/* <ContactsButton /> */}
               <NotificationsButton />
             </>
