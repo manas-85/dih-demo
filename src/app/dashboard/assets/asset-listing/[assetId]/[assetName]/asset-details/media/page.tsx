@@ -21,6 +21,9 @@ import {
 } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
 import React, { useCallback, useState, useEffect, useRef, useMemo } from 'react';
+import { ErrorBoundary } from 'src/components/error-boundary';
+import { useDebouncedCallback } from 'src/lib/hooks/use-debounced-callback';
+import { useLocalStorageValue } from 'src/lib/hooks/use-local-storage-value';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useParams } from 'next/navigation';
 import Link from '@mui/material/Link';
@@ -82,6 +85,11 @@ type AppliedFilters = {
 };
 
 /**
+ * Type definition for media type filter chips
+ */
+type MediaTypeFilter = 'All' | 'Image' | 'Document' | 'Video';
+
+/**
  * Asset Media Page Component
  *
  * Displays media files (images, documents, videos) associated with a specific asset.
@@ -125,19 +133,26 @@ const Page = () => {
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
 
   // ========================================
-  // User Preferences (from localStorage)
+  // User Preferences (from localStorage) - SSR-safe
   // ========================================
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM';
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase();
+  const storedDateFormat = useLocalStorageValue('dateFormat', 'USA (MM/DD/YYYY)');
+  const storedTimeFormat = useLocalStorageValue('timeFormat', 'HH:MM XM');
+  const storedGridDensity = useLocalStorageValue('gridDensity', 'standard');
 
   // ========================================
   // DataGrid State Management
   // ========================================
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  const [density, setDensity] = React.useState<GridDensity>('standard');
   const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = React.useState(true);
   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
+
+  // Sync density state with localStorage value when it becomes available (after hydration)
+  useEffect(() => {
+    if (storedGridDensity) {
+      setDensity(storedGridDensity.toLowerCase() as GridDensity);
+    }
+  }, [storedGridDensity]);
 
   // ========================================
   // Advanced Filters State
@@ -186,47 +201,6 @@ const Page = () => {
   // ========================================
   // Advanced Filter Handlers
   // ========================================
-  /**
-   * Custom hook for debouncing callbacks
-   * - Delays execution of callback by specified delay
-   * - Cancels previous pending callbacks when new one is triggered
-   * - Cleans up timeout on unmount
-   *
-   * @param callback - Function to debounce
-   * @param delay - Delay in milliseconds
-   * @returns Debounced callback function
-   */
-  const useDebouncedCallback = (callback: Function, delay: number) => {
-    const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
-    const callbackRef = useRef(callback);
-
-    useEffect(() => {
-      callbackRef.current = callback;
-    }, [callback]);
-
-    const debouncedCallback = useCallback(
-      (...args: any[]) => {
-        if (timeoutRef.current) {
-          clearTimeout(timeoutRef.current);
-        }
-        timeoutRef.current = setTimeout(() => {
-          callbackRef.current(...args);
-        }, delay);
-      },
-      [delay]
-    );
-
-    useEffect(() => {
-      return () => {
-        if (timeoutRef.current) {
-          clearTimeout(timeoutRef.current);
-        }
-      };
-    }, []);
-
-    return debouncedCallback;
-  };
-
   /**
    * Handler for date filter changes
    * Returns a function that updates the date filter for a specific category
@@ -366,44 +340,85 @@ const Page = () => {
   }, [mediaData]);
 
   /**
+   * Convert uploadedBy array to Set for O(1) lookups instead of O(n) array.some()
+   * This optimization reduces filter complexity from O(n*m) to O(n)
+   */
+  const uploadedBySet = useMemo(
+    () => new Set(appliedFilters?.uploadedBy ?? []),
+    [appliedFilters?.uploadedBy]
+  );
+
+  /**
    * Apply custom advanced filters to transformed data
    * Filters by:
-   * - Uploaded By (matches any selected user)
+   * - Uploaded By (matches any selected user) - O(1) Set lookup
    * - Upload Date & Time (exact match on date and time)
+   *
+   * Optimized: Pre-calculate filter date components once instead of per-row
    */
   const customFilteredRows = useMemo(() => {
-    return transformedMediaData.filter(row => {
-      let matches = true;
+    const hasUploadedByFilter = uploadedBySet.size > 0;
+    const uploadDateFilter = appliedFilters?.['uploadDate&Time'];
+    const hasDateFilter = uploadDateFilter !== null && uploadDateFilter !== undefined;
 
-      // Filter by Uploaded By
-      if (appliedFilters?.uploadedBy?.length > 0) {
-        matches = matches && appliedFilters.uploadedBy?.some(uploadedBy => row.uploaded === uploadedBy);
+    // Early return if no filters applied - avoid iteration entirely
+    if (!hasUploadedByFilter && !hasDateFilter) {
+      return transformedMediaData;
+    }
+
+    // Pre-calculate filter date components once (outside the loop)
+    let filterYear: number | undefined;
+    let filterMonth: number | undefined;
+    let filterDate: number | undefined;
+    let filterHours: number | undefined;
+    let filterMinutes: number | undefined;
+    let isValidFilterDate = false;
+
+    if (hasDateFilter && uploadDateFilter) {
+      const selectedDateTime = new Date(uploadDateFilter);
+      if (!isNaN(selectedDateTime.getTime())) {
+        isValidFilterDate = true;
+        filterYear = selectedDateTime.getFullYear();
+        filterMonth = selectedDateTime.getMonth();
+        filterDate = selectedDateTime.getDate();
+        filterHours = selectedDateTime.getHours();
+        filterMinutes = selectedDateTime.getMinutes();
+      }
+    }
+
+    return transformedMediaData.filter(row => {
+      // O(1) Set lookup instead of O(m) array.some()
+      if (hasUploadedByFilter && !uploadedBySet.has(row.uploaded)) {
+        return false;
       }
 
-      // Filter by Upload Date & Time
-      if (appliedFilters?.['uploadDate&Time']) {
-        const rowDate = row?.date;
+      // Date filter with pre-calculated components
+      if (hasDateFilter && isValidFilterDate) {
+        const rowDate = row.date;
+
+        // Quick date comparison first (most likely to fail)
+        if (
+          rowDate.getFullYear() !== filterYear ||
+          rowDate.getMonth() !== filterMonth ||
+          rowDate.getDate() !== filterDate
+        ) {
+          return false;
+        }
+
+        // Only parse time if date matches (expensive operation deferred)
         const time24 = formatCustomTime(row.time, 'HH:MM');
         const [hours, minutes] = time24.split(':');
-        const combinedRowDateTime = new Date(rowDate);
-
-        combinedRowDateTime.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0);
-
-        const selectedDateTime = new Date(appliedFilters['uploadDate&Time']);
-
-        if (!isNaN(selectedDateTime.getTime())) {
-          matches =
-            matches &&
-            combinedRowDateTime.getFullYear() === selectedDateTime.getFullYear() &&
-            combinedRowDateTime.getMonth() === selectedDateTime.getMonth() &&
-            combinedRowDateTime.getDate() === selectedDateTime.getDate() &&
-            combinedRowDateTime.getHours() === selectedDateTime.getHours() &&
-            combinedRowDateTime.getMinutes() === selectedDateTime.getMinutes();
+        if (
+          parseInt(hours, 10) !== filterHours ||
+          parseInt(minutes, 10) !== filterMinutes
+        ) {
+          return false;
         }
       }
-      return matches;
+
+      return true;
     });
-  }, [transformedMediaData, appliedFilters]);
+  }, [transformedMediaData, uploadedBySet, appliedFilters?.['uploadDate&Time']]);
 
   // ========================================
   // API Data Fetching
@@ -625,10 +640,11 @@ const Page = () => {
 
   /**
    * Handle applying advanced filters
+   * Memoized to prevent unnecessary re-renders
    */
-  const handleApplyFilters = (filters: any) => {
+  const handleApplyFilters = useCallback((filters: AppliedFilters) => {
     setAppliedFilters(filters);
-  };
+  }, []);
 
   // ========================================
   // LightGallery Configuration
@@ -636,42 +652,48 @@ const Page = () => {
   /**
    * Dynamic gallery items for LightGallery
    * Only includes images and videos (documents are not previewable)
+   * Memoized to prevent recalculation on every render
    */
-  const dynamicEl = transformedMediaData
-    .filter((item: any) => (item.type === 'Image' || item.type === 'Video') && (item.downloadUrl || item.previewUrl))
-    .map((item: any) => {
-      const mediaUrl = imageApiBinderUrl(item.downloadUrl || item.previewUrl);
-      const isVideo = item.type === 'Video';
+  const dynamicEl = useMemo(() => {
+    return transformedMediaData
+      .filter((item) => (item.type === 'Image' || item.type === 'Video') && (item.downloadUrl || item.previewUrl))
+      .map((item) => {
+        const mediaUrl = imageApiBinderUrl(item.downloadUrl || item.previewUrl);
+        const isVideo = item.type === 'Video';
 
-      if (isVideo) {
+        if (isVideo) {
+          return {
+            src: '',
+            thumb: '/assets/icons/icon-mp4.svg',
+            subHtml: `<span>${item.field || 'N/A'} Date: ${item.date ? item.date.toLocaleDateString('en-US') : 'N/A'} - ${item.time || 'N/A'}</span>`,
+            id: item.id,
+            apiId: item.apiId,
+            fileName: item.title,
+            downloadUrl: mediaUrl,
+            video: {
+              source: [{ src: mediaUrl, type: 'video/mp4' }],
+              attributes: { preload: 'none', controls: true } as unknown as HTMLVideoElement,
+              tracks: [],
+            },
+          };
+        }
+
         return {
-          src: '',
-          thumb: '/assets/icons/icon-mp4.svg',
+          src: mediaUrl,
+          thumb: mediaUrl,
           subHtml: `<span>${item.field || 'N/A'} Date: ${item.date ? item.date.toLocaleDateString('en-US') : 'N/A'} - ${item.time || 'N/A'}</span>`,
           id: item.id,
           apiId: item.apiId,
           fileName: item.title,
           downloadUrl: mediaUrl,
-          video: {
-            source: [{ src: mediaUrl, type: 'video/mp4' }],
-            attributes: { preload: 'none', controls: true } as unknown as HTMLVideoElement,
-            tracks: [],
-          },
         };
-      }
-
-      return {
-        src: mediaUrl,
-        thumb: mediaUrl,
-        subHtml: `<span>${item.field || 'N/A'} Date: ${item.date ? item.date.toLocaleDateString('en-US') : 'N/A'} - ${item.time || 'N/A'}</span>`,
-        id: item.id,
-        apiId: item.apiId,
-        fileName: item.title,
-        downloadUrl: mediaUrl,
-      };
-    });
+      });
+  }, [transformedMediaData]);
 
   const lightGallery = useRef<any>(null);
+  // Refs for LightGallery event listener cleanup
+  const downloadHandlerRef = useRef<((e: Event) => void) | null>(null);
+  const downloadBtnRef = useRef<Element | null>(null);
 
   /**
    * Custom download handler for LightGallery
@@ -720,6 +742,61 @@ const Page = () => {
     },
     [dynamicEl]
   );
+
+  /**
+   * Cleanup LightGallery event listeners on unmount
+   * Prevents memory leaks from accumulated event listeners
+   */
+  useEffect(() => {
+    return () => {
+      if (downloadBtnRef.current && downloadHandlerRef.current) {
+        downloadBtnRef.current.removeEventListener('click', downloadHandlerRef.current);
+        downloadBtnRef.current = null;
+        downloadHandlerRef.current = null;
+      }
+    };
+  }, []);
+
+  /**
+   * Handler for LightGallery after open event
+   * Sets up custom download button with proper cleanup
+   */
+  const handleGalleryAfterOpen = useCallback(() => {
+    // Remove previous listener if exists to prevent accumulation
+    if (downloadBtnRef.current && downloadHandlerRef.current) {
+      downloadBtnRef.current.removeEventListener('click', downloadHandlerRef.current);
+    }
+
+    const downloadBtn = document.querySelector('.lg-download');
+    if (downloadBtn) {
+      // Store refs for cleanup
+      downloadBtnRef.current = downloadBtn;
+
+      // Create the handler and store ref
+      const handler = (e: Event) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const currentIndex = lightGallery.current?.index || 0;
+        handleLightGalleryDownload(currentIndex);
+      };
+      downloadHandlerRef.current = handler;
+
+      // Add the event listener
+      downloadBtn.addEventListener('click', handler);
+    }
+  }, [handleLightGalleryDownload]);
+
+  /**
+   * Handler for LightGallery before close event
+   * Cleans up event listeners when gallery closes
+   */
+  const handleGalleryBeforeClose = useCallback(() => {
+    if (downloadBtnRef.current && downloadHandlerRef.current) {
+      downloadBtnRef.current.removeEventListener('click', downloadHandlerRef.current);
+      downloadBtnRef.current = null;
+      downloadHandlerRef.current = null;
+    }
+  }, []);
 
   // ========================================
   // DataGrid Column Definitions
@@ -1013,7 +1090,7 @@ const Page = () => {
   // ========================================
   // View State & Selection
   // ========================================
-  const [selectedChip, setSelectedChip] = useState('All'); // Filter by media type (All/Documents/Images/Videos)
+  const [selectedChip, setSelectedChip] = useState<MediaTypeFilter>('All'); // Filter by media type (All/Documents/Images/Videos)
   const [rowSelectionModel, setRowSelectionModel] = useState<any[]>([]); // Selected rows in grid view
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
   const [switchView, setSwitchView] = useState(true); // true = Gallery view, false = Grid view
@@ -1024,18 +1101,65 @@ const Page = () => {
   const filteredData = selectedChip === 'All' ? customFilteredRows : customFilteredRows.filter(item => item.type === selectedChip);
 
   /**
-   * Handle media type chip click
+   * Memoized chip click handlers to prevent unnecessary re-renders
    */
-  const handleChipClick = (type: any) => {
-    setSelectedChip(type);
-  };
+  const handleAllChipClick = useCallback(() => {
+    setSelectedChip('All');
+  }, []);
+
+  const handleDocumentChipClick = useCallback(() => {
+    setSelectedChip('Document');
+  }, []);
+
+  const handleImageChipClick = useCallback(() => {
+    setSelectedChip('Image');
+  }, []);
+
+  const handleVideoChipClick = useCallback(() => {
+    setSelectedChip('Video');
+  }, []);
+
+  /**
+   * Memoized chip styles to prevent new object references on every render
+   */
+  const chipStyles = useMemo(() => ({
+    All: {
+      backgroundColor: selectedChip === 'All' ? theme.palette.primary.main : '',
+      color: selectedChip === 'All' ? theme.palette.primary.contrastText : '',
+    },
+    Document: {
+      backgroundColor: selectedChip === 'Document' ? theme.palette.primary.main : '',
+      color: selectedChip === 'Document' ? theme.palette.primary.contrastText : '',
+    },
+    Image: {
+      backgroundColor: selectedChip === 'Image' ? theme.palette.primary.main : '',
+      color: selectedChip === 'Image' ? theme.palette.primary.contrastText : '',
+    },
+    Video: {
+      backgroundColor: selectedChip === 'Video' ? theme.palette.primary.main : '',
+      color: selectedChip === 'Video' ? theme.palette.primary.contrastText : '',
+    },
+  }), [selectedChip, theme.palette.primary.main, theme.palette.primary.contrastText]);
 
   /**
    * Count media files by type for badge display
+   * Optimized: Single pass O(n) instead of three separate filters O(3n)
    */
-  const imageDocs = transformedMediaData.filter(doc => doc.type === 'Image');
-  const documentDocs = transformedMediaData.filter(doc => doc.type === 'Document');
-  const videosDocs = transformedMediaData.filter(doc => doc.type === 'Video');
+  const mediaTypeCounts = useMemo(() => {
+    const counts = {
+      Image: 0,
+      Document: 0,
+      Video: 0,
+    };
+
+    for (const item of transformedMediaData) {
+      if (item.type in counts) {
+        counts[item.type as keyof typeof counts]++;
+      }
+    }
+
+    return counts;
+  }, [transformedMediaData]);
 
   /**
    * Generate avatar initials from name
@@ -1249,20 +1373,6 @@ const Page = () => {
   // 2. Either we have media data but filtered data is empty, OR total count indicates data exists
   const shouldShowNoResults = hasFiltersApplied && (mediaData.length > 0 || totalCount > 0);
 
-  // Debug logging
-  console.log('🔍 Overlay Debug:', {
-    globalSearch,
-    searchInputValue,
-    filterModelApiItems: filterModelApi.items,
-    filterModelApiLength: filterModelApi.items.length,
-    selectedChip,
-    hasFiltersApplied,
-    mediaDataLength: mediaData.length,
-    totalCount,
-    filteredDataLength: filteredData.length,
-    shouldShowNoResults,
-  });
-
   // Custom overlay component that shows different messages based on filter state
   function CustomOverlay() {
     // Show different messages based on whether it's filtered or no data at all
@@ -1310,70 +1420,50 @@ const Page = () => {
             ) : (
               <Chip
                 label='All'
-                style={{
-                  backgroundColor: selectedChip === 'All' ? theme.palette.primary.main : '',
-                  color: selectedChip === 'All' ? theme.palette.primary.contrastText : '',
-                }}
-                onClick={e => {
-                  handleChipClick('All');
-                }}
+                style={chipStyles.All}
+                onClick={handleAllChipClick}
               />
             )}
-            {documentDocs.length > 0 && (
+            {mediaTypeCounts.Document > 0 && (
               <>
                 {loading ? (
                   <Skeleton animation='wave' variant='rounded' width={95} height={32} />
                 ) : (
-                  <Badge badgeContent={documentDocs.length} color='primary'>
+                  <Badge badgeContent={mediaTypeCounts.Document} color='primary'>
                     <Chip
                       label='Documents'
-                      style={{
-                        backgroundColor: selectedChip === 'Document' ? theme.palette.primary.main : '',
-                        color: selectedChip === 'Document' ? theme.palette.primary.contrastText : '',
-                      }}
-                      onClick={e => {
-                        handleChipClick('Document');
-                      }}
+                      style={chipStyles.Document}
+                      onClick={handleDocumentChipClick}
                     />
                   </Badge>
                 )}
               </>
             )}
-            {imageDocs.length > 0 && (
+            {mediaTypeCounts.Image > 0 && (
               <>
                 {loading ? (
                   <Skeleton animation='wave' variant='rounded' width={95} height={32} />
                 ) : (
-                  <Badge badgeContent={imageDocs.length} color='primary'>
+                  <Badge badgeContent={mediaTypeCounts.Image} color='primary'>
                     <Chip
                       label='Images'
-                      style={{
-                        backgroundColor: selectedChip === 'Image' ? theme.palette.primary.main : '',
-                        color: selectedChip === 'Image' ? theme.palette.primary.contrastText : '',
-                      }}
-                      onClick={e => {
-                        handleChipClick('Image');
-                      }}
+                      style={chipStyles.Image}
+                      onClick={handleImageChipClick}
                     />
                   </Badge>
                 )}
               </>
             )}
-            {videosDocs.length > 0 && (
+            {mediaTypeCounts.Video > 0 && (
               <>
                 {loading ? (
                   <Skeleton animation='wave' variant='rounded' width={95} height={32} />
                 ) : (
-                  <Badge badgeContent={videosDocs.length} color='primary'>
+                  <Badge badgeContent={mediaTypeCounts.Video} color='primary'>
                     <Chip
                       label='Videos'
-                      style={{
-                        backgroundColor: selectedChip === 'Video' ? theme.palette.primary.main : '',
-                        color: selectedChip === 'Video' ? theme.palette.primary.contrastText : '',
-                      }}
-                      onClick={e => {
-                        handleChipClick('Video');
-                      }}
+                      style={chipStyles.Video}
+                      onClick={handleVideoChipClick}
                     />
                   </Badge>
                 )}
@@ -1538,7 +1628,6 @@ const Page = () => {
                           maxWidth: '300px',
                           minWidth: '285px',
                         }}
-                        defaultValue=''
                         fullWidth
                         inputProps={{ ref: queryRef, sx: { py: 1.375, ml: '4px' } }}
                         onChange={handleSearchChange}
@@ -1783,23 +1872,21 @@ const Page = () => {
         plugins={[lgZoom, lgThumbnail, lgVideo]}
         dynamicEl={dynamicEl}
         download={true}
-        onAfterOpen={() => {
-          // Override default download behavior with custom handler
-          const downloadBtn = document.querySelector('.lg-download');
-          if (downloadBtn) {
-            const newDownloadBtn = downloadBtn.cloneNode(true);
-            downloadBtn.parentNode?.replaceChild(newDownloadBtn, downloadBtn);
-            newDownloadBtn.addEventListener('click', e => {
-              e.preventDefault();
-              e.stopPropagation();
-              const currentIndex = lightGallery.current?.index || 0;
-              handleLightGalleryDownload(currentIndex);
-            });
-          }
-        }}
+        onAfterOpen={handleGalleryAfterOpen}
+        onBeforeClose={handleGalleryBeforeClose}
       ></LightGallery>
     </>
   );
 };
 
-export default Page;
+/**
+ * Wrapped Page component with Error Boundary
+ * Prevents entire page crashes when a child component throws an error
+ */
+const PageWithErrorBoundary = () => (
+  <ErrorBoundary>
+    <Page />
+  </ErrorBoundary>
+);
+
+export default PageWithErrorBoundary;
