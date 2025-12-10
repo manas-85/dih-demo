@@ -698,7 +698,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
 
                     return (
                       <ReactECharts
-                        option={getEChartOption(chart, theme, isLargeScreen, sideNavOpen)}
+                        option={getEChartOption(chart, theme, isLargeScreen, sideNavOpen, mobileSize)}
                         style={{ height: '100%', width: '100%' }}
                         opts={{ renderer: 'canvas' }}
                         onEvents={onEvents}
@@ -923,24 +923,28 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
 });
 
 // Helper function to determine legend position for pie/donut charts
-const getLegendOrientation = (isLargeScreen: boolean, sideNavOpen: boolean) => {
-  // Screen >= 1920px: legends on the right (closer when side nav open)
-  if (isLargeScreen) {
+// Only pie/donut charts can have legends on the right side (on large screens)
+// All other charts always have legends at the bottom
+const getLegendOrientation = (isLargeScreen: boolean, sideNavOpen: boolean, mobileSize: boolean = false) => {
+  // Mobile or smaller screens: always place legends at bottom, horizontal
+  if (mobileSize || !isLargeScreen) {
     return {
-      orient: 'vertical' as const,
-      left: sideNavOpen ? '65%' : '70%',
+      orient: 'horizontal' as const,
+      left: 'center',
       right: 'auto',
-      top: 'middle',
+      top: 'auto',
+      bottom: 0,
     };
   }
 
-  // Screen < 1920px AND side nav closed: legends on the right
-  if (!sideNavOpen) {
-    return { orient: 'vertical' as const, left: '70%', right: 'auto', top: 'middle' };
-  }
-
-  // Screen < 1920px AND side nav open: legends on top
-  return { orient: 'horizontal' as const, left: 'center', bottom: 0 };
+  // Screen >= 1920px: legends on the right (closer when side nav open)
+  // This is the ONLY exception - only for pie/donut charts on large screens
+  return {
+    orient: 'vertical' as const,
+    left: sideNavOpen ? '65%' : '70%',
+    right: 'auto',
+    top: 'middle',
+  };
 };
 
 // Helper function for consistent axis name styling
@@ -957,7 +961,7 @@ const getAxisLabelStyle = (textColor: string) => ({
   color: textColor,
 });
 
-const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false, sideNavOpen: boolean = false): any => {
+const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false, sideNavOpen: boolean = false, mobileSize: boolean = false): any => {
   // Normalize type: lower case, replace dashes with underscores, map aliases
   let type = (chart.type || '').toLowerCase().replace(/-/g, '_');
   if (type === 'heat') type = 'heatmap';
@@ -1119,7 +1123,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
 
     case 'pie':
       const pieColors = getColorPalette(isDark);
-      const pieLegendConfig = getLegendOrientation(isLargeScreen, sideNavOpen);
+      const pieLegendConfig = getLegendOrientation(isLargeScreen, sideNavOpen, mobileSize);
       return {
         backgroundColor,
         color: pieColors.slice(0, 8), // Use first 8 colors from palette
@@ -1191,7 +1195,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
       const totalValue = chart.data.values.reduce((a: number, b: number) => a + b, 0);
       const primaryColor = isDark ? theme.palette.common.white : theme.palette.common.black;
       const donutColors = getColorPalette(isDark);
-      const donutLegendConfig = getLegendOrientation(isLargeScreen, sideNavOpen);
+      const donutLegendConfig = getLegendOrientation(isLargeScreen, sideNavOpen, mobileSize);
       // Store original full names for tooltip
       const donutFullNames = chart.data.labels || [];
       return {
@@ -1369,7 +1373,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         legend: {
-          top: 0,
+          ...getLegendPosition(mobileSize, { top: 0, orient: 'horizontal' }),
           textStyle: {
             color: textColor,
           },
@@ -1377,7 +1381,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         grid: {
           left: 50,
           right: 20,
-          bottom: 40,
+          bottom: 80,
           top: 70,
           containLabel: true,
           borderColor: gridColor,
@@ -1603,7 +1607,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         legend: {
-          top: 0,
+          ...getLegendPosition(mobileSize, { top: 0, orient: 'horizontal' }),
           type: 'scroll',
           pageButtonPosition: 'end',
           pageButtonGap: 5,
@@ -1615,7 +1619,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         grid: {
           left: 50,
           right: 20,
-          bottom: 40,
+          bottom: 80,
           top: 60,
           containLabel: true,
           borderColor: gridColor,
@@ -1712,15 +1716,15 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         legend: {
-          top: 0,
+          ...getLegendPosition(mobileSize, { top: 0, orient: 'horizontal' }),
           textStyle: {
             color: textColor,
           },
         },
         grid: {
-          left: 50,
+          left: chart.y_axis ? 30 : 50, // Extra space for horizontal y-axis label
           right: 30,
-          bottom: 40,
+          bottom: 80,
           top: 70,
           containLabel: true,
           borderColor: gridColor,
@@ -1755,9 +1759,9 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           type: 'category',
           data: categories, // Y-axis shows category labels
           name: chart.y_axis, // Y-axis label for categories
-          nameLocation: 'center',
-          nameGap: 50,
-          nameRotate: 90,
+          nameLocation: 'start', // Position at the start (top) of the left axis
+          nameGap: 35, // Gap from the axis
+          nameRotate: 0, // Display horizontally (no rotation)
           nameTextStyle: getAxisNameStyle(textColor),
           axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
@@ -2183,7 +2187,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         grid: {
           left: 50,
           right: 40,
-          bottom: 60,
+          bottom: 80,
           top: 70,
           containLabel: true,
           borderColor: gridColor,
@@ -2325,9 +2329,11 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         },
         legend: {
           show: true,
-          top: 10,
+          bottom: 0,
+          top: 'auto',
           left: 'center',
           type: 'scroll',
+          orient: 'horizontal',
           pageButtonPosition: 'end',
           pageButtonGap: 5,
           pageTextStyle: { color: textColor },
@@ -2417,9 +2423,9 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         grid: {
-          left: 50,
+          left: 20,
           right: 20,
-          bottom: 80,
+          bottom: 100,
           top: 60,
           containLabel: true,
           borderColor: gridColor,
@@ -2463,7 +2469,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           calculable: true,
           orient: 'horizontal',
           left: 'center',
-          bottom: 20,
+          bottom: 0,
           inRange: {
             color: heatmapColors,
           },
@@ -3179,7 +3185,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         legend: {
-          top: 0,
+          ...getLegendPosition(mobileSize, { top: 0, orient: 'horizontal' }),
           textStyle: {
             color: textColor,
           },
@@ -3187,7 +3193,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         grid: {
           left: 50,
           right: 20,
-          bottom: 40,
+          bottom: 80,
           top: 70,
           containLabel: true,
           borderColor: gridColor,
@@ -3273,6 +3279,22 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
     default:
       return { series: [] };
   }
+};
+
+// Helper to adjust legend placement for other chart types on mobile
+// Helper function for all other charts (non-pie/donut) - always places legends at bottom
+const getLegendPosition = (
+  mobileSize: boolean,
+  defaults: { top?: number | string; bottom?: number | string; left?: number | string; right?: number | string; orient?: 'horizontal' | 'vertical' } = {}
+) => {
+  // Always return bottom position for consistency across all charts
+  return {
+    orient: 'horizontal' as const,
+    top: 'auto',
+    bottom: 0,
+    left: 'center',
+    right: 'auto',
+  };
 };
 
 export default DynamicGraphs;

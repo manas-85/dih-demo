@@ -2425,14 +2425,14 @@ const Page = () => {
                   {(toggleOption === 'Safety' || toggleOption === 'Asset') && (
                     <Box
                       sx={{
-                        minHeight: isMobileScreen && (toggleOption === 'Safety' || toggleOption === 'Asset') ? '160px' : toggleOption === 'Safety' || toggleOption === 'Asset' ? '120px' : 'auto',
+                        minHeight: isMobileScreen && (toggleOption === 'Safety' || toggleOption === 'Asset') ? '140px' : toggleOption === 'Safety' || toggleOption === 'Asset' ? '120px' : 'auto',
                         width: '100%',
                         display: 'flex',
                         alignItems: 'center',
                         backgroundColor:
                           toggleOption === 'Safety' || toggleOption === 'Asset'
                             ? theme.palette.mode === 'dark'
-                              ? 'neutral.800'
+                              ? 'neutral.900'
                               : 'common.white'
                             : 'transparent',
                         '& > *': {
@@ -2534,10 +2534,10 @@ const Page = () => {
                       sx={{
                         position: 'relative',
                         width: '100%',
-                        minHeight: isMobileScreen ? '160px' : '120px',
+                        minHeight: isMobileScreen ? '140px' : '120px',
                         display: 'flex',
                         flexDirection: 'column',
-                        backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                        backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
                         borderRadius: '18px 18px 0 0',
                       }}
                     >
@@ -2618,7 +2618,7 @@ const Page = () => {
                         maxRows={9}
                         sx={{
                           fontSize: '16px',
-                          backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                          backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
                           borderRadius: '18px 18px 0 0',
                           py: 2,
                           pb: 8,
@@ -2634,10 +2634,10 @@ const Page = () => {
                             border: 'none',
                           },
                           '&:hover': {
-                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
                           },
                           '&.Mui-focused': {
-                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
                           },
                           '&:hover .MuiOutlinedInput-notchedOutline': {
                             border: 'none',
@@ -2736,7 +2736,7 @@ const Page = () => {
                           sx={{
                             fontSize: '16px',
                             width: '100%',
-                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
                             borderRadius: '0 0 18px 18px',
                             border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0'}`,
                             borderTop: 'none',
@@ -4059,9 +4059,9 @@ const Page = () => {
                   <Box
                     ref={bottomInputBoxRef}
                     sx={{
-                      px: 5,
+                      px: isMobileScreen ? 2 : 5,
                       position: 'sticky',
-                      bottom: 0,
+                      bottom: isMobileScreen ? -1 : 0,
                       width: '100%',
                       display: 'flex',
                       justifyContent: 'center',
