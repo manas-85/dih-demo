@@ -32,8 +32,15 @@ table thead,
   border-bottom: 1px solid var(--table-border-color, rgba(224, 224, 224, 1));
 }
 
-/* Hide execution-results only when toggle option is Insight */
-[data-toggle-option="Insight"] .execution-results {
+
+.execution-results table.data-table tbody tr:has(td table.data-table) {
+  display: none !important;
+}
+.query-section{
+  display: none;
+}
+
+.sources-section{
   display: none;
 }
 

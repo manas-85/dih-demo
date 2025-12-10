@@ -37,6 +37,7 @@ import { useSettings } from 'src/lib/hooks/use-settings';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 import { useRouter } from 'src/lib/hooks/use-router';
 import useEnableNotification from 'src/lib/hooks/use-enable-notification';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 
 const TOP_NAV_HEIGHT = 60;
 const SIDE_NAV_WIDTH = 280;
@@ -65,6 +66,8 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
   const [navMenu, setNavMenu] = useState<Boolean>(false);
   const router = useRouter();
   const MobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(500));
+  const user = useAuthStore((state) => state.user);
+  const uiMode = user?.uiMode;
 
   useEffect(() => {
     const storedValue = localStorage.getItem('changeMenu');
@@ -248,7 +251,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
         )}
         {lgUp && <Stack gap={2}>{navComponent}</Stack>}
         <Stack alignItems='center' direction='row' spacing={{ xs: 1.5, lg: 2 }} flex={1} justifyContent='flex-end'>
-          {!isAipage && (
+          {!isAipage && uiMode?.toLowerCase() !== 'ai' && (
             <>
               {showAssetDetailsToggle && (
                 <Button
