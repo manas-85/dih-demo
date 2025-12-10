@@ -1508,151 +1508,151 @@ const Page = () => {
                                       display: 'none',
                                     },
 
-                                  '&::after': {
-                                    display: 'none',
+                                    '&::after': {
+                                      display: 'none',
+                                    },
+                                  },
+                                  '&:last-child': {
+                                    '&::after': {
+                                      display: 'none',
+                                    },
                                   },
                                 },
-                                '&:last-child': {
-                                  '&::after': {
-                                    display: 'none',
-                                  },
-                                },
-                              },
-                            }}
-                          >
-                            {section.fields?.map((field: AssetSummaryField, index: number) => {
-                              const isDescription = field.displayName?.toLowerCase().includes('description');
-                              const hasMediaFiles = field.mediaFiles && field.mediaFiles.length > 0;
-                              const isImageField = field.dataTypeId === DataTypeEnum.Image; // Image data type
-                              // Check if mediaFiles contain images (by mediaType or file extension)
-                              const hasImageFiles = hasMediaFiles && field.mediaFiles.some((file: any) => {
-                                if (file.mediaType && typeof file.mediaType === 'string' && file.mediaType.startsWith('image/')) {
-                                  return true;
-                                }
-                                if (file.fileName) {
-                                  const ext = file.fileName.split('.').pop()?.toLowerCase();
-                                  return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(ext || '');
-                                }
-                                return false;
-                              });
-                              
-                              // For dropdown fields (dataTypeId === 4), prioritize label from dropdownSelections
-                              // Find the matching selection by value, otherwise use formattedValue or value
-                              const displayValue = (() => {
-                                // For dropdown fields, find the matching selection and use its label
-                                if (field.dataTypeId === 4 && field.dropdownSelections && field.dropdownSelections.length > 0) {
-                                  const fieldValue = field.value || field.formattedValue;
-                                  const matchingSelection = field.dropdownSelections.find(
-                                    (selection: any) => selection.value === fieldValue || selection.value === field.value
-                                  );
-                                  if (matchingSelection?.label) {
-                                    return matchingSelection.label;
-                                  }
-                                  // If no match found, use the first selection's label as fallback
-                                  return field.dropdownSelections[0]?.label || field.formattedValue || field.value || '-';
-                                }
-                                // For DateTime fields (dataTypeId === 8), parse and format with timezone handling
-                                if (field.dataTypeId === 8 && field.value) {
-                                  try {
-                                    const dateValue = new Date(field.value);
-                                    // Check if date is valid
-                                    if (!isNaN(dateValue.getTime())) {
-                                      return formatLastModifiedDate(dateValue);
+                              }}
+                            >
+                              {section.fields?.map((field: AssetSummaryField, index: number) => {
+                                const isDescription = field.displayName?.toLowerCase().includes('description');
+                                const hasMediaFiles = field.mediaFiles && field.mediaFiles.length > 0;
+                                const isImageField = field.dataTypeId === DataTypeEnum.Image; // Image data type
+                                // Check if mediaFiles contain images (by mediaType or file extension)
+                                const hasImageFiles =
+                                  hasMediaFiles &&
+                                  field.mediaFiles.some((file: any) => {
+                                    if (file.mediaType && typeof file.mediaType === 'string' && file.mediaType.startsWith('image/')) {
+                                      return true;
                                     }
-                                  } catch (error) {
-                                    console.error('Error parsing DateTime value:', error);
+                                    if (file.fileName) {
+                                      const ext = file.fileName.split('.').pop()?.toLowerCase();
+                                      return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(ext || '');
+                                    }
+                                    return false;
+                                  });
+
+                                // For dropdown fields (dataTypeId === 4), prioritize label from dropdownSelections
+                                // Find the matching selection by value, otherwise use formattedValue or value
+                                const displayValue = (() => {
+                                  // For dropdown fields, find the matching selection and use its label
+                                  if (field.dataTypeId === 4 && field.dropdownSelections && field.dropdownSelections.length > 0) {
+                                    const fieldValue = field.value || field.formattedValue;
+                                    const matchingSelection = field.dropdownSelections.find(
+                                      (selection: any) => selection.value === fieldValue || selection.value === field.value
+                                    );
+                                    if (matchingSelection?.label) {
+                                      return matchingSelection.label;
+                                    }
+                                    // If no match found, use the first selection's label as fallback
+                                    return field.dropdownSelections[0]?.label || field.formattedValue || field.value || '-';
                                   }
-                                  // Fallback to value if parsing fails
-                                  return field.value || '-';
-                                }
-                                // For non-dropdown fields, use formattedValue if available, otherwise value
-                                return field.formattedValue !== null && field.formattedValue !== undefined
-                                  ? field.formattedValue
-                                  : field.value || '-';
-                              })();
-                              return (
-                                <React.Fragment key={field.fieldTemplateId || index}>
-                                  <Stack p={1.5} sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}>
-                                    <Typography variant='body2' color={'text.secondary'}>
-                                      {field.displayName}
-                                    </Typography>
-                                  </Stack>
-                                  <Stack
-                                    p={1.5}
-                                    direction='row'
-                                    gap={1}
-                                    alignItems={hasImageFiles ? 'flex-start' : 'center'}
-                                    sx={{
-                                      borderBottom: `1px solid ${theme.palette.divider}`,
-                                      ...(isDescription && {
-                                        gridColumn: isCompactView ? 'span 5' : 'span 3',
-                                      }),
-                                    }}
-                                  >
-                                    {hasImageFiles ? (
-                                      <Stack direction='row' gap={1} flexWrap='wrap'>
-                                        {field.mediaFiles
-                                          .filter((file: any) => {
-                                            if (file.mediaType && typeof file.mediaType === 'string' && file.mediaType.startsWith('image/')) {
-                                              return true;
-                                            }
-                                            if (file.fileName) {
-                                              const ext = file.fileName.split('.').pop()?.toLowerCase();
-                                              return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(ext || '');
-                                            }
-                                            return false;
-                                          })
-                                          .map((mediaFile, mediaIndex) => {
-                                            const imageUrl = mediaFile.objectName
-                                              ? getProxyImageUrlFromParts(`/api/v1/storage/${mediaFile.objectName}`)
-                                              : mediaFile.fileUrl
-                                                ? getProxyImageUrlFromParts(mediaFile.fileUrl)
-                                                : '';
-                                            return imageUrl ? (
-                                              <Box
-                                                key={mediaFile.id || mediaIndex}
-                                                sx={{
-                                                  width: '80px',
-                                                  height: '80px',
-                                                  borderRadius: '8px',
-                                                  overflow: 'hidden',
-                                                  flexShrink: 0,
-                                                }}
-                                              >
-                                                <img
-                                                  src={imageUrl}
-                                                  alt={mediaFile.fileName || 'Image'}
-                                                  style={{
-                                                    width: '100%',
-                                                    height: '100%',
-                                                    objectFit: 'cover',
+                                  // For DateTime fields (dataTypeId === 8), parse and format with timezone handling
+                                  if (field.dataTypeId === 8 && field.value) {
+                                    try {
+                                      const dateValue = new Date(field.value);
+                                      // Check if date is valid
+                                      if (!isNaN(dateValue.getTime())) {
+                                        return formatLastModifiedDate(dateValue);
+                                      }
+                                    } catch (error) {
+                                      console.error('Error parsing DateTime value:', error);
+                                    }
+                                    // Fallback to value if parsing fails
+                                    return field.value || '-';
+                                  }
+                                  // For non-dropdown fields, use formattedValue if available, otherwise value
+                                  return field.formattedValue !== null && field.formattedValue !== undefined ? field.formattedValue : field.value || '-';
+                                })();
+                                return (
+                                  <React.Fragment key={field.fieldTemplateId || index}>
+                                    <Stack p={1.5} sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}>
+                                      <Typography variant='body2' color={'text.secondary'}>
+                                        {field.displayName}
+                                      </Typography>
+                                    </Stack>
+                                    <Stack
+                                      p={1.5}
+                                      direction='row'
+                                      gap={1}
+                                      alignItems={hasImageFiles ? 'flex-start' : 'center'}
+                                      sx={{
+                                        borderBottom: `1px solid ${theme.palette.divider}`,
+                                        ...(isDescription && {
+                                          gridColumn: isCompactView ? 'span 5' : 'span 3',
+                                        }),
+                                      }}
+                                    >
+                                      {hasImageFiles ? (
+                                        <Stack direction='row' gap={1} flexWrap='wrap'>
+                                          {field.mediaFiles
+                                            .filter((file: any) => {
+                                              if (file.mediaType && typeof file.mediaType === 'string' && file.mediaType.startsWith('image/')) {
+                                                return true;
+                                              }
+                                              if (file.fileName) {
+                                                const ext = file.fileName.split('.').pop()?.toLowerCase();
+                                                return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(ext || '');
+                                              }
+                                              return false;
+                                            })
+                                            .map((mediaFile, mediaIndex) => {
+                                              const imageUrl = mediaFile.objectName
+                                                ? getProxyImageUrlFromParts(`/api/v1/storage/${mediaFile.objectName}`)
+                                                : mediaFile.fileUrl
+                                                  ? getProxyImageUrlFromParts(mediaFile.fileUrl)
+                                                  : '';
+                                              return imageUrl ? (
+                                                <Box
+                                                  key={mediaFile.id || mediaIndex}
+                                                  sx={{
+                                                    width: '80px',
+                                                    height: '80px',
+                                                    borderRadius: '8px',
+                                                    overflow: 'hidden',
+                                                    flexShrink: 0,
                                                   }}
-                                                />
-                                              </Box>
-                                            ) : null;
-                                          })}
-                                      </Stack>
-                                    ) : (
-                                      <EllipsisTooltip text={String(displayValue)}>
-                                        <Typography
-                                          variant='body2'
-                                          sx={{
-                                            fontWeight: 500,
-                                            maxWidth: isDescription ? '100%' : '18ch',
-                                            textOverflow: isDescription ? 'clip' : 'ellipsis',
-                                            overflow: isDescription ? 'auto' : 'hidden',
-                                            whiteSpace: isDescription ? 'wrap' : 'nowrap',
-                                          }}
-                                          color={'text.primary'}
-                                        >
-                                          {displayValue}
-                                        </Typography>
-                                      </EllipsisTooltip>
-                                    )}
-                                  </Stack>
-                                </React.Fragment>
-                              );
-                            })}
+                                                >
+                                                  <img
+                                                    src={imageUrl}
+                                                    alt={mediaFile.fileName || 'Image'}
+                                                    style={{
+                                                      width: '100%',
+                                                      height: '100%',
+                                                      objectFit: 'cover',
+                                                    }}
+                                                  />
+                                                </Box>
+                                              ) : null;
+                                            })}
+                                        </Stack>
+                                      ) : (
+                                        <EllipsisTooltip text={String(displayValue)}>
+                                          <Typography
+                                            variant='body2'
+                                            sx={{
+                                              fontWeight: 500,
+                                              maxWidth: isDescription ? '100%' : '18ch',
+                                              textOverflow: isDescription ? 'clip' : 'ellipsis',
+                                              overflow: isDescription ? 'auto' : 'hidden',
+                                              whiteSpace: isDescription ? 'wrap' : 'nowrap',
+                                            }}
+                                            color={'text.primary'}
+                                          >
+                                            {displayValue}
+                                          </Typography>
+                                        </EllipsisTooltip>
+                                      )}
+                                    </Stack>
+                                  </React.Fragment>
+                                );
+                              })}
                             </Stack>
                           </Stack>
                         </AccordionDetails>
@@ -1761,174 +1761,175 @@ const Page = () => {
                       borderRadius: '10px !important',
                     }}
                   >
-                  <AccordionSummary
-                    aria-controls='panel1d-content'
-                    id='panel1d-header'
-                    sx={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      height: '70px',
-                      pr: 3,
-                      cursor: 'default !important',
-                    }}
-                  >
-                    <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
-                      <Stack direction='row' alignItems='center' gap={1}>
-                        <IconButton
-                          onClick={() => {
-                            if (isLinkedTicketsExpanded === true) {
-                              setIsLinkedTicketsExpanded(false);
-                            } else {
-                              setIsLinkedTicketsExpanded(true);
-                            }
-                          }}
-                        >
-                          <SvgIcon fontSize='small' sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}>
-                            <FontAwesomeIcon icon={isLinkedTicketsExpanded === true ? faChevronUp : faChevronDown} />
-                          </SvgIcon>
-                        </IconButton>
-                        <Typography variant='h6'>Linked Tickets</Typography>
-                        <Chip
-                          label={
-                            <Typography
-                              variant='subtitle2'
-                              sx={{
-                                color: theme.palette.mode === 'dark' ? 'inherit' : 'primary.main',
-                              }}
-                            >
-                              {formatNumber(linkedTickets.length > 0 ? linkedTicketsTotalCount : assetSummary?.linkedTicketsCount || 0)}
-                            </Typography>
-                          }
-                          size='small'
-                          sx={{
-                            backgroundColor: theme.palette.mode === 'dark' ? convertHexToRGBA('#6366F1', 0.3) : convertHexToRGBA('#6366F1', 0.2),
-                          }}
-                        />
-                      </Stack>
-
-                      <Stack direction='row' alignItems='center' gap={2}>
-                        {isLinkedTicketsExpanded && (
-                          <>
-                            {rowTicketSelectionModel && assetSummary?.allowTicketLinking && (
-                              <Button
-                                variant='text'
-                                color='inherit'
-                                disabled={isUnlinkingTickets}
-                                startIcon={
-                                  <SvgIcon fontSize='small' sx={{ width: '16px' }}>
-                                    <FontAwesomeIcon icon={faLinkSlash} />
-                                  </SvgIcon>
-                                }
-                                onClick={async () => {
-                                  const selectedLinkIds = selectedRows.filter(Boolean) as string[];
-                                  if (selectedLinkIds.length > 0) {
-                                    await handleUnlinkTickets(selectedLinkIds);
-                                    setRowTicketSelectionModel(false);
-                                    setSelectedRows([]);
-                                  }
-                                }}
-                              >
-                                {isUnlinkingTickets ? 'Unlinking...' : 'Unlink'}
-                              </Button>
-                            )}
-                          </>
-                        )}
-                        {assetSummary?.allowTicketLinking && (
-                          <Button
-                            startIcon={
-                              <SvgIcon fontSize='small' sx={{ width: '16px' }}>
-                                <FontAwesomeIcon icon={faPlus} />
-                              </SvgIcon>
-                            }
-                            variant='outlined'
+                    <AccordionSummary
+                      aria-controls='panel1d-content'
+                      id='panel1d-header'
+                      sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        height: '70px',
+                        pr: 3,
+                        cursor: 'default !important',
+                      }}
+                    >
+                      <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
+                        <Stack direction='row' alignItems='center' gap={1}>
+                          <IconButton
                             onClick={() => {
-                              setOpenLink(true);
-                              setLinkDrawerText('Link Tickets');
-                              setDrawerColumn(ticketsDrawerColumns);
-                              // Reset pagination when opening drawer
-                              setTicketsDrawerPagination({ page: 0, pageSize: 100 });
-                              setTicketsDrawerSortModel([{ field: 'createdAt', sort: 'desc' }]);
-                              setTicketsDrawerSearchQuery('');
+                              if (isLinkedTicketsExpanded === true) {
+                                setIsLinkedTicketsExpanded(false);
+                              } else {
+                                setIsLinkedTicketsExpanded(true);
+                              }
                             }}
                           >
-                            Link Tickets
-                          </Button>
-                        )}
-                      </Stack>
-                    </Stack>
-                  </AccordionSummary>
-                  <AccordionDetails sx={{ padding: '0px !important' }}>
-                    {isLoadingTickets ? (
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          justifyContent: 'center',
-                          alignItems: 'center',
-                          minHeight: laptopSmallSize ? 'calc(100vh - 200px)' : 'calc(100vh - 380px)',
-                          padding: 4,
-                        }}
-                      >
-                        <CircularProgress />
-                      </Box>
-                    ) : (
-                      <Box
-                        sx={{
-                          height: laptopSmallSize ? 'calc(100vh - 200px)' : 'calc(100vh - 380px)',
-                          overflowY: 'auto',
-                          overflowX: 'hidden',
-                        }}
-                      >
-                        <StyledDataGrid
-                          rows={linkedTickets}
-                          columns={linkedTicketsColumns}
-                          sx={{
-                            ...dataGridStylesListView,
-                            height: '100%',
-                            '& .MuiDataGrid-main': {
-                              height: '100%',
-                            },
-                          }}
-                          density={density}
-                          onDensityChange={newDensity => setDensity(newDensity)}
-                          pagination={true}
-                          paginationMode='server'
-                          rowCount={linkedTicketsPagination.totalCount}
-                          pageSizeOptions={[25, 50, 100]}
-                          paginationModel={{
-                            page: linkedTicketsPagination.page - 1,
-                            pageSize: linkedTicketsPagination.pageSize,
-                          }}
-                          onPaginationModelChange={model => {
-                            fetchLinkedTickets(model.page + 1, model.pageSize);
-                          }}
-                          checkboxSelection
-                          disableRowSelectionOnClick
-                          disableAggregation
-                          disableRowGrouping
-                          disableVirtualization
-                          getRowId={row => row.linkId}
-                          onRowSelectionModelChange={(newRowSelectionModel: any) => {
-                            if (newRowSelectionModel.length > 0) {
-                              setRowTicketSelectionModel(true);
-                              setSelectedRows(newRowSelectionModel);
-                            } else {
-                              setRowTicketSelectionModel(false);
-                              setSelectedRows([]);
+                            <SvgIcon fontSize='small' sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}>
+                              <FontAwesomeIcon icon={isLinkedTicketsExpanded === true ? faChevronUp : faChevronDown} />
+                            </SvgIcon>
+                          </IconButton>
+                          <Typography variant='h6'>Linked Tickets</Typography>
+                          <Chip
+                            label={
+                              <Typography
+                                variant='subtitle2'
+                                sx={{
+                                  color: theme.palette.mode === 'dark' ? 'inherit' : 'primary.main',
+                                }}
+                              >
+                                {formatNumber(linkedTickets.length > 0 ? linkedTicketsTotalCount : assetSummary?.linkedTicketsCount || 0)}
+                              </Typography>
                             }
+                            size='small'
+                            sx={{
+                              backgroundColor: theme.palette.mode === 'dark' ? convertHexToRGBA('#6366F1', 0.3) : convertHexToRGBA('#6366F1', 0.2),
+                            }}
+                          />
+                        </Stack>
+
+                        <Stack direction='row' alignItems='center' gap={2}>
+                          {isLinkedTicketsExpanded && (
+                            <>
+                              {rowTicketSelectionModel && assetSummary?.allowTicketLinking && (
+                                <Button
+                                  variant='text'
+                                  color='inherit'
+                                  disabled={isUnlinkingTickets}
+                                  startIcon={
+                                    <SvgIcon fontSize='small' sx={{ width: '16px' }}>
+                                      <FontAwesomeIcon icon={faLinkSlash} />
+                                    </SvgIcon>
+                                  }
+                                  onClick={async () => {
+                                    const selectedLinkIds = selectedRows.filter(Boolean) as string[];
+                                    if (selectedLinkIds.length > 0) {
+                                      await handleUnlinkTickets(selectedLinkIds);
+                                      setRowTicketSelectionModel(false);
+                                      setSelectedRows([]);
+                                    }
+                                  }}
+                                >
+                                  {isUnlinkingTickets ? 'Unlinking...' : 'Unlink'}
+                                </Button>
+                              )}
+                            </>
+                          )}
+                          {assetSummary?.allowTicketLinking && (
+                            <Button
+                              startIcon={
+                                <SvgIcon fontSize='small' sx={{ width: '16px' }}>
+                                  <FontAwesomeIcon icon={faPlus} />
+                                </SvgIcon>
+                              }
+                              variant='outlined'
+                              onClick={() => {
+                                setOpenLink(true);
+                                setLinkDrawerText('Link Tickets');
+                                setDrawerColumn(ticketsDrawerColumns);
+                                // Reset pagination when opening drawer
+                                setTicketsDrawerPagination({ page: 0, pageSize: 100 });
+                                setTicketsDrawerSortModel([{ field: 'createdAt', sort: 'desc' }]);
+                                setTicketsDrawerSearchQuery('');
+                              }}
+                            >
+                              Link Tickets
+                            </Button>
+                          )}
+                        </Stack>
+                      </Stack>
+                    </AccordionSummary>
+                    <AccordionDetails sx={{ padding: '0px !important' }}>
+                      {isLoadingTickets ? (
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            minHeight: laptopSmallSize ? 'calc(100vh - 200px)' : 'calc(100vh - 380px)',
+                            padding: 4,
                           }}
-                          rowSelectionModel={selectedRows}
-                          slots={{
-                            noRowsOverlay: () => (
-                              <CustomNoRowsOverlay text='There are currently no linked tickets' description='Use Link Tickets to associate related tickets' />
-                            ),
+                        >
+                          <CircularProgress />
+                        </Box>
+                      ) : (
+                        <Box
+                          sx={{
+                            height: laptopSmallSize ? 'calc(100vh - 200px)' : 'calc(100vh - 380px)',
+                            minHeight: laptopSmallSize ? 320 : 360,
+                            overflowY: 'auto',
+                            overflowX: 'hidden',
                           }}
-                        />
-                      </Box>
-                    )}
-                  </AccordionDetails>
-                </Accordion>
-              </Card>
+                        >
+                          <StyledDataGrid
+                            rows={linkedTickets}
+                            columns={linkedTicketsColumns}
+                            sx={{
+                              ...dataGridStylesListView,
+                              height: '100%',
+                              '& .MuiDataGrid-main': {
+                                height: '100%',
+                              },
+                            }}
+                            density={density}
+                            onDensityChange={newDensity => setDensity(newDensity)}
+                            pagination={true}
+                            paginationMode='server'
+                            rowCount={linkedTicketsPagination.totalCount}
+                            pageSizeOptions={[25, 50, 100]}
+                            paginationModel={{
+                              page: linkedTicketsPagination.page - 1,
+                              pageSize: linkedTicketsPagination.pageSize,
+                            }}
+                            onPaginationModelChange={model => {
+                              fetchLinkedTickets(model.page + 1, model.pageSize);
+                            }}
+                            checkboxSelection
+                            disableRowSelectionOnClick
+                            disableAggregation
+                            disableRowGrouping
+                            disableVirtualization
+                            getRowId={row => row.linkId}
+                            onRowSelectionModelChange={(newRowSelectionModel: any) => {
+                              if (newRowSelectionModel.length > 0) {
+                                setRowTicketSelectionModel(true);
+                                setSelectedRows(newRowSelectionModel);
+                              } else {
+                                setRowTicketSelectionModel(false);
+                                setSelectedRows([]);
+                              }
+                            }}
+                            rowSelectionModel={selectedRows}
+                            slots={{
+                              noRowsOverlay: () => (
+                                <CustomNoRowsOverlay text='There are currently no linked tickets' description='Use Link Tickets to associate related tickets' />
+                              ),
+                            }}
+                          />
+                        </Box>
+                      )}
+                    </AccordionDetails>
+                  </Accordion>
+                </Card>
               )}
             </Stack>
           </Scrollbar>
@@ -2566,7 +2567,6 @@ const Page = () => {
                 }}
               />
             </div>
-            
           </>
         }
       />
