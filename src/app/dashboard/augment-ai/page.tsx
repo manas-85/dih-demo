@@ -5,20 +5,17 @@ import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import {
-  Box,
-  useMediaQuery,
+  Box, useMediaQuery,
+ 
   Typography,
   Stack,
   OutlinedInput,
-  InputAdornment,
+  
   Button,
   IconButton,
   Paper,
   Avatar,
-  Badge,
-  Tabs,
-  Tab,
-  Chip,
+  
   Divider,
   Tooltip,
   TextField,
@@ -29,20 +26,12 @@ import {
   Collapse,
   Menu,
   MenuItem,
-  Slide,
-  Grow,
-  Switch,
   CircularProgress,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowUp,
-  faBars,
-  faCirclePlus,
-  faBell,
-  faInfoCircle,
-  faMicrophone,
-  faEllipsisVertical,
+ 
   faCopy,
   faPencil,
   faComment,
@@ -50,11 +39,10 @@ import {
   faPenToSquare,
   faGear,
   faStar,
-  faMessage,
-  faClock,
+  
   faArrowUpRightFromSquare,
   faCalendarDay,
-  faImage,
+
   faDatabase,
   faBrain,
   faHardHat,
@@ -65,21 +53,14 @@ import {
   faLocationDot,
   faFile,
   faFilter,
-  faArrowRightToBracket,
-  faWaveformLines,
+  
   faChevronDown,
   faCircleNodes,
   faAnglesUpDown,
   faBookmark,
-  faMicrochip,
-  faGlobe,
+  
   faBoxOpen,
-  faGraduationCap,
-  faFileInvoiceDollar,
-  faTowerObservation,
-  faBoxesStacked,
-  faCubes,
-  faBolt,
+  
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
@@ -372,7 +353,14 @@ const Page = () => {
   }, []);
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
-  const [toggleOption, setToggleOption] = useState<string>('Insight');
+  
+  const [toggleOption, setToggleOption] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const savedToggleOption = localStorage.getItem('augmentAiToggleOption');
+      return savedToggleOption || 'Insight';
+    }
+    return 'Insight';
+  });
 
   const handleToggleOptionChange = (newOption: string) => {
     console.log(`📋 Page: Changing toggle option from ${toggleOption} to ${newOption}`);
@@ -414,6 +402,12 @@ const Page = () => {
     }
 
     setToggleOption(newOption);
+    
+    // Save to localStorage
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('augmentAiToggleOption', newOption);
+      console.log(`💾 Saved toggle option to localStorage: ${newOption}`);
+    }
 
     if (newOption === 'Safety' || newOption === 'Asset') {
       setSearchInput('');
@@ -1396,7 +1390,7 @@ const Page = () => {
           model,
         });
 
-        console.log('✅ Chat details loaded:', chatDetails);
+        
 
         const isInsight = model === 'Athena Insight';
         const isPortfolioCompass = model === 'Portfolio Compass';
@@ -1416,6 +1410,11 @@ const Page = () => {
         }
 
         setToggleOption(newToggleOption);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('augmentAiToggleOption', newToggleOption);
+         
+        }
+        
         const optionMap: { [key: string]: string } = {
           Insight: 'Augment: Insight',
           Hub: 'Augment: Hub',
@@ -1427,7 +1426,7 @@ const Page = () => {
         };
         setSelectedAugmentOption(optionMap[newToggleOption] || `Augment: ${newToggleOption}`);
 
-        // Dispatch event for toggle option change (for side nav)
+        
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
             new CustomEvent('augmentAiToggleOptionChanged', {
@@ -1498,14 +1497,14 @@ const Page = () => {
           });
 
           setConversationHistory(parsedHistory);
-          console.log('✅ Conversation history set:', parsedHistory.length, 'messages');
+       
 
           const contextMessages = parsedHistory.flatMap((item: any) => [
             { role: 'user', content: item.query },
             { role: 'assistant', content: item.response },
           ]);
           setConversationContext(contextMessages);
-          console.log('✅ Conversation context set:', contextMessages.length, 'messages');
+         
         }
       } catch (error) {
         console.error('❌ Error loading chat details:', error);
@@ -1585,12 +1584,12 @@ const Page = () => {
   const handleAugmentMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    console.log('Augment menu button clicked', event.currentTarget);
+   
     setAugmentMenuAnchorEl(event.currentTarget);
   };
 
   const handleAugmentMenuClose = () => {
-    console.log('Closing augment menu');
+  
     setAugmentMenuAnchorEl(null);
   };
 
@@ -1622,7 +1621,7 @@ const Page = () => {
   };
 
   const handleFileDrop = (acceptedFiles: File[]) => {
-    console.log('📁 File dropped/uploaded:', acceptedFiles.length, 'files');
+  
     setFiles(acceptedFiles);
     if ((toggleOption === 'Safety' || toggleOption === 'Asset') && acceptedFiles.length > 0) {
       if (submittedQuery && fullResponse) {
@@ -1652,7 +1651,7 @@ const Page = () => {
       progressBarStartTimeRef.current = null;
 
       if (toggleOption === 'Safety') {
-        console.log('🧹 Clearing previous Safety data for new upload');
+        
         setSafetyResults(null);
         setSafetyImagePreview(null);
         setSafetyAnalyzedImage(null);
@@ -1661,7 +1660,7 @@ const Page = () => {
       }
 
       if (toggleOption === 'Asset') {
-        console.log('🧹 Clearing previous Asset data for new upload');
+        
         setAssetResults(null);
         setAssetImagePreview(null);
         setAssetAnalyzedImage(null);
@@ -1670,7 +1669,7 @@ const Page = () => {
       }
 
       setTimeout(() => {
-        console.log('🔍 File uploaded - toggleOption:', toggleOption);
+        
         setSelectedAugmentOption(toggleOption);
         const query =
           toggleOption === 'Safety'
@@ -1682,8 +1681,8 @@ const Page = () => {
         setSubmittedQuery(query);
         setViewMode('results');
         setActiveTab('response');
-        console.log('🔍 View mode set to results, assistantStepsDelayComplete:', false);
-        // Scroll to top
+       
+      
         setTimeout(() => {
           const scrollElement = getScrollableElement();
           if (scrollElement) {
@@ -2067,7 +2066,7 @@ const Page = () => {
     bookmarkDialogOpen,
   ]);
 
-  // Show loading state while authenticating
+ 
   if (isAuthenticating) {
     return (
       <Box
@@ -2107,7 +2106,7 @@ const Page = () => {
     );
   }
 
-  // Show error state if authentication failed
+
   if (authError) {
     return (
       <Box
@@ -2438,9 +2437,9 @@ const Page = () => {
                         files={files}
                         onDrop={(accepted: File[]) => {
                           setFiles(accepted);
-                          // If Safety or Asset is selected and files are uploaded, show response screen
+                          
                           if ((toggleOption === 'Safety' || toggleOption === 'Asset') && accepted.length > 0) {
-                            // Move current question to history if it exists
+                            
                             if (submittedQuery && fullResponse) {
                               const newId = `conv-${Date.now()}-${Math.random()}`;
                               setConversationHistory(prev => [
@@ -2457,7 +2456,7 @@ const Page = () => {
                                 ...prev,
                               ]);
                             }
-                            // Hide history and reset streaming state
+                          
                             setHideHistory(true);
                             setShouldStartStreaming(false);
                             setFullResponse('');
@@ -2467,7 +2466,7 @@ const Page = () => {
                             setLoadingProgress(0);
                             setQuestionExpanded(false);
                             progressBarStartTimeRef.current = null;
-                            // Reset state first, then set new question
+                           
                             setTimeout(() => {
                               console.log('🔍 File uploaded - toggleOption:', toggleOption);
                               setSelectedAugmentOption(toggleOption);
@@ -2477,12 +2476,12 @@ const Page = () => {
                                   : toggleOption === 'Asset'
                                     ? 'Intelligent Asset Analysis'
                                     : `File upload: ${accepted.map(f => f.name).join(', ')}`;
-                              console.log('🔍 Setting submittedQuery:', query);
+                              
                               setSubmittedQuery(query);
                               setViewMode('results');
                               setActiveTab('response');
-                              console.log('🔍 View mode set to results, assistantStepsDelayComplete:', false);
-                              // Scroll to top
+                              
+                            
                               setTimeout(() => {
                                 const scrollElement = getScrollableElement();
                                 if (scrollElement) {
@@ -2520,7 +2519,7 @@ const Page = () => {
                     </Box>
                   )}
 
-                  {/* Ask Anything Input - hidden for Safety and Asset */}
+                 
                   {toggleOption !== 'Safety' && toggleOption !== 'Asset' && (
                     <Box
                       sx={{
@@ -2540,13 +2539,13 @@ const Page = () => {
                         onChange={e => {
                           const value = e.target.value;
                           setSearchInput(value);
-                          // Only show suggestions if there are matching filtered suggestions
+                        
                           const query = value.toLowerCase().trim();
                           const hasMatches = query.length > 0 && allSuggestions.some(suggestion => suggestion.toLowerCase().includes(query));
                           setShowSuggestions(hasMatches);
                         }}
                         onFocus={() => {
-                          // Only show suggestions on focus if there are matching filtered suggestions
+                         
                           const query = searchInput.toLowerCase().trim();
                           const hasMatches = query.length > 0 && allSuggestions.some(suggestion => suggestion.toLowerCase().includes(query));
                           setShowSuggestions(hasMatches);
@@ -2556,7 +2555,7 @@ const Page = () => {
                             e.preventDefault();
                             const q = searchInput.trim();
                             if (!q) return;
-                            // Move current question to history if it exists
+                            
                             if (submittedQuery && fullResponse) {
                               const newId = `conv-${Date.now()}-${Math.random()}`;
                               setConversationHistory(prev => [
@@ -2571,26 +2570,26 @@ const Page = () => {
                                 },
                               ]);
                             }
-                            // Hide history and reset streaming state
+                          
                             setHideHistory(true);
                             setShouldStartStreaming(false);
                             setFullResponse('');
                             setAssistantStepsDone(false);
-                            setAssistantStepsExpanded(true); // Show expanded by default for first question
+                            setAssistantStepsExpanded(true);
                             setAssistantStepsDelayComplete(false);
                             setLoadingProgress(0);
                             setQuestionExpanded(false);
-                            setIsViewingLoadedHistory(false); // Reset flag when asking new question
-                            // Reset state first, then set new question
+                            setIsViewingLoadedHistory(false);
+                           
                             setTimeout(() => {
                               setSubmittedQuery(q);
                               setViewMode('results');
                               setActiveTab('response');
 
-                              // Store question for API call after assistant steps (both Hub and Insight)
-                              setPendingHubQuestion(q); // Will be called after assistant steps complete
+                              
+                              setPendingHubQuestion(q); 
 
-                              // Scroll to top
+                              
                               setTimeout(() => {
                                 const scrollElement = getScrollableElement();
                                 if (scrollElement) {
@@ -2644,7 +2643,7 @@ const Page = () => {
                           onClick={() => {
                             const q = searchInput.trim();
                             if (!q) return;
-                            // Move current question to history if it exists
+                         
                             if (submittedQuery && fullResponse) {
                               const newId = `conv-${Date.now()}-${Math.random()}`;
                               setConversationHistory(prev => [
@@ -2658,20 +2657,20 @@ const Page = () => {
                                 },
                               ]);
                             }
-                            // Hide history and reset streaming state
+                           
                             setHideHistory(true);
                             setShouldStartStreaming(false);
                             setFullResponse('');
-                            setIsViewingLoadedHistory(false); // Reset flag when asking new question
-                            // Reset state first, then set new question
+                            setIsViewingLoadedHistory(false);
+                           
                             setTimeout(() => {
                               setSubmittedQuery(q);
                               setViewMode('results');
                               setActiveTab('response');
 
-                              // Store question for API call after assistant steps (both Hub and Insight)
-                              setPendingHubQuestion(q); // Will be called after assistant steps complete
-                              // Scroll to top
+                              
+                              setPendingHubQuestion(q); 
+                              
                               setTimeout(() => {
                                 const scrollElement = getScrollableElement();
                                 if (scrollElement) {
@@ -2708,15 +2707,15 @@ const Page = () => {
                     </Box>
                   )}
 
-                  {/* Suggestions - expand with drawer-like transition and overlay content - hidden for Safety and Asset */}
+                 
                   {toggleOption !== 'Safety' && toggleOption !== 'Asset' && (
                     <Box
                       sx={{
                         position: 'absolute',
                         top: '100%',
-                        left: -1, // Account for parent border
-                        right: -1, // Account for parent border
-                        width: 'calc(100% + 2px)', // Account for borders on both sides
+                        left: -1, 
+                        right: -1,
+                        width: 'calc(100% + 2px)',
                         zIndex: 1002,
                         overflow: 'hidden',
                       }}
@@ -2750,7 +2749,7 @@ const Page = () => {
                               px: 1,
                               py: 1,
                               backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
-                              maxHeight: '200px', // Approximately 5 items (40px per item + padding)
+                              maxHeight: '200px', 
                               overflowY: 'auto',
                               overflowX: 'hidden',
                             }}
@@ -2805,7 +2804,7 @@ const Page = () => {
                 </Box>
               </Box>
 
-              {/* AI Agents Section - Only visible for allowed emails */}
+              
               {shouldShowAIAgents && (
                 <Stack
                   px={isMobileScreen ? 2 : 0}
@@ -3562,14 +3561,14 @@ const Page = () => {
                                 }, 50);
                               }}
                               onStreamingComplete={() => {
-                                // Show history when streaming completes
+                                
                                 setHideHistory(false);
                               }}
                               onStreamingStopped={wasInAssistantSteps => {
-                                // Show history when streaming is stopped (for follow-up questions)
+                              
                                 setHideHistory(false);
 
-                                // If stopped during assistant steps (before response), clear the question
+                               
                                 if (wasInAssistantSteps) {
                                   console.log('🛑 Stopped during assistant steps - clearing question');
                                   setSubmittedQuery('');
@@ -3581,7 +3580,7 @@ const Page = () => {
                                   setAssistantStepsExpanded(false);
                                   setAssistantStepsDelayComplete(false);
                                   setLoadingProgress(0);
-                                  // Don't change tab - just clear the question
+                               
                                 }
                               }}
                             />

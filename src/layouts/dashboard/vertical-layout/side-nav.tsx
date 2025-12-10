@@ -261,7 +261,7 @@ export const SideNav: FC<SideNavProps> = props => {
   const pathname = usePathname();
   const theme = useTheme();
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
-  const user = useAuthStore((state) => state.user);
+  const user = useAuthStore(state => state.user);
   const uiMode = user?.uiMode;
   const isAIModeOnly = uiMode?.toLowerCase() === 'ai';
   console.log('isAIModeOnly in side-nav', isAIModeOnly);
@@ -499,7 +499,6 @@ export const SideNav: FC<SideNavProps> = props => {
                           borderColor: theme => (theme.palette.mode === 'light' && color === 'evident' ? 'var(--nav-item-active-bg)' : null),
                         },
                       }}
-                      defaultValue=''
                       fullWidth
                       inputProps={{
                         sx: { py: '8px', px: '12px', borderRadius: '12px' },
