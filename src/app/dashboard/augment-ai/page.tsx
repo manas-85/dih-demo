@@ -2262,12 +2262,15 @@ const Page = () => {
               <Box
                 sx={{
                   width: '100%',
+                  mx: 'auto',
                   px: isMobileScreen ? 2 : 0,
+                  display: 'flex',
+                  justifyContent: 'center',
                 }}
               >
                 <Stack
                   direction='row'
-                  justifyContent='flex-start'
+                  justifyContent={isMobileScreen ? 'flex-start' : 'center'}
                   alignItems='center'
                   gap={2}
                   sx={{
