@@ -10,15 +10,12 @@ import {
   Typography,
   Stack,
   OutlinedInput,
-  InputAdornment,
+  
   Button,
   IconButton,
   Paper,
   Avatar,
-  Badge,
-  Tabs,
-  Tab,
-  Chip,
+  
   Divider,
   Tooltip,
   TextField,
@@ -29,20 +26,12 @@ import {
   Collapse,
   Menu,
   MenuItem,
-  Slide,
-  Grow,
-  Switch,
   CircularProgress,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowUp,
-  faBars,
-  faCirclePlus,
-  faBell,
-  faInfoCircle,
-  faMicrophone,
-  faEllipsisVertical,
+ 
   faCopy,
   faPencil,
   faComment,
@@ -50,11 +39,10 @@ import {
   faPenToSquare,
   faGear,
   faStar,
-  faMessage,
-  faClock,
+  
   faArrowUpRightFromSquare,
   faCalendarDay,
-  faImage,
+
   faDatabase,
   faBrain,
   faHardHat,
@@ -65,21 +53,14 @@ import {
   faLocationDot,
   faFile,
   faFilter,
-  faArrowRightToBracket,
-  faWaveformLines,
+  
   faChevronDown,
   faCircleNodes,
   faAnglesUpDown,
   faBookmark,
-  faMicrochip,
-  faGlobe,
+  
   faBoxOpen,
-  faGraduationCap,
-  faFileInvoiceDollar,
-  faTowerObservation,
-  faBoxesStacked,
-  faCubes,
-  faBolt,
+  
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
