@@ -66,6 +66,13 @@ const CustomDialog: FC<CustomDialogProps> = ({
         PaperProps={{
           sx: {
             borderRadius: '20px',
+            ...(isAISearchDialog && {
+              width: '100%',
+              height: '100%',
+              maxHeight: { xs: '85vh', sm: '700px' },
+              maxWidth: { xs: '100vw', sm: '600px' },
+              mx: { xs: 1, sm: 'auto' },
+            }),
           },
         }}
       >
