@@ -5,20 +5,17 @@ import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import {
-  Box,
-  useMediaQuery,
+  Box, useMediaQuery,
+ 
   Typography,
   Stack,
   OutlinedInput,
-  InputAdornment,
+  
   Button,
   IconButton,
   Paper,
   Avatar,
-  Badge,
-  Tabs,
-  Tab,
-  Chip,
+  
   Divider,
   Tooltip,
   TextField,
@@ -29,20 +26,12 @@ import {
   Collapse,
   Menu,
   MenuItem,
-  Slide,
-  Grow,
-  Switch,
   CircularProgress,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowUp,
-  faBars,
-  faCirclePlus,
-  faBell,
-  faInfoCircle,
-  faMicrophone,
-  faEllipsisVertical,
+ 
   faCopy,
   faPencil,
   faComment,
@@ -50,11 +39,10 @@ import {
   faPenToSquare,
   faGear,
   faStar,
-  faMessage,
-  faClock,
+  
   faArrowUpRightFromSquare,
   faCalendarDay,
-  faImage,
+
   faDatabase,
   faBrain,
   faHardHat,
@@ -65,21 +53,14 @@ import {
   faLocationDot,
   faFile,
   faFilter,
-  faArrowRightToBracket,
-  faWaveformLines,
+  
   faChevronDown,
   faCircleNodes,
   faAnglesUpDown,
   faBookmark,
-  faMicrochip,
-  faGlobe,
+  
   faBoxOpen,
-  faGraduationCap,
-  faFileInvoiceDollar,
-  faTowerObservation,
-  faBoxesStacked,
-  faCubes,
-  faBolt,
+  
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
@@ -372,7 +353,14 @@ const Page = () => {
   }, []);
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
-  const [toggleOption, setToggleOption] = useState<string>('Insight');
+  
+  const [toggleOption, setToggleOption] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const savedToggleOption = localStorage.getItem('augmentAiToggleOption');
+      return savedToggleOption || 'Insight';
+    }
+    return 'Insight';
+  });
 
   const handleToggleOptionChange = (newOption: string) => {
     console.log(`📋 Page: Changing toggle option from ${toggleOption} to ${newOption}`);
@@ -414,6 +402,12 @@ const Page = () => {
     }
 
     setToggleOption(newOption);
+    
+    // Save to localStorage
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('augmentAiToggleOption', newOption);
+      console.log(`💾 Saved toggle option to localStorage: ${newOption}`);
+    }
 
     if (newOption === 'Safety' || newOption === 'Asset') {
       setSearchInput('');
@@ -663,7 +657,7 @@ const Page = () => {
       .trim();
   };
 
-  const isMobileScreen = useMediaQuery('(max-width: 435px)');
+  const isMobileScreen = useMediaQuery('(max-width: 600px)');
   const [bookmarkDialogOpen, setBookmarkDialogOpen] = useState<boolean>(false);
   const [bookmarkSearchQuery, setBookmarkSearchQuery] = useState<string>('');
   const [bookmarkChatHistory, setBookmarkChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: boolean | string | null }>>(
@@ -1348,6 +1342,16 @@ const Page = () => {
   }, [toggleOption]);
 
   useEffect(() => {
+    const handleBookmarkDialog = () => {
+      setBookmarkDialogOpen(true);
+    };
+    window.addEventListener('augmentAiOpenBookmarkDialog', handleBookmarkDialog);
+    return () => {
+      window.removeEventListener('augmentAiOpenBookmarkDialog', handleBookmarkDialog);
+    };
+  }, []);
+
+  useEffect(() => {
     const handleLoadChatDetails = async (event: Event) => {
       const customEvent = event as CustomEvent<{
         chat_id: string;
@@ -1386,7 +1390,7 @@ const Page = () => {
           model,
         });
 
-        console.log('✅ Chat details loaded:', chatDetails);
+        
 
         const isInsight = model === 'Athena Insight';
         const isPortfolioCompass = model === 'Portfolio Compass';
@@ -1406,6 +1410,11 @@ const Page = () => {
         }
 
         setToggleOption(newToggleOption);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('augmentAiToggleOption', newToggleOption);
+         
+        }
+        
         const optionMap: { [key: string]: string } = {
           Insight: 'Augment: Insight',
           Hub: 'Augment: Hub',
@@ -1417,7 +1426,7 @@ const Page = () => {
         };
         setSelectedAugmentOption(optionMap[newToggleOption] || `Augment: ${newToggleOption}`);
 
-        // Dispatch event for toggle option change (for side nav)
+        
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
             new CustomEvent('augmentAiToggleOptionChanged', {
@@ -1488,14 +1497,14 @@ const Page = () => {
           });
 
           setConversationHistory(parsedHistory);
-          console.log('✅ Conversation history set:', parsedHistory.length, 'messages');
+       
 
           const contextMessages = parsedHistory.flatMap((item: any) => [
             { role: 'user', content: item.query },
             { role: 'assistant', content: item.response },
           ]);
           setConversationContext(contextMessages);
-          console.log('✅ Conversation context set:', contextMessages.length, 'messages');
+         
         }
       } catch (error) {
         console.error('❌ Error loading chat details:', error);
@@ -1575,12 +1584,12 @@ const Page = () => {
   const handleAugmentMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    console.log('Augment menu button clicked', event.currentTarget);
+   
     setAugmentMenuAnchorEl(event.currentTarget);
   };
 
   const handleAugmentMenuClose = () => {
-    console.log('Closing augment menu');
+  
     setAugmentMenuAnchorEl(null);
   };
 
@@ -1612,7 +1621,7 @@ const Page = () => {
   };
 
   const handleFileDrop = (acceptedFiles: File[]) => {
-    console.log('📁 File dropped/uploaded:', acceptedFiles.length, 'files');
+  
     setFiles(acceptedFiles);
     if ((toggleOption === 'Safety' || toggleOption === 'Asset') && acceptedFiles.length > 0) {
       if (submittedQuery && fullResponse) {
@@ -1642,7 +1651,7 @@ const Page = () => {
       progressBarStartTimeRef.current = null;
 
       if (toggleOption === 'Safety') {
-        console.log('🧹 Clearing previous Safety data for new upload');
+        
         setSafetyResults(null);
         setSafetyImagePreview(null);
         setSafetyAnalyzedImage(null);
@@ -1651,7 +1660,7 @@ const Page = () => {
       }
 
       if (toggleOption === 'Asset') {
-        console.log('🧹 Clearing previous Asset data for new upload');
+        
         setAssetResults(null);
         setAssetImagePreview(null);
         setAssetAnalyzedImage(null);
@@ -1660,7 +1669,7 @@ const Page = () => {
       }
 
       setTimeout(() => {
-        console.log('🔍 File uploaded - toggleOption:', toggleOption);
+        
         setSelectedAugmentOption(toggleOption);
         const query =
           toggleOption === 'Safety'
@@ -1672,8 +1681,8 @@ const Page = () => {
         setSubmittedQuery(query);
         setViewMode('results');
         setActiveTab('response');
-        console.log('🔍 View mode set to results, assistantStepsDelayComplete:', false);
-        // Scroll to top
+       
+      
         setTimeout(() => {
           const scrollElement = getScrollableElement();
           if (scrollElement) {
@@ -1698,17 +1707,34 @@ const Page = () => {
       setComponent(
         <NavInfo
           title={
-            <Stack direction='row' alignItems='center' gap={1} justifyContent='space-between'>
-              <IconButton
-                onClick={handleSidebarToggle}
-                sx={{
-                  color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.grey[400],
-                  // transform: sidebarExpanded ? 'rotate(0deg)' : 'rotate(180deg)',
-                }}
-                size='small'
-              >
-                <LiPanelLeft color={theme.palette.mode === 'dark' ? '#FFFFFF' : theme.palette.grey[400]} width={24} height={24} />
-              </IconButton>
+            <Stack
+              direction='row'
+              alignItems='center'
+              gap={1}
+              justifyContent='space-between'
+              sx={{
+                flexWrap: 'nowrap',
+                width: '100%',
+                '@media (max-width: 600px)': {
+                  gap: 0.5,
+                },
+              }}
+            >
+              {!isMobileScreen && (
+                <Stack direction='row' alignItems='center' gap={0.5} flexShrink={0}>
+                  <IconButton
+                    onClick={handleSidebarToggle}
+                    sx={{
+                      color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.grey[400],
+                      flexShrink: 0,
+                      // transform: sidebarExpanded ? 'rotate(0deg)' : 'rotate(180deg)',
+                    }}
+                    size='small'
+                  >
+                    <LiPanelLeft color={theme.palette.mode === 'dark' ? '#FFFFFF' : theme.palette.grey[400]} width={24} height={24} />
+                  </IconButton>
+                </Stack>
+              )}
               {viewMode === 'results' && (
                 <>
                   <Button
@@ -1724,8 +1750,13 @@ const Page = () => {
                     sx={{
                       fontSize: '16px',
                       fontWeight: 400,
-                      padding: '4px 8px',
+                      padding: isMobileScreen ? '0px 8px' : '4px 8px',
                       color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                      flexShrink: 1,
+                      minWidth: 0,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
                     }}
                   >
                     {selectedAugmentOption}
@@ -2011,24 +2042,6 @@ const Page = () => {
                   </IconButton>
                 </Paper>
               )} */}
-
-              <IconButton
-                onClick={() => setBookmarkDialogOpen(true)}
-                sx={{
-                  color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.grey[600],
-                  position: 'absolute',
-                  left: 'calc(100% - 328px)',
-                  '@media (max-width: 435px)': {
-                    position: 'absolute',
-                    left: 'auto',
-                    right: 8,
-                  },
-                }}
-              >
-                <SvgIcon sx={{ fontSize: '22px !important' }}>
-                  <FontAwesomeIcon icon={faBookmark} />
-                </SvgIcon>
-              </IconButton>
             </Stack>
           }
           showProjectInfo={false}
@@ -2053,7 +2066,7 @@ const Page = () => {
     bookmarkDialogOpen,
   ]);
 
-  // Show loading state while authenticating
+ 
   if (isAuthenticating) {
     return (
       <Box
@@ -2093,7 +2106,7 @@ const Page = () => {
     );
   }
 
-  // Show error state if authentication failed
+
   if (authError) {
     return (
       <Box
@@ -2246,28 +2259,34 @@ const Page = () => {
               </Stack>
 
               {/* Toggle Buttons */}
-              <Stack
-                direction='row'
-                justifyContent='flex-start'
-                alignItems='center'
-                gap={2}
-                px={isMobileScreen ? 2 : 0}
-                flexWrap='wrap'
+              <Box
                 sx={{
-                  '@media (max-width: 435px)': {
-                    '& > button': {
-                      flex: '1 1 calc(50% - 8px)',
-                      minWidth: 'calc(50% - 8px)',
-                      maxWidth: 'calc(50% - 8px)',
-                    },
-                  },
+                  width: '100%',
+                  px: isMobileScreen ? 2 : 0,
                 }}
               >
+                <Stack
+                  direction='row'
+                  justifyContent='flex-start'
+                  alignItems='center'
+                  gap={2}
+                  sx={{
+                    flexWrap: isMobileScreen ? 'nowrap' : 'wrap',
+                    overflowX: isMobileScreen ? 'auto' : 'visible',
+                    overflowY: 'hidden',
+                    width: '100%',
+                    '&::-webkit-scrollbar': { display: 'none' },
+                    '-ms-overflow-style': 'none',
+                    scrollbarWidth: 'none',
+                    
+                  }}
+                >
                 <Button
                   onClick={() => handleToggleOptionChange('Insight')}
                   aria-label='insight'
                   startIcon={<FontAwesomeIcon icon={faDatabase} />}
                   sx={{
+                    minWidth: isMobileScreen ? '140px' : 'auto',
                     fontSize: '16px',
                     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
                     border: '1px solid',
@@ -2292,6 +2311,7 @@ const Page = () => {
                   aria-label='hub'
                   startIcon={<FontAwesomeIcon icon={faBrain} />}
                   sx={{
+                    minWidth: isMobileScreen ? '140px' : 'auto',
                     fontSize: '16px',
                     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
                     border: '1px solid',
@@ -2316,6 +2336,7 @@ const Page = () => {
                   aria-label='safety detection'
                   startIcon={<FontAwesomeIcon icon={faHardHat} />}
                   sx={{
+                    minWidth: isMobileScreen ? '140px' : 'auto',
                     fontSize: '16px',
                     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
                     border: '1px solid',
@@ -2341,6 +2362,7 @@ const Page = () => {
                   aria-label='asset detection'
                   startIcon={<FontAwesomeIcon icon={faBoxOpen} />}
                   sx={{
+                    minWidth: isMobileScreen ? '140px' : 'auto',
                     fontSize: '16px',
                     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
                     border: '1px solid',
@@ -2362,6 +2384,8 @@ const Page = () => {
                   Asset
                 </Button>
               </Stack>
+
+              </Box>
 
               {/* Large Input Box */}
               <Box
@@ -2394,7 +2418,7 @@ const Page = () => {
                   {(toggleOption === 'Safety' || toggleOption === 'Asset') && (
                     <Box
                       sx={{
-                        minHeight: toggleOption === 'Safety' || toggleOption === 'Asset' ? '120px' : 'auto',
+                        minHeight: isMobileScreen && (toggleOption === 'Safety' || toggleOption === 'Asset') ? '160px' : toggleOption === 'Safety' || toggleOption === 'Asset' ? '120px' : 'auto',
                         width: '100%',
                         display: 'flex',
                         alignItems: 'center',
@@ -2413,9 +2437,9 @@ const Page = () => {
                         files={files}
                         onDrop={(accepted: File[]) => {
                           setFiles(accepted);
-                          // If Safety or Asset is selected and files are uploaded, show response screen
+                          
                           if ((toggleOption === 'Safety' || toggleOption === 'Asset') && accepted.length > 0) {
-                            // Move current question to history if it exists
+                            
                             if (submittedQuery && fullResponse) {
                               const newId = `conv-${Date.now()}-${Math.random()}`;
                               setConversationHistory(prev => [
@@ -2432,7 +2456,7 @@ const Page = () => {
                                 ...prev,
                               ]);
                             }
-                            // Hide history and reset streaming state
+                          
                             setHideHistory(true);
                             setShouldStartStreaming(false);
                             setFullResponse('');
@@ -2442,7 +2466,7 @@ const Page = () => {
                             setLoadingProgress(0);
                             setQuestionExpanded(false);
                             progressBarStartTimeRef.current = null;
-                            // Reset state first, then set new question
+                           
                             setTimeout(() => {
                               console.log('🔍 File uploaded - toggleOption:', toggleOption);
                               setSelectedAugmentOption(toggleOption);
@@ -2452,12 +2476,12 @@ const Page = () => {
                                   : toggleOption === 'Asset'
                                     ? 'Intelligent Asset Analysis'
                                     : `File upload: ${accepted.map(f => f.name).join(', ')}`;
-                              console.log('🔍 Setting submittedQuery:', query);
+                              
                               setSubmittedQuery(query);
                               setViewMode('results');
                               setActiveTab('response');
-                              console.log('🔍 View mode set to results, assistantStepsDelayComplete:', false);
-                              // Scroll to top
+                              
+                            
                               setTimeout(() => {
                                 const scrollElement = getScrollableElement();
                                 if (scrollElement) {
@@ -2495,13 +2519,13 @@ const Page = () => {
                     </Box>
                   )}
 
-                  {/* Ask Anything Input - hidden for Safety and Asset */}
+                 
                   {toggleOption !== 'Safety' && toggleOption !== 'Asset' && (
                     <Box
                       sx={{
                         position: 'relative',
                         width: '100%',
-                        minHeight: '120px',
+                        minHeight: isMobileScreen ? '160px' : '120px',
                         display: 'flex',
                         flexDirection: 'column',
                         backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
@@ -2509,18 +2533,19 @@ const Page = () => {
                       }}
                     >
                       <OutlinedInput
+                        autoFocus
                         placeholder='Ask anything'
                         value={searchInput}
                         onChange={e => {
                           const value = e.target.value;
                           setSearchInput(value);
-                          // Only show suggestions if there are matching filtered suggestions
+                        
                           const query = value.toLowerCase().trim();
                           const hasMatches = query.length > 0 && allSuggestions.some(suggestion => suggestion.toLowerCase().includes(query));
                           setShowSuggestions(hasMatches);
                         }}
                         onFocus={() => {
-                          // Only show suggestions on focus if there are matching filtered suggestions
+                         
                           const query = searchInput.toLowerCase().trim();
                           const hasMatches = query.length > 0 && allSuggestions.some(suggestion => suggestion.toLowerCase().includes(query));
                           setShowSuggestions(hasMatches);
@@ -2530,7 +2555,7 @@ const Page = () => {
                             e.preventDefault();
                             const q = searchInput.trim();
                             if (!q) return;
-                            // Move current question to history if it exists
+                            
                             if (submittedQuery && fullResponse) {
                               const newId = `conv-${Date.now()}-${Math.random()}`;
                               setConversationHistory(prev => [
@@ -2545,26 +2570,26 @@ const Page = () => {
                                 },
                               ]);
                             }
-                            // Hide history and reset streaming state
+                          
                             setHideHistory(true);
                             setShouldStartStreaming(false);
                             setFullResponse('');
                             setAssistantStepsDone(false);
-                            setAssistantStepsExpanded(true); // Show expanded by default for first question
+                            setAssistantStepsExpanded(true);
                             setAssistantStepsDelayComplete(false);
                             setLoadingProgress(0);
                             setQuestionExpanded(false);
-                            setIsViewingLoadedHistory(false); // Reset flag when asking new question
-                            // Reset state first, then set new question
+                            setIsViewingLoadedHistory(false);
+                           
                             setTimeout(() => {
                               setSubmittedQuery(q);
                               setViewMode('results');
                               setActiveTab('response');
 
-                              // Store question for API call after assistant steps (both Hub and Insight)
-                              setPendingHubQuestion(q); // Will be called after assistant steps complete
+                              
+                              setPendingHubQuestion(q); 
 
-                              // Scroll to top
+                              
                               setTimeout(() => {
                                 const scrollElement = getScrollableElement();
                                 if (scrollElement) {
@@ -2618,7 +2643,7 @@ const Page = () => {
                           onClick={() => {
                             const q = searchInput.trim();
                             if (!q) return;
-                            // Move current question to history if it exists
+                         
                             if (submittedQuery && fullResponse) {
                               const newId = `conv-${Date.now()}-${Math.random()}`;
                               setConversationHistory(prev => [
@@ -2632,20 +2657,20 @@ const Page = () => {
                                 },
                               ]);
                             }
-                            // Hide history and reset streaming state
+                           
                             setHideHistory(true);
                             setShouldStartStreaming(false);
                             setFullResponse('');
-                            setIsViewingLoadedHistory(false); // Reset flag when asking new question
-                            // Reset state first, then set new question
+                            setIsViewingLoadedHistory(false);
+                           
                             setTimeout(() => {
                               setSubmittedQuery(q);
                               setViewMode('results');
                               setActiveTab('response');
 
-                              // Store question for API call after assistant steps (both Hub and Insight)
-                              setPendingHubQuestion(q); // Will be called after assistant steps complete
-                              // Scroll to top
+                              
+                              setPendingHubQuestion(q); 
+                              
                               setTimeout(() => {
                                 const scrollElement = getScrollableElement();
                                 if (scrollElement) {
@@ -2682,15 +2707,15 @@ const Page = () => {
                     </Box>
                   )}
 
-                  {/* Suggestions - expand with drawer-like transition and overlay content - hidden for Safety and Asset */}
+                 
                   {toggleOption !== 'Safety' && toggleOption !== 'Asset' && (
                     <Box
                       sx={{
                         position: 'absolute',
                         top: '100%',
-                        left: -1, // Account for parent border
-                        right: -1, // Account for parent border
-                        width: 'calc(100% + 2px)', // Account for borders on both sides
+                        left: -1, 
+                        right: -1,
+                        width: 'calc(100% + 2px)',
                         zIndex: 1002,
                         overflow: 'hidden',
                       }}
@@ -2724,7 +2749,7 @@ const Page = () => {
                               px: 1,
                               py: 1,
                               backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
-                              maxHeight: '200px', // Approximately 5 items (40px per item + padding)
+                              maxHeight: '200px', 
                               overflowY: 'auto',
                               overflowX: 'hidden',
                             }}
@@ -2779,14 +2804,14 @@ const Page = () => {
                 </Box>
               </Box>
 
-              {/* AI Agents Section - Only visible for allowed emails */}
+              
               {shouldShowAIAgents && (
                 <Stack
                   px={isMobileScreen ? 2 : 0}
                   direction='column'
                   gap={3}
                   sx={{
-                    mt: 4,
+                    mt: isMobileScreen ? 1 : 4,
                     mb: 4,
                     width: '100%',
                     maxWidth: '1200px',
@@ -2821,7 +2846,7 @@ const Page = () => {
 
                   {/* AI Agent Cards */}
                   <Stack
-                    direction= {isMobileScreen ? 'column' : 'row'}
+                    direction={isMobileScreen ? 'column' : 'row'}
                     gap={2}
                     flexWrap='wrap'
                     justifyContent='center'
@@ -3152,7 +3177,7 @@ const Page = () => {
                   <Box
                     sx={{
                       px: 4,
-                      '@media (max-width: 435px)': {
+                      '@media (max-width: 600px)': {
                         px: 0,
                       },
                     }}
@@ -3536,14 +3561,14 @@ const Page = () => {
                                 }, 50);
                               }}
                               onStreamingComplete={() => {
-                                // Show history when streaming completes
+                                
                                 setHideHistory(false);
                               }}
                               onStreamingStopped={wasInAssistantSteps => {
-                                // Show history when streaming is stopped (for follow-up questions)
+                              
                                 setHideHistory(false);
 
-                                // If stopped during assistant steps (before response), clear the question
+                               
                                 if (wasInAssistantSteps) {
                                   console.log('🛑 Stopped during assistant steps - clearing question');
                                   setSubmittedQuery('');
@@ -3555,7 +3580,7 @@ const Page = () => {
                                   setAssistantStepsExpanded(false);
                                   setAssistantStepsDelayComplete(false);
                                   setLoadingProgress(0);
-                                  // Don't change tab - just clear the question
+                               
                                 }
                               }}
                             />
@@ -4064,6 +4089,7 @@ const Page = () => {
                       ) : (
                         <>
                           <OutlinedInput
+                            autoFocus
                             inputRef={bottomInputRef}
                             placeholder={isStreaming ? 'Response is being generated...' : 'Ask anything'}
                             value={bottomInput}
