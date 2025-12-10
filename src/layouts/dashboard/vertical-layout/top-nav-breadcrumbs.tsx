@@ -71,7 +71,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
   const router = useRouter();
   const MobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(500));
   const isSmallScreen = useMediaQuery((theme: Theme) => theme.breakpoints.down(600));
-  const user = useAuthStore((state) => state.user);
+  const user = useAuthStore(state => state.user);
   const uiMode = user?.uiMode;
 
   useEffect(() => {
@@ -94,7 +94,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
   };
   // Get augment-ai sidebar state from localStorage
   const [augmentAiSidebarExpanded, setAugmentAiSidebarExpanded] = React.useState(true);
-  
+
   // Get system sidebar state from localStorage (openDrawer)
   const [systemSidebarExpanded, setSystemSidebarExpanded] = React.useState(() => {
     if (typeof window !== 'undefined') {
@@ -216,37 +216,26 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
         position: 'sticky',
         top: enableNotification ? 60 : 0,
         left: {
-          lg: isAipage
-            ? 0
-            : isAugmentAi
-            ? `${systemSidebarWidth + augmentAiSidebarWidth}px`
-            : open
-            ? `${systemSidebarWidth}px`
-            : 64,
+          lg: isAipage ? 0 : isAugmentAi ? `${systemSidebarWidth + augmentAiSidebarWidth}px` : open ? `${systemSidebarWidth}px` : 64,
         },
         width: {
           lg: isAipage
             ? '100%'
             : isAugmentAi
-            ? `calc(100% - ${systemSidebarWidth}px - ${augmentAiSidebarWidth}px)`
-            : open
-            ? `calc(100% - ${SIDE_NAV_WIDTH}px)`
-            : `calc(100% - 64px)`,
+              ? `calc(100% - ${systemSidebarWidth}px - ${augmentAiSidebarWidth}px)`
+              : open
+                ? `calc(100% - ${SIDE_NAV_WIDTH}px)`
+                : `calc(100% - 64px)`,
         },
         zIndex: theme => theme.zIndex.appBar,
         pt: isSmallScreen ? 1 : 2,
         px: isSmallScreen ? 1.5 : 2,
         pb: isSmallScreen && isAugmentAi ? 0 : !isSmallScreen && isAugmentAi ? 2 : 0,
-        borderBottom: isAugmentAi
-          ? (theme) =>
-              theme.palette.mode === 'dark'
-                ? '1px solid #2D3748'
-                : '1px solid rgba(159, 159, 159, 0.2)'
-          : 'none',
+        borderBottom: isAugmentAi ? theme => (theme.palette.mode === 'dark' ? '1px solid #2D3748' : '1px solid rgba(159, 159, 159, 0.2)') : 'none',
       }}
       {...other}
     >
-        <Stack alignItems='center' direction='row' justifyContent='space-between'>
+      <Stack alignItems='center' direction='row' justifyContent='space-between'>
         {!lgUp && (
           <Stack direction='row' alignItems='center' gap={0.5}>
             <IconButton onClick={onMobileNavOpen}>
@@ -274,20 +263,16 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
                 }}
                 size='small'
               >
-                <LiPanelLeft
-                  color={theme.palette.mode === 'dark' ? '#FFFFFF' : theme.palette.grey[400]}
-                  width={24}
-                  height={24}
-                />
+                <LiPanelLeft color={theme.palette.mode === 'dark' ? '#FFFFFF' : theme.palette.grey[400]} width={24} height={24} />
               </IconButton>
             )}
           </Stack>
         )}
         {lgUp && <Stack gap={2}>{navComponent}</Stack>}
         <Stack alignItems='center' direction='row' spacing={{ xs: 1.5, lg: 2 }} flex={1} justifyContent='flex-end'>
-          {!isAipage && uiMode?.toLowerCase() !== 'ai' && (
+          {(!isAipage || uiMode?.toLowerCase() === 'ai') && (
             <>
-            {isAugmentAi && (
+              {isAugmentAi && (
                 <Tooltip title='Bookmarks'>
                   <IconButton
                     onClick={() => {
@@ -349,7 +334,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
                   Ask Athena
                 </Button>
               </Stack> */}
-              {(!isAugmentAi && isSmallScreen) && (
+              {!(uiMode?.toLowerCase() === 'ai') && (
                 <Tooltip title='Create'>
                   <CustomMenuButton
                     isIconButton={true}
@@ -407,26 +392,24 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
               </IconButton>
             </Tooltip>
           )}
-          {(!isAugmentAi && isSmallScreen)&& (
-            <Tooltip title='Settings'>
-              <IconButton onClick={settings.handleDrawerOpen}>
-                <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
-                  <FontAwesomeIcon icon={faSlidersSimple} />
-                </SvgIcon>
-              </IconButton>
-            </Tooltip>
-          )}
+          <Tooltip title='Settings'>
+            <IconButton onClick={settings.handleDrawerOpen}>
+              <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
+                <FontAwesomeIcon icon={faSlidersSimple} />
+              </SvgIcon>
+            </IconButton>
+          </Tooltip>
+
           {!isAipage && (
             <>
-              {(!isAugmentAi && isSmallScreen) && (
-                <Tooltip title='Information'>
-                  <IconButton>
-                    <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
-                      <FontAwesomeIcon icon={faCircleInfo} />
-                    </SvgIcon>
-                  </IconButton>
-                </Tooltip>
-              )}
+              <Tooltip title='Information'>
+                <IconButton>
+                  <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
+                    <FontAwesomeIcon icon={faCircleInfo} />
+                  </SvgIcon>
+                </IconButton>
+              </Tooltip>
+
               {/* <ContactsButton /> */}
               <NotificationsButton />
             </>
