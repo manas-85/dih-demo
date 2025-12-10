@@ -39,7 +39,7 @@ import LightGallery from 'lightgallery/react';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 // import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-assets';
-
+import { bindImageApiUrl as imageApiBinderUrl } from '@/lib/utils/image-api-binder';
 // LightGallery styles
 import 'lightgallery/css/lightgallery.css';
 import 'lightgallery/css/lg-zoom.css';
@@ -338,8 +338,8 @@ const Page = () => {
         item.fileTypeDisplay === 'Document' || item.fileTypeDisplay === 'Video'
           ? null // Will use FileIcon component
           : item.downloadUrl || item.previewUrl
-          ? getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl)
-          : null; // Will use FileIcon component
+            ? imageApiBinderUrl(item.downloadUrl || item.previewUrl)
+            : null; // Will use FileIcon component
 
       return {
         id: index + 1,
@@ -483,12 +483,11 @@ const Page = () => {
    */
   const handleDownloadSingleFile = useCallback(
     async (fileApiId: string, fileName: string) => {
-     
       try {
         const item = mediaData.find(m => m.id === fileApiId);
         if (!item) return;
 
-        const downloadUrl = getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl);
+        const downloadUrl = imageApiBinderUrl(item.downloadUrl || item.previewUrl);
 
         const link = document.createElement('a');
         link.href = downloadUrl;
@@ -641,7 +640,7 @@ const Page = () => {
   const dynamicEl = transformedMediaData
     .filter((item: any) => (item.type === 'Image' || item.type === 'Video') && (item.downloadUrl || item.previewUrl))
     .map((item: any) => {
-      const mediaUrl = getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl);
+      const mediaUrl = imageApiBinderUrl(item.downloadUrl || item.previewUrl);
       const isVideo = item.type === 'Video';
 
       if (isVideo) {
