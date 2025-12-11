@@ -119,7 +119,7 @@ export function RecaptchaEnterprise({ siteKey, onChange, onExpired, onError }: R
       // Render the Enterprise widget
       try {
         const widgetId = window.grecaptcha.enterprise.render(containerRef.current, {
-          sitekey: siteKey,
+          sitekey: siteKey, 
           callback: (token: string) => {
             onChangeRef.current(token);
           },
