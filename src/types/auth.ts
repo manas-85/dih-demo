@@ -3,6 +3,7 @@ export interface LoginCredentials {
   password: string;
   tenantId?: string;
   rememberMe?: boolean;
+  recaptchaToken?: string;
 }
 
 export interface RegisterData {
@@ -92,6 +93,7 @@ export class LoginResponsePassBy {
 export interface SignInRequest {
   email: string;
   password: string;
+  recaptchaToken?: string;
 }
 
 export interface SignInResponse {
