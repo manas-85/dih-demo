@@ -299,9 +299,9 @@ importers:
       react-dropzone:
         specifier: 14.2.3
         version: 14.2.3(react@19.2.1)
-      react-google-recaptcha:
-        specifier: ^3.1.0
-        version: 3.1.0(react@19.2.1)
+      react-google-recaptcha-enterprise:
+        specifier: ^1.0.3
+        version: 1.0.3(react@19.2.1)
       react-hook-form:
         specifier: ^7.62.0
         version: 7.68.0(react@19.2.1)
@@ -8429,8 +8429,8 @@ packages:
   react-fast-compare@2.0.4:
     resolution: {integrity: sha512-suNP+J1VU1MWFKcyt7RtjiSWUjvidmQSlqu+eHslq+342xCbGTYmC0mEhPCOHxlW0CywylOC1u2DFAT+bv4dBw==}
 
-  react-google-recaptcha@3.1.0:
-    resolution: {integrity: sha512-cYW2/DWas8nEKZGD7SCu9BSuVz8iOcOLHChHyi7upUuVhkpkhYG/6N3KDiTQ3XAiZ2UAZkfvYKMfAHOzBOcGEg==}
+  react-google-recaptcha-enterprise@1.0.3:
+    resolution: {integrity: sha512-pRtKoYTVGCAPGk1TdNfmlZE1l8U0WNUe98h/MV5c0AsYxFRw5U167DldKc/Gfhv4a8pSCiqM8+ZdWQVQnW1vEg==}
     peerDependencies:
       react: '>=16.4.1'
 
@@ -21519,7 +21519,7 @@ snapshots:
 
   react-fast-compare@2.0.4: {}
 
-  react-google-recaptcha@3.1.0(react@19.2.1):
+  react-google-recaptcha-enterprise@1.0.3(react@19.2.1):
     dependencies:
       prop-types: 15.8.1
       react: 19.2.1
