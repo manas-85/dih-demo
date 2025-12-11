@@ -7,6 +7,7 @@ import { useAuth } from 'src/lib/hooks/use-auth';
 import { authApi } from '@/app/api/auth';
 import { VerifyPasswordRequest } from '@/types/auth';
 import { useUI } from 'src/lib/hooks/use-ui';
+import { augmentAiApi } from 'src/app/api/augment-ai';
 import { Box, Card, CardContent, Typography, TextField, Button, Stack, InputAdornment, IconButton, Alert, Container } from '@mui/material';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
@@ -83,6 +84,15 @@ const ForcedPasswordResetPage = () => {
 
   const handleLogout = useCallback(async (): Promise<void> => {
     try {
+      // Clear Augment AI session first
+      try {
+        await augmentAiApi.logout();
+        
+      } catch (augmentError) {
+        
+        
+      }
+
       // Clear new auth store first (Zustand store + localStorage)
       clearAuth();
 
