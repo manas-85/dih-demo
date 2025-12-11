@@ -188,7 +188,14 @@ class AuthApi {
     });
   }
 
-  async login(values: { rememberMe: boolean; email: string; password: string; tenantId: string; submit: null }) {
+  async login(values: {
+    rememberMe: boolean;
+    email: string;
+    password: string;
+    tenantId: string;
+    submit: null;
+    recaptchaToken?: string;
+  }) {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Logging in...');
