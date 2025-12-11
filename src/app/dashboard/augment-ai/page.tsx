@@ -219,7 +219,7 @@ const Page = () => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const isMounted = useMounted();
-  const { setComponent, clearComponent } = useUI<UiContextType>();
+  const { setComponent, clearComponent, showSnackbar } = useUI<UiContextType>();
   const theme = useTheme();
   const user = useAuthStore(state => state.user);
 
@@ -1508,8 +1508,18 @@ const Page = () => {
           setConversationContext(contextMessages);
          
         }
-      } catch (error) {
-        console.error('❌ Error loading chat details:', error);
+      } catch (error: any) {
+        // console.error('❌ Error loading chat details:', error);
+        if (error?.status === 404) {
+          showSnackbar('error', 'Chat not found.');
+          setViewMode('prompt');
+          router.replace(paths.dashboard.augmentAi.index);
+          
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
+          }
+          return;
+        }
       } finally {
         setIsLoadingChatDetails(false);
       }

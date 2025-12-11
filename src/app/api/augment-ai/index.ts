@@ -536,7 +536,13 @@ class AugmentAiApi {
             errorData = { detail: await response.text() };
           }
 
-          reject(new Error(errorData.detail || `Failed to fetch chat details (${response.status})`));
+          // Check if chat not found - preserve the structure
+          if (errorData.status === 404 || errorData.message === 'Chat not found') {
+            reject({ message: 'Chat not found', status: 404 });
+            return;
+          }
+
+          reject(new Error(errorData.detail || errorData.message || `Failed to fetch chat details (${response.status})`));
           return;
         }
 
