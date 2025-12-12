@@ -157,6 +157,9 @@ export const pick = <T extends Record<string, any>, K extends keyof T>(obj: T, k
 };
 
 export const deepClone = <T>(obj: T): T => {
+  if (obj === undefined || obj === null) {
+    return obj;
+  }
   return JSON.parse(JSON.stringify(obj));
 };
 
