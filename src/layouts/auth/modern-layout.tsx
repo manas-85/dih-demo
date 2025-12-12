@@ -1,4 +1,6 @@
-import type { FC, ReactNode } from 'react';
+'use client';
+
+import { useState, type FC, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Stack from '@mui/material/Stack';
@@ -9,6 +11,7 @@ import { usePathname } from 'next/navigation';
 
 import Slider from 'react-slick';
 import { CookieConsentBanner } from 'src/components/cookie-consent-banner';
+import { CookieSettingsModal } from 'src/components/cookie-settings-modal';
 import { paths } from 'src/paths';
 import { Card, CardContent, Divider, useMediaQuery } from '@mui/material';
 import { width } from '@mui/system';
@@ -57,6 +60,7 @@ const sliderSettings = {
 export const Layout: FC<LayoutProps> = (props) => {
   const { children } = props;
   const pathname = usePathname();
+  const [cookieSettingsOpen, setCookieSettingsOpen] = useState(false);
   const isForgotPasswordPage = pathname?.includes('/forgot-password');
   const isRegisterPage = pathname?.includes('/register');
   const isVerifyPage = pathname?.includes('/verify');
@@ -69,6 +73,15 @@ export const Layout: FC<LayoutProps> = (props) => {
   const TabletSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(1030));
   const mobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(500));
   const SmallMobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(400));
+
+  const handleOpenCookieSettings = (e?: React.MouseEvent) => {
+    e?.preventDefault();
+    setCookieSettingsOpen(true);
+  };
+
+  const handleCloseCookieSettings = () => {
+    setCookieSettingsOpen(false);
+  };
 
   return (
     <Box
@@ -144,7 +157,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                 zIndex: 10,
               }}
             >
-              © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved. <Link href="#" sx={{ color: (theme) => theme.palette.primary.main, }}>Privacy Policy</Link>  |  <Link href="#" sx={{ color: (theme) => theme.palette.primary.main, }}>Manage Cookies</Link>
+              © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved. <Link href="#" sx={{ color: (theme) => theme.palette.primary.main, }}>Privacy Policy</Link>  |  <Link href="#" onClick={handleOpenCookieSettings} sx={{ color: (theme) => theme.palette.primary.main, cursor: 'pointer' }}>Cookie settings</Link>
             </Typography>
           </>
         ) : (
@@ -207,7 +220,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                           textAlign: 'center',                   
                         }}
                       >
-                          © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved. <Link href="#" sx={{ color: (theme) => theme.palette.primary.main, }}>Privacy Policy</Link>  |  <Link href="#" sx={{ color: (theme) => theme.palette.primary.main, }}>Manage Cookies</Link>
+                          © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved. <Link href="#" sx={{ color: (theme) => theme.palette.primary.main, }}>Privacy Policy</Link>  |  <Link href="#" onClick={handleOpenCookieSettings} sx={{ color: (theme) => theme.palette.primary.main, cursor: 'pointer' }}>Cookie settings</Link>
                         </Typography>
                   </Stack>
                   )}
@@ -358,12 +371,13 @@ export const Layout: FC<LayoutProps> = (props) => {
       {/* Cookie Consent Banner */}
       <CookieConsentBanner
         onAccept={() => {
-          console.log('Cookies accepted');
+          // Consent is handled by the banner itself
         }}
-        onManageSettings={() => {
-          console.log('Cookie settings clicked');
-        }}
+        onManageSettings={handleOpenCookieSettings}
       />
+
+      {/* Cookie Settings Modal */}
+      <CookieSettingsModal open={cookieSettingsOpen} onClose={handleCloseCookieSettings} />
     </Box>
   );
 };

@@ -30,6 +30,7 @@ import { createTheme } from 'src/theme';
 import type { Settings } from 'src/types/settings';
 import { CustomSnackbar } from 'src/sections/components/custom-snackbar/custom-snackbar';
 import { AuthInitializer } from 'src/components/auth-initializer';
+import { CookieInitializer } from 'src/components/cookie-initializer';
 import { PasswordExpiryManager } from 'src/components/password-expiry-manager';
 import { PasswordExpiryGuard } from 'src/components/guards/password-expiry-guard';
 
@@ -232,6 +233,7 @@ export const Layout: FC<LayoutProps> = (props: LayoutProps) => {
         <LocalizationProvider dateAdapter={AdapterDateFns}>
           <AuthProvider>
             <AuthInitializer />
+            <CookieInitializer />
             <AuthConsumer>
               {auth => {
                 return (
