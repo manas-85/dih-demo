@@ -330,10 +330,9 @@ export const FileDropzone: FC<FileDropzoneProps> = props => {
               const isImage = ['jpg', 'jpeg', 'png', 'gif', 'svg'].includes(file.name.split('.').pop()?.toLowerCase() || '');
 
               return (
-                <>
+                <React.Fragment key={file.path || file.name}>
                   {!isErrorFile ? (
                     <ListItem
-                      key={file.path}
                       sx={{
                         width: 'auto',
                         padding: 0,
@@ -649,7 +648,7 @@ export const FileDropzone: FC<FileDropzoneProps> = props => {
                       </Alert>
                     </>
                   )} */}
-                </>
+                </React.Fragment>
               );
             })}
           </List>
