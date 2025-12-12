@@ -122,6 +122,7 @@
     "react-dom": "19.2.3",
     "react-draft-wysiwyg": "1.15.0",
     "react-dropzone": "14.3.8",
+    "react-google-recaptcha-enterprise": "^1.0.3",
     "react-hook-form": "^7.62.0",
     "react-hot-toast": "2.4.1",
     "react-i18next": "13.0.1",
