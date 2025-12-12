@@ -365,12 +365,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           onClick={handleNewChatClick}
           startIcon={<FontAwesomeIcon icon={faPenToSquare} />}
           endIcon={
-            <IconButton
-              aria-label="add new chat"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleNewChatClick();
-              }}
+            <Box
+              component="span"
               sx={{
                 width: 36,
                 height: 36,
@@ -379,12 +375,6 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                '&:hover': {
-                  backgroundColor: 'transparent',
-                  '& svg path': {
-                    fill: theme.palette.grey[800],
-                  },
-                },
               }}
             >
               <LiMessageCircleDashed
@@ -392,7 +382,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 width={24}
                 height={24}
               />
-            </IconButton>
+            </Box>
           }
           sx={{
             textTransform: 'none',

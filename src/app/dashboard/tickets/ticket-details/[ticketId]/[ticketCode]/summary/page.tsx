@@ -3065,9 +3065,8 @@ const Page = () => {
                                     ) : (
                                       <>
                                         {ticketSummary.assignedUsers.map((user, userIndex) => (
-                                          <>
+                                          <React.Fragment key={userIndex}>
                                             <Avatar
-                                              key={userIndex}
                                               sx={{
                                                 width: '32px',
                                                 height: '32px',
@@ -3078,7 +3077,7 @@ const Page = () => {
                                               {stringAvatar(user.fullName || 'UN').children}
                                             </Avatar>
                                             {user.fullName || 'UN'}
-                                          </>
+                                          </React.Fragment>
                                         ))}
                                       </>
                                     )}

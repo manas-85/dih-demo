@@ -1408,7 +1408,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
         setIsDataLoading(true);
       }
       var passingParams = deepClone(incomingParams);
-      if (filterOptions && passingParams.filterQuery) {
+      if (filterOptions && passingParams?.filterQuery) {
         passingParams.filterQuery?.items?.forEach((filterItem: any) => {
           if (filterItem) {
             let filterItemName = filterItem?.field.trim();
@@ -2035,7 +2035,14 @@ const Page = ({ bulkFormReset }: PageProps) => {
    */
   const fetchInitialUserData = async () => {
     try {
-      const userResponse = (await fetchUserGridData()) as UserGridResponseDTO;
+      const params = {
+        page: paginationModel.page,
+        pageSize: paginationModel.pageSize,
+        filterQuery: undefined,
+        searchQuery: undefined,
+        sortModel: sortModel,
+      };
+      const userResponse = (await fetchUserGridData(params)) as UserGridResponseDTO;
       // Combine first and last names for display
       userResponse.data.forEach(x => {
         x.firstName = x.firstName + ' ' + x.lastName;
