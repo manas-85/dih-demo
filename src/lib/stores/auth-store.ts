@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
+import { useShallow } from 'zustand/shallow';
 import { unifiedTokenRefreshManager } from 'src/lib/services/unified-token-refresh-manager';
 import { refreshTokenCookieService } from 'src/lib/services/refresh-token-cookie-service';
 import { safeGetItem, safeSetItem, safeRemoveItem } from 'src/lib/utils/safe-storage';
@@ -308,26 +309,30 @@ export const useAuthStore = create<AuthStore>()(
 
 // Selectors for optimized subscriptions
 export const useAuth = () =>
-  useAuthStore(state => ({
-    user: state.user,
-    isAuthenticated: state.isAuthenticated,
-    isLoading: state.isLoading,
-    token: state.token,
-    expiresAt: state.expiresAt,
-    sessionExpiry: state.sessionExpiry,
-  }));
+  useAuthStore(
+    useShallow(state => ({
+      user: state.user,
+      isAuthenticated: state.isAuthenticated,
+      isLoading: state.isLoading,
+      token: state.token,
+      expiresAt: state.expiresAt,
+      sessionExpiry: state.sessionExpiry,
+    }))
+  );
 
 export const useAuthActions = () =>
-  useAuthStore(state => ({
-    setAuth: state.setAuth,
-    clearAuth: state.clearAuth,
-    setUser: state.setUser,
-    setLoading: state.setLoading,
-    updateUserPreferences: state.updateUserPreferences,
-    setVerificationData: state.setVerificationData,
-    clearVerificationData: state.clearVerificationData,
-    setPasswordExpiry: state.setPasswordExpiry,
-    clearPasswordExpiry: state.clearPasswordExpiry,
-    initialize: state.initialize,
-    getRefreshToken: state.getRefreshToken,
-  }));
+  useAuthStore(
+    useShallow(state => ({
+      setAuth: state.setAuth,
+      clearAuth: state.clearAuth,
+      setUser: state.setUser,
+      setLoading: state.setLoading,
+      updateUserPreferences: state.updateUserPreferences,
+      setVerificationData: state.setVerificationData,
+      clearVerificationData: state.clearVerificationData,
+      setPasswordExpiry: state.setPasswordExpiry,
+      clearPasswordExpiry: state.clearPasswordExpiry,
+      initialize: state.initialize,
+      getRefreshToken: state.getRefreshToken,
+    }))
+  );
