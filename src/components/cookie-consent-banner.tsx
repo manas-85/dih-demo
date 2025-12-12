@@ -10,6 +10,12 @@ import {
   Slide,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
+import { usePathname } from 'next/navigation';
+import {
+  shouldShowConsentBanner,
+  acceptAllCookies,
+  getCookiePolicyUrl,
+} from 'src/lib/utils/cookie-consent';
 
 interface CookieConsentBannerProps {
   onAccept?: () => void;
@@ -22,17 +28,21 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
 }) => {
   const [show, setShow] = useState(false);
   const theme = useTheme();
+  const pathname = usePathname();
 
   useEffect(() => {
-    // Check if user has already made a choice
-    const consent = localStorage.getItem('cookie-consent');
-    if (!consent) {
+    // Only show on login page (auth pages)
+    const isAuthPage = pathname?.includes('/auth') || pathname === '/';
+    
+    if (isAuthPage && shouldShowConsentBanner()) {
       setShow(true);
+    } else {
+      setShow(false);
     }
-  }, []);
+  }, [pathname]);
 
   const handleAccept = () => {
-    localStorage.setItem('cookie-consent', 'accepted');
+    acceptAllCookies();
     setShow(false);
     onAccept?.();
   };
@@ -42,6 +52,8 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   };
 
   if (!show) return null;
+
+  const cookiePolicyUrl = getCookiePolicyUrl();
 
   return (
     <Slide direction="up" in={show} mountOnEnter unmountOnExit>
@@ -63,19 +75,12 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           alignItems={{ xs: 'flex-start', sm: 'center' }}
           justifyContent="space-between"
           spacing={2}
-          sx={{ mx: 'auto' }}
+          sx={{ 
+            mx: 'auto',
+            maxWidth: '1200px',
+          }}
         >
           <Box sx={{ flex: 1, pr: { xs: 0, sm: 2 } }}>
-            <Typography
-              variant="h6"
-              sx={{
-                fontWeight: 600,
-                mb: 1,
-                color: 'white',
-              }}
-            >
-              Cookie consent
-            </Typography>
             <Typography
               variant="body2"
               sx={{
@@ -83,9 +88,11 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
                 lineHeight: 1.5,
               }}
             >
-              We use our own and third-party cookies to show you more relevant content based on your browsing and navigation history. Please accept or manage your cookie settings below. Here's our{' '}
+              We use our own and third-party cookies to show you more relevant content based on your browsing and navigation history.{' '}
               <Link
-                href="#"
+                href={cookiePolicyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 sx={{
                   color: 'white',
                   textDecoration: 'underline',
@@ -101,8 +108,8 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           </Box>
           
           <Stack
-            direction="column"
-            spacing={1}
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1.5}
             alignItems={{ xs: 'stretch', sm: 'center' }}
             sx={{ minWidth: { xs: '100%', sm: 'auto' } }}
           >
@@ -116,6 +123,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
                 py: 1,
                 textTransform: 'none',
                 fontWeight: 600,
+                whiteSpace: 'nowrap',
                 '&:hover': {
                   backgroundColor: theme.palette.primary.dark,
                 },
@@ -124,13 +132,16 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
               Accept all cookies
             </Button>
             <Button
-              variant="text"
+              variant="outlined"
               onClick={handleManageSettings}
               sx={{
                 color: 'white',
+                borderColor: 'rgba(255, 255, 255, 0.5)',
                 textTransform: 'none',
                 fontWeight: 600,
+                whiteSpace: 'nowrap',
                 '&:hover': {
+                  borderColor: 'white',
                   backgroundColor: 'rgba(255, 255, 255, 0.1)',
                 },
               }}
