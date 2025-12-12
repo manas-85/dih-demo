@@ -75,36 +75,43 @@ export function initializeCookieBlocker(): void {
         cookieName.toLowerCase().includes(name.toLowerCase())
       );
 
-      // Allow essential cookies or if consent is given
-      if (isEssential || hasCategoryConsent('necessary')) {
-        // Check for category-specific cookies
-        // You can extend this to check cookie names against categories
-        const analyticsCookies = ['_ga', '_gid', '_gat', 'analytics', 'gtag'];
-        const marketingCookies = ['_fbp', '_fbc', 'fbpixel', 'marketing', 'advertising'];
-        const functionalCookies = ['preferences', 'settings', 'theme', 'language'];
-
-        let category: CookieCategory | undefined;
-
-        if (analyticsCookies.some(name => cookieName.toLowerCase().includes(name.toLowerCase()))) {
-          category = 'analytics';
-        } else if (marketingCookies.some(name => cookieName.toLowerCase().includes(name.toLowerCase()))) {
-          category = 'marketing';
-        } else if (functionalCookies.some(name => cookieName.toLowerCase().includes(name.toLowerCase()))) {
-          category = 'functional';
-        }
-
-        // If category identified and consent not given, block it
-        if (category && !hasCategoryConsent(category)) {
-          console.warn(`Cookie "${cookieName}" blocked: No consent for ${category} cookies`);
-          return;
-        }
-
-        // Set the cookie
+      // Always allow essential cookies (necessary for app functionality)
+      if (isEssential) {
         if (originalDescriptor.set) {
           originalDescriptor.set.call(this, value);
         }
+        return;
+      }
+
+      // For non-essential cookies, check category and consent
+      const analyticsCookies = ['_ga', '_gid', '_gat', 'analytics', 'gtag'];
+      const marketingCookies = ['_fbp', '_fbc', 'fbpixel', 'marketing', 'advertising'];
+      const functionalCookies = ['preferences', 'settings', 'theme', 'language'];
+
+      let category: CookieCategory | undefined;
+
+      if (analyticsCookies.some(name => cookieName.toLowerCase().includes(name.toLowerCase()))) {
+        category = 'analytics';
+      } else if (marketingCookies.some(name => cookieName.toLowerCase().includes(name.toLowerCase()))) {
+        category = 'marketing';
+      } else if (functionalCookies.some(name => cookieName.toLowerCase().includes(name.toLowerCase()))) {
+        category = 'functional';
+      }
+
+      // If category identified, check consent
+      if (category) {
+        if (hasCategoryConsent(category)) {
+          // User has consented to this category, allow the cookie
+          if (originalDescriptor.set) {
+            originalDescriptor.set.call(this, value);
+          }
+        } else {
+          console.warn(`Cookie "${cookieName}" blocked: No consent for ${category} cookies`);
+        }
       } else {
-        console.warn(`Cookie "${cookieName}" blocked: No consent given`);
+        // Unknown cookie category - block by default (most restrictive)
+        // This prevents third-party scripts from setting cookies without explicit consent
+        console.warn(`Cookie "${cookieName}" blocked: Unknown category, no consent given`);
       }
     },
     configurable: true,

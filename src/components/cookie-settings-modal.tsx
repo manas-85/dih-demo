@@ -123,17 +123,32 @@ export const CookieSettingsModal: React.FC<CookieSettingsModalProps> = ({ open, 
       onClose={onClose}
       maxWidth="md"
       fullWidth
+      sx={{
+        zIndex: 10000,
+        '& .MuiBackdrop-root': {
+          zIndex: 10000,
+        },
+      }}
       PaperProps={{
         sx: {
           borderRadius: 2,
+          zIndex: 10001,
         },
       }}
     >
-      <DialogTitle>
-        <Typography variant="h5" sx={{ fontWeight: 600 }}>
-          Cookie Settings
-        </Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
+      <DialogTitle
+        sx={{
+          fontWeight: 600,
+          fontSize: '1.5rem',
+          pb: 1,
+        }}
+      >
+        Cookie Settings
+        <Typography
+          component="div"
+          variant="body2"
+          sx={{ color: 'text.secondary', mt: 1, fontWeight: 400 }}
+        >
           Manage your cookie preferences. You can enable or disable different types of cookies below.
           For more information, see our{' '}
           <Link
