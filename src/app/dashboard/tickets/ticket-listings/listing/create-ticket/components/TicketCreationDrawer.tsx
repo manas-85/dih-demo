@@ -188,9 +188,11 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({ isOp
                     </TableCell>
                   </TableRow>
 
-                  {/* Workflow Field */}
+                  {/* Form Field */}
                   <TableRow>
-                    <TableCell>Workflow</TableCell>
+                    <TableCell>
+                      Form <sup className='required-asterisk'>*</sup>
+                    </TableCell>
                     <TableCell>
                       <Autocomplete
                         id='ticketform'
@@ -212,7 +214,7 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({ isOp
                         ChipProps={{
                           size: 'small',
                         }}
-                        renderInput={params => <TextField {...params} fullWidth placeholder='Select Workflow' />}
+                        renderInput={params => <TextField {...params} fullWidth placeholder='Select Form' required />}
                       />
                     </TableCell>
                   </TableRow>

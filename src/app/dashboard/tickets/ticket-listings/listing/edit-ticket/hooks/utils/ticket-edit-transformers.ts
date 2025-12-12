@@ -352,6 +352,7 @@ export function transformApiResponseToFormState(
 
     // Selection fields
     assigneeCount: [],
+    assigneeInputValue: '',
     locationInputValue: '',
     selectedLocationRows: [],
     selectedLocations: false,

@@ -530,7 +530,6 @@ const FieldForm = ({
   const [isDataTypesExpanded, setIsDataTypesExpanded] = useState(true);
   const [isMediaExpanded, setIsMediaExpanded] = useState(true);
   const [isOptionChoiceExpanded, setIsOptionChoiceExpanded] = useState(true);
-  const [isNotesExpanded, setIsNotesExpanded] = useState(true);
   const [newDropdownOption, setNewDropdownOption] = useState('');
   const [editingDropdownOptionIndex, setEditingDropdownOptionIndex] = useState<number | null>(null);
   const [editingDropdownOptionValue, setEditingDropdownOptionValue] = useState('');
@@ -926,8 +925,7 @@ const FieldForm = ({
                         label='Required'
                       />
                     </Stack>
-                    {false && isMediaExpanded && (
-                      /* Temporarily hidden: Media source selector */
+                    {isMediaExpanded && (
                       <FormControl fullWidth variant='filled'>
                         <InputLabel id='media-source-label'>Source</InputLabel>
                         <Select
@@ -1146,11 +1144,6 @@ const FieldForm = ({
                   <Stack spacing={2}>
                     <Stack direction='row' alignItems='center' spacing={2} justifyContent='space-between'>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexDirection: 'row' }}>
-                        <IconButton onClick={() => setIsNotesExpanded(!isNotesExpanded)} disabled>
-                          <SvgIcon sx={{ fontSize: '16px' }}>
-                            <FontAwesomeIcon icon={isNotesExpanded ? faChevronUp : faChevronDown} />
-                          </SvgIcon>
-                        </IconButton>
                         <Typography variant='subtitle1'>Notes Options</Typography>
                       </Box>
                       <FormControlLabel
@@ -2912,24 +2905,26 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                         </Formik>
                       ) : (
                         // Add new chip button
-                        <IconButton
-                          sx={{
-                            border: '2px dashed',
-                            borderColor: 'grey.300',
-                            borderRadius: '8px',
-                            width: '36px',
-                            height: '36px',
-                            color: 'grey.500',
-                            '&:hover': {
-                              borderColor: 'primary.main',
-                              color: 'primary.main',
-                              backgroundColor: 'primary.50',
-                            },
-                          }}
-                          onClick={handleAddNewChip}
-                        >
-                          <AddIcon />
-                        </IconButton>
+                        <Tooltip title="Create New Form">
+                          <IconButton
+                            sx={{
+                              border: '2px dashed',
+                              borderColor: 'grey.300',
+                              borderRadius: '8px',
+                              width: '36px',
+                              height: '36px',
+                              color: 'grey.500',
+                              '&:hover': {
+                                borderColor: 'primary.main',
+                                color: 'primary.main',
+                                backgroundColor: 'primary.50',
+                              },
+                            }}
+                            onClick={handleAddNewChip}
+                          >
+                            <AddIcon />
+                          </IconButton>
+                        </Tooltip>
                       )}
                     </Stack>
                   )}

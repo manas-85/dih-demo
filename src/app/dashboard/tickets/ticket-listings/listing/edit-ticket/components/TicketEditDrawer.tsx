@@ -226,9 +226,9 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
                         </TableCell>
                       </TableRow>
 
-                      {/* Workflow Field */}
+                      {/* Form Field */}
                       <TableRow>
-                        <TableCell>Workflow</TableCell>
+                        <TableCell>Form</TableCell>
                         <TableCell>
                           <Autocomplete
                             id='ticketform'
@@ -255,7 +255,7 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
                               <TextField
                                 {...params}
                                 fullWidth
-                                placeholder='Select Workflow'
+                                placeholder='Select Form'
                                 disabled
                                 InputProps={{
                                   ...params.InputProps,
