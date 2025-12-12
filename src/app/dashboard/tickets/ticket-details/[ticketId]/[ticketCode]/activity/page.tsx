@@ -755,7 +755,11 @@ const Page = () => {
                     {ticketCode}
                   </Link>
                 </Breadcrumbs>
-                <FavIcon />
+                <FavIcon onEditSuccess={() => {
+                  setTimeout(() => {
+                    fetchActivityHistory();
+                  }, 2000);
+                }} />
               </Stack>
             </>
           }

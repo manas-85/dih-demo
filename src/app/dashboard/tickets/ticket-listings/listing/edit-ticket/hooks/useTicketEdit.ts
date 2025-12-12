@@ -105,6 +105,7 @@ function createInitialFormState(): TicketCreationFormState {
 
     // Selection fields
     assigneeCount: [],
+    assigneeInputValue: '',
     locationInputValue: '',
     selectedLocationRows: [],
     selectedLocations: false,

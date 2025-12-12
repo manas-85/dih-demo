@@ -202,6 +202,7 @@ export interface TicketCreationFormState {
 
   // Selection fields
   assigneeCount: AssigneeOption[];
+  assigneeInputValue: string;
   locationInputValue: string;
   selectedLocationRows: string[];
   selectedLocations: boolean;
