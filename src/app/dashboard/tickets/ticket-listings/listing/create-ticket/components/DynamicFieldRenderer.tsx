@@ -15,6 +15,7 @@ import {
   Box,
   Typography,
   LinearProgress,
+  CircularProgress,
 } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
@@ -131,18 +132,14 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
     return merged;
   }, [isLocation, formState.locationsOptions, initialLocationNames]);
 
-  // Combine initial assignees with fetched options
+  // Use assignees from form state directly (hook manages initial vs search results)
   const allAssigneeOptions = React.useMemo(() => {
     if (!isAssignee) return [];
-    const existingIds = new Set(formState.assigneesOptions.map(a => a.id));
-    const merged = [...formState.assigneesOptions];
-    initialAssignees.forEach(assignee => {
-      if (!existingIds.has(assignee.id)) {
-        merged.push(assignee);
-      }
-    });
-    return merged;
-  }, [isAssignee, formState.assigneesOptions, initialAssignees]);
+    // formState.assigneesOptions already contains the correct data:
+    // - Initial assignees when no search
+    // - Search results when searching
+    return formState.assigneesOptions;
+  }, [isAssignee, formState.assigneesOptions]);
 
   // Combine initial custom dropdown options with dropdownGroup.values
   const allCustomDropdownOptions = React.useMemo(() => {
@@ -504,13 +501,32 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     value={formState.assigneeCount}
                     onChange={onAssigneeChange}
                     onInputChange={(event, value, reason) => {
-                      // Only fetch if user is actually typing (not just focusing)
-                      if (reason === 'input' && value.trim()) {
+                      // Update input value state
+                      updateFormState({ assigneeInputValue: value });
+                      // Fetch when user types
+                      if (reason === 'input') {
                         fetchAssignees(value);
                       }
                     }}
+                    inputValue={formState.assigneeInputValue || ''}
                     isOptionEqualToValue={(option, value) => option.id === value.id}
-                    renderInput={params => <TextField {...params} placeholder={formState.assigneeCount.length === 0 ? 'Select Assignee' : ''} />}
+                    filterSelectedOptions
+                    noOptionsText={(formState.assigneeInputValue?.length || 0) < 2 ? 'Type at least 2 characters to search' : (formState.assigneesLoading ? 'Loading...' : 'No assignees found')}
+                    renderInput={params => (
+                      <TextField
+                        {...params}
+                        placeholder={formState.assigneeCount.length === 0 ? 'Select Assignee' : ''}
+                        InputProps={{
+                          ...params.InputProps,
+                          endAdornment: (
+                            <>
+                              {formState.assigneesLoading ? <CircularProgress color='inherit' size={20} /> : null}
+                              {params.InputProps.endAdornment}
+                            </>
+                          ),
+                        }}
+                      />
+                    )}
                     renderTags={(value, getTagProps) => (
                       <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
                         {formState.assigneeCount.length > 3 ? (
