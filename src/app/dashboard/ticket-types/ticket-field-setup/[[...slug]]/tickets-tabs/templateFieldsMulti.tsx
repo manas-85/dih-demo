@@ -18,6 +18,8 @@ import AddIcon from '@mui/icons-material/Add';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline';
 import { HomeOutlined } from '@mui/icons-material';
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -64,7 +66,6 @@ import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { useRouter } from 'next/navigation';
 import { paths } from 'src/paths';
 import { useUI } from '@/hooks/use-ui';
-import { SeverityPill } from 'src/components/severity-pill';
 import {
   FormConfiguration,
   CreateFormConfigurationDraftRequest,
@@ -2733,22 +2734,34 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                                   {view.label}
                                 </Typography>
                                 {view.formConfiguration && (
-                                  <SeverityPill
-                                    color={
-                                      selectedFormConfiguration && view.id === selectedFormConfiguration.id && draftId
-                                        ? 'warning'
-                                        : view.formConfiguration.isPublished
-                                          ? 'success'
-                                          : 'warning'
-                                    }
-                                    sx={{ fontSize: '10px', height: '16px' }}
-                                  >
-                                    {selectedFormConfiguration && view.id === selectedFormConfiguration.id && draftId
-                                      ? 'Draft'
-                                      : view.formConfiguration.isPublished
-                                        ? 'Published'
-                                        : 'Draft'}
-                                  </SeverityPill>
+                                  selectedFormConfiguration && view.id === selectedFormConfiguration.id && draftId ? (
+                                    <Tooltip placement='top-start' title='Draft'>
+                                      <DescriptionOutlinedIcon
+                                        sx={{
+                                          fontSize: 16,
+                                          color: selectedChipView === view.value ? 'common.white' : 'warning.main',
+                                        }}
+                                      />
+                                    </Tooltip>
+                                  ) : view.formConfiguration.isPublished ? (
+                                    <Tooltip placement='top-start' title='Published'>
+                                      <CheckCircleOutlinedIcon
+                                        sx={{
+                                          fontSize: 16,
+                                          color: selectedChipView === view.value ? 'common.white' : 'success.main',
+                                        }}
+                                      />
+                                    </Tooltip>
+                                  ) : (
+                                    <Tooltip placement='top-start' title='Draft'>
+                                      <DescriptionOutlinedIcon
+                                        sx={{
+                                          fontSize: 16,
+                                          color: selectedChipView === view.value ? 'common.white' : 'warning.main',
+                                        }}
+                                      />
+                                    </Tooltip>
+                                  )
                                 )}
                               </Box>
                             }
@@ -2780,10 +2793,6 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                                   color: selectedChipView === view.value ? 'common.white' : 'grey.500',
                                   mx: 0,
                                 },
-                              },
-                              '& .SeverityPill': {
-                                backgroundColor: selectedChipView === view.value && 'rgba(255,255,255,0.3)',
-                                color: selectedChipView === view.value && 'common.white',
                               },
                               borderColor: selectedChipView === view.value ? 'primary.main' : 'grey.300',
                               '&:hover': {
