@@ -131,6 +131,7 @@ const getFieldTypeDisplayName = (fieldTypeId: string | undefined, fieldTypes?: a
     [DataTypeEnum.Media]: 'Media',
     [DataTypeEnum.Notes]: 'Notes',
     [DataTypeEnum.Decimal]: 'Number',
+    [DataTypeEnum.BarCode]: 'Bar Code',
   };
 
   // Check if fieldTypeId matches an enum value (parse to integer first)
