@@ -1944,7 +1944,8 @@ const Page = () => {
   // const [ticketTypes, setTicketTypes] = useState<{ id: string; name: string }[]>([]);
   const [ticketTypesApi, setTicketTypesApi] = useState<string[]>([]);
   const [ticketTypesLoading, setTicketTypesLoading] = useState<boolean>(false);
-  const [selectedTicketTypeId, setSelectedTicketTypeId] = useState<string>('');
+  // AUG-363: Ticket Type quick filter multi-select
+  const [selectedTicketTypeIds, setSelectedTicketTypeIds] = useState<string[]>([]);
   const [workflowOptions, setWorkflowOptions] = useState<string[]>([]);
   const [workflowLoading, setWorkflowLoading] = useState<boolean>(false);
   const [ticketTypeConfiguration, setTicketTypeConfiguration] = useState<any>(null);
@@ -3178,27 +3179,75 @@ const Page = () => {
    *
    */
   const clearFilters = () => {
-    setSelectedTicketTypeId('');
+    setSelectedTicketTypeIds([]);
     setFilterModel({ items: [] });
     setPaginationModel(prev => ({ ...prev, page: 0 }));
   };
 
-  /**
-   *
-   * @param name
-   */
-  function handleTicketTypeFilter(name: string): any {
-    setSelectedTicketTypeId(name);
-    setCurrentPage(1); // reset to default
-    setFilterModel(getFilterModelForTicketType(name));
-  }
+  // AUG-363: Ticket Type multi-select quick filter helpers
+  const ALL_TICKET_TYPES_VALUE = 'All';
 
-  const getFilterModelForTicketType = (value: string): FilterModel => {
-    return {
-      items: [{ field: 'TicketTypeId', operator: 'is', value: value }],
-      linkOperator: 'And',
-    };
+  const applyTicketTypeFilters = (ids: string[]) => {
+    if (ids.length === 0) {
+      setFilterModel({ items: [] });
+      return;
+    }
+
+    const allTypeIds = ticketTypes.map(type => type.id);
+
+    // If all ticket types are selected, treat it as "no filter" (send null to API)
+    if (ids.length === allTypeIds.length) {
+      setFilterModel({ items: [] });
+      return;
+    }
+
+    const filterItems = ids.map(id => ({
+      field: 'TicketTypeId',
+      operator: 'is',
+      value: id,
+    }));
+
+    setFilterModel(prev => ({
+      ...prev,
+      items: filterItems,
+      // Use OR logic between selected ticket types
+      logicOperator: GridLogicOperator.Or,
+    }));
   };
+
+  // Helper to determine if all ticket types are selected (for "All" checkbox visual state)
+  const isAllTicketTypesSelected = useMemo(() => {
+    const totalTypes = Array.isArray(ticketTypes) ? ticketTypes.length : 0;
+    const selectedCount = Array.isArray(selectedTicketTypeIds) ? selectedTicketTypeIds.length : 0;
+    return totalTypes > 0 && selectedCount === totalTypes;
+  }, [ticketTypes, selectedTicketTypeIds]);
+
+  function handleTicketTypeFilter(id: string): any {
+    setCurrentPage(1); // reset to default
+
+    // Handle "All" option
+    if (id === ALL_TICKET_TYPES_VALUE) {
+      const allTypeIds = ticketTypes.map(type => type.id);
+      const nextSelected =
+        selectedTicketTypeIds.length === allTypeIds.length ? [] : allTypeIds;
+
+      setSelectedTicketTypeIds(nextSelected);
+      applyTicketTypeFilters(nextSelected);
+      return;
+    }
+
+    // Toggle individual Ticket Type id
+    let nextSelected: string[];
+
+    if (selectedTicketTypeIds.includes(id)) {
+      nextSelected = selectedTicketTypeIds.filter(value => value !== id);
+    } else {
+      nextSelected = [...selectedTicketTypeIds, id];
+    }
+
+    setSelectedTicketTypeIds(nextSelected);
+    applyTicketTypeFilters(nextSelected);
+  }
 
   return (
     <>
@@ -3580,14 +3629,15 @@ const Page = () => {
                     endIcon: faAngleDown,
                     buttonColor: 'inherit',
                     buttonVariant: 'text',
-                    selectedValue: selectedTicketTypeId,
+                    // AUG-363: Ticket Type multi-select dropdown state
+                    multiSelectSelectedValues: selectedTicketTypeIds,
+                    allSelected: isAllTicketTypesSelected,
                     menuItems: [
                       {
                         title: 'All',
-                        value: 'All',
+                        value: ALL_TICKET_TYPES_VALUE,
                         onClick: () => {
-                          setSelectedTicketTypeId('All');
-                          setFilterModel({ items: [] });
+                          handleTicketTypeFilter(ALL_TICKET_TYPES_VALUE);
                         },
                       },
                       ...ticketTypes.map(type => ({
