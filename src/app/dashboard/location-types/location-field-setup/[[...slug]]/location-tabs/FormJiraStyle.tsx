@@ -63,6 +63,8 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { HomeOutlined } from '@mui/icons-material';
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import { GridDensity } from '@mui/x-data-grid-premium';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { GridRowSelectionModel } from '@mui/x-data-grid-pro';
@@ -1463,21 +1465,15 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
   // Track changes in fields and sections to mark as dirty
   useEffect(() => {
-    // Skip on initial load or while data is loading
-    if (isInitialLoadRef.current || isDataLoading || !categoryConfigurationData) {
+    // Skip while data is actively loading
+    if (isDataLoading || !categoryConfigurationData) {
       return;
     }
 
-    // Compare current state with original state to detect actual changes
     const fieldsChanged = JSON.stringify(fields) !== JSON.stringify(originalFieldsRef.current);
     const sectionsChanged = JSON.stringify(sections) !== JSON.stringify(originalSectionsRef.current);
 
-    // Only set hasUnsavedChanges if there are actual differences
-    if (fieldsChanged || sectionsChanged) {
-      setHasUnsavedChanges(true);
-    } else {
-      setHasUnsavedChanges(false);
-    }
+    setHasUnsavedChanges(fieldsChanged || sectionsChanged);
   }, [fields, sections, categoryConfigurationData, isDataLoading]);
 
   // Auto-save functionality
@@ -2699,7 +2695,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     handleCancelEdit();
   };
 
-  const handleMandatoryToggle = (fieldId: number) => {
+  // Toggle required flag for a field in-place
+  const handleMandatoryToggle = (fieldId: string | number) => {
     setFields(prevFields => prevFields.map(field => (field.id === fieldId ? { ...field, mandatory: !field.mandatory } : field)));
   };
 
@@ -3003,7 +3000,34 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                         // Normal chip display
                         <>
                           <Chip
-                            label={view.label || view.name}
+                            label={
+                              <Stack direction='row' alignItems='center' spacing={0.5}>
+                                <Typography variant='body2' sx={{ fontWeight: 500 }}>
+                                  {view.label || view.name}
+                                </Typography>
+                                {view.id && view.id === selectedCategoryId && (
+                                  hasUnsavedChanges || currentDraftId ? (
+                                    <Tooltip placement='top-start' title='Draft'>
+                                      <DescriptionOutlinedIcon
+                                        sx={{
+                                          fontSize: 16,
+                                          color: selectedChipView === (view.label || view.name) ? 'common.white' : 'warning.main',
+                                        }}
+                                      />
+                                    </Tooltip>
+                                  ) : (
+                                    <Tooltip placement='top-start' title='Published'>
+                                      <CheckCircleOutlinedIcon
+                                        sx={{
+                                          fontSize: 16,
+                                          color: selectedChipView === (view.label || view.name) ? 'common.white' : 'success.main',
+                                        }}
+                                      />
+                                    </Tooltip>
+                                  )
+                                )}
+                              </Stack>
+                            }
                             size='small'
                             onClick={() => handleChipViewChange(view)}
                             variant={selectedChipView === (view.label || view.name) ? 'filled' : 'outlined'}
@@ -3790,7 +3814,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                         </Stack>
                                         <Stack direction='row' alignItems='center' gap={1}>
                                           <FormControlLabel
-                                            control={<Checkbox disabled={isDisabled} checked={field.mandatory || false} />}
+                                            control={
+                                              <Checkbox
+                                                disabled={isDisabled}
+                                                checked={field.mandatory || false}
+                                                onChange={() => handleMandatoryToggle(field.id)}
+                                              />
+                                            }
                                             label='Required'
                                             sx={{
                                               marginRight: 0,
@@ -4107,22 +4137,16 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 Cancel
               </Button>
 
-              {
-                <Button
-                  variant='outlined'
-                  color='info'
-                  onClick={() => {
-                    if (!validationResult.isValid) {
-                      showSnackbar('error', validationResult.errorMessage || 'Validation failed');
-                      return;
-                    }
-                    triggerDraftChanges(true);
-                  }}
-                  disabled={isSavingDraft || !validationResult.isValid || !hasUnsavedChanges}
-                >
-                  {isSavingDraft ? 'Saving...' : 'Save Draft'}
-                </Button>
-              }
+              <Button
+                variant='outlined'
+                color='info'
+                onClick={() => {
+                  triggerDraftChanges(true);
+                }}
+                disabled={isSavingDraft || !hasUnsavedChanges}
+              >
+                {isSavingDraft ? 'Saving...' : 'Save Draft'}
+              </Button>
               {currentDraftId && (
                 <Button variant='contained' color='primary' onClick={handlePublishDraft} disabled={isPublishing}>
                   {isPublishing ? 'Publishing...' : 'Publish'}
