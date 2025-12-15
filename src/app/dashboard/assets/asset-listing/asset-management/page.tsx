@@ -410,7 +410,8 @@ const Page = () => {
   // Asset Types state for quick filter dropdown
   const [assetTypes, setAssetTypes] = useState<AssetType[]>([]);
   const [isLoadingAssetTypes, setIsLoadingAssetTypes] = useState<boolean>(true);
-  const [selectedAssetTypeId, setSelectedAssetTypeId] = useState<string>('');
+  // AUG-363: Asset Type quick filter multi-select
+  const [selectedAssetTypeIds, setSelectedAssetTypeIds] = useState<string[]>([]);
 
   const dynamicEl = assetsData
     .filter((item: any) => item.thumbnailUrl && (!selectedAssetIdForGallery || item.id === selectedAssetIdForGallery))
@@ -942,20 +943,79 @@ const Page = () => {
    * Handles asset type filter selection from the dropdown
    * @param assetTypeId - The selected asset type ID
    */
+  // AUG-363: Asset Type multi-select quick filter helpers
+  const ALL_ASSET_TYPES_VALUE = 'All';
+
+  const applyAssetTypeFilters = (ids: string[]) => {
+    if (ids.length === 0) {
+      setFilterModel({ items: [], logicOperator: GridLogicOperator.And });
+      return;
+    }
+
+    const allTypeIds = assetTypes.map(type => type.id);
+
+    // If all asset types are selected, treat it as "no filter" (send null to API)
+    if (ids.length === allTypeIds.length) {
+      setFilterModel({ items: [], logicOperator: GridLogicOperator.And });
+      return;
+    }
+
+    const filterItems = ids.map(id => ({
+      field: 'AssetTypeId',
+      operator: 'is',
+      value: id,
+    }));
+
+    setFilterModel(prev => ({
+      ...prev,
+      items: filterItems,
+      // Use OR logic between selected asset types
+      logicOperator: GridLogicOperator.Or,
+    }));
+  };
+
   const handleAssetTypeFilter = (assetTypeId: string) => {
-    setSelectedAssetTypeId(assetTypeId);
     setCurrentPage(1); // Reset to first page
-    setFilterModel(getFilterModelForAssetType(assetTypeId));
+
+    // Handle "All" option
+    if (assetTypeId === ALL_ASSET_TYPES_VALUE) {
+      const allTypeIds = assetTypes.map(type => type.id);
+      const nextSelected =
+        selectedAssetTypeIds.length === allTypeIds.length ? [] : allTypeIds;
+
+      setSelectedAssetTypeIds(nextSelected);
+      applyAssetTypeFilters(nextSelected);
+      return;
+    }
+
+    // Toggle individual Asset Type id
+    let nextSelected: string[];
+
+    if (selectedAssetTypeIds.includes(assetTypeId)) {
+      nextSelected = selectedAssetTypeIds.filter(value => value !== assetTypeId);
+    } else {
+      nextSelected = [...selectedAssetTypeIds, assetTypeId];
+    }
+
+    setSelectedAssetTypeIds(nextSelected);
+    applyAssetTypeFilters(nextSelected);
   };
 
   /**
    * Clears all filters including asset type filter
    */
   const clearAllFilters = () => {
-    setSelectedAssetTypeId('');
+    setSelectedAssetTypeIds([]);
     setFilterModel({ items: [], logicOperator: GridLogicOperator.And });
     setPaginationModel(prev => ({ ...prev, page: 0 }));
   };
+
+  // Helper to determine if all asset types are selected (for "All" checkbox visual state)
+  const isAllAssetTypesSelected = useMemo(() => {
+    const totalTypes = Array.isArray(assetTypes) ? assetTypes.length : 0;
+    const selectedCount = Array.isArray(selectedAssetTypeIds) ? selectedAssetTypeIds.length : 0;
+    return totalTypes > 0 && selectedCount === totalTypes;
+  }, [assetTypes, selectedAssetTypeIds]);
 
   /** Handler for filter panel dock state change */
   const handleDockChange = (isDockedToLeft: boolean) => {
@@ -3566,14 +3626,15 @@ const Page = () => {
                   endIcon: faAngleDown,
                   buttonColor: 'inherit',
                   buttonVariant: 'text',
-                  selectedValue: selectedAssetTypeId,
+                  // AUG-363: Asset Type multi-select dropdown state
+                  multiSelectSelectedValues: selectedAssetTypeIds,
+                  allSelected: isAllAssetTypesSelected,
                   menuItems: [
                     {
                       title: 'All',
-                      value: '',
+                      value: ALL_ASSET_TYPES_VALUE,
                       onClick: () => {
-                        setSelectedAssetTypeId('');
-                        setFilterModel({ items: [], logicOperator: GridLogicOperator.And });
+                        handleAssetTypeFilter(ALL_ASSET_TYPES_VALUE);
                       },
                     },
                     ...assetTypes.map(type => ({
