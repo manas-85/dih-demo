@@ -1,4 +1,5 @@
 import React from 'react';
+import dayjs from 'dayjs';
 import {
   TableRow,
   TableCell,
@@ -86,6 +87,14 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   const isLocation = defaultId === DefaultFieldIds.Locations;
   const isAttachment = defaultId === DefaultFieldIds.Attachment;
   // Note: avoid name-based inference; rely on DefaultFieldIds/DATA_TYPES only
+
+  const today = React.useMemo(() => dayjs().startOf('day'), []);
+  const plannedDateValue = isPlannedDate ? formState.isStartDate : null;
+  const isPlannedDateInPast = React.useMemo(() => {
+    if (!isPlannedDate || !plannedDateValue) return false;
+    const parsed = dayjs(plannedDateValue);
+    return parsed.isValid() && parsed.isBefore(today, 'day');
+  }, [isPlannedDate, plannedDateValue, today]);
 
   // Extract initial options from field configuration (from API's initialOptions)
   const fieldInitialOptions = field.initialOptions || field.InitialOptions || [];
@@ -307,6 +316,8 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                 className='no-label-date-field'
                 sx={{ width: '100%' }}
                 value={getFieldValue()}
+                disablePast
+                minDate={today}
                 onChange={newValue => {
                   // Only use updateFormState for PlannedDate (system field)
                   // Custom date fields use handleFieldValueChange
@@ -317,7 +328,13 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     handleFieldValueChange(newValue);
                   }
                 }}
-                slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }}
+                slotProps={{
+                  textField: {
+                    placeholder: `Select ${field.displayName}`,
+                    error: isPlannedDateInPast,
+                    helperText: isPlannedDateInPast ? 'Planned Date cannot be earlier than today' : undefined,
+                  },
+                }}
               />
             </LocalizationProvider>
           </TableCell>
@@ -337,6 +354,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                 sx={{ width: '100%' }}
                 className='no-label-date-field'
                 value={getFieldValue()}
+                minDate={today}
                 onChange={newValue => {
                   // Only use updateFormState for PlannedDate (system field)
                   // Custom datetime fields use handleFieldValueChange
@@ -347,7 +365,13 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     handleFieldValueChange(newValue);
                   }
                 }}
-                slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }}
+                slotProps={{
+                  textField: {
+                    placeholder: `Select ${field.displayName}`,
+                    error: isPlannedDateInPast,
+                    helperText: isPlannedDateInPast ? 'Planned Date cannot be earlier than today' : undefined,
+                  },
+                }}
               />
             </LocalizationProvider>
           </TableCell>
