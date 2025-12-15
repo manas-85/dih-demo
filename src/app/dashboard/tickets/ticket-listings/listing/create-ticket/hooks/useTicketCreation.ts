@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import dayjs from 'dayjs';
 import { File } from 'src/components/file-dropzone';
 import {
   TicketCreationFormState,
@@ -417,6 +418,19 @@ function validateDynamicFields(formState: TicketCreationFormState): ValidationRe
         if (!fieldValue || (Array.isArray(fieldValue) && fieldValue.length === 0)) {
           errors.push(`${field.displayName} is required`);
           fieldErrors[field.fieldName] = `${field.displayName} is required`;
+        }
+      }
+    }
+
+    // Planned Date must not be in the past
+    if (field.defaultFieldId === DefaultFieldIds.PlannedDate && formState.isStartDate) {
+      const plannedDate = dayjs(formState.isStartDate);
+      if (plannedDate.isValid()) {
+        const today = dayjs().startOf('day');
+        if (plannedDate.isBefore(today, 'day')) {
+          const message = 'Planned Date cannot be earlier than today';
+          errors.push(message);
+          fieldErrors[field.fieldName] = message;
         }
       }
     }
