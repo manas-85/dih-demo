@@ -1,7 +1,7 @@
 'use client';
 
 import type { ChangeEvent } from 'react';
-import { useCallback, useState, useEffect, useRef } from 'react';
+import { useCallback, useState, useEffect, useRef, useMemo } from 'react';
 import { subDays, subHours, subMinutes, subMonths } from 'date-fns';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
@@ -15,7 +15,7 @@ import { Seo } from 'src/components/seo';
 import { useMockedUser } from 'src/lib/hooks/use-mocked-user';
 import { usePageView } from 'src/lib/hooks/use-page-view';
 import { AccountBillingSettings } from 'src/sections/dashboard/account/account-billing-settings';
-import { AccountGeneralSettings } from 'src/sections/dashboard/account/account-general-settings';
+import { UserGeneralSettings } from 'src/sections/dashboard/account/user-general-settings';
 import { AccountNotificationsSettings } from 'src/sections/dashboard/account/account-notifications-settings';
 import { AccountTeamSettings } from 'src/sections/dashboard/account/account-team-settings';
 import { AccountSecuritySettings } from 'src/sections/dashboard/account/account-security-settings';
@@ -165,6 +165,50 @@ const Page = () => {
     }));
   };
 
+  // Determine if there are unsaved changes compared to loaded userDetails
+  const hasUnsavedChanges = useMemo(() => {
+    if (!userDetails) {
+      return false;
+    }
+
+    const base = {
+      firstName: userDetails.firstName || '',
+      lastName: userDetails.lastName || '',
+      phoneNo: userDetails.phoneNo || '',
+      team: userDetails.team || '',
+      jobTitle: userDetails.jobTitle || '',
+      isSystemAdmin: userDetails.isSystemAdmin || false,
+    };
+
+    return (
+      formData.firstName !== base.firstName ||
+      formData.lastName !== base.lastName ||
+      (formData.phoneNo || '') !== base.phoneNo ||
+      (formData.team || '') !== base.team ||
+      (formData.jobTitle || '') !== base.jobTitle ||
+      formData.isSystemAdmin !== base.isSystemAdmin ||
+      hasNewFileSelected
+    );
+  }, [userDetails, formData, hasNewFileSelected]);
+
+  // Cancel handler to reset formData back to loaded userDetails and clear file selection
+  const handleCancelChanges = () => {
+    if (!userDetails) {
+      return;
+    }
+
+    setFormData({
+      firstName: userDetails.firstName || '',
+      lastName: userDetails.lastName || '',
+      phoneNo: userDetails.phoneNo || '',
+      team: userDetails.team || '',
+      jobTitle: userDetails.jobTitle || '',
+      profilePicture: userDetails.profilePicture || '',
+      isSystemAdmin: userDetails.isSystemAdmin || false,
+    });
+    setHasNewFileSelected(false);
+  };
+
   // Handle file upload
   const handleFileUpload = async (file: File) => {
     try {
@@ -287,7 +331,7 @@ const Page = () => {
           </Stack>
           {currentTab === 'general' && (
             <Stack>
-              <AccountGeneralSettings
+              <UserGeneralSettings
                 avatar={userDetails?.profilePicture || mockedUser.avatar || ''}
                 email={userDetails?.email || currentUser?.email || mockedUser.email || ''}
                 name={userDetails?.fullName || currentUser?.name || mockedUser.name || ''}
@@ -301,21 +345,16 @@ const Page = () => {
                 onFileUpload={handleFileUpload}
                 isUploadingFile={isUploadingFile}
                 resetFileSelection={!hasNewFileSelected}
+                onUpdate={updateUser}
+                onCancel={handleCancelChanges}
+                isUpdateDisabled={
+                  isUpdatingUser ||
+                  isLoadingUserDetails ||
+                  isUploadingFile ||
+                  !hasUnsavedChanges
+                }
+                isUpdating={isUpdatingUser}
               />
-              <Stack
-                spacing={3}
-                direction='row'
-                justifyContent='flex-end'
-                alignItems='center'
-                maxWidth={'400px'}
-                width={'100%'}
-                margin={'0 auto'}
-                sx={{ my: 3 }}
-              >
-                <Button fullWidth variant='contained' color='primary' onClick={updateUser} disabled={isUpdatingUser || isLoadingUserDetails || isUploadingFile}>
-                  {isUpdatingUser ? 'Saving...' : isUploadingFile ? 'Uploading...' : 'Save'}
-                </Button>
-              </Stack>
             </Stack>
           )}
           {currentTab === 'billing' && (
