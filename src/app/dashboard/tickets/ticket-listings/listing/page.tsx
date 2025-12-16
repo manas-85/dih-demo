@@ -3242,7 +3242,7 @@ const Page = () => {
     if (selectedTicketTypeIds.includes(id)) {
       nextSelected = selectedTicketTypeIds.filter(value => value !== id);
     } else {
-      nextSelected = [...selectedTicketTypeIds, id];
+      nextSelected = [...selectedTicketTypeIds, id]; 
     }
 
     setSelectedTicketTypeIds(nextSelected);
