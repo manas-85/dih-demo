@@ -4,6 +4,10 @@
 const loadEnvironmentConfig = () => {
   const env = process.env.NODE_ENV || 'development';
   const targetEnv = process.env.TARGET_ENV || env;
+  console.log('targetEnv', targetEnv);
+  console.log('env', env);
+  console.log('process.env.NEXT_PUBLIC_RECAPTCHA_ENABLED', process.env.NEXT_PUBLIC_RECAPTCHA_ENABLED);
+  console.log('process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY', process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY);
 
   // Load environment-specific .env file
   if (targetEnv === 'qa' && env === 'production') {
@@ -12,8 +16,11 @@ const loadEnvironmentConfig = () => {
     require('dotenv').config({ path: '.env.production' });
   }
 
-  // Always load .env.local for overrides (highest priority)
-  require('dotenv').config({ path: '.env.local' });
+  // In non-production (local/dev), allow .env.local overrides
+  // This prevents local overrides from leaking into QA/production builds
+  if (env !== 'production') {
+    require('dotenv').config({ path: '.env.local' });
+  }
 };
 
 // Load environment configuration
