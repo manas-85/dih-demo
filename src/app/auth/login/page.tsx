@@ -38,10 +38,9 @@ import {
   IconButton,
   useMediaQuery,
   useTheme,
-  Switch,
 } from '@mui/material';
 import type { Theme } from '@mui/material/styles/createTheme';
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/pro-light-svg-icons';
@@ -53,7 +52,7 @@ import Fade from '@mui/material/Fade';
 import { ClientInfoList, LoginResponseDTO, LoginResponsePassBy } from '@/types/auth';
 import { storageApi } from '@/app/api/storage';
 import CountdownTimer from 'src/components/countdown-timer';
-import { RecaptchaEnterprise } from 'src/components/recaptcha-enterprise';
+import { RecaptchaEnterprise, type RecaptchaEnterpriseRef } from 'src/components/recaptcha-enterprise';
 
 const initialValues = {
   rememberMe: true,
@@ -95,9 +94,10 @@ const Page = () => {
   } | null>(null);
 
   const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || '';
-  const recaptchaEnvEnabled = Boolean(recaptchaSiteKey);
-  const [recaptchaToggleEnabled, setRecaptchaToggleEnabled] = useState(true);
-  const recaptchaEnabled = recaptchaEnvEnabled && recaptchaToggleEnabled;
+  const recaptchaEnabledFlag = process.env.NEXT_PUBLIC_RECAPTCHA_ENABLED === 'true';
+  const recaptchaEnvEnabled = Boolean(recaptchaSiteKey) && recaptchaEnabledFlag;
+  const recaptchaEnabled = recaptchaEnvEnabled;
+  const recaptchaRef = useRef<RecaptchaEnterpriseRef>(null);
 
   const formik = useFormik({
     initialValues,
@@ -230,6 +230,12 @@ const Page = () => {
           } catch (err: any) {
             console.error(err);
             if (isMounted()) {
+              // Reset reCAPTCHA on login failure
+              if (recaptchaEnabled && recaptchaRef.current) {
+                recaptchaRef.current.reset();
+                formik.setFieldValue('recaptchaToken', '');
+              }
+
               // Check if it's a 423 error (account locked)
               if (err?.status === 423 && err?.error) {
                 const lockoutInfo = err.error;
@@ -317,10 +323,11 @@ const Page = () => {
     }
   };
 
-  // reCAPTCHA element - only shown in password form (showWelcomeScreen) and when toggle is on
+  // reCAPTCHA element - only shown in password form (showWelcomeScreen) and when enabled
   const recaptchaElement = showWelcomeScreen && recaptchaEnabled ? (
     <Stack gap={0.75} alignItems='center' width='100%'>
       <RecaptchaEnterprise
+        ref={recaptchaRef}
         siteKey={recaptchaSiteKey}
         onChange={handleRecaptchaChange}
         onExpired={handleRecaptchaExpired}
@@ -429,26 +436,6 @@ const Page = () => {
                   <FormHelperText error sx={{ pl: 2 }}>
                     {formik.errors.password}
                   </FormHelperText>
-                )}
-
-                {showWelcomeScreen && (
-                  <FormControlLabel
-                    control={
-                      <Switch
-                        checked={recaptchaToggleEnabled}
-                        onChange={(e) => {
-                          const enabled = e.target.checked;
-                          setRecaptchaToggleEnabled(enabled);
-                          if (!enabled) {
-                            formik.setFieldValue('recaptchaToken', '');
-                            formik.setFieldError('recaptchaToken', undefined);
-                          }
-                        }}
-                        color='primary'
-                      />
-                    }
-                    label='Enable reCAPTCHA (testing)'
-                  />
                 )}
 
                 {recaptchaElement}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useImperativeHandle, forwardRef } from 'react';
 import { Box } from '@mui/material';
 import ReCAPTCHA from 'react-google-recaptcha-enterprise';
 
@@ -11,12 +11,16 @@ interface RecaptchaEnterpriseProps {
   onError?: () => void;
 }
 
-export function RecaptchaEnterprise({
+export interface RecaptchaEnterpriseRef {
+  reset: () => void;
+}
+
+export const RecaptchaEnterprise = forwardRef<RecaptchaEnterpriseRef, RecaptchaEnterpriseProps>(({
   siteKey,
   onChange,
   onExpired,
   onError,
-}: RecaptchaEnterpriseProps) {
+}, ref) => {
   const recaptchaRef = useRef<ReCAPTCHA>(null);
 
   // Handle token change
@@ -39,6 +43,16 @@ export function RecaptchaEnterprise({
       onError();
     }
   };
+
+  // Expose reset method to parent component
+  useImperativeHandle(ref, () => ({
+    reset: () => {
+      if (recaptchaRef.current) {
+        recaptchaRef.current.reset();
+        onChange(null);
+      }
+    },
+  }));
 
   // Reset widget when siteKey changes
   useEffect(() => {
@@ -75,5 +89,6 @@ export function RecaptchaEnterprise({
       />
     </Box>
   );
-}
+});
 
+RecaptchaEnterprise.displayName = 'RecaptchaEnterprise';
