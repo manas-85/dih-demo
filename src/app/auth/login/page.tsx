@@ -94,10 +94,23 @@ const Page = () => {
   } | null>(null);
 
   const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || '';
-  const recaptchaEnabledFlag = process.env.NEXT_PUBLIC_RECAPTCHA_ENABLED === 'true';
+  const recaptchaEnabledFlag = process.env.NEXT_PUBLIC_RECAPTCHA_ENABLED == 'true';
   const recaptchaEnvEnabled = Boolean(recaptchaSiteKey) && recaptchaEnabledFlag;
   const recaptchaEnabled = recaptchaEnvEnabled;
   const recaptchaRef = useRef<RecaptchaEnterpriseRef>(null);
+
+  
+  const env = process.env.NODE_ENV || 'development';1
+  const targetEnv = process.env.TARGET_ENV || env;
+  console.log('process.env', process.env);
+  console.log('env', env);
+  console.log('targetEnv', targetEnv);
+  console.log('recaptchaSiteKey', recaptchaSiteKey);
+  console.log('recaptchaEnabledFlag', recaptchaEnabledFlag);
+  console.log('recaptchaEnvEnabled', recaptchaEnvEnabled);
+  console.log('recaptchaEnabled', recaptchaEnabled);
+  console.log('process.env.NEXT_PUBLIC_RECAPTCHA_ENABLED', process.env.NEXT_PUBLIC_RECAPTCHA_ENABLED);
+  console.log('process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY', process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY);
 
   const formik = useFormik({
     initialValues,
