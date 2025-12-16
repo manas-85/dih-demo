@@ -12,8 +12,11 @@ const loadEnvironmentConfig = () => {
     require('dotenv').config({ path: '.env.production' });
   }
 
-  // Always load .env.local for overrides (highest priority)
-  require('dotenv').config({ path: '.env.local' });
+  // In non-production (local/dev), allow .env.local overrides
+  // This prevents local overrides from leaking into QA/production builds
+  if (env !== 'production') {
+    require('dotenv').config({ path: '.env.local' });
+  }
 };
 
 // Load environment configuration
