@@ -134,13 +134,13 @@ const getBarColors = (isDark: boolean) => {
 // Helper function to format numbers: 1000 -> "1k", 1500 -> "1.5k", 1000000 -> "1M"
 const formatNumber = (value: number | string | null | undefined): string => {
   if (value === null || value === undefined || value === '') return '0';
-  
+
   const num = typeof value === 'string' ? parseFloat(value) : value;
   if (isNaN(num)) return String(value);
-  
+
   const absNum = Math.abs(num);
   const sign = num < 0 ? '-' : '';
-  
+
   if (absNum < 1000) {
     return sign + String(Math.round(num));
   } else if (absNum < 1000000) {
@@ -396,7 +396,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
 
     // Normalize type: lowercase, replace dashes/underscores, handle aliases
     let type = String(chart.type).toLowerCase().replace(/-/g, '_').replace(/\s+/g, '_').trim();
-    
+
     // Handle common aliases - be more aggressive in matching
     if (type.includes('area')) {
       type = 'area';
@@ -411,35 +411,40 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
       type = 'line';
     }
 
-    // Always use full width for map-style, area, line, and gantt charts
-    if (type === 'map' || type === 'geographical_map' || type === 'area' || type === 'line' || type === 'gantt') {
+    // Always use full width for map-style, area, line, gantt, and network_graph charts
+    if (type === 'map' || type === 'geographical_map' || type === 'area' || type === 'line' || type === 'gantt' || type === 'network_graph') {
       console.log(`✅ Chart "${chart.title || 'Untitled'}" (type: ${chart.type} -> ${type}) using full width`);
       return true;
     }
-    
+
     // Fallback: Check chart title for area/line chart keywords (for cases where type might be mislabeled)
     const title = String(chart.title || '').toLowerCase();
-    const isAreaLikeTitle = title.includes('projection') || title.includes('cumulative') || 
-                           title.includes('trend') || title.includes('forecast') ||
-                           title.includes('over time') || title.includes('timeline');
-    
+    const isAreaLikeTitle =
+      title.includes('projection') ||
+      title.includes('cumulative') ||
+      title.includes('trend') ||
+      title.includes('forecast') ||
+      title.includes('over time') ||
+      title.includes('timeline');
+
     // If title suggests area/line chart AND we have time-series-like data structure, treat as full width
     if (isAreaLikeTitle && Array.isArray(chart.data?.x) && Array.isArray(chart.data?.y)) {
       // Check if x-axis looks like time-series data (years, dates, etc.)
       const xValues = chart.data.x;
-      const hasTimeSeriesPattern = xValues.some((x: any) => 
-        String(x).match(/\d{4}/) || // Contains 4-digit year
-        String(x).match(/\d{1,2}\/\d{1,2}\/\d{2,4}/) || // Date pattern
-        String(x).toLowerCase().includes('year') ||
-        String(x).toLowerCase().includes('month')
+      const hasTimeSeriesPattern = xValues.some(
+        (x: any) =>
+          String(x).match(/\d{4}/) || // Contains 4-digit year
+          String(x).match(/\d{1,2}\/\d{1,2}\/\d{2,4}/) || // Date pattern
+          String(x).toLowerCase().includes('year') ||
+          String(x).toLowerCase().includes('month')
       );
-      
+
       if (hasTimeSeriesPattern) {
         console.log(`✅ Chart "${chart.title}" detected as area/line chart from title and data pattern, using full width`);
         return true;
       }
     }
-    
+
     // Debug: log charts that might be area/line but aren't matching
     const originalType = String(chart.type || '').toLowerCase();
     if (originalType.includes('area') || originalType.includes('line') || originalType.includes('trend')) {
@@ -456,14 +461,8 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
     }
 
     // For stacked_bar charts, if there are more than 3 categories (x values), use full width
-    if (
-      type === 'stacked_bar' &&
-      Array.isArray(chart.data?.x) &&
-      chart.data.x.length > 3
-    ) {
-      console.log(
-        `✅ Stacked bar chart "${chart.title || 'Untitled'}" has ${chart.data.x.length} x values, using full width`
-      );
+    if (type === 'stacked_bar' && Array.isArray(chart.data?.x) && chart.data.x.length > 3) {
+      console.log(`✅ Stacked bar chart "${chart.title || 'Untitled'}" has ${chart.data.x.length} x values, using full width`);
       return true;
     }
 
@@ -518,7 +517,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
         continue;
       }
 
-      // If the NEXT chart should be full width (e.g. area/line chart), 
+      // If the NEXT chart should be full width (e.g. area/line chart),
       // render the current one alone so the next one can also be full width
       if (nextChart && shouldUseFullWidth(nextChart)) {
         rows.push(
@@ -567,9 +566,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
       const hasCategories = (data.categories?.length ?? 0) > 0 || (data.labels?.length ?? 0) > 0;
       const hasValuesArray = Array.isArray(data.values) && data.values.length > 0;
       const hasSeriesArray =
-        Array.isArray(data.series) &&
-        data.series.length > 0 &&
-        data.series.every((s: any) => Array.isArray(s?.values) && s.values.length > 0);
+        Array.isArray(data.series) && data.series.length > 0 && data.series.every((s: any) => Array.isArray(s?.values) && s.values.length > 0);
 
       return hasCategories && (hasValuesArray || hasSeriesArray);
     }
@@ -643,6 +640,11 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
       const chartHasData = hasChartData(chart);
       console.log(`   Chart "${chart.title}" has data: ${chartHasData}`);
 
+      // Normalize chart type for height calculation
+      const chartType = String(chart.type || '').toLowerCase().replace(/-/g, '_');
+      const isNetworkGraph = chartType === 'network_graph';
+      const chartHeight = isNetworkGraph ? '600px' : '400px';
+
       return (
         <div
           className='chart-card'
@@ -671,7 +673,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
           >
             {chart.title}
           </div>
-          <div style={{ position: 'relative', width: '100%', height: '400px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ position: 'relative', width: '100%', height: chartHeight, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {!chartHasData ? (
               <div
                 style={{
@@ -720,26 +722,24 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
                             const fullNames = chart.data.labels || [];
                             // Store flag on chart instance to track legend hover
                             (echartInstance as any).__isLegendHover = false;
-                            
+
                             // Listen for mouse events on legend to show tooltip with full text
                             echartInstance.on('mouseover', (params: any) => {
                               if (params.componentType === 'legend') {
                                 // Find the full name - params.name might be truncated (ends with '...')
                                 let fullName = params.name;
                                 const displayedName = params.name;
-                                
+
                                 // Safety check: ensure displayedName exists and is a string
                                 if (!displayedName || typeof displayedName !== 'string') {
                                   return;
                                 }
-                                
+
                                 // If the displayed name ends with '...', it's truncated
                                 if (displayedName.endsWith('...')) {
                                   const truncatedPart = displayedName.replace('...', '');
                                   // Find the full name that starts with the truncated part
-                                  const matchedFullName = fullNames.find((name: string) => 
-                                    name.startsWith(truncatedPart)
-                                  );
+                                  const matchedFullName = fullNames.find((name: string) => name.startsWith(truncatedPart));
                                   if (matchedFullName) {
                                     fullName = matchedFullName;
                                   }
@@ -750,15 +750,15 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
                                     fullName = exactMatch;
                                   }
                                 }
-                                
+
                                 // Safety check: ensure fullName is valid before proceeding
                                 if (!fullName || typeof fullName !== 'string') {
                                   return;
                                 }
-                                
+
                                 // Find the data index for this name
                                 const dataIndex = fullNames.indexOf(fullName);
-                                
+
                                 // Show tooltip when hovering over legend
                                 if (dataIndex >= 0) {
                                   // Try multiple approaches to ensure tooltip appears
@@ -767,7 +767,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
                                     echartInstance.dispatchAction({
                                       type: 'hideTip',
                                     });
-                                    
+
                                     // Then show the tooltip for this legend item
                                     setTimeout(() => {
                                       echartInstance.dispatchAction({
@@ -1002,36 +1002,36 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           formatter: function (params: any) {
             // With trigger: 'axis', params is an array of all series at the hovered x position
             if (!params) return '';
-            
+
             // Handle array case (trigger: 'axis')
             if (Array.isArray(params)) {
               // Find the series with a non-zero value
               const activeParam = params.find((p: any) => p.value && p.value !== 0) || params[0];
-              
+
               if (activeParam) {
                 const dataIndex = activeParam.dataIndex;
                 const categoryName = chart.data.x && chart.data.x[dataIndex] ? chart.data.x[dataIndex] : activeParam.axisValue || '';
                 // Get the actual value from chart.data.y
-                const value = chart.data.y && chart.data.y[dataIndex] ? chart.data.y[dataIndex] : (activeParam.value || 0);
-                
+                const value = chart.data.y && chart.data.y[dataIndex] ? chart.data.y[dataIndex] : activeParam.value || 0;
+
                 return `<div style="padding: 4px 8px; font-family: 'Inter';">
                           <div style="font-weight: 600; margin-bottom: 4px;">${categoryName}</div>
                           <div style="font-size: 14px;">Value: ${Number(value).toLocaleString()}</div>
                         </div>`;
               }
             }
-            
+
             // Handle single param case (fallback)
             if (params.dataIndex !== undefined && chart.data.y && chart.data.y[params.dataIndex]) {
               const categoryName = chart.data.x && chart.data.x[params.dataIndex] ? chart.data.x[params.dataIndex] : params.name || '';
               const value = chart.data.y[params.dataIndex];
-              
+
               return `<div style="padding: 4px 8px; font-family: 'Inter';">
                         <div style="font-weight: 600; margin-bottom: 4px;">${categoryName}</div>
                         <div style="font-size: 14px;">Value: ${Number(value).toLocaleString()}</div>
                       </div>`;
             }
-            
+
             return '';
           },
         },
@@ -1116,9 +1116,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           name: label,
           type: 'bar',
           // Only give this series a value at its own index; others are zero
-          data: chart.data.x.map((_: any, j: number) =>
-            j === i ? chart.data.y[i] : 0
-          ),
+          data: chart.data.x.map((_: any, j: number) => (j === i ? chart.data.y[i] : 0)),
           barWidth: '40%', // nice thick bars
           barGap: '-100%', // overlap all region series so width is not multiplied
           itemStyle: {
@@ -1247,30 +1245,30 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             if (donutLegendConfig.orient === 'horizontal') {
               return name;
             }
-            
+
             // For vertical legends (on right), break into multiple lines at word boundaries
             if (name.length <= 18) {
               return name;
             }
-            
+
             const maxLineLength = 18;
             const maxTotalChars = 30; // Allow up to 2 lines
-            
+
             // Find the last space before maxLineLength to break at word boundary for first line
             let firstLineEnd = maxLineLength;
             const firstSpaceIndex = name.lastIndexOf(' ', maxLineLength);
             if (firstSpaceIndex > 0) {
               firstLineEnd = firstSpaceIndex;
             }
-            
+
             const firstLine = name.substring(0, firstLineEnd).trim();
             let remaining = name.substring(firstLineEnd).trim();
-            
+
             // If remaining fits in available space, show it
             if (remaining.length <= maxLineLength && name.length <= maxTotalChars) {
               return firstLine + '\n' + remaining;
             }
-            
+
             // If remaining is longer, break second line at word boundary
             if (remaining.length > maxLineLength) {
               const secondSpaceIndex = remaining.lastIndexOf(' ', maxLineLength);
@@ -1278,9 +1276,9 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               if (secondSpaceIndex > 0) {
                 secondLineEnd = secondSpaceIndex;
               }
-              
+
               let secondLine = remaining.substring(0, secondLineEnd).trim();
-              
+
               // If still too long, truncate and add ellipsis
               if (name.length > maxTotalChars) {
                 secondLine = remaining.substring(0, maxLineLength);
@@ -1288,10 +1286,10 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                   secondLine += '...';
                 }
               }
-              
+
               return firstLine + '\n' + secondLine;
             }
-            
+
             // Fallback
             return firstLine + '\n' + remaining;
           },
@@ -1405,7 +1403,10 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           nameLocation: 'center',
           nameGap: 35,
           nameTextStyle: getAxisNameStyle(textColor),
-          axisLabel: getAxisLabelStyle(textColor),
+          axisLabel: {
+            ...getAxisLabelStyle(textColor),
+            show: chart.data.x.length <= 8,
+          },
           axisLine: {
             show: true,
             lineStyle: {
@@ -1709,12 +1710,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
       // For horizontal bar: y-axis = categories (strings), x-axis = values (numbers)
       const xIsNumeric = chart.data.x && chart.data.x.length > 0 && typeof chart.data.x[0] === 'number';
       const yIsNumeric = chart.data.y && chart.data.y.length > 0 && typeof chart.data.y[0] === 'number';
-      
+
       // If x is numeric and y is not, then x=values, y=categories (standard case)
       // If y is numeric and x is not, then y=values, x=categories (swapped case)
-      const categories = (xIsNumeric && !yIsNumeric) ? chart.data.y : chart.data.x;
-      const values = (xIsNumeric && !yIsNumeric) ? chart.data.x : chart.data.y;
-      
+      const categories = xIsNumeric && !yIsNumeric ? chart.data.y : chart.data.x;
+      const values = xIsNumeric && !yIsNumeric ? chart.data.x : chart.data.y;
+
       return {
         backgroundColor,
         color: barColors.horizontal,
@@ -1912,15 +1913,36 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
     case 'radar': {
       const radarColors = getColorPalette(isDark);
 
-      // Normalize data: support both legacy {values} and new {series:[{name, values}]}
+      // Normalize data: support multiple formats
+      // 1. chart.data.series: [{name, values}]
+      // 2. chart.data.values as array of objects: [{name, data}] or [{name, values}]
+      // 3. chart.data.values as simple array: [1, 2, 3]
       const radarCategories = chart.data.categories || chart.data.labels || [];
-      const seriesArray =
-        (Array.isArray(chart.data.series) && chart.data.series.length > 0
-          ? chart.data.series
-          : chart.data.values
-          ? [{ name: chart.title || 'Series', values: chart.data.values }]
-          : []
-        ).filter((s: any) => Array.isArray(s?.values));
+      
+      let seriesArray: any[] = [];
+      
+      if (Array.isArray(chart.data.series) && chart.data.series.length > 0) {
+        // Format 1: chart.data.series
+        seriesArray = chart.data.series.map((s: any) => ({
+          name: s.name,
+          values: s.values || s.data || [],
+        }));
+      } else if (Array.isArray(chart.data.values)) {
+        // Check if values is array of objects or simple array
+        if (chart.data.values.length > 0 && typeof chart.data.values[0] === 'object' && chart.data.values[0] !== null) {
+          // Format 2: Array of objects with name and data/values
+          seriesArray = chart.data.values.map((item: any) => ({
+            name: item.name || 'Series',
+            values: item.data || item.values || [],
+          }));
+        } else {
+          // Format 3: Simple array (single series)
+          seriesArray = [{ name: chart.title || 'Series', values: chart.data.values }];
+        }
+      }
+      
+      // Filter out invalid series
+      seriesArray = seriesArray.filter((s: any) => Array.isArray(s?.values) && s.values.length > 0);
 
       // Compute max across all series to size the indicators
       const allValues = seriesArray.flatMap((s: any) => s.values || []);
@@ -1953,12 +1975,16 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             const valuesList = radarCategories
               .map((category: string, index: number) => {
                 const value = params.value[index];
-                return `<div style="font-size: 13px; margin-bottom: 2px;">${category}: ${value ?? ''}</div>`;
+                // Format the value - handle numbers and strings
+                const displayValue = typeof value === 'number' ? 
+                  (Number.isInteger(value) ? value.toString() : value.toFixed(2)) : 
+                  (value ?? 'N/A');
+                return `<div style="font-size: 13px; margin-bottom: 2px;"><strong>${category}:</strong> ${displayValue}</div>`;
               })
               .join('');
 
-            return `<div style="padding: 6px 8px; font-family: 'Inter';">
-                      <div style="font-weight: 700; margin-bottom: 6px;">${seriesName}</div>
+            return `<div style="padding: 8px 12px; font-family: 'Inter';">
+                      <div style="font-weight: 700; margin-bottom: 8px; font-size: 14px;">${seriesName}</div>
                       ${valuesList}
                     </div>`;
           },
@@ -2017,9 +2043,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 color: radarColors[idx % radarColors.length],
               },
               areaStyle: {
-                color: isDark
-                  ? `${radarColors[idx % radarColors.length]}33`
-                  : `${radarColors[idx % radarColors.length]}1f`, // light alpha
+                color: isDark ? `${radarColors[idx % radarColors.length]}33` : `${radarColors[idx % radarColors.length]}1f`, // light alpha
               },
             })),
             emphasis: {
@@ -2035,74 +2059,41 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
 
     case 'area':
       const areaColors = getColorPalette(isDark);
-      return {
-        backgroundColor,
-        color: [areaColors[1]],
-        tooltip: {
-          trigger: 'axis',
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
-          borderColor: gridColor,
-          textStyle: {
-            color: textColor,
+      
+      // Check if y is an object (multiple series) or array (single series)
+      const isMultipleSeries = chart.data.y && typeof chart.data.y === 'object' && !Array.isArray(chart.data.y);
+      const isStacked = chart.data.stacked === true;
+      
+      let seriesData: any[] = [];
+      
+      if (isMultipleSeries) {
+        // Multiple series: y is an object with series names as keys
+        const seriesNames = Object.keys(chart.data.y);
+        seriesData = seriesNames.map((name, idx) => ({
+          name: name,
+          type: 'line',
+          data: chart.data.y[name],
+          stack: isStacked ? 'total' : undefined,
+          smooth: true,
+          symbol: 'circle',
+          symbolSize: 6,
+          areaStyle: {
+            opacity: 0.6,
           },
-        },
-        grid: {
-          left: 50,
-          right: 20,
-          bottom: 40,
-          top: 70,
-          containLabel: true,
-          borderColor: gridColor,
-        },
-        xAxis: {
-          type: 'category',
-          data: chart.data.x,
-          name: chart.x_axis,
-          nameLocation: 'center',
-          nameGap: 35,
-          nameTextStyle: getAxisNameStyle(textColor),
-          axisLabel: {
-            ...getAxisLabelStyle(textColor),
-            interval: 0,
-            rotate: 0,
+          lineStyle: {
+            width: 2,
+            color: areaColors[idx % areaColors.length],
           },
-          axisLine: {
-            show: true,
-            lineStyle: {
-              color: gridColor,
-            },
+          itemStyle: {
+            color: areaColors[idx % areaColors.length],
           },
-        },
-        yAxis: {
-          type: 'value',
-          name: chart.y_axis,
-          nameLocation: 'center',
-          nameGap: 50,
-          nameRotate: 90,
-          nameTextStyle: getAxisNameStyle(textColor),
-          min: 0,
-          minInterval: 1,
-          axisLabel: {
-            ...getAxisLabelStyle(textColor),
-            formatter: function (value: number) {
-              return formatNumber(value);
-            },
+          emphasis: {
+            focus: 'series',
           },
-          axisLine: {
-            show: true,
-            lineStyle: {
-              color: gridColor,
-            },
-          },
-          splitLine: {
-            show: true,
-            lineStyle: {
-              color: gridColor,
-              type: 'dashed',
-            },
-          },
-        },
-        series: [
+        }));
+      } else {
+        // Single series: y is an array
+        seriesData = [
           {
             data: chart.data.y,
             type: 'line',
@@ -2146,50 +2137,54 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               color: textColor,
             },
           },
-        ],
-      };
-
-    case 'bubble':
-      const bubbleColors = getColorPalette(isDark);
+        ];
+      }
+      
       return {
         backgroundColor,
-        color: bubbleColors,
+        color: areaColors,
         tooltip: {
-          trigger: 'item',
+          trigger: 'axis',
           backgroundColor: isDark ? theme.palette.background.paper : '#fff',
           borderColor: gridColor,
           textStyle: {
             color: textColor,
           },
-          formatter: function (params: any) {
-            if (chart.data.text) {
-              return `<div style="font-family: 'Inter';">${chart.data.text[params.dataIndex]}</div>`;
-            }
-            const value = params.value;
-            const xValue = typeof value[0] === 'number' ? chart.data.x[value[0]] : value[0];
-            return `<div style="font-family: 'Inter';">${xValue}<br/>${chart.y_axis}: ${value[1]}<br/>Size: ${value[2]}</div>`;
+          axisPointer: {
+            type: 'cross',
+            label: {
+              backgroundColor: gridColor,
+            },
           },
         },
-        legend: { show: false },
+        legend: isMultipleSeries
+          ? {
+              ...getLegendPosition(mobileSize, { bottom: 0, orient: 'horizontal' }),
+              textStyle: {
+                color: textColor,
+              },
+            }
+          : undefined,
         grid: {
           left: 50,
-          right: 40,
-          bottom: 80,
+          right: 20,
+          bottom: isMultipleSeries ? 80 : chart.data.x.length <= 10 ? 40 : 80,
           top: 70,
           containLabel: true,
           borderColor: gridColor,
         },
         xAxis: {
-          type: typeof chart.data.x[0] === 'number' ? 'value' : 'category',
-          data: typeof chart.data.x[0] === 'number' ? null : chart.data.x,
+          type: 'category',
+          data: chart.data.x,
           name: chart.x_axis,
           nameLocation: 'center',
           nameGap: 35,
           nameTextStyle: getAxisNameStyle(textColor),
           axisLabel: {
             ...getAxisLabelStyle(textColor),
+            show: chart.data.x.length <= 10,
             interval: 0,
-            rotate: typeof chart.data.x[0] === 'number' ? 0 : 0,
+            rotate: 0,
           },
           axisLine: {
             show: true,
@@ -2197,6 +2192,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               color: gridColor,
             },
           },
+          boundaryGap: false,
         },
         yAxis: {
           type: 'value',
@@ -2205,6 +2201,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           nameGap: 50,
           nameRotate: 90,
           nameTextStyle: getAxisNameStyle(textColor),
+          min: 0,
+          minInterval: 1,
           axisLabel: {
             ...getAxisLabelStyle(textColor),
             formatter: function (value: number) {
@@ -2225,15 +2223,120 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             },
           },
         },
+        series: seriesData,
+      };
+
+    case 'bubble':
+      const bubbleColors = getColorPalette(isDark);
+
+      // Determine if x and y are categorical or numerical
+      const isXCategorical = typeof chart.data.x[0] !== 'number';
+      const isYCategorical = typeof chart.data.y[0] !== 'number';
+
+      // Get unique categories for y-axis if categorical
+      const uniqueYCategories = isYCategorical ? Array.from(new Set(chart.data.y)) : null;
+
+      return {
+        backgroundColor,
+        color: bubbleColors,
+        tooltip: {
+          trigger: 'item',
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor,
+          },
+          formatter: function (params: any) {
+            if (chart.data.text) {
+              return `<div style="font-family: 'Inter';">${chart.data.text[params.dataIndex]}</div>`;
+            }
+            const value = params.value;
+            const xValue = isXCategorical ? chart.data.x[params.dataIndex] : value[0];
+            const yValue = isYCategorical ? chart.data.y[params.dataIndex] : value[1];
+            return `<div style="font-family: 'Inter';">${chart.x_axis}: ${xValue}<br/>${chart.y_axis}: ${yValue}<br/>Size: ${value[2]}</div>`;
+          },
+        },
+        legend: { show: false },
+        grid: {
+          left: 50,
+          right: 40,
+          bottom: 80,
+          top: 70,
+          containLabel: true,
+          borderColor: gridColor,
+        },
+        xAxis: {
+          type: isXCategorical ? 'category' : 'value',
+          data: isXCategorical ? chart.data.x : null,
+          name: chart.x_axis,
+          nameLocation: 'center',
+          nameGap: 35,
+          nameTextStyle: getAxisNameStyle(textColor),
+          axisLabel: {
+            ...getAxisLabelStyle(textColor),
+            interval: 0,
+            rotate: isXCategorical ? 0 : 0,
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor,
+            },
+          },
+        },
+        yAxis: {
+          type: isYCategorical ? 'category' : 'value',
+          data: uniqueYCategories,
+          name: chart.y_axis,
+          nameLocation: 'center',
+          nameGap: 50,
+          nameRotate: 90,
+          nameTextStyle: getAxisNameStyle(textColor),
+          axisLabel: {
+            ...getAxisLabelStyle(textColor),
+            formatter: isYCategorical
+              ? undefined
+              : function (value: number) {
+                  return formatNumber(value);
+                },
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor,
+            },
+          },
+          splitLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor,
+              type: 'dashed',
+            },
+          },
+        },
         series: [
           {
             type: 'scatter',
-            data: chart.data.x.map((x: any, i: number) => ({
-              name: x.toString(),
-              // value: [x, y, size] where size (index 2) will control bubble size
-              value: typeof x === 'number' ? [x, chart.data.y[i], chart.data.size[i]] : [i, chart.data.y[i], chart.data.size[i]],
-            })),
-            // Control bubble radius based on the 3rd value (size)
+            data: chart.data.x.map((x: any, i: number) => {
+              let xValue, yValue;
+
+              if (isXCategorical) {
+                xValue = x; // Use the category name directly
+              } else {
+                xValue = x;
+              }
+
+              if (isYCategorical) {
+                yValue = chart.data.y[i]; // Use the category name directly
+              } else {
+                yValue = chart.data.y[i];
+              }
+
+              return {
+                name: x.toString(),
+                value: [xValue, yValue, chart.data.size[i]],
+              };
+            }),
             symbolSize: function (val: any) {
               const sizeValue = Array.isArray(val) ? val[2] : 0;
               if (sizeValue == null || isNaN(sizeValue)) return 0;
@@ -2257,7 +2360,6 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               },
               borderColor: bubbleColors[0],
               borderWidth: 1,
-              // shadowBlur: 20,
               shadowColor: isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.35)',
               opacity: 0.9,
             },
@@ -2273,8 +2375,10 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               label: {
                 show: true,
                 formatter: function (params: any) {
-                  const value = params.value;
-                  return typeof value[0] === 'number' ? chart.data.x[params.dataIndex] : params.data.name;
+                  if (chart.data.text) {
+                    return chart.data.text[params.dataIndex];
+                  }
+                  return params.data.name;
                 },
                 position: 'top',
                 fontSize: 16,
@@ -2283,9 +2387,14 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             },
             label: {
               show: true,
-              formatter: '{b}',
+              formatter: function (params: any) {
+                if (chart.data.text) {
+                  return chart.data.text[params.dataIndex];
+                }
+                return params.data.name;
+              },
               position: 'top',
-              fontSize: 16,
+              fontSize: 12,
               color: textColor,
             },
           },
@@ -2532,14 +2641,14 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
 
     case 'sunburst':
       const sunburstColors = getColorPalette(isDark);
-      
+
       // Shuffle the color palette to randomize color assignment
       const shuffledColors = [...sunburstColors].sort(() => Math.random() - 0.5);
-      
+
       // Build hierarchical data structure similar to D3.js example
       const buildSunburstData = (() => {
         const valuesArray = Array.isArray(chart.data.values) ? chart.data.values : [];
-        
+
         // Create nodes with proper hierarchy
         const nodes: any[] = chart.data.labels.map((label: string, i: number) => {
           const rawValue = i < valuesArray.length ? valuesArray[i] : 0;
@@ -2557,14 +2666,14 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         // Build parent-child relationships
         const nodeMap = new Map<string, any>();
         const roots: any[] = [];
-        
+
         // First pass: create map of all nodes by name
         nodes.forEach(node => {
           if (!nodeMap.has(node.name)) {
             nodeMap.set(node.name, node);
           }
         });
-        
+
         // Second pass: link children to parents
         nodes.forEach(node => {
           if (node._parent && nodeMap.has(node._parent)) {
@@ -2574,14 +2683,14 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             roots.push(node);
           }
         });
-        
+
         // Assign random colors from palette to each segment individually
         let colorIndex = 0;
         const assignColorsToNode = (node: any) => {
           // Get a random color from the shuffled palette
           const color = shuffledColors[colorIndex % shuffledColors.length];
           colorIndex++;
-          
+
           // Set color both directly on the node and in itemStyle
           node.color = color;
           node.itemStyle = {
@@ -2590,7 +2699,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             borderWidth: 2,
             borderRadius: 4,
           };
-          
+
           // Recursively assign colors to all children
           if (node.children && node.children.length > 0) {
             node.children.forEach((child: any) => {
@@ -2598,15 +2707,15 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             });
           }
         };
-        
+
         // Assign colors to all nodes starting from roots
-        roots.forEach((root) => {
+        roots.forEach(root => {
           assignColorsToNode(root);
         });
-        
+
         return roots;
       })();
-      
+
       // Calculate total for percentage display
       const calculateTotal = (nodes: any[]): number => {
         let total = 0;
@@ -2619,9 +2728,9 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         nodes.forEach(sumNode);
         return total;
       };
-      
+
       const sunburstTotalValue = calculateTotal(buildSunburstData);
-      
+
       return {
         backgroundColor,
         // Don't set color at series level - use node-level colors instead
@@ -2629,14 +2738,15 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           trigger: 'item',
           formatter: function (params: any) {
             // Show hierarchical path like D3.js example: "parent/child/grandchild"
-            const path = params.treePathInfo
-              ?.slice(1) // Skip root
-              .map((node: any) => node.name)
-              .join(' / ') || params.name;
-            
+            const path =
+              params.treePathInfo
+                ?.slice(1) // Skip root
+                .map((node: any) => node.name)
+                .join(' / ') || params.name;
+
             const value = params.value || 0;
             // const percentage = sunburstTotalValue > 0 ? ((100 * value) / sunburstTotalValue).toFixed(1) : '0';
-            
+
             return `<div style="font-family: 'Inter'; padding: 8px;">
                       <div style="font-weight: 600; margin-bottom: 4px; font-size: 13px;">${path}</div>
                       <div style="margin: 2px 0; font-size: 12px;">Value: ${value.toLocaleString()}</div>
@@ -2951,7 +3061,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
 
       const startTimes = chart.data.start.map(processDate);
       const endTimes = chart.data.end.map(processDate);
-      
+
       if (startTimes.length === 0 || endTimes.length === 0) {
         console.error('Gantt chart: Empty start or end times');
         return { series: [] };
@@ -3160,6 +3270,10 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
 
     case 'network_graph': {
       const networkColors = getColorPalette(isDark);
+      
+      // Check if nodes is an array of objects or strings
+      const isNodeObject = chart.data.nodes && chart.data.nodes[0] && typeof chart.data.nodes[0] === 'object';
+      
       return {
         backgroundColor,
         color: networkColors,
@@ -3169,35 +3283,104 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           textStyle: {
             color: textColor,
           },
+          formatter: function (params: any) {
+            if (params.dataType === 'edge') {
+              // Link/edge tooltip
+              const linkData = params.data;
+              return `<div style="font-family: 'Inter';">
+                ${linkData.source} → ${linkData.target}
+                ${linkData.label ? `<br/>${linkData.label}` : ''}
+              </div>`;
+            } else {
+              // Node tooltip
+              const nodeData = params.data;
+              return `<div style="font-family: 'Inter';">
+                ${nodeData.label || nodeData.name}
+                ${nodeData.type ? `<br/>Type: ${nodeData.type}` : ''}
+              </div>`;
+            }
+          },
         },
         series: [
           {
             type: 'graph',
-            layout: 'circular',
-            symbolSize: 50,
+            layout: 'force',
+            force: {
+              repulsion: 150,
+              edgeLength: [100, 200],
+              gravity: 0.1,
+            },
             roam: true,
+            draggable: true,
             label: {
               show: true,
               color: textColor,
+              fontSize: 12,
+              formatter: function (params: any) {
+                return params.data.label || params.data.name;
+              },
+            },
+            edgeLabel: {
+              show: false,
+              fontSize: 10,
+              color: textColor,
+              formatter: function (params: any) {
+                return params.data.label || '';
+              },
             },
             edgeSymbol: ['none', 'arrow'],
-            edgeSymbolSize: [4, 10],
-            data: chart.data.nodes.map((name: string, i: number) => ({
-              name,
-              value: i,
-              itemStyle: { color: networkColors[i % networkColors.length] },
-            })),
+            edgeSymbolSize: [4, 8],
+            data: isNodeObject
+              ? chart.data.nodes.map((node: any) => ({
+                  id: node.id,
+                  name: node.id,
+                  label: node.label,
+                  value: node.size || 0,
+                  symbolSize: Math.sqrt(node.size || 50) * 2 + 20, // Scale based on size
+                  itemStyle: {
+                    color: node.color || networkColors[chart.data.nodes.indexOf(node) % networkColors.length],
+                  },
+                  category: node.type,
+                }))
+              : chart.data.nodes.map((name: string, i: number) => ({
+                  name,
+                  value: i,
+                  symbolSize: 50,
+                  itemStyle: { color: networkColors[i % networkColors.length] },
+                })),
             links: chart.data.links.map((link: any) => ({
               source: link.source,
               target: link.target,
+              value: link.value,
+              label: link.label,
+              lineStyle: {
+                width: link.value ? Math.sqrt(link.value) / 10 + 1 : 2, // Scale line width based on value
+                curveness: 0.2,
+              },
             })),
             lineStyle: {
               color: isDark ? '#666' : '#aaa',
-              width: 2,
+              opacity: 0.6,
             },
+            emphasis: {
+              focus: 'adjacency',
+              lineStyle: {
+                width: 4,
+                opacity: 1,
+              },
+              itemStyle: {
+                borderColor: '#fff',
+                borderWidth: 2,
+              },
+            },
+            categories: isNodeObject && chart.data.nodes[0]?.type
+              ? Array.from(new Set(chart.data.nodes.map((n: any) => n.type))).map((type: any) => ({
+                  name: type,
+                }))
+              : undefined,
           },
         ],
-        animationDuration: 900,
+        animationDuration: 1500,
         animationEasing: 'cubicOut',
       };
     }
