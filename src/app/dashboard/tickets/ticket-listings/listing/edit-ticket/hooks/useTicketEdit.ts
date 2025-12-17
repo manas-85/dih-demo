@@ -45,7 +45,7 @@ import {
   FieldResponseDiff,
 } from './utils/ticket-edit-snapshot';
 import { SnapshotEntry } from './utils/ticket-edit-helpers';
-import { DATA_TYPES } from '@/types/ticket-type-form-configurations';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
 
 // ============================================================================
 // Error Handling Utilities
@@ -918,8 +918,8 @@ export const useTicketEdit = (
             if (initialSnapshotRef.current[cf.id] && value !== undefined) {
               const dataTypeId = resolveDataTypeId(cf);
               const snapshotValue = 
-                (dataTypeId === DATA_TYPES.DATE || dataTypeId === DATA_TYPES.TIME)
-                  ? normalizeDateToIso(value, dataTypeId === DATA_TYPES.DATE)
+                (dataTypeId === DataTypeEnum.Date || dataTypeId === DataTypeEnum.DateTime)
+                  ? normalizeDateToIso(value, dataTypeId === DataTypeEnum.Date)
                   : value;
               initialSnapshotRef.current[cf.id] = {
                 ...initialSnapshotRef.current[cf.id],

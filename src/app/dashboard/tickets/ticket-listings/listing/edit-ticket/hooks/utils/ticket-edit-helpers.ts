@@ -4,8 +4,8 @@
  */
 
 import dayjs, { Dayjs } from 'dayjs';
-import { DATA_TYPES } from '@/types/ticket-type-form-configurations';
 import { DefaultFieldIds, PriorityOption, LocationOption, AssigneeOption, ConfiguredField } from '@/types/tickets';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { DropdownSelection } from '@/types/common';
 import type { File } from 'src/components/file-dropzone';
 import { MediaFile } from '@/types/common';
@@ -85,8 +85,8 @@ export function extractFieldId(fieldResponse: Record<string, unknown>): string {
  * Priority:
  * 1. Use dataTypeId if available (primary source of truth)
  * 2. Infer from field metadata (defaultFieldId, dropdownGroup, etc.)
- * 3. Attempt type name matching for known system types
- * 4. Default to TEXT for unknown/custom types
+ * 3. Attempt type name matching for known system types (best-effort)
+ * 4. Default to Text for unknown/custom types
  */
 export function resolveDataTypeId(field: FieldMetadata): number {
   // 1. Primary: Use dataTypeId if provided (most reliable)
@@ -97,32 +97,32 @@ export function resolveDataTypeId(field: FieldMetadata): number {
   // 2. Infer from field metadata (handles custom fields and attachments)
   const defaultFieldId = field.defaultFieldId || '';
 
-  // Attachment field - treat as DOCUMENT regardless of type name
+  // Attachment field - treat as Document regardless of type name
   if (defaultFieldId.includes(DefaultFieldIds.Attachment)) {
-    return DATA_TYPES.DOCUMENT;
+    return DataTypeEnum.Document;
   }
 
   // If field has dropdownGroup, it's a dropdown/multiselect
   if (field.dropdownGroup?.values && field.dropdownGroup.values.length > 0) {
-    return DATA_TYPES.DROPDOWN;
+    return DataTypeEnum.Dropdown;
   }
 
   // 3. Attempt type name matching for known system types (case-insensitive)
   const typeName = (field.dataTypeName || '').toLowerCase().trim();
   if (!typeName) {
-    return DATA_TYPES.TEXT; // Default for unknown
+    return DataTypeEnum.Text; // Default for unknown
   }
 
-  // Check against DATA_TYPES values generically
+  // Check against common patterns generically
   // Match common patterns without hardcoding every variation
   if (typeName.includes('date') && typeName.includes('time')) {
-    return DATA_TYPES.TIME;
+    return DataTypeEnum.DateTime;
   }
   if (typeName.includes('date')) {
-    return DATA_TYPES.DATE;
+    return DataTypeEnum.Date;
   }
   if (typeName.includes('dropdown') || typeName.includes('multiselect') || typeName.includes('select')) {
-    return DATA_TYPES.DROPDOWN;
+    return DataTypeEnum.Dropdown;
   }
   if (
     typeName.includes('document') ||
@@ -131,23 +131,20 @@ export function resolveDataTypeId(field: FieldMetadata): number {
     typeName.includes('attachment') ||
     typeName.includes('media')
   ) {
-    return DATA_TYPES.DOCUMENT;
+    return DataTypeEnum.Document;
   }
   if (typeName.includes('phone') || typeName.includes('tel')) {
-    return DATA_TYPES.PHONE;
+    return DataTypeEnum.PhoneNumber;
   }
   if (typeName.includes('email') || typeName.includes('mail')) {
-    return DATA_TYPES.EMAIL;
-  }
-  if (typeName.includes('checkbox') || typeName.includes('boolean')) {
-    return DATA_TYPES.CHECKBOX;
+    return DataTypeEnum.Email;
   }
   if (typeName.includes('number') || typeName.includes('decimal') || typeName.includes('numeric')) {
-    return DATA_TYPES.NUMBER;
+    return DataTypeEnum.Decimal;
   }
 
-  // 4. Default: Treat unknown/custom types as TEXT (generic value field)
-  return DATA_TYPES.TEXT;
+  // 4. Default: Treat unknown/custom types as Text (generic value field)
+  return DataTypeEnum.Text;
 }
 
 // ============================================================================
