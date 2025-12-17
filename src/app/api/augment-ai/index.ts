@@ -119,6 +119,43 @@ class AugmentAiApi {
   }
 
   /**
+   * Logout and clear session
+   * POST /logout
+   * @returns {Promise<void>}
+   */
+  async logout(): Promise<void> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const baseUrl = this.getBaseUrl();
+        const logoutResponse = await fetch(`${baseUrl}/logout`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (!logoutResponse.ok) {
+          let errorData;
+          try {
+            errorData = await logoutResponse.json();
+          } catch (e) {
+            errorData = { detail: await logoutResponse.text() };
+          }
+
+          
+        }
+
+        resolve();
+      } catch (error) {
+       
+        console.warn('Error calling logout API:', error);
+        resolve();
+      }
+    });
+  }
+
+  /**
    * Get chat history
    * POST /chat-history
    * @param {ChatHistoryRequest} request - The request payload containing model, limit, and summary
@@ -536,7 +573,13 @@ class AugmentAiApi {
             errorData = { detail: await response.text() };
           }
 
-          reject(new Error(errorData.detail || `Failed to fetch chat details (${response.status})`));
+          // Check if chat not found - preserve the structure
+          if (errorData.status === 404 || errorData.message === 'Chat not found') {
+            reject({ message: 'Chat not found', status: 404 });
+            return;
+          }
+
+          reject(new Error(errorData.detail || errorData.message || `Failed to fetch chat details (${response.status})`));
           return;
         }
 
