@@ -507,7 +507,7 @@ export const WorkflowStatus = () => {
       {({ values, setFieldValue, isSubmitting, dirty, isValid }) => (
         <Form>
     <>
-      <Scrollbar sx={{ height: 'calc(100vh - 240px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
+      <Scrollbar sx={{ height: 'calc(100vh - 260px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
         <Grid container spacing={2} rowSpacing={2}>
           <Grid
             xl={10}
