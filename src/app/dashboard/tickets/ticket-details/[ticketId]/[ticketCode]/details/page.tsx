@@ -473,7 +473,8 @@ const Page = () => {
       const dataTypeId = valueCfg?.dataTypeId ?? null;
       const hasValueConfig = !!valueCfg;
       const hasOptionChoice = !!optionCfg;
-      const hasNotesConfig = !!field.inputConfigs?.some(c => c.inputTypeGroup === 'NOTES');
+      const notesCfg = field.inputConfigs?.find(c => c.inputTypeGroup === 'NOTES');
+      const hasNotesConfig = !!notesCfg;
       const hasMediaConfig = !!field.inputConfigs?.some(c => c.inputTypeGroup === 'MEDIA');
       const valueDropdownOptions = dataTypeId === 4 ? extractDropdownValues(valueCfg) : [];
       const optionChoiceOptions = extractDropdownValues(optionCfg);
@@ -539,6 +540,8 @@ const Page = () => {
         optionChoice: field.optionGroupValueText ?? '-',
         tags: (field.responseTags || []).map(t => t.tagValue),
         comments: field.notesData ?? '',
+        // Notes configuration
+        notesMaxLength: typeof notesCfg?.maxLength === 'number' && notesCfg.maxLength > 0 ? notesCfg.maxLength : 1000,
         fieldType: getFieldType(field),
         dataTypeId,
         hasValueConfig,
@@ -2615,6 +2618,7 @@ const Page = () => {
       renderCell: (params: any) => {
         const currentRow = params.api.getRow(params.id);
         const currentValue = currentRow?.[params.field] ?? params.value;
+        const notesMaxLength = typeof params?.row?.notesMaxLength === 'number' && params.row.notesMaxLength > 0 ? params.row.notesMaxLength : 1000;
         return (
           <>
             {!params?.row?.hasNotesConfig ? (
@@ -2629,7 +2633,8 @@ const Page = () => {
               <TextField
                 value={currentValue}
                 onChange={e => {
-                  const newValue = e.target.value;
+                  const input = e.target.value ?? '';
+                  const newValue = input.length > notesMaxLength ? input.slice(0, notesMaxLength) : input;
                   // Update ticketsData state directly
                   setTicketsData((prev: any[]) =>
                     prev.map((row: any) =>
@@ -2648,6 +2653,7 @@ const Page = () => {
                 maxRows={2}
                 disabled={!params?.row?.hasNotesConfig || !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))}
                 variant="standard"
+                inputProps={{ maxLength: notesMaxLength }}
                 sx={{
                   padding: '0 !important',
                   margin: '0 !important',
@@ -2700,11 +2706,13 @@ const Page = () => {
       renderEditCell: (params: any) => {
         const currentRow = params.api.getRow(params.id);
         const currentValue = currentRow?.[params.field] ?? params.value;
+        const notesMaxLength = typeof params?.row?.notesMaxLength === 'number' && params.row.notesMaxLength > 0 ? params.row.notesMaxLength : 1000;
         return (
           <TextField
             value={currentValue}
             onChange={e => {
-              const newValue = e.target.value;
+              const input = e.target.value ?? '';
+              const newValue = input.length > notesMaxLength ? input.slice(0, notesMaxLength) : input;
               // Update ticketsData state directly
               setTicketsData((prev: any[]) =>
                 prev.map((row: any) =>
@@ -2725,6 +2733,7 @@ const Page = () => {
               !params?.row?.hasNotesConfig || !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
             }
             variant="standard"
+            inputProps={{ maxLength: notesMaxLength }}
             sx={{
               padding: '0 !important',
               margin: '0 !important',

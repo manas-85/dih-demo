@@ -17,7 +17,7 @@ import { useRouter } from 'next/navigation';
 import { paths } from 'src/paths';
 
 const initialChipViews = [
-  { id: 1, label: 'Status', value: 'status' },
+  { id: 1, label: 'Statuses', value: 'status' },
   { id: 2, label: 'Transitions', value: 'workflow' },
 ];
 const tabs = [

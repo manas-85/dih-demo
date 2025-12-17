@@ -2,7 +2,7 @@ import React, { FC, useEffect, useState, MouseEvent } from 'react';
 import { Box, IconButton, Stack, Typography, Card, Checkbox, Divider, Link, AvatarGroup, Avatar, Tooltip } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEllipsisStrokeVertical } from '@fortawesome/pro-light-svg-icons';
-import { formatCustomCompleteDate, formatCustomTime } from 'src/custom-components/reusable-functions/functions';
+import { formatLastModifiedDate } from '@/lib/utils/helpers';
 import { FileIcon } from 'src/components/file-icon';
 import Image from 'next/image';
 
@@ -45,8 +45,6 @@ const GalleryCard: FC<GalleryCardProps> = ({
   tooltip = '',
   selected = false,
 }) => {
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
   const onInit = () => {
     console.log('lightGallery has been initialized');
   };
@@ -152,7 +150,7 @@ const GalleryCard: FC<GalleryCardProps> = ({
             </div> */}
             </Stack>
             <Typography color='text.secondary' variant='caption'>
-              {formatCustomCompleteDate(date, storedDateFormat)} - {formatCustomTime(time, storedTimeFormat)}
+              {formatLastModifiedDate(date)}
             </Typography>
           </Box>
         </Card>
