@@ -26,6 +26,7 @@ import React from 'react';
 import { Stack } from '@mui/system';
 import { Chip } from '@mui/material';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccountsOutlined';
+import { augmentAiApi } from 'src/app/api/augment-ai';
 
 interface AccountPopoverProps {
   anchorEl: null | Element;
@@ -52,6 +53,11 @@ export const AccountPopover: FC<AccountPopoverProps> = props => {
     try {
       onClose?.();
 
+      try {
+        await augmentAiApi.logout();
+        
+      } catch (augmentError) { 
+      }
       // Clear new auth store first (Zustand store + localStorage)
       clearAuth();
 

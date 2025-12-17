@@ -219,7 +219,7 @@ const Page = () => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const isMounted = useMounted();
-  const { setComponent, clearComponent } = useUI<UiContextType>();
+  const { setComponent, clearComponent, showSnackbar } = useUI<UiContextType>();
   const theme = useTheme();
   const user = useAuthStore(state => state.user);
 
@@ -756,25 +756,56 @@ const Page = () => {
   };
 
   const allSuggestions = useMemo(
-    () =>
-      toggleOption === 'Hub'
-        ? [
-            'How do I configure asset categories within the platform?',
-            'How do I add part definitions to asset records?',
-            'What are the steps to manage and configure asset statuses, including transitions and access permissions?',
-            'How can I create and assign tasks in the Task Management system?',
-            'How do I track task statuses, approvals, and manage task details and comments?',
-            'What are the steps to create a new work order in the Work Order Listing Page?',
-          ]
-        : [
-            'Which assets are likely to fail in the next six months?',
-            'Generate a comprehensive performance report for each installation vendor by year.',
-            'Provide comprehensive report on assets for year 2022-2023.',
-            'Which teams have installed assets with the highest installer experience across all regions?',
-            'Which assets require our attention based on their status and fault date?',
-            'Identify installers with the highest number of asset failures',
-            'How many assets are currently marked as Inventory, Faulty, RMA, In Transit, Scrap, Consumable?',
-          ],
+    () => {
+      if (toggleOption === 'Hub') {
+        return [
+          'How do I configure asset categories within the platform?',
+          'How do I add part definitions to asset records?',
+          'What are the steps to manage and configure asset statuses, including transitions and access permissions?',
+          'How can I create and assign tasks in the Task Management system?',
+          'How do I track task statuses, approvals, and manage task details and comments?',
+          'What are the steps to create a new work order in the Work Order Listing Page?',
+        ];
+      } else if (toggleOption === 'Resource Intelligence') {
+        return [
+          "What are INA's main business segments and their performance?",
+          'How is INA addressing environmental challenges in its operations?',
+          "How did INA's E&P, Refining & Marketing, and Retail segments perform from 2022–2024, and which is most vulnerable to margin erosion vs best positioned for EBITDA growth in the next two years?",
+          "Which of INA's major CAPEX projects (Rijeka upgrade, solar, geothermal, hydrogen, biomethane) are likely to become cash-positive within five years, and which are strategic but lower-return?",
+          'How have EU regulations (windfall tax, carbon costs, CSRD, fuel caps) affected INA since 2022, and which risk-mitigation strategies would best protect profitability under different regulatory scenarios?',
+        ];
+      } else if (toggleOption === 'Market Pulse') {
+        return [
+          'What are our major credit and market risk exposures?',
+          'How effective have our hedging strategies been in mitigating financial risks?',
+          'What market share trends can we observe from our financial data?',
+          'How has our net income margin evolved over the past three years?',
+          'Which Podravka segment has led profitability in the past 2–3 years, and which offers the most margin-upside ahead?',
+          "Which packaging and raw materials have driven Podravka's gross-margin pressure over the last eight quarters, and how can costs be stabilized next year?",
+        ];
+      } else if (toggleOption === 'Portfolio Compass') {
+        return [
+          'How sustainable is the dividend policy of €1.20 per share given the financial performance?',
+          'How concerning is the increase in net debt from €150.7 million to €193.4 million?',
+          "How does the current ratio decline from 1.4 to 1.2 impact the company's liquidity position?",
+          'How have rising coffee and cocoa prices affected our gross margins and which product lines were hit hardest over the past two years?',
+          'What strategies (hedging, reformulation, pricing) could best offset rising coffee and cocoa costs based on our financial data?',
+          'How does our exposure to coffee and cocoa price volatility compare with industry peers, and what do our financials reveal about relative impact?',
+          'If coffee and cocoa prices rise another 15% next year, how would this affect profitability and which business units need contingency plans?',
+        ];
+      } else {
+        // Default to Insight questions
+        return [
+          'Which assets are likely to fail in the next six months?',
+          'Generate a comprehensive performance report for each installation vendor by year.',
+          'Provide comprehensive report on assets for year 2022-2023.',
+          'Which teams have installed assets with the highest installer experience across all regions?',
+          'Which assets require our attention based on their status and fault date?',
+          'Identify installers with the highest number of asset failures',
+          'How many assets are currently marked as Inventory, Faulty, RMA, In Transit, Scrap, Consumable?',
+        ];
+      }
+    },
     [toggleOption]
   );
 
@@ -1508,8 +1539,18 @@ const Page = () => {
           setConversationContext(contextMessages);
          
         }
-      } catch (error) {
-        console.error('❌ Error loading chat details:', error);
+      } catch (error: any) {
+        // console.error('❌ Error loading chat details:', error);
+        if (error?.status === 404) {
+          showSnackbar('error', 'Chat not found.');
+          setViewMode('prompt');
+          router.replace(paths.dashboard.augmentAi.index);
+          
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
+          }
+          return;
+        }
       } finally {
         setIsLoadingChatDetails(false);
       }
