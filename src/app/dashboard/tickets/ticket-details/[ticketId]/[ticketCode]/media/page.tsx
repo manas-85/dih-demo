@@ -33,7 +33,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowDownToLine,
   faEllipsisStrokeVertical,
-  faTrash,
+  // faTrash, // Commented out - Delete functionality not required per AUG-375
   faXmark,
   faArrowUpFromBracket,
   faFolder,
@@ -67,7 +67,8 @@ import 'lightgallery/css/lg-thumbnail.css';
 // import plugins if you need
 import lgThumbnail from 'lightgallery/plugins/thumbnail';
 import lgZoom from 'lightgallery/plugins/zoom';
-import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { getAvatarColorForUsername } from '@/lib/utils/avatar-utils';
+import { formatLastModifiedDate } from '@/lib/utils/helpers';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { dataGridStylesMediaView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import {
@@ -109,7 +110,7 @@ const Page = () => {
 
   const loading = useLoadingDelay(1000);
   const { showSnackbar } = useUI();
-  const [isDialogOpen, setDialogOpen] = useState(false);
+  // const [isDialogOpen, setDialogOpen] = useState(false); // Commented out - Delete functionality not required per AUG-375
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
   const openProjectBtn = Boolean(anchorProjectBtn);
@@ -238,9 +239,15 @@ const Page = () => {
         fieldName: item.fieldName,
         uploaded: item.uploadedByName,
         uploadedByName: item.uploadedByName,
+        uploadedBy: item.uploadedBy,
         createdAt: new Date(item.createdAt),
         date: new Date(item.createdAt),
-        time: new Date(item.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        // Store time as 12-hour with AM/PM so that formatCustomTime can render consistently
+        time: new Date(item.createdAt).toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true,
+        }),
         size: item.fileSizeBytes,
         formattedSize: item.formattedSize,
         contentType: item.contentType,
@@ -880,7 +887,7 @@ const Page = () => {
                     width: '25px',
                     height: '25px',
                     fontSize: '12px',
-                    backgroundColor: avatarColorMap.get(params.row.id)?.color || '#FFFFFF',
+                    backgroundColor: getAvatarColorForUsername(params.row.uploadedByName || params.row.uploadedBy || params.value || ''),
                   }}
                   {...stringAvatar(params.value)}
                 />
@@ -919,7 +926,7 @@ const Page = () => {
             <Skeleton animation='wave' variant='rounded' width={150} />
           ) : (
             <Box>
-              {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
+              {formatLastModifiedDate(params.value)}
             </Box>
           )}
         </>
@@ -986,29 +993,18 @@ const Page = () => {
 
   const [selectedChip, setSelectedChip] = useState('All'); // State to track the selected chip
 
-  const [dialogOpen, setdialogOpen] = useState(false);
-  // Use Map for O(1) lookup instead of array.find() which is O(n)
-  const avatarColorMap = useMemo(() => {
-    const map = new Map<number, { color: string; lighterColor: string }>();
-    dataSource.forEach((row, index) => {
-      map.set(row.id, {
-        color: getColorByIndex(index),
-        lighterColor: getLighterColorByIndex(index),
-      });
-    });
-    return map;
-  }, [dataSource]);
+  // const [dialogOpen, setdialogOpen] = useState(false); // Commented out - Delete functionality not required per AUG-375
   const [createFolderDrawer, setCreateFolderDrawer] = React.useState(false);
-  const [isFolderDialogOpen, setFolderDialogOpen] = React.useState(false);
+  // const [isFolderDialogOpen, setFolderDialogOpen] = React.useState(false); // Commented out - Delete functionality not required per AUG-375
 
-  const handleClickOpen = () => {
-    setdialogOpen(true);
-  };
+  // const handleClickOpen = () => { // Commented out - Delete functionality not required per AUG-375
+  //   setdialogOpen(true);
+  // };
 
-  const handleDialogClose = () => {
-    setdialogOpen(false);
-    setFolderDialogOpen(false);
-  };
+  // const handleDialogClose = () => { // Commented out - Delete functionality not required per AUG-375
+  //   setdialogOpen(false);
+  //   setFolderDialogOpen(false);
+  // };
 
   const createFolderDrawerOpen = () => {
     setCreateFolderDrawer(true);
@@ -1538,6 +1534,10 @@ const Page = () => {
                   ],
                   showDownloadButton: true,
                   onDownloadButtonClick: handleBulkDownload,
+                  showTrashButton: false, // Delete functionality not required per AUG-375
+                  // onTrashButtonClick: () => { // Commented out - Delete functionality not required per AUG-375
+                  //   setFolderDialogOpen(true);
+                  // },
 
                   customMenuButtonProps: {
                     buttonText: 'Upload',
@@ -1707,6 +1707,7 @@ const Page = () => {
                 )}
                 {galleryViewCheck && selectedGalleryItems.length > 0 && (
                   <>
+                    {/* Delete button commented out - Delete functionality not required per AUG-375
                     {loading ? (
                       <Skeleton animation='wave' variant='rounded' width={40} height={40} />
                     ) : (
@@ -1720,7 +1721,7 @@ const Page = () => {
                       >
                         <FontAwesomeIcon icon={faTrash} fontSize='18px' />
                       </IconButton>
-                    )}
+                    )} */}
                     {loading ? (
                       <Skeleton animation='wave' variant='rounded' width={40} height={40} />
                     ) : (
@@ -1939,6 +1940,7 @@ const Page = () => {
           Delete
         </MenuItem> */}
       </Menu>
+      {/* Delete dialogs commented out - Delete functionality not required per AUG-375
       <CustomDialog
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
@@ -1974,6 +1976,7 @@ const Page = () => {
           setFolderDialogOpen(false);
         }}
       />
+      */}
 
       <CustomDrawer
         isOpen={openUploadDrawer}

@@ -317,11 +317,12 @@ const Page = () => {
   // AbortController ref for cancelling pending requests
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const [selectedLocationType, setSelectedLocationType] = useState<string>('');
+  // Location Type quick filter (AUG-363 - multi-select support)
+  const [selectedLocationTypes, setSelectedLocationTypes] = useState<string[]>([]);
 
   // Clear all filters
   const clearFilters = () => {
-    setSelectedLocationType('');
+    setSelectedLocationTypes([]);
     setFilterModel({ items: [] });
     setPaginationModel(prev => ({ ...prev, page: 0 }));
   };
@@ -1311,9 +1312,9 @@ const Page = () => {
   const hasActiveFilters = useMemo(() => {
     const hasGridFilters = filterModel.items.length > 0;
     const hasSearchQuery = searchQuery.trim() !== '';
-    const hasLocationTypeFilter = selectedLocationType && selectedLocationType !== 'All';
+    const hasLocationTypeFilter = selectedLocationTypes.length > 0;
     return hasGridFilters || hasSearchQuery || hasLocationTypeFilter;
-  }, [filterModel, searchQuery, selectedLocationType]);
+  }, [filterModel, searchQuery, selectedLocationTypes]);
 
   // Conditional No Rows Overlay - shows appropriate message based on filter state
   const ConditionalNoRowsOverlay = () => {
@@ -1947,18 +1948,71 @@ const Page = () => {
     // debouncedSearchChange(searchValue);
   };
 
-  function handleLocationTypeFilter(name: string): any {
-    setSelectedLocationType(name);
-    setCurrentPage(1); // reset to default
-    setFilterModel(getFilterModelForLocationType(name));
-  }
+  // AUG-363: Multi-select logic for Location Type quick filter
+  const ALL_LOCATION_TYPES_VALUE = 'All';
 
-  // Convert MUI Grid types to API types
-  const getFilterModelForLocationType = (value: string): FilterModel => {
-    return {
-      items: [{ field: 'locationTypeName', operator: 'is', value: value }],
-      linkOperator: 'And',
-    };
+  const applyLocationTypeFilters = (types: string[]) => {
+    // When nothing selected, clear grid filters
+    if (types.length === 0) {
+      setFilterModel({ items: [] });
+      return;
+    }
+
+    const allTypeNames = locationTypes.map(type => type.name);
+
+    // If all types are selected, treat it as "no filter" (send null to API)
+    if (types.length === allTypeNames.length) {
+      setFilterModel({ items: [] });
+      return;
+    }
+
+    // Map selected location type names to grid filter items
+    const filterItems = types.map(typeName => ({
+      field: 'locationTypeName',
+      operator: 'is',
+      value: typeName,
+    }));
+
+    setFilterModel(prev => ({
+      ...prev,
+      items: filterItems,
+      // Ensure MUI grid uses OR between items (drives API's linkOperator via convertGridFilterToApiFilter)
+      logicOperator: GridLogicOperator.Or,
+    }));
+  };
+
+  // Helper to determine if all location types are selected (for "All" checkbox visual state)
+  const isAllLocationTypesSelected = useMemo(() => {
+    const totalTypes = Array.isArray(locationTypes) ? locationTypes.length : 0;
+    const selectedCount = Array.isArray(selectedLocationTypes) ? selectedLocationTypes.length : 0;
+    return totalTypes > 0 && selectedCount === totalTypes;
+  }, [locationTypes, selectedLocationTypes]);
+
+  const handleLocationTypeFilter = (name: string) => {
+    setCurrentPage(1); // reset to default
+
+    // Handle "All" option
+    if (name === ALL_LOCATION_TYPES_VALUE) {
+      const allTypeNames = locationTypes.map(type => type.name);
+      const nextSelected =
+        selectedLocationTypes.length === allTypeNames.length ? [] : allTypeNames;
+
+      setSelectedLocationTypes(nextSelected);
+      applyLocationTypeFilters(nextSelected);
+      return;
+    }
+
+    // Toggle individual type
+    let nextSelected: string[];
+
+    if (selectedLocationTypes.includes(name)) {
+      nextSelected = selectedLocationTypes.filter(value => value !== name);
+    } else {
+      nextSelected = [...selectedLocationTypes, name];
+    }
+
+    setSelectedLocationTypes(nextSelected);
+    applyLocationTypeFilters(nextSelected);
   };
 
   return (
@@ -2107,14 +2161,15 @@ const Page = () => {
                     endIcon: faAngleDown,
                     buttonColor: 'inherit',
                     buttonVariant: 'text',
-                    selectedValue: selectedLocationType,
+                    // AUG-363: Multi-select dropdown state
+                    multiSelectSelectedValues: selectedLocationTypes,
+                    allSelected: isAllLocationTypesSelected,
                     menuItems: [
                       {
                         title: 'All',
-                        value: 'All',
+                        value: ALL_LOCATION_TYPES_VALUE,
                         onClick: () => {
-                          setSelectedLocationType('All');
-                          setFilterModel({ items: [] });
+                          handleLocationTypeFilter(ALL_LOCATION_TYPES_VALUE);
                         },
                       },
                       ...locationTypes.map(type => ({

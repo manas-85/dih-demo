@@ -40,7 +40,7 @@ import {
   useTheme,
 } from '@mui/material';
 import type { Theme } from '@mui/material/styles/createTheme';
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/pro-light-svg-icons';
@@ -52,18 +52,21 @@ import Fade from '@mui/material/Fade';
 import { ClientInfoList, LoginResponseDTO, LoginResponsePassBy } from '@/types/auth';
 import { storageApi } from '@/app/api/storage';
 import CountdownTimer from 'src/components/countdown-timer';
+import { RecaptchaEnterprise, type RecaptchaEnterpriseRef } from 'src/components/recaptcha-enterprise';
 
 const initialValues = {
   rememberMe: true,
   email: '',
   password: '',
   tenantId: '',
+  recaptchaToken: '',
   submit: null,
 };
 
 const validationSchema = Yup.object({
   email: Yup.string().email('Please enter a valid email address.').max(255).required('Email is required'),
   password: Yup.string().max(255).required('Password is required'),
+  recaptchaToken: Yup.string().nullable(),
 });
 
 const Page = () => {
@@ -90,14 +93,41 @@ const Page = () => {
     remainingSeconds: number;
   } | null>(null);
 
+  const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || '';
+  const recaptchaEnabledFlag = process.env.NEXT_PUBLIC_RECAPTCHA_ENABLED == 'true';
+  const recaptchaEnvEnabled = Boolean(recaptchaSiteKey) && recaptchaEnabledFlag;
+  const recaptchaEnabled = recaptchaEnvEnabled;
+  const recaptchaRef = useRef<RecaptchaEnterpriseRef>(null);
+
+  
+  const env = process.env.NODE_ENV || 'development';1
+  const targetEnv = process.env.TARGET_ENV || env;
+  console.log('process.env', process.env);
+  console.log('env', env);
+  console.log('targetEnv', targetEnv);
+  console.log('recaptchaSiteKey', recaptchaSiteKey);
+  console.log('recaptchaEnabledFlag', recaptchaEnabledFlag);
+  console.log('recaptchaEnvEnabled', recaptchaEnvEnabled);
+  console.log('recaptchaEnabled', recaptchaEnabled);
+  console.log('process.env.NEXT_PUBLIC_RECAPTCHA_ENABLED', process.env.NEXT_PUBLIC_RECAPTCHA_ENABLED);
+  console.log('process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY', process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY);
+
   const formik = useFormik({
     initialValues,
     onSubmit: async (values, helpers) => {
       console.log('Form submitted with values:', values);
-
-      console.log('Form submitted with values:', values);
       console.log('showWelcomeScreen:', showWelcomeScreen);
       setButtonLoading(true);
+
+      // Only check reCAPTCHA when submitting password form and when toggle is on
+      if (showWelcomeScreen && recaptchaEnabled) {
+        if (!values.recaptchaToken) {
+          helpers.setFieldError('recaptchaToken', 'Please verify you are human');
+          helpers.setSubmitting(false);
+          setButtonLoading(false);
+          return;
+        }
+      }
 
       const response = await authApi.getClientList({ email: formik.values.email });
       console.log('Client list response:', response);
@@ -213,6 +243,12 @@ const Page = () => {
           } catch (err: any) {
             console.error(err);
             if (isMounted()) {
+              // Reset reCAPTCHA on login failure
+              if (recaptchaEnabled && recaptchaRef.current) {
+                recaptchaRef.current.reset();
+                formik.setFieldValue('recaptchaToken', '');
+              }
+
               // Check if it's a 423 error (account locked)
               if (err?.status === 423 && err?.error) {
                 const lockoutInfo = err.error;
@@ -251,11 +287,74 @@ const Page = () => {
     localStorage.setItem('Switch', 'true');
   };
 
+  const handleEmailSubmit = async () => {
+    setButtonLoading(true);
+    try {
+      if (recaptchaEnabled && !formik.values.recaptchaToken) {
+        formik.setFieldError('recaptchaToken', 'Please verify you are human');
+        setButtonLoading(false);
+        return;
+      }
+
+      const response = await authApi.getClientList({ email: formik.values.email });
+      console.log('Client list response:', response);
+
+      if (!response || response.clientInfoList.length === 0) {
+        formik.setFieldError('email', 'Invalid email address');
+        return;
+      }
+
+      console.log('Showing welcome screen');
+      setAllClientList(response.clientInfoList);
+      if (response.clientInfoList.length > 0) {
+        const singularTenantId = response.clientInfoList[0]?.tenantId || '';
+        formik.setFieldValue('tenantId', singularTenantId);
+      }
+      setShowWelcomeScreen(true);
+    } finally {
+      setButtonLoading(false);
+    }
+  };
+
   const handleTimerComplete = () => {
     setAccountLocked(false);
     setLockoutData(null);
     showSnackbar('success', 'Account lockout has expired. You can now try logging in again.');
   };
+
+  const handleRecaptchaChange = (token: string | null) => {
+    formik.setFieldValue('recaptchaToken', token || '');
+    if (token) {
+      formik.setFieldError('recaptchaToken', undefined);
+    }
+  };
+
+  const handleRecaptchaExpired = () => {
+    formik.setFieldValue('recaptchaToken', '');
+    if (recaptchaEnabled) {
+      formik.setFieldError('recaptchaToken', 'Please verify you are human');
+    }
+  };
+
+  // reCAPTCHA element - only shown in password form (showWelcomeScreen) and when enabled
+  const recaptchaElement = showWelcomeScreen && recaptchaEnabled ? (
+    <Stack gap={0.75} alignItems='center' width='100%'>
+      <RecaptchaEnterprise
+        ref={recaptchaRef}
+        siteKey={recaptchaSiteKey}
+        onChange={handleRecaptchaChange}
+        onExpired={handleRecaptchaExpired}
+        onError={() => {
+          formik.setFieldError('recaptchaToken', 'reCAPTCHA error. Please refresh the page and try again.');
+        }}
+      />
+      {formik.errors.recaptchaToken && (
+        <FormHelperText error sx={{ textAlign: 'center' }}>
+          {formik.errors.recaptchaToken}
+        </FormHelperText>
+      )}
+    </Stack>
+  ) : null;
 
   return (
     <>
@@ -352,6 +451,8 @@ const Page = () => {
                   </FormHelperText>
                 )}
 
+                {recaptchaElement}
+
                 <Link
                   component={RouterLink}
                   href={`${paths.auth.forgotPassword}${formik.values.tenantId ? `?tenantId=${formik.values.tenantId}` : ''}`}
@@ -409,7 +510,13 @@ const Page = () => {
                   size='large'
                   type='submit'
                   variant='contained'
-                  disabled={!formik.values.email || !formik.values.tenantId || !formik.values.password || accountLocked}
+                  disabled={
+                    !formik.values.email ||
+                    !formik.values.tenantId ||
+                    !formik.values.password ||
+                    accountLocked ||
+                    (recaptchaEnabled && !formik.values.recaptchaToken)
+                  }
                   onClick={() => {
                     setLocalStorage(), toggleMenu();
                   }}
@@ -515,7 +622,11 @@ const Page = () => {
                           id='email-button-continue'
                           fullWidth
                           size='large'
-                          disabled={!formik.values.email || !formik.isValid || !!formik.errors.email}
+                          disabled={
+                            !formik.values.email ||
+                            !formik.isValid ||
+                            !!formik.errors.email
+                          }
                           type='submit'
                           variant='contained'
                           loading={buttonLoading}

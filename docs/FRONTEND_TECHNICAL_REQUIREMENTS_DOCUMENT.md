@@ -9,11 +9,9 @@
 
 ## 1. Executive Summary
 
-This document outlines the technical requirements for implementing the frontend
-application that will serve as the user interface layer for Augment's
-event-driven architecture. The system will be a modern, performant Next.js
-application with real-time capabilities, multi-tenant support, and
-enterprise-grade security.
+This document outlines the technical requirements for implementing the frontend application that will serve as the user interface layer for Augment's
+event-driven architecture. The system will be a modern, performant Next.js application with real-time capabilities, multi-tenant support, and enterprise-grade
+security.
 
 ### 1.1 Key Objectives
 
@@ -206,8 +204,7 @@ export const UserList: React.FC = () => {
   - Account lockout: 30 minutes after 5 failed attempts
   - Progressive delays: 1s, 2s, 4s, 8s, 16s between failed attempts
 - **Credential Security**:
-  - Password strength validation (min 8 chars, uppercase, lowercase, digit,
-    symbol)
+  - Password strength validation (min 8 chars, uppercase, lowercase, digit, symbol)
   - Account enumeration protection via consistent response timing
   - Secure password reset flow with time-limited tokens
 
@@ -270,22 +267,17 @@ export const UserList: React.FC = () => {
   - File uploads: 10 requests per minute per user
   - Admin operations: 20 requests per minute per admin
   - Public endpoints: 1000 requests per hour per IP
-  - Rate limit headers: X-RateLimit-Limit, X-RateLimit-Remaining,
-    X-RateLimit-Reset
+  - Rate limit headers: X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset
 - **Request Validation**:
   - Input size limits: 1MB for JSON payloads, 10MB for file uploads
   - Request timeout: 30 seconds for API calls, 2 minutes for file operations
   - Malformed request rejection with detailed error responses
 - **HTTP Client Security**:
-  - Timeout-based DoS protection: Configurable request timeouts prevent resource
-    exhaustion
-  - AbortController integration: Proper request cancellation prevents hanging
-    connections
+  - Timeout-based DoS protection: Configurable request timeouts prevent resource exhaustion
+  - AbortController integration: Proper request cancellation prevents hanging connections
   - Retry logic limits: Maximum retry attempts prevent infinite retry loops
-  - Error handling: Custom error classes provide clear timeout and network error
-    information
-  - Request correlation: Unique correlation IDs for request tracking and
-    security monitoring
+  - Error handling: Custom error classes provide clear timeout and network error information
+  - Request correlation: Unique correlation IDs for request tracking and security monitoring
 
 ---
 
@@ -778,19 +770,15 @@ export const useAppStore = create<AppStore>()(
 
 #### 5.3.1 HTTP Client with Timeout Configuration
 
-The application implements a comprehensive HTTP client utility with configurable
-timeout support, built on top of Axios with modern async/await patterns and
+The application implements a comprehensive HTTP client utility with configurable timeout support, built on top of Axios with modern async/await patterns and
 AbortController integration.
 
 ##### 5.3.1.1 HTTP Client Utility Features
 
-- **Configurable Timeouts**: Default 30-second timeout with per-request
-  overrides
+- **Configurable Timeouts**: Default 30-second timeout with per-request overrides
 - **Modern Async/Await**: Clean, promise-based API with TypeScript support
-- **AbortController Integration**: Proper timeout handling with request
-  cancellation
-- **Retry Logic**: Optional retry on timeout with configurable attempts and
-  delays
+- **AbortController Integration**: Proper timeout handling with request cancellation
+- **Retry Logic**: Optional retry on timeout with configurable attempts and delays
 - **Error Handling**: Custom error classes for timeout and network scenarios
 - **Industry Best Practices**: Follows modern HTTP client patterns
 
@@ -801,8 +789,7 @@ AbortController integration.
 import axios, { AxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
 
 // Types for HTTP request options
-export interface HttpRequestOptions
-  extends Omit<AxiosRequestConfig, 'timeout'> {
+export interface HttpRequestOptions extends Omit<AxiosRequestConfig, 'timeout'> {
   /** Request timeout in milliseconds (default: 30000) */
   timeout?: number;
   /** Whether to retry on timeout (default: false) */
@@ -820,9 +807,7 @@ export class HttpTimeoutError extends Error {
   public readonly method: string;
 
   constructor(timeout: number, url: string, method: string) {
-    super(
-      `Request timeout: ${method.toUpperCase()} ${url} exceeded ${timeout}ms`
-    );
+    super(`Request timeout: ${method.toUpperCase()} ${url} exceeded ${timeout}ms`);
     this.name = 'HttpTimeoutError';
     this.timeout = timeout;
     this.url = url;
@@ -837,9 +822,7 @@ export class HttpNetworkError extends Error {
   public readonly originalError: Error;
 
   constructor(url: string, method: string, originalError: Error) {
-    super(
-      `Network error: ${method.toUpperCase()} ${url} - ${originalError.message}`
-    );
+    super(`Network error: ${method.toUpperCase()} ${url} - ${originalError.message}`);
     this.name = 'HttpNetworkError';
     this.url = url;
     this.method = method;
@@ -859,10 +842,7 @@ export const httpClient = {
   /**
    * GET request with timeout
    */
-  async get<T = any>(
-    url: string,
-    options: HttpRequestOptions = {}
-  ): Promise<T> {
+  async get<T = any>(url: string, options: HttpRequestOptions = {}): Promise<T> {
     const response = await makeRequest<T>({ method: 'GET', url }, options);
     return response.data;
   },
@@ -870,55 +850,31 @@ export const httpClient = {
   /**
    * POST request with timeout
    */
-  async post<T = any>(
-    url: string,
-    data?: any,
-    options: HttpRequestOptions = {}
-  ): Promise<T> {
-    const response = await makeRequest<T>(
-      { method: 'POST', url, data },
-      options
-    );
+  async post<T = any>(url: string, data?: any, options: HttpRequestOptions = {}): Promise<T> {
+    const response = await makeRequest<T>({ method: 'POST', url, data }, options);
     return response.data;
   },
 
   /**
    * PUT request with timeout
    */
-  async put<T = any>(
-    url: string,
-    data?: any,
-    options: HttpRequestOptions = {}
-  ): Promise<T> {
-    const response = await makeRequest<T>(
-      { method: 'PUT', url, data },
-      options
-    );
+  async put<T = any>(url: string, data?: any, options: HttpRequestOptions = {}): Promise<T> {
+    const response = await makeRequest<T>({ method: 'PUT', url, data }, options);
     return response.data;
   },
 
   /**
    * PATCH request with timeout
    */
-  async patch<T = any>(
-    url: string,
-    data?: any,
-    options: HttpRequestOptions = {}
-  ): Promise<T> {
-    const response = await makeRequest<T>(
-      { method: 'PATCH', url, data },
-      options
-    );
+  async patch<T = any>(url: string, data?: any, options: HttpRequestOptions = {}): Promise<T> {
+    const response = await makeRequest<T>({ method: 'PATCH', url, data }, options);
     return response.data;
   },
 
   /**
    * DELETE request with timeout
    */
-  async delete<T = any>(
-    url: string,
-    options: HttpRequestOptions = {}
-  ): Promise<T> {
+  async delete<T = any>(url: string, options: HttpRequestOptions = {}): Promise<T> {
     const response = await makeRequest<T>({ method: 'DELETE', url }, options);
     return response.data;
   },
@@ -926,10 +882,7 @@ export const httpClient = {
   /**
    * Generic request method with full control
    */
-  async request<T = any>(
-    config: AxiosRequestConfig,
-    options: HttpRequestOptions = {}
-  ): Promise<AxiosResponse<T>> {
+  async request<T = any>(config: AxiosRequestConfig, options: HttpRequestOptions = {}): Promise<AxiosResponse<T>> {
     return makeRequest<T>(config, options);
   },
 };
@@ -937,10 +890,7 @@ export const httpClient = {
 /**
  * Convenience function for making HTTP requests with timeout
  */
-export async function httpRequest<T = any>(
-  config: AxiosRequestConfig,
-  options: HttpRequestOptions = {}
-): Promise<T> {
+export async function httpRequest<T = any>(config: AxiosRequestConfig, options: HttpRequestOptions = {}): Promise<T> {
   const response = await makeRequest<T>(config, options);
   return response.data;
 }
@@ -959,12 +909,7 @@ export async function httpRequest<T = any>(
 ##### 5.3.1.4 Usage Examples
 
 ```typescript
-import {
-  httpClient,
-  httpRequest,
-  HttpTimeoutError,
-  HttpNetworkError,
-} from '@/lib/utils/httpClient';
+import { httpClient, httpRequest, HttpTimeoutError, HttpNetworkError } from '@/lib/utils/httpClient';
 
 // Basic usage with default 30s timeout
 const users = await httpClient.get<User[]>('/api/users');
@@ -1009,8 +954,7 @@ const response = await httpClient.request(
 
 ##### 5.3.1.5 Legacy API Client Configuration
 
-The existing API client configuration remains available for backward
-compatibility:
+The existing API client configuration remains available for backward compatibility:
 
 ```typescript
 // lib/api/client.ts
@@ -1094,10 +1038,7 @@ export const userApi = {
   },
 
   updateUser: async (id: string, updates: UpdateUserDto): Promise<User> => {
-    const { data } = await apiClient.put<ApiResponse<User>>(
-      `/users/${id}`,
-      updates
-    );
+    const { data } = await apiClient.put<ApiResponse<User>>(`/users/${id}`, updates);
     return data.data;
   },
 
@@ -1273,7 +1214,8 @@ function arePropsEqual(prevProps, nextProps) {
 
 ### 5.6 Global Error Handler Implementation
 
-The application implements a comprehensive, production-ready global error handling system that provides structured logging, error tracking, and graceful error recovery. This system is designed to capture all types of errors across the application stack and provide detailed context for debugging and monitoring.
+The application implements a comprehensive, production-ready global error handling system that provides structured logging, error tracking, and graceful error
+recovery. This system is designed to capture all types of errors across the application stack and provide detailed context for debugging and monitoring.
 
 #### 5.6.1 Error Handler Architecture
 
@@ -1300,20 +1242,23 @@ errorHandler.initialize({
   MAX_ERRORS_BEFORE_SHUTDOWN: 10,
   ERROR_COUNT_WINDOW: 60000, // 1 minute
   CAPTURE_REQUEST_CONTEXT: true,
-  CAPTURE_STACK_TRACES: true
+  CAPTURE_STACK_TRACES: true,
 });
 
 // Log custom errors
 errorHandler.logError(error, {
   operation: 'userAuthentication',
   userId: 'user123',
-  additionalContext: { key: 'value' }
+  additionalContext: { key: 'value' },
 });
 
 // Wrap async functions
-const wrappedHandler = errorHandler.wrapAsync(async (req, res) => {
-  // Your API route logic here
-}, { context: { route: 'api/users' } });
+const wrappedHandler = errorHandler.wrapAsync(
+  async (req, res) => {
+    // Your API route logic here
+  },
+  { context: { route: 'api/users' } }
+);
 ```
 
 ##### 5.6.2.2 Logger Utility
@@ -1346,7 +1291,7 @@ const sanitizedData = sanitize({
   username: 'john_doe',
   password: 'secret123',
   email: 'john@example.com',
-  creditCard: '4111-1111-1111-1111'
+  creditCard: '4111-1111-1111-1111',
 });
 
 // Result: {
@@ -1413,7 +1358,7 @@ const handler = async (req, res) => {
 };
 
 export default withErrorHandling(handler, {
-  context: { route: 'api/users' }
+  context: { route: 'api/users' },
 });
 ```
 
@@ -1698,10 +1643,7 @@ class GlobalErrorHandler {
     });
   }
 
-  private determineSeverity(
-    error: any,
-    type: string
-  ): 'low' | 'medium' | 'high' | 'critical' {
+  private determineSeverity(error: any, type: string): 'low' | 'medium' | 'high' | 'critical' {
     if (type === 'security_violation' || error?.message?.includes('security')) {
       return 'critical';
     }
@@ -1780,10 +1722,7 @@ const logger = winston.createLogger({
     ...(isDevelopment
       ? [
           new winston.transports.Console({
-            format: winston.format.combine(
-              winston.format.colorize(),
-              winston.format.simple()
-            ),
+            format: winston.format.combine(winston.format.colorize(), winston.format.simple()),
           }),
         ]
       : []),
@@ -1813,12 +1752,8 @@ const logger = winston.createLogger({
       : []),
   ],
   // Exception handling
-  exceptionHandlers: [
-    new winston.transports.File({ filename: 'logs/exceptions.log' }),
-  ],
-  rejectionHandlers: [
-    new winston.transports.File({ filename: 'logs/rejections.log' }),
-  ],
+  exceptionHandlers: [new winston.transports.File({ filename: 'logs/exceptions.log' })],
+  rejectionHandlers: [new winston.transports.File({ filename: 'logs/rejections.log' })],
 });
 
 // Development-specific enhancements
@@ -1829,9 +1764,7 @@ if (isDevelopment) {
         winston.format.timestamp({ format: 'HH:mm:ss' }),
         winston.format.printf(info => {
           const { timestamp, level, message, ...meta } = info;
-          const metaStr = Object.keys(meta).length
-            ? `\n${JSON.stringify(meta, null, 2)}`
-            : '';
+          const metaStr = Object.keys(meta).length ? `\n${JSON.stringify(meta, null, 2)}` : '';
           return `[${timestamp}] ${level.toUpperCase()}: ${message}${metaStr}`;
         })
       ),
@@ -2013,142 +1946,93 @@ export const UserPage = () => {
 
 #### 5.9.1 Unit Testing with JEST, Faker.js, MSW & Jest-extended
 
-**Jest** serves as the core testing framework, providing a robust foundation for
-JavaScript testing with features like test runners, mocking capabilities, and
-code coverage reporting. It enables developers to write reliable unit tests that
-validate individual component functionality and business logic.
+**Jest** serves as the core testing framework, providing a robust foundation for JavaScript testing with features like test runners, mocking capabilities, and
+code coverage reporting. It enables developers to write reliable unit tests that validate individual component functionality and business logic.
 
-**Faker.js** is utilized for generating realistic test data, eliminating the
-need for hardcoded test values. This tool creates diverse, randomized data that
-mimics real-world scenarios, ensuring tests are more comprehensive and less
-brittle. It helps identify edge cases and improves test reliability by providing
+**Faker.js** is utilized for generating realistic test data, eliminating the need for hardcoded test values. This tool creates diverse, randomized data that
+mimics real-world scenarios, ensuring tests are more comprehensive and less brittle. It helps identify edge cases and improves test reliability by providing
 varied input data.
 
-**MSW (Mock Service Worker)** revolutionizes API testing by intercepting network
-requests at the service worker level. This approach allows developers to test
-components in isolation without depending on actual backend services, making
-tests faster, more reliable, and independent of external dependencies. MSW
-enables testing of various API scenarios including success responses, error
-conditions, and edge cases.
+**MSW (Mock Service Worker)** revolutionizes API testing by intercepting network requests at the service worker level. This approach allows developers to test
+components in isolation without depending on actual backend services, making tests faster, more reliable, and independent of external dependencies. MSW enables
+testing of various API scenarios including success responses, error conditions, and edge cases.
 
-**Jest-extended** enhances Jest's built-in matchers with additional assertion
-methods, making tests more readable and expressive. It provides matchers for
-arrays, objects, and other data types that make test assertions more intuitive
-and reduce the need for complex custom matchers.
+**Jest-extended** enhances Jest's built-in matchers with additional assertion methods, making tests more readable and expressive. It provides matchers for
+arrays, objects, and other data types that make test assertions more intuitive and reduce the need for complex custom matchers.
 
 #### 5.9.2 Test Factory Pattern with Faker.js
 
-The **Factory Pattern** combined with Faker.js creates a systematic approach to
-test data generation. This pattern provides several key benefits:
+The **Factory Pattern** combined with Faker.js creates a systematic approach to test data generation. This pattern provides several key benefits:
 
-- **Consistency**: Ensures all test data follows the same structure and
-  validation rules
-- **Maintainability**: Centralizes data creation logic, making it easier to
-  update when data models change
-- **Flexibility**: Allows easy customization of specific fields while
-  maintaining realistic defaults
-- **Scalability**: Enables generation of multiple test records with variations
-  for comprehensive testing scenarios
+- **Consistency**: Ensures all test data follows the same structure and validation rules
+- **Maintainability**: Centralizes data creation logic, making it easier to update when data models change
+- **Flexibility**: Allows easy customization of specific fields while maintaining realistic defaults
+- **Scalability**: Enables generation of multiple test records with variations for comprehensive testing scenarios
 
-This approach eliminates the maintenance burden of manually creating test data
-and ensures that tests remain valid even when the underlying data models evolve.
+This approach eliminates the maintenance burden of manually creating test data and ensures that tests remain valid even when the underlying data models evolve.
 
 #### 5.9.3 MSW API Mocking Setup
 
-**MSW API Mocking** provides a comprehensive solution for testing API
-interactions without external dependencies. Key advantages include:
+**MSW API Mocking** provides a comprehensive solution for testing API interactions without external dependencies. Key advantages include:
 
-- **Realistic Testing**: Intercepts actual HTTP requests, making tests more
-  representative of real-world behavior
-- **Isolation**: Tests run independently of backend services, eliminating flaky
-  tests due to network issues
-- **Scenario Coverage**: Enables testing of various API responses including
-  success, error, and edge cases
+- **Realistic Testing**: Intercepts actual HTTP requests, making tests more representative of real-world behavior
+- **Isolation**: Tests run independently of backend services, eliminating flaky tests due to network issues
+- **Scenario Coverage**: Enables testing of various API responses including success, error, and edge cases
 - **Performance**: Faster test execution since no actual network calls are made
-- **Reliability**: Consistent test results regardless of backend service
-  availability
+- **Reliability**: Consistent test results regardless of backend service availability
 
-This approach ensures that frontend components are thoroughly tested against
-various API scenarios, improving overall application reliability.
+This approach ensures that frontend components are thoroughly tested against various API scenarios, improving overall application reliability.
 
 #### 5.9.4 Jest Configuration with Jest-extended
 
-**Jest Configuration** establishes the testing environment and standards for the
-project. Key benefits include:
+**Jest Configuration** establishes the testing environment and standards for the project. Key benefits include:
 
-- **Environment Setup**: Configures jsdom environment for React component
-  testing
-- **Coverage Standards**: Enforces minimum coverage thresholds to ensure
-  comprehensive testing
-- **Path Mapping**: Simplifies imports with alias configuration for cleaner test
-  code
-- **Performance**: Optimizes test execution with SWC transformation for faster
-  builds
-- **Quality Gates**: Ensures consistent testing practices across the development
-  team
+- **Environment Setup**: Configures jsdom environment for React component testing
+- **Coverage Standards**: Enforces minimum coverage thresholds to ensure comprehensive testing
+- **Path Mapping**: Simplifies imports with alias configuration for cleaner test code
+- **Performance**: Optimizes test execution with SWC transformation for faster builds
+- **Quality Gates**: Ensures consistent testing practices across the development team
 
-**Jest-extended Integration** enhances the testing experience by providing
-additional matchers that make assertions more readable and expressive, reducing
-the cognitive load on developers writing tests.
+**Jest-extended Integration** enhances the testing experience by providing additional matchers that make assertions more readable and expressive, reducing the
+cognitive load on developers writing tests.
 
 #### 5.9.5 Load Testing with Artillery & k6
 
-**Artillery** is a powerful load testing tool designed for testing web
-applications and APIs. It provides:
+**Artillery** is a powerful load testing tool designed for testing web applications and APIs. It provides:
 
-- **Realistic Load Simulation**: Creates authentic user behavior patterns with
-  configurable arrival rates and scenarios
-- **Performance Validation**: Measures response times, throughput, and error
-  rates under various load conditions
-- **Scalability Testing**: Validates application performance as user load
-  increases
-- **Business Logic Testing**: Tests complete user workflows rather than isolated
-  endpoints
-- **CI/CD Integration**: Enables automated performance testing in deployment
-  pipelines
+- **Realistic Load Simulation**: Creates authentic user behavior patterns with configurable arrival rates and scenarios
+- **Performance Validation**: Measures response times, throughput, and error rates under various load conditions
+- **Scalability Testing**: Validates application performance as user load increases
+- **Business Logic Testing**: Tests complete user workflows rather than isolated endpoints
+- **CI/CD Integration**: Enables automated performance testing in deployment pipelines
 
-**k6** offers advanced load testing capabilities with JavaScript-based
-scripting:
+**k6** offers advanced load testing capabilities with JavaScript-based scripting:
 
-- **Flexible Scripting**: Allows complex test scenarios with custom logic and
-  data manipulation
-- **Performance Metrics**: Provides detailed performance analysis with
-  customizable thresholds
-- **Cloud Integration**: Supports distributed testing across multiple geographic
-  locations
-- **Real-time Monitoring**: Offers live performance metrics during test
-  execution
-- **Threshold Validation**: Automatically fails tests when performance criteria
-  are not met
+- **Flexible Scripting**: Allows complex test scenarios with custom logic and data manipulation
+- **Performance Metrics**: Provides detailed performance analysis with customizable thresholds
+- **Cloud Integration**: Supports distributed testing across multiple geographic locations
+- **Real-time Monitoring**: Offers live performance metrics during test execution
+- **Threshold Validation**: Automatically fails tests when performance criteria are not met
 
-Both tools work together to ensure the application can handle expected
-production loads and maintain performance standards.
+Both tools work together to ensure the application can handle expected production loads and maintain performance standards.
 
 #### 5.9.6 Test Coverage Requirements
 
-The comprehensive testing strategy ensures application quality through multiple
-testing layers:
+The comprehensive testing strategy ensures application quality through multiple testing layers:
 
-- **Unit Tests (80% coverage)**: Validates individual component functionality
-  and business logic with Jest-extended matchers for comprehensive assertions
-- **Integration Tests**: Tests critical user paths with MSW mocking to ensure
-  components work correctly together
-- **E2E Tests**: Validates complete business workflows with Playwright to ensure
-  end-to-end functionality
-- **Load Tests**: Performance validation with Artillery & k6 to ensure
-  scalability and performance requirements are met
+- **Unit Tests (80% coverage)**: Validates individual component functionality and business logic with Jest-extended matchers for comprehensive assertions
+- **Integration Tests**: Tests critical user paths with MSW mocking to ensure components work correctly together
+- **E2E Tests**: Validates complete business workflows with Playwright to ensure end-to-end functionality
+- **Load Tests**: Performance validation with Artillery & k6 to ensure scalability and performance requirements are met
 - **Security Tests**: OWASP Dependency Check integration for vulnerability scanning
   - Automated dependency vulnerability assessment with CVSS scoring
   - Pre-commit security validation via husky hooks
   - CI/CD pipeline integration with GitHub Actions
   - Multiple scan types: quick (dev), standard (CI), full (weekly), production (deploy)
-- **Accessibility Tests**: WCAG 2.1 AA compliance with jest-axe to ensure the
-  application is accessible to all users
-- **HTTP Client Tests**: Comprehensive timeout, retry logic, and error handling
-  validation for the HTTP client utility
+- **Accessibility Tests**: WCAG 2.1 AA compliance with jest-axe to ensure the application is accessible to all users
+- **HTTP Client Tests**: Comprehensive timeout, retry logic, and error handling validation for the HTTP client utility
 
-This multi-layered approach provides comprehensive coverage across functional,
-performance, security, and accessibility requirements, ensuring a robust and
+This multi-layered approach provides comprehensive coverage across functional, performance, security, and accessibility requirements, ensuring a robust and
 reliable application.
 
 ---
@@ -2176,8 +2060,7 @@ const nextConfig = {
   webpack: (config, { isServer }) => {
     // Bundle analyzer
     if (process.env.ANALYZE === 'true') {
-      const BundleAnalyzerPlugin =
-        require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
+      const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
       config.plugins.push(new BundleAnalyzerPlugin());
     }
 
@@ -2202,7 +2085,7 @@ const nextConfig = {
 FROM node:20-alpine AS deps
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
-RUN corepack enable && pnpm install --frozen-lockfile
+RUN corepack enable && pnpm install
 
 FROM node:20-alpine AS builder
 WORKDIR /app
@@ -2259,7 +2142,7 @@ jobs:
           cache: 'pnpm'
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install
 
       - name: Type check
         run: pnpm type-check
@@ -2287,7 +2170,7 @@ jobs:
           cache: 'pnpm'
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install
 
       - name: Install Playwright
         run: pnpm exec playwright install --with-deps
@@ -2435,12 +2318,10 @@ export const securityLogger = SecurityLogger.getInstance();
 #### 5.10.3 Security Event Monitoring
 
 - **Real-time Alerts**: Critical security events trigger immediate notifications
-- **Anomaly Detection**: Machine learning-based pattern recognition for unusual
-  activity
+- **Anomaly Detection**: Machine learning-based pattern recognition for unusual activity
 - **Event Correlation**: Link related security events across user sessions
 - **Retention Policy**: Security logs retained for 2 years minimum
-- **Compliance Reporting**: Automated GDPR, SOX, and industry-specific
-  compliance reports
+- **Compliance Reporting**: Automated GDPR, SOX, and industry-specific compliance reports
 
 ---
 
@@ -2533,18 +2414,9 @@ class SecureCookieManager {
     }
   }
 
-  set<T = string>(
-    name: string,
-    value: T,
-    options: CookieOptions = {},
-    isEssential = false
-  ): boolean {
+  set<T = string>(name: string, value: T, options: CookieOptions = {}, isEssential = false): boolean {
     // Check consent for non-essential cookies
-    if (
-      !isEssential &&
-      !this.consentGiven &&
-      !this.essentialCookies.has(name)
-    ) {
+    if (!isEssential && !this.consentGiven && !this.essentialCookies.has(name)) {
       console.warn(`Cookie '${name}' not set: User consent not given`);
       return false;
     }
@@ -2555,8 +2427,7 @@ class SecureCookieManager {
     };
 
     try {
-      const serializedValue =
-        typeof value === 'string' ? value : JSON.stringify(value);
+      const serializedValue = typeof value === 'string' ? value : JSON.stringify(value);
       Cookies.set(name, serializedValue, cookieOptions);
       return true;
     } catch (error) {
@@ -2843,8 +2714,7 @@ class PostHogAnalytics {
     }
 
     posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
-      api_host:
-        process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://app.posthog.com',
+      api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://app.posthog.com',
       loaded: posthog => {
         if (process.env.NODE_ENV === 'development') {
           posthog.debug();
@@ -2932,11 +2802,7 @@ class PostHogAnalytics {
     });
   }
 
-  trackError(
-    errorType: string,
-    errorMessage: string,
-    context?: Record<string, any>
-  ) {
+  trackError(errorType: string, errorMessage: string, context?: Record<string, any>) {
     this.trackEvent('error_occurred', {
       error_type: errorType,
       error_message: errorMessage,
@@ -3064,7 +2930,7 @@ export const FeatureGatedComponent: React.FC = () => {
     "eslint-plugin-prettier": "^latest",
     "@typescript-eslint/eslint-plugin": "^7.18.0",
     "@typescript-eslint/parser": "^7.18.0",
-    "prettier": "^3.3.3",
+    "prettier": "^3.3.3"
   }
 }
 ```
@@ -3127,7 +2993,7 @@ export const FeatureGatedComponent: React.FC = () => {
     "lint": "next lint",
     "lint:fix": "next lint --fix",
     "type-check": "tsc --noEmit"
-  },
+  }
 }
 ```
 
@@ -3199,11 +3065,11 @@ test: add user service tests
 
 ### 10.1 Technical Risks
 
-| Risk                     | Impact                  | Mitigation Strategy                              |
-| ------------------------ | ----------------------- | ------------------------------------------------ |
-| Bundle size growth       | Performance degradation | Implement strict bundle budgets, code splitting  |
-| API latency              | Poor UX                 | Implement optimistic updates, caching strategies |
-| Browser incompatibility  | User loss               | Progressive enhancement, polyfills               |
+| Risk                     | Impact                  | Mitigation Strategy                                                 |
+| ------------------------ | ----------------------- | ------------------------------------------------------------------- |
+| Bundle size growth       | Performance degradation | Implement strict bundle budgets, code splitting                     |
+| API latency              | Poor UX                 | Implement optimistic updates, caching strategies                    |
+| Browser incompatibility  | User loss               | Progressive enhancement, polyfills                                  |
 | Security vulnerabilities | Data breach             | OWASP Dependency Check, regular security audits, dependency updates |
 
 ### 10.2 Performance Risks
@@ -3530,10 +3396,7 @@ class SecurityAuditor {
       const result = execSync('npm audit --json', { encoding: 'utf-8' });
       const auditData = JSON.parse(result);
 
-      fs.writeFileSync(
-        path.join(this.reportsDir, 'npm-audit.json'),
-        JSON.stringify(auditData, null, 2)
-      );
+      fs.writeFileSync(path.join(this.reportsDir, 'npm-audit.json'), JSON.stringify(auditData, null, 2));
 
       return auditData;
     } catch (error) {
@@ -3549,10 +3412,7 @@ class SecurityAuditor {
       const auditLines = result.trim().split('\n');
       const auditData = auditLines.map(line => JSON.parse(line));
 
-      fs.writeFileSync(
-        path.join(this.reportsDir, 'yarn-audit.json'),
-        JSON.stringify(auditData, null, 2)
-      );
+      fs.writeFileSync(path.join(this.reportsDir, 'yarn-audit.json'), JSON.stringify(auditData, null, 2));
 
       return auditData;
     } catch (error) {
@@ -3567,20 +3427,14 @@ class SecurityAuditor {
       const result = execSync('npm outdated --json', { encoding: 'utf-8' });
       const outdatedData = JSON.parse(result);
 
-      fs.writeFileSync(
-        path.join(this.reportsDir, 'outdated-packages.json'),
-        JSON.stringify(outdatedData, null, 2)
-      );
+      fs.writeFileSync(path.join(this.reportsDir, 'outdated-packages.json'), JSON.stringify(outdatedData, null, 2));
 
       return outdatedData;
     } catch (error) {
       // npm outdated returns non-zero exit code when packages are outdated
       if (error.stdout) {
         const outdatedData = JSON.parse(error.stdout);
-        fs.writeFileSync(
-          path.join(this.reportsDir, 'outdated-packages.json'),
-          JSON.stringify(outdatedData, null, 2)
-        );
+        fs.writeFileSync(path.join(this.reportsDir, 'outdated-packages.json'), JSON.stringify(outdatedData, null, 2));
         return outdatedData;
       }
       return null;
@@ -3597,31 +3451,20 @@ class SecurityAuditor {
       outdatedPackages: outdated || {},
       summary: {
         totalVulnerabilities: npmAudit?.metadata?.vulnerabilities?.total || 0,
-        criticalVulnerabilities:
-          npmAudit?.metadata?.vulnerabilities?.critical || 0,
+        criticalVulnerabilities: npmAudit?.metadata?.vulnerabilities?.critical || 0,
         highVulnerabilities: npmAudit?.metadata?.vulnerabilities?.high || 0,
-        moderateVulnerabilities:
-          npmAudit?.metadata?.vulnerabilities?.moderate || 0,
+        moderateVulnerabilities: npmAudit?.metadata?.vulnerabilities?.moderate || 0,
         lowVulnerabilities: npmAudit?.metadata?.vulnerabilities?.low || 0,
         outdatedPackagesCount: Object.keys(outdated || {}).length,
       },
     };
 
-    fs.writeFileSync(
-      path.join(this.reportsDir, 'security-report.json'),
-      JSON.stringify(report, null, 2)
-    );
+    fs.writeFileSync(path.join(this.reportsDir, 'security-report.json'), JSON.stringify(report, null, 2));
 
-    console.log(
-      'Security report generated:',
-      path.join(this.reportsDir, 'security-report.json')
-    );
+    console.log('Security report generated:', path.join(this.reportsDir, 'security-report.json'));
 
     // Fail CI if critical or high vulnerabilities found
-    if (
-      report.summary.criticalVulnerabilities > 0 ||
-      report.summary.highVulnerabilities > 0
-    ) {
+    if (report.summary.criticalVulnerabilities > 0 || report.summary.highVulnerabilities > 0) {
       console.error('❌ Critical or high severity vulnerabilities found!');
       process.exit(1);
     } else {
@@ -3650,12 +3493,7 @@ import { cookieManager } from '@/lib/cookies/cookie-manager';
 
 interface PersonalDataRequest {
   userId: string;
-  requestType:
-    | 'access'
-    | 'rectification'
-    | 'erasure'
-    | 'portability'
-    | 'restriction';
+  requestType: 'access' | 'rectification' | 'erasure' | 'portability' | 'restriction';
   requestDate: Date;
   status: 'pending' | 'processing' | 'completed' | 'rejected';
   requestId: string;
@@ -3663,13 +3501,7 @@ interface PersonalDataRequest {
 
 interface DataProcessingPurpose {
   purpose: string;
-  legalBasis:
-    | 'consent'
-    | 'contract'
-    | 'legal_obligation'
-    | 'vital_interests'
-    | 'public_task'
-    | 'legitimate_interests';
+  legalBasis: 'consent' | 'contract' | 'legal_obligation' | 'vital_interests' | 'public_task' | 'legitimate_interests';
   dataTypes: string[];
   retentionPeriod: string;
   thirdParties?: string[];
@@ -3697,11 +3529,7 @@ class GDPRManager {
       {
         purpose: 'Analytics and Performance Monitoring',
         legalBasis: 'consent',
-        dataTypes: [
-          'usage_patterns',
-          'device_information',
-          'performance_metrics',
-        ],
+        dataTypes: ['usage_patterns', 'device_information', 'performance_metrics'],
         retentionPeriod: '26 months',
         thirdParties: ['PostHog'],
       },
@@ -3720,12 +3548,7 @@ class GDPRManager {
     ];
   }
 
-  recordConsent(
-    userId: string,
-    consentType: string,
-    granted: boolean,
-    metadata?: any
-  ) {
+  recordConsent(userId: string, consentType: string, granted: boolean, metadata?: any) {
     const consentRecord = {
       userId,
       consentType,
@@ -3746,9 +3569,7 @@ class GDPRManager {
   }
 
   private saveConsentToStorage(consentRecord: any) {
-    const existingConsents = JSON.parse(
-      localStorage.getItem('gdpr-consents') || '[]'
-    );
+    const existingConsents = JSON.parse(localStorage.getItem('gdpr-consents') || '[]');
     existingConsents.push(consentRecord);
     localStorage.setItem('gdpr-consents', JSON.stringify(existingConsents));
   }
@@ -3844,11 +3665,7 @@ export const cspDirectives = {
   ],
   'img-src': ["'self'", 'data:', 'https:', 'blob:'],
   'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
-  'connect-src': [
-    "'self'",
-    process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000',
-    'https://app.posthog.com',
-  ],
+  'connect-src': ["'self'", process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000', 'https://app.posthog.com'],
   'object-src': ["'none'"],
   'base-uri': ["'self'"],
   'form-action': ["'self'"],

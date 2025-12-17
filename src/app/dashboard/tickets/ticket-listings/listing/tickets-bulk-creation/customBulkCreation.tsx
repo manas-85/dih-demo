@@ -4248,7 +4248,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                           </TableRow>
                           <TableRow>
                             <TableCell>
-                              Workflow <sup className="required-asterisk">*</sup>
+                              Form <sup className="required-asterisk">*</sup>
                             </TableCell>
                             <TableCell>
                               <Autocomplete
@@ -4279,7 +4279,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                 renderInput={(params) => (
                                   <TextField
                                     {...params}
-                                    placeholder="Select Workflow"
+                                    placeholder="Select Form"
                                   />
                                 )}
                               />

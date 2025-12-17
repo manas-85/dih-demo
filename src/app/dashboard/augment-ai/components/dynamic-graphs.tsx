@@ -411,8 +411,8 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
       type = 'line';
     }
 
-    // Always use full width for map-style, area, and line charts
-    if (type === 'map' || type === 'geographical_map' || type === 'area' || type === 'line') {
+    // Always use full width for map-style, area, line, and gantt charts
+    if (type === 'map' || type === 'geographical_map' || type === 'area' || type === 'line' || type === 'gantt') {
       console.log(`✅ Chart "${chart.title || 'Untitled'}" (type: ${chart.type} -> ${type}) using full width`);
       return true;
     }
@@ -563,7 +563,15 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
     }
 
     if (type === 'radar') {
-      return (data.categories?.length > 0 || data.labels?.length > 0) && data.values?.length > 0;
+      // Support both legacy {values} and new {series:[{values}]}
+      const hasCategories = (data.categories?.length ?? 0) > 0 || (data.labels?.length ?? 0) > 0;
+      const hasValuesArray = Array.isArray(data.values) && data.values.length > 0;
+      const hasSeriesArray =
+        Array.isArray(data.series) &&
+        data.series.length > 0 &&
+        data.series.every((s: any) => Array.isArray(s?.values) && s.values.length > 0);
+
+      return hasCategories && (hasValuesArray || hasSeriesArray);
     }
 
     if (type === 'bubble') {
@@ -586,8 +594,12 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
       return false;
     }
 
-    if (type === 'waterfall' || type === 'gantt') {
+    if (type === 'waterfall') {
       return data.x?.length > 0 && data.y?.length > 0;
+    }
+
+    if (type === 'gantt') {
+      return data.x?.length > 0 && data.start?.length > 0 && data.end?.length > 0;
     }
 
     if (type === 'boxplot') {
@@ -698,7 +710,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
 
                     return (
                       <ReactECharts
-                        option={getEChartOption(chart, theme, isLargeScreen, sideNavOpen)}
+                        option={getEChartOption(chart, theme, isLargeScreen, sideNavOpen, mobileSize)}
                         style={{ height: '100%', width: '100%' }}
                         opts={{ renderer: 'canvas' }}
                         onEvents={onEvents}
@@ -923,24 +935,28 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
 });
 
 // Helper function to determine legend position for pie/donut charts
-const getLegendOrientation = (isLargeScreen: boolean, sideNavOpen: boolean) => {
-  // Screen >= 1920px: legends on the right (closer when side nav open)
-  if (isLargeScreen) {
+// Only pie/donut charts can have legends on the right side (on large screens)
+// All other charts always have legends at the bottom
+const getLegendOrientation = (isLargeScreen: boolean, sideNavOpen: boolean, mobileSize: boolean = false) => {
+  // Mobile or smaller screens: always place legends at bottom, horizontal
+  if (mobileSize || !isLargeScreen) {
     return {
-      orient: 'vertical' as const,
-      left: sideNavOpen ? '65%' : '70%',
+      orient: 'horizontal' as const,
+      left: 'center',
       right: 'auto',
-      top: 'middle',
+      top: 'auto',
+      bottom: 0,
     };
   }
 
-  // Screen < 1920px AND side nav closed: legends on the right
-  if (!sideNavOpen) {
-    return { orient: 'vertical' as const, left: '70%', right: 'auto', top: 'middle' };
-  }
-
-  // Screen < 1920px AND side nav open: legends on top
-  return { orient: 'horizontal' as const, left: 'center', bottom: 0 };
+  // Screen >= 1920px: legends on the right (closer when side nav open)
+  // This is the ONLY exception - only for pie/donut charts on large screens
+  return {
+    orient: 'vertical' as const,
+    left: sideNavOpen ? '65%' : '70%',
+    right: 'auto',
+    top: 'middle',
+  };
 };
 
 // Helper function for consistent axis name styling
@@ -957,7 +973,7 @@ const getAxisLabelStyle = (textColor: string) => ({
   color: textColor,
 });
 
-const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false, sideNavOpen: boolean = false): any => {
+const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false, sideNavOpen: boolean = false, mobileSize: boolean = false): any => {
   // Normalize type: lower case, replace dashes with underscores, map aliases
   let type = (chart.type || '').toLowerCase().replace(/-/g, '_');
   if (type === 'heat') type = 'heatmap';
@@ -1119,7 +1135,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
 
     case 'pie':
       const pieColors = getColorPalette(isDark);
-      const pieLegendConfig = getLegendOrientation(isLargeScreen, sideNavOpen);
+      const pieLegendConfig = getLegendOrientation(isLargeScreen, sideNavOpen, mobileSize);
       return {
         backgroundColor,
         color: pieColors.slice(0, 8), // Use first 8 colors from palette
@@ -1191,7 +1207,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
       const totalValue = chart.data.values.reduce((a: number, b: number) => a + b, 0);
       const primaryColor = isDark ? theme.palette.common.white : theme.palette.common.black;
       const donutColors = getColorPalette(isDark);
-      const donutLegendConfig = getLegendOrientation(isLargeScreen, sideNavOpen);
+      const donutLegendConfig = getLegendOrientation(isLargeScreen, sideNavOpen, mobileSize);
       // Store original full names for tooltip
       const donutFullNames = chart.data.labels || [];
       return {
@@ -1369,7 +1385,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         legend: {
-          top: 0,
+          ...getLegendPosition(mobileSize, { top: 0, orient: 'horizontal' }),
           textStyle: {
             color: textColor,
           },
@@ -1377,7 +1393,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         grid: {
           left: 50,
           right: 20,
-          bottom: 40,
+          bottom: 80,
           top: 70,
           containLabel: true,
           borderColor: gridColor,
@@ -1603,7 +1619,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         legend: {
-          top: 0,
+          ...getLegendPosition(mobileSize, { top: 0, orient: 'horizontal' }),
           type: 'scroll',
           pageButtonPosition: 'end',
           pageButtonGap: 5,
@@ -1615,7 +1631,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         grid: {
           left: 50,
           right: 20,
-          bottom: 40,
+          bottom: 80,
           top: 60,
           containLabel: true,
           borderColor: gridColor,
@@ -1712,15 +1728,15 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         legend: {
-          top: 0,
+          ...getLegendPosition(mobileSize, { top: 0, orient: 'horizontal' }),
           textStyle: {
             color: textColor,
           },
         },
         grid: {
-          left: 50,
+          left: chart.y_axis ? 30 : 50, // Extra space for horizontal y-axis label
           right: 30,
-          bottom: 40,
+          bottom: 80,
           top: 70,
           containLabel: true,
           borderColor: gridColor,
@@ -1755,9 +1771,9 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           type: 'category',
           data: categories, // Y-axis shows category labels
           name: chart.y_axis, // Y-axis label for categories
-          nameLocation: 'center',
-          nameGap: 50,
-          nameRotate: 90,
+          nameLocation: 'start', // Position at the start (top) of the left axis
+          nameGap: 35, // Gap from the axis
+          nameRotate: 0, // Display horizontally (no rotation)
           nameTextStyle: getAxisNameStyle(textColor),
           axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
@@ -1893,81 +1909,67 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         ],
       };
 
-    case 'radar':
+    case 'radar': {
       const radarColors = getColorPalette(isDark);
-      // Store categories and values for use in tooltip formatter
+
+      // Normalize data: support both legacy {values} and new {series:[{name, values}]}
       const radarCategories = chart.data.categories || chart.data.labels || [];
-      const radarValues = chart.data.values || [];
-      
+      const seriesArray =
+        (Array.isArray(chart.data.series) && chart.data.series.length > 0
+          ? chart.data.series
+          : chart.data.values
+          ? [{ name: chart.title || 'Series', values: chart.data.values }]
+          : []
+        ).filter((s: any) => Array.isArray(s?.values));
+
+      // Compute max across all series to size the indicators
+      const allValues = seriesArray.flatMap((s: any) => s.values || []);
+      const maxValue = allValues.length > 0 ? Math.max(...allValues) : 0;
+
       return {
         backgroundColor,
         color: radarColors,
+        legend:
+          seriesArray.length > 1
+            ? {
+                top: 0,
+                left: 'center',
+                textStyle: { color: textColor },
+              }
+            : undefined,
         tooltip: {
           trigger: 'item',
-          formatter: function (params: any) {
-            // For radar charts, params.value is an array of all values
-            // We need to identify which indicator point is being hovered
-            if (!params || !params.value || !Array.isArray(params.value)) {
-              return '';
-            }
-            
-            let indicatorIndex = -1;
-            
-            // Try to get indicator index from params
-            if (params.dimensionIndex !== undefined && params.dimensionIndex !== null) {
-              const dimIndex = Number(params.dimensionIndex);
-              if (!isNaN(dimIndex) && dimIndex >= 0 && dimIndex < radarCategories.length) {
-                indicatorIndex = dimIndex;
-              }
-            } else if (params.axisValue !== undefined && typeof params.axisValue === 'string') {
-              const foundIndex = radarCategories.indexOf(params.axisValue);
-              if (foundIndex >= 0) {
-                indicatorIndex = foundIndex;
-              }
-            }
-            
-            // If we found the index, show that specific category and value using map
-            if (indicatorIndex >= 0 && indicatorIndex < radarCategories.length && indicatorIndex < radarValues.length) {
-              const categoryName = radarCategories[indicatorIndex];
-              const categoryValue = radarValues[indicatorIndex];
-              
-              // Use map to format the value display
-              const formattedValue = [categoryValue].map((val: number) => val.toLocaleString()).join('');
-              
-              return `<div style="padding: 4px 8px; font-family: 'Inter';">
-                        <div style="font-weight: 600; margin-bottom: 8px;">${categoryName}</div>
-                        <div style="font-size: 14px;">Value: ${formattedValue}</div>
-                      </div>`;
-            }
-            
-            // Fallback: if we can't determine the index, map over all categories and values
-            const valuesList = radarCategories.map((category: string, index: number) => {
-              const value = radarValues[index];
-              return `<div style="font-size: 14px; margin-bottom: 2px;">${category}: ${value ? value.toLocaleString() : ''}</div>`;
-            }).join('');
-            
-            return `<div style="padding: 4px 8px; font-family: 'Inter';">
-                      ${valuesList}
-                    </div>`;
-          },
           backgroundColor: isDark ? theme.palette.background.paper : '#fff',
           borderColor: gridColor,
           textStyle: {
             color: textColor,
           },
+          formatter: function (params: any) {
+            if (!params || !params.value || !Array.isArray(params.value)) {
+              return '';
+            }
+
+            const seriesName = params.name || '';
+            const valuesList = radarCategories
+              .map((category: string, index: number) => {
+                const value = params.value[index];
+                return `<div style="font-size: 13px; margin-bottom: 2px;">${category}: ${value ?? ''}</div>`;
+              })
+              .join('');
+
+            return `<div style="padding: 6px 8px; font-family: 'Inter';">
+                      <div style="font-weight: 700; margin-bottom: 6px;">${seriesName}</div>
+                      ${valuesList}
+                    </div>`;
+          },
         },
         radar: {
-          indicator: chart.data.categories
-            ? chart.data.categories.map((label: string) => ({
-                name: label,
-                max: Math.max(...chart.data.values) * 1.2,
-              }))
-            : chart.data.labels.map((label: string) => ({
-                name: label,
-                max: Math.max(...chart.data.values) * 1.2,
-              })),
+          indicator: radarCategories.map((label: string) => ({
+            name: label,
+            max: maxValue > 0 ? maxValue * 1.2 : 1,
+          })),
           radius: '65%',
-          center: ['50%', '50%'],
+          center: ['50%', '55%'],
           splitLine: {
             lineStyle: {
               color: radarColors[1],
@@ -2000,38 +2002,26 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         series: [
           {
             type: 'radar',
-            data: [
-              {
-                value: chart.data.values,
-                name: chart.title,
-                symbol: 'circle',
-                symbolSize: 8,
-                itemStyle: {
-                  color: radarColors[2],
-                  borderColor: radarColors[0],
-                  borderWidth: 2,
-                  shadowBlur: 10,
-                  shadowColor: isDark ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.2)',
-                },
-                lineStyle: {
-                  width: 3,
-                  color: radarColors[0],
-                },
-                areaStyle: {
-                  color: {
-                    type: 'linear',
-                    x: 0,
-                    y: 0,
-                    x2: 1,
-                    y2: 1,
-                    colorStops: [
-                      { offset: 0, color: isDark ? 'rgba(37, 99, 235, 0.5)' : 'rgba(70, 100, 240, 0.5)' },
-                      { offset: 1, color: isDark ? 'rgba(147, 51, 234, 0.2)' : 'rgba(45, 40, 80, 0.2)' },
-                    ],
-                  },
-                },
+            data: seriesArray.map((s: any, idx: number) => ({
+              value: s.values,
+              name: s.name || `Series ${idx + 1}`,
+              symbol: 'circle',
+              symbolSize: 6,
+              itemStyle: {
+                color: radarColors[idx % radarColors.length],
+                borderColor: radarColors[(idx + 1) % radarColors.length],
+                borderWidth: 2,
               },
-            ],
+              lineStyle: {
+                width: 2,
+                color: radarColors[idx % radarColors.length],
+              },
+              areaStyle: {
+                color: isDark
+                  ? `${radarColors[idx % radarColors.length]}33`
+                  : `${radarColors[idx % radarColors.length]}1f`, // light alpha
+              },
+            })),
             emphasis: {
               itemStyle: {
                 borderWidth: 3,
@@ -2041,6 +2031,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         ],
       };
+    }
 
     case 'area':
       const areaColors = getColorPalette(isDark);
@@ -2183,7 +2174,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         grid: {
           left: 50,
           right: 40,
-          bottom: 60,
+          bottom: 80,
           top: 70,
           containLabel: true,
           borderColor: gridColor,
@@ -2325,9 +2316,11 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         },
         legend: {
           show: true,
-          top: 10,
+          bottom: 0,
+          top: 'auto',
           left: 'center',
           type: 'scroll',
+          orient: 'horizontal',
           pageButtonPosition: 'end',
           pageButtonGap: 5,
           pageTextStyle: { color: textColor },
@@ -2417,9 +2410,9 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         grid: {
-          left: 50,
+          left: 20,
           right: 20,
-          bottom: 80,
+          bottom: 100,
           top: 60,
           containLabel: true,
           borderColor: gridColor,
@@ -2463,7 +2456,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           calculable: true,
           orient: 'horizontal',
           left: 'center',
-          bottom: 20,
+          bottom: 0,
           inRange: {
             color: heatmapColors,
           },
@@ -2939,18 +2932,42 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
       const processDate = (dateStr: string) => {
         try {
           const date = new Date(dateStr);
-          return date.getTime();
+          const timestamp = date.getTime();
+          if (isNaN(timestamp)) {
+            console.warn('Invalid date:', dateStr);
+            return new Date().getTime();
+          }
+          return timestamp;
         } catch (e) {
-          console.warn('Invalid date:', dateStr);
+          console.warn('Invalid date:', dateStr, e);
           return new Date().getTime();
         }
       };
 
+      if (!chart.data || !chart.data.x || !chart.data.start || !chart.data.end) {
+        console.error('Gantt chart: Missing required data', chart.data);
+        return { series: [] };
+      }
+
       const startTimes = chart.data.start.map(processDate);
       const endTimes = chart.data.end.map(processDate);
+      
+      if (startTimes.length === 0 || endTimes.length === 0) {
+        console.error('Gantt chart: Empty start or end times');
+        return { series: [] };
+      }
+
       const minTime = Math.min(...startTimes);
       const maxTime = Math.max(...endTimes);
       const ganttColors = getColorPalette(isDark);
+
+      console.log('Gantt chart data:', {
+        categories: chart.data.x.length,
+        startTimes: startTimes.length,
+        endTimes: endTimes.length,
+        minTime: new Date(minTime).toISOString(),
+        maxTime: new Date(maxTime).toISOString(),
+      });
 
       return {
         backgroundColor,
@@ -2964,23 +2981,27 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           formatter: function (params: any) {
             if (!params.data) return '';
             try {
-              const startDate = new Date(params.data[2]).toLocaleDateString();
-              const endDate = new Date(params.data[3]).toLocaleDateString();
-              return `<div style="font-family: 'Inter';">${params.data[1]}<br/>Start: ${startDate}<br/>End: ${endDate}</div>`;
+              const categoryIndex = params.data[0];
+              const taskName = chart.data.x[categoryIndex] || 'Task';
+              const startDate = new Date(params.data[1]).toLocaleDateString();
+              const endDate = new Date(params.data[2]).toLocaleDateString();
+              return `<div style="font-family: 'Inter';">${taskName}<br/>Start: ${startDate}<br/>End: ${endDate}</div>`;
             } catch (e) {
-              return `<div style="font-family: 'Inter';">${params.data[1]}</div>`;
+              const categoryIndex = params.data?.[0];
+              const taskName = categoryIndex !== undefined ? chart.data.x[categoryIndex] || 'Task' : 'Task';
+              return `<div style="font-family: 'Inter';">${taskName}</div>`;
             }
           },
         },
         grid: {
-          left: '10%',
-          right: '5%',
-          bottom: '15%',
+          left: '2%',
+          right: '2%',
+          bottom: '20%', // Increased to account for dataZoom slider
           top: '15%',
           containLabel: true,
         },
         xAxis: {
-          type: 'time',
+          type: 'value', // Use value type for better compatibility with custom renderItem
           name: chart.y_axis || 'Timeline',
           nameLocation: 'middle',
           nameGap: 35,
@@ -2991,7 +3012,9 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             ...getAxisLabelStyle(textColor),
             formatter: function (value: number) {
               try {
-                return new Date(value).getFullYear().toString();
+                const date = new Date(value);
+                // Show month and year for better readability
+                return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
               } catch (e) {
                 return '';
               }
@@ -3015,8 +3038,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         yAxis: {
           type: 'category',
           name: chart.x_axis || 'Projects',
-          nameLocation: 'middle',
-          nameGap: 50,
+          nameLocation: 'end',
+          nameGap: 20,
           data: chart.data.x,
           nameTextStyle: getAxisNameStyle(textColor),
           axisLabel: {
@@ -3036,23 +3059,29 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             type: 'custom',
             renderItem: function (params: any, api: any) {
               try {
+                // Get the category index (y-axis position)
                 const categoryIndex = api.value(0);
-                const start = api.coord([startTimes[categoryIndex], api.value(1)]);
-                const end = api.coord([endTimes[categoryIndex], api.value(1)]);
+                // Get start and end times
+                const startTime = api.value(1);
+                const endTime = api.value(2);
 
-                if (!start || !end) return null;
+                // Calculate coordinates: [x (time), y (category index)]
+                const startCoord = api.coord([startTime, categoryIndex]);
+                const endCoord = api.coord([endTime, categoryIndex]);
+
+                if (!startCoord || !endCoord) return null;
 
                 const height = api.size([0, 1])[1] * 0.6;
                 const now = new Date().getTime();
-                const progress = Math.min(Math.max((now - startTimes[categoryIndex]) / (endTimes[categoryIndex] - startTimes[categoryIndex]), 0), 1);
-                const progressWidth = (end[0] - start[0]) * progress;
+                const progress = Math.min(Math.max((now - startTime) / (endTime - startTime), 0), 1);
+                const progressWidth = (endCoord[0] - startCoord[0]) * progress;
 
                 const rectShape = {
                   type: 'rect',
                   shape: {
-                    x: start[0],
-                    y: start[1] - height / 2,
-                    width: Math.max(end[0] - start[0], 0),
+                    x: startCoord[0],
+                    y: startCoord[1] - height / 2,
+                    width: Math.max(endCoord[0] - startCoord[0], 0),
                     height: height,
                   },
                   style: {
@@ -3068,8 +3097,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 const progressShape = {
                   type: 'rect',
                   shape: {
-                    x: start[0],
-                    y: start[1] - height / 2,
+                    x: startCoord[0],
+                    y: startCoord[1] - height / 2,
                     width: Math.max(progressWidth, 0),
                     height: height,
                   },
@@ -3083,15 +3112,24 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                   children: [rectShape, progressShape],
                 };
               } catch (e) {
+                console.error('Gantt chart renderItem error:', e);
                 return null;
               }
             },
-            dimensions: [{ type: 'number' }, { type: 'ordinal' }, { type: 'time' }, { type: 'time' }],
+            dimensions: [
+              { type: 'ordinal', name: 'category' },
+              { type: 'number', name: 'start' }, // Timestamps are numbers
+              { type: 'number', name: 'end' }, // Timestamps are numbers
+            ],
             encode: {
-              x: [2, 3],
-              y: 1,
+              x: [1, 2], // Map x-axis to start (index 1) and end (index 2) times
+              y: 0, // Map y-axis to category index (index 0)
             },
-            data: chart.data.x.map((name: string, index: number) => [index, name, startTimes[index], endTimes[index]]),
+            data: chart.data.x.map((name: string, index: number) => [
+              index, // Category index for y-axis
+              startTimes[index], // Start time for x-axis
+              endTimes[index], // End time for x-axis
+            ]),
           },
         ],
         dataZoom: [
@@ -3179,7 +3217,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           },
         },
         legend: {
-          top: 0,
+          ...getLegendPosition(mobileSize, { top: 0, orient: 'horizontal' }),
           textStyle: {
             color: textColor,
           },
@@ -3187,7 +3225,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         grid: {
           left: 50,
           right: 20,
-          bottom: 40,
+          bottom: 80,
           top: 70,
           containLabel: true,
           borderColor: gridColor,
@@ -3273,6 +3311,22 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
     default:
       return { series: [] };
   }
+};
+
+// Helper to adjust legend placement for other chart types on mobile
+// Helper function for all other charts (non-pie/donut) - always places legends at bottom
+const getLegendPosition = (
+  mobileSize: boolean,
+  defaults: { top?: number | string; bottom?: number | string; left?: number | string; right?: number | string; orient?: 'horizontal' | 'vertical' } = {}
+) => {
+  // Always return bottom position for consistency across all charts
+  return {
+    orient: 'horizontal' as const,
+    top: 'auto',
+    bottom: 0,
+    left: 'center',
+    right: 'auto',
+  };
 };
 
 export default DynamicGraphs;

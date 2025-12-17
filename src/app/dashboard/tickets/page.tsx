@@ -1838,7 +1838,7 @@ const Page = () => {
                   </TableRow>
                   <TableRow>
                     <TableCell>
-                      Workflow <sup className='required-asterisk'>*</sup>
+                      Form <sup className='required-asterisk'>*</sup>
                     </TableCell>
                     <TableCell>
                       <Autocomplete
@@ -1863,7 +1863,7 @@ const Page = () => {
                         ChipProps={{
                           size: 'small',
                         }}
-                        renderInput={params => <TextField {...params} fullWidth placeholder='Select Workflow' required />}
+                        renderInput={params => <TextField {...params} fullWidth placeholder='Select Form' required />}
                       />
                     </TableCell>
                   </TableRow>

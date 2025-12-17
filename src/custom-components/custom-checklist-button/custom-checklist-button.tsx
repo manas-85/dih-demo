@@ -17,7 +17,24 @@ export interface CustomChecklistButtonProps {
   menuItems: MenuItemInfo[];
   startIcon?: IconProp;
   endIcon?: IconProp;
+  /**
+   * Single selected value (legacy behaviour)
+   */
   selectedValue?: string;
+  /**
+   * Multi-select support (AUG-363):
+   * When provided, checkboxes will be treated as multi-select and
+   * will be checked if the item.value exists in this array.
+   * This is fully controlled by the parent – the component does not
+   * mutate this array internally.
+   */
+  multiSelectSelectedValues?: string[];
+  /**
+   * When true, the special "All" option should render as checked.
+   * Used together with multiSelectSelectedValues when all items are selected
+   * but we intentionally send a null filter to the API.
+   */
+  allSelected?: boolean;
   onClick?: () => void;
 }
 
@@ -30,6 +47,8 @@ const CustomChecklistButton: React.FC<CustomChecklistButtonProps> = ({
   buttonColor = 'primary',
   disabledButton = false,
   selectedValue,
+  multiSelectSelectedValues: multiSelectSelectedValues,
+  allSelected,
   onClick,
 }) => {
   const [openMenu, setOpenMenu] = useState(false);
@@ -75,19 +94,37 @@ const CustomChecklistButton: React.FC<CustomChecklistButtonProps> = ({
         }}
       >
         {menuItems.map((item, index) => (
-          <MenuItem
-            key={item.value || item.title || index}
-            onClick={() => {
-              item.onClick();
-              //setOpenMenu(false);
-            }}
-          >
-            <Stack direction='column' display='flex' justifyContent='center' alignContent='flex-start' alignItems='flex-start'>
+          <MenuItem key={item.value || item.title || index}>
+            <Stack
+              direction='column'
+              display='flex'
+              justifyContent='center'
+              alignContent='flex-start'
+              alignItems='flex-start'
+            >
               <FormControlLabel
                 sx={{
                   mr: 0,
                 }}
-                control={<Checkbox checked={selectedValue === item.value} />}
+                control={
+                  <Checkbox
+                    onClick={event => {
+                      // Ensure clicking on checkbox (directly or via label) toggles selection
+                      // without propagating up and closing the menu.
+                      event.stopPropagation();
+                      item.onClick();
+                    }}
+                    checked={
+                      // Special case: "All" option should reflect full-selection state
+                      item.value === 'All' && allSelected
+                        ? true
+                        : // Multi-select takes precedence when provided
+                          Array.isArray(multiSelectSelectedValues) && item.value
+                          ? multiSelectSelectedValues.includes(item.value)
+                          : selectedValue === item.value
+                    }
+                  />
+                }
                 label={item.title}
               />
             </Stack>

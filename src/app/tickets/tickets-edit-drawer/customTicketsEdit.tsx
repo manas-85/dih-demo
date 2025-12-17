@@ -369,7 +369,7 @@ export const TicketsEdit: FC<TicketsEditProps> = ({
                 </TableRow>
                 <TableRow>
                   <TableCell>
-                    Workflow <sup className="required-asterisk">*</sup>
+                    Form <sup className="required-asterisk">*</sup>
                   </TableCell>
                   <TableCell>
                     <TextField

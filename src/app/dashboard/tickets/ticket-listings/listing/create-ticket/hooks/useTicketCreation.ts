@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import dayjs from 'dayjs';
 import { File } from 'src/components/file-dropzone';
 import {
   TicketCreationFormState,
@@ -420,6 +421,19 @@ function validateDynamicFields(formState: TicketCreationFormState): ValidationRe
         }
       }
     }
+
+    // Planned Date must not be in the past
+    if (field.defaultFieldId === DefaultFieldIds.PlannedDate && formState.isStartDate) {
+      const plannedDate = dayjs(formState.isStartDate);
+      if (plannedDate.isValid()) {
+        const today = dayjs().startOf('day');
+        if (plannedDate.isBefore(today, 'day')) {
+          const message = 'Planned Date cannot be earlier than today';
+          errors.push(message);
+          fieldErrors[field.fieldName] = message;
+        }
+      }
+    }
   });
 
   return { isValid: errors.length === 0, errors, fieldErrors };
@@ -443,6 +457,12 @@ export function validateTicketFormState(formState: TicketCreationFormState): Val
   if (!formState.selectedTicketTypeId) {
     errors.push('Ticket type is required');
     fieldErrors.ticketType = 'Please select a ticket type';
+  }
+
+  // Form/Workflow validation - required for all tickets
+  if (!formState.selectedTicketForm || formState.selectedTicketForm.length === 0 || formState.selectedTicketForm[0] === '') {
+    errors.push('Form is required');
+    fieldErrors.ticketForm = 'Please select a form';
   }
 
   // Dynamic field validation (based on backend configuration)
@@ -502,6 +522,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
     
     // Selection fields
     assigneeCount: [],
+    assigneeInputValue: '',
     locationInputValue: '',
     selectedLocationRows: [],
     selectedLocations: false,
@@ -545,6 +566,9 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
   // Dialog states
   const [successDialogOpen, setSuccessDialogOpen] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+
+  // Ref to store initial assignees from configuration
+  const initialAssigneesRef = useRef<AssigneeOption[]>([]);
 
   // Validation
   const validation = useMemo(() => {
@@ -617,33 +641,39 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
   }, [enqueueSnackbar, updateFormState]);
 
   /**
-   * Fetches assignees with search - only called when user searches
-   * Appends to existing assignees list (from config) rather than replacing
+   * Fetches assignees with search - follows same pattern as location search
+   * Only searches when input length >= 2, restores initial when cleared
    */
   const fetchAssignees = useCallback(async (search: string) => {
     const trimmed = search.trim();
-    // Only fetch if user is actually searching (not empty)
-    if (!trimmed) {
-      return;
-    }
-
-    updateFormState({ assigneesLoading: true });
-    try {
-      const fetchedAssignees = await fetchAssigneesApi(trimmed, 0);
-      // Merge with existing assignees (from config), avoiding duplicates
-      setFormState(prev => {
-        const existingIds = new Set(prev.assigneesOptions.map(a => a.id));
-        const newAssignees = fetchedAssignees.filter(a => !existingIds.has(a.id));
-        return {
-          ...prev,
-          assigneesOptions: [...prev.assigneesOptions, ...newAssignees],
+    
+    if (trimmed.length >= 2) {
+      // User is typing - fetch with search query
+      updateFormState({ assigneesLoading: true });
+      try {
+        const fetchedAssignees = await fetchAssigneesApi(trimmed, 0);
+        // Replace options with search results (don't append)
+        updateFormState({
+          assigneesOptions: fetchedAssignees,
           assigneesLoading: false,
-        };
+        });
+      } catch {
+        updateFormState({ assigneesLoading: false });
+      }
+    } else if (trimmed.length === 0) {
+      // User cleared the input - restore initial assignees
+      updateFormState({ 
+        assigneesOptions: initialAssigneesRef.current,
+        assigneesLoading: false 
       });
-    } catch {
-      updateFormState({ assigneesLoading: false });
+    } else {
+      // Input length is 1 - clear options
+      updateFormState({ 
+        assigneesOptions: [],
+        assigneesLoading: false 
+      });
     }
-  }, []);
+  }, [updateFormState]);
 
   /**
    * Fetches locations with search - only called when user searches
@@ -723,6 +753,9 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
         id: opt.value,
         name: opt.label || opt.value,
       }));
+
+      // Store initial assignees in ref for restore functionality
+      initialAssigneesRef.current = initialAssignees;
 
       updateFormState({
         ticketTypeConfiguration: configuration,
@@ -957,6 +990,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
       isStartDate: null,
       isEndDate: null,
       assigneeCount: [],
+      assigneeInputValue: '',
       locationInputValue: '',
       selectedLocationRows: [],
       selectedLocations: false,

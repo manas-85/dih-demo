@@ -9,6 +9,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import Grid from '@mui/material/Unstable_Grid2';
 import CardHeader from '@mui/material/CardHeader';
 import Divider from '@mui/material/Divider';
+import AddIcon from '@mui/icons-material/Add';
 import {
   faChevronDown,
   faChevronUp,
@@ -581,9 +582,29 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                               </SvgIcon>
                             </Tooltip>
                           </Stack>
-                          <Button variant='contained' onClick={() => handleAddStatus(category.categoryId)}>
+                          {/* <Button variant='contained' onClick={() => handleAddStatus(category.categoryId)}>
                             Add Status
-                          </Button>
+                          </Button> */}
+                          <Tooltip title="Add Status">
+                            <IconButton
+                              sx={{
+                                border: '2px dashed',
+                                borderColor: 'grey.300',
+                                borderRadius: '8px',
+                                width: '36px',
+                                height: '36px',
+                                color: 'grey.500',
+                                '&:hover': {
+                                  borderColor: 'primary.main',
+                                  color: 'primary.main',
+                                  backgroundColor: 'primary.50',
+                                },
+                              }}
+                              onClick={() => handleAddStatus(category.categoryId)}
+                            >
+                              <AddIcon />
+                            </IconButton>
+                          </Tooltip>
                         </Stack>
 
                         <Stack spacing={1}>
