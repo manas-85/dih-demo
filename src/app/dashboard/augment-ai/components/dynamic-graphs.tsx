@@ -2642,10 +2642,17 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
     case 'sunburst':
       const sunburstColors = getColorPalette(isDark);
 
-      // Shuffle the color palette to randomize color assignment
-      const shuffledColors = [...sunburstColors].sort(() => Math.random() - 0.5);
+      // Create a rainbow-like color interpolation similar to d3.interpolateRainbow
+      const createRainbowColors = (count: number) => {
+        const colors = [];
+        for (let i = 0; i < count; i++) {
+          const hue = (i / count) * 360;
+          colors.push(`hsl(${hue}, 70%, 60%)`);
+        }
+        return colors;
+      };
 
-      // Build hierarchical data structure similar to D3.js example
+      // Build hierarchical data structure
       const buildSunburstData = (() => {
         const valuesArray = Array.isArray(chart.data.values) ? chart.data.values : [];
 
@@ -2684,56 +2691,63 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           }
         });
 
-        // Assign random colors from palette to each segment individually
-        let colorIndex = 0;
-        const assignColorsToNode = (node: any) => {
-          // Get a random color from the shuffled palette
-          const color = shuffledColors[colorIndex % shuffledColors.length];
-          colorIndex++;
+        // Sort by value descending (like D3 example)
+        const sortNodes = (node: any) => {
+          if (node.children && node.children.length > 0) {
+            node.children.sort((a: any, b: any) => b.value - a.value);
+            node.children.forEach((child: any) => sortNodes(child));
+          }
+        };
+        roots.forEach(root => sortNodes(root));
 
-          // Set color both directly on the node and in itemStyle
-          node.color = color;
+        // Create rainbow colors based on root level children
+        const rainbowColors = createRainbowColors(roots.length > 0 && roots[0].children ? roots[0].children.length : nodes.length);
+
+        // Assign colors: children of root get rainbow colors, descendants inherit parent color
+        const assignColorsToNode = (node: any, parentColor?: string, depth: number = 0) => {
+          let nodeColor: string;
+          
+          if (depth === 1) {
+            // First level children get unique rainbow colors
+            const rootChildren = roots[0]?.children || [];
+            const childIndex = rootChildren.indexOf(node);
+            nodeColor = rainbowColors[childIndex % rainbowColors.length];
+          } else if (parentColor) {
+            // Deeper levels inherit parent color with slight opacity variation
+            nodeColor = parentColor;
+          } else {
+            nodeColor = sunburstColors[0];
+          }
+
           node.itemStyle = {
-            color: color,
+            color: nodeColor,
             borderColor: isDark ? theme.palette.background.paper : '#fff',
             borderWidth: 2,
-            borderRadius: 4,
+            opacity: node.children && node.children.length > 0 ? 0.6 : 0.4,
           };
 
-          // Recursively assign colors to all children
+          // Recursively assign colors to children
           if (node.children && node.children.length > 0) {
             node.children.forEach((child: any) => {
-              assignColorsToNode(child);
+              assignColorsToNode(child, nodeColor, depth + 1);
             });
           }
         };
 
-        // Assign colors to all nodes starting from roots
+        // Assign colors starting from roots
         roots.forEach(root => {
-          assignColorsToNode(root);
+          if (root.children && root.children.length > 0) {
+            root.children.forEach((child: any, idx: number) => {
+              assignColorsToNode(child, undefined, 1);
+            });
+          }
         });
 
         return roots;
       })();
 
-      // Calculate total for percentage display
-      const calculateTotal = (nodes: any[]): number => {
-        let total = 0;
-        const sumNode = (node: any) => {
-          if (node.value) total += node.value;
-          if (node.children && node.children.length > 0) {
-            node.children.forEach((child: any) => sumNode(child));
-          }
-        };
-        nodes.forEach(sumNode);
-        return total;
-      };
-
-      const sunburstTotalValue = calculateTotal(buildSunburstData);
-
       return {
         backgroundColor,
-        // Don't set color at series level - use node-level colors instead
         tooltip: {
           trigger: 'item',
           formatter: function (params: any) {
@@ -2745,11 +2759,11 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 .join(' / ') || params.name;
 
             const value = params.value || 0;
-            // const percentage = sunburstTotalValue > 0 ? ((100 * value) / sunburstTotalValue).toFixed(1) : '0';
+            const formattedValue = typeof value === 'number' ? value.toLocaleString() : value;
 
             return `<div style="font-family: 'Inter'; padding: 8px;">
                       <div style="font-weight: 600; margin-bottom: 4px; font-size: 13px;">${path}</div>
-                      <div style="margin: 2px 0; font-size: 12px;">Value: ${value.toLocaleString()}</div>
+                      <div style="margin: 2px 0; font-size: 12px;">Value: ${formattedValue}</div>
                     </div>`;
           },
           backgroundColor: isDark ? theme.palette.background.paper : '#fff',
@@ -2762,31 +2776,28 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           {
             type: 'sunburst',
             data: buildSunburstData,
-            radius: [0, '90%'],
-            sort: (a: any, b: any) => b.value - a.value, // Sort by value descending like D3.js
-            nodeClick: false,
+            radius: [0, '95%'],
+            sort: 'desc', // Sort by value descending
+            nodeClick: 'rootToNode', // Enable click-to-zoom functionality like D3
             center: ['50%', '50%'],
             label: {
               show: true,
               rotate: 'radial',
               align: 'center',
-              minAngle: 10,
+              minAngle: 10, // Only show label if segment is large enough
               fontSize: 11,
               color: isDark ? '#fff' : '#000',
               fontFamily: 'Inter',
-              formatter: function (params: any) {
-                // Only show label if there's enough space (like D3.js condition)
-                const angle = params.data.x1 - params.data.x0;
-                const radius = (params.data.y0 + params.data.y1) / 2;
-                if (angle * radius > 10) {
-                  return params.name;
-                }
-                return '';
-              },
+              formatter: '{b}',
+              silent: false,
             },
-            // Don't set itemStyle at series level - let individual nodes use their assigned colors
+            itemStyle: {
+              borderWidth: 2,
+              borderColor: isDark ? theme.palette.background.paper : '#fff',
+              borderRadius: 4,
+            },
             emphasis: {
-              focus: 'ancestor', // Highlight ancestor path on hover
+              focus: 'ancestor', // Highlight ancestor path on hover (like D3 example)
               itemStyle: {
                 shadowBlur: 20,
                 shadowColor: isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.3)',
@@ -2798,16 +2809,16 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             },
             blur: {
               itemStyle: {
-                opacity: 0.4,
+                opacity: 0.3,
               },
               label: {
-                opacity: 0.4,
+                opacity: 0.3,
               },
             },
             levels: [
               {},
               {
-                // Level 1 (root children) - inherit color from parent
+                // Level 1 - Root children (get rainbow colors)
                 r0: '15%',
                 r: '35%',
                 itemStyle: {
@@ -2816,12 +2827,13 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 label: {
                   rotate: 0,
                   fontSize: 12,
+                  fontWeight: 600,
                 },
               },
               {
-                // Level 2 - children inherit parent's color with slight variation
+                // Level 2 - Inherit parent color
                 r0: '35%',
-                r: '65%',
+                r: '70%',
                 itemStyle: {
                   borderWidth: 2,
                 },
@@ -2831,11 +2843,11 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 },
               },
               {
-                // Level 3 - grandchildren
-                r0: '65%',
-                r: '90%',
+                // Level 3 - Deeper levels
+                r0: '70%',
+                r: '95%',
                 itemStyle: {
-                  borderWidth: 2,
+                  borderWidth: 1,
                 },
                 label: {
                   rotate: 0,
@@ -2844,6 +2856,9 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 },
               },
             ],
+            animationType: 'expansion', // Smooth zoom animation
+            animationDuration: 750, // Match D3 example duration
+            animationEasing: 'cubicOut',
           },
         ],
       };
