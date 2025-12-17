@@ -2091,8 +2091,17 @@ const Page = ({ bulkFormReset }: PageProps) => {
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
 
   function triggerSaveBulkData(event: any): void {
-    const ElementRef = document.getElementById('save-all-btn');
-    ElementRef.click();
+    // Use the direct handler if available (preferred method)
+    // This ensures all DataGrid edits are committed before saving
+    if (bulkSaveHandler) {
+      bulkSaveHandler();
+    } else {
+      // Fallback to button click if handler not available yet
+      const ElementRef = document.getElementById('create-all-btn');
+      if (ElementRef) {
+        ElementRef.click();
+      }
+    }
   }
 
   return (
@@ -3446,7 +3455,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
           <>
             {
               <Button id='save-btn-slider-save' variant='contained' disabled={isBulkSaveDisabled} onClick={triggerSaveBulkData}>
-                Save
+                Create
               </Button>
             }
 
@@ -3465,6 +3474,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 closeDrawer={BulkCreationDrawerClose}
                 onSaveStatusChange={setIsBulkSaveDisabled}
                 onSaveHandlerReady={handleSaveHandlerReady}
+                onClose={BulkCreationDrawerClose}
               />
             </Scrollbar>
           </>
