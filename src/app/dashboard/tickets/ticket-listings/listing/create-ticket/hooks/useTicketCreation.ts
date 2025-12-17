@@ -23,7 +23,7 @@ import {
 } from '@/app/api/tickets/createTicket';
 import { UploadFileResponse } from '@/types/storage';
 import { storageApi } from '@/app/api/storage';
-import { DATA_TYPES } from '@/types/ticket-type-form-configurations';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { validateFiles, filterValidFiles } from '../../shared/utils/file-validation';
 
 /**
@@ -89,57 +89,69 @@ function normalizeToIsoString(value: any, options?: { dateOnly?: boolean }): str
 
 /**
  * Helper function to format field value based on field type
- * Uses DATA_TYPES constants for type checking - handles all DATA_TYPES from ticket-type-form-configurations.ts
+ * Uses DataTypeEnum constants for type checking.
  */
 function formatFieldValue(field: ConfiguredField, value: any): any {
   const dataTypeId = field.dataTypeId;
   const dataTypeName = field.dataTypeName?.toLowerCase() || '';
 
-  // Use DATA_TYPES constants for type checking (strict equality)
   // DATE: date only (no time)
-  if (dataTypeId === DATA_TYPES.DATE) {
+  if (dataTypeId === DataTypeEnum.Date) {
     return normalizeToIsoString(value, { dateOnly: true });
   }
   
   // TIME: datetime (date with time)
-  if (dataTypeId === DATA_TYPES.TIME) {
+  if (dataTypeId === DataTypeEnum.DateTime) {
     return normalizeToIsoString(value); // Full datetime ISO string
   }
   
-  // NUMBER: numeric values
-  if (dataTypeId === DATA_TYPES.NUMBER) {
+  // NUMBER / DECIMAL: numeric values
+  if (
+    dataTypeId === DataTypeEnum.Decimal ||
+    dataTypeId === DataTypeEnum.WholeNumber ||
+    dataTypeId === DataTypeEnum.Longitude ||
+    dataTypeId === DataTypeEnum.Latitude
+  ) {
     if (value === null || value === undefined || value === '') return null;
     const num = typeof value === 'string' ? parseFloat(value) : Number(value);
     return isNaN(num) ? null : num;
   }
   
   // CHECKBOX: boolean values
-  if (dataTypeId === DATA_TYPES.CHECKBOX) {
+  if (dataTypeId === undefined && (dataTypeName === 'checkbox' || dataTypeName === 'boolean')) {
     return Boolean(value);
   }
   
   // DROPDOWN: handled separately as dropdownSelections
-  if (dataTypeId === DATA_TYPES.DROPDOWN) {
+  if (dataTypeId === DataTypeEnum.Dropdown) {
     return null; // handled as dropdownSelections
   }
   
   // DOCUMENT: handled separately as mediaFiles
-  if (dataTypeId === DATA_TYPES.DOCUMENT) {
+  if (
+    dataTypeId === DataTypeEnum.Document ||
+    dataTypeId === DataTypeEnum.Image ||
+    dataTypeId === DataTypeEnum.Media
+  ) {
     return null; // handled as mediaFiles
   }
   
   // EMAIL: string value (email format validation handled by backend)
-  if (dataTypeId === DATA_TYPES.EMAIL) {
+  if (dataTypeId === DataTypeEnum.Email) {
     return value === null || value === undefined ? null : String(value).trim();
   }
   
   // PHONE: string value (phone format validation handled by backend)
-  if (dataTypeId === DATA_TYPES.PHONE) {
+  if (dataTypeId === DataTypeEnum.PhoneNumber) {
     return value === null || value === undefined ? null : String(value).trim();
   }
   
-  // TEXT: string value (default for text fields)
-  if (dataTypeId === DATA_TYPES.TEXT) {
+  // TEXT / NOTES / BARCODE: string value (default for text-like fields)
+  if (
+    dataTypeId === DataTypeEnum.Text ||
+    dataTypeId === DataTypeEnum.Notes ||
+    dataTypeId === DataTypeEnum.BarCode
+  ) {
     return value === null || value === undefined ? null : String(value);
   }
   
@@ -292,9 +304,12 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
     const dataTypeId = field.dataTypeId;
     const dataTypeName = field.dataTypeName?.toLowerCase() || '';
     
-    // Use DATA_TYPES constants for type checking (strict equality)
-    const isDropdown = dataTypeId === DATA_TYPES.DROPDOWN;
-    const isDocument = dataTypeId === DATA_TYPES.DOCUMENT;
+    // Use DataTypeEnum constants for type checking
+    const isDropdown = dataTypeId === DataTypeEnum.Dropdown;
+    const isDocument =
+      dataTypeId === DataTypeEnum.Document ||
+      dataTypeId === DataTypeEnum.Image ||
+      dataTypeId === DataTypeEnum.Media;
     const isAttachment = field.defaultFieldId === DefaultFieldIds.Attachment;
 
     if (isDropdown) {
@@ -334,12 +349,12 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
         fieldResponse.mediaFiles = mapped;
       }
     } else {
-      // Handle all other DATA_TYPES (DATE, TIME, NUMBER, CHECKBOX, TEXT, EMAIL, PHONE)
+      // Handle all other types (DATE, TIME, NUMBER/DECIMAL, CHECKBOX, TEXT, EMAIL, PHONE, etc.)
       const formatted = formatFieldValue(field, rawValue);
       
       // For date/time fields, ensure proper formatting
-      const isDateField = dataTypeId === DATA_TYPES.DATE;
-      const isTimeField = dataTypeId === DATA_TYPES.TIME;
+      const isDateField = dataTypeId === DataTypeEnum.Date;
+      const isTimeField = dataTypeId === DataTypeEnum.DateTime;
       
       if (formatted !== null && formatted !== undefined && formatted !== '') {
         fieldResponse.value = formatted as any;

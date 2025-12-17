@@ -4,7 +4,7 @@
  */
 
 import { TicketCreationFormState, ConfiguredField, DefaultFieldIds, PriorityOption, LocationOption, MediaFilePayload } from '@/types/tickets';
-import { DATA_TYPES } from '@/types/ticket-type-form-configurations';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { UploadFileResponse } from '@/types/storage';
 import {
   SnapshotEntry,
@@ -68,27 +68,27 @@ export function createInitialSnapshot(
       snap[cf.id] = createSnapshotEntry(cf, null, 'dropdownSet', { set: new Set(ids) });
     } else {
       // Generic snapshot for custom fields (fields without defaultFieldId)
-      // Use DATA_TYPES constants for all custom field types
+      // Use DataTypeEnum constants for all custom field types
       const typeId = resolveDataTypeId(cf);
       const curr = (ts.dynamicFieldValues as Record<string, unknown>)?.[cf.id];
 
       // DATE: date only (no time)
-      if (typeId === DATA_TYPES.DATE) {
+      if (typeId === DataTypeEnum.Date) {
         snap[cf.id] = createSnapshotEntry(cf, normalizeDateToIso(curr, true), 'value');
       }
       // TIME: datetime (date with time)
-      else if (typeId === DATA_TYPES.TIME) {
+      else if (typeId === DataTypeEnum.DateTime) {
         snap[cf.id] = createSnapshotEntry(cf, normalizeDateToIso(curr, false), 'value');
       }
       // DROPDOWN: multi-select dropdown
-      else if (typeId === DATA_TYPES.DROPDOWN) {
+      else if (typeId === DataTypeEnum.Dropdown) {
         const candidates = cf?.dropdownGroup?.values || [];
         const initialOptions = cf?.initialOptions || cf?.InitialOptions || [];
         const ids = convertDropdownValueToIds(curr, candidates, initialOptions);
         snap[cf.id] = createSnapshotEntry(cf, null, 'dropdownSet', { set: new Set(ids) });
       }
-      // DOCUMENT: file/media fields
-      else if (typeId === DATA_TYPES.DOCUMENT) {
+      // DOCUMENT / MEDIA: file/media fields
+      else if (typeId === DataTypeEnum.Document || typeId === DataTypeEnum.Image || typeId === DataTypeEnum.Media) {
         const existingIds = extractFileIds(Array.isArray(curr) ? curr : []);
         snap[cf.id] = createSnapshotEntry(cf, null, 'media', { set: new Set(existingIds) });
       }
@@ -207,20 +207,20 @@ export function computeFieldResponseDiffs(
       const ids = (formState.assigneeCount || []).map(a => String(a.id));
       addSetDiff(cf, new Set(ids));
     } else {
-      // Generic custom fields - use DATA_TYPES constants for all types
+      // Generic custom fields - use DataTypeEnum constants for all types
       const typeId = resolveDataTypeId(cf);
       const curr = formState.dynamicFieldValues?.[cf.id];
 
       // DATE: date only (no time)
-      if (typeId === DATA_TYPES.DATE) {
+      if (typeId === DataTypeEnum.Date) {
         addDiff(cf, normalizeDateToIso(curr, true));
       }
       // TIME: datetime (date with time)
-      else if (typeId === DATA_TYPES.TIME) {
+      else if (typeId === DataTypeEnum.DateTime) {
         addDiff(cf, normalizeDateToIso(curr, false));
       }
       // DROPDOWN: handle single-select vs multi-select dropdowns
-      else if (typeId === DATA_TYPES.DROPDOWN) {
+      else if (typeId === DataTypeEnum.Dropdown) {
         const candidates = cf?.dropdownGroup?.values || [];
         const initialOptions = cf?.initialOptions || cf?.InitialOptions || [];
         const ids = convertDropdownValueToIds(curr, candidates, initialOptions);
@@ -263,7 +263,7 @@ export function computeFieldResponseDiffs(
           // Multi-select dropdown: use set diff (adds + deletes)
           addSetDiff(cf, currentSet);
         }
-      } else if (typeId === DATA_TYPES.DOCUMENT) {
+      } else if (typeId === DataTypeEnum.Document || typeId === DataTypeEnum.Image || typeId === DataTypeEnum.Media) {
         // Skip the system Attachment field here; it has a dedicated handler below
         if (cf.defaultFieldId === DefaultFieldIds.Attachment) {
           // handled in the dedicated attachments diff block

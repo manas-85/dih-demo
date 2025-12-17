@@ -115,10 +115,14 @@ const mapDataTypeIdToType = (dataTypeId: number): string => {
       return 'Image';
     case DataTypeEnum.Document:
       return 'Document';
+    case DataTypeEnum.Decimal:
+      return 'Decimal Number';
     case DataTypeEnum.WholeNumber:
       return 'Whole Number';
     case DataTypeEnum.PhoneNumber:
       return 'Phone';
+    case DataTypeEnum.Email:
+      return 'Email';
     default:
       return 'Text';
   }
@@ -425,8 +429,10 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
     { value: DataTypeEnum.Dropdown, label: 'Dropdown', icon: faList },
     { value: DataTypeEnum.Image, label: 'Image', icon: faImage },
     { value: DataTypeEnum.Document, label: 'Document', icon: faFile },
+    { value: DataTypeEnum.Decimal, label: 'Decimal Number', icon: faInputNumeric },
     { value: DataTypeEnum.WholeNumber, label: 'Whole Number', icon: faInputNumeric },
     { value: DataTypeEnum.PhoneNumber, label: 'Phone Number', icon: faMobileScreen },
+    { value: DataTypeEnum.Email, label: 'Email', icon: faEnvelope },
   ];
 
   // Helper function to map field type string back to dataTypeId
@@ -446,11 +452,16 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
         return DataTypeEnum.Image;
       case 'Document':
         return DataTypeEnum.Document;
+      case 'Decimal':
+      case 'Decimal Number':
+        return DataTypeEnum.Decimal;
       case 'Number':
       case 'Whole Number': // Support both old and new label format
         return DataTypeEnum.WholeNumber;
       case 'Phone':
         return DataTypeEnum.PhoneNumber;
+      case 'Email':
+        return DataTypeEnum.Email;
       default:
         return DataTypeEnum.Text;
     }
@@ -1510,13 +1521,18 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
           return DataTypeEnum.Image;
         case 'Document':
           return DataTypeEnum.Document;
-        case 'Number':
-        case 'Whole Number': // Support both old and new label format
-          return DataTypeEnum.WholeNumber;
-        case 'Phone':
-          return DataTypeEnum.PhoneNumber;
-        default:
-          return DataTypeEnum.Text;
+      case 'Decimal':
+      case 'Decimal Number':
+        return DataTypeEnum.Decimal;
+      case 'Number':
+      case 'Whole Number': // Support both old and new label format
+        return DataTypeEnum.WholeNumber;
+      case 'Phone':
+        return DataTypeEnum.PhoneNumber;
+      case 'Email':
+        return DataTypeEnum.Email;
+      default:
+        return DataTypeEnum.Text;
       }
     };
 

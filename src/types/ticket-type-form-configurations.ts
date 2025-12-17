@@ -150,17 +150,6 @@ export interface PublishFormConfigurationDraftResponse {
 }
 
 // Constants
-export const DATA_TYPES = {
-  TEXT: 1,
-  DATE: 2,
-  TIME: 3,
-  DROPDOWN: 4,
-  NUMBER: 5,
-  DOCUMENT: 6,
-  CHECKBOX: 7,
-  EMAIL: 8,
-  PHONE: 9,
-} as const;
 
 export const INPUT_TYPE_GROUPS = {
   VALUE: 'VALUE' as const,
