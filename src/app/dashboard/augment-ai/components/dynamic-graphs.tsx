@@ -3,7 +3,9 @@ import ReactECharts from 'echarts-for-react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Card, CardContent, Typography, Divider, Stack, Box, useTheme, useMediaQuery } from '@mui/material';
+import { Card, CardContent, Typography, Divider, Stack, Box, useTheme, useMediaQuery, IconButton, SvgIcon, Tooltip } from '@mui/material';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faEye, faEyeSlash } from '@fortawesome/pro-regular-svg-icons';
 import './styles/copied-graph2.css';
 import { Theme } from '@mui/system/createTheme/createTheme';
 
@@ -11,14 +13,14 @@ import { Theme } from '@mui/system/createTheme/createTheme';
 const COLOR_PALETTE_LIGHT = [
   '#2970FF', // Blue
   '#16B364', // Green
-  '#ffd200', // Gold
-  '#06AED4', // Cyan
   '#875BF7', // Violet
   '#F79009', // Orange
   '#D444F1', // Fuchsia
   '#F63D68', // Rosé
   '#fff0af', // Vanilla
   '#ebdcdc', // Timberwolf
+  '#06AED4', // Cyan
+  '#ffd200', // Gold
   '#2970FF', // Repeat for larger datasets
   '#16B364',
   '#ffd200',
@@ -30,14 +32,14 @@ const COLOR_PALETTE_LIGHT = [
 const COLOR_PALETTE_DARK = [
   '#2970FF', // Blue
   '#16B364', // Green
-  '#ffd200', // Gold
-  '#06AED4', // Cyan
   '#875BF7', // Violet
   '#F79009', // Orange
   '#D444F1', // Fuchsia
   '#F63D68', // Rosé
   '#fff0af', // Vanilla
   '#ebdcdc', // Timberwolf
+  '#06AED4', // Cyan
+  '#ffd200', // Gold
   '#2970FF', // Repeat for larger datasets
   '#16B364',
   '#ffd200',
@@ -50,14 +52,14 @@ const BAR_COLORS_LIGHT = {
   vertical: [
     '#2970FF', // Blue
     '#16B364', // Green
-    '#ffd200', // Gold
-    '#06AED4', // Cyan
     '#875BF7', // Violet
     '#F79009', // Orange
     '#D444F1', // Fuchsia
     '#F63D68', // Rosé
     '#fff0af', // Vanilla
     '#ebdcdc', // Timberwolf
+    '#06AED4', // Cyan
+    '#ffd200', // Gold
     '#2970FF', // Repeat for larger datasets
     '#16B364',
     '#ffd200',
@@ -67,14 +69,14 @@ const BAR_COLORS_LIGHT = {
   horizontal: [
     '#2970FF', // Blue
     '#16B364', // Green
-    '#ffd200', // Gold
-    '#06AED4', // Cyan
     '#875BF7', // Violet
     '#F79009', // Orange
     '#D444F1', // Fuchsia
     '#F63D68', // Rosé
     '#fff0af', // Vanilla
     '#ebdcdc', // Timberwolf
+    '#06AED4', // Cyan
+    '#ffd200', // Gold
     '#2970FF', // Repeat for larger datasets
     '#16B364',
     '#ffd200',
@@ -88,14 +90,14 @@ const BAR_COLORS_DARK = {
   vertical: [
     '#2970FF', // Blue
     '#16B364', // Green
-    '#ffd200', // Gold
-    '#06AED4', // Cyan
     '#875BF7', // Violet
     '#F79009', // Orange
     '#D444F1', // Fuchsia
     '#F63D68', // Rosé
     '#fff0af', // Vanilla
     '#ebdcdc', // Timberwolf
+    '#06AED4', // Cyan
+    '#ffd200', // Gold
     '#2970FF', // Repeat for larger datasets
     '#16B364',
     '#ffd200',
@@ -105,14 +107,14 @@ const BAR_COLORS_DARK = {
   horizontal: [
     '#2970FF', // Blue
     '#16B364', // Green
-    '#ffd200', // Gold
-    '#06AED4', // Cyan
     '#875BF7', // Violet
     '#F79009', // Orange
     '#D444F1', // Fuchsia
     '#F63D68', // Rosé
     '#fff0af', // Vanilla
     '#ebdcdc', // Timberwolf
+    '#06AED4', // Cyan
+    '#ffd200', // Gold
     '#2970FF', // Repeat for larger datasets
     '#16B364',
     '#ffd200',
@@ -496,7 +498,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
         rows.push(
           <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
             <div className='single-chart' key={i} style={{ width: '100%' }}>
-              {renderChartCard(currentChart, i, true)}
+              <ChartCard chart={currentChart} idx={i} isSingle={true} />
             </div>
           </div>
         );
@@ -509,7 +511,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
         rows.push(
           <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
             <div className='single-chart' key={i} style={{ width: '100%' }}>
-              {renderChartCard(currentChart, i, true)}
+              <ChartCard chart={currentChart} idx={i} isSingle={true} />
             </div>
           </div>
         );
@@ -523,7 +525,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
         rows.push(
           <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
             <div className='single-chart' key={i} style={{ width: '100%' }}>
-              {renderChartCard(currentChart, i, true)}
+              <ChartCard chart={currentChart} idx={i} isSingle={true} />
             </div>
           </div>
         );
@@ -536,10 +538,10 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
         <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
           {rowCharts.length === 1 ? (
             <div className='single-chart' key={i} style={{ width: '100%' }}>
-              {renderChartCard(rowCharts[0], i, true)}
+              <ChartCard chart={rowCharts[0]} idx={i} isSingle={true} />
             </div>
           ) : (
-            rowCharts.map((chart, idx) => renderChartCard(chart, i * 2 + idx, false))
+            rowCharts.map((chart, idx) => <ChartCard key={i * 2 + idx} chart={chart} idx={i * 2 + idx} isSingle={false} />)
           )}
         </div>
       );
@@ -562,13 +564,17 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
     }
 
     if (type === 'radar') {
-      // Support both legacy {values} and new {series:[{values}]}
+      // Support multiple formats: {values}, {series:[{values}]}, or direct series keys
       const hasCategories = (data.categories?.length ?? 0) > 0 || (data.labels?.length ?? 0) > 0;
       const hasValuesArray = Array.isArray(data.values) && data.values.length > 0;
       const hasSeriesArray =
         Array.isArray(data.series) && data.series.length > 0 && data.series.every((s: any) => Array.isArray(s?.values) && s.values.length > 0);
+      
+      // Check for series as direct keys (Format 4)
+      const excludeKeys = ['categories', 'labels', 'x_axis', 'y_axis', 'stacked'];
+      const hasDirectSeriesKeys = Object.keys(data).some(key => !excludeKeys.includes(key) && Array.isArray(data[key]) && data[key].length > 0);
 
-      return hasCategories && (hasValuesArray || hasSeriesArray);
+      return hasCategories && (hasValuesArray || hasSeriesArray || hasDirectSeriesKeys);
     }
 
     if (type === 'bubble') {
@@ -627,9 +633,12 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
     return false;
   };
 
-  // Helper function to render individual chart cards with error handling
-  const renderChartCard = (chart: any, idx = 0, isSingle = false) => {
+  // Chart Card Component to properly use hooks
+  const ChartCard = ({ chart, idx, isSingle }: { chart: any; idx: number; isSingle: boolean }) => {
     console.log(`📊 Rendering chart card: ${chart?.title || 'NO TITLE'}, idx: ${idx}`, chart);
+
+    // Add state for label visibility toggle
+    const [showLabels, setShowLabels] = React.useState(false);
 
     if (!chart) {
       console.error('❌ Chart is null/undefined!');
@@ -644,6 +653,9 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
       const chartType = String(chart.type || '').toLowerCase().replace(/-/g, '_');
       const isNetworkGraph = chartType === 'network_graph';
       const chartHeight = isNetworkGraph ? '600px' : '400px';
+      
+      // Check if this chart type should show the label toggle button
+      const showLabelToggle = chartType === 'bubble' || chartType === 'area';
 
       return (
         <div
@@ -663,15 +675,48 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
         >
           <div
             style={{
-              fontWeight: 600,
-              fontSize: 18,
-              color: theme.palette.text.primary,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
               marginBottom: 12,
-              textAlign: 'center',
-              letterSpacing: 0.2,
             }}
           >
-            {chart.title}
+            <div
+              style={{
+                fontWeight: 600,
+                fontSize: 18,
+                color: theme.palette.text.primary,
+                textAlign: 'center',
+                letterSpacing: 0.2,
+                flex: 1,
+              }}
+            >
+              {chart.title}
+            </div>
+            {chartHasData && showLabelToggle && (
+              <Tooltip title={showLabels ? 'Hide Labels' : 'Show Labels'} arrow>
+                <Stack direction='row' alignItems='center' gap={1}>
+                  <Typography variant='body2' color='text.secondary'>
+                    {showLabels ? 'Hide Labels:' : 'Show Labels:'}
+                  </Typography>
+                  <IconButton
+                    onClick={() => setShowLabels(!showLabels)}
+                    size='small'
+                    sx={{
+                      ml: 1,
+                      color: showLabels ? theme.palette.primary.main : theme.palette.text.secondary,
+                      '&:hover': {
+                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
+                      },
+                    }}
+                  >
+                    <SvgIcon sx={{ fontSize: '20px !important' }}>
+                      <FontAwesomeIcon icon={showLabels ? faEye : faEyeSlash} />
+                    </SvgIcon>
+                  </IconButton>
+                </Stack>
+              </Tooltip>
+            )}
           </div>
           <div style={{ position: 'relative', width: '100%', height: chartHeight, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {!chartHasData ? (
@@ -712,7 +757,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
 
                     return (
                       <ReactECharts
-                        option={getEChartOption(chart, theme, isLargeScreen, sideNavOpen, mobileSize)}
+                        option={getEChartOption(chart, theme, isLargeScreen, sideNavOpen, mobileSize, showLabels)}
                         style={{ height: '100%', width: '100%' }}
                         opts={{ renderer: 'canvas' }}
                         onEvents={onEvents}
@@ -973,7 +1018,7 @@ const getAxisLabelStyle = (textColor: string) => ({
   color: textColor,
 });
 
-const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false, sideNavOpen: boolean = false, mobileSize: boolean = false): any => {
+const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false, sideNavOpen: boolean = false, mobileSize: boolean = false, showLabels: boolean = false): any => {
   // Normalize type: lower case, replace dashes with underscores, map aliases
   let type = (chart.type || '').toLowerCase().replace(/-/g, '_');
   if (type === 'heat') type = 'heatmap';
@@ -1917,6 +1962,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
       // 1. chart.data.series: [{name, values}]
       // 2. chart.data.values as array of objects: [{name, data}] or [{name, values}]
       // 3. chart.data.values as simple array: [1, 2, 3]
+      // 4. Series as direct keys in chart.data: { "Central A": [1,2,3], "Central B": [4,5,6] }
       const radarCategories = chart.data.categories || chart.data.labels || [];
       
       let seriesArray: any[] = [];
@@ -1938,6 +1984,17 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         } else {
           // Format 3: Simple array (single series)
           seriesArray = [{ name: chart.title || 'Series', values: chart.data.values }];
+        }
+      } else {
+        // Format 4: Series as direct keys in chart.data (excluding 'categories' and 'labels')
+        const excludeKeys = ['categories', 'labels', 'x_axis', 'y_axis', 'stacked'];
+        const seriesKeys = Object.keys(chart.data).filter(key => !excludeKeys.includes(key) && Array.isArray(chart.data[key]));
+        
+        if (seriesKeys.length > 0) {
+          seriesArray = seriesKeys.map(key => ({
+            name: key,
+            values: chart.data[key],
+          }));
         }
       }
       
@@ -2130,11 +2187,19 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             symbol: 'circle',
             symbolSize: 8,
             label: {
-              show: true,
+              show: showLabels,
               position: 'top',
               formatter: '{c}',
               fontSize: 14,
               color: textColor,
+            },
+            emphasis: {
+              label: {
+                show: true,
+                fontSize: 16,
+                fontWeight: 'bold',
+                color: textColor,
+              },
             },
           },
         ];
@@ -2363,6 +2428,19 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               shadowColor: isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.35)',
               opacity: 0.9,
             },
+            label: {
+              show: showLabels,
+              formatter: function (params: any) {
+                if (chart.data.text) {
+                  return chart.data.text[params.dataIndex];
+                }
+                return params.data.name;
+              },
+              position: 'top',
+              fontSize: 13,
+              color: textColor,
+              fontWeight: '500',
+            },
             emphasis: {
               scale: true,
               focus: 'self',
@@ -2382,20 +2460,9 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 },
                 position: 'top',
                 fontSize: 16,
+                fontWeight: 'bold',
                 color: textColor,
               },
-            },
-            label: {
-              show: true,
-              formatter: function (params: any) {
-                if (chart.data.text) {
-                  return chart.data.text[params.dataIndex];
-                }
-                return params.data.name;
-              },
-              position: 'top',
-              fontSize: 12,
-              color: textColor,
             },
           },
         ],
@@ -2481,6 +2548,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             },
             emphasis: {
               label: {
+                show: true,
                 fontSize: 14,
                 fontWeight: 'bold',
                 color: '#fff',
@@ -2506,7 +2574,10 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
       };
 
     case 'heatmap':
-      const heatmapColors = isDark ? ['#1e1b4b', '#3b82f6', '#7c3aed', '#a855f7'] : ['#f3d9ed', '#b81fb7', '#9a199d', '#820263'];
+      // Use custom blue palette for the heatmap (light mode: lightest to darkest for low to high values)
+      const heatmapColors = isDark
+        ? ['#1e1b4b', '#3b82f6', '#7c3aed', '#a855f7']
+        : ['#edf2fb', '#bae0f3', '#87ceeb', '#6cbde9', '#50abe7']; // Alice Blue -> Columbia -> Sky -> Maya -> Picton (light to dark)
       return {
         backgroundColor,
         color: heatmapColors,
@@ -2583,6 +2654,11 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               color: textColor,
             },
             emphasis: {
+              label: {
+                show: true,
+                fontWeight: 'bold',
+                color: textColor,
+              },
               itemStyle: {
                 shadowBlur: 10,
                 shadowColor: isDark ? 'rgba(0,0,0,0.7)' : 'rgba(0,0,0,0.5)',
@@ -2596,6 +2672,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
 
     case 'treemap':
       const treemapColors = getColorPalette(isDark);
+      // Shuffle colors to get random distribution from the palette
+      const shuffledColors = [...treemapColors].sort(() => Math.random() - 0.5);
       return {
         backgroundColor,
         tooltip: {
@@ -2614,7 +2692,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               name: label,
               value: chart.data.values[i],
               itemStyle: {
-                color: treemapColors[i % 6],
+                color: shuffledColors[i % shuffledColors.length],
               },
             })),
             label: {
@@ -2630,6 +2708,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               shadowBlur: 10,
             },
             emphasis: {
+              label: {
+                show: true,
+                fontSize: 16,
+                fontWeight: 'bold',
+                color: '#fff',
+              },
               itemStyle: {
                 shadowBlur: 20,
                 shadowColor: isDark ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.4)',
@@ -2803,6 +2887,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 shadowColor: isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.3)',
               },
               label: {
+                show: true,
                 fontSize: 13,
                 fontWeight: 'bold',
               },
@@ -3379,6 +3464,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             },
             emphasis: {
               focus: 'adjacency',
+              label: {
+                show: true,
+                fontSize: 14,
+                fontWeight: 'bold',
+                color: textColor,
+              },
               lineStyle: {
                 width: 4,
                 opacity: 1,
