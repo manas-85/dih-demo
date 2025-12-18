@@ -3470,8 +3470,6 @@ const Page = ({ bulkFormReset }: PageProps) => {
           <>
             <Scrollbar sx={{ maxHeight: 'calc(100vh - 115px)' }}>
               <BulkCreationDrawer
-                resetForm={bulkFormReset}
-                closeDrawer={BulkCreationDrawerClose}
                 onSaveStatusChange={setIsBulkSaveDisabled}
                 onSaveHandlerReady={handleSaveHandlerReady}
                 onClose={BulkCreationDrawerClose}
