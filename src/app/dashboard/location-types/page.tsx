@@ -51,15 +51,22 @@ import NavInfo from 'src/sections/dashboard/templates/nav-info';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay, StyledGridOverlay } from 'src/custom-components/reusable-functions/functions';
+import {
+  StyledDataGrid,
+  CustomNoRowsOverlay,
+  CustomNoResultOverlay,
+  StyledGridOverlay,
+  stringAvatar,
+} from 'src/custom-components/reusable-functions/functions';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { paths } from 'src/paths';
 import { locationsApi } from 'src/app/api/locations';
 import { LocationType, CreateLocationTypeRequest, UpdateLocationTypeRequest, AddCategoryRequest } from 'src/types/location-types';
 import { AdminPermissionGuard } from '@/components/guards/admin-permission-guard';
-import { formatTimestampForExport } from '@/lib/utils/helpers';
+import { formatLastModifiedDate, formatTimestampForExport } from '@/lib/utils/helpers';
 import { createExcelPreProcess, createExcelPostProcess } from '@/lib/utils/excel-export-helpers';
+import { AvatarBackgroundColor, getLighterColorByIndex, getColorByIndex } from '@/custom-components/avatar-background-color/avatarBgColor';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -439,6 +446,8 @@ const Page = () => {
     }
   };
 
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
+
   // Excel export helpers
   const exceljsPreProcess = createExcelPreProcess('Location Types');
   const exceljsPostProcess = createExcelPostProcess();
@@ -615,9 +624,20 @@ const Page = () => {
           {isLoading ? (
             <Skeleton width={170} />
           ) : (
-            <Typography variant='body2' color='text.secondary'>
-              {params.value || '--'}
-            </Typography>
+            <Box>
+              <Stack direction='row' gap={1} alignItems='center'>
+                <Avatar
+                  sx={{
+                    width: '25px',
+                    height: '25px',
+                    fontSize: '12px',
+                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.value)?.color || '#FFFFFF',
+                  }}
+                  {...stringAvatar(params.value || '--')}
+                />
+                {params.value || '--'}
+              </Stack>
+            </Box>
           )}
         </>
       ),
@@ -641,7 +661,43 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: any) => {
+        // Use raw date from row, not params.value (which is formatted by valueGetter)
+        const dateValue = params.row?.updatedAt || params.row?.createdAt;
+        const updatedByFullName = params.row?.createdByName || '';
+
+        return (
+          <>
+            {loading ? (
+              <Skeleton width={170} />
+            ) : (
+              <Box>
+                <Stack direction='row' gap={1} alignItems='center'>
+                  {updatedByFullName && (
+                    <Avatar
+                      sx={{
+                        width: '25px',
+                        height: '25px',
+                        fontSize: '12px',
+                        backgroundColor: avatarBackgroundColors.find(color => color.id === updatedByFullName)?.color || '#FFFFFF',
+                      }}
+                      {...stringAvatar(updatedByFullName || '--')}
+                    />
+                  )}
+                  <Typography variant='body2' color='text.secondary'>
+                    {updatedByFullName && dateValue
+                      ? `${updatedByFullName} | ${formatLastModifiedDate(dateValue)}`
+                      : dateValue
+                        ? formatLastModifiedDate(dateValue)
+                        : '--'}
+                  </Typography>
+                </Stack>
+              </Box>
+            )}
+          </>
+        );
+      },
+      /* renderCell: (params: any) => (
         <>
           {isLoading ? (
             <Skeleton width={170} />
@@ -657,7 +713,7 @@ const Page = () => {
             </Typography>
           )}
         </>
-      ),
+      ), */
     },
     {
       field: 'actions',
@@ -707,6 +763,15 @@ const Page = () => {
   useEffect(() => {
     fetchLocationTypes();
   }, []);
+
+  useEffect(() => {
+    const initialColors = locationTypes.map((row, index) => ({
+      id: row.createdByName || '',
+      color: getColorByIndex(index),
+      lighterColor: getLighterColorByIndex(index),
+    }));
+    setAvatarBackgroundColors(initialColors);
+  }, [locationTypes]);
 
   // Persist density changes to localStorage
   useEffect(() => {
