@@ -25,7 +25,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { FileDropzone } from 'src/components/file-dropzone';
 import type { File } from 'src/components/file-dropzone';
 import { ConfiguredField, TicketCreationFormState, AssigneeOption, DefaultFieldIds } from '@/types/tickets';
-import { DATA_TYPES } from '@/types/ticket-type-form-configurations';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
 
 interface DynamicFieldRendererProps {
   field: ConfiguredField;
@@ -186,41 +186,51 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       return dynamicValue;
     }
 
-    // Return default values based on DATA_TYPES
+    // Return default values based on DataTypeEnum
     const dataTypeId = field.dataTypeId;
     
     // DATE: date only fields
-    if (dataTypeId === DATA_TYPES.DATE) {
+    if (dataTypeId === DataTypeEnum.Date) {
       return null; // Let DatePicker handle empty state
     }
     
     // TIME: datetime fields
-    if (dataTypeId === DATA_TYPES.TIME) {
+    if (dataTypeId === DataTypeEnum.DateTime) {
       return null; // Let DateTimePicker handle empty state
     }
     
     // DROPDOWN: dropdown fields (single-select custom dropdowns)
-    if (dataTypeId === DATA_TYPES.DROPDOWN) {
+    if (dataTypeId === DataTypeEnum.Dropdown) {
       return null; // Autocomplete handles null
     }
     
-    // CHECKBOX: boolean fields
-    if (dataTypeId === DATA_TYPES.CHECKBOX) {
-      return false;
-    }
-    
-    // NUMBER: numeric fields
-    if (dataTypeId === DATA_TYPES.NUMBER) {
+    // NUMBER-like: numeric fields (Decimal, WholeNumber, coordinates)
+    if (
+      dataTypeId === DataTypeEnum.Decimal ||
+      dataTypeId === DataTypeEnum.WholeNumber ||
+      dataTypeId === DataTypeEnum.Longitude ||
+      dataTypeId === DataTypeEnum.Latitude
+    ) {
       return '';
     }
     
-    // EMAIL, PHONE, TEXT: string fields
-    if (dataTypeId === DATA_TYPES.EMAIL || dataTypeId === DATA_TYPES.PHONE || dataTypeId === DATA_TYPES.TEXT) {
+    // EMAIL, PHONE, TEXT-like: string fields
+    if (
+      dataTypeId === DataTypeEnum.Email ||
+      dataTypeId === DataTypeEnum.PhoneNumber ||
+      dataTypeId === DataTypeEnum.Text ||
+      dataTypeId === DataTypeEnum.Notes ||
+      dataTypeId === DataTypeEnum.BarCode
+    ) {
       return '';
     }
     
-    // DOCUMENT: handled separately via files
-    if (dataTypeId === DATA_TYPES.DOCUMENT) {
+    // DOCUMENT / MEDIA: handled separately via files
+    if (
+      dataTypeId === DataTypeEnum.Document ||
+      dataTypeId === DataTypeEnum.Image ||
+      dataTypeId === DataTypeEnum.Media
+    ) {
       return [];
     }
 
@@ -235,8 +245,8 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
 
   // Note: Attachment/image/document and Summary are handled inside the switch based on dataTypeId/name
 
-  // Helper to resolve DATA_TYPES constant from field configuration
-  // Uses DATA_TYPES constants from ticket-type-form-configurations.ts
+  // Helper to resolve DataTypeEnum from field configuration
+  // Uses DataTypeEnum constants from dataTypeEnum.ts
   // NOTE: dataTypeName is user-configurable and can be anything, so we ONLY use dataTypeId
   const resolveDataTypeId = (): number => {
     // Primary: Use dataTypeId if provided (source of truth from backend)
@@ -246,22 +256,24 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
 
     // Special system fields: Use defaultFieldId for system fields
     if (isAttachment || defaultId === DefaultFieldIds.Attachment) {
-      return DATA_TYPES.DOCUMENT;
+      return DataTypeEnum.Document;
     }
 
     // If field has dropdownGroup, it's a dropdown (for backward compatibility)
     if (field.dropdownGroup?.values && field.dropdownGroup.values.length > 0) {
-      return DATA_TYPES.DROPDOWN;
+      return DataTypeEnum.Dropdown;
     }
 
     // Default: Treat unknown/missing types as TEXT
     // Do NOT infer from dataTypeName as it's user-configurable and unreliable
-    return DATA_TYPES.TEXT;
+    return DataTypeEnum.Text;
   };
 
-  // Render based on DATA_TYPES constants
-  switch (resolveDataTypeId()) {
-    case DATA_TYPES.TEXT: {
+  // Render based on DataTypeEnum constants
+  const resolvedTypeId = resolveDataTypeId();
+  switch (resolvedTypeId) {
+    case DataTypeEnum.Text:
+    case DataTypeEnum.Notes: {
       return (
         <TableRow key={fieldKey}>
           <TableCell>
@@ -303,7 +315,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       );
     }
 
-    case DATA_TYPES.DATE:
+    case DataTypeEnum.Date:
       return (
         <TableRow key={fieldKey}>
           <TableCell>
@@ -341,7 +353,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
         </TableRow>
       );
 
-    case DATA_TYPES.TIME:
+    case DataTypeEnum.DateTime:
       return (
         <TableRow key={fieldKey}>
           <TableCell>
@@ -378,7 +390,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
         </TableRow>
       );
 
-    case DATA_TYPES.DROPDOWN:
+    case DataTypeEnum.Dropdown:
       // Special handling for Priority fields
       if (isPriority) {
         const priorityOptions = formState.priorityOptions || [];
@@ -643,7 +655,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
         </TableRow>
       );
 
-    case DATA_TYPES.DOCUMENT:
+    case DataTypeEnum.Document:
       return (
         <TableRow key={fieldKey}>
           <TableCell className='longHeight-Attachmentlabel'>
@@ -677,7 +689,10 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
         </TableRow>
       );
 
-    case DATA_TYPES.NUMBER:
+    case DataTypeEnum.Decimal:
+    case DataTypeEnum.WholeNumber:
+    case DataTypeEnum.Longitude:
+    case DataTypeEnum.Latitude:
       return (
         <TableRow key={fieldKey}>
           <TableCell>
@@ -712,38 +727,8 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
         </TableRow>
       );
 
-    case DATA_TYPES.CHECKBOX:
-      return (
-        <TableRow key={fieldKey}>
-          <TableCell>
-            {field.displayName}
-            {field.isRequired && <sup className='required-asterisk'>*</sup>}
-          </TableCell>
-          <TableCell>
-            <Switch
-              size='medium'
-              checked={Boolean(getFieldValue())}
-              onChange={(e) => handleFieldValueChange(e.target.checked)}
-              sx={{
-                '&.MuiSwitch-root': {
-                  width: '60px !important',
-                },
-                '& .MuiSwitch-track': {
-                  borderRadius: '12px',
-                },
-                '& .MuiSwitch-thumb': {
-                  marginBottom: '4px',
-                  height: '20px',
-                  width: '20px',
-                },
-              }}
-            />
-          </TableCell>
-        </TableRow>
-      );
-
-    case DATA_TYPES.EMAIL:
-    case DATA_TYPES.PHONE:
+    case DataTypeEnum.Email:
+    case DataTypeEnum.PhoneNumber:
       return (
         <TableRow key={fieldKey}>
           <TableCell>
@@ -752,7 +737,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
           </TableCell>
           <TableCell>
             <TextField
-              type={resolveDataTypeId() === DATA_TYPES.EMAIL ? 'email' : 'tel'}
+              type={resolvedTypeId === DataTypeEnum.Email ? 'email' : 'tel'}
               placeholder={field.displayName}
               fullWidth
               value={getFieldValue()}

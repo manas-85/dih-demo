@@ -45,8 +45,20 @@ import {
   faPhotoFilmMusic,
   faTableList,
 } from '@fortawesome/pro-regular-svg-icons';
-import { faTriangleExclamation } from '@fortawesome/pro-light-svg-icons';
-import { faChevronDown, faChevronUp, faChevronLeft, faChevronRight } from '@fortawesome/pro-light-svg-icons';
+import {
+  faTriangleExclamation,
+  faChevronDown,
+  faChevronUp,
+  faChevronLeft,
+  faChevronRight,
+  faCalendar,
+  faClock,
+  faList,
+  faBarcode,
+  faInputNumeric,
+  faEnvelope,
+  faPhone,
+} from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import {
   SvgIcon,
@@ -85,6 +97,14 @@ const getDataTypeId = (dropdownSource: string): number => {
   switch (dropdownSource) {
     case 'text':
       return DataTypeEnum.Text;
+    case 'paragraph':
+      return DataTypeEnum.Notes;
+    case 'email':
+      return DataTypeEnum.Email;
+    case 'phone':
+      return DataTypeEnum.PhoneNumber;
+    case 'wholenumber':
+      return DataTypeEnum.WholeNumber;
     case 'number':
       return DataTypeEnum.Decimal;
     case 'date':
@@ -93,6 +113,9 @@ const getDataTypeId = (dropdownSource: string): number => {
       return DataTypeEnum.DateTime;
     case 'dropdown':
       return DataTypeEnum.Dropdown;
+    case 'barcode':
+      // Backend may treat barcode as a specialized text-based field using configurationJson.dataType
+      return DataTypeEnum.BarCode;
     default:
       return DataTypeEnum.Text; // Default fallback
   }
@@ -105,6 +128,21 @@ const fieldTypes = [
   { value: 'MEDIA', label: 'Media', icon: faPhotoFilmMusic, group: 'other' },
   { value: 'OPTION_CHOICE', label: 'Option Choice', icon: faBallotCheck, group: 'other' },
   { value: 'NOTES', label: 'Notes', icon: faNoteSticky, group: 'other' },
+];
+
+// Data type options for VALUE attribute (Form Configuration → Data Types)
+// These must visually align with the Field Bank field types
+const dataTypeOptions = [
+  { value: 'text', label: 'Text', icon: faText },
+  { value: 'paragraph', label: 'Paragraph', icon: faNoteSticky },
+  { value: 'email', label: 'Email', icon: faEnvelope },
+  { value: 'barcode', label: 'Barcode', icon: faBarcode },
+  { value: 'phone', label: 'Phone Number', icon: faPhone },
+  { value: 'wholenumber', label: 'Whole Number', icon: faInputNumeric },
+  { value: 'number', label: 'Decimal', icon: faInputNumeric },
+  { value: 'date', label: 'Date', icon: faCalendar },
+  { value: 'datetime', label: 'Date Time', icon: faClock },
+  { value: 'dropdown', label: 'Dropdown', icon: faList },
 ];
 
 // Group the field types
@@ -176,7 +214,9 @@ const createFieldValidationSchema = (existingFieldNames: string[], currentFieldN
       .min(1, 'At least one attribute must be selected')
       .required('Attributes are required'),
     // VALUE (Data Type) validations
-    dropdownSource: Yup.string().oneOf(['text', 'number', 'date', 'datetime', 'dropdown']).optional(),
+    dropdownSource: Yup.string()
+      .oneOf(['text', 'paragraph', 'email', 'barcode', 'phone', 'wholenumber', 'number', 'date', 'datetime', 'dropdown'])
+      .optional(),
     datatypesSource: Yup.string().oneOf(['custom', 'system']).optional(),
     dropdownOptions: Yup.array()
       .of(Yup.string().trim().min(1))
@@ -322,10 +362,11 @@ const createFormValuesFromInputConfigs = (field: FormField): any => {
       case 'VALUE':
         formValues.datatypesRequired = config.requirementLevel === 'REQUIRED';
         if (configData.dataType) {
+          // Prefer explicit dataType from configurationJson when present
           formValues.dropdownSource = configData.dataType;
         }
-        // Handle dataTypeId if available
-        if (config.dataTypeId) {
+        // Handle dataTypeId if available (fallback when configurationJson does not specify dataType)
+        if (config.dataTypeId && !configData.dataType) {
           // Map dataTypeId back to dropdownSource for form display
           const dataTypeMapping: { [key: number]: string } = {
             [DataTypeEnum.Text]: 'text',
@@ -333,6 +374,10 @@ const createFormValuesFromInputConfigs = (field: FormField): any => {
             [DataTypeEnum.Date]: 'date',
             [DataTypeEnum.DateTime]: 'datetime',
             [DataTypeEnum.Dropdown]: 'dropdown',
+            [DataTypeEnum.WholeNumber]: 'wholenumber',
+            [DataTypeEnum.PhoneNumber]: 'phone',
+            [DataTypeEnum.Email]: 'email',
+            [DataTypeEnum.Notes]: 'paragraph',
           };
           formValues.dropdownSource = dataTypeMapping[config.dataTypeId] || 'text';
         }
@@ -713,11 +758,16 @@ const FieldForm = ({
                               }
                             }}
                           >
-                            <MenuItem value='text'>Text</MenuItem>
-                            <MenuItem value='number'>Decimal</MenuItem>
-                            <MenuItem value='date'>Date</MenuItem>
-                            <MenuItem value='datetime'>Date Time</MenuItem>
-                            <MenuItem value='dropdown'>Dropdown</MenuItem>
+                            {dataTypeOptions.map(option => (
+                              <MenuItem key={option.value} value={option.value}>
+                                <Stack direction='row' alignItems='center' spacing={1}>
+                                  <SvgIcon sx={{ fontSize: '16px' }}>
+                                    <FontAwesomeIcon icon={option.icon} />
+                                  </SvgIcon>
+                                  <Typography variant='body2'>{option.label}</Typography>
+                                </Stack>
+                              </MenuItem>
+                            ))}
                           </Select>
                         </FormControl>
                         {false && values.dropdownSource === 'dropdown' && (

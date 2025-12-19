@@ -120,7 +120,11 @@ export enum DataTypeEnum
    /// </summary>
 
    Email = 14,
- 
+
+   /// <summary>
+   /// Bar code
+   /// </summary>
+   BarCode = 15,
 }
  
  

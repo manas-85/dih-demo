@@ -131,6 +131,7 @@ const getFieldTypeDisplayName = (fieldTypeId: string | undefined, fieldTypes?: a
     [DataTypeEnum.Media]: 'Media',
     [DataTypeEnum.Notes]: 'Notes',
     [DataTypeEnum.Decimal]: 'Number',
+    [DataTypeEnum.BarCode]: 'Bar Code',
   };
 
   // Check if fieldTypeId matches an enum value (parse to integer first)
@@ -705,6 +706,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const [editingDropdownOptionValue, setEditingDropdownOptionValue] = useState('');
   const [draggedDropdownOptionIndex, setDraggedDropdownOptionIndex] = useState<number | null>(null);
   const [dragOverDropdownOptionIndex, setDragOverDropdownOptionIndex] = useState<number | null>(null);
+  const [fieldTypes, setFieldTypes] = useState<DataType[]>([]);
 
   // Drag and drop state for core fields
 
@@ -745,6 +747,16 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     });
   }, []); // Only run once on mount
 
+  // Set first field type as default when Add Field modal opens
+  useEffect(() => {
+    if (openAddField && fieldTypes.length > 0 && !newField.type) {
+      const firstFieldTypeId = fieldTypes[0]?.id;
+      if (firstFieldTypeId) {
+        setNewField(prev => ({ ...prev, type: firstFieldTypeId }));
+      }
+    }
+  }, [openAddField, fieldTypes]);
+
   // Field menu state
   const [fieldMenuAnchor, setFieldMenuAnchor] = useState<null | HTMLElement>(null);
   const [selectedField, setSelectedField] = useState<any>(null);
@@ -765,7 +777,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const [isDragging, setIsDragging] = useState(false);
   const [isDraggingRightField, setIsDraggingRightField] = useState(false);
   const [dragStartTime, setDragStartTime] = useState<number | null>(null);
-  const [fieldTypes, setFieldTypes] = useState<DataType[]>([]);
 
   // Field types from API
 
@@ -1709,7 +1720,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       setNewField({
         id: '',
         label: '',
-        type: 'alphanumeric',
+        type: null,
         required: false,
         showInSummary: false,
         dropdownOptions: [],
@@ -1724,7 +1735,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     setNewField({
       id: '',
       label: '',
-      type: 'alphanumeric',
+      type: null,
       required: false,
       showInSummary: false,
       dropdownOptions: [],
@@ -3005,8 +3016,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                 <Typography variant='body2' sx={{ fontWeight: 500 }}>
                                   {view.label || view.name}
                                 </Typography>
-                                {view.id && view.id === selectedCategoryId && (
-                                  hasUnsavedChanges || currentDraftId ? (
+                                {view.id &&
+                                  view.id === selectedCategoryId &&
+                                  (hasUnsavedChanges || currentDraftId ? (
                                     <Tooltip placement='top-start' title='Draft'>
                                       <DescriptionOutlinedIcon
                                         sx={{
@@ -3024,8 +3036,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                         }}
                                       />
                                     </Tooltip>
-                                  )
-                                )}
+                                  ))}
                               </Stack>
                             }
                             size='small'
@@ -4321,117 +4332,119 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                           Add
                         </Button>
                       </Stack>
-                      {editCustomField.dropdownOptions.map((option, index) => (
-                        <Stack
-                          key={index}
-                          direction='row'
-                          alignItems='center'
-                          spacing={1}
-                          onDragOver={editCustomField.dropdownOptions.length > 1 ? e => handleDropdownOptionDragOver(e, index) : undefined}
-                          onDragLeave={editCustomField.dropdownOptions.length > 1 ? handleDropdownOptionDragLeave : undefined}
-                          onDrop={editCustomField.dropdownOptions.length > 1 ? e => handleDropdownOptionDrop(e, index) : undefined}
-                          sx={{
-                            opacity: editCustomField.dropdownOptions.length > 1 && draggedDropdownOptionIndex === index ? 0.5 : 1,
-                            transform: editCustomField.dropdownOptions.length > 1 && dragOverDropdownOptionIndex === index ? 'scale(1.02)' : 'scale(1)',
-                            transition: editCustomField.dropdownOptions.length > 1 ? 'all 0.2s ease-in-out' : 'none',
-                            cursor: editCustomField.dropdownOptions.length > 1 ? 'grab' : 'default',
-                            '&:active': {
-                              cursor: editCustomField.dropdownOptions.length > 1 ? 'grabbing' : 'default',
-                            },
-                          }}
-                        >
-                          {editCustomField.dropdownOptions.length > 1 && (
-                            <IconButton
-                              size='small'
-                              draggable
-                              onDragStart={e => handleDropdownOptionDragStart(e, index)}
-                              sx={{
-                                color: 'text.secondary',
-                                cursor: 'grab',
-                                '&:active': {
-                                  cursor: 'grabbing',
-                                },
-                              }}
-                              onMouseDown={e => e.stopPropagation()}
-                              onClick={e => e.stopPropagation()}
-                            >
-                              <FontAwesomeIcon icon={faGripDotsVertical} />
-                            </IconButton>
-                          )}
-                          <TextField
-                            fullWidth
-                            value={editingDropdownOptionIndex === index ? editingDropdownOptionValue : option.displayText || ''}
-                            disabled={editingDropdownOptionIndex !== index}
-                            onChange={e => {
-                              if (editingDropdownOptionIndex === index) {
-                                setEditingDropdownOptionValue(e.target.value);
-                              } else {
-                                const newValue = e.target.value.trim();
-                                // Check for duplicate options (case-insensitive), excluding the current index
-                                if (newValue) {
-                                  const isDuplicate = (editCustomField.dropdownOptions || []).some(
-                                    (existingOption, idx) => idx !== index && existingOption?.displayText?.toLowerCase() === newValue.toLowerCase()
-                                  );
-
-                                  if (isDuplicate) {
-                                    showSnackbar('error', 'This option already exists. Duplicate options are not allowed.');
-                                    return;
-                                  }
-                                }
-
-                                const updatedOptions = [...editCustomField.dropdownOptions];
-                                if (updatedOptions[index]) {
-                                  updatedOptions[index] = {
-                                    ...updatedOptions[index],
-                                    displayText: e.target.value,
-                                    value: e.target.value,
-                                  };
-                                }
-                                setEditCustomField({
-                                  ...editCustomField,
-                                  dropdownOptions: updatedOptions,
-                                });
-                              }
-                            }}
-                            placeholder='Enter option'
+                      <Box pr={1.25} display='flex' flexDirection='column' gap={2}>
+                        {editCustomField.dropdownOptions.map((option, index) => (
+                          <Stack
+                            key={index}
+                            direction='row'
+                            alignItems='center'
+                            spacing={1}
+                            onDragOver={editCustomField.dropdownOptions.length > 1 ? e => handleDropdownOptionDragOver(e, index) : undefined}
+                            onDragLeave={editCustomField.dropdownOptions.length > 1 ? handleDropdownOptionDragLeave : undefined}
+                            onDrop={editCustomField.dropdownOptions.length > 1 ? e => handleDropdownOptionDrop(e, index) : undefined}
                             sx={{
-                              flexGrow: 1,
-                              '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                borderColor: 'neutral.200',
-                              },
-                              '& .MuiFormLabel-asterisk': {
-                                color: 'error.main',
-                              },
-                              '& .MuiInputBase-root': {
-                                overflow: 'hidden',
-                              },
-                              '& .MuiFilledInput-input': {
-                                paddingTop: '16px !important',
-                                paddingBottom: '14px !important',
+                              opacity: editCustomField.dropdownOptions.length > 1 && draggedDropdownOptionIndex === index ? 0.5 : 1,
+                              transform: editCustomField.dropdownOptions.length > 1 && dragOverDropdownOptionIndex === index ? 'scale(1.02)' : 'scale(1)',
+                              transition: editCustomField.dropdownOptions.length > 1 ? 'all 0.2s ease-in-out' : 'none',
+                              cursor: editCustomField.dropdownOptions.length > 1 ? 'grab' : 'default',
+                              '&:active': {
+                                cursor: editCustomField.dropdownOptions.length > 1 ? 'grabbing' : 'default',
                               },
                             }}
-                          />
-                          {editingDropdownOptionIndex === index ? (
-                            <Stack direction='row' spacing={0.5}>
+                          >
+                            {editCustomField.dropdownOptions.length > 1 && (
                               <IconButton
                                 size='small'
-                                onClick={handleUpdateDropdownOption}
-                                disabled={!editingDropdownOptionValue.trim()}
-                                sx={{ color: 'success.main' }}
+                                draggable
+                                onDragStart={e => handleDropdownOptionDragStart(e, index)}
+                                sx={{
+                                  color: 'text.secondary',
+                                  cursor: 'grab',
+                                  '&:active': {
+                                    cursor: 'grabbing',
+                                  },
+                                }}
+                                onMouseDown={e => e.stopPropagation()}
+                                onClick={e => e.stopPropagation()}
                               >
-                                <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                                <FontAwesomeIcon icon={faGripDotsVertical} />
                               </IconButton>
-                              <IconButton size='small' onClick={handleCancelEditDropdownOption} sx={{ color: 'error.main' }}>
-                                <FontAwesomeIcon icon={faTimes} fontSize={16} />
+                            )}
+                            <TextField
+                              fullWidth
+                              value={editingDropdownOptionIndex === index ? editingDropdownOptionValue : option.displayText || ''}
+                              disabled={editingDropdownOptionIndex !== index}
+                              onChange={e => {
+                                if (editingDropdownOptionIndex === index) {
+                                  setEditingDropdownOptionValue(e.target.value);
+                                } else {
+                                  const newValue = e.target.value.trim();
+                                  // Check for duplicate options (case-insensitive), excluding the current index
+                                  if (newValue) {
+                                    const isDuplicate = (editCustomField.dropdownOptions || []).some(
+                                      (existingOption, idx) => idx !== index && existingOption?.displayText?.toLowerCase() === newValue.toLowerCase()
+                                    );
+
+                                    if (isDuplicate) {
+                                      showSnackbar('error', 'This option already exists. Duplicate options are not allowed.');
+                                      return;
+                                    }
+                                  }
+
+                                  const updatedOptions = [...editCustomField.dropdownOptions];
+                                  if (updatedOptions[index]) {
+                                    updatedOptions[index] = {
+                                      ...updatedOptions[index],
+                                      displayText: e.target.value,
+                                      value: e.target.value,
+                                    };
+                                  }
+                                  setEditCustomField({
+                                    ...editCustomField,
+                                    dropdownOptions: updatedOptions,
+                                  });
+                                }
+                              }}
+                              placeholder='Enter option'
+                              sx={{
+                                flexGrow: 1,
+                                '&.MuiTextField-root .MuiInputBase-root:hover': {
+                                  borderColor: 'neutral.200',
+                                },
+                                '& .MuiFormLabel-asterisk': {
+                                  color: 'error.main',
+                                },
+                                '& .MuiInputBase-root': {
+                                  overflow: 'hidden',
+                                },
+                                '& .MuiFilledInput-input': {
+                                  paddingTop: '16px !important',
+                                  paddingBottom: '14px !important',
+                                },
+                              }}
+                            />
+                            {editingDropdownOptionIndex === index ? (
+                              <Stack direction='row' spacing={0.5}>
+                                <IconButton
+                                  size='small'
+                                  onClick={handleUpdateDropdownOption}
+                                  disabled={!editingDropdownOptionValue.trim()}
+                                  sx={{ color: 'success.main' }}
+                                >
+                                  <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                                </IconButton>
+                                <IconButton size='small' onClick={handleCancelEditDropdownOption} sx={{ color: 'error.main' }}>
+                                  <FontAwesomeIcon icon={faTimes} fontSize={16} />
+                                </IconButton>
+                              </Stack>
+                            ) : (
+                              <IconButton size='small' onClick={e => handleDropdownOptionMenuOpen(e, index, true)} sx={{ color: 'text.secondary' }}>
+                                <FontAwesomeIcon icon={faEllipsisVertical} />
                               </IconButton>
-                            </Stack>
-                          ) : (
-                            <IconButton size='small' onClick={e => handleDropdownOptionMenuOpen(e, index, true)} sx={{ color: 'text.secondary' }}>
-                              <FontAwesomeIcon icon={faEllipsisVertical} />
-                            </IconButton>
-                          )}
-                        </Stack>
-                      ))}
+                            )}
+                          </Stack>
+                        ))}
+                      </Box>
                     </Stack>
                   </Box>
                 )}
@@ -4485,7 +4498,18 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       {/* Add Field Modal */}
       <CustomDrawer
         isOpen={openAddField}
-        onClose={() => setOpenAddField(false)}
+        onClose={() => {
+          setNewField({
+            id: '',
+            label: '',
+            type: null,
+            required: false,
+            showInSummary: false,
+            dropdownOptions: [],
+          });
+          setNewDropdownOption('');
+          setOpenAddField(false);
+        }}
         title='Add Field'
         subTitle='Add Field'
         showSubTitle={false}
@@ -4585,117 +4609,119 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                           Add
                         </Button>
                       </Stack>
-                      {newField.dropdownOptions.map((option, index) => (
-                        <Stack
-                          key={index}
-                          direction='row'
-                          alignItems='center'
-                          spacing={1}
-                          onDragOver={newField.dropdownOptions.length > 1 ? e => handleNewDropdownOptionDragOver(e, index) : undefined}
-                          onDragLeave={newField.dropdownOptions.length > 1 ? handleNewDropdownOptionDragLeave : undefined}
-                          onDrop={newField.dropdownOptions.length > 1 ? e => handleNewDropdownOptionDrop(e, index) : undefined}
-                          sx={{
-                            opacity: newField.dropdownOptions.length > 1 && draggedNewDropdownOptionIndex === index ? 0.5 : 1,
-                            transform: newField.dropdownOptions.length > 1 && dragOverNewDropdownOptionIndex === index ? 'scale(1.02)' : 'scale(1)',
-                            transition: newField.dropdownOptions.length > 1 ? 'all 0.2s ease-in-out' : 'none',
-                            cursor: newField.dropdownOptions.length > 1 ? 'grab' : 'default',
-                            '&:active': {
-                              cursor: newField.dropdownOptions.length > 1 ? 'grabbing' : 'default',
-                            },
-                          }}
-                        >
-                          {newField.dropdownOptions.length > 1 && (
-                            <IconButton
-                              size='small'
-                              draggable
-                              onDragStart={e => handleNewDropdownOptionDragStart(e, index)}
-                              sx={{
-                                color: 'text.secondary',
-                                cursor: 'grab',
-                                '&:active': {
-                                  cursor: 'grabbing',
-                                },
-                              }}
-                              onMouseDown={e => e.stopPropagation()}
-                              onClick={e => e.stopPropagation()}
-                            >
-                              <FontAwesomeIcon icon={faGripDotsVertical} />
-                            </IconButton>
-                          )}
-                          <TextField
-                            fullWidth
-                            value={editingNewDropdownOptionIndex === index ? editingNewDropdownOptionValue : option.displayText || ''}
-                            disabled={editingNewDropdownOptionIndex !== index}
-                            onChange={e => {
-                              if (editingNewDropdownOptionIndex === index) {
-                                setEditingNewDropdownOptionValue(e.target.value);
-                              } else {
-                                const newValue = e.target.value.trim();
-                                // Check for duplicate options (case-insensitive), excluding the current index
-                                if (newValue) {
-                                  const isDuplicate = (newField.dropdownOptions || []).some(
-                                    (existingOption, idx) => idx !== index && existingOption?.displayText?.toLowerCase() === newValue.toLowerCase()
-                                  );
-
-                                  if (isDuplicate) {
-                                    showSnackbar('error', 'This option already exists. Duplicate options are not allowed.');
-                                    return;
-                                  }
-                                }
-
-                                const updatedOptions = [...newField.dropdownOptions];
-                                if (updatedOptions[index]) {
-                                  updatedOptions[index] = {
-                                    ...updatedOptions[index],
-                                    displayText: e.target.value,
-                                    value: e.target.value,
-                                  };
-                                }
-                                setNewField({
-                                  ...newField,
-                                  dropdownOptions: updatedOptions,
-                                });
-                              }
-                            }}
-                            placeholder='Enter option'
+                      <Box pr={1.25} display='flex' flexDirection='column' gap={2}>
+                        {newField.dropdownOptions.map((option, index) => (
+                          <Stack
+                            key={index}
+                            direction='row'
+                            alignItems='center'
+                            spacing={1}
+                            onDragOver={newField.dropdownOptions.length > 1 ? e => handleNewDropdownOptionDragOver(e, index) : undefined}
+                            onDragLeave={newField.dropdownOptions.length > 1 ? handleNewDropdownOptionDragLeave : undefined}
+                            onDrop={newField.dropdownOptions.length > 1 ? e => handleNewDropdownOptionDrop(e, index) : undefined}
                             sx={{
-                              flexGrow: 1,
-                              '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                borderColor: 'neutral.200',
-                              },
-                              '& .MuiFormLabel-asterisk': {
-                                color: 'error.main',
-                              },
-                              '& .MuiInputBase-root': {
-                                overflow: 'hidden',
-                              },
-                              '& .MuiFilledInput-input': {
-                                paddingTop: '16px !important',
-                                paddingBottom: '14px !important',
+                              opacity: newField.dropdownOptions.length > 1 && draggedNewDropdownOptionIndex === index ? 0.5 : 1,
+                              transform: newField.dropdownOptions.length > 1 && dragOverNewDropdownOptionIndex === index ? 'scale(1.02)' : 'scale(1)',
+                              transition: newField.dropdownOptions.length > 1 ? 'all 0.2s ease-in-out' : 'none',
+                              cursor: newField.dropdownOptions.length > 1 ? 'grab' : 'default',
+                              '&:active': {
+                                cursor: newField.dropdownOptions.length > 1 ? 'grabbing' : 'default',
                               },
                             }}
-                          />
-                          {editingNewDropdownOptionIndex === index ? (
-                            <Stack direction='row' spacing={0.5}>
+                          >
+                            {newField.dropdownOptions.length > 1 && (
                               <IconButton
                                 size='small'
-                                onClick={handleUpdateNewDropdownOption}
-                                disabled={!editingNewDropdownOptionValue.trim()}
-                                sx={{ color: 'success.main' }}
+                                draggable
+                                onDragStart={e => handleNewDropdownOptionDragStart(e, index)}
+                                sx={{
+                                  color: 'text.secondary',
+                                  cursor: 'grab',
+                                  '&:active': {
+                                    cursor: 'grabbing',
+                                  },
+                                }}
+                                onMouseDown={e => e.stopPropagation()}
+                                onClick={e => e.stopPropagation()}
                               >
-                                <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                                <FontAwesomeIcon icon={faGripDotsVertical} />
                               </IconButton>
-                              <IconButton size='small' onClick={handleCancelEditNewDropdownOption} sx={{ color: 'error.main' }}>
-                                <FontAwesomeIcon icon={faTimes} fontSize={16} />
+                            )}
+                            <TextField
+                              fullWidth
+                              value={editingNewDropdownOptionIndex === index ? editingNewDropdownOptionValue : option.displayText || ''}
+                              disabled={editingNewDropdownOptionIndex !== index}
+                              onChange={e => {
+                                if (editingNewDropdownOptionIndex === index) {
+                                  setEditingNewDropdownOptionValue(e.target.value);
+                                } else {
+                                  const newValue = e.target.value.trim();
+                                  // Check for duplicate options (case-insensitive), excluding the current index
+                                  if (newValue) {
+                                    const isDuplicate = (newField.dropdownOptions || []).some(
+                                      (existingOption, idx) => idx !== index && existingOption?.displayText?.toLowerCase() === newValue.toLowerCase()
+                                    );
+
+                                    if (isDuplicate) {
+                                      showSnackbar('error', 'This option already exists. Duplicate options are not allowed.');
+                                      return;
+                                    }
+                                  }
+
+                                  const updatedOptions = [...newField.dropdownOptions];
+                                  if (updatedOptions[index]) {
+                                    updatedOptions[index] = {
+                                      ...updatedOptions[index],
+                                      displayText: e.target.value,
+                                      value: e.target.value,
+                                    };
+                                  }
+                                  setNewField({
+                                    ...newField,
+                                    dropdownOptions: updatedOptions,
+                                  });
+                                }
+                              }}
+                              placeholder='Enter option'
+                              sx={{
+                                flexGrow: 1,
+                                '&.MuiTextField-root .MuiInputBase-root:hover': {
+                                  borderColor: 'neutral.200',
+                                },
+                                '& .MuiFormLabel-asterisk': {
+                                  color: 'error.main',
+                                },
+                                '& .MuiInputBase-root': {
+                                  overflow: 'hidden',
+                                },
+                                '& .MuiFilledInput-input': {
+                                  paddingTop: '16px !important',
+                                  paddingBottom: '14px !important',
+                                },
+                              }}
+                            />
+                            {editingNewDropdownOptionIndex === index ? (
+                              <Stack direction='row' spacing={0.5}>
+                                <IconButton
+                                  size='small'
+                                  onClick={handleUpdateNewDropdownOption}
+                                  disabled={!editingNewDropdownOptionValue.trim()}
+                                  sx={{ color: 'success.main' }}
+                                >
+                                  <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                                </IconButton>
+                                <IconButton size='small' onClick={handleCancelEditNewDropdownOption} sx={{ color: 'error.main' }}>
+                                  <FontAwesomeIcon icon={faTimes} fontSize={16} />
+                                </IconButton>
+                              </Stack>
+                            ) : (
+                              <IconButton size='small' onClick={e => handleNewDropdownOptionMenuOpen(e, index, true)} sx={{ color: 'text.secondary' }}>
+                                <FontAwesomeIcon icon={faEllipsisVertical} />
                               </IconButton>
-                            </Stack>
-                          ) : (
-                            <IconButton size='small' onClick={e => handleNewDropdownOptionMenuOpen(e, index, true)} sx={{ color: 'text.secondary' }}>
-                              <FontAwesomeIcon icon={faEllipsisVertical} />
-                            </IconButton>
-                          )}
-                        </Stack>
-                      ))}
+                            )}
+                          </Stack>
+                        ))}
+                      </Box>
                     </Stack>
                   </Box>
                 )}

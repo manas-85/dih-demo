@@ -137,6 +137,7 @@ const getFieldTypeDisplayName = (fieldTypeId: string | undefined, fieldTypes?: a
     [DataTypeEnum.Latitude]: 'Number',
     [DataTypeEnum.Longitude]: 'Number',
     [DataTypeEnum.Email]: 'Email',
+    [DataTypeEnum.BarCode]: 'Bar Code',
   };
 
   // Check if fieldTypeId matches an enum value
