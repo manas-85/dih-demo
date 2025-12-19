@@ -418,20 +418,20 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
     if (fullWidthCharts.has(chartIndex)) {
       return true;
     }
-    
+
     // If it's the last chart and there are odd number of charts,
     // only make it full width if the second-to-last chart is also full width
     const lastChartIndex = totalCharts - 1;
     const secondLastChartIndex = totalCharts - 2;
     const hasOddCharts = totalCharts % 2 === 1;
     const isLastChart = chartIndex === lastChartIndex;
-    
+
     if (isLastChart && hasOddCharts) {
       // Only make last chart full width if second-to-last is also full width
       // Otherwise, they will pair up (both 50% width)
       return fullWidthCharts.has(secondLastChartIndex);
     }
-    
+
     return false;
   };
 
@@ -464,11 +464,11 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
         rows.push(
           <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
             <div className='single-chart' key={i} style={{ width: '100%' }}>
-              <ChartCard 
-                chart={currentChart} 
-                idx={i} 
-                isSingle={true} 
-                toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)} 
+              <ChartCard
+                chart={currentChart}
+                idx={i}
+                isSingle={true}
+                toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)}
                 isFullWidth={isFullWidth}
                 totalCharts={totalCharts}
               />
@@ -485,11 +485,11 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
         rows.push(
           <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
             <div className='single-chart' key={i} style={{ width: '100%' }}>
-              <ChartCard 
-                chart={currentChart} 
-                idx={i} 
-                isSingle={true} 
-                toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)} 
+              <ChartCard
+                chart={currentChart}
+                idx={i}
+                isSingle={true}
+                toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)}
                 isFullWidth={isFullWidth}
                 totalCharts={totalCharts}
               />
@@ -506,21 +506,21 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
         // Pair the two charts
         rows.push(
           <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
-            <ChartCard 
-              key={i} 
-              chart={currentChart} 
-              idx={i} 
-              isSingle={false} 
-              toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)} 
+            <ChartCard
+              key={i}
+              chart={currentChart}
+              idx={i}
+              isSingle={false}
+              toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)}
               isFullWidth={shouldUseFullWidth(i, totalCharts)}
               totalCharts={totalCharts}
             />
-            <ChartCard 
-              key={i + 1} 
-              chart={nextChart} 
-              idx={i + 1} 
-              isSingle={false} 
-              toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)} 
+            <ChartCard
+              key={i + 1}
+              chart={nextChart}
+              idx={i + 1}
+              isSingle={false}
+              toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)}
               isFullWidth={shouldUseFullWidth(i + 1, totalCharts)}
               totalCharts={totalCharts}
             />
@@ -536,11 +536,11 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
       rows.push(
         <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
           <div className='single-chart' key={i} style={{ width: '100%' }}>
-            <ChartCard 
-              chart={currentChart} 
-              idx={i} 
-              isSingle={true} 
-              toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)} 
+            <ChartCard
+              chart={currentChart}
+              idx={i}
+              isSingle={true}
+              toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)}
               isFullWidth={isFullWidth}
               totalCharts={totalCharts}
             />
@@ -636,16 +636,16 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
   };
 
   // Chart Card Component to properly use hooks
-  const ChartCard = ({ 
-    chart, 
-    idx, 
-    isSingle, 
-    toggleFullWidth, 
+  const ChartCard = ({
+    chart,
+    idx,
+    isSingle,
+    toggleFullWidth,
     isFullWidth,
     totalCharts
-  }: { 
-    chart: any; 
-    idx: number; 
+  }: {
+    chart: any;
+    idx: number;
     isSingle: boolean;
     toggleFullWidth: (index: number, totalCharts: number) => void;
     isFullWidth: boolean;
@@ -667,8 +667,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
 
       // Normalize chart type for height calculation
       const chartType = String(chart.type || '').toLowerCase().replace(/-/g, '_');
-      const isNetworkGraph = chartType === 'network_graph';
-      const chartHeight = isNetworkGraph ? '600px' : '400px';
+      const chartHeight = '400px';
 
       // Check if this chart type should show the label toggle button
       const showLabelToggle = chartType === 'bubble' || chartType === 'area';
@@ -734,7 +733,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
                   </Stack>
                 </Tooltip>
               )}
-              {chartHasData && (
+              {chartHasData && !isSmallScreen && (
                 <Tooltip title={isFullWidth ? 'Switch to 2 columns (50% width)' : 'Switch to 1 column (100% width)'} arrow>
                   <IconButton
                     onClick={() => toggleFullWidth(idx, totalCharts)}
