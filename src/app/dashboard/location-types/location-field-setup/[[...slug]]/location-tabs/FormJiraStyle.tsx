@@ -63,7 +63,7 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { HomeOutlined } from '@mui/icons-material';
-import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import { GridDensity } from '@mui/x-data-grid-premium';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
@@ -725,14 +725,14 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   // Create a unified order array that tracks the position of all items
   const [itemOrder, setItemOrder] = useState<Array<{ type: 'coreField' | 'section'; id: number | string }>>(() => {
     const coreFieldOrder = coreFields.map(f => ({ type: 'coreField' as const, id: f.id }));
-    const sectionOrder = sections.map(s => ({ type: 'section' as const, id: s.id }));
+    const sectionOrder = sections.filter(s => !s.isDeleted).map(s => ({ type: 'section' as const, id: s.id }));
     return [...coreFieldOrder, ...sectionOrder];
   });
 
   // Initialize itemOrder only once
   useEffect(() => {
     const coreFieldOrder = coreFields.map(f => ({ type: 'coreField' as const, id: f.id }));
-    const sectionOrder = sections.map(s => ({ type: 'section' as const, id: s.id }));
+    const sectionOrder = sections.filter(s => !s.isDeleted).map(s => ({ type: 'section' as const, id: s.id }));
     const newOrder = [...coreFieldOrder, ...sectionOrder];
     setItemOrder(newOrder);
   }, []); // Only run once on mount
@@ -994,6 +994,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       }
 
       // No unsaved changes, proceed with category change
+      // Reset draft state immediately to prevent showing stale draft icon
+      setCurrentDraftId('');
+      currentDraftIdRef.current = '';
+      setHasUnsavedChanges(false);
+      
       // Just update the selected category ID - the useEffect will handle loading configuration
       setSelectedCategoryId(value.id);
       setSelectedChipView(value.label || value.name);
@@ -1153,6 +1158,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
             repeatLimit: section.isRepeatable ? (section.repeatLimit && section.repeatLimit > 0 ? section.repeatLimit : 1) : 0,
             sortOrder: section.sortOrder ?? sectionIdx, // Use section.sortOrder instead of array index
             showOnSummaryPage: section.showOnSummaryPage || false,
+            isDeleted: section.isDeleted || false, // Include isDeleted flag
             fields: fields
               .filter(field => field.sectionId === section.id)
               .map((field, fieldIdx) => ({
@@ -1312,27 +1318,38 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
       if (publishResponse) {
         showSnackbar('success', `Configuration published successfully. Version ${publishResponse.newVersion || 'N/A'}`);
+        
+        // Clear auto-save timer to prevent unwanted save draft calls
+        if (autoSaveTimerRef) {
+          clearTimeout(autoSaveTimerRef);
+          setAutoSaveTimerRef(null);
+        }
+        
         setCurrentDraftId('');
         currentDraftIdRef.current = '';
         setHasUnsavedChanges(false);
-        await FetchCategoryConfigurationData();
+        // Refresh both category data (to update draft status) and configuration data
+        await Promise.all([FetchCategoryData(), FetchCategoryConfigurationData()]);
       }
     } catch (error: any) {
       console.error('Failed to publish draft:', error);
-      const errorMessage = error?.error?.message || error?.message || 'Failed to publish configuration';
+      const errorMessage = error?.error?.message || error?.error?.error || error?.message || error?.error || 'Failed to publish configuration';
       showSnackbar('error', errorMessage);
     } finally {
       setIsPublishing(false);
     }
-  }, [hasUnsavedChanges, triggerDraftChanges, showSnackbar, FetchCategoryConfigurationData, selectedCategoryId, sections, fields]);
+  }, [hasUnsavedChanges, triggerDraftChanges, showSnackbar, FetchCategoryData, FetchCategoryConfigurationData, selectedCategoryId, sections, fields, autoSaveTimerRef]);
 
   /**
    * Validation function to check if configuration is valid before saving
    * Returns { isValid: boolean, errorMessage?: string }
    */
   const validateConfiguration = useCallback((): { isValid: boolean; errorMessage?: string } => {
+    // Filter out deleted sections for validation
+    const activeSections = sections.filter(section => !section.isDeleted);
+    
     // Check if all sections have names
-    const sectionsWithoutNames = sections.filter(section => {
+    const sectionsWithoutNames = activeSections.filter(section => {
       const name = getSectionName(section);
       return !name || name.trim() === '';
     });
@@ -1342,7 +1359,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
     // Check if all non-system-defined sections have at least one field
     // System-defined section (General) is allowed to be empty
-    const nonSystemDefinedSections = sections.filter(section => section.isSystemDefined !== true);
+    const nonSystemDefinedSections = activeSections.filter(section => section.isSystemDefined !== true);
     for (const section of nonSystemDefinedSections) {
       // Fields in section have sectionId === section.id (sectionId !== null means field is in form)
       const sectionFields = fields.filter(field => field.sectionId === section.id);
@@ -1366,23 +1383,18 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     return { isValid: true };
   }, [sections, fields]);
 
-  // Memoize validation result to avoid recalculating on every render
-  const validationResult = useMemo(() => validateConfiguration(), [validateConfiguration]);
-
   /**
    * Handle category update
    */
   const handleUpdateCategory = useCallback(
     async (categoryId: string, name: string): Promise<void> => {
       try {
-        const responseCategory = await APILocationTypeInstance.updateLocationCategory(categoryId, {
+        await APILocationTypeInstance.updateLocationCategory(categoryId, {
           name: name,
         });
 
-        if (responseCategory) {
-          showSnackbar('success', 'Category updated successfully');
-          await FetchCategoryData();
-        }
+        showSnackbar('success', 'Category updated successfully');
+        await FetchCategoryData();
       } catch (error: any) {
         console.error('Failed to update category:', error);
         showSnackbar('error', 'Failed to update category');
@@ -1974,7 +1986,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   };
 
   const handleSelectSection = (sectionId: number | string) => {
-    setSections(sections.map(s => ({ ...s, isSelected: s.id === sectionId })));
+    setSections(sections.map(s => ({ ...s, isSelected: s.id === sectionId && !s.isDeleted })));
     setSelectedSection(sectionId);
   };
 
@@ -2046,15 +2058,25 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       })
     );
 
-    // Remove the section
-    setSections(sections.filter(s => s.id !== sectionId));
+    // Mark the section as deleted instead of removing it
+    setSections(prevSections => {
+      const updatedSections = prevSections.map(section =>
+        section.id === sectionId ? { ...section, isDeleted: true } : section
+      );
+      
+      // Select another section if the deleted one was selected
+      if (selectedSection === sectionId) {
+        const activeSections = updatedSections.filter(s => !s.isDeleted);
+        if (activeSections.length > 0) {
+          setSelectedSection(activeSections[0].id);
+        }
+      }
+      
+      return updatedSections;
+    });
 
     // Update itemOrder to remove the deleted section
     setItemOrder(prevOrder => prevOrder.filter(item => !(item.type === 'section' && item.id === sectionId)));
-
-    if (selectedSection === sectionId) {
-      setSelectedSection(sections.length > 1 ? sections[0].id : 1);
-    }
 
     // Show success message
     showSnackbar('success', 'Section deleted and fields moved back to available fields');
@@ -2618,34 +2640,71 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       return;
     }
 
-    // Same-section reorder: move dragged item to just after targetField
+    // Same-section reorder: move dragged item to the position of targetField (insert before target)
     // Get all fields in the section, sorted by order
-    const sectionFields = fields.filter(f => f.sectionId === targetField.sectionId).sort((a, b) => (a.order || 0) - (b.order || 0));
+    const sectionFields = fields.filter(f => f.sectionId === targetField.sectionId).sort((a, b) => {
+      const orderA = a.order !== undefined ? a.order : 0;
+      const orderB = b.order !== undefined ? b.order : 0;
+      return orderA - orderB;
+    });
 
     const draggedIndex = sectionFields.findIndex(f => f.id === draggedField.id);
     const targetIndex = sectionFields.findIndex(f => f.id === targetField.id);
 
     if (draggedIndex === -1 || targetIndex === -1) return;
 
-    // Create new order array by moving the dragged item to the target position
-    const reorderedFields = [...sectionFields];
-    const [draggedItem] = reorderedFields.splice(draggedIndex, 1);
-
-    // Determine insert index:
-    // Inserting at targetIndex yields the desired behavior universally:
-    // - Moving DOWN: after removal, target shifts left by 1; inserting at
-    //   targetIndex places dragged item AFTER the target.
-    // - Moving UP: inserting at targetIndex places dragged item BEFORE the target.
-    const insertIndex = targetIndex;
-
-    reorderedFields.splice(insertIndex, 0, draggedItem);
-
-    // Update fields with new order values
-    const updated = fields.map(field => {
-      if (field.sectionId === targetField.sectionId) {
-        const newIndex = reorderedFields.findIndex((f: any) => f.id === field.id);
-        return { ...field, order: newIndex };
+    // Calculate the new order value for the dragged field
+    const targetOrder = targetField.order !== undefined ? targetField.order : targetIndex;
+    let newOrder: number;
+    
+    if (draggedIndex < targetIndex) {
+      // Dragging DOWN: moving from lower index to higher index
+      // Place it AFTER the target (since we're moving down, we want it to appear after)
+      // Find the next field after target (skip the dragged field if it's the next one)
+      let nextFieldIndex = targetIndex + 1;
+      // Skip the dragged field if it's right after the target
+      if (nextFieldIndex === draggedIndex && nextFieldIndex < sectionFields.length) {
+        nextFieldIndex++;
       }
+      
+      if (nextFieldIndex < sectionFields.length) {
+        // There's a field after the target - place dragged field between target and next
+        const nextField = sectionFields[nextFieldIndex];
+        const nextOrder = nextField.order !== undefined ? nextField.order : nextFieldIndex;
+        // Use a value between target and next (closer to target to place after it)
+        newOrder = targetOrder + (nextOrder - targetOrder) / 2;
+      } else {
+        // Target is last (or dragged field was the last) - place dragged field after it
+        newOrder = targetOrder + 1;
+      }
+    } else {
+      // Dragging UP: moving from higher index to lower index
+      // Place it BEFORE the target (since we're moving up, we want it to appear before)
+      // Find the previous field before target (skip the dragged field if it's the previous one)
+      let previousFieldIndex = targetIndex - 1;
+      // Skip the dragged field if it's right before the target
+      if (previousFieldIndex === draggedIndex && previousFieldIndex >= 0) {
+        previousFieldIndex--;
+      }
+      
+      if (previousFieldIndex >= 0) {
+        // There's a field before the target - place dragged field between previous and target
+        const previousField = sectionFields[previousFieldIndex];
+        const previousOrder = previousField.order !== undefined ? previousField.order : previousFieldIndex;
+        // Use a value between previous and target (closer to target to place before it)
+        newOrder = previousOrder + (targetOrder - previousOrder) / 2;
+      } else {
+        // Target is first (or dragged field was the first) - place dragged field before it
+        newOrder = targetOrder - 1;
+      }
+    }
+
+    // Only update the dragged field's order, leave all other fields unchanged
+    const updated = fields.map(field => {
+      if (field.id === draggedField.id) {
+        return { ...field, order: newOrder };
+      }
+      // Keep all other fields unchanged
       return field;
     });
 
@@ -2668,8 +2727,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
             // Always add to the last (newest) non-General section
             let targetSectionId = field.sectionId;
 
-            // Find the last non-General section (newest section)
-            const nonGeneralSections = sections.filter(s => s.isSystemDefined !== true);
+            // Find the last non-General section (newest section) - exclude deleted sections
+            const nonGeneralSections = sections.filter(s => s.isSystemDefined !== true && !s.isDeleted);
             if (nonGeneralSections.length > 0) {
               // Get the section with the highest ID (newest)
               const lastSection = nonGeneralSections.reduce((latest, current) => (current.id > latest.id ? current : latest));
@@ -3016,27 +3075,59 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                 <Typography variant='body2' sx={{ fontWeight: 500 }}>
                                   {view.label || view.name}
                                 </Typography>
-                                {view.id &&
-                                  view.id === selectedCategoryId &&
-                                  (hasUnsavedChanges || currentDraftId ? (
-                                    <Tooltip placement='top-start' title='Draft'>
-                                      <DescriptionOutlinedIcon
-                                        sx={{
-                                          fontSize: 16,
-                                          color: selectedChipView === (view.label || view.name) ? 'common.white' : 'warning.main',
-                                        }}
-                                      />
-                                    </Tooltip>
-                                  ) : (
-                                    <Tooltip placement='top-start' title='Published'>
-                                      <CheckCircleOutlinedIcon
-                                        sx={{
-                                          fontSize: 16,
-                                          color: selectedChipView === (view.label || view.name) ? 'common.white' : 'success.main',
-                                        }}
-                                      />
-                                    </Tooltip>
-                                  ))}
+                                {view.id && (
+                                  /**
+                                   * Show Draft / Published icon based on:
+                                   * 1. Category-level draft metadata returned from the categories API (view.draft) - primary source
+                                   * 2. For selected category only: Use currentDraftId / hasUnsavedChanges only when data is loaded (not loading)
+                                   */
+                                  (() => {
+                                    const hasCategoryDraft =
+                                      !!(view as any).draft &&
+                                      !!(((view as any).draft?.hasChanges as boolean) || (view as any).draft?.draftId);
+                                    // Only check hasUnsavedChanges/currentDraftId for the selected category when data is loaded
+                                    const isSelectedCategory = view.id === selectedCategoryId;
+                                    const canUseLocalDraftState = isSelectedCategory && !isDataLoading;
+                                    const hasLocalDraft = canUseLocalDraftState && (hasUnsavedChanges || !!currentDraftId);
+                                    
+                                    // Prioritize category draft metadata, fallback to local state only when appropriate
+                                    const isDraft = hasCategoryDraft || hasLocalDraft;
+
+                                    return isDraft ? (
+                                      <Tooltip placement='top-start' title='Draft'>
+                                        <DescriptionOutlinedIcon
+                                          sx={{
+                                            fontSize: 16,
+                                            color:
+                                              selectedChipView === (view.label || view.name) ? 'common.white' : 'warning.main',
+                                          }}
+                                        />
+                                      </Tooltip>
+                                    ) : (
+                                      <Tooltip placement='top-start' title='Published'>
+                                        <Box
+                                          sx={{
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            color: 'success.main',
+                                            '& .MuiSvgIcon-root': {
+                                              color: 'success.main',
+                                            },
+                                          }}
+                                        >
+                                          <CheckCircleIcon
+                                            className='published-status-icon'
+                                            sx={{
+                                              fontSize: 16,
+                                              // Always show published as green, regardless of pill selection state
+                                              color: 'success.main',
+                                            }}
+                                          />
+                                        </Box>
+                                      </Tooltip>
+                                    );
+                                  })()
+                                )}
                               </Stack>
                             }
                             size='small'
@@ -3059,6 +3150,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                   color: selectedChipView === (view.label || view.name) ? 'common.white' : 'grey.500',
                                   mx: 0,
                                 },
+                              },
+                              // Specific override for published icon to always be green - higher specificity
+                              '& .MuiSvgIcon-root.published-status-icon': {
+                                color: 'success.main',
+                              },
+                              '& .published-status-icon.MuiSvgIcon-root': {
+                                color: 'success.main',
                               },
                               borderColor: selectedChipView === (view.label || view.name) ? 'primary.main' : 'grey.300',
                               '&:hover': {
@@ -3395,7 +3493,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                           </Stack>
                         </Card>
                       )}
-                      {sections.map(section => (
+                      {sections
+                        .filter(section => !section.isDeleted) // Filter out deleted sections
+                        .map(section => (
                         <div key={section.id}>
                           {editingSectionId === section.id ? (
                             <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>

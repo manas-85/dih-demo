@@ -18,7 +18,7 @@ import AddIcon from '@mui/icons-material/Add';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline';
 import { HomeOutlined } from '@mui/icons-material';
-import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
@@ -2795,12 +2795,25 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                                     </Tooltip>
                                   ) : view.formConfiguration.isPublished ? (
                                     <Tooltip placement='top-start' title='Published'>
-                                      <CheckCircleOutlinedIcon
+                                      <Box
                                         sx={{
-                                          fontSize: 16,
-                                          color: selectedChipView === view.value ? 'common.white' : 'success.main',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          color: 'success.main',
+                                          '& .MuiSvgIcon-root': {
+                                            color: 'success.main',
+                                          },
                                         }}
-                                      />
+                                      >
+                                        <CheckCircleIcon
+                                          className='published-status-icon'
+                                          sx={{
+                                            fontSize: 16,
+                                            // Always show published as green, regardless of pill selection state
+                                            color: 'success.main',
+                                          }}
+                                        />
+                                      </Box>
                                     </Tooltip>
                                   ) : (
                                     <Tooltip placement='top-start' title='Draft'>
@@ -2843,6 +2856,13 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                                   color: selectedChipView === view.value ? 'common.white' : 'grey.500',
                                   mx: 0,
                                 },
+                              },
+                              // Specific override for published icon to always be green - higher specificity
+                              '& .MuiSvgIcon-root.published-status-icon': {
+                                color: 'success.main',
+                              },
+                              '& .published-status-icon.MuiSvgIcon-root': {
+                                color: 'success.main',
                               },
                               borderColor: selectedChipView === view.value ? 'primary.main' : 'grey.300',
                               '&:hover': {
