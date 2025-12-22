@@ -71,17 +71,36 @@ function getFieldValue(field: ConfiguredField, formState: TicketCreationFormStat
 
 /**
  * Helper function to normalize date to ISO string
+ * For date-only fields, uses local timezone to avoid UTC conversion issues
  */
 function normalizeToIsoString(value: any, options?: { dateOnly?: boolean }): string | null {
   if (!value) return null;
-  // Handle Dayjs or similar objects with toDate
+  
+  // Handle Dayjs or similar objects
   if (typeof value?.toDate === 'function') {
     const d = value.toDate();
-    return options?.dateOnly ? d.toISOString().split('T')[0] : d.toISOString();
+    if (options?.dateOnly) {
+      // For date-only fields, use local timezone to preserve the selected date
+      // Format as YYYY-MM-DD using local date components
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+    return d.toISOString();
   }
+  
   if (value instanceof Date) {
-    return options?.dateOnly ? value.toISOString().split('T')[0] : value.toISOString();
+    if (options?.dateOnly) {
+      // For date-only fields, use local timezone to preserve the selected date
+      const year = value.getFullYear();
+      const month = String(value.getMonth() + 1).padStart(2, '0');
+      const day = String(value.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+    return value.toISOString();
   }
+  
   // If string, return as-is
   if (typeof value === 'string') return value;
   return null;
