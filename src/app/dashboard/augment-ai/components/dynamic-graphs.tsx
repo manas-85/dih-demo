@@ -3,7 +3,9 @@ import ReactECharts from 'echarts-for-react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Card, CardContent, Typography, Divider, Stack, Box, useTheme, useMediaQuery } from '@mui/material';
+import { Card, CardContent, Typography, Divider, Stack, Box, useTheme, useMediaQuery, IconButton, SvgIcon, Tooltip } from '@mui/material';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faEye, faEyeSlash, faColumns, faSquare } from '@fortawesome/pro-regular-svg-icons';
 import './styles/copied-graph2.css';
 import { Theme } from '@mui/system/createTheme/createTheme';
 
@@ -11,14 +13,14 @@ import { Theme } from '@mui/system/createTheme/createTheme';
 const COLOR_PALETTE_LIGHT = [
   '#2970FF', // Blue
   '#16B364', // Green
-  '#ffd200', // Gold
-  '#06AED4', // Cyan
   '#875BF7', // Violet
   '#F79009', // Orange
   '#D444F1', // Fuchsia
   '#F63D68', // Rosé
   '#fff0af', // Vanilla
   '#ebdcdc', // Timberwolf
+  '#06AED4', // Cyan
+  '#ffd200', // Gold
   '#2970FF', // Repeat for larger datasets
   '#16B364',
   '#ffd200',
@@ -30,14 +32,14 @@ const COLOR_PALETTE_LIGHT = [
 const COLOR_PALETTE_DARK = [
   '#2970FF', // Blue
   '#16B364', // Green
-  '#ffd200', // Gold
-  '#06AED4', // Cyan
   '#875BF7', // Violet
   '#F79009', // Orange
   '#D444F1', // Fuchsia
   '#F63D68', // Rosé
   '#fff0af', // Vanilla
   '#ebdcdc', // Timberwolf
+  '#06AED4', // Cyan
+  '#ffd200', // Gold
   '#2970FF', // Repeat for larger datasets
   '#16B364',
   '#ffd200',
@@ -50,14 +52,14 @@ const BAR_COLORS_LIGHT = {
   vertical: [
     '#2970FF', // Blue
     '#16B364', // Green
-    '#ffd200', // Gold
-    '#06AED4', // Cyan
     '#875BF7', // Violet
     '#F79009', // Orange
     '#D444F1', // Fuchsia
     '#F63D68', // Rosé
     '#fff0af', // Vanilla
     '#ebdcdc', // Timberwolf
+    '#06AED4', // Cyan
+    '#ffd200', // Gold
     '#2970FF', // Repeat for larger datasets
     '#16B364',
     '#ffd200',
@@ -67,14 +69,14 @@ const BAR_COLORS_LIGHT = {
   horizontal: [
     '#2970FF', // Blue
     '#16B364', // Green
-    '#ffd200', // Gold
-    '#06AED4', // Cyan
     '#875BF7', // Violet
     '#F79009', // Orange
     '#D444F1', // Fuchsia
     '#F63D68', // Rosé
     '#fff0af', // Vanilla
     '#ebdcdc', // Timberwolf
+    '#06AED4', // Cyan
+    '#ffd200', // Gold
     '#2970FF', // Repeat for larger datasets
     '#16B364',
     '#ffd200',
@@ -88,14 +90,14 @@ const BAR_COLORS_DARK = {
   vertical: [
     '#2970FF', // Blue
     '#16B364', // Green
-    '#ffd200', // Gold
-    '#06AED4', // Cyan
     '#875BF7', // Violet
     '#F79009', // Orange
     '#D444F1', // Fuchsia
     '#F63D68', // Rosé
     '#fff0af', // Vanilla
     '#ebdcdc', // Timberwolf
+    '#06AED4', // Cyan
+    '#ffd200', // Gold
     '#2970FF', // Repeat for larger datasets
     '#16B364',
     '#ffd200',
@@ -105,14 +107,14 @@ const BAR_COLORS_DARK = {
   horizontal: [
     '#2970FF', // Blue
     '#16B364', // Green
-    '#ffd200', // Gold
-    '#06AED4', // Cyan
     '#875BF7', // Violet
     '#F79009', // Orange
     '#D444F1', // Fuchsia
     '#F63D68', // Rosé
     '#fff0af', // Vanilla
     '#ebdcdc', // Timberwolf
+    '#06AED4', // Cyan
+    '#ffd200', // Gold
     '#2970FF', // Repeat for larger datasets
     '#16B364',
     '#ffd200',
@@ -331,6 +333,10 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
   // Track side nav state for legend positioning
   const [sideNavOpen, setSideNavOpen] = useState<boolean>(false);
 
+  // Track full width mode for individual charts (100% width vs 50% width)
+  // Using Set to track which chart indices are in full width mode
+  const [fullWidthCharts, setFullWidthCharts] = useState<Set<number>>(new Set());
+
   // Use existing media queries - screen < 1920px is when baseLaptopSize or smaller is true
   // isLargeScreen = true when screen >= 1920px (i.e., NOT baseLaptopSize and NOT any smaller breakpoint)
   const isLargeScreen = !baseLaptopSize;
@@ -340,7 +346,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
     const handleSidebarToggle = (event: Event) => {
       const customEvent = event as CustomEvent<{ expanded: boolean }>;
       setSideNavOpen(customEvent.detail.expanded);
-      console.log('📊 DynamicGraphs: Side nav state changed:', customEvent.detail.expanded);
+      // console.log('📊 DynamicGraphs: Side nav state changed:', customEvent.detail.expanded);
     };
 
     // Get initial state from localStorage
@@ -357,7 +363,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
   }, []);
 
   useEffect(() => {
-    console.log('🎨 DynamicGraphs received visualData:', visualData);
+    // console.log('🎨 DynamicGraphs received visualData:', visualData);
 
     if (!visualData) {
       console.warn('⚠️ DynamicGraphs: visualData is null/undefined');
@@ -368,109 +374,69 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
       const visuals = visualData;
 
       if (visualData.kpis) {
-        console.log('📊 Setting dashboard data with kpis');
+        // console.log('📊 Setting dashboard data with kpis');
         setDashboardData({
           kpis: visuals.kpis || [],
           charts: visuals.charts || [],
         });
       } else {
-        console.log('📊 Setting dashboard data with pis');
+        // console.log('📊 Setting dashboard data with pis');
         setDashboardData({
           kpis: visuals.pis || [],
           charts: visuals.charts || [],
         });
       }
 
-      console.log('✅ Dashboard data set:', {
-        kpis: dashboardData.kpis.length,
-        charts: dashboardData.charts.length,
-      });
+      // console.log('✅ Dashboard data set:', {
+      // kpis: dashboardData.kpis.length,
+      // charts: dashboardData.charts.length,
+      // });
     } catch (error) {
       console.error('❌ Error parsing visualData string:', error);
     }
   }, [visualData]);
 
+  // Toggle full width mode for a specific chart
+  const toggleChartFullWidth = (chartIndex: number, totalCharts: number) => {
+    setFullWidthCharts(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(chartIndex)) {
+        // Removing full width from this chart
+        newSet.delete(chartIndex);
+      } else {
+        // Adding full width to this chart
+        newSet.add(chartIndex);
+      }
+      return newSet;
+    });
+  };
+
   // Determine if a chart should span full width (single column)
-  const shouldUseFullWidth = (chart: any): boolean => {
-    if (!chart || !chart.type || !chart.data) return false;
-
-    // Normalize type: lowercase, replace dashes/underscores, handle aliases
-    let type = String(chart.type).toLowerCase().replace(/-/g, '_').replace(/\s+/g, '_').trim();
-
-    // Handle common aliases - be more aggressive in matching
-    if (type.includes('area')) {
-      type = 'area';
-    }
-    if (type.includes('line') && !type.includes('bar')) {
-      // Don't convert line_bar or bar_line to just 'line'
-      if (type !== 'line_bar' && type !== 'bar_line') {
-        type = 'line';
-      }
-    }
-    if (type === 'trend') {
-      type = 'line';
-    }
-
-    // Always use full width for map-style, area, line, gantt, and network_graph charts
-    if (type === 'map' || type === 'geographical_map' || type === 'area' || type === 'line' || type === 'gantt' || type === 'network_graph') {
-      console.log(`✅ Chart "${chart.title || 'Untitled'}" (type: ${chart.type} -> ${type}) using full width`);
+  // Controlled by individual chart full width state or automatic last chart full-width for odd numbers
+  const shouldUseFullWidth = (chartIndex: number, totalCharts: number): boolean => {
+    // Check if explicitly set to full width
+    if (fullWidthCharts.has(chartIndex)) {
       return true;
     }
 
-    // Fallback: Check chart title for area/line chart keywords (for cases where type might be mislabeled)
-    const title = String(chart.title || '').toLowerCase();
-    const isAreaLikeTitle =
-      title.includes('projection') ||
-      title.includes('cumulative') ||
-      title.includes('trend') ||
-      title.includes('forecast') ||
-      title.includes('over time') ||
-      title.includes('timeline');
+    // If it's the last chart and there are odd number of charts,
+    // only make it full width if the second-to-last chart is also full width
+    const lastChartIndex = totalCharts - 1;
+    const secondLastChartIndex = totalCharts - 2;
+    const hasOddCharts = totalCharts % 2 === 1;
+    const isLastChart = chartIndex === lastChartIndex;
 
-    // If title suggests area/line chart AND we have time-series-like data structure, treat as full width
-    if (isAreaLikeTitle && Array.isArray(chart.data?.x) && Array.isArray(chart.data?.y)) {
-      // Check if x-axis looks like time-series data (years, dates, etc.)
-      const xValues = chart.data.x;
-      const hasTimeSeriesPattern = xValues.some(
-        (x: any) =>
-          String(x).match(/\d{4}/) || // Contains 4-digit year
-          String(x).match(/\d{1,2}\/\d{1,2}\/\d{2,4}/) || // Date pattern
-          String(x).toLowerCase().includes('year') ||
-          String(x).toLowerCase().includes('month')
-      );
-
-      if (hasTimeSeriesPattern) {
-        console.log(`✅ Chart "${chart.title}" detected as area/line chart from title and data pattern, using full width`);
-        return true;
-      }
-    }
-
-    // Debug: log charts that might be area/line but aren't matching
-    const originalType = String(chart.type || '').toLowerCase();
-    if (originalType.includes('area') || originalType.includes('line') || originalType.includes('trend')) {
-      console.log(`⚠️ Chart "${chart.title || 'Untitled'}" has area/line/trend in type (${chart.type} -> normalized: ${type}) but not matching full width`);
-    }
-
-    // For bar-type charts, if there are more than 6 x-axis values, use full width
-    if (
-      (type === 'bar' || type === 'horizontal_bar' || type === 'line_bar' || type === 'bar_line') &&
-      Array.isArray(chart.data?.x) &&
-      chart.data.x.length > 6
-    ) {
-      return true;
-    }
-
-    // For stacked_bar charts, if there are more than 3 categories (x values), use full width
-    if (type === 'stacked_bar' && Array.isArray(chart.data?.x) && chart.data.x.length > 3) {
-      console.log(`✅ Stacked bar chart "${chart.title || 'Untitled'}" has ${chart.data.x.length} x values, using full width`);
-      return true;
+    if (isLastChart && hasOddCharts) {
+      // Only make last chart full width if second-to-last is also full width
+      // Otherwise, they will pair up (both 50% width)
+      return fullWidthCharts.has(secondLastChartIndex);
     }
 
     return false;
   };
 
   const renderChartsInRows = (charts: any[]) => {
-    console.log('📊 renderChartsInRows called with charts:', charts?.length);
+    // console.log('📊 renderChartsInRows called with charts:', charts?.length);
 
     // Filter out only truly invalid charts (missing structure)
     const validCharts = charts.filter(chart => {
@@ -480,23 +446,32 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
       }
 
       // Allow charts even with empty data (API sends chart suggestions)
-      console.log('✅ Chart valid:', chart.title);
+      // console.log('✅ Chart valid:', chart.title);
       return true;
     });
 
-    console.log('📊 Valid charts count:', validCharts.length);
+    // console.log('📊 Valid charts count:', validCharts.length);
+    const totalCharts = validCharts.length;
 
     const rows = [];
-    for (let i = 0; i < validCharts.length; ) {
+    for (let i = 0; i < validCharts.length;) {
       const currentChart = validCharts[i];
       const nextChart = i + 1 < validCharts.length ? validCharts[i + 1] : null;
 
       // For screens < 435px, always render charts in full width
       if (isSmallScreen) {
+        const isFullWidth = shouldUseFullWidth(i, totalCharts);
         rows.push(
           <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
             <div className='single-chart' key={i} style={{ width: '100%' }}>
-              {renderChartCard(currentChart, i, true)}
+              <ChartCard
+                chart={currentChart}
+                idx={i}
+                isSingle={true}
+                toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)}
+                isFullWidth={isFullWidth}
+                totalCharts={totalCharts}
+              />
             </div>
           </div>
         );
@@ -505,11 +480,19 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
       }
 
       // If this chart should span full width, render it alone in the row
-      if (shouldUseFullWidth(currentChart)) {
+      if (shouldUseFullWidth(i, totalCharts)) {
+        const isFullWidth = shouldUseFullWidth(i, totalCharts);
         rows.push(
           <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
             <div className='single-chart' key={i} style={{ width: '100%' }}>
-              {renderChartCard(currentChart, i, true)}
+              <ChartCard
+                chart={currentChart}
+                idx={i}
+                isSingle={true}
+                toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)}
+                isFullWidth={isFullWidth}
+                totalCharts={totalCharts}
+              />
             </div>
           </div>
         );
@@ -517,35 +500,56 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
         continue;
       }
 
-      // If the NEXT chart should be full width (e.g. area/line chart),
-      // render the current one alone so the next one can also be full width
-      if (nextChart && shouldUseFullWidth(nextChart)) {
+      // Check if we can pair this chart with the next one
+      // Only pair if next chart exists AND next chart is NOT full width
+      if (nextChart && !shouldUseFullWidth(i + 1, totalCharts)) {
+        // Pair the two charts
         rows.push(
           <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
-            <div className='single-chart' key={i} style={{ width: '100%' }}>
-              {renderChartCard(currentChart, i, true)}
-            </div>
+            <ChartCard
+              key={i}
+              chart={currentChart}
+              idx={i}
+              isSingle={false}
+              toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)}
+              isFullWidth={shouldUseFullWidth(i, totalCharts)}
+              totalCharts={totalCharts}
+            />
+            <ChartCard
+              key={i + 1}
+              chart={nextChart}
+              idx={i + 1}
+              isSingle={false}
+              toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)}
+              isFullWidth={shouldUseFullWidth(i + 1, totalCharts)}
+              totalCharts={totalCharts}
+            />
           </div>
         );
-        i += 1;
+        i += 2;
         continue;
       }
 
-      const rowCharts = validCharts.slice(i, i + 2);
+      // If next chart doesn't exist or is full width, render current chart alone
+      // This handles the case where we're at the last chart (odd number) which should be full width
+      const isFullWidth = shouldUseFullWidth(i, totalCharts);
       rows.push(
         <div className='row chart-row' key={i} style={{ gap: '12px', marginBottom: 0, display: 'flex', width: '100%' }}>
-          {rowCharts.length === 1 ? (
-            <div className='single-chart' key={i} style={{ width: '100%' }}>
-              {renderChartCard(rowCharts[0], i, true)}
-            </div>
-          ) : (
-            rowCharts.map((chart, idx) => renderChartCard(chart, i * 2 + idx, false))
-          )}
+          <div className='single-chart' key={i} style={{ width: '100%' }}>
+            <ChartCard
+              chart={currentChart}
+              idx={i}
+              isSingle={true}
+              toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)}
+              isFullWidth={isFullWidth}
+              totalCharts={totalCharts}
+            />
+          </div>
         </div>
       );
-      i += 2;
+      i += 1;
     }
-    console.log('📊 Returning rows:', rows.length);
+    // console.log('📊 Returning rows:', rows.length);
     return rows;
   };
 
@@ -562,13 +566,17 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
     }
 
     if (type === 'radar') {
-      // Support both legacy {values} and new {series:[{values}]}
+      // Support multiple formats: {values}, {series:[{values}]}, or direct series keys
       const hasCategories = (data.categories?.length ?? 0) > 0 || (data.labels?.length ?? 0) > 0;
       const hasValuesArray = Array.isArray(data.values) && data.values.length > 0;
       const hasSeriesArray =
         Array.isArray(data.series) && data.series.length > 0 && data.series.every((s: any) => Array.isArray(s?.values) && s.values.length > 0);
 
-      return hasCategories && (hasValuesArray || hasSeriesArray);
+      // Check for series as direct keys (Format 4)
+      const excludeKeys = ['categories', 'labels', 'x_axis', 'y_axis', 'stacked'];
+      const hasDirectSeriesKeys = Object.keys(data).some(key => !excludeKeys.includes(key) && Array.isArray(data[key]) && data[key].length > 0);
+
+      return hasCategories && (hasValuesArray || hasSeriesArray || hasDirectSeriesKeys);
     }
 
     if (type === 'bubble') {
@@ -627,9 +635,26 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
     return false;
   };
 
-  // Helper function to render individual chart cards with error handling
-  const renderChartCard = (chart: any, idx = 0, isSingle = false) => {
-    console.log(`📊 Rendering chart card: ${chart?.title || 'NO TITLE'}, idx: ${idx}`, chart);
+  // Chart Card Component to properly use hooks
+  const ChartCard = ({
+    chart,
+    idx,
+    isSingle,
+    toggleFullWidth,
+    isFullWidth,
+    totalCharts
+  }: {
+    chart: any;
+    idx: number;
+    isSingle: boolean;
+    toggleFullWidth: (index: number, totalCharts: number) => void;
+    isFullWidth: boolean;
+    totalCharts: number;
+  }) => {
+    // console.log(`📊 Rendering chart card: ${chart?.title || 'NO TITLE'}, idx: ${idx}`, chart);
+
+    // Add state for label visibility toggle
+    const [showLabels, setShowLabels] = React.useState(false);
 
     if (!chart) {
       console.error('❌ Chart is null/undefined!');
@@ -638,12 +663,14 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
 
     try {
       const chartHasData = hasChartData(chart);
-      console.log(`   Chart "${chart.title}" has data: ${chartHasData}`);
+      // console.log(`   Chart "${chart.title}" has data: ${chartHasData}`);
 
       // Normalize chart type for height calculation
       const chartType = String(chart.type || '').toLowerCase().replace(/-/g, '_');
-      const isNetworkGraph = chartType === 'network_graph';
-      const chartHeight = isNetworkGraph ? '600px' : '400px';
+      const chartHeight = '400px';
+
+      // Check if this chart type should show the label toggle button
+      const showLabelToggle = chartType === 'bubble' || chartType === 'area';
 
       return (
         <div
@@ -656,22 +683,76 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
             background: theme.palette.mode === 'dark' ? (theme.palette as any).neutral?.[800] || theme.palette.background.paper : '#fff',
             marginBottom: 0,
             overflow: 'hidden',
-            // Full width for single charts or small screens; otherwise 2 columns with consistent gap
-            width: isSingle || isSmallScreen ? '100%' : 'calc(50% - 8px)',
+            // Full width for single charts, full width mode, or small screens; otherwise 2 columns with consistent gap
+            width: isSingle || isFullWidth || isSmallScreen ? '100%' : 'calc(50% - 8px)',
             padding: '16px',
           }}
         >
           <div
             style={{
-              fontWeight: 600,
-              fontSize: 18,
-              color: theme.palette.text.primary,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
               marginBottom: 12,
-              textAlign: 'center',
-              letterSpacing: 0.2,
             }}
           >
-            {chart.title}
+            <div
+              style={{
+                fontWeight: 600,
+                fontSize: 18,
+                color: theme.palette.text.primary,
+                textAlign: 'center',
+                letterSpacing: 0.2,
+                flex: 1,
+              }}
+            >
+              {chart.title}
+            </div>
+            <Stack direction='row' alignItems='center' gap={1}>
+              {chartHasData && showLabelToggle && (
+                <Tooltip title={showLabels ? 'Hide Labels' : 'Show Labels'} arrow>
+                  <Stack direction='row' alignItems='center' gap={1}>
+                    {/* <Typography variant='body2' color='text.secondary'>
+                      {showLabels ? 'Hide Labels:' : 'Show Labels:'}
+                    </Typography> */}
+                    <IconButton
+                      onClick={() => setShowLabels(!showLabels)}
+                      size='small'
+                      sx={{
+                        ml: 1,
+                        color: showLabels ? theme.palette.primary.main : theme.palette.text.secondary,
+                        '&:hover': {
+                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
+                        },
+                      }}
+                    >
+                      <SvgIcon sx={{ fontSize: '20px !important' }}>
+                        <FontAwesomeIcon icon={showLabels ? faEye : faEyeSlash} />
+                      </SvgIcon>
+                    </IconButton>
+                  </Stack>
+                </Tooltip>
+              )}
+              {chartHasData && !isSmallScreen && (
+                <Tooltip title={isFullWidth ? 'Switch to 2 columns (50% width)' : 'Switch to 1 column (100% width)'} arrow>
+                  <IconButton
+                    onClick={() => toggleFullWidth(idx, totalCharts)}
+                    size='small'
+                    sx={{
+                      ml: 1,
+                      color: isFullWidth ? theme.palette.primary.main : theme.palette.text.secondary,
+                      '&:hover': {
+                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
+                      },
+                    }}
+                  >
+                    <SvgIcon sx={{ fontSize: '20px !important' }}>
+                      <FontAwesomeIcon icon={isFullWidth ? faSquare : faColumns} />
+                    </SvgIcon>
+                  </IconButton>
+                </Tooltip>
+              )}
+            </Stack>
           </div>
           <div style={{ position: 'relative', width: '100%', height: chartHeight, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {!chartHasData ? (
@@ -702,17 +783,17 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
                     const onEvents =
                       chart.type === 'pie' || chart.type === 'donut'
                         ? {
-                            mouseover: (params: any) => {
-                              if (params.componentType === 'series') {
-                                // This is handled by default ECharts behavior
-                              }
-                            },
-                          }
+                          mouseover: (params: any) => {
+                            if (params.componentType === 'series') {
+                              // This is handled by default ECharts behavior
+                            }
+                          },
+                        }
                         : undefined;
 
                     return (
                       <ReactECharts
-                        option={getEChartOption(chart, theme, isLargeScreen, sideNavOpen, mobileSize)}
+                        option={getEChartOption(chart, theme, isLargeScreen, sideNavOpen, mobileSize, showLabels)}
                         style={{ height: '100%', width: '100%' }}
                         opts={{ renderer: 'canvas' }}
                         onEvents={onEvents}
@@ -848,12 +929,12 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
     return 'three-kpis';
   };
 
-  console.log('🎨 Rendering DynamicGraphs:', {
-    kpisCount: dashboardData.kpis.length,
-    chartsCount: dashboardData.charts.length,
-    charts: dashboardData.charts,
-    dashboardData: dashboardData,
-  });
+  // console.log('🎨 Rendering DynamicGraphs:', {
+  //   kpisCount: dashboardData.kpis.length,
+  //   chartsCount: dashboardData.charts.length,
+  //   charts: dashboardData.charts,
+  //   dashboardData: dashboardData,
+  // });
 
   // Debug: Check if charts exist
   if (dashboardData.charts && dashboardData.charts.length > 0) {
@@ -973,7 +1054,7 @@ const getAxisLabelStyle = (textColor: string) => ({
   color: textColor,
 });
 
-const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false, sideNavOpen: boolean = false, mobileSize: boolean = false): any => {
+const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false, sideNavOpen: boolean = false, mobileSize: boolean = false, showLabels: boolean = false): any => {
   // Normalize type: lower case, replace dashes with underscores, map aliases
   let type = (chart.type || '').toLowerCase().replace(/-/g, '_');
   if (type === 'heat') type = 'heatmap';
@@ -1488,10 +1569,10 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
       const colorStops = chart.data.sections
         ? chart.data.sections.map((section: any) => [(section.range[1] - gaugeMin) / (gaugeMax - gaugeMin), section.color])
         : [
-            [0.3, '#ebdcdc'],
-            [0.7, '#4664f0'],
-            [1, '#2d2850'],
-          ];
+          [0.3, '#ebdcdc'],
+          [0.7, '#4664f0'],
+          [1, '#2d2850'],
+        ];
 
       return {
         backgroundColor,
@@ -1917,10 +1998,11 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
       // 1. chart.data.series: [{name, values}]
       // 2. chart.data.values as array of objects: [{name, data}] or [{name, values}]
       // 3. chart.data.values as simple array: [1, 2, 3]
+      // 4. Series as direct keys in chart.data: { "Central A": [1,2,3], "Central B": [4,5,6] }
       const radarCategories = chart.data.categories || chart.data.labels || [];
-      
+
       let seriesArray: any[] = [];
-      
+
       if (Array.isArray(chart.data.series) && chart.data.series.length > 0) {
         // Format 1: chart.data.series
         seriesArray = chart.data.series.map((s: any) => ({
@@ -1939,8 +2021,19 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
           // Format 3: Simple array (single series)
           seriesArray = [{ name: chart.title || 'Series', values: chart.data.values }];
         }
+      } else {
+        // Format 4: Series as direct keys in chart.data (excluding 'categories' and 'labels')
+        const excludeKeys = ['categories', 'labels', 'x_axis', 'y_axis', 'stacked'];
+        const seriesKeys = Object.keys(chart.data).filter(key => !excludeKeys.includes(key) && Array.isArray(chart.data[key]));
+
+        if (seriesKeys.length > 0) {
+          seriesArray = seriesKeys.map(key => ({
+            name: key,
+            values: chart.data[key],
+          }));
+        }
       }
-      
+
       // Filter out invalid series
       seriesArray = seriesArray.filter((s: any) => Array.isArray(s?.values) && s.values.length > 0);
 
@@ -1954,10 +2047,10 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         legend:
           seriesArray.length > 1
             ? {
-                top: 0,
-                left: 'center',
-                textStyle: { color: textColor },
-              }
+              top: 0,
+              left: 'center',
+              textStyle: { color: textColor },
+            }
             : undefined,
         tooltip: {
           trigger: 'item',
@@ -1976,8 +2069,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               .map((category: string, index: number) => {
                 const value = params.value[index];
                 // Format the value - handle numbers and strings
-                const displayValue = typeof value === 'number' ? 
-                  (Number.isInteger(value) ? value.toString() : value.toFixed(2)) : 
+                const displayValue = typeof value === 'number' ?
+                  (Number.isInteger(value) ? value.toString() : value.toFixed(2)) :
                   (value ?? 'N/A');
                 return `<div style="font-size: 13px; margin-bottom: 2px;"><strong>${category}:</strong> ${displayValue}</div>`;
               })
@@ -2059,13 +2152,13 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
 
     case 'area':
       const areaColors = getColorPalette(isDark);
-      
+
       // Check if y is an object (multiple series) or array (single series)
       const isMultipleSeries = chart.data.y && typeof chart.data.y === 'object' && !Array.isArray(chart.data.y);
       const isStacked = chart.data.stacked === true;
-      
+
       let seriesData: any[] = [];
-      
+
       if (isMultipleSeries) {
         // Multiple series: y is an object with series names as keys
         const seriesNames = Object.keys(chart.data.y);
@@ -2130,16 +2223,24 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             symbol: 'circle',
             symbolSize: 8,
             label: {
-              show: true,
+              show: showLabels,
               position: 'top',
               formatter: '{c}',
               fontSize: 14,
               color: textColor,
             },
+            emphasis: {
+              label: {
+                show: true,
+                fontSize: 16,
+                fontWeight: 'bold',
+                color: textColor,
+              },
+            },
           },
         ];
       }
-      
+
       return {
         backgroundColor,
         color: areaColors,
@@ -2159,11 +2260,11 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         },
         legend: isMultipleSeries
           ? {
-              ...getLegendPosition(mobileSize, { bottom: 0, orient: 'horizontal' }),
-              textStyle: {
-                color: textColor,
-              },
-            }
+            ...getLegendPosition(mobileSize, { bottom: 0, orient: 'horizontal' }),
+            textStyle: {
+              color: textColor,
+            },
+          }
           : undefined,
         grid: {
           left: 50,
@@ -2297,8 +2398,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             formatter: isYCategorical
               ? undefined
               : function (value: number) {
-                  return formatNumber(value);
-                },
+                return formatNumber(value);
+              },
           },
           axisLine: {
             show: true,
@@ -2363,6 +2464,19 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               shadowColor: isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.35)',
               opacity: 0.9,
             },
+            label: {
+              show: showLabels,
+              formatter: function (params: any) {
+                if (chart.data.text) {
+                  return chart.data.text[params.dataIndex];
+                }
+                return params.data.name;
+              },
+              position: 'top',
+              fontSize: 13,
+              color: textColor,
+              fontWeight: '500',
+            },
             emphasis: {
               scale: true,
               focus: 'self',
@@ -2382,20 +2496,9 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 },
                 position: 'top',
                 fontSize: 16,
+                fontWeight: 'bold',
                 color: textColor,
               },
-            },
-            label: {
-              show: true,
-              formatter: function (params: any) {
-                if (chart.data.text) {
-                  return chart.data.text[params.dataIndex];
-                }
-                return params.data.name;
-              },
-              position: 'top',
-              fontSize: 12,
-              color: textColor,
             },
           },
         ],
@@ -2481,6 +2584,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             },
             emphasis: {
               label: {
+                show: true,
                 fontSize: 14,
                 fontWeight: 'bold',
                 color: '#fff',
@@ -2506,7 +2610,10 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
       };
 
     case 'heatmap':
-      const heatmapColors = isDark ? ['#1e1b4b', '#3b82f6', '#7c3aed', '#a855f7'] : ['#f3d9ed', '#b81fb7', '#9a199d', '#820263'];
+      // Use custom blue palette for the heatmap (light mode: lightest to darkest for low to high values)
+      const heatmapColors = isDark
+        ? ['#1e1b4b', '#3b82f6', '#7c3aed', '#a855f7']
+        : ['#edf2fb', '#bae0f3', '#87ceeb', '#6cbde9', '#50abe7']; // Alice Blue -> Columbia -> Sky -> Maya -> Picton (light to dark)
       return {
         backgroundColor,
         color: heatmapColors,
@@ -2583,6 +2690,11 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               color: textColor,
             },
             emphasis: {
+              label: {
+                show: true,
+                fontWeight: 'bold',
+                color: textColor,
+              },
               itemStyle: {
                 shadowBlur: 10,
                 shadowColor: isDark ? 'rgba(0,0,0,0.7)' : 'rgba(0,0,0,0.5)',
@@ -2596,6 +2708,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
 
     case 'treemap':
       const treemapColors = getColorPalette(isDark);
+      // Shuffle colors to get random distribution from the palette
+      const shuffledColors = [...treemapColors].sort(() => Math.random() - 0.5);
       return {
         backgroundColor,
         tooltip: {
@@ -2614,7 +2728,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               name: label,
               value: chart.data.values[i],
               itemStyle: {
-                color: treemapColors[i % 6],
+                color: shuffledColors[i % shuffledColors.length],
               },
             })),
             label: {
@@ -2630,6 +2744,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
               shadowBlur: 10,
             },
             emphasis: {
+              label: {
+                show: true,
+                fontSize: 16,
+                fontWeight: 'bold',
+                color: '#fff',
+              },
               itemStyle: {
                 shadowBlur: 20,
                 shadowColor: isDark ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.4)',
@@ -2706,7 +2826,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
         // Assign colors: children of root get rainbow colors, descendants inherit parent color
         const assignColorsToNode = (node: any, parentColor?: string, depth: number = 0) => {
           let nodeColor: string;
-          
+
           if (depth === 1) {
             // First level children get unique rainbow colors
             const rootChildren = roots[0]?.children || [];
@@ -2803,6 +2923,7 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
                 shadowColor: isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.3)',
               },
               label: {
+                show: true,
                 fontSize: 13,
                 fontWeight: 'bold',
               },
@@ -3086,13 +3207,13 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
       const maxTime = Math.max(...endTimes);
       const ganttColors = getColorPalette(isDark);
 
-      console.log('Gantt chart data:', {
-        categories: chart.data.x.length,
-        startTimes: startTimes.length,
-        endTimes: endTimes.length,
-        minTime: new Date(minTime).toISOString(),
-        maxTime: new Date(maxTime).toISOString(),
-      });
+      // console.log('Gantt chart data:', {
+      //   categories: chart.data.x.length,
+      //   startTimes: startTimes.length,
+      //   endTimes: endTimes.length,
+      //   minTime: new Date(minTime).toISOString(),
+      //   maxTime: new Date(maxTime).toISOString(),
+      // });
 
       return {
         backgroundColor,
@@ -3285,10 +3406,10 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
 
     case 'network_graph': {
       const networkColors = getColorPalette(isDark);
-      
+
       // Check if nodes is an array of objects or strings
       const isNodeObject = chart.data.nodes && chart.data.nodes[0] && typeof chart.data.nodes[0] === 'object';
-      
+
       return {
         backgroundColor,
         color: networkColors,
@@ -3347,22 +3468,22 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             edgeSymbolSize: [4, 8],
             data: isNodeObject
               ? chart.data.nodes.map((node: any) => ({
-                  id: node.id,
-                  name: node.id,
-                  label: node.label,
-                  value: node.size || 0,
-                  symbolSize: Math.sqrt(node.size || 50) * 2 + 20, // Scale based on size
-                  itemStyle: {
-                    color: node.color || networkColors[chart.data.nodes.indexOf(node) % networkColors.length],
-                  },
-                  category: node.type,
-                }))
+                id: node.id,
+                name: node.id,
+                label: node.label,
+                value: node.size || 0,
+                symbolSize: Math.sqrt(node.size || 50) * 2 + 20, // Scale based on size
+                itemStyle: {
+                  color: node.color || networkColors[chart.data.nodes.indexOf(node) % networkColors.length],
+                },
+                category: node.type,
+              }))
               : chart.data.nodes.map((name: string, i: number) => ({
-                  name,
-                  value: i,
-                  symbolSize: 50,
-                  itemStyle: { color: networkColors[i % networkColors.length] },
-                })),
+                name,
+                value: i,
+                symbolSize: 50,
+                itemStyle: { color: networkColors[i % networkColors.length] },
+              })),
             links: chart.data.links.map((link: any) => ({
               source: link.source,
               target: link.target,
@@ -3379,6 +3500,12 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             },
             emphasis: {
               focus: 'adjacency',
+              label: {
+                show: true,
+                fontSize: 14,
+                fontWeight: 'bold',
+                color: textColor,
+              },
               lineStyle: {
                 width: 4,
                 opacity: 1,
@@ -3390,8 +3517,8 @@ const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false,
             },
             categories: isNodeObject && chart.data.nodes[0]?.type
               ? Array.from(new Set(chart.data.nodes.map((n: any) => n.type))).map((type: any) => ({
-                  name: type,
-                }))
+                name: type,
+              }))
               : undefined,
           },
         ],
