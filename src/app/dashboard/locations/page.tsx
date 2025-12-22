@@ -309,6 +309,20 @@ const Page = () => {
     return filterData?.filterField || columnField;
   };
 
+  // Function to convert API field names back to grid column field names
+  // This is used when loading persisted state to convert API field names back to grid field names
+  const getGridFieldName = useCallback((apiField: string): string => {
+    if (!gridFilterOptions?.columns) {
+      // If gridFilterOptions not loaded yet, return as-is (will be converted later)
+      return apiField;
+    }
+    const filterData = gridFilterOptions.columns.find(
+      col => col.filterField?.toLowerCase() === apiField.toLowerCase()
+    );
+    // Return grid field (column field) if found, otherwise fallback to original field name
+    return filterData?.field || apiField;
+  }, [gridFilterOptions]);
+
   // Generic persistent grid state (sort, filter, density, column visibility)
   const {
     sortModel,
@@ -316,6 +330,7 @@ const Page = () => {
     density,
     columnVisibilityModel,
     typeFilterSelection,
+    isStateLoaded,
     getCombinedFilterModel,
     handleSortModelChange,
     handleFilterModelChange,
@@ -327,6 +342,8 @@ const Page = () => {
     typeFilterFieldName: 'LocationTypeId',
     // Use the same field name converter as API calls to ensure consistency
     fieldNameConverter: getApiFieldName,
+    // Convert API field names back to grid column field names when loading persisted state
+    fieldNameReverseConverter: getGridFieldName,
   });
 
   // Location Type quick filter (AUG-363 - multi-select support) - use generic typeFilterSelection from hook
@@ -1408,6 +1425,39 @@ const Page = () => {
     fetchLocationTypes();
     fetchGridFilterOptions();
   }, []);
+
+  // Re-apply field name conversion when gridFilterOptions loads
+  // This ensures filters loaded from persisted state are converted to grid field names
+  useEffect(() => {
+    if (gridFilterOptions && gridFilterModel && gridFilterModel.items.length > 0) {
+      // Check if any filter items have API field names (need conversion)
+      const needsConversion = gridFilterModel.items.some((item: any) => {
+        // If the field name doesn't match any grid column field, it might be an API field name
+        const hasGridField = gridFilterOptions.columns?.some(
+          col => col.field?.toLowerCase() === item.field?.toLowerCase()
+        );
+        return !hasGridField;
+      });
+
+      if (needsConversion) {
+        // Convert API field names to grid field names
+        const convertedFilterModel = {
+          ...gridFilterModel,
+          items: gridFilterModel.items.map((item: any) => {
+            const gridFieldName = getGridFieldName(item.field);
+            return {
+              ...item,
+              field: gridFieldName,
+            };
+          }),
+        };
+        // Only update if conversion actually changed something
+        if (JSON.stringify(convertedFilterModel) !== JSON.stringify(gridFilterModel)) {
+          handleFilterModelChange(convertedFilterModel);
+        }
+      }
+    }
+  }, [gridFilterOptions, gridFilterModel, getGridFieldName, handleFilterModelChange]);
 
   // Note: Type filters are now stored directly in gridFilterModel.items when setTypeFilterSelection is called
   // No need for a separate useEffect to apply them - they're already in the model

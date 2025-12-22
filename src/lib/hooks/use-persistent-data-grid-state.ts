@@ -56,6 +56,13 @@ export interface UsePersistentDataGridStateOptions {
    */
   fieldNameConverter?: (fieldName: string) => string;
   /**
+   * Optional function to convert API field names back to grid column field names.
+   * This is used when loading persisted state to convert API field names back to grid field names.
+   * For example: 'LocationTypeId' -> 'locationTypeName'
+   * If not provided, field names are used as-is from the persisted state.
+   */
+  fieldNameReverseConverter?: (fieldName: string) => string;
+  /**
    * Optional identifiers to further scope the persisted grid state,
    * e.g. ticket type, asset type, location type, etc.
    */
@@ -73,6 +80,11 @@ export interface UsePersistentDataGridStateResult {
    * This is kept separate from filterModel but combined when making API calls.
    */
   typeFilterSelection: Array<{ field: string; operator: string; value: string }>;
+  /**
+   * Flag indicating whether the persisted state has been loaded.
+   * Useful for components that need to know when state is ready.
+   */
+  isStateLoaded: boolean;
   /**
    * Get combined filterModel that includes both regular filters and type filters.
    * Use this when making API calls.
@@ -163,6 +175,9 @@ export const usePersistentDataGridState = (
   // Flag to prevent save calls during initial state load
   const isInitialLoadRef = useRef(true);
   
+  // Flag to track if state has been loaded from persistence
+  const [isStateLoaded, setIsStateLoaded] = useState(false);
+  
   // Helper to check if a filter item is a type filter
   // This can be customized per grid, but default checks for common type filter field names
   const isTypeFilter = useCallback((item: any, typeFilterFieldName?: string): boolean => {
@@ -241,7 +256,8 @@ export const usePersistentDataGridState = (
         });
         // Response is the state directly (not wrapped in a "state" property)
         if (!response || !response.gridId) {
-          // No saved state found, allow saves now
+          // No saved state found, mark as loaded (no state to restore) and allow saves now
+          setIsStateLoaded(true);
           isInitialLoadRef.current = false;
           return;
         }
@@ -251,7 +267,18 @@ export const usePersistentDataGridState = (
           setSortModel(response.sortModel as any);
         }
         if (response.filterModel) {
-          setFilterModel(response.filterModel as any);
+          // Convert API field names back to grid column field names for UI display
+          let filterModelForGrid = response.filterModel;
+          if (options.fieldNameReverseConverter) {
+            filterModelForGrid = {
+              ...response.filterModel,
+              items: response.filterModel.items.map((item: any) => ({
+                ...item,
+                field: options.fieldNameReverseConverter!(item.field),
+              })),
+            };
+          }
+          setFilterModel(filterModelForGrid as any);
         }
         if (response.density) {
           setDensity(response.density as GridDensity);
@@ -261,8 +288,19 @@ export const usePersistentDataGridState = (
         }
         // Restore type dropdown selection from separate field
         if (options.enableTypeFilterPersistence && response.typeDropdownSelection) {
-          setTypeFilterSelectionState(response.typeDropdownSelection);
+          // Convert API field names back to grid field names for type filters too
+          let typeDropdownForGrid = response.typeDropdownSelection;
+          if (options.fieldNameReverseConverter) {
+            typeDropdownForGrid = response.typeDropdownSelection.map((item: any) => ({
+              ...item,
+              field: options.fieldNameReverseConverter!(item.field),
+            }));
+          }
+          setTypeFilterSelectionState(typeDropdownForGrid);
         }
+        
+        // Mark state as loaded
+        setIsStateLoaded(true);
         
         // Allow saves after initial load is complete
         // Use setTimeout to ensure all state updates have been processed
@@ -271,6 +309,8 @@ export const usePersistentDataGridState = (
         }, 100);
       } catch (error) {
         console.error('Failed to load persisted grid state', error);
+        // Mark as loaded even if load failed (so grid can proceed)
+        setIsStateLoaded(true);
         // Allow saves even if load failed
         isInitialLoadRef.current = false;
       }
@@ -407,6 +447,7 @@ export const usePersistentDataGridState = (
     density,
     columnVisibilityModel,
     typeFilterSelection,
+    isStateLoaded,
     getCombinedFilterModel,
     handleSortModelChange,
     handleFilterModelChange,
