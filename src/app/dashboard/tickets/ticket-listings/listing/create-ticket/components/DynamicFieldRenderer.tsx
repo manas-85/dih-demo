@@ -43,6 +43,8 @@ interface DynamicFieldRendererProps {
   generateAvatarInitials: (name: string) => string;
   avatarBackgroundColors: Array<{ id: string; color: string }>;
   updateFormState: (updates: Partial<TicketCreationFormState>) => void;
+  /** When true, component is used from the Edit Ticket slider (data preloaded from API) */
+  isEditMode?: boolean;
 }
 
 /**
@@ -75,6 +77,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   generateAvatarInitials,
   avatarBackgroundColors,
   updateFormState,
+  isEditMode = false,
 }) => {
   const fieldKey = `field_${field.id}`;
 
@@ -90,11 +93,48 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
 
   const today = React.useMemo(() => dayjs().startOf('day'), []);
   const plannedDateValue = isPlannedDate ? formState.isStartDate : null;
+  
+  // Track initial planned date value to detect if user changed it (for edit mode)
+  // This ref stores the value that was loaded when the component first mounted (for edit mode)
+  const initialPlannedDateRef = React.useRef<any>(null);
+  const hasUserChangedDateRef = React.useRef<boolean>(false);
+  
+  React.useEffect(() => {
+    // Store initial value when component first loads with a planned date
+    // This happens when editing an existing ticket with a planned date
+    if (isPlannedDate && plannedDateValue && initialPlannedDateRef.current === null) {
+      initialPlannedDateRef.current = plannedDateValue;
+      hasUserChangedDateRef.current = false;
+    }
+  }, [isPlannedDate, plannedDateValue]);
+  
+  // Reset when planned date is cleared
+  React.useEffect(() => {
+    if (isPlannedDate && !plannedDateValue) {
+      initialPlannedDateRef.current = null;
+      hasUserChangedDateRef.current = false;
+    }
+  }, [isPlannedDate, plannedDateValue]);
+  
+  // Only show validation error if:
+  // 1. The date is in the past AND
+  // 2. For create mode: always validate
+  //    For edit mode: only validate if user changed the date from the initial value
   const isPlannedDateInPast = React.useMemo(() => {
     if (!isPlannedDate || !plannedDateValue) return false;
     const parsed = dayjs(plannedDateValue);
-    return parsed.isValid() && parsed.isBefore(today, 'day');
-  }, [isPlannedDate, plannedDateValue, today]);
+    const isInPast = parsed.isValid() && parsed.isBefore(today, 'day');
+    
+    if (!isInPast) return false;
+    
+    // CREATE mode (new ticket): validate whenever in past
+    if (!isEditMode) {
+      return true;
+    }
+
+    // EDIT mode: only show error if user actually changed the date from initial API value
+    return hasUserChangedDateRef.current;
+  }, [isPlannedDate, plannedDateValue, today, isEditMode]);
 
   // Extract initial options from field configuration (from API's initialOptions)
   const fieldInitialOptions = field.initialOptions || field.InitialOptions || [];
@@ -334,6 +374,15 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                   // Only use updateFormState for PlannedDate (system field)
                   // Custom date fields use handleFieldValueChange
                   if (isPlannedDate) {
+                    // Mark that the user has changed the date (for validation purposes)
+                    if (initialPlannedDateRef.current !== null) {
+                      // We're in edit mode - check if the value actually changed
+                      const initialParsed = dayjs(initialPlannedDateRef.current);
+                      const newParsed = dayjs(newValue);
+                      if (!initialParsed.isSame(newParsed, 'day')) {
+                        hasUserChangedDateRef.current = true;
+                      }
+                    }
                     updateFormState({ isStartDate: newValue as any });
                   } else {
                     // Custom date field - store in dynamicFieldValues
@@ -371,6 +420,15 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                   // Only use updateFormState for PlannedDate (system field)
                   // Custom datetime fields use handleFieldValueChange
                   if (isPlannedDate) {
+                    // Mark that the user has changed the date (for validation purposes)
+                    if (initialPlannedDateRef.current !== null) {
+                      // We're in edit mode - check if the value actually changed
+                      const initialParsed = dayjs(initialPlannedDateRef.current);
+                      const newParsed = dayjs(newValue);
+                      if (!initialParsed.isSame(newParsed, 'day')) {
+                        hasUserChangedDateRef.current = true;
+                      }
+                    }
                     updateFormState({ isStartDate: newValue as any });
                   } else {
                     // Custom datetime field - store in dynamicFieldValues

@@ -14,6 +14,7 @@
  */
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import dayjs from 'dayjs';
 import type { File } from 'src/components/file-dropzone';
 import {
   TicketCreationFormState,
@@ -181,12 +182,37 @@ export const useTicketEdit = (
   // Validation - memoized to avoid unnecessary recalculations
   const validation = useMemo(() => {
     try {
-      return validateTicketFormState(formState);
+      let stateForValidation: TicketCreationFormState = formState;
+
+      // Special handling for Planned Date when editing an existing ticket:
+      // - If the original planned date (from ticketData) is in the past
+      // - AND the user has NOT changed the planned date value
+      //   → skip planned-date-in-past validation by treating it as unchanged
+      if (ticketData?.plannedDate) {
+        const today = dayjs().startOf('day');
+
+        const original = dayjs(ticketData.plannedDate).startOf('day');
+        const current = formState.isStartDate ? dayjs(formState.isStartDate).startOf('day') : null;
+
+        const originalIsPast = original.isValid() && original.isBefore(today, 'day');
+        const userHasNotChangedDate = current !== null && current.isSame(original, 'day');
+
+        if (originalIsPast && userHasNotChangedDate) {
+          // Clone state and clear isStartDate just for validation purposes,
+          // so validateTicketFormState does not flag the historical planned date.
+          stateForValidation = {
+            ...formState,
+            isStartDate: null,
+          };
+        }
+      }
+
+      return validateTicketFormState(stateForValidation);
     } catch (error) {
       logError(error, 'Validation error', { formState });
       return { isValid: false, errors: {} };
     }
-  }, [formState]);
+  }, [formState, ticketData]);
 
   // ============================================================================
   // State Management
