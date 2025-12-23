@@ -668,6 +668,39 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const handleSaveAll = async () => {
     setIsSaving(true);
 
+    // If the user is currently editing a cell and hasn't pressed Enter/Tab yet,
+    // force‑commit that edit first so the latest value is captured (same as pressing Enter).
+    if (focusedCellRef.current) {
+      const { rowId, field } = focusedCellRef.current;
+      const currentMode = rowModesModelRef.current[rowId];
+
+      if (currentMode?.mode === GridRowModes.Edit && EDITABLE_FIELDS.includes(field)) {
+        // Mark field as touched for validation
+        setRowsAssetDecom(prevRows =>
+          prevRows.map(row =>
+            row.id === rowId
+              ? {
+                  ...row,
+                  touchedFields: {
+                    ...row.touchedFields,
+                    [field]: true,
+                  },
+                }
+              : row
+          )
+        );
+
+        // Exit edit mode to trigger processRowUpdate and commit the value
+        setRowModesModel(prev => ({
+          ...prev,
+          [rowId]: { mode: GridRowModes.View },
+        }));
+
+        // Allow time for processRowUpdate + state/refs to sync before we read rowsRef
+        await new Promise(resolve => setTimeout(resolve, DELAY_DEFAULT));
+      }
+    }
+
     // Reset counters
     setSaveResults({ successCount: 0, errorCount: 0 });
 
@@ -1642,15 +1675,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   // Sync save button disabled state with parent component
   useEffect(() => {
     if (onSaveStatusChange) {
-      const isDisabled =
-        isSaving ||
-        // No unsaved rows with content
-        rowsAssetDecom.filter(row => hasContent(row) && row.saveStatus !== 'saved').length === 0 ||
-        // Any row with content is missing mandatory fields
-        rowsAssetDecom.some(row => hasContent(row) && !hasAllMandatoryFields(row) && row.saveStatus !== 'saved') ||
-        // Any row has validation errors
-        rowsAssetDecom.some(row => hasContent(row) && row.validationErrors && Object.keys(row.validationErrors).length > 0);
-
+      const isDisabled = isSaving;
       onSaveStatusChange(isDisabled);
     }
   }, [rowsAssetDecom, isSaving, onSaveStatusChange]);
@@ -2085,15 +2110,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       id='create-all-btn'
                       variant='contained'
                       onClick={handleSaveAll}
-                      disabled={
-                        isSaving ||
-                        // No unsaved rows with content
-                        rowsAssetDecom.filter(row => hasContent(row) && row.saveStatus !== 'saved').length === 0 ||
-                        // Any row with content is missing mandatory fields
-                        rowsAssetDecom.some(row => hasContent(row) && !hasAllMandatoryFields(row) && row.saveStatus !== 'saved') ||
-                        // Any row has validation errors
-                        rowsAssetDecom.some(row => hasContent(row) && row.validationErrors && Object.keys(row.validationErrors).length > 0)
-                      }
+                      // Let handleSaveAll perform all validation and "has content" checks.
+                      // Disabling only while saving ensures the button is clickable even when a cell is still in edit mode.
+                      disabled={isSaving}
                       startIcon={isSaving ? <RefreshIcon sx={{ animation: 'spin 1s linear infinite' }} /> : <CheckCircleIcon />}
                       sx={{
                         minWidth: 120,
