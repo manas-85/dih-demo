@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useRef, useMemo, memo } from 'react';
 import { useFormik } from 'formik';
 import { useParams } from 'next/navigation';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -561,6 +561,387 @@ const calculateCompletedCounts = (data: any[]): CompletedCount[] => {
 
 const getTreeDataPath: DataGridPremiumProps['getTreeDataPath'] = row => row.hierarchy;
 
+/**
+ * ============================================================================
+ * OPTIMIZED CELL COMPONENTS
+ * These use local state for instant keystroke feedback, then sync to grid/formik
+ * ============================================================================
+ */
+
+interface OptimizedTextFieldProps {
+  initialValue: string;
+  placeholder: string;
+  rowId: string;
+  api: any;
+  onValueChange: (rowId: string, value: any, api: any) => void;
+  type?: string;
+  inputProps?: any;
+}
+
+/**
+ * Optimized TextField component with local state for instant feedback
+ * Uses local state to show keystrokes immediately, debounces sync to parent
+ *
+ * Key optimization: Debounced parent sync prevents blocking the main thread
+ * during rapid typing while keeping the UI responsive
+ */
+const OptimizedTextField = memo(({
+  initialValue,
+  placeholder,
+  rowId,
+  api,
+  onValueChange,
+  type = 'text',
+  inputProps
+}: OptimizedTextFieldProps) => {
+  const [localValue, setLocalValue] = useState(initialValue);
+  const isFirstRender = useRef(true);
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const latestValueRef = useRef(initialValue);
+
+  // Sync local value when initialValue changes from external source (e.g., after save)
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    setLocalValue(initialValue);
+    latestValueRef.current = initialValue;
+  }, [initialValue]);
+
+  // Cleanup debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const newValue = e.target.value;
+
+    // Update local state immediately for instant feedback (non-blocking)
+    setLocalValue(newValue);
+    latestValueRef.current = newValue;
+
+    // Clear existing debounce timer
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    // Debounce the expensive parent sync (150ms delay)
+    // This prevents blocking the main thread during rapid typing
+    debounceTimerRef.current = setTimeout(() => {
+      onValueChange(rowId, latestValueRef.current, api);
+    }, 150);
+  }, [rowId, api, onValueChange]);
+
+  // Flush pending changes on blur to ensure data is saved
+  const handleBlur = useCallback(() => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+      // Sync immediately on blur
+      onValueChange(rowId, latestValueRef.current, api);
+    }
+  }, [rowId, api, onValueChange]);
+
+  return (
+    <TextField
+      variant="standard"
+      type={type}
+      value={localValue}
+      onChange={handleChange}
+      onBlur={handleBlur}
+      fullWidth
+      placeholder={placeholder}
+      inputProps={inputProps}
+      sx={textFieldSx}
+    />
+  );
+});
+
+OptimizedTextField.displayName = 'OptimizedTextField';
+
+interface OptimizedSelectProps {
+  initialValue: string;
+  options: any[];
+  rowId: string;
+  api: any;
+  onValueChange: (rowId: string, value: any, api: any) => void;
+}
+
+/**
+ * Optimized Select component with local state for instant feedback
+ */
+const OptimizedSelect = memo(({
+  initialValue,
+  options,
+  rowId,
+  api,
+  onValueChange
+}: OptimizedSelectProps) => {
+  const [localValue, setLocalValue] = useState(initialValue);
+
+  // Sync local value when initialValue changes from external source
+  useEffect(() => {
+    setLocalValue(initialValue);
+  }, [initialValue]);
+
+  const handleChange = useCallback((e: any) => {
+    const newValue = e.target.value;
+    setLocalValue(newValue);
+    onValueChange(rowId, newValue, api);
+  }, [rowId, api, onValueChange]);
+
+  const stopPropagation = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+  }, []);
+
+  return (
+    <Select
+      value={localValue}
+      onChange={handleChange}
+      fullWidth
+      autoFocus
+      onMouseDown={stopPropagation}
+      onClick={stopPropagation}
+      onClose={stopPropagation}
+      sx={selectSx}
+      MenuProps={selectMenuProps}
+    >
+      <MenuItem value=''>-</MenuItem>
+      {options.map((opt: any) => {
+        const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+        const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
+        return (
+          <MenuItem key={opt.id || optVal} value={optVal}>
+            {optLabel}
+          </MenuItem>
+        );
+      })}
+    </Select>
+  );
+});
+
+OptimizedSelect.displayName = 'OptimizedSelect';
+
+/**
+ * Pure function to generate avatar initials from a name
+ * Moved to module level to prevent recreation on every render
+ * @param name - The name to generate initials from
+ * @returns Initials string (e.g., "JD" for "John Doe")
+ */
+const generateAvatarInitials = (name: any): string => {
+  if (typeof name !== 'string' || !name.trim()) {
+    return ''; // Return an empty string if name is undefined or not a string
+  }
+  const nameParts = name.split(' ');
+  return nameParts.map((part: any) => part.trim()[0]?.toUpperCase() || '').join('');
+};
+
+/**
+ * Check if a section is repeatable (itinerary) based on row hierarchy
+ * Moved to module level as it's a pure function
+ */
+const isSectionItinerary = (params: any, rows: any[]): boolean => {
+  const depth = params?.rowNode?.depth ?? 0;
+  const label = params?.formattedValue;
+  if (!label || !Array.isArray(rows)) return false;
+  if (depth !== 0) return false;
+  return rows.some((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === label);
+};
+
+/**
+ * Map API response (FormSection -> instances -> fields) to flat DataGrid rows
+ * Moved to module level to prevent recreation on every render
+ * @param resp - The API response containing form sections and fields
+ * @returns Array of flattened row objects for the DataGrid
+ */
+const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] => {
+  const rows: any[] = [];
+  let autoId = 1;
+
+  const getRequirement = (field: FormFieldResponse, group: InputConfig['inputTypeGroup']) => {
+    const cfg = field.inputConfigs?.find(c => c.inputTypeGroup === group);
+    if (!cfg) return false;
+    // Prefer config-level requirement; fallback to dropdownGroup requirement (if present)
+    const cfgRequired = cfg.requirementLevel === 'required';
+    const groupRequired = Array.isArray((cfg as any)?.dropdownGroupValues) ? (cfg as any)?.dropdownGroupValues?.[0]?.requirementLevel === 'required' : false;
+    return cfgRequired || groupRequired;
+  };
+
+  const getFieldType = (field: FormFieldResponse) => {
+    const valueCfg = field.inputConfigs?.find(c => c.inputTypeGroup === 'VALUE');
+    return valueCfg?.dataTypeName || 'Alphanumeric';
+  };
+
+  const getValueConfig = (field: FormFieldResponse) => field.inputConfigs?.find(c => c.inputTypeGroup === 'VALUE');
+
+  const getOptionChoiceConfig = (field: FormFieldResponse) => field.inputConfigs?.find(c => c.inputTypeGroup === 'OPTION_CHOICE');
+
+  const extractDropdownValues = (cfg: any) => {
+    if (!cfg) return [];
+    // New API: direct arrays on dropdownGroupValues (for VALUE) or optionGroupValues (for OPTION_CHOICE)
+    let values: any[] | undefined = undefined;
+    if (Array.isArray(cfg?.dropdownGroupValues)) {
+      values = cfg.dropdownGroupValues;
+    } else if (Array.isArray(cfg?.optionGroupValues)) {
+      values = cfg.optionGroupValues;
+    } else if (Array.isArray(cfg?.dropdownGroup)) {
+      // Legacy: dropdownGroup was an array with an object containing .values
+      const g = cfg.dropdownGroup[0];
+      if (g?.values && Array.isArray(g.values)) values = g.values;
+    }
+    if (!Array.isArray(values)) return [];
+    return values
+      .filter((v: any) => v?.isActive !== false)
+      .sort((a: any, b: any) => {
+        const sa = typeof a.sortOrder === 'number' ? a.sortOrder : 0;
+        const sb = typeof b.sortOrder === 'number' ? b.sortOrder : 0;
+        return sa - sb;
+      });
+  };
+
+  const makeId = (sectionId: string, instanceId: string | null, field: FormFieldResponse) =>
+    field.fieldResponseId || `${sectionId}-${instanceId ?? 'i0'}-${field.formFieldId}-${autoId++}`;
+
+  const pushField = (
+    hierarchy: string[],
+    sectionId: string,
+    sectionInstanceId: string | null,
+    originalInstanceId: string | null,
+    field: FormFieldResponse
+  ) => {
+    const valueCfg = getValueConfig(field);
+    const optionCfg = getOptionChoiceConfig(field);
+    const dataTypeId = valueCfg?.dataTypeId ?? null;
+    const hasValueConfig = !!valueCfg;
+    const hasOptionChoice = !!optionCfg;
+    const notesCfg = field.inputConfigs?.find(c => c.inputTypeGroup === 'NOTES');
+    const hasNotesConfig = !!notesCfg;
+    const hasMediaConfig = !!field.inputConfigs?.some(c => c.inputTypeGroup === 'MEDIA');
+    const valueDropdownOptions = dataTypeId === 4 ? extractDropdownValues(valueCfg) : [];
+    const optionChoiceOptions = extractDropdownValues(optionCfg);
+
+    // Map media files from API response to the format expected by the grid
+    const media = (field.mediaFiles || []).map((mediaFile: any) => ({
+      objectName: mediaFile.objectName || '',
+      fileName: mediaFile.fileName || '',
+      objectPath: mediaFile.fileUrl || '',
+      fileUrl: mediaFile.fileUrl || '',
+      contentType: mediaFile.contentType || '',
+      fileSizeBytes: mediaFile.fileSizeBytes || 0,
+      mediaFileId: mediaFile.mediaFileId || null,
+      description: mediaFile.description || '',
+    }));
+
+    // Store original dropdown selections from API response (preserve dropdownResponseId if it exists)
+    const originalDropdownSelections = (field.dropdownSelections || []).map((ds: any) => ({
+      dropdownResponseId: ds.dropdownResponseId || null,
+      dropdownGroupValueId: ds.valueId || ds.dropdownGroupValueId || null,
+      value: ds.value || '',
+      displayText: ds.displayText || '',
+      selectionOrder: ds.selectionOrder || 0,
+    }));
+
+    // For dropdown fields (dataTypeId === 4), extract value from dropdownSelections if valueData is null
+    let initialValue = field.valueData ?? '';
+    if (dataTypeId === 4 && (!field.valueData || field.valueData === null)) {
+      if (originalDropdownSelections.length > 0 && valueDropdownOptions.length > 0) {
+        // Sort by selectionOrder and get the first selection
+        const sortedSelections = [...originalDropdownSelections].sort((a, b) => a.selectionOrder - b.selectionOrder);
+        const firstSelection = sortedSelections[0];
+
+        // Try to find the matching option by valueId (dropdownGroupValueId)
+        const matchingOption = firstSelection.dropdownGroupValueId
+          ? valueDropdownOptions.find((opt: any) => opt.id === firstSelection.dropdownGroupValueId)
+          : null;
+
+        if (matchingOption) {
+          // Use the same priority as renderEditCell: optionValue ?? value ?? displayText
+          initialValue = matchingOption.optionValue ?? matchingOption.value ?? matchingOption.displayText ?? '';
+        } else {
+          // Fallback: use value or displayText from the selection itself
+          initialValue = firstSelection.value || firstSelection.displayText || '';
+        }
+      } else if (originalDropdownSelections.length > 0) {
+        // If no dropdown options available, use the selection value directly
+        const sortedSelections = [...originalDropdownSelections].sort((a, b) => a.selectionOrder - b.selectionOrder);
+        const firstSelection = sortedSelections[0];
+        initialValue = firstSelection.value || firstSelection.displayText || '';
+      }
+    }
+
+    rows.push({
+      id: makeId(sectionId, sectionInstanceId, field),
+      hierarchy,
+      sectionId,
+      sectionInstanceId: sectionInstanceId,
+      instanceIdOriginal: originalInstanceId,
+      formFieldId: field.formFieldId,
+      fieldResponseId: field.fieldResponseId || null,
+      value: initialValue,
+      optionChoice: field.optionGroupValueText ?? '-',
+      tags: (field.responseTags || []).map(t => t.tagValue),
+      comments: field.notesData ?? '',
+      // Notes configuration
+      notesMaxLength: typeof notesCfg?.maxLength === 'number' && notesCfg.maxLength > 0 ? notesCfg.maxLength : 1000,
+      fieldType: getFieldType(field),
+      dataTypeId,
+      hasValueConfig,
+      hasOptionChoice,
+      hasNotesConfig,
+      hasMediaConfig,
+      valueDropdownOptions,
+      optionChoiceOptions,
+      originalDropdownSelections, // Store original dropdown selections with IDs
+      responseState: field.responseState,
+      valueMandatory: getRequirement(field, 'VALUE'),
+      optionChoiceMandatory: getRequirement(field, 'OPTION_CHOICE'),
+      videoCount: 0,
+      imageCount: media.length,
+      documentCount: 0,
+      audioCount: 0,
+      media,
+      originalMedia: [...media], // Store original media array for comparison
+      progress: '0',
+      lastUpdated: [],
+      ticketType: 'OV',
+      time: null,
+    });
+  };
+
+  (resp.sections || []).forEach((section: FormSection) => {
+    const sectionLabel = section.displayName || section.sectionName || 'Section';
+    const sectionId = section.sectionId;
+
+    if (!section.isRepeatable) {
+      const firstInstance: FormSectionInstance | undefined = section.instances?.[0];
+      const fields = firstInstance?.fields || [];
+      fields.forEach((field: FormFieldResponse) => {
+        const fieldLabel = field.displayName || field.fieldName || 'Field';
+        // Non-repeatable -> [Section, Field]
+        pushField([sectionLabel, fieldLabel], sectionId, firstInstance?.sectionInstanceId || null, firstInstance?.instanceId || null, field);
+      });
+      return;
+    }
+
+    // Repeatable -> every instance is an itinerary level: [Section, InstanceName, Field]
+    // Generate instance names using the same pattern as addNewItinerary: `${sectionLabel} ${idx}`
+    (section.instances || []).forEach((instance: FormSectionInstance, idx: number) => {
+      const instanceLabel = `${sectionLabel} ${idx + 1}`;
+      (instance.fields || []).forEach((field: FormFieldResponse) => {
+        const fieldLabel = field.displayName || field.fieldName || 'Field';
+        pushField([sectionLabel, instanceLabel, fieldLabel], sectionId, instance.sectionInstanceId, instance.instanceId, field);
+      });
+    });
+  });
+
+  return rows;
+};
+
 const Page = () => {
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
@@ -949,199 +1330,6 @@ const Page = () => {
     return { ticketId: params?.ticketId, sections };
   };
 
-  // Map API response (FormSection -> instances -> fields) to flat DataGrid rows
-  const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] => {
-    const rows: any[] = [];
-    let autoId = 1;
-
-    const getRequirement = (field: FormFieldResponse, group: InputConfig['inputTypeGroup']) => {
-      const cfg = field.inputConfigs?.find(c => c.inputTypeGroup === group);
-      if (!cfg) return false;
-      // Prefer config-level requirement; fallback to dropdownGroup requirement (if present)
-      const cfgRequired = cfg.requirementLevel === 'required';
-      const groupRequired = Array.isArray((cfg as any)?.dropdownGroupValues) ? (cfg as any)?.dropdownGroupValues?.[0]?.requirementLevel === 'required' : false;
-      return cfgRequired || groupRequired;
-    };
-
-    const getFieldType = (field: FormFieldResponse) => {
-      const valueCfg = field.inputConfigs?.find(c => c.inputTypeGroup === 'VALUE');
-      return valueCfg?.dataTypeName || 'Alphanumeric';
-    };
-
-    const getValueConfig = (field: FormFieldResponse) => field.inputConfigs?.find(c => c.inputTypeGroup === 'VALUE');
-
-    const getOptionChoiceConfig = (field: FormFieldResponse) => field.inputConfigs?.find(c => c.inputTypeGroup === 'OPTION_CHOICE');
-
-    const extractDropdownValues = (cfg: any) => {
-      if (!cfg) return [];
-      // New API: direct arrays on dropdownGroupValues (for VALUE) or optionGroupValues (for OPTION_CHOICE)
-      let values: any[] | undefined = undefined;
-      if (Array.isArray(cfg?.dropdownGroupValues)) {
-        values = cfg.dropdownGroupValues;
-      } else if (Array.isArray(cfg?.optionGroupValues)) {
-        values = cfg.optionGroupValues;
-      } else if (Array.isArray(cfg?.dropdownGroup)) {
-        // Legacy: dropdownGroup was an array with an object containing .values
-        const g = cfg.dropdownGroup[0];
-        if (g?.values && Array.isArray(g.values)) values = g.values;
-      }
-      if (!Array.isArray(values)) return [];
-      return values
-        .filter((v: any) => v?.isActive !== false)
-        .sort((a: any, b: any) => {
-          const sa = typeof a.sortOrder === 'number' ? a.sortOrder : 0;
-          const sb = typeof b.sortOrder === 'number' ? b.sortOrder : 0;
-          return sa - sb;
-        });
-    };
-
-    const makeId = (sectionId: string, instanceId: string | null, field: FormFieldResponse) =>
-      field.fieldResponseId || `${sectionId}-${instanceId ?? 'i0'}-${field.formFieldId}-${autoId++}`;
-
-    const pushField = (
-      hierarchy: string[],
-      sectionId: string,
-      sectionInstanceId: string | null,
-      originalInstanceId: string | null,
-      field: FormFieldResponse
-    ) => {
-      const valueCfg = getValueConfig(field);
-      const optionCfg = getOptionChoiceConfig(field);
-      const dataTypeId = valueCfg?.dataTypeId ?? null;
-      const hasValueConfig = !!valueCfg;
-      const hasOptionChoice = !!optionCfg;
-      const notesCfg = field.inputConfigs?.find(c => c.inputTypeGroup === 'NOTES');
-      const hasNotesConfig = !!notesCfg;
-      const hasMediaConfig = !!field.inputConfigs?.some(c => c.inputTypeGroup === 'MEDIA');
-      const valueDropdownOptions = dataTypeId === 4 ? extractDropdownValues(valueCfg) : [];
-      const optionChoiceOptions = extractDropdownValues(optionCfg);
-
-      // Map media files from API response to the format expected by the grid
-      const media = (field.mediaFiles || []).map((mediaFile: any) => ({
-        objectName: mediaFile.objectName || '',
-        fileName: mediaFile.fileName || '',
-        objectPath: mediaFile.fileUrl || '',
-        fileUrl: mediaFile.fileUrl || '',
-        contentType: mediaFile.contentType || '',
-        fileSizeBytes: mediaFile.fileSizeBytes || 0,
-        mediaFileId: mediaFile.mediaFileId || null,
-        description: mediaFile.description || '',
-      }));
-
-      // Store original dropdown selections from API response (preserve dropdownResponseId if it exists)
-      const originalDropdownSelections = (field.dropdownSelections || []).map((ds: any) => ({
-        dropdownResponseId: ds.dropdownResponseId || null,
-        dropdownGroupValueId: ds.valueId || ds.dropdownGroupValueId || null,
-        value: ds.value || '',
-        displayText: ds.displayText || '',
-        selectionOrder: ds.selectionOrder || 0,
-      }));
-
-      // For dropdown fields (dataTypeId === 4), extract value from dropdownSelections if valueData is null
-      let initialValue = field.valueData ?? '';
-      if (dataTypeId === 4 && (!field.valueData || field.valueData === null)) {
-        if (originalDropdownSelections.length > 0 && valueDropdownOptions.length > 0) {
-          // Sort by selectionOrder and get the first selection
-          const sortedSelections = [...originalDropdownSelections].sort((a, b) => a.selectionOrder - b.selectionOrder);
-          const firstSelection = sortedSelections[0];
-
-          // Try to find the matching option by valueId (dropdownGroupValueId)
-          const matchingOption = firstSelection.dropdownGroupValueId
-            ? valueDropdownOptions.find((opt: any) => opt.id === firstSelection.dropdownGroupValueId)
-            : null;
-
-          if (matchingOption) {
-            // Use the same priority as renderEditCell: optionValue ?? value ?? displayText
-            initialValue = matchingOption.optionValue ?? matchingOption.value ?? matchingOption.displayText ?? '';
-          } else {
-            // Fallback: use value or displayText from the selection itself
-            initialValue = firstSelection.value || firstSelection.displayText || '';
-          }
-        } else if (originalDropdownSelections.length > 0) {
-          // If no dropdown options available, use the selection value directly
-          const sortedSelections = [...originalDropdownSelections].sort((a, b) => a.selectionOrder - b.selectionOrder);
-          const firstSelection = sortedSelections[0];
-          initialValue = firstSelection.value || firstSelection.displayText || '';
-        }
-      }
-
-      rows.push({
-        id: makeId(sectionId, sectionInstanceId, field),
-        hierarchy,
-        sectionId,
-        sectionInstanceId: sectionInstanceId,
-        instanceIdOriginal: originalInstanceId,
-        formFieldId: field.formFieldId,
-        fieldResponseId: field.fieldResponseId || null,
-        value: initialValue,
-        optionChoice: field.optionGroupValueText ?? '-',
-        tags: (field.responseTags || []).map(t => t.tagValue),
-        comments: field.notesData ?? '',
-        // Notes configuration
-        notesMaxLength: typeof notesCfg?.maxLength === 'number' && notesCfg.maxLength > 0 ? notesCfg.maxLength : 1000,
-        fieldType: getFieldType(field),
-        dataTypeId,
-        hasValueConfig,
-        hasOptionChoice,
-        hasNotesConfig,
-        hasMediaConfig,
-        valueDropdownOptions,
-        optionChoiceOptions,
-        originalDropdownSelections, // Store original dropdown selections with IDs
-        responseState: field.responseState,
-        valueMandatory: getRequirement(field, 'VALUE'),
-        optionChoiceMandatory: getRequirement(field, 'OPTION_CHOICE'),
-        videoCount: 0,
-        imageCount: media.length,
-        documentCount: 0,
-        audioCount: 0,
-        media,
-        originalMedia: [...media], // Store original media array for comparison
-        progress: '0',
-        lastUpdated: [],
-        ticketType: 'OV',
-        time: null,
-      });
-    };
-
-    (resp.sections || []).forEach((section: FormSection) => {
-      const sectionLabel = section.displayName || section.sectionName || 'Section';
-      const sectionId = section.sectionId;
-
-      if (!section.isRepeatable) {
-        const firstInstance: FormSectionInstance | undefined = section.instances?.[0];
-        const fields = firstInstance?.fields || [];
-        fields.forEach((field: FormFieldResponse) => {
-          const fieldLabel = field.displayName || field.fieldName || 'Field';
-          // Non-repeatable -> [Section, Field]
-          pushField([sectionLabel, fieldLabel], sectionId, firstInstance?.sectionInstanceId || null, firstInstance?.instanceId || null, field);
-        });
-        return;
-      }
-
-      // Repeatable -> every instance is an itinerary level: [Section, InstanceName, Field]
-      // Generate instance names using the same pattern as addNewItinerary: `${sectionLabel} ${idx}`
-      (section.instances || []).forEach((instance: FormSectionInstance, idx: number) => {
-        const instanceLabel = `${sectionLabel} ${idx + 1}`;
-        (instance.fields || []).forEach((field: FormFieldResponse) => {
-          const fieldLabel = field.displayName || field.fieldName || 'Field';
-          pushField([sectionLabel, instanceLabel, fieldLabel], sectionId, instance.sectionInstanceId, instance.instanceId, field);
-        });
-      });
-    });
-
-    return rows;
-  };
-
-  // is section repeatable
-  const isSectionItinerary = (params: any, rows: any[]): boolean => {
-    const depth = params?.rowNode?.depth ?? 0;
-    const label = params?.formattedValue;
-    if (!label || !Array.isArray(rows)) return false;
-    if (depth !== 0) return false;
-    return rows.some((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === label);
-  };
-
   // API call
   const getTicketFormDetails = async (ticketId: string) => {
     setLoading(true);
@@ -1245,10 +1433,17 @@ const Page = () => {
     return ticketsData.some((row: any) => row.isDeleted === true);
   }, [ticketsData]);
 
+  // Track previous hasChanges value to avoid unnecessary context calls
+  const prevHasChangesRef = useRef<boolean>(false);
+
   // Sync unsaved changes state with formik dirty state and deleted rows
+  // Only call setHasUnsavedChanges when the computed value actually changes
   useEffect(() => {
     const hasChanges = formik.dirty || hasDeletedRows;
-    setHasUnsavedChanges(hasChanges);
+    if (prevHasChangesRef.current !== hasChanges) {
+      prevHasChangesRef.current = hasChanges;
+      setHasUnsavedChanges(hasChanges);
+    }
   }, [formik.dirty, hasDeletedRows, setHasUnsavedChanges]);
 
   // Handler for saving form data (extracted for reuse)
@@ -1375,16 +1570,6 @@ const Page = () => {
     hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
-  };
-
-  // Function to generate avatar initials
-  const generateAvatarInitials = (name: any) => {
-    if (typeof name !== 'string' || !name.trim()) {
-      return ''; // Return an empty string if name is undefined or not a string
-    }
-
-    const nameParts = name.split(' ');
-    return nameParts.map((part: any) => part.trim()[0]?.toUpperCase() || '').join('');
   };
 
   // light gallery
@@ -1516,8 +1701,58 @@ const Page = () => {
   //   </li>
   // );
 
-  const renderEditCell = (params: any) => {
-    // const fieldType = params.row.fieldType; // Assuming fieldType is in the row data
+  /**
+   * Extracted onChange handler for value updates
+   * Memoized to prevent recreation on every render
+   *
+   * Performance optimization:
+   * - Only update DataGrid API for immediate UI feedback (fastest)
+   * - Update formik WITHOUT validation (false) to prevent validation on every keystroke
+   * - Skip setTicketsData as DataGrid API handles the display
+   */
+  const handleValueChange = useCallback((rowId: string, newValue: any, api: any) => {
+    // Update the row data in DataGrid (immediate UI update)
+    api.updateRows([{ id: rowId, value: newValue }]);
+    // Update formik WITHOUT triggering validation (false = skip validation)
+    formik.setFieldValue(`${rowId}.value`, newValue, false);
+  }, [formik]);
+
+  /**
+   * Extracted onChange handler for datetime updates (includes time field)
+   * Memoized to prevent recreation on every render
+   *
+   * Performance optimization: Same as handleValueChange
+   */
+  const handleDateTimeChange = useCallback((rowId: string, newValue: any, api: any) => {
+    if (!newValue) return;
+    // Extract and format the time
+    const timeString = newValue.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+    // Update the row data in DataGrid (immediate UI update)
+    api.updateRows([{ id: rowId, value: newValue, time: timeString }]);
+    // Update formik WITHOUT triggering validation
+    formik.setFieldValue(`${rowId}.value`, newValue, false);
+    formik.setFieldValue(`${rowId}.time`, timeString, false);
+  }, [formik]);
+
+  /**
+   * Helper to compute placeholder text
+   */
+  const getPlaceholder = useCallback((value: any, isMandatory: boolean): string => {
+    const isEmpty = value === '-' || value === '' || value === null || value === undefined;
+    if (isEmpty && !isMandatory) return 'Select Value';
+    if (isEmpty && isMandatory) return 'Select Value *';
+    return '';
+  }, []);
+
+  /**
+   * Memoized renderEditCell function
+   * Uses optimized cell components with local state for instant keystroke feedback
+   */
+  const renderEditCell = useCallback((params: any) => {
     const dataTypeId = params?.row?.dataTypeId;
     if (loading) {
       return <Skeleton width={130} />;
@@ -1526,121 +1761,34 @@ const Page = () => {
     // Get the current row to ensure we have the latest value
     const currentRow = params.api.getRow(params.id);
     const currentValue = currentRow?.[params.field] ?? params.value;
+    const isMandatory = params.row.valueMandatory === true;
 
     switch (dataTypeId) {
-      case DataTypeEnum.Text:
-        const textValue = (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === false
+      case DataTypeEnum.Text: {
+        const textValue = (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && !isMandatory
           ? ''
           : currentValue || '';
-        const textPlaceholder = (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === false
-          ? 'Select Value'
-          : (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === true
-            ? 'Select Value *'
-            : '';
         return (
-          <TextField
-            variant="standard"
-            value={textValue}
-            onChange={e => {
-              const newValue = e.target.value;
-              // Update ticketsData state directly
-              setTicketsData((prev: any[]) =>
-                prev.map((row: any) =>
-                  row.id === params.id ? { ...row, value: newValue } : row
-                )
-              );
-              // Update the row data in DataGrid
-              params.api.updateRows([{ id: params.id, value: newValue }]);
-              // Also update formik
-              formik.setFieldValue(`${params.id}.value`, newValue, true);
-            }}
-            fullWidth
-            placeholder={textPlaceholder}
-            sx={textFieldSx}
+          <OptimizedTextField
+            initialValue={textValue}
+            placeholder={getPlaceholder(currentValue, isMandatory)}
+            rowId={params.id}
+            api={params.api}
+            onValueChange={handleValueChange}
           />
         );
+      }
 
       case DataTypeEnum.Dropdown:
         return (
-          <Select
-            value={currentValue}
-            onChange={e => {
-              const newValue = e.target.value;
-              // Update ticketsData state directly
-              setTicketsData((prev: any[]) =>
-                prev.map((row: any) =>
-                  row.id === params.id ? { ...row, value: newValue } : row
-                )
-              );
-              // Update the row data in DataGrid
-              params.api.updateRows([{ id: params.id, value: newValue }]);
-              // Also update formik
-              formik.setFieldValue(`${params.id}.value`, newValue, true);
-            }}
-            fullWidth
-            autoFocus
-            onMouseDown={e => e.stopPropagation()}
-            onClick={e => e.stopPropagation()}
-            onClose={e => e.stopPropagation()}
-            sx={selectSx}
-            MenuProps={selectMenuProps}
-          >
-            <MenuItem value=''>-</MenuItem>
-            {(Array.isArray(params?.row?.valueDropdownOptions) ? params.row.valueDropdownOptions : []).map((opt: any) => {
-              const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
-              const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
-              return (
-                <MenuItem key={opt.id || optVal} value={optVal}>
-                  {optLabel}
-                </MenuItem>
-              );
-            })}
-          </Select>
+          <OptimizedSelect
+            initialValue={currentValue || ''}
+            options={Array.isArray(params?.row?.valueDropdownOptions) ? params.row.valueDropdownOptions : []}
+            rowId={params.id}
+            api={params.api}
+            onValueChange={handleValueChange}
+          />
         );
-
-      // case 'Assignee Dropdown':
-      // return (
-      //   <Autocomplete
-      //     className="selectAssigneeAutocomplete"
-      //     options={users}
-      //     sx={{ width: '100%' }}
-      //     getOptionLabel={(user) => user.name}
-      //     value={assigneeCount || null}
-      //     onChange={(event: any, newValue: any | null) => {
-      //       setAssigneeCount(newValue);
-      //       params.api.setEditCellValue({
-      //         id: params.id,
-      //         field: params.field,
-      //         value: newValue ? newValue.name : '',
-      //       });
-      //       formik.setFieldValue(`${params.id}.value`, newValue ? newValue.name : '', true);
-      //     }}
-      //     isOptionEqualToValue={(option, value) => option.id === value?.id}
-      //     renderOption={renderOption}
-      //     renderInput={(params) => (
-      //       <TextField
-      //         {...params}
-      //         InputProps={{
-      //           ...params.InputProps,
-      //           startAdornment: assigneeCount ? (
-      //             <Avatar
-      //               sx={{
-      //                 width: 24,
-      //                 height: 24,
-      //                 backgroundColor:
-      //                   avatarBackgroundColors.find((color) => color.id === assigneeCount.id)
-      //                     ?.color || '#FFFFFF',
-      //               }}
-      //             >
-      //               {generateAvatarInitials(assigneeCount.name)}
-      //             </Avatar>
-      //           ) : null,
-      //         }}
-      //         placeholder="Select Assignee"
-      //       />
-      //     )}
-      //   />
-      // );
 
       case DataTypeEnum.Date:
         return (
@@ -1648,16 +1796,7 @@ const Page = () => {
             value={currentValue ? new Date(currentValue) : null}
             onChange={(newValue: any) => {
               if (newValue) {
-                // Update ticketsData state directly
-                setTicketsData((prev: any[]) =>
-                  prev.map((row: any) =>
-                    row.id === params.id ? { ...row, value: newValue } : row
-                  )
-                );
-                // Update the row data in DataGrid
-                params.api.updateRows([{ id: params.id, value: newValue }]);
-                // Also update formik
-                formik.setFieldValue(`${params.id}.value`, newValue, true);
+                handleValueChange(params.id, newValue, params.api);
               }
             }}
             slots={{ textField: TextField }}
@@ -1665,11 +1804,7 @@ const Page = () => {
               textField: {
                 variant: 'standard',
                 fullWidth: true,
-                placeholder: (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === false
-                  ? 'Select Value'
-                  : (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === true
-                    ? 'Select Value *'
-                    : '',
+                placeholder: getPlaceholder(currentValue, isMandatory),
                 sx: textFieldSx,
               },
             }}
@@ -1680,155 +1815,75 @@ const Page = () => {
         return (
           <DateTimePicker
             value={currentValue ? new Date(currentValue) : null}
-            onChange={(newValue: any) => {
-              if (newValue) {
-                // Extract and format the time
-                const timeString = newValue.toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  hour12: true,
-                });
-                // Update ticketsData state directly
-                setTicketsData((prev: any[]) =>
-                  prev.map((row: any) =>
-                    row.id === params.id ? { ...row, value: newValue, time: timeString } : row
-                  )
-                );
-                // Update the row data in DataGrid
-                params.api.updateRows([{ id: params.id, value: newValue, time: timeString }]);
-                // Also update formik
-                formik.setFieldValue(`${params.id}.value`, newValue, true);
-                formik.setFieldValue(`${params.id}.time`, timeString, true);
-              }
-            }}
+            onChange={(newValue: any) => handleDateTimeChange(params.id, newValue, params.api)}
             slots={{ textField: TextField }}
             slotProps={{
               textField: {
                 variant: 'standard',
                 fullWidth: true,
-                placeholder: (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === false
-                  ? 'Select Value'
-                  : (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === true
-                    ? 'Select Value *'
-                    : '',
+                placeholder: getPlaceholder(currentValue, isMandatory),
                 sx: textFieldSx,
               },
             }}
           />
         );
 
-      // case DataTypeEnum.WholeNumber:
-      // return (
-      //   <TextField
-      //     type="number"
-      //     value={params.value}
-      //     onChange={(e) => {
-      //       params.api.setEditCellValue({
-      //         id: params.id,
-      //         field: params.field,
-      //         value: e.target.value,
-      //       });
-      //       formik.setFieldValue(`${params.id}.value`, e.target.value, true);
-      //     }}
-      //     fullWidth
-      //   />
-      // );
-
-      // case DataTypeEnum.Email:
-      //   return (
-      //     <TextField
-      //       type="email"
-      //       value={params.value}
-      //       onChange={(e) => {
-      //         params.api.setEditCellValue({
-      //           id: params.id,
-      //           field: params.field,
-      //           value: e.target.value,
-      //         });
-      //         formik.setFieldValue(`${params.id}.value`, e.target.value, true);
-      //       }}
-      //       fullWidth
-      //     />
-      //   );
-
-      case DataTypeEnum.Decimal: // New case for decimal numbers
+      case DataTypeEnum.Decimal:
         return (
-          <TextField
-            variant="standard"
-            type='number'
-            value={currentValue}
-            onChange={e => {
-              const newValue = e.target.value;
-              // Update ticketsData state directly
-              setTicketsData((prev: any[]) =>
-                prev.map((row: any) =>
-                  row.id === params.id ? { ...row, value: newValue } : row
-                )
-              );
-              // Update the row data in DataGrid
-              params.api.updateRows([{ id: params.id, value: newValue }]);
-              // Also update formik
-              formik.setFieldValue(`${params.id}.value`, newValue, true);
-            }}
-            inputProps={{ step: '0.01' }} // Allows decimal values
-            fullWidth
-            sx={{
-              padding: '0 !important',
-              margin: '0 !important',
-              '& .MuiInput-root': {
-                padding: '0 !important',
-                margin: '0 !important',
-              },
-              '& .MuiInputBase-root': {
-                padding: '0 !important',
-                margin: '0 !important',
-              },
-              '& .MuiInput-underline:before': {
-                borderBottom: 'none !important',
-              },
-              '& .MuiInput-underline:hover:before': {
-                borderBottom: 'none !important',
-              },
-              '& .MuiInput-underline:after': {
-                borderBottom: 'none !important',
-              },
-              '& .MuiInput-underline.Mui-focused:after': {
-                borderBottom: 'none !important',
-                transform: 'none !important',
-              },
-            }}
+          <OptimizedTextField
+            initialValue={currentValue || ''}
+            placeholder={getPlaceholder(currentValue, isMandatory)}
+            rowId={params.id}
+            api={params.api}
+            onValueChange={handleValueChange}
+            type="number"
+            inputProps={{ step: '0.01' }}
           />
         );
 
       default:
         return (
-          <TextField
-            variant="standard"
-            value={currentValue}
-            onChange={e => {
-              const newValue = e.target.value;
-              // Update ticketsData state directly
-              setTicketsData((prev: any[]) =>
-                prev.map((row: any) =>
-                  row.id === params.id ? { ...row, value: newValue } : row
-                )
-              );
-              // Update the row data in DataGrid
-              params.api.updateRows([{ id: params.id, value: newValue }]);
-              // Also update formik
-              formik.setFieldValue(`${params.id}.value`, newValue, true);
-            }}
-            fullWidth
-            autoFocus
-            sx={textFieldSx}
+          <OptimizedTextField
+            initialValue={currentValue || ''}
+            placeholder={getPlaceholder(currentValue, isMandatory)}
+            rowId={params.id}
+            api={params.api}
+            onValueChange={handleValueChange}
           />
         );
     }
-  };
+  }, [loading, handleValueChange, handleDateTimeChange, getPlaceholder]);
 
-  const renderCell = (params: any) => {
-    // console.log('params', params);
+  /**
+   * Helper to get display value for renderCell
+   */
+  const getDisplayValue = useCallback((value: any, row: any): string => {
+    const isEmpty = value === '-' || value === '' || value === null || value === undefined;
+
+    if (isEmpty && row.valueMandatory === false) return 'Select Value';
+    if (isEmpty && row.valueMandatory === true) return 'Select Value *';
+
+    // Date formatting
+    if (row.dataTypeId === DataTypeEnum.Date) {
+      if (isEmpty) return '';
+      return formatLastModifiedDate(value).split(' - ')[0];
+    }
+
+    // DateTime formatting
+    if (row.dataTypeId === DataTypeEnum.DateTime) {
+      if (isEmpty) return '';
+      return formatLastModifiedDate(value);
+    }
+
+    return value;
+  }, []);
+
+  /**
+   * Memoized renderCell function for display mode
+   */
+  const renderCell = useCallback((params: any) => {
     const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
+
     if (params.field === 'value' && !params?.row?.hasValueConfig) {
       if (!isLeaf) return null;
       return (
@@ -1844,86 +1899,53 @@ const Page = () => {
     if (params.row.fieldType === 'Assignee Dropdown' && params.value) {
       return (
         <Stack direction='row' alignItems='center' spacing={1}>
-          <>
-            <Avatar
-              sx={{
-                width: 24,
-                height: 24,
-                backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#F9EBB2',
-              }}
-            >
-              {generateAvatarInitials(params.value)}
-            </Avatar>
-            <Typography variant='body2' sx={{ fontWeight: 500 }}>
-              {params.value}
-            </Typography>
-          </>
+          <Avatar
+            sx={{
+              width: 24,
+              height: 24,
+              backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#F9EBB2',
+            }}
+          >
+            {generateAvatarInitials(params.value)}
+          </Avatar>
+          <Typography variant='body2' sx={{ fontWeight: 500 }}>
+            {params.value}
+          </Typography>
         </Stack>
       );
     }
 
+    if (loading) {
+      return <Skeleton width={130} />;
+    }
+
+    const isEmpty = params.value === '-' || params.value === '' || params.value === null || params.value === undefined;
+    const isMandatory = params.row.valueMandatory === true;
+
+    // Compute color
+    let textColor = 'text.primary';
+    if (isEmpty && !isMandatory) textColor = 'text.secondary';
+    else if (isEmpty && isMandatory && isMilestoneView) textColor = 'error.main';
+
+    // Compute fontWeight
+    let fontWeight = 500;
+    if (isEmpty) fontWeight = isMilestoneView ? 600 : 300;
+
     return (
-      <>
-        {loading ? (
-          <Skeleton width={130} />
-        ) : (
-          <Typography
-            variant='body2'
-            color={
-              (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) && params.row.valueMandatory === false
-                ? 'text.secondary'
-                : (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) &&
-                    params.row.valueMandatory === true &&
-                    isMilestoneView === true
-                  ? 'error.main'
-                  : 'text.primary'
-            }
-            sx={{
-              fontWeight:
-                params.value === '-' || params.value === '' || params.value === null || params.value === undefined
-                  ? isMilestoneView === true
-                    ? 600
-                    : 300
-                  : 500,
-            }}
-          >
-            {/* Display 'Select Value' if no value is present */}
-            {/* Display 'N/A' if no Date | Date-Time type filed value is present */}
-            {
-              (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) && params.row.valueMandatory === false
-                ? 'Select Value'
-                : (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) && params.row.valueMandatory === true
-                  ? 'Select Value *'
-                  : params.row.dataTypeId === DataTypeEnum.Date && (params.value === '' || params.value === null || params.value === undefined)
-                    ? ''
-                    : params.row.dataTypeId === DataTypeEnum.Date && params.value
-                      ? formatLastModifiedDate(params.value).split(' - ')[0] // Format only the date part (no time)
-                      : params.row.dataTypeId === DataTypeEnum.DateTime && (params.value === '' || params.value === null || params.value === undefined)
-                        ? ''
-                        : params.row.dataTypeId === DataTypeEnum.DateTime && params.value
-                          ? formatLastModifiedDate(params.value) // Format both date and time using formatLastModifiedDate
-                          : params.value // Default case, just return the value
-            }
-            {/* {params.value === '-'
-              ? 'Select Value'
-              : params.row.fieldType === 'Date'
-              ? formatCustomCompleteDate(params.value, storedDateFormat) // Format date for 'Date' type
-              : params.row.fieldType === 'Date-Time'
-              ? `${formatCustomCompleteDate(params.value, storedDateFormat)} - ${formatCustomTime(
-                  time, // Pass the extracted time for formatting
-                  storedTimeFormat
-                )}` // Format for 'Date-Time' type
-              : params.value} */}
-          </Typography>
-        )}
-      </>
+      <Typography
+        variant='body2'
+        color={textColor}
+        sx={{ fontWeight }}
+      >
+        {getDisplayValue(params.value, params.row)}
+      </Typography>
     );
-  };
+  }, [loading, isMilestoneView, avatarBackgroundColors, getDisplayValue]);
 
   // Itinerary functionality
 
   // Add a new itinerary by cloning the first instance under the given section
-  const addNewItinerary = (sectionLabel: string) => {
+  const addNewItinerary = useCallback((sectionLabel: string) => {
     // Gather all rows for this section by label
     const sectionRows = ticketsData.filter((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === sectionLabel);
     if (sectionRows.length === 0) return;
@@ -1986,7 +2008,7 @@ const Page = () => {
     } catch (_) {}
 
     showSnackbar('success', `${newInstanceLabel} added successfully.`);
-  };
+  }, [ticketsData, formik, showSnackbar]);
 
   // Function to handle instance cloning
   // Clone an existing itinerary (instance) identified by its instance label (groupingKey)
