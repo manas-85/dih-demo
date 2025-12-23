@@ -69,489 +69,52 @@ import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 import { downloadFileFromDataUrl } from '@/lib/utils/helpers';
 import { ResponseState } from '@/types/ticket-details';
-import type { SxProps, Theme } from '@mui/material/styles';
 
-/**
- * ============================================================================
- * MODULE-LEVEL STYLE CONSTANTS
- * These are defined outside the component to prevent recreation on every render
- * ============================================================================
- */
-
-// TextField styles for edit cells (used in renderEditCell)
-const textFieldSx: SxProps<Theme> = {
-  padding: '0 !important',
-  margin: '0 !important',
-  '& .MuiInput-root': {
-    padding: '0 !important',
-    margin: '0 !important',
-  },
-  '& .MuiInputBase-root': {
-    padding: '0 !important',
-    margin: '0 !important',
-  },
-  '& .MuiInput-underline:before': {
-    borderBottom: 'none !important',
-  },
-  '& .MuiInput-underline:hover:before': {
-    borderBottom: 'none !important',
-  },
-  '& .MuiInput-underline:after': {
-    borderBottom: 'none !important',
-  },
-  '& .MuiInput-underline.Mui-focused:after': {
-    borderBottom: 'none !important',
-    transform: 'none !important',
-  },
-} as const;
-
-// Select styles for edit cells
-const selectSx: SxProps<Theme> = {
-  padding: '0 !important',
-  margin: '0 !important',
-  '&:hover': {
-    backgroundColor: 'transparent !important',
-  },
-  '& .MuiSelect-select:hover': {
-    backgroundColor: 'transparent !important',
-  },
-  '& .MuiSelect-select': {
-    padding: '0 !important',
-    margin: '0 !important',
-  },
-  '& .MuiInputBase-root': {
-    padding: '0 !important',
-    margin: '0 !important',
-  },
-} as const;
-
-// Select MenuProps for dropdowns
-const selectMenuProps = {
-  PaperProps: {
-    sx: {
-      '& .MuiMenuItem-root': {
-        '&:hover': {
-          backgroundColor: 'rgba(0, 0, 0, 0.04) !important',
-        },
-      },
-    },
-  },
-} as const;
-
-// Notes TextField styles (multiline)
-const notesTextFieldSx: SxProps<Theme> = {
-  padding: '0 !important',
-  margin: '0 !important',
-  '& .MuiInput-root': {
-    padding: '0 !important',
-    margin: '0 !important',
-    display: 'flex',
-    alignItems: 'center',
-    minHeight: 'auto',
-  },
-  '& .MuiInputBase-root': {
-    padding: '0 !important',
-    margin: '0 !important',
-    display: 'flex',
-    alignItems: 'center',
-    minHeight: 'auto',
-  },
-  '& .MuiInputBase-input': {
-    padding: '0 !important',
-    textAlign: 'left',
-    display: 'flex',
-    alignItems: 'center',
-    lineHeight: '1.5',
-  },
-  '& textarea.MuiInputBase-input': {
-    padding: '0 !important',
-    display: 'flex',
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
-  '& .MuiInput-underline:before': {
-    borderBottom: 'none !important',
-  },
-  '& .MuiInput-underline:hover:before': {
-    borderBottom: 'none !important',
-  },
-  '& .MuiInput-underline:after': {
-    borderBottom: 'none !important',
-  },
-  '& .MuiInput-underline.Mui-focused:after': {
-    borderBottom: 'none !important',
-    transform: 'none !important',
-  },
-} as const;
-
-// DataGrid styles - moved to module level to prevent recreation on every render
-const DATA_GRID_STYLES_LIST_VIEW: SxProps<Theme> = {
-  '& .edited-cell': {
-    backgroundColor: '#EDFCF2',
-  },
-  '& .MuiDataGrid-row:hover .row-hover-icon': {
-    opacity: 1,
-  },
-  '& .MuiDataGrid-cell': {
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-    border: 'none !important',
-    borderColor: 'transparent !important',
-    padding: '8px !important',
-    margin: '0 !important',
-    boxSizing: 'border-box !important',
-    '&::before, &::after': {
-      border: 'none !important',
-      borderLeft: 'none !important',
-      borderRight: 'none !important',
-      borderColor: 'transparent !important',
-    },
-    '&[data-field]': {
-      borderLeft: 'none !important',
-      borderRight: 'none !important',
-      borderTop: 'none !important',
-      borderBottom: 'none !important',
-      border: 'none !important',
-      borderColor: 'transparent !important',
-    },
-    '& .MuiTextField-root, & .MuiSelect-root, & .MuiInputBase-root': {
-      padding: '0 !important',
-      margin: '0 !important',
-      boxSizing: 'border-box !important',
-    },
-  },
-  '& .MuiDataGrid-cell:focus, & .MuiDataGrid-cell:focus-within': {
-    outline: 'none !important',
-    border: 'none !important',
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-  },
-  '& .MuiDataGrid-cell:hover': {
-    position: 'relative',
-    zIndex: 1,
-    outline: 'none !important',
-    border: 'none !important',
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-  },
-  '& .MuiDataGrid-cell:focus-within': {
-    boxShadow: 'none !important',
-    outline: 'none !important',
-    border: 'none !important',
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-    outlineOffset: 0,
-    borderRadius: 0,
-    position: 'relative',
-    zIndex: 2,
-    padding: '8px !important',
-    margin: '0 !important',
-    boxSizing: 'border-box !important',
-    transform: 'none !important',
-  },
-  '& .MuiDataGrid-cell--editing': {
-    boxShadow: 'none !important',
-    outline: 'none !important',
-    border: 'none !important',
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-    outlineOffset: 0,
-    borderRadius: 0,
-    position: 'relative',
-    zIndex: 2,
-    padding: '8px !important',
-    margin: '0 !important',
-    boxSizing: 'border-box !important',
-    transform: 'none !important',
-    '& > *': {
-      borderLeft: 'none !important',
-      borderRight: 'none !important',
-      borderTop: 'none !important',
-      borderBottom: 'none !important',
-      border: 'none !important',
-      padding: '0 !important',
-      margin: '0 !important',
-      boxSizing: 'border-box !important',
-    },
-  },
-  '& .MuiDataGrid-cell--editable:hover': {
-    outline: 'none !important',
-    border: 'none !important',
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-    cursor: 'pointer',
-  },
-  '& .MuiDataGrid-cell.Mui-selected': {
-    outline: 'none !important',
-    border: 'none !important',
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-  },
-  '& .MuiDataGrid-columnSeparator': {
-    display: 'none !important',
-    visibility: 'hidden !important',
-  },
-  '& .MuiDataGrid-cell[data-field="comments"]': {
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-    border: 'none !important',
-    display: 'flex !important',
-    alignItems: 'center !important',
-    '&::before, &::after': {
-      border: 'none !important',
-      borderLeft: 'none !important',
-      borderRight: 'none !important',
-    },
-  },
-  '& .MuiDataGrid-cell[data-field="comments"]:focus, & .MuiDataGrid-cell[data-field="comments"]:focus-within': {
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-    border: 'none !important',
-  },
-  '& .MuiDataGrid-cell[data-field="comments"]:hover': {
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-    border: 'none !important',
-  },
-  '& .MuiDataGrid-cell[data-field="comments"].MuiDataGrid-cell--editing': {
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-    border: 'none !important',
-  },
-  '& .MuiDataGrid-cell[data-field="comments"] .MuiTextField-root': {
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-    border: 'none !important',
-    width: '100%',
-    display: 'flex',
-    alignItems: 'center',
-  },
-  '& .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-root': {
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-    border: 'none !important',
-    alignItems: 'center',
-    display: 'flex',
-    minHeight: 'auto !important',
-    height: 'auto !important',
-  },
-  '& .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-input': {
-    padding: '0 !important',
-    minHeight: 'auto !important',
-    height: 'auto !important',
-  },
-  '& .MuiDataGrid-cell[data-field="comments"] textarea.MuiInputBase-input': {
-    padding: '0 !important',
-    minHeight: 'auto !important',
-    height: 'auto !important',
-    overflow: 'hidden',
-  },
-  '& .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-root::before, & .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-root::after': {
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-    border: 'none !important',
-  },
-  '& .MuiDataGrid-cell .MuiOutlinedInput-root': {
-    borderRadius: 4,
-    '& .MuiOutlinedInput-notchedOutline': {
-      borderLeft: 'none !important',
-      borderRight: 'none !important',
-      borderTop: 'none !important',
-      borderBottom: 'none !important',
-      border: 'none !important',
-    },
-  },
-  '& .MuiDataGrid-cell .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-    border: 'none !important',
-    borderColor: 'transparent !important',
-    borderWidth: 0,
-  },
-  '& .MuiDataGrid-cell .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': {
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-    border: 'none !important',
-  },
-  '& .MuiDataGrid-cell .MuiOutlinedInput-root.Mui-error .MuiOutlinedInput-notchedOutline': {
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-    border: 'none !important',
-  },
-  '& .MuiDataGrid-cell--editing .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline': {
-    borderLeft: 'none !important',
-    borderRight: 'none !important',
-    borderTop: 'none !important',
-    borderBottom: 'none !important',
-    border: 'none !important',
-  },
-} as const;
-
-/**
- * BACKUP: Original implementation (O(n²) complexity)
- * ===================================================
- * const calculateCompletedCounts = (data: any[]): CompletedCount[] => {
- *   const result: CompletedCount[] = [];
- *   const parentNodes = new Set();
- *   data.forEach(node => {
- *     const parentHierarchy = node.hierarchy[0];
- *     const subChildParentHierarchy = node.hierarchy[1]?.trim() || '';
- *     if ((parentHierarchy && !parentNodes.has(parentHierarchy)) || !parentNodes.has(subChildParentHierarchy)) {
- *       const childNodes = data.filter(child => child.hierarchy[0] === parentHierarchy && (child.hierarchy.length === 2 || child.hierarchy.length === 3));
- *       const completedCount = childNodes.filter(child => child.responseState === ResponseState.Completed).length;
- *       const totalCount = childNodes.length;
- *       const immediateChildNodes: any = data.filter(child => child.hierarchy[1]?.trim() === subChildParentHierarchy && child.hierarchy.length > 2);
- *       const subChildCompletedCount = immediateChildNodes.filter((child: any) => child.responseState === ResponseState.Completed).length;
- *       const subChildTotalCount = immediateChildNodes.length;
- *       result.push({
- *         parentHierarchy: parentHierarchy || '',
- *         subChildParentHierarchy,
- *         completedCount,
- *         subChildCompletedCount,
- *         totalCount,
- *         subChildTotalCount,
- *       });
- *       parentNodes.add(parentHierarchy);
- *       if (subChildParentHierarchy) {
- *         parentNodes.add(subChildParentHierarchy);
- *       }
- *     }
- *   });
- *   return result;
- * };
- */
-
-/**
- * Optimized calculateCompletedCounts - O(n) complexity
- * Uses Maps for O(1) lookups instead of repeated array filtering
- * @param data - Array of ticket form rows with hierarchy and responseState
- * @returns Array of CompletedCount objects for sections and instances
- */
 const calculateCompletedCounts = (data: any[]): CompletedCount[] => {
-  if (!data || data.length === 0) return [];
-
-  // Pre-build stats maps in a single pass - O(n)
-  const sectionStats = new Map<string, { completed: number; total: number }>();
-  const instanceStats = new Map<string, { completed: number; total: number; sectionKey: string }>();
-
-  // Single pass through data to collect all stats
-  for (let i = 0; i < data.length; i++) {
-    const node = data[i];
-    const hierarchy = node?.hierarchy;
-
-    // Skip invalid nodes
-    if (!Array.isArray(hierarchy) || hierarchy.length < 2) continue;
-
-    const sectionKey = hierarchy[0] || '';
-    const isCompleted = node.responseState === ResponseState.Completed;
-    const hierarchyLength = hierarchy.length;
-
-    // Only count leaf nodes (fields) - depth 2 or 3
-    if (hierarchyLength !== 2 && hierarchyLength !== 3) continue;
-
-    // Update section-level stats
-    if (!sectionStats.has(sectionKey)) {
-      sectionStats.set(sectionKey, { completed: 0, total: 0 });
-    }
-    const sectionStat = sectionStats.get(sectionKey)!;
-    sectionStat.total++;
-    if (isCompleted) sectionStat.completed++;
-
-    // Update instance-level stats for repeatable sections (depth 3)
-    if (hierarchyLength === 3) {
-      const instanceKey = hierarchy[1]?.trim() || '';
-      if (instanceKey) {
-        if (!instanceStats.has(instanceKey)) {
-          instanceStats.set(instanceKey, { completed: 0, total: 0, sectionKey });
-        }
-        const instanceStat = instanceStats.get(instanceKey)!;
-        instanceStat.total++;
-        if (isCompleted) instanceStat.completed++;
-      }
-    }
-  }
-
-  // Build result array - O(s + i) where s = sections, i = instances
   const result: CompletedCount[] = [];
-  const processedCombinations = new Set<string>();
 
-  // Process each unique section
-  for (const [sectionKey, sectionStat] of sectionStats) {
-    // Find all instances belonging to this section
-    const sectionInstances: string[] = [];
-    for (const [instanceKey, instanceStat] of instanceStats) {
-      if (instanceStat.sectionKey === sectionKey) {
-        sectionInstances.push(instanceKey);
+  // Create a set to store unique parents
+  const parentNodes = new Set();
+  // Loop through each node and identify the parents
+  data.forEach(node => {
+    const parentHierarchy = node.hierarchy[0];
+    const subChildParentHierarchy = node.hierarchy[1]?.trim() || ''; // Second-level hierarchy, with default value
+
+    if ((parentHierarchy && !parentNodes.has(parentHierarchy)) || !parentNodes.has(subChildParentHierarchy)) {
+      // Filter the immediate children of the parent (fields in the section)
+      // For sections: count fields where hierarchy[0] matches and hierarchy.length === 2 (non-repeatable) or hierarchy.length === 3 (repeatable)
+      const childNodes = data.filter(child => child.hierarchy[0] === parentHierarchy && (child.hierarchy.length === 2 || child.hierarchy.length === 3));
+
+      // Calculate completed count for immediate children (fields)
+      const completedCount = childNodes.filter(child => child.responseState === ResponseState.Completed).length;
+      // Calculate total count of fields in the section
+      const totalCount = childNodes.length;
+
+      // Filter the immediate children of the parent
+      const immediateChildNodes: any = data.filter(child => child.hierarchy[1]?.trim() === subChildParentHierarchy && child.hierarchy.length > 2);
+
+      // Calculate completed count for immediate children
+      const subChildCompletedCount = immediateChildNodes.filter((child: any) => child.responseState === ResponseState.Completed).length;
+
+      // Calculate total count for sub-child (instance-level)
+      const subChildTotalCount = immediateChildNodes.length;
+
+      result.push({
+        parentHierarchy: parentHierarchy || '', // Ensure valid string value
+        subChildParentHierarchy,
+        completedCount,
+        subChildCompletedCount,
+        totalCount,
+        subChildTotalCount,
+      });
+
+      // Mark this parent as processed
+      parentNodes.add(parentHierarchy);
+      if (subChildParentHierarchy) {
+        parentNodes.add(subChildParentHierarchy);
       }
     }
-
-    if (sectionInstances.length === 0) {
-      // Non-repeatable section (no instances)
-      const combinationKey = `${sectionKey}::`;
-      if (!processedCombinations.has(combinationKey)) {
-        processedCombinations.add(combinationKey);
-        result.push({
-          parentHierarchy: sectionKey,
-          subChildParentHierarchy: '',
-          completedCount: sectionStat.completed,
-          totalCount: sectionStat.total,
-          subChildCompletedCount: 0,
-          subChildTotalCount: 0,
-        });
-      }
-    } else {
-      // Repeatable section - create entry for each instance
-      for (const instanceKey of sectionInstances) {
-        const combinationKey = `${sectionKey}::${instanceKey}`;
-        if (!processedCombinations.has(combinationKey)) {
-          processedCombinations.add(combinationKey);
-          const instanceStat = instanceStats.get(instanceKey)!;
-          result.push({
-            parentHierarchy: sectionKey,
-            subChildParentHierarchy: instanceKey,
-            completedCount: sectionStat.completed,
-            totalCount: sectionStat.total,
-            subChildCompletedCount: instanceStat.completed,
-            subChildTotalCount: instanceStat.total,
-          });
-        }
-      }
-    }
-  }
+  });
 
   return result;
 };
@@ -663,253 +226,164 @@ const Page = () => {
     onSubmit: () => {},
   });
 
-  /**
-   * BACKUP: Original implementation (O(n × m²) complexity)
-   * ======================================================
-   * const buildUpdateRequestFromRows = (rows: any[]): UpdateTicketFormDataRequest => {
-   *   const bySection = new Map<string, any[]>();
-   *   (rows || []).forEach((r: any) => {
-   *     if (!Array.isArray(r.hierarchy)) return;
-   *     if (r.hierarchy.length === 3 || r.hierarchy.length === 2) {
-   *       const secId = r.sectionId as string;
-   *       if (!secId) return;
-   *       if (!bySection.has(secId)) bySection.set(secId, []);
-   *       bySection.get(secId)!.push(r);
-   *     }
-   *   });
-   *   const sections: any[] = [];
-   *   bySection.forEach((sectionRows, secId) => {
-   *     const byInstance = new Map<string, any[]>();
-   *     sectionRows.forEach((r: any) => {
-   *       const instLabel = r.hierarchy.length === 3 ? (r.hierarchy[1] as string) : r.sectionInstanceId || 'Instance 0';
-   *       if (!byInstance.has(instLabel)) byInstance.set(instLabel, []);
-   *       byInstance.get(instLabel)!.push(r);
-   *     });
-   *     byInstance.forEach((instanceRows, instLabel) => {
-   *       const instanceId = instanceRows?.[0]?.instanceIdOriginal || null;
-   *       const isInstanceDeleted = instanceRows.length > 0 && instanceRows.every((r: any) => r.isDeleted === true);
-   *       const fields = instanceRows.map((r: any) => {
-   *         const optionId = (() => {
-   *           if (!Array.isArray(r.optionChoiceOptions)) return null;
-   *           const sel = r.optionChoice;
-   *           const match = r.optionChoiceOptions.find((opt: any) => {
-   *             const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
-   *             return optVal === sel;
-   *           });
-   *           return match?.id || null;
-   *         })();
-   *         const dropdownSelections = (() => {
-   *           if (r.dataTypeId !== 4 || !Array.isArray(r.valueDropdownOptions)) return [] as any[];
-   *           const sel = r.value;
-   *           const match = r.valueDropdownOptions.find((opt: any) => {
-   *             const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
-   *             return optVal === sel;
-   *           });
-   *           if (!match?.id) return [] as any[];
-   *           const existingSelection = Array.isArray(r.originalDropdownSelections)
-   *             ? r.originalDropdownSelections.find((ds: any) => ds.dropdownGroupValueId === match.id)
-   *             : null;
-   *           return [{ dropdownResponseId: existingSelection?.dropdownResponseId || null, dropdownGroupValueId: match.id, selectionOrder: 0, isDeleted: false }];
-   *         })();
-   *         const originalMedia = Array.isArray(r.originalMedia) ? r.originalMedia : [];
-   *         const currentMedia = Array.isArray(r.media) ? r.media : [];
-   *         const currentMediaMap = new Map<string, any>();
-   *         currentMedia.forEach((m: any) => { const key = m?.mediaFileId || m?.objectName || String(m); if (key) currentMediaMap.set(String(key), m); });
-   *         const mediaFiles = originalMedia.map((m: any) => { ... });
-   *         // O(m²) problem: currentMedia.forEach with originalMedia.some() inside
-   *         currentMedia.forEach((m: any) => {
-   *           const existsInOriginal = originalMedia.some((om: any) => { ... }); // ← O(m) for each item
-   *           if (!existsInOriginal) { mediaFiles.push({ ... }); }
-   *         });
-   *         return { fieldResponseId, formFieldId, valueData, optionGroupValueId, notesData, dropdownSelections, responseTags: [], mediaFiles, isDeleted: false };
-   *       });
-   *       sections.push({ sectionInstanceId: null, formSectionId: secId, instanceId, instanceName: instLabel, sortOrder: 0, isDeleted: isInstanceDeleted, fields });
-   *     });
-   *   });
-   *   return { ticketId: params?.ticketId, sections };
-   * };
-   */
-
-  /**
-   * Optimized buildUpdateRequestFromRows - O(n × m) complexity
-   * Uses pre-built Maps for O(1) lookups instead of repeated array searches
-   * @param rows - Array of ticket form rows
-   * @returns UpdateTicketFormDataRequest object
-   */
   const buildUpdateRequestFromRows = (rows: any[]): UpdateTicketFormDataRequest => {
-    if (!rows || rows.length === 0) return { ticketId: params?.ticketId, sections: [] };
-
-    // Helper: Build option lookup map for O(1) access - called once per row's options array
-    const buildOptionMap = (options: any[]): Map<string, any> => {
-      const map = new Map<string, any>();
-      if (!Array.isArray(options)) return map;
-      for (let i = 0; i < options.length; i++) {
-        const opt = options[i];
-        const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
-        if (optVal != null) map.set(String(optVal), opt);
-      }
-      return map;
-    };
-
-    // Helper: Build dropdown selections lookup map for O(1) access
-    const buildDropdownSelectionsMap = (selections: any[]): Map<string, any> => {
-      const map = new Map<string, any>();
-      if (!Array.isArray(selections)) return map;
-      for (let i = 0; i < selections.length; i++) {
-        const ds = selections[i];
-        if (ds?.dropdownGroupValueId != null) {
-          map.set(String(ds.dropdownGroupValueId), ds);
-        }
-      }
-      return map;
-    };
-
-    // Helper: Get media key for consistent lookups
-    const getMediaKey = (m: any): string => {
-      if (!m) return '';
-      return String(m?.mediaFileId || m?.objectName || m);
-    };
-
-    // Helper: Convert media item to API format
-    const mediaToApiFormat = (m: any, isDeleted: boolean): any => {
-      if (m && typeof m === 'object') {
-        const objectName = m.objectName || '';
-        const fileUrl = m.objectPath || m.fileUrl || '';
-        const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
-        return {
-          mediaFileId: m.mediaFileId || null,
-          fileName,
-          fileUrl,
-          objectName,
-          contentType: m.contentType || '',
-          fileSizeBytes: m.fileSizeBytes ?? 0,
-          description: m.description || '',
-          fileData: null,
-          isDeleted,
-        };
-      }
-      // Backward-compat: handle string values
-      const raw = String(m);
-      const looksLikeUrl = raw.includes('/') || raw.startsWith('http');
-      const fileName = looksLikeUrl ? raw.split('/').pop() || raw : raw;
-      return {
-        mediaFileId: null,
-        fileName,
-        fileUrl: looksLikeUrl ? raw : '',
-        objectName: looksLikeUrl ? fileName : raw,
-        contentType: '',
-        fileSizeBytes: 0,
-        description: '',
-        fileData: null,
-        isDeleted,
-      };
-    };
-
-    // Group rows by section - O(n)
     const bySection = new Map<string, any[]>();
-    for (let i = 0; i < rows.length; i++) {
-      const r = rows[i];
-      if (!Array.isArray(r.hierarchy)) continue;
-      if (r.hierarchy.length !== 3 && r.hierarchy.length !== 2) continue;
-      const secId = r.sectionId as string;
-      if (!secId) continue;
-      if (!bySection.has(secId)) bySection.set(secId, []);
-      bySection.get(secId)!.push(r);
-    }
+    (rows || []).forEach((r: any) => {
+      if (!Array.isArray(r.hierarchy)) return;
+      // Support both repeatable (depth 3) and non-repeatable (depth 2) sections
+      if (r.hierarchy.length === 3 || r.hierarchy.length === 2) {
+        const secId = r.sectionId as string;
+        if (!secId) return;
+        if (!bySection.has(secId)) bySection.set(secId, []);
+        bySection.get(secId)!.push(r);
+      }
+    });
 
     const sections: any[] = [];
-
-    // Process each section
-    for (const [secId, sectionRows] of bySection) {
-      // Group by instance - O(sectionRows)
+    bySection.forEach((sectionRows, secId) => {
       const byInstance = new Map<string, any[]>();
-      for (let i = 0; i < sectionRows.length; i++) {
-        const r = sectionRows[i];
+      sectionRows.forEach((r: any) => {
+        // For repeatable: instance label at hierarchy[1]; for non-repeatable: fall back to sectionInstanceId or a default
         const instLabel = r.hierarchy.length === 3 ? (r.hierarchy[1] as string) : r.sectionInstanceId || 'Instance 0';
         if (!byInstance.has(instLabel)) byInstance.set(instLabel, []);
         byInstance.get(instLabel)!.push(r);
-      }
+      });
 
-      // Process each instance
-      for (const [instLabel, instanceRows] of byInstance) {
-        const instanceId = instanceRows[0]?.instanceIdOriginal || null;
+      byInstance.forEach((instanceRows, instLabel) => {
+        const instanceId = instanceRows?.[0]?.instanceIdOriginal || null;
+        // Check if the instance should be marked as deleted (all rows have isDeleted: true)
+        const isInstanceDeleted = instanceRows.length > 0 && instanceRows.every((r: any) => r.isDeleted === true);
 
-        // Check if instance is deleted - O(instanceRows)
-        let isInstanceDeleted = instanceRows.length > 0;
-        for (let i = 0; i < instanceRows.length && isInstanceDeleted; i++) {
-          if (instanceRows[i].isDeleted !== true) isInstanceDeleted = false;
-        }
+        const fields = instanceRows.map((r: any) => {
+          // Resolve OPTION_CHOICE -> optionGroupValueId from current options list
+          const optionId = (() => {
+            if (!Array.isArray(r.optionChoiceOptions)) return null;
+            const sel = r.optionChoice;
+            const match = r.optionChoiceOptions.find((opt: any) => {
+              const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+              return optVal === sel;
+            });
+            return match?.id || null;
+          })();
 
-        // Process fields - O(instanceRows × m) where m = max media per row
-        const fields: any[] = [];
-        for (let i = 0; i < instanceRows.length; i++) {
-          const r = instanceRows[i];
+          // Resolve VALUE dropdown selections (single select assumed here)
+          const dropdownSelections = (() => {
+            if (r.dataTypeId !== 4 || !Array.isArray(r.valueDropdownOptions)) return [] as any[];
+            const sel = r.value;
+            const match = r.valueDropdownOptions.find((opt: any) => {
+              const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+              return optVal === sel;
+            });
+            if (!match?.id) return [] as any[];
 
-          // Build option maps once per row - O(k) where k = options count
-          const optionChoiceMap = buildOptionMap(r.optionChoiceOptions);
-          const valueDropdownMap = buildOptionMap(r.valueDropdownOptions);
-          const dropdownSelectionsMap = buildDropdownSelectionsMap(r.originalDropdownSelections);
+            // Try to find existing dropdownResponseId from original dropdown selections
+            const existingSelection = Array.isArray(r.originalDropdownSelections)
+              ? r.originalDropdownSelections.find((ds: any) => ds.dropdownGroupValueId === match.id)
+              : null;
 
-          // Resolve optionId - O(1) lookup
-          let optionId: string | null = null;
-          if (r.optionChoice != null) {
-            const match = optionChoiceMap.get(String(r.optionChoice));
-            optionId = match?.id || null;
-          }
-
-          // Resolve dropdown selections - O(1) lookups
-          let dropdownSelections: any[] = [];
-          if (r.dataTypeId === 4 && r.value != null) {
-            const match = valueDropdownMap.get(String(r.value));
-            if (match?.id) {
-              const existingSelection = dropdownSelectionsMap.get(String(match.id));
-              dropdownSelections = [{
+            return [
+              {
                 dropdownResponseId: existingSelection?.dropdownResponseId || null,
                 dropdownGroupValueId: match.id,
                 selectionOrder: 0,
                 isDeleted: false,
-              }];
-            }
-          }
+              },
+            ];
+          })();
 
-          // Process media - O(m) using Maps for O(1) lookups
+          // Map media from Formik (array of storage responses or strings)
+          // Compare original media with current media to find deleted items
           const originalMedia = Array.isArray(r.originalMedia) ? r.originalMedia : [];
           const currentMedia = Array.isArray(r.media) ? r.media : [];
-
-          // Build lookup maps - O(m)
+          
+          // Create a map of current media by mediaFileId or objectName for quick lookup
           const currentMediaMap = new Map<string, any>();
-          for (let j = 0; j < currentMedia.length; j++) {
-            const key = getMediaKey(currentMedia[j]);
-            if (key) currentMediaMap.set(key, currentMedia[j]);
-          }
+          currentMedia.forEach((m: any) => {
+            const key = m?.mediaFileId || m?.objectName || String(m);
+            if (key) currentMediaMap.set(String(key), m);
+          });
 
-          const originalMediaMap = new Map<string, any>();
-          for (let j = 0; j < originalMedia.length; j++) {
-            const key = getMediaKey(originalMedia[j]);
-            if (key) originalMediaMap.set(key, originalMedia[j]);
-          }
-
-          // Process original media (mark deleted if not in current) - O(m)
-          const mediaFiles: any[] = [];
-          for (let j = 0; j < originalMedia.length; j++) {
-            const m = originalMedia[j];
-            const key = getMediaKey(m);
-            const isDeleted = !currentMediaMap.has(key);
-            mediaFiles.push(mediaToApiFormat(m, isDeleted));
-          }
-
-          // Add new media items (not in original) - O(m) with O(1) lookup
-          for (let j = 0; j < currentMedia.length; j++) {
-            const m = currentMedia[j];
-            const key = getMediaKey(m);
-            if (!originalMediaMap.has(key) && m && typeof m === 'object') {
-              mediaFiles.push(mediaToApiFormat(m, false));
+          // Process all original media items - mark as deleted if not in current media
+          const mediaFiles = originalMedia.map((m: any) => {
+            const key = m?.mediaFileId || m?.objectName || String(m);
+            const isDeleted = !currentMediaMap.has(String(key));
+            
+            // If m is an object from storage API, use its fields directly
+            if (m && typeof m === 'object') {
+              const objectName = m.objectName || '';
+              const fileUrl = m.objectPath || m.fileUrl || '';
+              const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
+              const fileSizeBytes = m.fileSizeBytes ?? 0;
+              const contentType = m.contentType || '';
+              // Use existing mediaFileId from API response if available, otherwise null
+              const mediaFileId = m.mediaFileId || null;
+              return {
+                mediaFileId,
+                fileName,
+                fileUrl,
+                objectName,
+                contentType,
+                fileSizeBytes,
+                description: m.description || '',
+                fileData: null,
+                isDeleted,
+              };
             }
-          }
+
+            // Backward-compat: handle string values (objectName or URL)
+            const raw = String(m);
+            const looksLikeUrl = raw.includes('/') || raw.startsWith('http');
+            const fileName = looksLikeUrl ? raw.split('/').pop() || raw : raw;
+            const objectName = looksLikeUrl ? fileName : raw;
+            const fileUrl = looksLikeUrl ? raw : '';
+            return {
+              mediaFileId: null,
+              fileName,
+              fileUrl,
+              objectName,
+              contentType: '',
+              fileSizeBytes: 0,
+              description: '',
+              fileData: null,
+              isDeleted,
+            };
+          });
+
+          // Also include any new media items that weren't in original (shouldn't be deleted)
+          currentMedia.forEach((m: any) => {
+            const key = m?.mediaFileId || m?.objectName || String(m);
+            const existsInOriginal = originalMedia.some((om: any) => {
+              const origKey = om?.mediaFileId || om?.objectName || String(om);
+              return String(origKey) === String(key);
+            });
+            
+            if (!existsInOriginal) {
+              // New media item - add it
+              if (m && typeof m === 'object') {
+                const objectName = m.objectName || '';
+                const fileUrl = m.objectPath || m.fileUrl || '';
+                const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
+                const fileSizeBytes = m.fileSizeBytes ?? 0;
+                const contentType = m.contentType || '';
+                const mediaFileId = m.mediaFileId || null;
+                mediaFiles.push({
+                  mediaFileId,
+                  fileName,
+                  fileUrl,
+                  objectName,
+                  contentType,
+                  fileSizeBytes,
+                  description: m.description || '',
+                  fileData: null,
+                  isDeleted: false,
+                });
+              }
+            }
+          });
 
           const isDropdownValue = (typeof r.fieldType === 'string' && r.fieldType.toLowerCase() === 'dropdown') || r.dataTypeId === 4;
 
-          fields.push({
+          return {
             fieldResponseId: r.fieldResponseId || null,
             formFieldId: r.formFieldId,
             valueData: isDropdownValue ? null : r.value === '' ? null : r.value,
@@ -918,9 +392,10 @@ const Page = () => {
             dropdownSelections,
             responseTags: [],
             mediaFiles,
+
             isDeleted: false,
-          });
-        }
+          };
+        });
 
         sections.push({
           sectionInstanceId: null,
@@ -931,8 +406,8 @@ const Page = () => {
           isDeleted: isInstanceDeleted,
           fields,
         });
-      }
-    }
+      });
+    });
 
     return { ticketId: params?.ticketId, sections };
   };
@@ -1166,8 +641,250 @@ const Page = () => {
 
   const validateNumeric = (value: string) => !isNaN(Number(value));
 
-  // Use module-level constant for DataGrid styles (prevents recreation on every render)
-  // Original function was ~240 lines, now uses DATA_GRID_STYLES_LIST_VIEW constant defined at module level
+  const dataGridStylesListView = (theme: any) => ({
+    '& .edited-cell': {
+      backgroundColor: '#EDFCF2',
+    },
+    '& .MuiDataGrid-row:hover .row-hover-icon': {
+      opacity: 1, // Show the icon on row hover
+    },
+    // Remove all borders including left and right from all cells
+    '& .MuiDataGrid-cell': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      borderColor: 'transparent !important',
+      padding: '8px !important',
+      margin: '0 !important',
+      boxSizing: 'border-box !important',
+      '&::before, &::after': {
+        border: 'none !important',
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+        borderColor: 'transparent !important',
+      },
+      // Override any theme-level border styles
+      '&[data-field]': {
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+        borderTop: 'none !important',
+        borderBottom: 'none !important',
+        border: 'none !important',
+        borderColor: 'transparent !important',
+      },
+      // Ensure all input components maintain consistent dimensions
+      '& .MuiTextField-root, & .MuiSelect-root, & .MuiInputBase-root': {
+        padding: '0 !important',
+        margin: '0 !important',
+        boxSizing: 'border-box !important',
+      },
+    },
+    // No border on focus, selection, hover, or editing
+    '& .MuiDataGrid-cell:focus, & .MuiDataGrid-cell:focus-within': {
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+    },
+    '& .MuiDataGrid-cell:hover': {
+      position: 'relative',
+      zIndex: 1,
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+    },
+    '& .MuiDataGrid-cell:focus-within': {
+      boxShadow: 'none !important',
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      outlineOffset: 0,
+      borderRadius: 0,
+      position: 'relative',
+      zIndex: 2,
+      padding: '8px !important',
+      margin: '0 !important',
+      boxSizing: 'border-box !important',
+      transform: 'none !important',
+    },
+    '& .MuiDataGrid-cell--editing': {
+      boxShadow: 'none !important',
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      outlineOffset: 0,
+      borderRadius: 0,
+      position: 'relative',
+      zIndex: 2,
+      padding: '8px !important',
+      margin: '0 !important',
+      boxSizing: 'border-box !important',
+      transform: 'none !important',
+      '& > *': {
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+        borderTop: 'none !important',
+        borderBottom: 'none !important',
+        border: 'none !important',
+        padding: '0 !important',
+        margin: '0 !important',
+        boxSizing: 'border-box !important',
+      },
+    },
+    '& .MuiDataGrid-cell--editable:hover': {
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      cursor: 'pointer',
+    },
+    '& .MuiDataGrid-cell.Mui-selected': {
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+    },
+    // Hide column separators
+    '& .MuiDataGrid-columnSeparator': {
+      display: 'none !important',
+      visibility: 'hidden !important',
+    },
+    // Remove borders from all cells including notes column - override theme styles and center vertically
+    '& .MuiDataGrid-cell[data-field="comments"]': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      display: 'flex !important',
+      alignItems: 'center !important',
+      '&::before, &::after': {
+        border: 'none !important',
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+      },
+    },
+    '& .MuiDataGrid-cell[data-field="comments"]:focus, & .MuiDataGrid-cell[data-field="comments"]:focus-within': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"]:hover': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"].MuiDataGrid-cell--editing': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    // Remove borders from TextField inside notes column and center vertically
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiTextField-root': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      width: '100%',
+      display: 'flex',
+      alignItems: 'center',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-root': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      alignItems: 'center',
+      display: 'flex',
+      minHeight: 'auto !important',
+      height: 'auto !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-input': {
+      padding: '0 !important',
+      minHeight: 'auto !important',
+      height: 'auto !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] textarea.MuiInputBase-input': {
+      padding: '0 !important',
+      minHeight: 'auto !important',
+      height: 'auto !important',
+      overflow: 'hidden',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-root::before, & .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-root::after': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    // Remove borders from TextField inputs inside cells only (not toolbar)
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root': {
+      borderRadius: 4,
+      '& .MuiOutlinedInput-notchedOutline': {
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+        borderTop: 'none !important',
+        borderBottom: 'none !important',
+        border: 'none !important',
+      },
+    },
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      borderColor: 'transparent !important',
+      borderWidth: 0,
+    },
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root.Mui-error .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    // Target cells containing TextFields specifically
+    '& .MuiDataGrid-cell--editing .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+  });
 
   // Filter tickets data based on search value
   const filteredTicketsData = React.useMemo(() => {
@@ -1473,7 +1190,31 @@ const Page = () => {
             }}
             fullWidth
             placeholder={textPlaceholder}
-            sx={textFieldSx}
+            sx={{
+              padding: '0 !important',
+              margin: '0 !important',
+              '& .MuiInput-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInputBase-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInput-underline:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:hover:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:after': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline.Mui-focused:after': {
+                borderBottom: 'none !important',
+                transform: 'none !important',
+              },
+            }}
           />
         );
 
@@ -1499,8 +1240,35 @@ const Page = () => {
             onMouseDown={e => e.stopPropagation()}
             onClick={e => e.stopPropagation()}
             onClose={e => e.stopPropagation()}
-            sx={selectSx}
-            MenuProps={selectMenuProps}
+            sx={{
+              padding: '0 !important',
+              margin: '0 !important',
+              '&:hover': {
+                backgroundColor: 'transparent !important',
+              },
+              '& .MuiSelect-select:hover': {
+                backgroundColor: 'transparent !important',
+              },
+              '& .MuiSelect-select': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInputBase-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+            }}
+            MenuProps={{
+              PaperProps: {
+                sx: {
+                  '& .MuiMenuItem-root': {
+                    '&:hover': {
+                      backgroundColor: 'rgba(0, 0, 0, 0.04) !important',
+                    },
+                  },
+                },
+              },
+            }}
           >
             <MenuItem value=''>-</MenuItem>
             {(Array.isArray(params?.row?.valueDropdownOptions) ? params.row.valueDropdownOptions : []).map((opt: any) => {
@@ -1577,7 +1345,7 @@ const Page = () => {
                 formik.setFieldValue(`${params.id}.value`, newValue, true);
               }
             }}
-            slots={{ textField: TextField }}
+            slots={{ textField: TextField }} // Use slots instead of renderInput
             slotProps={{
               textField: {
                 variant: 'standard',
@@ -1587,7 +1355,31 @@ const Page = () => {
                   : (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === true
                     ? 'Select Value *'
                     : '',
-                sx: textFieldSx,
+                sx: {
+                  padding: '0 !important',
+                  margin: '0 !important',
+                  '& .MuiInput-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                  },
+                  '& .MuiInputBase-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                  },
+                  '& .MuiInput-underline:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:hover:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:after': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline.Mui-focused:after': {
+                    borderBottom: 'none !important',
+                    transform: 'none !important',
+                  },
+                },
               },
             }}
           />
@@ -1618,7 +1410,7 @@ const Page = () => {
                 formik.setFieldValue(`${params.id}.time`, timeString, true);
               }
             }}
-            slots={{ textField: TextField }}
+            slots={{ textField: TextField }} // Use slots instead of renderInput
             slotProps={{
               textField: {
                 variant: 'standard',
@@ -1628,7 +1420,31 @@ const Page = () => {
                   : (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && params.row.valueMandatory === true
                     ? 'Select Value *'
                     : '',
-                sx: textFieldSx,
+                sx: {
+                  padding: '0 !important',
+                  margin: '0 !important',
+                  '& .MuiInput-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                  },
+                  '& .MuiInputBase-root': {
+                    padding: '0 !important',
+                    margin: '0 !important',
+                  },
+                  '& .MuiInput-underline:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:hover:before': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline:after': {
+                    borderBottom: 'none !important',
+                  },
+                  '& .MuiInput-underline.Mui-focused:after': {
+                    borderBottom: 'none !important',
+                    transform: 'none !important',
+                  },
+                },
               },
             }}
           />
@@ -1736,8 +1552,32 @@ const Page = () => {
               formik.setFieldValue(`${params.id}.value`, newValue, true);
             }}
             fullWidth
-            autoFocus
-            sx={textFieldSx}
+            autoFocus // Ensure focus when editing starts
+            sx={{
+              padding: '0 !important',
+              margin: '0 !important',
+              '& .MuiInput-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInputBase-root': {
+                padding: '0 !important',
+                margin: '0 !important',
+              },
+              '& .MuiInput-underline:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:hover:before': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline:after': {
+                borderBottom: 'none !important',
+              },
+              '& .MuiInput-underline.Mui-focused:after': {
+                borderBottom: 'none !important',
+                transform: 'none !important',
+              },
+            }}
           />
         );
     }
@@ -2008,52 +1848,21 @@ const Page = () => {
     setDynamicItineraries(prev => prev.filter(k => k !== groupingKey));
   };
 
-  /**
-   * BACKUP: Original implementation (O(n × m × k) complexity)
-   * =========================================================
-   * const handleSaveCallback = (updatedItineraries: any[]) => {
-   *   setTicketsData(prevData =>
-   *     prevData.map(itinerary => {
-   *       // O(m × k) for each item in prevData
-   *       const updatedItinerary = updatedItineraries.find(updated =>
-   *         updated.children.some((child: any) => child.id === itinerary.id)
-   *       );
-   *       if (updatedItinerary) {
-   *         const updatedChild = updatedItinerary.children.find((child: any) => child.id === itinerary.id);
-   *         return updatedChild ? updatedChild : itinerary;
-   *       }
-   *       return itinerary;
-   *     })
-   *   );
-   * };
-   */
-
-  /**
-   * Optimized handleSaveCallback - O(n + m × k) complexity
-   * Pre-builds a Map for O(1) lookups instead of nested find/some operations
-   * @param updatedItineraries - Array of updated itinerary objects with children
-   */
+  // Function to handle save callback
   const handleSaveCallback = (updatedItineraries: any[]) => {
-    // Pre-build a Map of child.id -> updatedChild for O(1) lookups
-    // This is O(m × k) where m = itineraries, k = children per itinerary
-    const updatedChildrenMap = new Map<string, any>();
-    for (let i = 0; i < updatedItineraries.length; i++) {
-      const updated = updatedItineraries[i];
-      if (Array.isArray(updated?.children)) {
-        for (let j = 0; j < updated.children.length; j++) {
-          const child = updated.children[j];
-          if (child?.id) {
-            updatedChildrenMap.set(String(child.id), child);
-          }
-        }
-      }
-    }
-
-    // Now iterate through prevData with O(1) lookups - O(n)
     setTicketsData(prevData =>
       prevData.map(itinerary => {
-        const updatedChild = updatedChildrenMap.get(String(itinerary.id));
-        return updatedChild || itinerary;
+        // Check if there’s a matching updated itinerary containing a child with the same ID as `itinerary`
+        const updatedItinerary = updatedItineraries.find(updated => updated.children.some((child: any) => child.id === itinerary.id));
+        if (updatedItinerary) {
+          // Find the updated child that matches the current itinerary item
+          const updatedChild = updatedItinerary.children.find((child: any) => child.id === itinerary.id);
+          // Replace the itinerary item with the updated child if a match is found
+          return updatedChild ? updatedChild : itinerary;
+        }
+
+        // If no match is found, return the original itinerary item
+        return itinerary;
       })
     );
   };
@@ -2573,8 +2382,7 @@ const Page = () => {
   // };
 
   // Unified bulk update columns (covers all datasets)
-  // Wrapped with useMemo to prevent column array recreation on every render
-  const BulkUpdateColumns: GridColDef[] = React.useMemo(() => [
+  const BulkUpdateColumns: GridColDef[] = [
     {
       field: 'value',
       headerName: 'Value',
@@ -3289,7 +3097,8 @@ const Page = () => {
     //   renderEditCell: renderEditCell,
     //   renderCell: renderCell,
     // },
-  ], [loading, renderEditCell, formik, setTicketsData, validateNumeric]);
+    ,
+  ];
 
   useEffect(() => {
     const initialColors = ticketsData.map((row: any, index: number) => ({
@@ -3348,7 +3157,7 @@ const Page = () => {
                     getRowId={(row: any) => row.id}
                     density={density}
                     onDensityChange={newDensity => setDensity(newDensity)}
-                    sx={DATA_GRID_STYLES_LIST_VIEW}
+                    sx={dataGridStylesListView}
                     pagination
                     hideFooter={true}
                     columnVisibilityModel={columnVisibilityModel}
@@ -3610,7 +3419,7 @@ const Page = () => {
                     density={density}
                     onDensityChange={(newDensity) => setDensity(newDensity)}
                     className="editableDrawerTables multiple-headers"
-                    sx={DATA_GRID_STYLES_LIST_VIEW}
+                    sx={dataGridStylesListView}
                     pagination
                     hideFooter={true}
                     initialState={{
