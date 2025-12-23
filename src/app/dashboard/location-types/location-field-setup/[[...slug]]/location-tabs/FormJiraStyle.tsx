@@ -16,7 +16,6 @@ import {
   FormControlLabel,
   Switch,
   CardContent,
-  Divider,
   Chip,
   IconButton,
   Menu,
@@ -65,9 +64,6 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { HomeOutlined } from '@mui/icons-material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
-import { GridDensity } from '@mui/x-data-grid-premium';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import { GridRowSelectionModel } from '@mui/x-data-grid-pro';
 import {
   CategoryConfigurationDTO,
   LocationTypeCategory,
@@ -108,66 +104,36 @@ const isFieldType = (fieldTypeId: string | undefined, fieldType: DataTypeEnum): 
   return !isNaN(parsedId) && parsedId === fieldType;
 };
 
-/**
- * Helper function to map DataTypeEnum to display name
- * Falls back to fieldTypes array lookup if field type is not in enum
- */
-const getFieldTypeDisplayName = (fieldTypeId: string | undefined, fieldTypes?: any[]): string => {
-  if (!fieldTypeId) return 'Text';
+// Single source of truth: map DataTypeEnum -> UI display label
+const DATA_TYPE_ENUM_DISPLAY_MAP: { [key in DataTypeEnum]: string } = {
+  [DataTypeEnum.Text]: 'Text',
+  [DataTypeEnum.Date]: 'Date',
+  [DataTypeEnum.DateTime]: 'Date & Time',
+  [DataTypeEnum.Dropdown]: 'Dropdown',
+  [DataTypeEnum.Image]: 'Image',
+  [DataTypeEnum.Document]: 'Document',
+  [DataTypeEnum.WholeNumber]: 'Whole Number',
+  [DataTypeEnum.Latitude]: 'Latitude',
+  [DataTypeEnum.Longitude]: 'Longitude',
+  [DataTypeEnum.Email]: 'Email',
+  [DataTypeEnum.PhoneNumber]: 'Phone Number',
+  [DataTypeEnum.Media]: 'Media',
+  [DataTypeEnum.Notes]: 'Notes',
+  [DataTypeEnum.Decimal]: 'Decimal Number',
+  [DataTypeEnum.BarCode]: 'Bar Code',
+};
 
-  // First, try to map using DataTypeEnum
-  const fieldTypeMap: { [key in DataTypeEnum]: string } = {
-    [DataTypeEnum.Text]: 'Text',
-    [DataTypeEnum.Date]: 'Date',
-    [DataTypeEnum.DateTime]: 'Date',
-    [DataTypeEnum.Dropdown]: 'Dropdown',
-    [DataTypeEnum.Image]: 'Image',
-    [DataTypeEnum.Document]: 'Image',
-    [DataTypeEnum.WholeNumber]: 'Number',
-    [DataTypeEnum.Latitude]: 'Number',
-    [DataTypeEnum.Longitude]: 'Number',
-    [DataTypeEnum.Email]: 'Email',
-    [DataTypeEnum.PhoneNumber]: 'Phone',
-    [DataTypeEnum.Media]: 'Media',
-    [DataTypeEnum.Notes]: 'Notes',
-    [DataTypeEnum.Decimal]: 'Number',
-    [DataTypeEnum.BarCode]: 'Bar Code',
-  };
+const getFieldTypeDisplayName = (fieldTypeId: string | undefined): string => {
+  if (!fieldTypeId) return DATA_TYPE_ENUM_DISPLAY_MAP[DataTypeEnum.Text];
 
-  // Check if fieldTypeId matches an enum value (parse to integer first)
+  // First, try to map using DataTypeEnum (enum id stored as string)
   const parsedId = parseInt(fieldTypeId, 10);
-  if (!isNaN(parsedId) && fieldTypeMap[parsedId as DataTypeEnum]) {
-    return fieldTypeMap[parsedId as DataTypeEnum];
+  if (!Number.isNaN(parsedId) && DATA_TYPE_ENUM_DISPLAY_MAP[parsedId as DataTypeEnum]) {
+    return DATA_TYPE_ENUM_DISPLAY_MAP[parsedId as DataTypeEnum];
   }
 
-  // Fallback: look up in fieldTypes array if provided
-  if (fieldTypes) {
-    const foundFieldType = fieldTypes.find(type => type.id == fieldTypeId);
-    if (foundFieldType) {
-      // Map typeName to display name
-      const typeNameMap: { [key: string]: string } = {
-        text: 'Text',
-        textarea: 'Text',
-        alphanumeric: 'Text',
-        date: 'Date',
-        datetime: 'Date',
-        time: 'Date-Time',
-        dropdown: 'Dropdown',
-        picture: 'Image',
-        image: 'Image',
-        document: 'Image',
-        user: 'User',
-        location: 'Location',
-        number: 'Number',
-        email: 'Email',
-        phone: 'Phone',
-      };
-      const typeName = foundFieldType.typeName?.toLowerCase() || foundFieldType.value?.toLowerCase() || '';
-      return typeNameMap[typeName] || foundFieldType.displayName || foundFieldType.label || 'Text';
-    }
-  }
-
-  return 'Text';
+  // No other fallbacks – backend always returns enum-based ids
+  return DATA_TYPE_ENUM_DISPLAY_MAP[DataTypeEnum.Text];
 };
 
 /**
@@ -183,12 +149,6 @@ const initialFields = [];
 
 const initialSections: Section[] = [];
 
-const ticketTypeRows: any[] = [
-  { id: 0, name: 'Field Testing', type: 'Maintenance', status: 'Active' },
-  { id: 1, name: 'Equipment Details', type: 'Assets', status: 'Active' },
-  { id: 3, name: 'Field Testing 1', type: 'Assets', status: 'Active' },
-  { id: 4, name: 'Section 2', type: 'Travel Expense', status: 'Active' },
-];
 
 const createFromOptions = [
   { value: 'createnew', label: 'Create New Form' },
@@ -239,61 +199,18 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
     });
   }
 
-  // Map data type name to component type format
-  // Based on actual API response typeNames from backend
-  const mapDataTypeToType = (dataTypeName?: string, dataTypeId?: string): string => {
-    if (dataTypeName) {
-      // Map API typeNames to component display format
-      const typeMap: { [key: string]: string } = {
-        // Text types - API uses 'text', 'textarea'
-        text: 'Text',
-        textarea: 'Text',
-        alphanumeric: 'Text',
-        string: 'Text',
-
-        // Date/Time types - API uses 'date', 'datetime'
-        date: 'Date',
-        datetime: 'Date',
-        time: 'Date-Time',
-
-        // Dropdown types - API uses 'dropdown'
-        dropdown: 'Dropdown',
-        select: 'Dropdown',
-
-        // Media types - API uses 'picture', 'document'
-        picture: 'Image',
-        image: 'Image',
-        document: 'Image',
-        file: 'Image',
-
-        // User types
-        user: 'User',
-        userpicker: 'User',
-
-        // Location type
-        location: 'Location',
-
-        // Number types - API uses 'number', 'latitude', 'longitude'
-        number: 'Number',
-        integer: 'Number',
-        numeric: 'Number',
-        latitude: 'Number',
-        longitude: 'Number',
-
-        // Communication types - API uses 'email', 'phone'
-        email: 'Email',
-        phone: 'Phone',
-        phonenumber: 'Phone',
-      };
-
-      const normalizedName = dataTypeName.toLowerCase().trim();
-      return typeMap[normalizedName] || dataTypeName.charAt(0).toUpperCase() + dataTypeName.slice(1);
-    }
+  // Map data type id (DataTypeEnum value as string) to component type display label.
+  // Backend/UI always persist enum-based ids; no string-based fallbacks.
+  const mapDataTypeToType = (_dataTypeName?: string, dataTypeId?: string): string => {
     if (dataTypeId) {
-      // Fallback: try to infer from ID or use default
-      return 'Text';
+      const numericId = parseInt(dataTypeId, 10);
+      if (!Number.isNaN(numericId) && DATA_TYPE_ENUM_DISPLAY_MAP[numericId as DataTypeEnum]) {
+        return DATA_TYPE_ENUM_DISPLAY_MAP[numericId as DataTypeEnum];
+      }
     }
-    return 'Text';
+
+    // Default to Text if something unexpected comes back
+    return DATA_TYPE_ENUM_DISPLAY_MAP[DataTypeEnum.Text];
   };
 
   // Extract data type name from API field
@@ -312,6 +229,7 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
   // - API: isSystemDefined/isCore -> Component: isSystemField
   // - API: isConfigurable -> Component: isConfigurable (preserved for UI purposes)
   // - API: sortOrder -> Component: order
+  // - API: dataType.id / dataTypeId -> Component: dataTypeId (for round-tripping type correctly)
   // Note: Fields in sections (sectionId !== null) are shown in form, standalone fields (sectionId === null) are not
   return {
     id: apiField.id as string,
@@ -322,6 +240,8 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
     isActive: apiField.isActive !== false, // Default to true if not specified
     showInSummary: apiField.showOnSummaryPage || false,
     type: fieldType,
+    // Preserve the original dataType identifier from API so we can send it back exactly
+    dataTypeId: (apiField as any).dataTypeId || apiField.dataType?.id || (apiField as any).dataTypeID || null,
     isSystemField: apiField.isSystemDefined || apiField.isCore || false,
     isCore: apiField.isCore || false, // Preserve isCore property
     isSystemDefined: apiField.isSystemDefined || false, // Preserve isSystemDefined property
@@ -472,7 +392,6 @@ const processApiConfigurationData = (configurationData: CategoryConfigurationDTO
 
 export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const locationTypeId = routeParams[0];
-  const locationTypeFieldsetId = routeParams[1];
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(routeParams[2] || '0');
 
   const [currentDraftId, setCurrentDraftId] = useState<string | null>('');
@@ -494,9 +413,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const [sectionMenuAnchor, setSectionMenuAnchor] = useState<null | HTMLElement>(null);
   const [selectedSectionForMenu, setSelectedSectionForMenu] = useState<number | string | null>(null);
   const [draggedSectionId, setDraggedSectionId] = useState<number | string | null>(null);
-  const [dragOverSectionId, setDragOverSectionId] = useState<number | string | null>(null);
-  const [editingFieldId, setEditingFieldId] = useState<number | null>(null);
-  const [tempAlias, setTempAlias] = useState<string>('');
   const [searchValue, setSearchValue] = useState<string>('');
 
   const [expandedSections, setExpandedSections] = useState<Set<number | string>>(new Set([1])); // Section 1 is expanded by default
@@ -535,22 +451,15 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
   // Conflict dialog state
   const [isConflictDialogOpen, setIsConflictDialogOpen] = useState<boolean>(false);
-  const [conflictDialogData, setConflictDialogData] = useState<{
-    combined: LocationSection[];
-    incomingSnackbarPrompt: boolean;
-  } | null>(null);
 
   // Unsaved changes dialog state
   const [isUnsavedChangesDialogOpen, setIsUnsavedChangesDialogOpen] = useState<boolean>(false);
   const [pendingCategoryChange, setPendingCategoryChange] = useState<LocationTypeCategory | null>(null);
   const [searchValueFroms, setSearchValueFroms] = useState<string>('');
   const [typeName, setTypeName] = useState<string>('');
-  const [selectedRows, setSelectedRows] = useState<GridRowSelectionModel>([]);
   const [createFromValue, setCreateFromValue] = useState<string>('emptyform');
   const [source, setSource] = useState<string>('gallery');
-  const loading = useLoadingDelay(1000);
 
-  const showPaginationProject = ticketTypeRows.length >= 100;
 
   // Horizontal scroll for chip views
   const chipScrollRef = useRef<HTMLDivElement | null>(null);
@@ -771,10 +680,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const [selectedPreviewField, setSelectedPreviewField] = useState<string | null>(null);
 
   // Drag and drop state for preview fields
-  const [draggedField, setDraggedField] = useState<any>(null);
   const [dragOverField, setDragOverField] = useState<any>(null);
   const [dragOverSection, setDragOverSection] = useState<any>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [isDraggingRightField, setIsDraggingRightField] = useState(false);
   const [dragStartTime, setDragStartTime] = useState<number | null>(null);
 
@@ -817,10 +724,19 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           const typeName = type.typeName?.toLowerCase() || '';
           const icon = iconMap[typeName] || type.icon || faEdit; // Use existing icon if available, otherwise fallback
 
+          // Normalize display label so the dropdown uses the same wording as the pills
+          // Prefer our enum-based display map when the id matches a DataTypeEnum value
+          let displayLabel: string = type.displayName || type.typeName || '';
+          const numericId = parseInt(String(type.id), 10);
+          if (!Number.isNaN(numericId) && DATA_TYPE_ENUM_DISPLAY_MAP[numericId as DataTypeEnum]) {
+            displayLabel = DATA_TYPE_ENUM_DISPLAY_MAP[numericId as DataTypeEnum];
+          }
+
           return {
             id: type.id,
             value: type.typeName || '',
-            label: type.displayName || type.typeName || '',
+            label: displayLabel,
+            displayName: displayLabel,
             icon: icon,
             ...type, // Preserve other properties from API
           };
@@ -1008,130 +924,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   );
 
   /**
-   * Pre-computed lookup map for field type IDs
-   * Maps various display names, type names, and labels to their corresponding ULID strings
-   * This avoids repeated array.find() operations on every call
-   */
-  const fieldTypeIdLookupMap = useMemo(() => {
-    const lookupMap = new Map<string, string>();
-
-    // Static display name to typeName mappings (for normalization)
-    const displayNameToTypeNameMap: Record<string, string> = {
-      alphanumeric: 'alphanumeric',
-      dropdown: 'dropdown',
-      date: 'date',
-      time: 'time',
-      image: 'image',
-      picture: 'picture',
-      document: 'document',
-      user: 'user',
-      location: 'location',
-      number: 'number',
-      email: 'email',
-      phone: 'phone',
-      text: 'text',
-      textarea: 'textarea',
-    };
-
-    // Static display name to DataTypeEnum mappings (fallback)
-    const displayNameToDataTypeEnum: Record<string, DataTypeEnum> = {
-      alphanumeric: DataTypeEnum.Text,
-      text: DataTypeEnum.Text,
-      dropdown: DataTypeEnum.Dropdown,
-      date: DataTypeEnum.Date,
-      time: DataTypeEnum.DateTime,
-      datetime: DataTypeEnum.DateTime,
-      image: DataTypeEnum.Image,
-      picture: DataTypeEnum.Media,
-      document: DataTypeEnum.Document,
-      number: DataTypeEnum.WholeNumber,
-      email: DataTypeEnum.Email,
-      phone: DataTypeEnum.PhoneNumber,
-      textarea: DataTypeEnum.Text,
-      latitude: DataTypeEnum.Latitude,
-      longitude: DataTypeEnum.Longitude,
-    };
-
-    // Build lookup map from fieldTypes array
-    fieldTypes.forEach(type => {
-      if (!type.id) return;
-
-      // Map by label (case-insensitive)
-      if (type.label) {
-        lookupMap.set(type.label.toLowerCase(), type.id);
-      }
-
-      // Map by value (case-insensitive)
-      if (type.value) {
-        lookupMap.set(type.value.toLowerCase(), type.id);
-      }
-
-      // Map by typeName (case-insensitive)
-      if (type.typeName) {
-        lookupMap.set(type.typeName.toLowerCase(), type.id);
-      }
-
-      // Map by displayName (case-insensitive)
-      if (type.displayName) {
-        lookupMap.set(type.displayName.toLowerCase(), type.id);
-      }
-    });
-
-    // Add DataTypeEnum mappings as additional fallbacks
-    // This ensures we can find types even if the fieldTypes array doesn't have all variations
-    Object.entries(displayNameToDataTypeEnum).forEach(([displayName, enumValue]) => {
-      if (!lookupMap.has(displayName)) {
-        // Find the fieldType that matches this enum value
-        const matchingType = fieldTypes.find(type => parseInt(type.id, 10) === enumValue);
-        if (matchingType?.id) {
-          lookupMap.set(displayName, matchingType.id);
-        }
-      }
-    });
-
-    // Also add the typeName mappings
-    Object.entries(displayNameToTypeNameMap).forEach(([displayName, typeName]) => {
-      if (!lookupMap.has(displayName) && lookupMap.has(typeName)) {
-        lookupMap.set(displayName, lookupMap.get(typeName)!);
-      }
-    });
-
-    return lookupMap;
-  }, [fieldTypes]);
-
-  /**
-   * Default field type ID (Text/Alphanumeric) - memoized to avoid repeated lookups
-   */
-  const defaultFieldTypeId = useMemo(() => {
-    return fieldTypes.find(x => isFieldType(x.id, DataTypeEnum.Text))?.id || '';
-  }, [fieldTypes]);
-
-  /**
-   * Helper function to map field type display name to dataTypeId (ULID)
-   * Converts display names like "Alphanumeric", "Dropdown", "Date" to their corresponding ULID strings
-   * Uses pre-computed lookup map for O(1) lookups instead of O(n) array searches
-   */
-  const getDataTypeIdFromDisplayName = useCallback(
-    (displayName: string | undefined): string => {
-      if (!displayName) {
-        return defaultFieldTypeId;
-      }
-
-      const normalizedDisplayName = displayName.trim().toLowerCase();
-
-      // O(1) lookup from pre-computed map
-      const foundId = fieldTypeIdLookupMap.get(normalizedDisplayName);
-      if (foundId) {
-        return foundId;
-      }
-
-      // Final fallback: default to Text type
-      return defaultFieldTypeId;
-    },
-    [fieldTypeIdLookupMap, defaultFieldTypeId]
-  );
-
-  /**
    * Handle saving draft changes using the new updateDraftWithConfiguration API
    */
   const triggerDraftChanges = useCallback(
@@ -1166,7 +958,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 fieldName: field.label,
                 displayName: field.label,
                 fieldAlias: field.alias ?? null, // Use null instead of falling back to field.label
-                dataTypeId: getDataTypeIdFromDisplayName(field.type),
+                // Use the original dataTypeId from the field (enum value persisted from UI/backend)
+                dataTypeId: (field as any).dataTypeId ?? null,
                 dropdownGroupId: (field as any).dropdownGroupId ? (field as any).dropdownGroupId.toString() : null, // Add dropdownGroupId at field level
                 isRequired: field.mandatory || false,
                 isActive: field.isActive !== false, // Use field.isActive instead of || true
@@ -1202,7 +995,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
               fieldName: field.label,
               displayName: field.label,
               fieldAlias: field.alias ?? null, // Use null instead of falling back to field.label
-              dataTypeId: getDataTypeIdFromDisplayName(field.type),
+              // Use the original dataTypeId from the field (enum value persisted from UI/backend)
+              dataTypeId: (field as any).dataTypeId ?? null,
               dropdownGroupId: (field as any).dropdownGroupId ? (field as any).dropdownGroupId.toString() : null, // Add dropdownGroupId at field level
               isRequired: field.mandatory || false,
               isActive: false, // Standalone fields must always be false
@@ -1292,7 +1086,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         setIsSavingDraft(false);
       }
     },
-    [locationTypeId, selectedCategoryId, sections, fields, showSnackbar, getDataTypeIdFromDisplayName]
+    [locationTypeId, selectedCategoryId, sections, fields, showSnackbar]
   );
 
   /**
@@ -1703,8 +1497,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       // Generate ULID for new field
       const newFieldId = uuidv7();
 
-      // Map field type ID to display name using DataTypeEnum (with fallback to fieldTypes array)
-      const fieldTypeDisplayName = getFieldTypeDisplayName(newField.type, fieldTypes);
+      // Map field type ID to display name using DataTypeEnum
+      const fieldTypeDisplayName = getFieldTypeDisplayName(newField.type);
 
       // Generate new dropdownGroupId if field has dropdown options
       const dropdownOptions = isDropdownType ? newField.dropdownOptions || [] : [];
@@ -1718,6 +1512,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         isActive: false, // Newly created fields are always inactive (standalone)
         showInSummary: newField.showInSummary,
         type: fieldTypeDisplayName,
+        // Persist the selected data type ULID so we can round-trip it to the API
+        dataTypeId: newField.type,
         dropdownOptions: dropdownOptions,
         dropdownGroupId: newDropdownGroupId, // Generate new dropdownGroupId for dropdown fields
         dropdownGroupIsGlobal: false, // New fields default to non-global dropdown groups
@@ -2199,7 +1995,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const handleSectionDragOver = (e: React.DragEvent, sectionId: number | string) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    setDragOverSectionId(sectionId);
 
     // Also handle preview field drag over
     const section = sections.find(s => s.id === sectionId);
@@ -2209,7 +2004,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   };
 
   const handleSectionDragLeave = () => {
-    setDragOverSectionId(null);
     setDragOverSection(null);
   };
 
@@ -2301,7 +2095,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     }
 
     setDraggedSectionId(null);
-    setDragOverSectionId(null);
     setDragOverSection(null);
   };
 
@@ -2316,8 +2109,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         return;
       }
 
-      // Map field type ID to display name using DataTypeEnum (with fallback to fieldTypes array)
-      const fieldTypeDisplayName = getFieldTypeDisplayName(editCustomField.type, fieldTypes);
+      // Map field type ID to display name using DataTypeEnum
+      const fieldTypeDisplayName = getFieldTypeDisplayName(editCustomField.type);
 
       setFields(prevFields =>
         prevFields.map(f =>
@@ -2327,6 +2120,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 label: editCustomField.label,
                 alias: editCustomField.label,
                 type: fieldTypeDisplayName, // Update field type display name
+                // Persist the selected data type ULID on the field so we can round-trip it
+                dataTypeId: editCustomField.type,
                 showInSummary: !!editCustomField.showInSummary,
                 mandatory: !!editCustomField.required,
                 dropdownOptions: isDropdown ? editCustomField.dropdownOptions : [],
@@ -2337,7 +2132,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     }
     showSnackbar('success', 'Field updated');
     setOpenEditField(false);
-    setEditingFieldIdForDrawer(null);
   };
 
   // Field menu handlers
@@ -2435,40 +2229,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     handlePreviewFieldMenuClose();
   };
 
-  const handleClonePreviewField = () => {
-    if (selectedPreviewField) {
-      const field = fields.find(f => f.label === selectedPreviewField);
-      if (field) {
-        // Generate ULID for cloned field (not using counter/index)
-        const newFieldId = uuidv7();
-        // Deep clone dropdown options if they exist, with new ULIDs for each option
-        const clonedDropdownOptions = field.dropdownOptions
-          ? field.dropdownOptions.map(option => ({
-              ...option,
-              id: uuidv7(), // Generate new ULID for each cloned dropdown option
-              // Keep value, displayText, sortOrder, and isActive as they are
-            }))
-          : undefined;
-
-        // Generate new dropdownGroupId if field has dropdown options
-        const newDropdownGroupId = clonedDropdownOptions && clonedDropdownOptions.length > 0 ? uuidv7() : undefined;
-
-        const clonedField = {
-          ...field,
-          id: newFieldId,
-          label: `${field.label} (Copy)`,
-          alias: `${field.alias} (Copy)`,
-          order: fields.length, // Set order to the current length
-          dropdownOptions: clonedDropdownOptions, // Use cloned dropdown options with new IDs
-          dropdownGroupId: newDropdownGroupId, // Generate new dropdownGroupId for cloned dropdownGroup
-          dropdownGroupIsGlobal: false, // New dropdown group defaults to non-global
-        };
-        setFields([...fields, clonedField]);
-        showSnackbar('success', 'Field cloned successfully');
-      }
-    }
-    handlePreviewFieldMenuClose();
-  };
 
   const handleDeletePreviewField = () => {
     if (selectedPreviewField) {
@@ -2550,15 +2310,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const handlePreviewFieldDragStart = (e: React.DragEvent, field: any) => {
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', JSON.stringify(field));
-    setDraggedField(field);
-    setIsDragging(true);
   };
 
   const handlePreviewFieldDragEnd = () => {
-    setDraggedField(null);
     setDragOverField(null);
     setDragOverSection(null);
-    setIsDragging(false);
   };
 
   const handlePreviewFieldDragOver = (e: React.DragEvent, field: any) => {
@@ -2713,10 +2469,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     setDragOverField(null);
   };
 
-  const handleFieldToggle = (fieldId: number) => {
-    setFields(prevFields => prevFields.map(field => (field.id === fieldId ? { ...field, isActive: !field.isActive } : field)));
-    handleCancelEdit();
-  };
 
   const handleShowInFormToggle = (fieldId: number) => {
     setFields((prevFields: any[]) =>
@@ -2770,25 +2522,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     setFields(prevFields => prevFields.map(field => (field.id === fieldId ? { ...field, mandatory: !field.mandatory } : field)));
   };
 
-  const handleEditField = (fieldId: number) => {
-    const field = fields.find(f => f.id === fieldId);
-    if (field) {
-      setEditingFieldId(fieldId);
-      setTempAlias(field.alias || '');
-    }
-  };
-
-  const handleSaveAlias = (fieldId: number) => {
-    setFields(prevFields => prevFields.map(field => (field.id === fieldId ? { ...field, alias: tempAlias } : field)));
-    setEditingFieldId(null);
-    setTempAlias('');
-  };
-
-  const handleCancelEditField = () => {
-    setEditingFieldId(null);
-    setTempAlias('');
-  };
-
   const handleMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>, chip: any): void => {
     setAnchorEl(event.currentTarget);
     setEditingChip(chip);
@@ -2805,7 +2538,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const handleEditChip = useCallback((): void => {
     if (editingChip) {
       console.log('Editing chip:', editingChip);
-      setEditingChipName(editingChip.label);
+      // Use the same fallback logic as the display: label || name
+      setEditingChipName(editingChip.label || editingChip.name || '');
       setEditingChipId(editingChip.id);
       setAnchorEl(null);
     }
@@ -2855,34 +2589,10 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     setIsAddingNew(false);
   }, []);
 
-  // Menu state for add new chip options
-  const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
-  const isMenuOpen = Boolean(menuAnchorEl);
-
-  // const handleAddNewChip = useCallback((event: React.MouseEvent<HTMLElement>): void => {
-  //   setMenuAnchorEl(event.currentTarget);
-  // }, []);
-
   const handleAddNewChip = useCallback((): void => {
     setNewChipName('');
     setIsAddingNew(true);
   }, []);
-
-  const handleAddNewMenuClose = useCallback((): void => {
-    setMenuAnchorEl(null);
-  }, []);
-
-  const handleCreateNew = useCallback((): void => {
-    setNewChipName('');
-    setIsAddingNew(true);
-    handleAddNewMenuClose();
-  }, [handleAddNewMenuClose]);
-
-  const handleCloneFromOther = useCallback((): void => {
-    console.log('Clone from Other clicked');
-    setOpenCloneForm(true);
-    handleAddNewMenuClose();
-  }, [handleAddNewMenuClose]);
 
   return (
     <>
@@ -3666,35 +3376,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                   return orderA - orderB;
                                 })
                                 .map(field => {
-                                  const getFieldIcon = (fieldType: string) => {
-                                    switch (fieldType) {
-                                      case 'Text':
-                                      case 'Alphanumeric': // Backward compatibility
-                                        return faUser;
-                                      case 'Date':
-                                        return faCalendar;
-                                      case 'Date-Time':
-                                      case 'Time': // Backward compatibility
-                                        return faClock;
-                                      case 'Dropdown':
-                                        return faList;
-                                      case 'Image':
-                                        return faImage;
-                                      case 'User':
-                                        return faUser;
-                                      case 'Location':
-                                        return faMapMarkerAlt;
-                                      case 'Number':
-                                        return faInputNumeric;
-                                      case 'Email':
-                                        return faEnvelope;
-                                      case 'Phone':
-                                        return faMobileScreen;
-                                      default:
-                                        return faUser;
-                                    }
-                                  };
-
                                   return (
                                     <Card
                                       key={field.id}
@@ -3726,20 +3407,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                       <Box pr={1} pl={2} py={0} display='flex' alignItems='center' flexDirection='row' gap={1.5} height='100%'>
                                         <Stack direction='row' gap={1} alignItems='center' flex={1} sx={{ maxWidth: 'calc(100% - 146px)' }}>
                                           <Stack direction='row' alignItems='center' gap={1} sx={{ width: '100%;' }}>
-                                            {/* <IconButton
-                                            size="small"
-                                            sx={{
-                                              color: 'text.secondary',
-                                              cursor: 'grab',
-                                              '&:active': {
-                                                cursor: 'grabbing',
-                                              },
-                                            }}
-                                            onMouseDown={(e) => e.stopPropagation()}
-                                            onClick={(e) => e.stopPropagation()}
-                                          >
-                                            <FontAwesomeIcon icon={faGripDotsVertical} />
-                                          </IconButton> */}
                                             <Typography
                                               variant='h6'
                                               sx={{
@@ -3825,29 +3492,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                   return orderA - orderB;
                                 })
                                 .map(field => {
-                                  const getFieldIcon = (fieldType: string) => {
-                                    switch (fieldType) {
-                                      case 'Text':
-                                      case 'Alphanumeric': // Backward compatibility
-                                        return faUser;
-                                      case 'Date':
-                                        return faCalendar;
-                                      case 'Date-Time':
-                                      case 'Time': // Backward compatibility
-                                        return faClock;
-                                      case 'Dropdown':
-                                        return faList;
-                                      case 'Image':
-                                        return faImage;
-                                      case 'User':
-                                        return faUser;
-                                      case 'Location':
-                                        return faMapMarkerAlt;
-                                      default:
-                                        return faUser;
-                                    }
-                                  };
-
                                   // Check if field should be disabled (isCore is true and isConfigurable is false)
                                   const isDisabled = field.isCore === true && field.isConfigurable === false;
 
@@ -4856,7 +4500,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         onClose={() => {
           setOpenCloneForm(false);
           setTypeName('');
-          setSelectedRows([]);
         }}
         title={'Location'}
         subTitle={'Create Type'}
@@ -4867,7 +4510,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
               onClick={() => {
                 setOpenCloneForm(false);
                 setTypeName('');
-                setSelectedRows([]);
               }}
               variant='text'
               sx={{ color: 'inherit' }}
@@ -4890,7 +4532,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
                 setOpenCloneForm(false);
                 setTypeName('');
-                setSelectedRows([]);
                 showSnackbar('success', 'Ticket Type has been Cloned!');
 
                 // Auto-scroll when 4th pill is available (count-based check)
