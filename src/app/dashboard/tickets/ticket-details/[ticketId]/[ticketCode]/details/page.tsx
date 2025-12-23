@@ -70,6 +70,9 @@ import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 import { downloadFileFromDataUrl } from '@/lib/utils/helpers';
 import { ResponseState } from '@/types/ticket-details';
 import type { SxProps, Theme } from '@mui/material/styles';
+import { useUnsavedChanges } from 'src/lib/hooks/use-unsaved-changes';
+import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
+import { faTriangleExclamation } from '@fortawesome/pro-regular-svg-icons';
 
 /**
  * ============================================================================
@@ -563,6 +566,14 @@ const Page = () => {
   const { setComponent } = useUI<UiContextType>();
   const TaskDetailsDialog = useDialog();
   const { showSnackbar } = useUI();
+  const {
+    setHasUnsavedChanges,
+    pendingNavigation,
+    cancelNavigation,
+    saveAndNavigate,
+    registerSaveHandler,
+    registerDiscardHandler,
+  } = useUnsavedChanges();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [response, setResponse] = useState<GetTicketFormDetailsResponse>(null);
   // state management
@@ -597,6 +608,7 @@ const Page = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [searchValue, setSearchValue] = useState<string>('');
+  const [showDiscardDialog, setShowDiscardDialog] = useState<boolean>(false);
   const [columnVisibilityModel, setColumnVisibilityModel] = React.useState({
     tags: false,
     lastUpdated: false,
@@ -1232,6 +1244,77 @@ const Page = () => {
   const hasDeletedRows = React.useMemo(() => {
     return ticketsData.some((row: any) => row.isDeleted === true);
   }, [ticketsData]);
+
+  // Sync unsaved changes state with formik dirty state and deleted rows
+  useEffect(() => {
+    const hasChanges = formik.dirty || hasDeletedRows;
+    setHasUnsavedChanges(hasChanges);
+  }, [formik.dirty, hasDeletedRows, setHasUnsavedChanges]);
+
+  // Handler for saving form data (extracted for reuse)
+  const handleSaveFormData = useCallback(async () => {
+    try {
+      setIsSaving(true);
+      // Merge current Formik values back into rows so we send latest edits
+      const mergedRows = (ticketsData || []).map((r: any) => {
+        const fv = (formik.values as any)?.[r.id] || {};
+        return {
+          ...r,
+          value: fv.value !== undefined ? fv.value : r.value,
+          optionChoice: fv.optionChoice !== undefined ? fv.optionChoice : r.optionChoice,
+          comments: fv.comments !== undefined ? fv.comments : r.comments,
+          media: Array.isArray(fv.media) ? fv.media : r.media,
+          // Preserve originalMedia for comparison
+          originalMedia: r.originalMedia || r.media || [],
+        };
+      });
+      const req = buildUpdateRequestFromRows(mergedRows);
+      const res = await ticketDetailsApi.updateTicketFormData(params?.ticketId, req);
+      showSnackbar('success', res.message || 'Form data saved');
+      // Refresh latest details from backend
+      if (params?.ticketId) {
+        const response = await ticketDetailsApi.getTicketFormDetails(params.ticketId);
+        const rows = mapTicketFormDetailsToRows(response as GetTicketFormDetailsResponse);
+        setResponse(response);
+        // Update baseline from fresh data BEFORE updating ticketsData
+        const freshBaseline = buildFormValuesFromRows(rows);
+        baselineRef.current = freshBaseline;
+        // Update ticketsData - this will trigger useEffect to sync formik
+        setTicketsData(rows);
+        // Reset formik immediately to make form pristine
+        // The useEffect will also sync, but resetForm ensures dirty is false
+        formik.resetForm({ values: freshBaseline });
+      } else {
+        // If no refresh, reset baseline from current formik values
+        baselineRef.current = formik.values as any;
+        formik.resetForm({ values: baselineRef.current });
+      }
+    } catch (e) {
+      console.error(e);
+      showSnackbar('error', 'Failed to save form data');
+      throw e; // Re-throw so saveAndNavigate knows it failed
+    } finally {
+      setIsSaving(false);
+    }
+  }, [ticketsData, formik, params?.ticketId, showSnackbar, buildUpdateRequestFromRows, mapTicketFormDetailsToRows, buildFormValuesFromRows]);
+
+  // Handler for discarding changes
+  const handleDiscardChanges = useCallback(() => {
+    // Reset formik to baseline values
+    formik.resetForm({ values: baselineRef.current });
+    // Reload data from last saved state by re-fetching
+    if (params?.ticketId) {
+      getTicketFormDetails(params.ticketId);
+    }
+    setShowDiscardDialog(false);
+    showSnackbar('info', 'Changes discarded');
+  }, [formik, params?.ticketId, showSnackbar]);
+
+  // Register handlers with the unsaved changes context
+  useEffect(() => {
+    registerSaveHandler(handleSaveFormData);
+    registerDiscardHandler(handleDiscardChanges);
+  }, [registerSaveHandler, registerDiscardHandler, handleSaveFormData, handleDiscardChanges]);
 
   const handleFilesDrop = useCallback(async (newFiles: File[]): Promise<void> => {
     setFiles(prevFiles => [...prevFiles, ...newFiles]);
@@ -3784,61 +3867,21 @@ const Page = () => {
             }}
           >
             <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
-              {/* <Button
-              variant='text'
-              color='inherit'
-            >
-              Cancel
-            </Button> */}
+              <Button
+                type='button'
+                variant='outlined'
+                color='inherit'
+                disabled={(!formik.dirty && !hasDeletedRows) || loading || isSaving}
+                onClick={() => setShowDiscardDialog(true)}
+              >
+                Discard
+              </Button>
               <Button
                 type='button'
                 variant='contained'
                 color='primary'
                 disabled={(!formik.dirty && !hasDeletedRows) || loading || isSaving}
-                onClick={async () => {
-                  try {
-                    setIsSaving(true);
-                    // Merge current Formik values back into rows so we send latest edits
-                    const mergedRows = (ticketsData || []).map((r: any) => {
-                      const fv = (formik.values as any)?.[r.id] || {};
-                      return {
-                        ...r,
-                        value: fv.value !== undefined ? fv.value : r.value,
-                        optionChoice: fv.optionChoice !== undefined ? fv.optionChoice : r.optionChoice,
-                        comments: fv.comments !== undefined ? fv.comments : r.comments,
-                        media: Array.isArray(fv.media) ? fv.media : r.media,
-                        // Preserve originalMedia for comparison
-                        originalMedia: r.originalMedia || r.media || [],
-                      };
-                    });
-                    const req = buildUpdateRequestFromRows(mergedRows);
-                    const res = await ticketDetailsApi.updateTicketFormData(params?.ticketId, req);
-                    showSnackbar('success', res.message || 'Form data saved');
-                    // Refresh latest details from backend
-                    if (params?.ticketId) {
-                      const response = await ticketDetailsApi.getTicketFormDetails(params.ticketId);
-                      const rows = mapTicketFormDetailsToRows(response as GetTicketFormDetailsResponse);
-                      setResponse(response);
-                      // Update baseline from fresh data BEFORE updating ticketsData
-                      const freshBaseline = buildFormValuesFromRows(rows);
-                      baselineRef.current = freshBaseline;
-                      // Update ticketsData - this will trigger useEffect to sync formik
-                      setTicketsData(rows);
-                      // Reset formik immediately to make form pristine
-                      // The useEffect will also sync, but resetForm ensures dirty is false
-                      formik.resetForm({ values: freshBaseline });
-                    } else {
-                      // If no refresh, reset baseline from current formik values
-                      baselineRef.current = formik.values as any;
-                      formik.resetForm({ values: baselineRef.current });
-                    }
-                  } catch (e) {
-                    console.error(e);
-                    showSnackbar('error', 'Failed to save form data');
-                  } finally {
-                    setIsSaving(false);
-                  }
-                }}
+                onClick={handleSaveFormData}
               >
                 {isSaving ? (
                   <Stack direction='row' alignItems='center' gap={1}>
@@ -4023,6 +4066,36 @@ const Page = () => {
         }
       />
       <LightGallery onInit={onInit} addClass='lightGallery-Wrapper' dynamic={true} plugins={[lgZoom, lgThumbnail]} dynamicEl={dynamicEl} />
+
+      {/* Discard Changes Confirmation Dialog */}
+      <CustomDialog
+        isOpen={showDiscardDialog}
+        onClose={() => setShowDiscardDialog(false)}
+        icon={faTriangleExclamation}
+        iconBackgroundColor='warning.main'
+        title='Discard Changes'
+        content='Are you sure you want to discard changes? All unsaved changes will be lost.'
+        button1Text='Cancel'
+        button2Text='Yes, Discard'
+        Button1={() => setShowDiscardDialog(false)}
+        Button2={handleDiscardChanges}
+      />
+
+      {/* Unsaved Changes Warning Dialog (for tab navigation) */}
+      <CustomDialog
+        isOpen={!!pendingNavigation}
+        onClose={cancelNavigation}
+        icon={faTriangleExclamation}
+        iconBackgroundColor='warning.main'
+        title='Unsaved Changes'
+        content='You have unsaved changes. Do you want to save before leaving?'
+        button1Text='Cancel'
+        button2Text='Yes'
+        Button1={cancelNavigation}
+        Button2={async () => {
+          await saveAndNavigate();
+        }}
+      />
     </>
   );
 };
