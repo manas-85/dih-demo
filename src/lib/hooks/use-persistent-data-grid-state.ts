@@ -10,31 +10,6 @@ import { useAuth } from '@/lib/stores/auth-store';
 import { dataGridStateApi, DataGridId } from '@/app/api/data-grid-state';
 import type { DataGridStatePayload } from '@/types/dataGridState';
 
-// Debounce utility for saveState
-const useDebounce = <T extends (...args: any[]) => any>(
-  callback: T,
-  delay: number
-): T => {
-  const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
-  const callbackRef = useRef(callback);
-
-  useEffect(() => {
-    callbackRef.current = callback;
-  }, [callback]);
-
-  return useCallback(
-    ((...args: any[]) => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-      timeoutRef.current = setTimeout(() => {
-        callbackRef.current(...args);
-      }, delay);
-    }) as T,
-    [delay]
-  );
-};
-
 export interface UsePersistentDataGridStateOptions {
   /**
    * Enable generic "type dropdown" selection persistence.
@@ -309,12 +284,10 @@ export const usePersistentDataGridState = (
       // Convert API field names back to grid column field names for UI display
       let filterModelForGrid = response.filterModel;
       if (fieldNameReverseConverterRef.current) {
-        console.log('[Hook] Converting filterModel field names using reverse converter');
         filterModelForGrid = {
           ...response.filterModel,
           items: response.filterModel.items.map((item: any) => {
             const convertedField = fieldNameReverseConverterRef.current!(item.field);
-            console.log(`[Hook] Converting filter field: ${item.field} -> ${convertedField}`);
             return {
               ...item,
               field: convertedField,
@@ -322,7 +295,6 @@ export const usePersistentDataGridState = (
           }),
         };
       }
-      console.log('[Hook] Setting filterModel:', filterModelForGrid);
       setFilterModel(filterModelForGrid as any);
     }
     if (response.density) {
@@ -336,17 +308,14 @@ export const usePersistentDataGridState = (
       // Convert API field names back to grid field names for type filters too
       let typeDropdownForGrid = response.typeDropdownSelection;
       if (fieldNameReverseConverterRef.current) {
-        console.log('[Hook] Converting typeDropdownSelection field names using reverse converter');
         typeDropdownForGrid = response.typeDropdownSelection.map((item: any) => {
           const convertedField = fieldNameReverseConverterRef.current!(item.field);
-          console.log(`[Hook] Converting type filter field: ${item.field} -> ${convertedField}`);
           return {
             ...item,
             field: convertedField,
           };
         });
       }
-      console.log('[Hook] Setting typeFilterSelection:', typeDropdownForGrid);
       setTypeFilterSelectionState(typeDropdownForGrid);
     }
     
@@ -399,17 +368,7 @@ export const usePersistentDataGridState = (
               typeId: options.typeId ?? null,
               subTypeId: options.subTypeId ?? null,
             });
-            
-            console.log('[Hook] Loading persisted state from API:', {
-              hasFilterModel: !!response.filterModel,
-              filterModelItems: response.filterModel?.items?.length || 0,
-              filterModel: response.filterModel,
-              hasTypeDropdownSelection: !!response.typeDropdownSelection,
-              typeDropdownSelectionItems: response.typeDropdownSelection?.length || 0,
-              typeDropdownSelection: response.typeDropdownSelection,
-              sortModel: response.sortModel,
-            });
-            
+        
             // Response is the state directly (not wrapped in a "state" property)
             if (!response || !response.gridId) {
               // No saved state found, mark as loaded (no state to restore) and allow saves now
@@ -445,16 +404,6 @@ export const usePersistentDataGridState = (
             userId,
             typeId: options.typeId ?? null,
             subTypeId: options.subTypeId ?? null,
-          });
-          
-          console.log('[Hook] Loading persisted state from API:', {
-            hasFilterModel: !!response.filterModel,
-            filterModelItems: response.filterModel?.items?.length || 0,
-            filterModel: response.filterModel,
-            hasTypeDropdownSelection: !!response.typeDropdownSelection,
-            typeDropdownSelectionItems: response.typeDropdownSelection?.length || 0,
-            typeDropdownSelection: response.typeDropdownSelection,
-            sortModel: response.sortModel,
           });
           
           // Response is the state directly (not wrapped in a "state" property)

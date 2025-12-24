@@ -396,7 +396,6 @@ const Page = () => {
     } catch (error: any) {
       // Don't show error or update loading state if request was cancelled
       if (error?.isCancelled || error?.status === 0 || error?.message === 'Request was cancelled') {
-        console.log('Request cancelled - newer request initiated');
         return;
       }
 
@@ -492,14 +491,6 @@ const Page = () => {
 
   // Convert MUI Grid types to API types
   const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): FilterModel => {
-    console.log({
-      items: gridFilter.items.map(item => ({
-        field: getApiFieldName(item.field),
-        operator: item.operator,
-        value: getApiValue(item.field, item.value),
-      })),
-      linkOperator: gridFilter.logicOperator,
-    });
     return {
       items: gridFilter.items.map(item => ({
         field: getApiFieldName(item.field),
@@ -513,7 +504,6 @@ const Page = () => {
   const fetchGridFilterOptions = async () => {
     try {
       const response = await locationsApi.getGridFilterOptions();
-      console.log('response', response);
       setGridFilterOptions(response);
     } catch (error) {
       console.error('Error fetching filter options:', error);
@@ -666,7 +656,6 @@ const Page = () => {
         if (exportResponse.jobId) {
           // Handle async export with job polling
           const response = await pollExportJobStatus(exportResponse.jobId, fileName);
-          console.log('🔄 Export response:', response);
         } else {
           // Handle sync export (direct file download)
           if (exportResponse.fileContents) {
@@ -962,8 +951,6 @@ const Page = () => {
   });
 
   const customFilteredRows = useMemo(() => {
-    console.log('appliedFilters', appliedFilters);
-
     return locationsData.filter(row => {
       let matches = true;
 
@@ -1151,66 +1138,6 @@ const Page = () => {
     setSelectedLocationCode(null);
   };
 
-  const resetFilters = () => {
-    console.log('reset filters');
-
-    // Reset applied filters (if you have a similar structure for applied filters)
-    setAppliedFilters({
-      // locationID: [],
-      // latitude: [],
-      // longitude: [],
-      // address: [],
-      state: [],
-      //city: [],
-      region: [],
-      fieldEngineer: [],
-      locationType: [],
-      locationManager: [],
-      siteStatus: [],
-      structureType: [],
-      'structureHeight(ft)': [],
-      towerOwner: [],
-      // towerCoSiteNumber: [],
-      // siteAccessCombo: [],
-      'rF-AntennaPanelCount': [],
-      // utilityCompanyName: [],
-      // utilityAccountNumber: [],
-      // utilityPhone: [],
-    });
-
-    // Reset individual states to their initial values
-    // setLocationId(initialLocationId);
-    // setLatitude(initialLatitude);
-    // setLongitude(initialLongitude);
-    // setAddress(initialAddress);
-    setState(initialState);
-    // setCity(initialCity);
-    setRegion(initialRegion);
-    setFieldEngineer(initialFieldEngineer);
-    setLocationType(initialLocationType);
-    setLocationManager(initialLocationManager);
-    setSiteStatus(initialSiteStatus);
-    setStructureType(initialStructureType);
-    setStructureHeight(initialStructureHeight);
-    setCoTowerOwner(initialCoTowerOwner);
-    // setCoAssetSiteNumber(initialCoAssetSiteNumber);
-    // setSiteAccessCombo(initialSiteAccessCombo);
-    setRfAntennaPanelCount(initialRfAntennaPanelCount);
-    // setCoUtilityCompanyName(initialCoUtilityCompanyName);
-    // setNdUtilityAccountNumber(initialNdUtilityAccountNumber);
-    // setNdUtilityPhone(initialNdUtilityPhone);
-
-    // Reset filter model and pending filters
-    handleFilterModelChange({ items: [] });
-    setPendingFilters({ items: [] });
-
-    // Optionally clear all in the advanced filters panel if needed
-    if (advancedFiltersPanelRef.current) {
-      console.log('clear all clicked');
-      advancedFiltersPanelRef.current.handleClearAll(); // Call handleClearAll from AdvancedFiltersPanel
-    }
-  };
-
   const appliedFilterCount = useMemo(() => {
     let count = 0;
 
@@ -1227,7 +1154,6 @@ const Page = () => {
   }, [appliedFilters]);
 
   const onCustomFilterButtonClick = () => {
-    console.log('Custom button clicked');
     // setOnFilterClick(true);
     setOpenAdvanceFilters(true); // Open the advanced filters panel
   };
@@ -1243,11 +1169,9 @@ const Page = () => {
 
   const handleDockChange = (isDockedToLeft: boolean) => {
     setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
   };
 
   const handleApplyFilters = (filters: any) => {
-    console.log('Applied Filters:', filters);
     setAppliedFilters(filters);
   };
 
@@ -1844,7 +1768,6 @@ const Page = () => {
   const filterCategories: FilterCategoryMapping[] = columns
     .map(column => {
       const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
-      //console.log('category', category);
       if (category) {
         return {
           name: category.name,
@@ -1880,7 +1803,6 @@ const Page = () => {
   };
 
   useEffect(() => {
-    console.log('selectedRows', selectedRows?.length);
     if (showPagination && checkboxSelectionVisibleOnly && selectedRows?.length >= paginationModel.pageSize) {
       setAllRowSelectionModels(true);
     } else {
