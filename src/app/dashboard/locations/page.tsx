@@ -284,8 +284,11 @@ const Page = () => {
   // API State Management
   const [locationsData, setLocationsData] = useState<LocationGridItem[]>([]);
   const [gridFilterOptions, setGridFilterOptions] = useState<GridFilterOptionsResponse | null>(null);
-  const [isLoadingLocations, setIsLoadingLocations] = useState(false);
+  // Start with loading true - will be set to false after first data fetch completes
+  const [isLoadingLocations, setIsLoadingLocations] = useState(true);
   const [locationsError, setLocationsError] = useState<string | null>(null);
+  // Track if initial data has been loaded
+  const [hasInitialDataLoaded, setHasInitialDataLoaded] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
@@ -392,6 +395,7 @@ const Page = () => {
         setCurrentPage(response.page);
         setPageSize(response.pageSize);
         setIsLoadingLocations(false);
+        setHasInitialDataLoaded(true); // Mark initial data as loaded
       }
     } catch (error: any) {
       // Don't show error or update loading state if request was cancelled
@@ -405,6 +409,7 @@ const Page = () => {
         setLocationsError('Failed to fetch locations data');
         showSnackbar('error', 'Failed to load locations data');
         setIsLoadingLocations(false);
+        setHasInitialDataLoaded(true); // Mark as loaded even on error so grid doesn't stay in loading forever
       }
     }
   };
