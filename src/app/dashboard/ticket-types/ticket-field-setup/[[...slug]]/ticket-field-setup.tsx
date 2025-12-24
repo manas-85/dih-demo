@@ -21,8 +21,8 @@ import { FormConfiguration } from '@/types/ticket-type-form-configurations';
 import { TicketFormJiraStyle } from './tickets-tabs/TicketFormJIRAStyle';
 
 const tabs = [
-  { label: 'Field Bank', value: 'form' },
-  { label: 'Forms', value: 'templates' },
+  { label: 'Field Bank', value: 'field-bank' },
+  { label: 'Forms', value: 'forms' },
   { label: 'Workflow', value: 'workflow' },
 ];
 
@@ -34,7 +34,7 @@ interface TicketFieldSetupProps {
 const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProps) => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [currentTab, setCurrentTab] = useState<string>('form');
+  const [currentTab, setCurrentTab] = useState<string>('field-bank');
   const [formConfigurations, setFormConfigurations] = useState<FormConfiguration[]>([]);
   const [isLoadingFormConfigurations, setIsLoadingFormConfigurations] = useState<boolean>(false);
   const [formConfigurationsError, setFormConfigurationsError] = useState<string | null>(null);
@@ -48,29 +48,32 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
     }
   }, [searchParams]);
 
-  // Fetch form configurations when templates tab is active
-  useEffect(() => {
-    const fetchFormConfigurations = async () => {
-      if (currentTab === 'templates' && ticketTypeId) {
-        console.log('🔄 Fetching form configurations for ticket type:', ticketTypeId);
-        setIsLoadingFormConfigurations(true);
-        setFormConfigurationsError(null);
+  // Fetch form configurations function
+  const fetchFormConfigurations = useCallback(async () => {
+    if (ticketTypeId) {
+      console.log('🔄 Fetching form configurations for ticket type:', ticketTypeId);
+      setIsLoadingFormConfigurations(true);
+      setFormConfigurationsError(null);
 
-        try {
-          const configurations = await formConfigurationsApi.getFormConfigurations(ticketTypeId);
-          console.log('✅ Form configurations fetched:', configurations);
-          setFormConfigurations(configurations);
-        } catch (error) {
-          console.error('❌ Error fetching form configurations:', error);
-          setFormConfigurationsError(error instanceof Error ? error.message : 'Failed to fetch form configurations');
-        } finally {
-          setIsLoadingFormConfigurations(false);
-        }
+      try {
+        const configurations = await formConfigurationsApi.getFormConfigurations(ticketTypeId);
+        console.log('✅ Form configurations fetched:', configurations);
+        setFormConfigurations(configurations);
+      } catch (error) {
+        console.error('❌ Error fetching form configurations:', error);
+        setFormConfigurationsError(error instanceof Error ? error.message : 'Failed to fetch form configurations');
+      } finally {
+        setIsLoadingFormConfigurations(false);
       }
-    };
+    }
+  }, [ticketTypeId]);
 
-    fetchFormConfigurations();
-  }, [currentTab, ticketTypeId]);
+  // Fetch form configurations when forms tab is active
+  useEffect(() => {
+    if (currentTab === 'forms') {
+      fetchFormConfigurations();
+    }
+  }, [currentTab, fetchFormConfigurations]);
 
   const handleTabsChange = useCallback(
     (event: ChangeEvent<any>, value: string): void => {
@@ -154,23 +157,24 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
       <Stack sx={{ marginTop: '0 !important' }}>
         {(() => {
           switch (currentTab) {
-            case 'form': // Field Bank
-              return <TicketFormJiraStyle key='form' ticketTypeId={ticketTypeId} />;
-            case 'templates':
+            case 'field-bank': // Field Bank
+              return <TicketFormJiraStyle key='field-bank' ticketTypeId={ticketTypeId} />;
+            case 'forms':
               return (
                 // Forms
                 <TemplateFieldsMulti
-                  key='templates'
+                  key='forms'
                   formConfigurations={formConfigurations}
                   isLoading={isLoadingFormConfigurations}
                   error={formConfigurationsError}
                   ticketTypeId={ticketTypeId}
+                  onSaveSuccess={fetchFormConfigurations}
                 />
               );
             case 'workflow': // Workflow
               return <WorkFlowTabs key='workflow' ticketTypeId={ticketTypeId} />;
             default:
-              return <TicketFormJiraStyle key='form' ticketTypeId={ticketTypeId} />;
+              return <TicketFormJiraStyle key='field-bank' ticketTypeId={ticketTypeId} />;
           }
         })()}
       </Stack>
