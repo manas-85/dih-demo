@@ -344,11 +344,21 @@ const Page = () => {
     fieldNameConverter: getApiFieldName,
     // Convert API field names back to grid column field names when loading persisted state
     fieldNameReverseConverter: getGridFieldName,
+    // Wait for gridFilterOptions to load before fetching persisted state
+    // This ensures field name conversion can happen immediately when state is loaded
+    isReadyToLoad: () => {
+      return !!gridFilterOptions?.columns;
+    },
   });
 
   // Location Type quick filter (AUG-363 - multi-select support) - use generic typeFilterSelection from hook
   // typeFilterSelection stores filter items, extract IDs for use
   const selectedLocationTypeIds = (typeFilterSelection || []).map(item => item.value);
+  
+  // Create a stable string representation for dependency tracking
+  const selectedLocationTypeIdsKey = useMemo(() => {
+    return JSON.stringify(selectedLocationTypeIds.sort());
+  }, [selectedLocationTypeIds]);
 
   // Clear all filters
   const clearFilters = () => {
@@ -428,7 +438,7 @@ const Page = () => {
     (newFilterModel: GridFilterModel) => {
       // Always update the grid UI state so filter changes are reflected immediately
       handleFilterModelChange(newFilterModel);
-      
+      debugger;
       // Check if any filter in the NEW model has a meaningful value (not undefined, null, or empty string)
       const hasFilterValues = newFilterModel.items.some(item => {
         const value = item.value;
@@ -1386,6 +1396,11 @@ const Page = () => {
   }, [isMounted, setComponent]);
 
   const initializeData = useCallback(async () => {
+    // Don't fetch data until persistent state is loaded
+    if (!isStateLoaded) {
+      return;
+    }
+
     try {
       // Get combined filterModel (includes both regular filters and type filters)
       // Call getCombinedFilterModel inside the function to avoid dependency issues
@@ -1402,7 +1417,7 @@ const Page = () => {
       console.error('Error initializing data:', error);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, pageSize, searchQuery, sortModel]); // Don't include getCombinedFilterModel - it will be called inside
+  }, [currentPage, pageSize, searchQuery, sortModel, isStateLoaded, selectedLocationTypeIdsKey]); // Include selectedLocationTypeIdsKey to re-fetch when type filter changes
 
   const fetchLocationTypes = async () => {
     const data = await locationsApi.getAllLocationTypes();
@@ -1410,7 +1425,12 @@ const Page = () => {
   };
 
   // Initialize data on component mount and when dependencies change
+  // Only fetch data after persistent state is loaded
   useEffect(() => {
+    if (!isStateLoaded) {
+      return;
+    }
+
     initializeData();
 
     // Cleanup: abort any pending requests when dependencies change or component unmounts
@@ -1419,7 +1439,7 @@ const Page = () => {
         abortControllerRef.current.abort();
       }
     };
-  }, [initializeData]); // initializeData already includes getCombinedFilterModel which depends on typeFilterSelection
+  }, [initializeData, isStateLoaded]); // Wait for isStateLoaded before initializing data
 
   useEffect(() => {
     fetchLocationTypes();

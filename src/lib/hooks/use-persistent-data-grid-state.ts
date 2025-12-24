@@ -68,6 +68,13 @@ export interface UsePersistentDataGridStateOptions {
    */
   typeId?: string | null;
   subTypeId?: string | null;
+  /**
+   * Optional function that returns true when the hook is ready to load persisted state.
+   * This is useful when field name conversion depends on external data (e.g., gridFilterOptions).
+   * The hook will wait for this to return true before loading state from the API.
+   * If not provided, the hook will load state immediately.
+   */
+  isReadyToLoad?: () => boolean;
 }
 
 export interface UsePersistentDataGridStateResult {
@@ -178,6 +185,21 @@ export const usePersistentDataGridState = (
   // Flag to track if state has been loaded from persistence
   const [isStateLoaded, setIsStateLoaded] = useState(false);
   
+  // Ref to track if state loading has been attempted (prevents multiple loads)
+  const hasAttemptedLoadRef = useRef(false);
+  
+  // Ref to store the latest readiness check function
+  const isReadyToLoadRef = useRef(options.isReadyToLoad);
+  
+  // Refs to store converter functions so they always have the latest version
+  const fieldNameReverseConverterRef = useRef(options.fieldNameReverseConverter);
+  
+  // Update refs when options change
+  useEffect(() => {
+    isReadyToLoadRef.current = options.isReadyToLoad;
+    fieldNameReverseConverterRef.current = options.fieldNameReverseConverter;
+  }, [options.isReadyToLoad, options.fieldNameReverseConverter]);
+  
   // Helper to check if a filter item is a type filter
   // This can be customized per grid, but default checks for common type filter field names
   const isTypeFilter = useCallback((item: any, typeFilterFieldName?: string): boolean => {
@@ -199,17 +221,42 @@ export const usePersistentDataGridState = (
 
       // Separate type filters from other filters for persistence
       // Type filters are identified by checking if their field matches typeFilterFieldName
+      // Also remove 'id' property from filter items as it's not needed for persistence
       const filterModelWithoutType = {
         ...filterModel,
-        items: filterModel.items.filter((item: any) => {
-          // If type filter persistence is disabled or no type filter field name, keep all filters
-          if (!options.enableTypeFilterPersistence || !options.typeFilterFieldName) {
-            return true;
-          }
-          // Exclude type filters from filterModel - they're saved separately
-          return item.field !== options.typeFilterFieldName;
-        }),
+        items: filterModel.items
+          .filter((item: any) => {
+            // If type filter persistence is disabled or no type filter field name, keep all filters
+            if (!options.enableTypeFilterPersistence || !options.typeFilterFieldName) {
+              return true;
+            }
+            // Exclude type filters from filterModel - they're saved separately
+            return item.field !== options.typeFilterFieldName;
+          })
+          .map((item: any) => {
+            // Remove 'id' property from filter items
+            const { id, ...itemWithoutId } = item;
+            return itemWithoutId;
+          }),
       };
+
+      // Helper function to remove 'id' from filter items
+      const removeIdsFromFilterModel = (model: any) => {
+        if (!model || !model.items) return model;
+        return {
+          ...model,
+          items: model.items.map((item: any) => {
+            const { id, ...itemWithoutId } = item;
+            return itemWithoutId;
+          }),
+        };
+      };
+
+      // Remove 'id' from typeFilterSelection as well
+      const typeFilterSelectionWithoutIds = typeFilterSelection.map((item: any) => {
+        const { id, ...itemWithoutId } = item;
+        return itemWithoutId;
+      });
 
       const baseState: DataGridStatePayload = {
         gridId,
@@ -217,19 +264,31 @@ export const usePersistentDataGridState = (
         typeId: options.typeId ?? null,
         subTypeId: options.subTypeId ?? null,
         sortModel: sortModel.map(item => ({ ...item })) as any,
-        filterModel: filterModelWithoutType as any, // Save filterModel WITHOUT type filters
+        filterModel: filterModelWithoutType as any, // Save filterModel WITHOUT type filters and WITHOUT ids
         density,
         columnVisibilityModel,
-        // Persist type dropdown selection separately
+        // Persist type dropdown selection separately (also without ids)
         ...(options.enableTypeFilterPersistence && {
-          typeDropdownSelection: typeFilterSelection,
+          typeDropdownSelection: typeFilterSelectionWithoutIds,
         }),
       };
+
+      // If partial contains filterModel, also remove ids from it
+      const processedPartial = partial ? {
+        ...partial,
+        ...(partial.filterModel && { filterModel: removeIdsFromFilterModel(partial.filterModel) }),
+        ...(partial.typeDropdownSelection && {
+          typeDropdownSelection: partial.typeDropdownSelection.map((item: any) => {
+            const { id, ...itemWithoutId } = item;
+            return itemWithoutId;
+          }),
+        }),
+      } : partial;
 
       try {
         await dataGridStateApi.saveGridState({
           ...baseState,
-          ...partial,
+          ...processedPartial,
         });
       } catch (error) {
         // Fail silently – grid should continue working even if persistence fails
@@ -239,85 +298,189 @@ export const usePersistentDataGridState = (
     [columnVisibilityModel, density, filterModel, gridId, sortModel, typeFilterSelection, userId, options.enableTypeFilterPersistence, options.typeFilterFieldName, options.typeId, options.subTypeId]
   );
 
+  // Helper function to restore state from API response
+  // Use refs for converter functions to avoid dependency issues and prevent re-creation
+  const restoreStateFromResponse = useCallback((response: any) => {
+    // Restore state values (these updates won't trigger saves due to isInitialLoadRef flag)
+    if (response.sortModel) {
+      setSortModel(response.sortModel as any);
+    }
+    if (response.filterModel) {
+      // Convert API field names back to grid column field names for UI display
+      let filterModelForGrid = response.filterModel;
+      if (fieldNameReverseConverterRef.current) {
+        console.log('[Hook] Converting filterModel field names using reverse converter');
+        filterModelForGrid = {
+          ...response.filterModel,
+          items: response.filterModel.items.map((item: any) => {
+            const convertedField = fieldNameReverseConverterRef.current!(item.field);
+            console.log(`[Hook] Converting filter field: ${item.field} -> ${convertedField}`);
+            return {
+              ...item,
+              field: convertedField,
+            };
+          }),
+        };
+      }
+      console.log('[Hook] Setting filterModel:', filterModelForGrid);
+      setFilterModel(filterModelForGrid as any);
+    }
+    if (response.density) {
+      setDensity(response.density as GridDensity);
+    }
+    if (response.columnVisibilityModel) {
+      setColumnVisibilityModel(response.columnVisibilityModel as GridColumnVisibilityModel);
+    }
+    // Restore type dropdown selection from separate field
+    if (options.enableTypeFilterPersistence && response.typeDropdownSelection) {
+      // Convert API field names back to grid field names for type filters too
+      let typeDropdownForGrid = response.typeDropdownSelection;
+      if (fieldNameReverseConverterRef.current) {
+        console.log('[Hook] Converting typeDropdownSelection field names using reverse converter');
+        typeDropdownForGrid = response.typeDropdownSelection.map((item: any) => {
+          const convertedField = fieldNameReverseConverterRef.current!(item.field);
+          console.log(`[Hook] Converting type filter field: ${item.field} -> ${convertedField}`);
+          return {
+            ...item,
+            field: convertedField,
+          };
+        });
+      }
+      console.log('[Hook] Setting typeFilterSelection:', typeDropdownForGrid);
+      setTypeFilterSelectionState(typeDropdownForGrid);
+    }
+    
+    // Mark state as loaded
+    setIsStateLoaded(true);
+    
+    // Allow saves after initial load is complete
+    // Use setTimeout to ensure all state updates have been processed
+    setTimeout(() => {
+      isInitialLoadRef.current = false;
+    }, 100);
+  }, [options.enableTypeFilterPersistence]);
+
   // Load persisted state on mount / when userId changes
   useEffect(() => {
+    // Reset the load attempt flag when gridId or userId changes (legitimate reasons to reload)
+    hasAttemptedLoadRef.current = false;
+    
     const loadState = async () => {
       if (!userId) return;
-
-      // Set flag to prevent saves during initial load
-      isInitialLoadRef.current = true;
-
-      try {
-        const response = await dataGridStateApi.getGridState({
-          gridId,
-          userId,
-          typeId: options.typeId ?? null,
-          subTypeId: options.subTypeId ?? null,
-        });
-        // Response is the state directly (not wrapped in a "state" property)
-        if (!response || !response.gridId) {
-          // No saved state found, mark as loaded (no state to restore) and allow saves now
-          setIsStateLoaded(true);
-          isInitialLoadRef.current = false;
-          return;
-        }
-
-        // Restore state values (these updates won't trigger saves due to isInitialLoadRef flag)
-        if (response.sortModel) {
-          setSortModel(response.sortModel as any);
-        }
-        if (response.filterModel) {
-          // Convert API field names back to grid column field names for UI display
-          let filterModelForGrid = response.filterModel;
-          if (options.fieldNameReverseConverter) {
-            filterModelForGrid = {
-              ...response.filterModel,
-              items: response.filterModel.items.map((item: any) => ({
-                ...item,
-                field: options.fieldNameReverseConverter!(item.field),
-              })),
-            };
-          }
-          setFilterModel(filterModelForGrid as any);
-        }
-        if (response.density) {
-          setDensity(response.density as GridDensity);
-        }
-        if (response.columnVisibilityModel) {
-          setColumnVisibilityModel(response.columnVisibilityModel as GridColumnVisibilityModel);
-        }
-        // Restore type dropdown selection from separate field
-        if (options.enableTypeFilterPersistence && response.typeDropdownSelection) {
-          // Convert API field names back to grid field names for type filters too
-          let typeDropdownForGrid = response.typeDropdownSelection;
-          if (options.fieldNameReverseConverter) {
-            typeDropdownForGrid = response.typeDropdownSelection.map((item: any) => ({
-              ...item,
-              field: options.fieldNameReverseConverter!(item.field),
-            }));
-          }
-          setTypeFilterSelectionState(typeDropdownForGrid);
-        }
-        
-        // Mark state as loaded
-        setIsStateLoaded(true);
-        
-        // Allow saves after initial load is complete
-        // Use setTimeout to ensure all state updates have been processed
-        setTimeout(() => {
-          isInitialLoadRef.current = false;
-        }, 100);
-      } catch (error) {
-        console.error('Failed to load persisted grid state', error);
-        // Mark as loaded even if load failed (so grid can proceed)
-        setIsStateLoaded(true);
-        // Allow saves even if load failed
-        isInitialLoadRef.current = false;
+      
+      // Prevent re-loading if state has already been loaded for this grid/user
+      if (hasAttemptedLoadRef.current) {
+        return;
       }
+      
+      // Mark that we're attempting to load
+      hasAttemptedLoadRef.current = true;
+
+      // Wait for readiness check if provided (e.g., wait for gridFilterOptions to load)
+      if (isReadyToLoadRef.current) {
+        const checkReady = () => {
+          if (!isReadyToLoadRef.current || !isReadyToLoadRef.current()) {
+            // Not ready yet, check again after a short delay
+            setTimeout(checkReady, 50);
+            return;
+          }
+          // Ready, proceed with loading state
+          proceedWithLoad();
+        };
+        
+        const proceedWithLoad = async () => {
+          // Set flag to prevent saves during initial load
+          isInitialLoadRef.current = true;
+          
+          try {
+            const response = await dataGridStateApi.getGridState({
+              gridId,
+              userId,
+              typeId: options.typeId ?? null,
+              subTypeId: options.subTypeId ?? null,
+            });
+            
+            console.log('[Hook] Loading persisted state from API:', {
+              hasFilterModel: !!response.filterModel,
+              filterModelItems: response.filterModel?.items?.length || 0,
+              filterModel: response.filterModel,
+              hasTypeDropdownSelection: !!response.typeDropdownSelection,
+              typeDropdownSelectionItems: response.typeDropdownSelection?.length || 0,
+              typeDropdownSelection: response.typeDropdownSelection,
+              sortModel: response.sortModel,
+            });
+            
+            // Response is the state directly (not wrapped in a "state" property)
+            if (!response || !response.gridId) {
+              // No saved state found, mark as loaded (no state to restore) and allow saves now
+              setIsStateLoaded(true);
+              isInitialLoadRef.current = false;
+              return;
+            }
+
+            // Restore state values
+            await restoreStateFromResponse(response);
+          } catch (error) {
+            console.error('Failed to load persisted grid state', error);
+            // Mark as loaded even if load failed (so grid can proceed)
+            setIsStateLoaded(true);
+            // Allow saves even if load failed
+            isInitialLoadRef.current = false;
+          }
+        };
+        
+        // Start checking readiness
+        checkReady();
+        return;
+      }
+
+      // No readiness check, proceed immediately
+      const proceedWithLoadImmediate = async () => {
+        // Set flag to prevent saves during initial load
+        isInitialLoadRef.current = true;
+
+        try {
+          const response = await dataGridStateApi.getGridState({
+            gridId,
+            userId,
+            typeId: options.typeId ?? null,
+            subTypeId: options.subTypeId ?? null,
+          });
+          
+          console.log('[Hook] Loading persisted state from API:', {
+            hasFilterModel: !!response.filterModel,
+            filterModelItems: response.filterModel?.items?.length || 0,
+            filterModel: response.filterModel,
+            hasTypeDropdownSelection: !!response.typeDropdownSelection,
+            typeDropdownSelectionItems: response.typeDropdownSelection?.length || 0,
+            typeDropdownSelection: response.typeDropdownSelection,
+            sortModel: response.sortModel,
+          });
+          
+          // Response is the state directly (not wrapped in a "state" property)
+          if (!response || !response.gridId) {
+            // No saved state found, mark as loaded (no state to restore) and allow saves now
+            setIsStateLoaded(true);
+            isInitialLoadRef.current = false;
+            return;
+          }
+
+          // Restore state values
+          await restoreStateFromResponse(response);
+        } catch (error) {
+          console.error('Failed to load persisted grid state', error);
+          // Mark as loaded even if load failed (so grid can proceed)
+          setIsStateLoaded(true);
+          // Allow saves even if load failed
+          isInitialLoadRef.current = false;
+        }
+      };
+
+      proceedWithLoadImmediate();
     };
 
     loadState();
-  }, [gridId, userId, options.typeId, options.subTypeId, options.enableTypeFilterPersistence]);
+  }, [gridId, userId, options.typeId, options.subTypeId, options.enableTypeFilterPersistence, restoreStateFromResponse]);
 
   const handleSortModelChange = useCallback(
     (model: GridSortModel) => {
