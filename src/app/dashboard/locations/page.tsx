@@ -442,38 +442,43 @@ const Page = () => {
     (newFilterModel: GridFilterModel) => {
       // Always update the grid UI state so filter changes are reflected immediately
       handleFilterModelChange(newFilterModel);
-      debugger;
-      // Check if any filter in the NEW model has a meaningful value (not undefined, null, or empty string)
-      const hasFilterValues = newFilterModel.items.some(item => {
-        const value = item.value;
-        return value !== undefined && value !== null && value !== '' && value !== 0;
-      });
+      
+      // Helper function to check if a filter item has all 3 required properties (field, operator, value)
+      const hasAllThreeProperties = (item: any): boolean => {
+        const hasField = item.field !== undefined && item.field !== null && item.field !== '';
+        const hasOperator = item.operator !== undefined && item.operator !== null && item.operator !== '';
+        const hasValue = item.value !== undefined && item.value !== null && item.value !== '' && item.value !== 0;
+        return hasField && hasOperator && hasValue;
+      };
 
-      // Check if any filter in the OLD model had a meaningful value
-      const hadFilterValues = filterModel.items.some(item => {
-        const value = item.value;
-        return value !== undefined && value !== null && value !== '' && value !== 0;
-      });
+      // For multiple filters: check if ALL filters have all 3 properties
+      // For single filter: check if it has all 3 properties
+      const allFiltersComplete = newFilterModel.items.length === 0 
+        ? true // No filters means "cleared" state is valid
+        : newFilterModel.items.every(item => hasAllThreeProperties(item));
+
+      // Check if any filter in the OLD model had all 3 properties
+      const hadCompleteFilters = filterModel.items.length > 0 && 
+        filterModel.items.every(item => hasAllThreeProperties(item));
 
       // Check if filters have actually changed (deep comparison via JSON)
       const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
 
       // Only trigger API call if:
-      // 1. Filters changed AND new filters have values → Apply filters
-      // 2. Filters changed, no values now, but had values before AND all filters are cleared (items.length === 0)
-      //    - This means the user actually cleared all filters, not just changed the column
+      // 1. Filters changed AND all filters have all 3 properties (field, operator, value) → Apply filters
+      // 2. Filters changed, no filters now, but had complete filters before → Clear filters
       if (hasFiltersChanged) {
-        if (hasFilterValues) {
-          // Scenario 1: Filters changed and have values → Apply filters
+        if (allFiltersComplete && newFilterModel.items.length > 0) {
+          // Scenario 1: All filters have all 3 properties → Apply filters
           debouncedFilterChange(newFilterModel);
-        } else if (hadFilterValues && newFilterModel.items.length === 0) {
+        } else if (hadCompleteFilters && newFilterModel.items.length === 0) {
           // Scenario 2: All filters were cleared (no items left) → Clear filters
           debouncedFilterChange(newFilterModel);
         }
         // If filters changed but:
-        // - No values in new model AND
-        // - Had values before BUT new model still has items (just changed column without value)
-        // → Don't trigger API call (user is just selecting a different column to filter on)
+        // - Not all filters have all 3 properties AND
+        // - New model still has items (user is still configuring filters)
+        // → Don't trigger API call (wait until all filters are complete)
         // Note: handleFilterModelChange was already called above to update UI, but saveState will be gated in the hook
       }
     },
