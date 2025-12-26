@@ -223,7 +223,7 @@ const Page = () => {
       });
       return errors;
     },
-    onSubmit: () => {},
+    onSubmit: () => { },
   });
 
   const buildUpdateRequestFromRows = (rows: any[]): UpdateTicketFormDataRequest => {
@@ -295,7 +295,7 @@ const Page = () => {
           // Compare original media with current media to find deleted items
           const originalMedia = Array.isArray(r.originalMedia) ? r.originalMedia : [];
           const currentMedia = Array.isArray(r.media) ? r.media : [];
-          
+
           // Create a map of current media by mediaFileId or objectName for quick lookup
           const currentMediaMap = new Map<string, any>();
           currentMedia.forEach((m: any) => {
@@ -307,7 +307,7 @@ const Page = () => {
           const mediaFiles = originalMedia.map((m: any) => {
             const key = m?.mediaFileId || m?.objectName || String(m);
             const isDeleted = !currentMediaMap.has(String(key));
-            
+
             // If m is an object from storage API, use its fields directly
             if (m && typeof m === 'object') {
               const objectName = m.objectName || '';
@@ -356,7 +356,7 @@ const Page = () => {
               const origKey = om?.mediaFileId || om?.objectName || String(om);
               return String(origKey) === String(key);
             });
-            
+
             if (!existsInOriginal) {
               // New media item - add it
               if (m && typeof m === 'object') {
@@ -648,32 +648,49 @@ const Page = () => {
     '& .MuiDataGrid-row:hover .row-hover-icon': {
       opacity: 1, // Show the icon on row hover
     },
-    // Remove all borders including left and right from all cells
+    // Row hover background
+    '& .MuiDataGrid-row:hover': {
+      backgroundColor: 'primary.lightest',
+      '& .MuiDataGrid-cell': {
+        backgroundColor: 'primary.lightest',
+      },
+    },
+    // "Not configured" helper text: show "-" by default, switch to text on cell hover
+    '& .not-configured-container .default-label': {
+      opacity: 1,
+      transition: 'opacity 0.15s ease-in-out',
+    },
+    '& .not-configured-container .hover-label': {
+      opacity: 0,
+      transition: 'opacity 0.15s ease-in-out',
+    },
+    '& .MuiDataGrid-cell:hover .not-configured-container .default-label': {
+      opacity: 0,
+    },
+    '& .MuiDataGrid-cell:hover .not-configured-container .hover-label': {
+      opacity: 1,
+    },
+    // Visually differentiate "Not configured" cells with a light grey background
+    '& .MuiDataGrid-cell .not-configured-container': {
+      display: 'block',
+      width: '100%',
+      backgroundColor:
+        (theme?.palette as any)?.neutral?.[50] ||
+        (theme?.palette as any)?.grey?.[100] ||
+        '#F5F5F5',
+      borderRadius: '4px',
+      padding: '2px 6px',
+      boxSizing: 'border-box',
+    },
+    // Subtle column separators & consistent cell padding
     '& .MuiDataGrid-cell': {
-      borderLeft: 'none !important',
-      borderRight: 'none !important',
-      borderTop: 'none !important',
-      borderBottom: 'none !important',
-      border: 'none !important',
-      borderColor: 'transparent !important',
+      borderRight: '1px solid #ECEFF1',
+      borderBottom: '1px solid #ECEFF1',
+      borderTop: 'none',
+      borderLeft: 'none',
       padding: '8px !important',
       margin: '0 !important',
       boxSizing: 'border-box !important',
-      '&::before, &::after': {
-        border: 'none !important',
-        borderLeft: 'none !important',
-        borderRight: 'none !important',
-        borderColor: 'transparent !important',
-      },
-      // Override any theme-level border styles
-      '&[data-field]': {
-        borderLeft: 'none !important',
-        borderRight: 'none !important',
-        borderTop: 'none !important',
-        borderBottom: 'none !important',
-        border: 'none !important',
-        borderColor: 'transparent !important',
-      },
       // Ensure all input components maintain consistent dimensions
       '& .MuiTextField-root, & .MuiSelect-root, & .MuiInputBase-root': {
         padding: '0 !important',
@@ -694,11 +711,6 @@ const Page = () => {
       position: 'relative',
       zIndex: 1,
       outline: 'none !important',
-      border: 'none !important',
-      borderLeft: 'none !important',
-      borderRight: 'none !important',
-      borderTop: 'none !important',
-      borderBottom: 'none !important',
     },
     '& .MuiDataGrid-cell:focus-within': {
       boxShadow: 'none !important',
@@ -746,11 +758,6 @@ const Page = () => {
     },
     '& .MuiDataGrid-cell--editable:hover': {
       outline: 'none !important',
-      border: 'none !important',
-      borderLeft: 'none !important',
-      borderRight: 'none !important',
-      borderTop: 'none !important',
-      borderBottom: 'none !important',
       cursor: 'pointer',
     },
     '& .MuiDataGrid-cell.Mui-selected': {
@@ -761,10 +768,19 @@ const Page = () => {
       borderTop: 'none !important',
       borderBottom: 'none !important',
     },
-    // Hide column separators
+    // Light column separators for clearer column boundaries
     '& .MuiDataGrid-columnSeparator': {
-      display: 'none !important',
-      visibility: 'hidden !important',
+      display: 'block',
+      visibility: 'visible',
+      color: '#ECEFF1',
+      opacity: 1,
+    },
+    // Subtle zebra striping for body rows
+    '& .MuiDataGrid-virtualScrollerRenderZone .MuiDataGrid-row:nth-of-type(odd)': {
+      backgroundColor: theme?.palette?.action?.hover || '#FAFAFA',
+    },
+    '& .MuiDataGrid-virtualScrollerRenderZone .MuiDataGrid-row:nth-of-type(even)': {
+      backgroundColor: '#FFFFFF',
     },
     // Remove borders from all cells including notes column - override theme styles and center vertically
     '& .MuiDataGrid-cell[data-field="comments"]': {
@@ -1630,8 +1646,8 @@ const Page = () => {
               (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) && params.row.valueMandatory === false
                 ? 'text.secondary'
                 : (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) &&
-                    params.row.valueMandatory === true &&
-                    isMilestoneView === true
+                  params.row.valueMandatory === true &&
+                  isMilestoneView === true
                   ? 'error.main'
                   : 'text.primary'
             }
@@ -1740,7 +1756,7 @@ const Page = () => {
         currentValues[cr.id] = { value: '', optionChoice: '-', comments: '', media: [] };
       });
       formik.setValues(currentValues, false);
-    } catch (_) {}
+    } catch (_) { }
 
     showSnackbar('success', `${newInstanceLabel} added successfully.`);
   };
@@ -1788,7 +1804,7 @@ const Page = () => {
       const formikMedia = (formik.values as any)?.[row.id]?.media;
       const currentMedia = Array.isArray(formikMedia) ? formikMedia : (Array.isArray(row.media) ? row.media : []);
       const currentOriginalMedia = Array.isArray(row.originalMedia) ? row.originalMedia : currentMedia;
-      
+
       return {
         ...row,
         id: uuidv7(),
@@ -2502,8 +2518,14 @@ const Page = () => {
             {!params?.row?.hasOptionChoice ? (
               Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
                 <Tooltip title='Not configured'>
-                  <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
-                    Not configured
+                  <Typography
+                    variant='body2'
+                    color='text.secondary'
+                    className='not-configured-container'
+                    sx={{ fontStyle: 'italic' }}
+                  >
+                    {/* <span className='default-label'>-</span> */}
+                    <span className='hover-label'>Not configured</span>
                   </Typography>
                 </Tooltip>
               ) : null
@@ -2622,10 +2644,17 @@ const Page = () => {
         return (
           <>
             {!params?.row?.hasNotesConfig ? (
-              Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
+              Array.isArray(params?.row?.hierarchy) &&
+              (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
                 <Tooltip title='Not configured'>
-                  <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
-                    Not configured
+                  <Typography
+                    variant='body2'
+                    color='text.secondary'
+                    className='not-configured-container'
+                    sx={{ fontStyle: 'italic' }}
+                  >
+                    {/* <span className='default-label'>-</span> */}
+                    <span className='hover-label'>Not configured</span>
                   </Typography>
                 </Tooltip>
               ) : null
@@ -3237,13 +3266,13 @@ const Page = () => {
                       noRowsOverlay: CustomNoResultOverlay,
                       noResultsOverlay: searchValue.trim()
                         ? CustomNoRowsOverlay({
-                            text: 'No results found',
-                            description: `No sections or fields match "${searchValue}"`,
-                          })
+                          text: 'No results found',
+                          description: `No sections or fields match "${searchValue}"`,
+                        })
                         : CustomNoRowsOverlay({
-                            text: 'Form not configured for this ticket type',
-                            description: 'Please configure the form for this ticket type',
-                          }),
+                          text: 'Form not configured for this ticket type',
+                          description: 'Please configure the form for this ticket type',
+                        }),
                     }}
                     slotProps={{
                       toolbar: {
@@ -3684,7 +3713,7 @@ const Page = () => {
           const currentMedia = (formik.values as any)?.[rowId]?.media || [];
           const row = ticketsData.find((r: any) => String(r.id) === String(rowId));
           const originalMedia = row?.originalMedia || row?.media || [];
-          
+
           // Find the media item to delete by matching mediaFileId or index
           const mediaToDelete = originalMedia.find((m: any, index: number) => {
             const mediaFileId = m?.mediaFileId;
@@ -3709,7 +3738,7 @@ const Page = () => {
             const mObjectName = m?.objectName;
             const deleteMediaFileId = mediaToDelete?.mediaFileId;
             const deleteObjectName = mediaToDelete?.objectName;
-            
+
             // Match by mediaFileId if both have it
             if (mMediaFileId && deleteMediaFileId && String(mMediaFileId) === String(deleteMediaFileId)) {
               return false; // Exclude this item
@@ -3720,9 +3749,9 @@ const Page = () => {
             }
             return true; // Keep this item
           });
-          
+
           formik.setFieldValue(`${rowId}.media`, updatedMedia, false);
-          
+
           // Also update the row in ticketsData
           setTicketsData(prev =>
             prev.map((r: any) => {
@@ -3732,7 +3761,7 @@ const Page = () => {
                   const mObjectName = m?.objectName;
                   const deleteMediaFileId = mediaToDelete?.mediaFileId;
                   const deleteObjectName = mediaToDelete?.objectName;
-                  
+
                   if (mMediaFileId && deleteMediaFileId && String(mMediaFileId) === String(deleteMediaFileId)) {
                     return false;
                   }
@@ -3790,7 +3819,7 @@ const Page = () => {
                   // Update Formik media as well
                   const existing = formik.values?.[mediaEditRowId]?.media || [];
                   formik.setFieldValue(`${mediaEditRowId}.media`, [...existing, ...newMediaItems], true);
-                  
+
                   // Update selectedFieldRow if it's currently open to refresh the media slider
                   if (selectedFieldRow && String(selectedFieldRow.id) === String(mediaEditRowId)) {
                     setSelectedFieldRow(prev => {
