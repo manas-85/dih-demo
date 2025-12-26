@@ -15,15 +15,16 @@ import {
 class DataGridStateApi {
   /**
    * Persist the state of a specific grid for a specific user.
+   * userId is inferred from auth context by the API.
    *
    * POST /api/v{version}/data-grid-state/save
-   * Body: { gridId, userId, typeId, subTypeId, stateJson }
+   * Body: { gridId, typeId, subTypeId, stateJson }
    */
   async saveGridState(payload: DataGridStatePayload): Promise<SaveDataGridStateResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        if (!payload || !payload.gridId || !payload.userId) {
-          reject(new Error('gridId and userId are required to save grid state'));
+        if (!payload || !payload.gridId) {
+          reject(new Error('gridId is required to save grid state'));
           return;
         }
 
@@ -36,8 +37,8 @@ class DataGridStateApi {
           return;
         }
 
-        // Extract metadata fields
-        const { gridId, userId, typeId, subTypeId, ...stateData } = payload;
+        // Extract metadata fields (userId is no longer sent - API infers from auth context)
+        const { gridId, typeId, subTypeId, ...stateData } = payload;
 
         // Serialize the grid state to JSON string
         const stateJson = JSON.stringify(stateData);
@@ -45,7 +46,6 @@ class DataGridStateApi {
         // Build request body matching API structure
         const requestBody: SaveDataGridStateRequest = {
           gridId,
-          userId,
           typeId: typeId ?? null,
           subTypeId: subTypeId ?? null,
           stateJson,
@@ -73,7 +73,6 @@ class DataGridStateApi {
           parsedState = {
             ...parsedState,
             gridId: response.gridId,
-            userId: response.userId,
             typeId: response.typeId,
             subTypeId: response.subTypeId,
           };
@@ -93,18 +92,19 @@ class DataGridStateApi {
   }
 
   /**
-   * Load the last persisted state for a grid, user, and optional type/subType context.
+   * Load the last persisted state for a grid and optional type/subType context.
+   * userId is inferred from auth context by the API.
    *
-   * GET /api/v{version}/data-grid-state?gridId=...&userId=...&typeId=...&subTypeId=...
+   * GET /api/v{version}/data-grid-state?gridId=...&typeId=...&subTypeId=...
    * Returns the saved state directly, with stateJson parsed into the state object.
    */
   async getGridState(params: GetGridStateParams): Promise<GetDataGridStateResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        const { gridId, userId, typeId, subTypeId } = params;
+        const { gridId, typeId, subTypeId } = params;
 
-        if (!gridId || !userId) {
-          reject(new Error('gridId and userId are required to load grid state'));
+        if (!gridId) {
+          reject(new Error('gridId is required to load grid state'));
           return;
         }
 
@@ -119,7 +119,6 @@ class DataGridStateApi {
 
         const parameters: { Key: string; Value: string | number | boolean | null }[] = [
           { Key: 'gridId', Value: gridId },
-          { Key: 'userId', Value: userId },
         ];
 
         if (typeId) {
@@ -160,7 +159,6 @@ class DataGridStateApi {
             parsedState = {
               ...parsedState,
               gridId: response.gridId,
-              userId: response.userId,
               typeId: response.typeId,
               subTypeId: response.subTypeId,
             };

@@ -130,6 +130,20 @@ import {
   LocationType,
 } from '@/types/location-types';
 import { FilterModel } from '@/types/mui-grid-types';
+import {
+  getApiFieldName as getApiFieldNameUtil,
+  getGridFieldName as getGridFieldNameUtil,
+  getApiValue as getApiValueUtil,
+  getFilterOptions as getFilterOptionsUtil,
+  convertGridFilterToApiFilter as convertGridFilterToApiFilterUtil,
+  createFilterChangeHandler,
+  extractTypeFilterIds,
+  createTypeFilterIdsKey,
+  isAllTypesSelected,
+  createTypeFilterHandler,
+  useGridFieldNameConversion,
+  createClearFiltersHandler,
+} from '@/lib/utils/grid-state-persistence-helpers';
 
 // Custom debounce hook for filter operations
 const useDebouncedCallback = (callback: Function, delay: number) => {
@@ -304,26 +318,14 @@ const Page = () => {
 
   // Function to get the correct API field name from gridFilterOptions
   // This must be defined before the hook call since it's used as a converter
-  const getApiFieldName = (columnField: string): string => {
-    const filterData = gridFilterOptions?.columns?.find(
-      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
-    );
-    // Return filterField if found, otherwise fallback to original field name
-    return filterData?.filterField || columnField;
-  };
+  const getApiFieldName = useCallback((columnField: string): string => {
+    return getApiFieldNameUtil(gridFilterOptions, columnField);
+  }, [gridFilterOptions]);
 
   // Function to convert API field names back to grid column field names
   // This is used when loading persisted state to convert API field names back to grid field names
   const getGridFieldName = useCallback((apiField: string): string => {
-    if (!gridFilterOptions?.columns) {
-      // If gridFilterOptions not loaded yet, return as-is (will be converted later)
-      return apiField;
-    }
-    const filterData = gridFilterOptions.columns.find(
-      col => col.filterField?.toLowerCase() === apiField.toLowerCase()
-    );
-    // Return grid field (column field) if found, otherwise fallback to original field name
-    return filterData?.field || apiField;
+    return getGridFieldNameUtil(gridFilterOptions, apiField);
   }, [gridFilterOptions]);
 
   // Generic persistent grid state (sort, filter, density, column visibility)
@@ -356,19 +358,12 @@ const Page = () => {
 
   // Location Type quick filter (AUG-363 - multi-select support) - use generic typeFilterSelection from hook
   // typeFilterSelection stores filter items, extract IDs for use
-  const selectedLocationTypeIds = (typeFilterSelection || []).map(item => item.value);
+  const selectedLocationTypeIds = extractTypeFilterIds(typeFilterSelection);
   
   // Create a stable string representation for dependency tracking
   const selectedLocationTypeIdsKey = useMemo(() => {
-    return JSON.stringify(selectedLocationTypeIds.sort());
+    return createTypeFilterIdsKey(selectedLocationTypeIds);
   }, [selectedLocationTypeIds]);
-
-  // Clear all filters
-  const clearFilters = () => {
-    setTypeFilterSelection([], 'LocationTypeId');
-    handleFilterModelChange({ items: [] });
-    setPaginationModel(prev => ({ ...prev, page: 0 }));
-  };
 
   // API Functions
   const fetchLocationsData = async (request: LocationGridRequest) => {
@@ -438,78 +433,23 @@ const Page = () => {
   }, 500); // 0.5 second delay to batch filter changes
 
   // Server-side filtering and sorting handlers
-  const onFilterChange = useCallback(
-    (newFilterModel: GridFilterModel) => {
-      // Always update the grid UI state so filter changes are reflected immediately
-      handleFilterModelChange(newFilterModel);
-      
-      // Helper function to check if a filter item has all 3 required properties (field, operator, value)
-      const hasAllThreeProperties = (item: any): boolean => {
-        const hasField = item.field !== undefined && item.field !== null && item.field !== '';
-        const hasOperator = item.operator !== undefined && item.operator !== null && item.operator !== '';
-        const hasValue = item.value !== undefined && item.value !== null && item.value !== '' && item.value !== 0;
-        return hasField && hasOperator && hasValue;
-      };
-
-      // For multiple filters: check if ALL filters have all 3 properties
-      // For single filter: check if it has all 3 properties
-      const allFiltersComplete = newFilterModel.items.length === 0 
-        ? true // No filters means "cleared" state is valid
-        : newFilterModel.items.every(item => hasAllThreeProperties(item));
-
-      // Check if any filter in the OLD model had all 3 properties
-      const hadCompleteFilters = filterModel.items.length > 0 && 
-        filterModel.items.every(item => hasAllThreeProperties(item));
-
-      // Check if filters have actually changed (deep comparison via JSON)
-      const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
-
-      // Only trigger API call if:
-      // 1. Filters changed AND all filters have all 3 properties (field, operator, value) → Apply filters
-      // 2. Filters changed, no filters now, but had complete filters before → Clear filters
-      if (hasFiltersChanged) {
-        if (allFiltersComplete && newFilterModel.items.length > 0) {
-          // Scenario 1: All filters have all 3 properties → Apply filters
-          debouncedFilterChange(newFilterModel);
-        } else if (hadCompleteFilters && newFilterModel.items.length === 0) {
-          // Scenario 2: All filters were cleared (no items left) → Clear filters
-          debouncedFilterChange(newFilterModel);
-        }
-        // If filters changed but:
-        // - Not all filters have all 3 properties AND
-        // - New model still has items (user is still configuring filters)
-        // → Don't trigger API call (wait until all filters are complete)
-        // Note: handleFilterModelChange was already called above to update UI, but saveState will be gated in the hook
-      }
-    },
-    [debouncedFilterChange, filterModel, handleFilterModelChange]
-  );
+  const onFilterChange = createFilterChangeHandler({
+    handleFilterModelChange,
+    gridFilterModel: filterModel,
+    debouncedFilterChange,
+  });
 
   // Note: getApiFieldName is now defined above, before the hook call
 
   // Function to get the correct API value from gridFilterOptions
-  const getApiValue = (columnField: string, itemValue: any): any => {
-    const filterData = gridFilterOptions?.columns?.find(
-      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
-    );
-
-    // Find the matching filter option value
-    const matchingOption = filterData?.filterOptions?.find(option => option.value === itemValue || option.label === itemValue);
-
-    return matchingOption?.value || itemValue || '';
-  };
+  const getApiValue = useCallback((columnField: string, itemValue: any): any => {
+    return getApiValueUtil(gridFilterOptions, columnField, itemValue);
+  }, [gridFilterOptions]);
 
   // Convert MUI Grid types to API types
-  const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): FilterModel => {
-    return {
-      items: gridFilter.items.map(item => ({
-        field: getApiFieldName(item.field),
-        operator: item.operator,
-        value: getApiValue(item.field, item.value),
-      })),
-      linkOperator: (gridFilter.logicOperator === GridLogicOperator.Or ? 'Or' : 'And') as 'And' | 'Or',
-    };
-  };
+  const convertGridFilterToApiFilter = useCallback((gridFilter: GridFilterModel): FilterModel => {
+    return convertGridFilterToApiFilterUtil(gridFilter, getApiFieldName, getApiValue);
+  }, [getApiFieldName, getApiValue]);
 
   const fetchGridFilterOptions = async () => {
     try {
@@ -521,12 +461,9 @@ const Page = () => {
   };
 
   // Function to get filterOptions for a column by matching field name
-  const getFilterOptions = (fieldName: string) => {
-    const filterData = gridFilterOptions?.columns?.find(
-      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
-    );
-    return filterData?.filterOptions;
-  };
+  const getFilterOptions = useCallback((fieldName: string) => {
+    return getFilterOptionsUtil(gridFilterOptions, fieldName);
+  }, [gridFilterOptions]);
 
   const handleDeleteLocation = async (locationId: string) => {
     try {
@@ -1245,6 +1182,14 @@ const Page = () => {
     pageSize: 100,
   });
 
+  // Clear all filters
+  const clearFilters = createClearFiltersHandler({
+    setTypeFilterSelection,
+    typeFilterFieldName: 'LocationTypeId',
+    handleFilterModelChange,
+    setPaginationModel,
+  });
+
   // Update pagination model when currentPage or pageSize changes
   useEffect(() => {
     setPaginationModel({
@@ -1382,36 +1327,7 @@ const Page = () => {
 
   // Re-apply field name conversion when gridFilterOptions loads
   // This ensures filters loaded from persisted state are converted to grid field names
-  useEffect(() => {
-    if (gridFilterOptions && gridFilterModel && gridFilterModel.items.length > 0) {
-      // Check if any filter items have API field names (need conversion)
-      const needsConversion = gridFilterModel.items.some((item: any) => {
-        // If the field name doesn't match any grid column field, it might be an API field name
-        const hasGridField = gridFilterOptions.columns?.some(
-          col => col.field?.toLowerCase() === item.field?.toLowerCase()
-        );
-        return !hasGridField;
-      });
-
-      if (needsConversion) {
-        // Convert API field names to grid field names
-        const convertedFilterModel = {
-          ...gridFilterModel,
-          items: gridFilterModel.items.map((item: any) => {
-            const gridFieldName = getGridFieldName(item.field);
-            return {
-              ...item,
-              field: gridFieldName,
-            };
-          }),
-        };
-        // Only update if conversion actually changed something
-        if (JSON.stringify(convertedFilterModel) !== JSON.stringify(gridFilterModel)) {
-          handleFilterModelChange(convertedFilterModel);
-        }
-      }
-    }
-  }, [gridFilterOptions, gridFilterModel, getGridFieldName, handleFilterModelChange]);
+  useGridFieldNameConversion(gridFilterOptions, gridFilterModel, getGridFieldName, handleFilterModelChange);
 
   // Note: Type filters are now stored directly in gridFilterModel.items when setTypeFilterSelection is called
   // No need for a separate useEffect to apply them - they're already in the model
@@ -1959,35 +1875,17 @@ const Page = () => {
 
   // Helper to determine if all location types are selected (for "All" checkbox visual state)
   const isAllLocationTypesSelected = useMemo(() => {
-    const totalTypes = Array.isArray(locationTypes) ? locationTypes.length : 0;
-    const selectedCount = Array.isArray(selectedLocationTypeIds) ? selectedLocationTypeIds.length : 0;
-    return totalTypes > 0 && selectedCount === totalTypes;
+    return isAllTypesSelected(locationTypes, selectedLocationTypeIds);
   }, [locationTypes, selectedLocationTypeIds]);
 
-  const handleLocationTypeFilter = (idOrAll: string) => {
-    setCurrentPage(1); // reset to default
-
-    // Handle "All" option
-    if (idOrAll === ALL_LOCATION_TYPES_VALUE) {
-      const allTypeIds = locationTypes.map(type => type.id);
-      const nextSelected =
-        selectedLocationTypeIds.length === allTypeIds.length ? [] : allTypeIds;
-
-      applyLocationTypeFilters(nextSelected);
-      return;
-    }
-
-    // Toggle individual type by ID
-    let nextSelected: string[];
-
-    if (selectedLocationTypeIds.includes(idOrAll)) {
-      nextSelected = selectedLocationTypeIds.filter(value => value !== idOrAll);
-    } else {
-      nextSelected = [...selectedLocationTypeIds, idOrAll];
-    }
-
-    applyLocationTypeFilters(nextSelected);
-  };
+  const handleLocationTypeFilter = createTypeFilterHandler({
+    setTypeFilterSelection: applyLocationTypeFilters,
+    typeFilterFieldName: 'LocationTypeId',
+    allTypes: locationTypes,
+    selectedTypeIds: selectedLocationTypeIds,
+    setCurrentPage,
+    allTypesValue: ALL_LOCATION_TYPES_VALUE,
+  });
 
   return (
     <>

@@ -11,6 +11,7 @@ import type { FilterModel, SortModel } from '@/types/assets';
 // previously persisted grid state.
 export enum DataGridId {
   LocationsList = '018fb1b6-4c2a-7d46-b8a5-3f0e4a962f90',
+  TicketsList = '018fb1b6-4c2a-7d46-b8a5-3f0e4a962f91',
 }
 
 export type DataGridDensity = 'compact' | 'standard' | 'comfortable';
@@ -20,7 +21,6 @@ export type DataGridDensity = 'compact' | 'standard' | 'comfortable';
  */
 export interface DataGridStatePayload {
   gridId: DataGridId;
-  userId: string;
   /**
    * Optional identifiers to further scope the grid state to a specific
    * type/subtype context (e.g., ticket type, location type, asset type).
@@ -51,7 +51,6 @@ export interface DataGridStatePayload {
  */
 export interface SaveDataGridStateRequest {
   gridId: DataGridId;
-  userId: string;
   typeId?: string | null;
   subTypeId?: string | null;
   stateJson: string; // Serialized JSON string of the grid state
@@ -64,7 +63,6 @@ export interface SaveDataGridStateRequest {
 export interface SavedDataGridState {
   id?: string;
   gridId: DataGridId;
-  userId: string;
   typeId?: string | null;
   subTypeId?: string | null;
   createdAt?: string;
@@ -79,7 +77,6 @@ export interface SaveDataGridStateResponse {
 
 export interface GetDataGridStateRequest {
   gridId: DataGridId;
-  userId: string;
   typeId?: string | null;
   subTypeId?: string | null;
 }

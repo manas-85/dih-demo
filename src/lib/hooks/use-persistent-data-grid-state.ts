@@ -6,7 +6,6 @@ import type {
   GridColumnVisibilityModel,
 } from '@mui/x-data-grid-premium';
 import { GridLogicOperator } from '@mui/x-data-grid-premium';
-import { useAuth } from '@/lib/stores/auth-store';
 import { dataGridStateApi, DataGridId } from '@/app/api/data-grid-state';
 import type { DataGridStatePayload } from '@/types/dataGridState';
 
@@ -116,8 +115,7 @@ export const usePersistentDataGridState = (
   gridId: DataGridId,
   options: UsePersistentDataGridStateOptions = {}
 ): UsePersistentDataGridStateResult => {
-  const { user } = useAuth();
-  const userId = user?.id || '';
+  // userId is no longer needed - API will infer it from auth context
 
   const [sortModel, setSortModel] = useState<GridSortModel>([]);
   const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
@@ -187,8 +185,6 @@ export const usePersistentDataGridState = (
 
   const saveState = useCallback(
     async (partial?: Partial<DataGridStatePayload>) => {
-      if (!userId) return;
-      
       // Don't save during initial load to prevent overwriting loaded state
       if (isInitialLoadRef.current) {
         return;
@@ -235,7 +231,6 @@ export const usePersistentDataGridState = (
 
       const baseState: DataGridStatePayload = {
         gridId,
-        userId,
         typeId: options.typeId ?? null,
         subTypeId: options.subTypeId ?? null,
         sortModel: sortModel.map(item => ({ ...item })) as any,
@@ -270,7 +265,7 @@ export const usePersistentDataGridState = (
         console.error('Failed to persist grid state', error);
       }
     },
-    [columnVisibilityModel, density, filterModel, gridId, sortModel, typeFilterSelection, userId, options.enableTypeFilterPersistence, options.typeFilterFieldName, options.typeId, options.subTypeId]
+    [columnVisibilityModel, density, filterModel, gridId, sortModel, typeFilterSelection, options.enableTypeFilterPersistence, options.typeFilterFieldName, options.typeId, options.subTypeId]
   );
 
   // Helper function to restore state from API response
@@ -329,13 +324,12 @@ export const usePersistentDataGridState = (
     }, 100);
   }, [options.enableTypeFilterPersistence]);
 
-  // Load persisted state on mount / when userId changes
+  // Load persisted state on mount / when gridId changes
   useEffect(() => {
-    // Reset the load attempt flag when gridId or userId changes (legitimate reasons to reload)
+    // Reset the load attempt flag when gridId changes (legitimate reason to reload)
     hasAttemptedLoadRef.current = false;
     
     const loadState = async () => {
-      if (!userId) return;
       
       // Prevent re-loading if state has already been loaded for this grid/user
       if (hasAttemptedLoadRef.current) {
@@ -364,7 +358,6 @@ export const usePersistentDataGridState = (
           try {
             const response = await dataGridStateApi.getGridState({
               gridId,
-              userId,
               typeId: options.typeId ?? null,
               subTypeId: options.subTypeId ?? null,
             });
@@ -401,7 +394,6 @@ export const usePersistentDataGridState = (
         try {
           const response = await dataGridStateApi.getGridState({
             gridId,
-            userId,
             typeId: options.typeId ?? null,
             subTypeId: options.subTypeId ?? null,
           });
@@ -429,7 +421,7 @@ export const usePersistentDataGridState = (
     };
 
     loadState();
-  }, [gridId, userId, options.typeId, options.subTypeId, options.enableTypeFilterPersistence, restoreStateFromResponse]);
+  }, [gridId, options.typeId, options.subTypeId, options.enableTypeFilterPersistence, restoreStateFromResponse]);
 
   const handleSortModelChange = useCallback(
     (model: GridSortModel) => {
