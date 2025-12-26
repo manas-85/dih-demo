@@ -67,6 +67,8 @@ import { AdminPermissionGuard } from '@/components/guards/admin-permission-guard
 import { formatLastModifiedDate, formatTimestampForExport } from '@/lib/utils/helpers';
 import { createExcelPreProcess, createExcelPostProcess } from '@/lib/utils/excel-export-helpers';
 import { AvatarBackgroundColor, getLighterColorByIndex, getColorByIndex } from '@/custom-components/avatar-background-color/avatarBgColor';
+import { DataGridId } from '@/types/dataGridState';
+import { usePersistentDataGridState } from '@/lib/hooks/use-persistent-data-grid-state';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -114,9 +116,19 @@ const Page = () => {
   const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
   const openExportMenu = Boolean(exportAnchorEl);
 
-  // Density state management
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'comfortable').toLowerCase();
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  // Generic persistent grid state (sort, filter, density, column visibility)
+  // Note: No type filter persistence needed for this page
+  const {
+    sortModel,
+    filterModel,
+    density,
+    columnVisibilityModel,
+    isStateLoaded,
+    handleSortModelChange,
+    handleFilterModelChange,
+    handleDensityChange,
+    handleColumnVisibilityModelChange,
+  } = usePersistentDataGridState(DataGridId.LocationTypesList, {});
 
   // API Functions
   const fetchLocationTypes = async () => {
@@ -773,10 +785,6 @@ const Page = () => {
     setAvatarBackgroundColors(initialColors);
   }, [locationTypes]);
 
-  // Persist density changes to localStorage
-  useEffect(() => {
-    localStorage.setItem('gridDensity', density);
-  }, [density]);
 
   return (
     <>
@@ -803,7 +811,13 @@ const Page = () => {
               rows={filteredLocationTypes}
               columns={columns}
               density={density}
-              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+              onDensityChange={handleDensityChange}
+              filterModel={filterModel}
+              onFilterModelChange={handleFilterModelChange}
+              sortModel={sortModel}
+              onSortModelChange={handleSortModelChange}
+              columnVisibilityModel={columnVisibilityModel}
+              onColumnVisibilityModelChange={handleColumnVisibilityModelChange}
               sx={dataGridStylesListView}
               pagination={showPagination}
               loading={isLoading}
