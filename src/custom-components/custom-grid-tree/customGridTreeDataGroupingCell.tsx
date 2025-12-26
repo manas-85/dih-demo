@@ -1145,27 +1145,39 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                   >
                     <>
                       {row.responseState === ResponseState.Completed ? (
-                        <Checkbox
-                          defaultChecked={true}
-                          sx={{
-                            padding: '0px !important',
-                            fontSize: '16px',
-                            pointerEvents: 'none',
-                          }}
-                          icon={<RadioButtonUncheckedIcon sx={{ fontSize: '16px' }} />}
-                          checkedIcon={
-                            <CheckCircleIcon
-                              color="success"
-                              sx={{ fontSize: '16px' }}
+                        <Tooltip title="Completed">
+                          <Box sx={{ display: 'inline-flex', cursor: 'pointer' }}>
+                            <Checkbox
+                              defaultChecked={true}
+                              sx={{
+                                padding: '0px !important',
+                                fontSize: '16px',
+                                pointerEvents: 'none',
+                              }}
+                              icon={<RadioButtonUncheckedIcon sx={{ fontSize: '16px' }} />}
+                              checkedIcon={
+                                <CheckCircleIcon
+                                  color="success"
+                                  sx={{ fontSize: '16px' }}
+                                />
+                              }
                             />
-                          }
-                        />
+                          </Box>
+                        </Tooltip>
                       ) : row.responseState === ResponseState.NotStarted ? (
-                        <RadioButtonUncheckedIcon sx={{ fontSize: '16px', color: 'action.disabled' }} />
+                        <Tooltip title="Pending">
+                          <Box sx={{ display: 'inline-flex', cursor: 'pointer' }}>
+                            <RadioButtonUncheckedIcon sx={{ fontSize: '16px', color: 'action.disabled' }} />
+                          </Box>
+                        </Tooltip>
                       ) : (
-                        <SvgIcon sx={{ fontSize: '16px' }}>
-                          <FontAwesomeIcon icon={faClockRotateLeft} />
-                        </SvgIcon>
+                        <Tooltip title="Pending">
+                          <Box sx={{ display: 'inline-flex', cursor: 'pointer' }}>
+                            <SvgIcon sx={{ fontSize: '16px' }}>
+                              <FontAwesomeIcon icon={faClockRotateLeft} />
+                            </SvgIcon>
+                          </Box>
+                        </Tooltip>
                       )}
                     </>
                     <Typography
@@ -1209,27 +1221,39 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                           {showCheckBox === false ? (
                             <>
                               {row.responseState === ResponseState.Completed ? (
-                                <Checkbox
-                                  defaultChecked={true}
-                                  sx={{
-                                    padding: '0px !important',
-                                    fontSize: '16px',
-                                    pointerEvents: 'none',
-                                  }}
-                                  icon={<RadioButtonUncheckedIcon sx={{ fontSize: '16px' }} />}
-                                  checkedIcon={
-                                    <CheckCircleIcon
-                                      color="success"
-                                      sx={{ fontSize: '16px' }}
+                                <Tooltip title="Completed">
+                                  <Box sx={{ display: 'inline-flex', cursor: 'pointer' }}>
+                                    <Checkbox
+                                      defaultChecked={true}
+                                      sx={{
+                                        padding: '0px !important',
+                                        fontSize: '16px',
+                                        pointerEvents: 'none',
+                                      }}
+                                      icon={<RadioButtonUncheckedIcon sx={{ fontSize: '16px' }} />}
+                                      checkedIcon={
+                                        <CheckCircleIcon
+                                          color="success"
+                                          sx={{ fontSize: '16px' }}
+                                        />
+                                      }
                                     />
-                                  }
-                                />
+                                  </Box>
+                                </Tooltip>
                               ) : row.responseState === ResponseState.NotStarted ? (
-                                <RadioButtonUncheckedIcon sx={{ fontSize: '16px', color: 'action.disabled' }} />
+                                <Tooltip title="Pending">
+                                  <Box sx={{ display: 'inline-flex', cursor: 'pointer' }}>
+                                    <RadioButtonUncheckedIcon sx={{ fontSize: '16px', color: 'action.disabled' }} />
+                                  </Box>
+                                </Tooltip>
                               ) : (
-                                <SvgIcon sx={{ fontSize: '16px' }}>
-                                  <FontAwesomeIcon icon={faClockRotateLeft} />
-                                </SvgIcon>
+                                <Tooltip title="Pending">
+                                  <Box sx={{ display: 'inline-flex', cursor: 'pointer' }}>
+                                    <SvgIcon sx={{ fontSize: '16px' }}>
+                                      <FontAwesomeIcon icon={faClockRotateLeft} />
+                                    </SvgIcon>
+                                  </Box>
+                                </Tooltip>
                               )}
                             </>
                           ) : (
@@ -1280,27 +1304,39 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                             {isCommentSwitch && (
                               <>
                                 {row.responseState === ResponseState.Completed ? (
-                                  <Checkbox
-                                    defaultChecked={true}
-                                    sx={{
-                                      padding: '0px !important',
-                                      fontSize: '16px',
-                                      pointerEvents: 'none',
-                                    }}
-                                    icon={<RadioButtonUncheckedIcon sx={{ fontSize: '16px' }} />}
-                                    checkedIcon={
-                                      <CheckCircleIcon
-                                        color="success"
-                                        sx={{ fontSize: '16px' }}
+                                  <Tooltip title="Completed">
+                                    <Box sx={{ display: 'inline-flex', cursor: 'pointer' }}>
+                                      <Checkbox
+                                        defaultChecked={true}
+                                        sx={{
+                                          padding: '0px !important',
+                                          fontSize: '16px',
+                                          pointerEvents: 'none',
+                                        }}
+                                        icon={<RadioButtonUncheckedIcon sx={{ fontSize: '16px' }} />}
+                                        checkedIcon={
+                                          <CheckCircleIcon
+                                            color="success"
+                                            sx={{ fontSize: '16px' }}
+                                          />
+                                        }
                                       />
-                                    }
-                                  />
+                                    </Box>
+                                  </Tooltip>
                                 ) : row.responseState === ResponseState.NotStarted ? (
-                                  <RadioButtonUncheckedIcon sx={{ fontSize: '16px', color: 'action.disabled' }} />
+                                  <Tooltip title="Pending">
+                                    <Box sx={{ display: 'inline-flex', cursor: 'pointer' }}>
+                                      <RadioButtonUncheckedIcon sx={{ fontSize: '16px', color: 'action.disabled' }} />
+                                    </Box>
+                                  </Tooltip>
                                 ) : (
-                                  <SvgIcon sx={{ fontSize: '16px' }}>
-                                    <FontAwesomeIcon icon={faClockRotateLeft} />
-                                  </SvgIcon>
+                                  <Tooltip title="Pending">
+                                    <Box sx={{ display: 'inline-flex', cursor: 'pointer' }}>
+                                      <SvgIcon sx={{ fontSize: '16px' }}>
+                                        <FontAwesomeIcon icon={faClockRotateLeft} />
+                                      </SvgIcon>
+                                    </Box>
+                                  </Tooltip>
                                 )}
                               </>
                             )}
