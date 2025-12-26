@@ -13,6 +13,16 @@ export interface LocationTypeCategory {
   isDefault?: boolean;
   sortOrder?: number;
   createdAt?: string;
+  /**
+   * Optional draft metadata for this category.
+   * Returned from the categories API and used to determine
+   * whether the category is in a draft state or published.
+   */
+  draft?: {
+    draftId?: string;
+    hasChanges?: boolean;
+    lastModified?: string;
+  };
 }
 
 export interface LocationType {

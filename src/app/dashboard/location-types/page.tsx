@@ -663,8 +663,8 @@ const Page = () => {
       },
       renderCell: (params: any) => {
         // Use raw date from row, not params.value (which is formatted by valueGetter)
-        const dateValue = params.row?.updatedAt || params.row?.createdAt;
-        const updatedByFullName = params.row?.createdByName || '';
+        const dateValue = params.row?.updatedAt || params.row?.createdAt || '';
+        const updatedByFullName = params.row?.updatedByName || params.row?.createdByName || '';
 
         return (
           <>

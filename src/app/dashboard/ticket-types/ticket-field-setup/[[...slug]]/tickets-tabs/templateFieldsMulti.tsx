@@ -18,7 +18,7 @@ import AddIcon from '@mui/icons-material/Add';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline';
 import { HomeOutlined } from '@mui/icons-material';
-import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
@@ -1241,18 +1241,26 @@ interface TemplateFieldsMultiProps {
   isLoading: boolean;
   error: string | null;
   ticketTypeId: string;
+  onSaveSuccess?: () => void | Promise<void>;
 }
 
-export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, ticketTypeId }: TemplateFieldsMultiProps) => {
+export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, ticketTypeId, onSaveSuccess }: TemplateFieldsMultiProps) => {
   const theme = useTheme();
   const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
 
   // Local state to track all form configurations (prop + newly created ones)
   const [allFormConfigurations, setAllFormConfigurations] = useState<FormConfiguration[]>(formConfigurations || []);
+  
+  // Track if initial load has completed (to distinguish initial load from refetch after save)
+  const hasLoadedOnceRef = useRef<boolean>(false);
 
   // Update local state when prop changes
   useEffect(() => {
     setAllFormConfigurations(formConfigurations || []);
+    // Mark that we've loaded data if formConfigurations has data
+    if (formConfigurations && formConfigurations.length > 0) {
+      hasLoadedOnceRef.current = true;
+    }
   }, [formConfigurations]);
 
   const { showSnackbar } = useUI();
@@ -1972,13 +1980,18 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
       // Reset Formik dirty state
       formik.resetForm({ values: formik.values });
       console.log('✅ Save completed successfully');
+
+      // Trigger form configurations refetch in parent component
+      if (onSaveSuccess) {
+        await onSaveSuccess();
+      }
     } catch (error) {
       console.error('❌ Save failed:', error);
       showSnackbar('error', `Save failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setIsSaving(false);
     }
-  }, [selectedFormConfiguration, formik.dirty, isSaving, showSnackbar, formik, draftId, hasEmptySections]);
+  }, [selectedFormConfiguration, formik.dirty, isSaving, showSnackbar, formik, draftId, hasEmptySections, onSaveSuccess]);
 
   // Publish function
   const handlePublish = useCallback(async () => {
@@ -2552,8 +2565,8 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
 
   const currentSection = selectedSection ? sections.find(s => s.id === selectedSection) : null;
 
-  // Handle loading state
-  if (isLoading) {
+  // Handle loading state - only show loader on initial load, not on refetch after save
+  if (isLoading && !hasLoadedOnceRef.current) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
         <Stack spacing={2} alignItems='center'>
@@ -2563,8 +2576,6 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
       </Box>
     );
   }
-
-  // Note: Removed the early return for isLoadingFormData to keep chips visible
 
   // Handle error state
   if (error) {
@@ -2795,12 +2806,25 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                                     </Tooltip>
                                   ) : view.formConfiguration.isPublished ? (
                                     <Tooltip placement='top-start' title='Published'>
-                                      <CheckCircleOutlinedIcon
+                                      <Box
                                         sx={{
-                                          fontSize: 16,
-                                          color: selectedChipView === view.value ? 'common.white' : 'success.main',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          color: 'success.main',
+                                          '& .MuiSvgIcon-root': {
+                                            color: 'success.main',
+                                          },
                                         }}
-                                      />
+                                      >
+                                        <CheckCircleIcon
+                                          className='published-status-icon'
+                                          sx={{
+                                            fontSize: 16,
+                                            // Always show published as green, regardless of pill selection state
+                                            color: 'success.main',
+                                          }}
+                                        />
+                                      </Box>
                                     </Tooltip>
                                   ) : (
                                     <Tooltip placement='top-start' title='Draft'>
@@ -2843,6 +2867,13 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                                   color: selectedChipView === view.value ? 'common.white' : 'grey.500',
                                   mx: 0,
                                 },
+                              },
+                              // Specific override for published icon to always be green - higher specificity
+                              '& .MuiSvgIcon-root.published-status-icon': {
+                                color: 'success.main',
+                              },
+                              '& .published-status-icon.MuiSvgIcon-root': {
+                                color: 'success.main',
                               },
                               borderColor: selectedChipView === view.value ? 'primary.main' : 'grey.300',
                               '&:hover': {

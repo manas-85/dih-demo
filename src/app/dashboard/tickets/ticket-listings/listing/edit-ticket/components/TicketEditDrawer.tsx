@@ -120,6 +120,7 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
         generateAvatarInitials={generateAvatarInitials}
         avatarBackgroundColors={avatarBackgroundColors}
         updateFormState={updateFormState}
+        isEditMode={true}
       />
     ));
   };
