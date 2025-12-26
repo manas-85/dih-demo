@@ -143,6 +143,22 @@ import {
   createDownloadProgressTracker,
   createPreparingProgressTracker,
 } from '@/lib/utils/helpers';
+import { DataGridId } from '@/types/dataGridState';
+import { usePersistentDataGridState } from '@/lib/hooks/use-persistent-data-grid-state';
+import {
+  getApiFieldName as getApiFieldNameUtil,
+  getGridFieldName as getGridFieldNameUtil,
+  getApiValue as getApiValueUtil,
+  getFilterOptions as getFilterOptionsUtil,
+  convertGridFilterToApiFilter as convertGridFilterToApiFilterUtil,
+  createFilterChangeHandler,
+  extractTypeFilterIds,
+  createTypeFilterIdsKey,
+  isAllTypesSelected,
+  createTypeFilterHandler,
+  useGridFieldNameConversion,
+  createClearFiltersHandler,
+} from '@/lib/utils/grid-state-persistence-helpers';
 
 // ==========================================
 // TYPE DEFINITIONS
@@ -281,7 +297,6 @@ const Page = () => {
   const [bulkFormReset, setBulkFormReset] = useState<boolean>(false);
 
   // ========== Grid Configuration States ==========
-  const [density, setDensity] = useState<GridDensity>(storedGridDensity as GridDensity);
   const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = useState(true);
   const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
@@ -403,15 +418,12 @@ const Page = () => {
   const [gridFilterOptions, setGridFilterOptions] = useState<GetGridFilterOptionsResponse | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(100);
-  const [sortModel, setSortModel] = useState<AssetSortModel[]>([{ field: 'createdAt', sort: 'desc' }]);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // Asset Types state for quick filter dropdown
   const [assetTypes, setAssetTypes] = useState<AssetType[]>([]);
   const [isLoadingAssetTypes, setIsLoadingAssetTypes] = useState<boolean>(true);
-  // AUG-363: Asset Type quick filter multi-select
-  const [selectedAssetTypeIds, setSelectedAssetTypeIds] = useState<string[]>([]);
 
   const dynamicEl = assetsData
     .filter((item: any) => item.thumbnailUrl && (!selectedAssetIdForGallery || item.id === selectedAssetIdForGallery))
@@ -680,14 +692,6 @@ const Page = () => {
     }
   };
 
-  // Helper function to get filter options for a column (similar to tickets page)
-  const getFilterOptions = (fieldName: string) => {
-    const filterData = gridFilterOptions?.columns?.find(
-      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
-    );
-    return filterData?.filterOptions;
-  };
-
   // Mapping from local column field names to API field names
   const localToApiFieldMap: { [key: string]: string } = {
     partName: 'PartName',
@@ -708,7 +712,8 @@ const Page = () => {
   };
 
   // Helper function to get API field name from column field
-  const getApiFieldName = (columnField: string): string => {
+  // This must be defined before the hook call since it's used as a converter
+  const getApiFieldName = useCallback((columnField: string): string => {
     // First check the local to API mapping
     const mappedField = localToApiFieldMap[columnField];
     if (mappedField) {
@@ -716,40 +721,83 @@ const Page = () => {
       return filterData?.filterField || mappedField;
     }
 
-    // Fallback to original logic
-    const filterData = gridFilterOptions?.columns?.find(
-      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
-    );
-    return filterData?.filterField || columnField;
-  };
+    // Fallback to utility function
+    return getApiFieldNameUtil(gridFilterOptions, columnField);
+  }, [gridFilterOptions]);
+
+  // Function to convert API field names back to grid column field names
+  // This is used when loading persisted state to convert API field names back to grid field names
+  const getGridFieldName = useCallback((apiField: string): string => {
+    // First check reverse mapping
+    const reverseMap: { [key: string]: string } = {};
+    Object.entries(localToApiFieldMap).forEach(([gridField, apiFieldName]) => {
+      reverseMap[apiFieldName] = gridField;
+    });
+
+    if (reverseMap[apiField]) {
+      return reverseMap[apiField];
+    }
+
+    // Fallback to utility function
+    return getGridFieldNameUtil(gridFilterOptions, apiField);
+  }, [gridFilterOptions]);
+
+  // Generic persistent grid state (sort, filter, density, column visibility)
+  const {
+    sortModel,
+    filterModel: gridFilterModel,
+    density,
+    columnVisibilityModel,
+    typeFilterSelection,
+    isStateLoaded,
+    getCombinedFilterModel,
+    handleSortModelChange,
+    handleFilterModelChange,
+    handleDensityChange,
+    handleColumnVisibilityModelChange,
+    setTypeFilterSelection,
+  } = usePersistentDataGridState(DataGridId.AssetsList, {
+    enableTypeFilterPersistence: true,
+    typeFilterFieldName: 'AssetTypeId',
+    // Use the same field name converter as API calls to ensure consistency
+    fieldNameConverter: getApiFieldName,
+    // Convert API field names back to grid column field names when loading persisted state
+    fieldNameReverseConverter: getGridFieldName,
+    // Wait for gridFilterOptions to load before fetching persisted state
+    // This ensures field name conversion can happen immediately when state is loaded
+    isReadyToLoad: () => {
+      return !!gridFilterOptions?.columns;
+    },
+  });
+
+  // Asset Type quick filter (AUG-363 - multi-select support) - use generic typeFilterSelection from hook
+  // typeFilterSelection stores filter items, extract IDs for use
+  const selectedAssetTypeIds = extractTypeFilterIds(typeFilterSelection);
+  
+  // Create a stable string representation for dependency tracking
+  const selectedAssetTypeIdsKey = useMemo(() => {
+    return createTypeFilterIdsKey(selectedAssetTypeIds);
+  }, [selectedAssetTypeIds]);
+
+  // Helper function to get filter options for a column (similar to tickets page)
+  const getFilterOptions = useCallback((fieldName: string) => {
+    return getFilterOptionsUtil(gridFilterOptions, fieldName);
+  }, [gridFilterOptions]);
 
   // Helper function to get API value from filter options
-  const getApiValue = (columnField: string, itemValue: any): any => {
+  const getApiValue = useCallback((columnField: string, itemValue: any): any => {
     // First check the local to API mapping
     const mappedField = localToApiFieldMap[columnField];
     const searchField = mappedField || columnField;
 
-    const filterData = gridFilterOptions?.columns?.find(
-      col => col.field === searchField || col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
-    );
-
-    // Find the matching filter option value (by label since we use labels in valueOptions)
-    const matchingOption = filterData?.filterOptions?.find(option => option.value === itemValue || option.label === itemValue);
-
-    return matchingOption?.value || itemValue || '';
-  };
+    // Use utility function with the mapped field
+    return getApiValueUtil(gridFilterOptions, searchField, itemValue);
+  }, [gridFilterOptions]);
 
   // Convert MUI Grid filter to API filter format
-  const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): AssetFilterModel => {
-    return {
-      items: gridFilter.items.map(item => ({
-        field: getApiFieldName(item.field),
-        operator: item.operator || 'is',
-        value: getApiValue(item.field, item.value),
-      })),
-      linkOperator: gridFilter.logicOperator === GridLogicOperator.Or ? 'Or' : 'And',
-    };
-  };
+  const convertGridFilterToApiFilter = useCallback((gridFilter: GridFilterModel): AssetFilterModel => {
+    return convertGridFilterToApiFilterUtil(gridFilter, getApiFieldName, getApiValue) as AssetFilterModel;
+  }, [getApiFieldName, getApiValue]);
 
   // Convert MUI Grid sort model to API sort model format (map local field names to API field names)
   const convertSortModelToApi = (gridSortModel: AssetSortModel[]): AssetSortModel[] => {
@@ -946,76 +994,20 @@ const Page = () => {
   // AUG-363: Asset Type multi-select quick filter helpers
   const ALL_ASSET_TYPES_VALUE = 'All';
 
-  const applyAssetTypeFilters = (ids: string[]) => {
-    if (ids.length === 0) {
-      setFilterModel({ items: [], logicOperator: GridLogicOperator.And });
-      return;
-    }
-
-    const allTypeIds = assetTypes.map(type => type.id);
-
-    // If all asset types are selected, treat it as "no filter" (send null to API)
-    if (ids.length === allTypeIds.length) {
-      setFilterModel({ items: [], logicOperator: GridLogicOperator.And });
-      return;
-    }
-
-    const filterItems = ids.map(id => ({
-      field: 'AssetTypeId',
-      operator: 'is',
-      value: id,
-    }));
-
-    setFilterModel(prev => ({
-      ...prev,
-      items: filterItems,
-      // Use OR logic between selected asset types
-      logicOperator: GridLogicOperator.Or,
-    }));
-  };
-
-  const handleAssetTypeFilter = (assetTypeId: string) => {
-    setCurrentPage(1); // Reset to first page
-
-    // Handle "All" option
-    if (assetTypeId === ALL_ASSET_TYPES_VALUE) {
-      const allTypeIds = assetTypes.map(type => type.id);
-      const nextSelected =
-        selectedAssetTypeIds.length === allTypeIds.length ? [] : allTypeIds;
-
-      setSelectedAssetTypeIds(nextSelected);
-      applyAssetTypeFilters(nextSelected);
-      return;
-    }
-
-    // Toggle individual Asset Type id
-    let nextSelected: string[];
-
-    if (selectedAssetTypeIds.includes(assetTypeId)) {
-      nextSelected = selectedAssetTypeIds.filter(value => value !== assetTypeId);
-    } else {
-      nextSelected = [...selectedAssetTypeIds, assetTypeId];
-    }
-
-    setSelectedAssetTypeIds(nextSelected);
-    applyAssetTypeFilters(nextSelected);
-  };
-
-  /**
-   * Clears all filters including asset type filter
-   */
-  const clearAllFilters = () => {
-    setSelectedAssetTypeIds([]);
-    setFilterModel({ items: [], logicOperator: GridLogicOperator.And });
-    setPaginationModel(prev => ({ ...prev, page: 0 }));
-  };
-
   // Helper to determine if all asset types are selected (for "All" checkbox visual state)
   const isAllAssetTypesSelected = useMemo(() => {
-    const totalTypes = Array.isArray(assetTypes) ? assetTypes.length : 0;
-    const selectedCount = Array.isArray(selectedAssetTypeIds) ? selectedAssetTypeIds.length : 0;
-    return totalTypes > 0 && selectedCount === totalTypes;
+    return isAllTypesSelected(assetTypes, selectedAssetTypeIds);
   }, [assetTypes, selectedAssetTypeIds]);
+
+  const handleAssetTypeFilter = createTypeFilterHandler({
+    setTypeFilterSelection,
+    typeFilterFieldName: 'AssetTypeId',
+    allTypes: assetTypes || [],
+    selectedTypeIds: selectedAssetTypeIds,
+    setCurrentPage,
+    allTypesValue: ALL_ASSET_TYPES_VALUE,
+  });
+
 
   /** Handler for filter panel dock state change */
   const handleDockChange = (isDockedToLeft: boolean) => {
@@ -1128,11 +1120,12 @@ const Page = () => {
       setSelectedAssetIdForDelete(null);
 
       // Refresh the grid data
+      const combinedFilterModel = getCombinedFilterModel();
       await fetchAssetsData({
         page: currentPage,
         pageSize: pageSize,
         sortModel: convertSortModelToApi(sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }]),
-        filterModel: convertGridFilterToApiFilter(filterModel),
+        filterModel: convertGridFilterToApiFilter(combinedFilterModel),
       });
     } catch (error) {
       console.error('Error deleting asset(s):', error);
@@ -1213,7 +1206,8 @@ const Page = () => {
           .filter(Boolean); // Remove any undefined/null fields
 
         // Prepare filterModel with selected rows if any
-        const baseFilterModel = convertGridFilterToApiFilter(filterModel);
+        const combinedFilterModel = getCombinedFilterModel();
+        const baseFilterModel = convertGridFilterToApiFilter(combinedFilterModel);
         let finalFilterModel: any = {
           items: [...(baseFilterModel.items || [])],
           LinkOperator: baseFilterModel.linkOperator || 'And',
@@ -1359,7 +1353,7 @@ const Page = () => {
     setExportAnchorEl(null);
   };
 
-  const columns: GridColDef[] = [
+  const columns: GridColDef[] = useMemo(() => [
     {
       field: 'icons',
       headerName: '',
@@ -1608,13 +1602,10 @@ const Page = () => {
       flex: 0.2,
       hideable: false,
       type: 'singleSelect',
-      valueOptions:
-        gridFilterOptions?.columns
-          ?.find(col => col.field === 'AssetTypeName')
-          ?.filterOptions?.map(opt => ({
-            value: opt.value,
-            label: opt.label,
-          })) || [],
+      valueOptions: getFilterOptions('AssetTypeName')?.map(opt => ({
+        value: opt.value,
+        label: opt.label,
+      })) || [],
       renderHeader: () => (
         <>
           {loading ? (
@@ -1636,13 +1627,10 @@ const Page = () => {
       flex: 0.2,
       hideable: false,
       type: 'singleSelect',
-      valueOptions:
-        gridFilterOptions?.columns
-          ?.find(col => col.field === 'CurrentStatusName')
-          ?.filterOptions?.map(opt => ({
-            value: opt.value,
-            label: opt.label,
-          })) || [],
+      valueOptions: getFilterOptions('CurrentStatusName')?.map(opt => ({
+        value: opt.value,
+        label: opt.label,
+      })) || [],
       renderHeader: () => (
         <>
           {loading ? (
@@ -1664,13 +1652,10 @@ const Page = () => {
       flex: 0.2,
       hideable: true,
       type: 'singleSelect',
-      valueOptions:
-        gridFilterOptions?.columns
-          ?.find(col => col.field === 'ManufacturerName')
-          ?.filterOptions?.map(opt => ({
-            value: opt.value,
-            label: opt.label,
-          })) || [],
+      valueOptions: getFilterOptions('ManufacturerName')?.map(opt => ({
+        value: opt.value,
+        label: opt.label,
+      })) || [],
       renderHeader: () => (
         <>
           {loading ? (
@@ -1692,13 +1677,10 @@ const Page = () => {
       flex: 0.2,
       hideable: true,
       type: 'singleSelect',
-      valueOptions:
-        gridFilterOptions?.columns
-          ?.find(col => col.field === 'SerializedTypeName')
-          ?.filterOptions?.map(opt => ({
-            value: opt.value,
-            label: opt.label,
-          })) || [],
+      valueOptions: getFilterOptions('SerializedTypeName')?.map(opt => ({
+        value: opt.value,
+        label: opt.label,
+      })) || [],
       renderHeader: () => (
         <>
           {loading ? (
@@ -1831,7 +1813,7 @@ const Page = () => {
         </>
       ),
     },
-  ];
+  ], [gridFilterOptions, loading, selectedAssetIdForGallery, lightGallery, setSelectedAssetIdForGallery, getFilterOptions]);
 
   // Function to create filterCategories based on columns order
   const filterCategories: FilterCategoryMapping[] = columns
@@ -1978,12 +1960,6 @@ const Page = () => {
   const [selectedLocations, setSelectedLocations] = useState(false);
   const [allRowSelectionModels, setAllRowSelectionModels] = React.useState<boolean>(false);
   const showPaginationLocationAssign = locationRowsAssign.length >= 100; // Determine if pagination should be shown
-  const [filterModel, setFilterModel] = React.useState<GridFilterModel>({
-    items: [],
-  });
-  const [filterModelApi, setFilterModelApi] = React.useState<GridFilterModel>({
-    items: [],
-  });
   const [paginationModel, setPaginationModel] = React.useState<GridPaginationModel>({
     page: 0,
     pageSize: 100,
@@ -2040,7 +2016,15 @@ const Page = () => {
    * - Reduces API calls when user is actively changing filters
    */
   const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
-    setFilterModel(newFilterModel);
+    // Trigger API call with the new filter model combined with type filters
+    const combinedFilterModel = getCombinedFilterModel();
+    
+    await fetchAssetsData({
+      page: 1, // Reset to first page when filters change
+      pageSize: pageSize,
+      sortModel: convertSortModelToApi(sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }]),
+      filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+    });
   }, 500);
 
   /**
@@ -2050,23 +2034,11 @@ const Page = () => {
    * - Uses deep comparison to detect actual changes
    * - Only triggers API call if filters have meaningful values
    */
-  const onFilterChange = useCallback(
-    (newFilterModel: GridFilterModel) => {
-      setFilterModelApi(newFilterModel);
-
-      if (newFilterModel.items.every(item => item.value !== undefined && item.value !== null && item.value !== '')) {
-        const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
-        const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
-
-        if (hasFiltersChanged && hasFilterValues) {
-          debouncedFilterChange(newFilterModel);
-        } else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
-          debouncedFilterChange(newFilterModel);
-        }
-      }
-    },
-    [debouncedFilterChange, filterModel]
-  );
+  const onFilterChange = createFilterChangeHandler({
+    handleFilterModelChange,
+    gridFilterModel,
+    debouncedFilterChange,
+  });
 
   /**
    * Search submission handler
@@ -2289,7 +2261,7 @@ const Page = () => {
   // Inside your CustomToolbar component
   const handleShowSelected = () => {
     // Logic to show only selected rows
-    setFilterModel({ items: [] });
+    handleFilterModelChange({ items: [] });
     setShowAllRows(false);
     handleClose(); // Assuming this is to close the menu
   };
@@ -3334,34 +3306,50 @@ const Page = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Fetch assets data when page, pageSize, sortModel, or filterModel changes
-  useEffect(() => {
-    // Only fetch if gridFilterOptions have been loaded
-    if (gridFilterOptions) {
-      // Use a small timeout to debounce multiple rapid state changes
-      const timeoutId = setTimeout(async () => {
-        try {
-          await fetchAssetsData({
-            page: currentPage,
-            pageSize: pageSize,
-            sortModel: convertSortModelToApi(sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }]),
-            filterModel: convertGridFilterToApiFilter(filterModel),
-          });
-        } catch (error) {
-          console.error('Error initializing assets data:', error);
-        }
-      }, 50); // Small debounce to batch rapid state changes
+  // Re-apply field name conversion when gridFilterOptions loads
+  // This ensures filters loaded from persisted state are converted to grid field names
+  useGridFieldNameConversion(gridFilterOptions, gridFilterModel, getGridFieldName, handleFilterModelChange);
 
-      // Cleanup: clear timeout and abort any pending requests
-      return () => {
-        clearTimeout(timeoutId);
-        if (abortControllerRef.current) {
-          abortControllerRef.current.abort();
-        }
-      };
+  // Initialize data fetching - wait for state to be loaded before fetching
+  const initializeData = useCallback(async () => {
+    // Don't fetch data until persistent state is loaded
+    if (!isStateLoaded || !gridFilterOptions) {
+      return;
+    }
+
+    try {
+      // Get combined filterModel (includes both regular filters and type filters)
+      // Call getCombinedFilterModel inside the function to avoid dependency issues
+      const combinedFilterModel = getCombinedFilterModel();
+      
+      await fetchAssetsData({
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: convertSortModelToApi(sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }]),
+        filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+      });
+    } catch (error) {
+      console.error('Error initializing data:', error);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, pageSize, sortModel, filterModel, searchQuery, gridFilterOptions]);
+  }, [currentPage, pageSize, sortModel, isStateLoaded, selectedAssetTypeIdsKey, searchQuery]); // Include selectedAssetTypeIdsKey to re-fetch when type filter changes
+
+  // Initialize data on component mount and when dependencies change
+  // Only fetch data after persistent state is loaded
+  useEffect(() => {
+    if (!isStateLoaded || !gridFilterOptions) {
+      return;
+    }
+
+    initializeData();
+
+    // Cleanup: abort any pending requests when dependencies change or component unmounts
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [initializeData, isStateLoaded, gridFilterOptions]); // Wait for isStateLoaded before initializing data
 
   // Handle pagination model changes
   const handlePaginationModelChange = (newModel: GridPaginationModel) => {
@@ -3369,6 +3357,16 @@ const Page = () => {
     setCurrentPage(newModel.page + 1); // Convert from 0-based to 1-based
     setPageSize(newModel.pageSize);
   };
+
+  /**
+   * Clears all filters including asset type filter
+   */
+  const clearAllFilters = createClearFiltersHandler({
+    setTypeFilterSelection,
+    typeFilterFieldName: 'AssetTypeId',
+    handleFilterModelChange,
+    setPaginationModel,
+  });
 
   const handleProjectChange = (event: React.SyntheticEvent, newValue: string | null) => {
     const newProject = (newValue ?? '') as string;
@@ -3437,11 +3435,12 @@ const Page = () => {
   async function refreshAssetList() {
     // throw new Error('Function not implemented.');
     // Refresh the grid data
+    const combinedFilterModel = getCombinedFilterModel();
     await fetchAssetsData({
       page: currentPage,
       pageSize: pageSize,
       sortModel: convertSortModelToApi(sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }]),
-      filterModel: convertGridFilterToApiFilter(filterModel),
+      filterModel: convertGridFilterToApiFilter(combinedFilterModel),
     });
   }
 
@@ -3467,7 +3466,7 @@ const Page = () => {
 
   // Empty state: Asset types exist but no assets created yet
   const showNoAssetsEmptyState =
-    !isLoadingAssets && !isLoadingAssetTypes && assetTypes.length > 0 && totalCount === 0 && filterModel.items.length === 0 && !searchQuery;
+    !isLoadingAssets && !isLoadingAssetTypes && assetTypes.length > 0 && totalCount === 0 && gridFilterModel.items.length === 0 && selectedAssetTypeIds.length === 0 && !searchQuery;
 
   return (
     <>
@@ -3506,8 +3505,6 @@ const Page = () => {
             apiRef={apiRef}
             rows={customFilteredRows}
             columns={columns}
-            density={density}
-            onDensityChange={newDensity => setDensity(newDensity)}
             disableVirtualization
             sx={{
               ...dataGridStylesListView,
@@ -3746,10 +3743,14 @@ const Page = () => {
               },
             }}
             loading={isLoadingAssets}
-            filterModel={filterModelApi}
+            filterModel={gridFilterModel}
             onFilterModelChange={onFilterChange}
             sortModel={sortModel}
-            onSortModelChange={newSortModel => setSortModel(newSortModel as AssetSortModel[])}
+            onSortModelChange={handleSortModelChange}
+            density={density}
+            onDensityChange={handleDensityChange}
+            columnVisibilityModel={columnVisibilityModel}
+            onColumnVisibilityModelChange={handleColumnVisibilityModelChange}
             paginationModel={paginationModel}
             onPaginationModelChange={handlePaginationModelChange}
             paginationMode='server'

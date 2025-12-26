@@ -12,6 +12,7 @@ import type { FilterModel, SortModel } from '@/types/assets';
 export enum DataGridId {
   LocationsList = '018fb1b6-4c2a-7d46-b8a5-3f0e4a962f90',
   TicketsList = '018fb1b6-4c2a-7d46-b8a5-3f0e4a962f91',
+  AssetsList = '018fb1b6-4c2a-7d46-b8a5-3f0e4a962f92',
 }
 
 export type DataGridDensity = 'compact' | 'standard' | 'comfortable';
