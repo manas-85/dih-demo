@@ -27,6 +27,8 @@ import {
   MenuItem,
   Select,
   CircularProgress,
+  Popover,
+  Box,
 } from '@mui/material';
 import { useDialog } from 'src/lib/hooks/use-dialog';
 import {
@@ -165,6 +167,10 @@ const Page = () => {
     lastUpdated: false,
     comments: true,
   });
+  const [notesPopoverAnchor, setNotesPopoverAnchor] = React.useState<HTMLElement | null>(null);
+  const [notesPopoverRowId, setNotesPopoverRowId] = React.useState<string | null>(null);
+  const [notesPopoverValue, setNotesPopoverValue] = React.useState<string>('');
+  const [notesPopoverMaxLength, setNotesPopoverMaxLength] = React.useState<number>(1000);
   const params = useParams<{ ticketId: string }>();
 
   const mediaDrawerField = React.useMemo(() => {
@@ -652,7 +658,7 @@ const Page = () => {
     '& .MuiDataGrid-row:hover': {
       backgroundColor: 'primary.lightest',
       '& .MuiDataGrid-cell': {
-        backgroundColor: 'primary.lightest',
+        backgroundColor: theme?.palette?.mode === 'dark' ? 'neutral.700' : 'neutral.200',
       },
     },
     // "Not configured" helper text: show "-" by default, switch to text on cell hover
@@ -674,10 +680,8 @@ const Page = () => {
     '& .MuiDataGrid-cell .not-configured-container': {
       display: 'block',
       width: '100%',
-      backgroundColor:
-        (theme?.palette as any)?.neutral?.[50] ||
-        (theme?.palette as any)?.grey?.[100] ||
-        '#F5F5F5',
+      // backgroundColor: theme?.palette?.mode === 'dark' ? 'rgb(122,46,14,0.2)' : 'error.lightest', // Old color
+      backgroundColor: theme?.palette?.mode === 'dark' ? 'neutral.800' : 'neutral.100',
       borderRadius: '4px',
       padding: '2px 6px',
       boxSizing: 'border-box',
@@ -775,12 +779,18 @@ const Page = () => {
       color: '#ECEFF1',
       opacity: 1,
     },
-    // Subtle zebra striping for body rows
+    // Subtle zebra striping for body rows (theme-aware for light and dark mode)
     '& .MuiDataGrid-virtualScrollerRenderZone .MuiDataGrid-row:nth-of-type(odd)': {
-      backgroundColor: theme?.palette?.action?.hover || '#FAFAFA',
+      backgroundColor:
+        theme?.palette?.mode === 'dark'
+          ? 'neutral.900'
+          : 'neutral.50',
     },
     '& .MuiDataGrid-virtualScrollerRenderZone .MuiDataGrid-row:nth-of-type(even)': {
-      backgroundColor: '#FFFFFF',
+      backgroundColor:
+        theme?.palette?.mode === 'dark'
+          ? 'rgba(0, 0, 0, 0.3)'
+          : '#FFFFFF',
     },
     // Remove borders from all cells including notes column - override theme styles and center vertically
     '& .MuiDataGrid-cell[data-field="comments"]': {
@@ -2640,12 +2650,25 @@ const Page = () => {
       renderCell: (params: any) => {
         const currentRow = params.api.getRow(params.id);
         const currentValue = currentRow?.[params.field] ?? params.value;
-        const notesMaxLength = typeof params?.row?.notesMaxLength === 'number' && params.row.notesMaxLength > 0 ? params.row.notesMaxLength : 1000;
+        const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
+        const isEditable = params?.row?.hasNotesConfig && isLeaf;
+
+        const handleCellClick = (event: React.MouseEvent<HTMLElement>) => {
+          if (isEditable) {
+            event.stopPropagation();
+            const notesMaxLength = typeof params?.row?.notesMaxLength === 'number' && params.row.notesMaxLength > 0 ? params.row.notesMaxLength : 1000;
+            setNotesPopoverAnchor(event.currentTarget);
+            setNotesPopoverRowId(params.id);
+            setNotesPopoverValue(currentValue || '');
+            setNotesPopoverMaxLength(notesMaxLength);
+          }
+        };
+
         return (
           <>
             {!params?.row?.hasNotesConfig ? (
               Array.isArray(params?.row?.hierarchy) &&
-              (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
+                (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
                 <Tooltip title='Not configured'>
                   <Typography
                     variant='body2'
@@ -2653,81 +2676,49 @@ const Page = () => {
                     className='not-configured-container'
                     sx={{ fontStyle: 'italic' }}
                   >
-                    {/* <span className='default-label'>-</span> */}
                     <span className='hover-label'>Not configured</span>
                   </Typography>
                 </Tooltip>
               ) : null
             ) : (
-              <TextField
-                value={currentValue}
-                onChange={e => {
-                  const input = e.target.value ?? '';
-                  const newValue = input.length > notesMaxLength ? input.slice(0, notesMaxLength) : input;
-                  // Update ticketsData state directly
-                  setTicketsData((prev: any[]) =>
-                    prev.map((row: any) =>
-                      row.id === params.id ? { ...row, comments: newValue } : row
-                    )
-                  );
-                  // Update the row data in DataGrid
-                  params.api.updateRows([{ id: params.id, comments: newValue }]);
-                  // Also update formik
-                  formik.setFieldValue(`${params.id}.comments`, newValue, false);
-                }}
-                autoFocus
-                fullWidth
-                multiline
-                minRows={1}
-                maxRows={2}
-                disabled={!params?.row?.hasNotesConfig || !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))}
-                variant="standard"
-                inputProps={{ maxLength: notesMaxLength }}
+              <Box
+                onClick={handleCellClick}
                 sx={{
-                  padding: '0 !important',
-                  margin: '0 !important',
-                  '& .MuiInput-root': {
-                    padding: '0 !important',
-                    margin: '0 !important',
-                    display: 'flex',
-                    alignItems: 'center',
-                    minHeight: 'auto',
-                  },
-                  '& .MuiInputBase-root': {
-                    padding: '0 !important',
-                    margin: '0 !important',
-                    display: 'flex',
-                    alignItems: 'center',
-                    minHeight: 'auto',
-                  },
-                  '& .MuiInputBase-input': {
-                    padding: '0 !important',
-                    textAlign: 'left',
-                    display: 'flex',
-                    alignItems: 'center',
-                    lineHeight: '1.5',
-                  },
-                  '& textarea.MuiInputBase-input': {
-                    padding: '0 !important',
-                    display: 'flex',
-                    alignItems: 'center',
-                    overflow: 'hidden',
-                  },
-                  '& .MuiInput-underline:before': {
-                    borderBottom: 'none !important',
-                  },
-                  '& .MuiInput-underline:hover:before': {
-                    borderBottom: 'none !important',
-                  },
-                  '& .MuiInput-underline:after': {
-                    borderBottom: 'none !important',
-                  },
-                  '& .MuiInput-underline.Mui-focused:after': {
-                    borderBottom: 'none !important',
-                    transform: 'none !important',
+                  width: '100%',
+                  height: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  cursor: isEditable ? 'pointer' : 'default',
+                  padding: '8px 16px',
+                  margin: '-8px -16px',
+                  '&:hover': {
+                    backgroundColor: isEditable ? 'action.hover' : 'transparent',
                   },
                 }}
-              />
+              >
+                <Tooltip title={currentValue || ''} arrow>
+                  <Typography
+                    variant='body2'
+                    sx={{
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      lineHeight: '1.5',
+                      whiteSpace: 'normal',
+                      wordBreak: 'break-word',
+                      width: '100%',
+                      userSelect: 'none', // Prevent text selection
+                      WebkitUserSelect: 'none',
+                      MozUserSelect: 'none',
+                      msUserSelect: 'none',
+                    }}
+                  >
+                    {currentValue || ''}
+                  </Typography>
+                </Tooltip>
+              </Box>
             )}
           </>
         );
@@ -2736,20 +2727,24 @@ const Page = () => {
         const currentRow = params.api.getRow(params.id);
         const currentValue = currentRow?.[params.field] ?? params.value;
         const notesMaxLength = typeof params?.row?.notesMaxLength === 'number' && params.row.notesMaxLength > 0 ? params.row.notesMaxLength : 1000;
+
         return (
           <TextField
             value={currentValue}
             onChange={e => {
               const input = e.target.value ?? '';
               const newValue = input.length > notesMaxLength ? input.slice(0, notesMaxLength) : input;
+
               // Update ticketsData state directly
               setTicketsData((prev: any[]) =>
                 prev.map((row: any) =>
                   row.id === params.id ? { ...row, comments: newValue } : row
                 )
               );
+
               // Update the row data in DataGrid
               params.api.updateRows([{ id: params.id, comments: newValue }]);
+
               // Also update formik
               formik.setFieldValue(`${params.id}.comments`, newValue, false);
             }}
@@ -2757,9 +2752,10 @@ const Page = () => {
             fullWidth
             multiline
             minRows={1}
-            maxRows={2}
             disabled={
-              !params?.row?.hasNotesConfig || !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
+              !params?.row?.hasNotesConfig ||
+              !(Array.isArray(params?.row?.hierarchy) &&
+                (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
             }
             variant="standard"
             inputProps={{ maxLength: notesMaxLength }}
@@ -2769,29 +2765,20 @@ const Page = () => {
               '& .MuiInput-root': {
                 padding: '0 !important',
                 margin: '0 !important',
-                display: 'flex',
-                alignItems: 'center',
-                minHeight: 'auto',
               },
               '& .MuiInputBase-root': {
                 padding: '0 !important',
                 margin: '0 !important',
-                display: 'flex',
-                alignItems: 'center',
-                minHeight: 'auto',
               },
               '& .MuiInputBase-input': {
                 padding: '0 !important',
                 textAlign: 'left',
-                display: 'flex',
-                alignItems: 'center',
                 lineHeight: '1.5',
               },
               '& textarea.MuiInputBase-input': {
                 padding: '0 !important',
-                display: 'flex',
-                alignItems: 'center',
-                overflow: 'hidden',
+                overflow: 'auto !important',
+                resize: 'none',
               },
               '& .MuiInput-underline:before': {
                 borderBottom: 'none !important',
@@ -2810,7 +2797,7 @@ const Page = () => {
           />
         );
       },
-    },
+    }
     // {
     //   field: 'media',
     //   headerName: 'Media',
@@ -3200,8 +3187,13 @@ const Page = () => {
                     }}
                     // Auto-start edit mode when cells are clicked or focused
                     onCellClick={(params: GridCellParams, event: MuiEvent) => {
-                      // Only handle clicks on editable data columns (value, optionChoice, comments)
-                      if (!params.field || !['value', 'optionChoice', 'comments'].includes(params.field)) {
+                      // Skip comments field - it uses a popover instead of inline editing
+                      if (params.field === 'comments') {
+                        return;
+                      }
+
+                      // Only handle clicks on editable data columns (value, optionChoice)
+                      if (!params.field || !['value', 'optionChoice'].includes(params.field)) {
                         return;
                       }
 
@@ -3214,8 +3206,6 @@ const Page = () => {
                         isEditable = !!params?.row?.hasOptionChoice;
                       } else if (params.field === 'value') {
                         isEditable = !!params?.row?.hasValueConfig;
-                      } else if (params.field === 'comments') {
-                        isEditable = !!params?.row?.hasNotesConfig;
                       }
 
                       // Start edit mode on single click for editable cells
@@ -3860,6 +3850,93 @@ const Page = () => {
           </Stack>
         }
       />
+      {/* Notes Popover for editing */}
+      <Popover
+        open={Boolean(notesPopoverAnchor)}
+        anchorEl={notesPopoverAnchor}
+        onClose={() => {
+          setNotesPopoverAnchor(null);
+          setNotesPopoverRowId(null);
+          setNotesPopoverValue('');
+          setNotesPopoverMaxLength(1000);
+        }}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'left',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'left',
+        }}
+        PaperProps={{
+          sx: {
+            minWidth: 400,
+            maxWidth: 600,
+            p: 2,
+          },
+        }}
+      >
+        <Box>
+          <Typography variant='subtitle2' fontWeight={600} mb={1}>
+            Edit Notes
+          </Typography>
+          <TextField
+            fullWidth
+            multiline
+            minRows={4}
+            maxRows={10}
+            value={notesPopoverValue}
+            onChange={(e) => {
+              const input = e.target.value ?? '';
+              const newValue = input.length > notesPopoverMaxLength ? input.slice(0, notesPopoverMaxLength) : input;
+              setNotesPopoverValue(newValue);
+            }}
+            placeholder='Enter notes...'
+            inputProps={{ maxLength: notesPopoverMaxLength }}
+            autoFocus
+            sx={{ mb: 2 }}
+          />
+          <Stack direction='row' spacing={1} justifyContent='flex-end'>
+            <Button
+              variant='outlined'
+              size='small'
+              onClick={() => {
+                setNotesPopoverAnchor(null);
+                setNotesPopoverRowId(null);
+                setNotesPopoverValue('');
+                setNotesPopoverMaxLength(1000);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant='contained'
+              size='small'
+              onClick={() => {
+                if (notesPopoverRowId) {
+                  const newValue = notesPopoverValue;
+                  
+                  // Update ticketsData state directly
+                  setTicketsData((prev: any[]) =>
+                    prev.map((row: any) =>
+                      row.id === notesPopoverRowId ? { ...row, comments: newValue } : row
+                    )
+                  );
+
+                  // Also update formik
+                  formik.setFieldValue(`${notesPopoverRowId}.comments`, newValue, false);
+                }
+                setNotesPopoverAnchor(null);
+                setNotesPopoverRowId(null);
+                setNotesPopoverValue('');
+                setNotesPopoverMaxLength(1000);
+              }}
+            >
+              Save
+            </Button>
+          </Stack>
+        </Box>
+      </Popover>
       <LightGallery onInit={onInit} addClass='lightGallery-Wrapper' dynamic={true} plugins={[lgZoom, lgThumbnail]} dynamicEl={dynamicEl} />
     </>
   );
