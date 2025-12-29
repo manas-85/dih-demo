@@ -66,6 +66,8 @@ import { assetTypesApi } from '@/app/api/assets/asset-types';
 import { AssetType, CreateAssetTypeRequest, UpdateAssetTypeRequest } from 'src/types/asset-types';
 import { formatLastModifiedDate, formatTimestampForExport } from '@/lib/utils/helpers';
 import { createExcelPreProcess, createExcelPostProcess } from '@/lib/utils/excel-export-helpers';
+import { DataGridId } from '@/types/dataGridState';
+import { usePersistentDataGridState } from '@/lib/hooks/use-persistent-data-grid-state';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -119,9 +121,19 @@ const Page = () => {
   const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
   const openExportMenu = Boolean(exportAnchorEl);
 
-  // Density state management
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'comfortable').toLowerCase();
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  // Generic persistent grid state (sort, filter, density, column visibility)
+  // Note: No type filter persistence needed for this page
+  const {
+    sortModel,
+    filterModel,
+    density,
+    columnVisibilityModel,
+    isStateLoaded,
+    handleSortModelChange,
+    handleFilterModelChange,
+    handleDensityChange,
+    handleColumnVisibilityModelChange,
+  } = usePersistentDataGridState(DataGridId.AssetTypesList, {});
 
   // Avatar colors
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
@@ -701,10 +713,6 @@ const Page = () => {
     fetchAssetTypes();
   }, []);
 
-  // Persist density changes to localStorage
-  useEffect(() => {
-    localStorage.setItem('gridDensity', density);
-  }, [density]);
 
   return (
     <>
@@ -758,7 +766,13 @@ const Page = () => {
               rows={filteredAssetTypes}
               columns={columns}
               density={density}
-              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+              onDensityChange={handleDensityChange}
+              filterModel={filterModel}
+              onFilterModelChange={handleFilterModelChange}
+              sortModel={sortModel}
+              onSortModelChange={handleSortModelChange}
+              columnVisibilityModel={columnVisibilityModel}
+              onColumnVisibilityModelChange={handleColumnVisibilityModelChange}
               sx={dataGridStylesListView}
               pagination={showPagination}
               loading={isLoading}

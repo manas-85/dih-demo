@@ -142,113 +142,24 @@ import dayjs from 'dayjs';
 import { useAuth } from 'src/lib/stores/auth-store';
 import { formatExportTimestamp } from 'src/custom-components/reusable-functions/functions';
 import { downloadFileFromBase64, downloadFileFromBlob, createDownloadProgressTracker, createPreparingProgressTracker } from '@/lib/utils/helpers';
+import { DataGridId } from '@/types/dataGridState';
+import { usePersistentDataGridState } from '@/lib/hooks/use-persistent-data-grid-state';
+import {
+  getApiFieldName as getApiFieldNameUtil,
+  getGridFieldName as getGridFieldNameUtil,
+  getApiValue as getApiValueUtil,
+  getFilterOptions as getFilterOptionsUtil,
+  convertGridFilterToApiFilter as convertGridFilterToApiFilterUtil,
+  createFilterChangeHandler,
+  extractTypeFilterIds,
+  createTypeFilterIdsKey,
+  isAllTypesSelected,
+  createTypeFilterHandler,
+  useGridFieldNameConversion,
+  createClearFiltersHandler,
+} from '@/lib/utils/grid-state-persistence-helpers';
 
-const TicketType = [
-  {
-    id: 0,
-    name: 'Maintenance',
-  },
-  {
-    id: 1,
-    name: 'Assets',
-  },
-  {
-    id: 2,
-    name: 'Travel Expense',
-  },
-  {
-    id: 3,
-    name: 'Deployment',
-  },
-  {
-    id: 4,
-    name: 'Operations',
-  },
-  {
-    id: 5,
-    name: 'Inspection',
-  },
-];
 
-const maintenanceType = [
-  {
-    id: 0,
-    name: 'Preventive Maintenance',
-  },
-  {
-    id: 1,
-    name: 'Corrective Maintenance',
-  },
-];
-
-const assetsType = [
-  {
-    id: 0,
-    name: 'Asset Decommissioning',
-  },
-  {
-    id: 1,
-    name: 'Asset Audit',
-  },
-];
-
-const travelExpenseType = [
-  {
-    id: 0,
-    name: 'Operational Visit',
-  },
-];
-
-const deploymentType = [
-  {
-    id: 0,
-    name: 'Site Assessment',
-  },
-  {
-    id: 1,
-    name: 'Site Acquisition Report (SAR)',
-  },
-  {
-    id: 2,
-    name: 'C&I Acceptance',
-  },
-  {
-    id: 3,
-    name: 'PAC',
-  },
-];
-
-const operationType = [
-  {
-    id: 0,
-    name: 'Backhaul Troubleshooting',
-  },
-  {
-    id: 1,
-    name: 'Site Access Management',
-  },
-  {
-    id: 2,
-    name: 'Performance Testing',
-  },
-];
-
-const inspectionType = [
-  {
-    id: 0,
-    name: 'Performance Check',
-  },
-];
-
-const projectsList = [
-  { label: '5G RAN Deployment' },
-  { label: 'Capacity Enhancement' },
-  { label: 'Asset Audit' },
-  { label: 'Fiber Deployment' },
-  { label: 'EV Charger Deployment' },
-  { label: 'Power System Upgrade' },
-  { label: 'Antenna Installation' },
-];
 
 interface EditedCells {
   [key: string]: {
@@ -356,8 +267,7 @@ const Page = () => {
   const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
   const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
 
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = useState<GridDensity>(storedGridDensity as GridDensity);
+  // Density is now managed by usePersistentDataGridState hook
 
   const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = useState(true);
@@ -426,43 +336,15 @@ const Page = () => {
 
   // Server-side state variables
   const [ticketsData, setTicketsData] = useState<any[]>([]);
-  const [isLoadingTickets, setIsLoadingTickets] = useState<boolean>(false);
+  // Start with loading true - will be set to false after first data fetch completes
+  const [isLoadingTickets, setIsLoadingTickets] = useState<boolean>(true);
   const [ticketsError, setTicketsError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(100);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
-  const [sortModel, setSortModel] = useState<GridSortModel>([]);
-  const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
-  const [filterModelApi, setFilterModelApi] = useState<GridFilterModel>({ items: [] });
   const [searchQuery, setSearchQuery] = useState<string>('');
   const abortControllerRef = useRef<AbortController | null>(null);
-
-  // ---------------- Column Visibility Persistence (per-user) ----------------
-  const currentUserId = user?.id || 'anonymous';
-  const columnVisibilityStorageKey = `ticketsGrid:columnVisibility:${currentUserId}`;
-  const [columnVisibilityModel, setColumnVisibilityModel] = useState<Record<string, boolean>>(() => {
-    try {
-      const raw = localStorage.getItem(columnVisibilityStorageKey);
-      if (!raw) return {};
-      const parsed = JSON.parse(raw);
-      // Always enforce Ticket ID visibility
-      return { ...parsed, ticketId: true };
-    } catch {
-      return {};
-    }
-  });
-
-  const handleColumnVisibilityModelChange = useCallback(
-    (model: any) => {
-      const enforced = { ...model, ticketId: true };
-      setColumnVisibilityModel(enforced);
-      try {
-        localStorage.setItem(columnVisibilityStorageKey, JSON.stringify(enforced));
-      } catch {}
-    },
-    [columnVisibilityStorageKey]
-  );
 
   const [appliedFilters, setAppliedFilters] = useState({
     ticketID: [],
@@ -781,12 +663,9 @@ const Page = () => {
   };
 
   // Function to get filterOptions for a column by matching field name
-  const getFilterOptions = (fieldName: string) => {
-    const filterData = gridFilterOptions?.columns?.find(
-      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
-    );
-    return filterData?.filterOptions;
-  };
+  const getFilterOptions = useCallback((fieldName: string) => {
+    return getFilterOptionsUtil(gridFilterOptions, fieldName);
+  }, [gridFilterOptions]);
 
   // Fetch all ticket types to check if any exist
   const fetchTicketTypes = async () => {
@@ -804,36 +683,62 @@ const Page = () => {
   };
 
   // Helper function to get API field name from grid filter options
-  const getApiFieldName = (columnField: string): string => {
-    const filterData = gridFilterOptions?.columns?.find(
-      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
-    );
-    return filterData?.filterField || ''; // Fallback to original field name if not found
-  };
+  const getApiFieldName = useCallback((columnField: string): string => {
+    return getApiFieldNameUtil(gridFilterOptions, columnField);
+  }, [gridFilterOptions]);
+
+  // Function to convert API field names back to grid column field names
+  // This is used when loading persisted state to convert API field names back to grid field names
+  const getGridFieldName = useCallback((apiField: string): string => {
+    return getGridFieldNameUtil(gridFilterOptions, apiField);
+  }, [gridFilterOptions]);
+
+  // Generic persistent grid state (sort, filter, density, column visibility)
+  const {
+    sortModel,
+    filterModel: gridFilterModel,
+    density,
+    columnVisibilityModel,
+    typeFilterSelection,
+    isStateLoaded,
+    getCombinedFilterModel,
+    handleSortModelChange,
+    handleFilterModelChange,
+    handleDensityChange,
+    handleColumnVisibilityModelChange,
+    setTypeFilterSelection,
+  } = usePersistentDataGridState(DataGridId.TicketsList, {
+    enableTypeFilterPersistence: true,
+    typeFilterFieldName: 'TicketTypeId',
+    // Use the same field name converter as API calls to ensure consistency
+    fieldNameConverter: getApiFieldName,
+    // Convert API field names back to grid column field names when loading persisted state
+    fieldNameReverseConverter: getGridFieldName,
+    // Wait for gridFilterOptions to load before fetching persisted state
+    // This ensures field name conversion can happen immediately when state is loaded
+    isReadyToLoad: () => {
+      return !!gridFilterOptions?.columns;
+    },
+  });
+
+  // Ticket Type quick filter (AUG-363 - multi-select support) - use generic typeFilterSelection from hook
+  // typeFilterSelection stores filter items, extract IDs for use
+  const selectedTicketTypeIds = extractTypeFilterIds(typeFilterSelection);
+  
+  // Create a stable string representation for dependency tracking
+  const selectedTicketTypeIdsKey = useMemo(() => {
+    return createTypeFilterIdsKey(selectedTicketTypeIds);
+  }, [selectedTicketTypeIds]);
 
   // Helper function to get API value from grid filter options
-  const getApiValue = (columnField: string, itemValue: any): any => {
-    const filterData = gridFilterOptions?.columns?.find(
-      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
-    );
-
-    // Find the matching filter option value
-    const matchingOption = filterData?.filterOptions?.find(option => option.value === itemValue || option.label === itemValue);
-
-    return matchingOption?.value || itemValue || '';
-  };
+  const getApiValue = useCallback((columnField: string, itemValue: any): any => {
+    return getApiValueUtil(gridFilterOptions, columnField, itemValue);
+  }, [gridFilterOptions]);
 
   // Convert MUI Grid filter to API filter format
-  const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): FilterModel => {
-    return {
-      items: gridFilter.items.map(item => ({
-        field: getApiFieldName(item.field),
-        operator: item.operator,
-        value: getApiValue(item.field, item.value),
-      })),
-      linkOperator: (gridFilter.logicOperator === GridLogicOperator.Or ? 'Or' : 'And') as 'And' | 'Or',
-    };
-  };
+  const convertGridFilterToApiFilter = useCallback((gridFilter: GridFilterModel): FilterModel => {
+    return convertGridFilterToApiFilterUtil(gridFilter, getApiFieldName, getApiValue);
+  }, [getApiFieldName, getApiValue]);
 
   // Fetch tickets data from API
   const fetchTicketsData = async (request: any) => {
@@ -891,39 +796,31 @@ const Page = () => {
     }
   };
 
-  // Debounced filter change handler
+  // Debounced filter change handler - triggers API call when filters are actually applied
   const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
-    setFilterModel(newFilterModel);
+    // Trigger API call with the new filter model combined with type filters
+    const typeFilters = typeFilterSelection || [];
+    const combinedFilterModel: GridFilterModel = {
+      ...newFilterModel,
+      items: [...newFilterModel.items, ...typeFilters],
+      logicOperator: newFilterModel.logicOperator || GridLogicOperator.Or,
+    };
+    
+    await fetchTicketsData({
+      page: 1, // Reset to first page when filters change
+      pageSize: pageSize,
+      globalSearch: searchQuery,
+      sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+      filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+    });
   }, 500); // 0.5 second delay to batch filter changes
 
   // Server-side filtering handler
-  const onFilterChange = useCallback(
-    (newFilterModel: GridFilterModel) => {
-      setFilterModelApi(newFilterModel);
-      if (newFilterModel.items.every(item => item.value !== undefined && item.value !== null && item.value !== '')) {
-        // Check if filters have actually changed (deep comparison via JSON)
-        const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
-
-        // Check if any filter has a meaningful value
-        const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
-
-        // Apply filters if changed and have values
-        if (hasFiltersChanged && hasFilterValues) {
-          debouncedFilterChange(newFilterModel);
-        }
-        // Clear filters if changed, no values now, but had values before
-        else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
-          debouncedFilterChange(newFilterModel);
-        }
-      }
-    },
-    [debouncedFilterChange, filterModel]
-  );
-
-  // Server-side sorting handler
-  const handleSortModelChange = useCallback((newSortModel: GridSortModel) => {
-    setSortModel(newSortModel);
-  }, []);
+  const onFilterChange = createFilterChangeHandler({
+    handleFilterModelChange,
+    gridFilterModel,
+    debouncedFilterChange,
+  });
 
   let preventPanelOpen = false; // Declare flag outside to track the state across clicks
 
@@ -1016,12 +913,13 @@ const Page = () => {
         setTicketsToDelete([]);
 
         // Refetch the grid data
+        const combinedFilterModel = getCombinedFilterModel();
         await fetchTicketsData({
           page: currentPage,
           pageSize: pageSize,
           sortModel: sortModel,
-          filterModel: filterModelApi,
-          searchQuery: searchQuery,
+          filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+          globalSearch: searchQuery,
         });
       } else {
         showSnackbar('error', `Failed to delete ticket${isPlural ? 's' : ''}`);
@@ -1072,7 +970,8 @@ const Page = () => {
           .filter(Boolean); // Remove any undefined/null fields
 
         // Prepare filterModel with selected rows if any
-        const baseFilterModel = convertGridFilterToApiFilter(filterModel);
+        const combinedFilterModel = getCombinedFilterModel();
+        const baseFilterModel = convertGridFilterToApiFilter(combinedFilterModel);
         let finalFilterModel: any = {
           items: [...(baseFilterModel.items || [])],
           LinkOperator: baseFilterModel.linkOperator || 'And',
@@ -1944,8 +1843,7 @@ const Page = () => {
   // const [ticketTypes, setTicketTypes] = useState<{ id: string; name: string }[]>([]);
   const [ticketTypesApi, setTicketTypesApi] = useState<string[]>([]);
   const [ticketTypesLoading, setTicketTypesLoading] = useState<boolean>(false);
-  // AUG-363: Ticket Type quick filter multi-select
-  const [selectedTicketTypeIds, setSelectedTicketTypeIds] = useState<string[]>([]);
+  // AUG-363: Ticket Type quick filter multi-select - now managed by usePersistentDataGridState hook
   const [workflowOptions, setWorkflowOptions] = useState<string[]>([]);
   const [workflowLoading, setWorkflowLoading] = useState<boolean>(false);
   const [ticketTypeConfiguration, setTicketTypeConfiguration] = useState<any>(null);
@@ -2306,7 +2204,7 @@ const Page = () => {
   // Inside your CustomToolbar component
   const handleShowSelected = () => {
     // Logic to show only selected rows
-    setFilterModel({ items: [] });
+    handleFilterModelChange({ items: [] });
     setShowAllRows(false);
     handleClose(); // Assuming this is to close the menu
   };
@@ -3065,24 +2963,34 @@ const Page = () => {
   }, []);
 
   // Initialize tickets data function
-  const initializeData = async () => {
+  const initializeData = useCallback(async () => {
+    // Don't fetch data until persistent state is loaded
+    if (!isStateLoaded) {
+      return;
+    }
+
     try {
+      // Get combined filterModel (includes both regular filters and type filters)
+      const combinedFilterModel = getCombinedFilterModel();
+      
       await fetchTicketsData({
         page: currentPage,
         pageSize: pageSize,
-        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-        filterModel: convertGridFilterToApiFilter(filterModel),
         globalSearch: searchQuery,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+        filterModel: convertGridFilterToApiFilter(combinedFilterModel),
       });
     } catch (error) {
       console.error('Error initializing tickets data:', error);
     }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, pageSize, searchQuery, sortModel, isStateLoaded, selectedTicketTypeIdsKey]); // Include selectedTicketTypeIdsKey to re-fetch when type filter changes
 
   // Fetch tickets data when page, pageSize, sortModel, or filterModel changes
+  // Only fetch data after persistent state is loaded
   useEffect(() => {
-    // Only fetch if ticket types have been loaded
-    if (!isLoadingTicketTypes && ticketTypes?.length > 0) {
+    // Only fetch if ticket types have been loaded and state is loaded
+    if (!isLoadingTicketTypes && ticketTypes?.length > 0 && isStateLoaded) {
       initializeData();
     }
 
@@ -3092,7 +3000,11 @@ const Page = () => {
         abortControllerRef.current.abort();
       }
     };
-  }, [currentPage, pageSize, sortModel, filterModel, searchQuery, isLoadingTicketTypes, ticketTypes?.length]);
+  }, [initializeData, isLoadingTicketTypes, ticketTypes?.length, isStateLoaded]);
+
+  // Re-apply field name conversion when gridFilterOptions loads
+  // This ensures filters loaded from persisted state are converted to grid field names
+  useGridFieldNameConversion(gridFilterOptions, gridFilterModel, getGridFieldName, handleFilterModelChange);
 
   // Handle pagination model changes
   const handlePaginationModelChange = (newModel: GridPaginationModel) => {
@@ -3176,78 +3088,31 @@ const Page = () => {
   const { isFormValid } = useTicketValidation();
 
   /**
-   *
+   * Clear all filters
    */
-  const clearFilters = () => {
-    setSelectedTicketTypeIds([]);
-    setFilterModel({ items: [] });
-    setPaginationModel(prev => ({ ...prev, page: 0 }));
-  };
+  const clearFilters = createClearFiltersHandler({
+    setTypeFilterSelection,
+    typeFilterFieldName: 'TicketTypeId',
+    handleFilterModelChange,
+    setPaginationModel,
+  });
 
   // AUG-363: Ticket Type multi-select quick filter helpers
   const ALL_TICKET_TYPES_VALUE = 'All';
 
-  const applyTicketTypeFilters = (ids: string[]) => {
-    if (ids.length === 0) {
-      setFilterModel({ items: [] });
-      return;
-    }
-
-    const allTypeIds = ticketTypes.map(type => type.id);
-
-    // If all ticket types are selected, treat it as "no filter" (send null to API)
-    if (ids.length === allTypeIds.length) {
-      setFilterModel({ items: [] });
-      return;
-    }
-
-    const filterItems = ids.map(id => ({
-      field: 'TicketTypeId',
-      operator: 'is',
-      value: id,
-    }));
-
-    setFilterModel(prev => ({
-      ...prev,
-      items: filterItems,
-      // Use OR logic between selected ticket types
-      logicOperator: GridLogicOperator.Or,
-    }));
-  };
-
   // Helper to determine if all ticket types are selected (for "All" checkbox visual state)
   const isAllTicketTypesSelected = useMemo(() => {
-    const totalTypes = Array.isArray(ticketTypes) ? ticketTypes.length : 0;
-    const selectedCount = Array.isArray(selectedTicketTypeIds) ? selectedTicketTypeIds.length : 0;
-    return totalTypes > 0 && selectedCount === totalTypes;
+    return isAllTypesSelected(ticketTypes, selectedTicketTypeIds);
   }, [ticketTypes, selectedTicketTypeIds]);
 
-  function handleTicketTypeFilter(id: string): any {
-    setCurrentPage(1); // reset to default
-
-    // Handle "All" option
-    if (id === ALL_TICKET_TYPES_VALUE) {
-      const allTypeIds = ticketTypes.map(type => type.id);
-      const nextSelected =
-        selectedTicketTypeIds.length === allTypeIds.length ? [] : allTypeIds;
-
-      setSelectedTicketTypeIds(nextSelected);
-      applyTicketTypeFilters(nextSelected);
-      return;
-    }
-
-    // Toggle individual Ticket Type id
-    let nextSelected: string[];
-
-    if (selectedTicketTypeIds.includes(id)) {
-      nextSelected = selectedTicketTypeIds.filter(value => value !== id);
-    } else {
-      nextSelected = [...selectedTicketTypeIds, id]; 
-    }
-
-    setSelectedTicketTypeIds(nextSelected);
-    applyTicketTypeFilters(nextSelected);
-  }
+  const handleTicketTypeFilter = createTypeFilterHandler({
+    setTypeFilterSelection,
+    typeFilterFieldName: 'TicketTypeId',
+    allTypes: ticketTypes || [],
+    selectedTypeIds: selectedTicketTypeIds,
+    setCurrentPage,
+    allTypesValue: ALL_TICKET_TYPES_VALUE,
+  });
 
   return (
     <>
@@ -3385,7 +3250,8 @@ const Page = () => {
         !isLoadingTickets &&
         ticketsData?.length === 0 &&
         !searchQuery &&
-        filterModel.items.length === 0 &&
+        gridFilterModel.items.length === 0 &&
+        selectedTicketTypeIds.length === 0 &&
         isLoadingTickets == false ? (
         // Empty state when ticket types exist but no tickets have been created (and no active filters/search)
         <Card>
@@ -3441,7 +3307,7 @@ const Page = () => {
               rows={ticketsData}
               columns={columns}
               density={density}
-              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+              onDensityChange={handleDensityChange}
               disableVirtualization
               sx={{
                 ...dataGridStylesListView,
@@ -3472,10 +3338,17 @@ const Page = () => {
               sortModel={sortModel}
               onSortModelChange={handleSortModelChange}
               filterMode='server'
-              filterModel={filterModelApi}
+              filterModel={gridFilterModel}
               onFilterModelChange={onFilterChange}
               columnVisibilityModel={Object.keys(columnVisibilityModel).length ? columnVisibilityModel : undefined}
-              onColumnVisibilityModelChange={handleColumnVisibilityModelChange}
+              onColumnVisibilityModelChange={(newModel) => {
+                // Ensure Ticket ID is always visible
+                const updatedModel = {
+                  ...newModel,
+                  ticketId: true,
+                };
+                handleColumnVisibilityModelChange(updatedModel);
+              }}
               loading={isLoadingTickets}
               pagination
               initialState={{
@@ -3829,12 +3702,13 @@ const Page = () => {
           onSuccess={() => {
             setCreateDrawer(false);
             // Refresh the tickets data
+            const combinedFilterModel = getCombinedFilterModel();
             fetchTicketsData({
-              pageNumber: paginationModel.page + 1,
+              page: paginationModel.page + 1,
               pageSize: paginationModel.pageSize,
-              sortBy: sortModel.length > 0 ? sortModel[0].field : undefined,
-              sortDirection: sortModel.length > 0 ? sortModel[0].sort : undefined,
-              filters: convertGridFilterToApiFilter(filterModel),
+              sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+              filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+              globalSearch: searchQuery,
             });
           }}
           showSnackbar={showSnackbar}
@@ -4303,16 +4177,15 @@ const Page = () => {
           }}
           onSuccess={() => {
             // Refresh tickets data after successful update
-            if (filterModel && sortModel) {
-              const request = {
-                page: currentPage,
-                pageSize: pageSize,
-                filterModel: filterModel,
-                sortModel: sortModel,
-                searchQuery: searchQuery,
-              };
-              fetchTicketsData(request);
-            }
+            const combinedFilterModel = getCombinedFilterModel();
+            const request = {
+              page: currentPage,
+              pageSize: pageSize,
+              filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+              sortModel: sortModel,
+              globalSearch: searchQuery,
+            };
+            fetchTicketsData(request);
           }}
           ticketId={editingTicketId}
           ticketNumber={editingTicketNumber || undefined}
