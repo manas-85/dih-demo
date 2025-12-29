@@ -459,6 +459,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const [typeName, setTypeName] = useState<string>('');
   const [createFromValue, setCreateFromValue] = useState<string>('emptyform');
   const [source, setSource] = useState<string>('gallery');
+  
+  // Track sections with validation errors (empty sections)
+  const [emptySectionIds, setEmptySectionIds] = useState<Set<string | number>>(new Set());
 
 
   // Horizontal scroll for chip views
@@ -1090,20 +1093,95 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   );
 
   /**
+   * Validation function to check if configuration is valid before saving
+   * Returns { isValid: boolean, errorMessage?: string }
+   */
+  const validateConfiguration = useCallback((): { isValid: boolean; errorMessage?: string } => {
+    // Filter out deleted sections for validation
+    const activeSections = sections.filter(section => !section.isDeleted);
+    
+    // Check if all sections have names
+    const sectionsWithoutNames = activeSections.filter(section => {
+      const name = getSectionName(section);
+      return !name || name.trim() === '';
+    });
+    if (sectionsWithoutNames.length > 0) {
+      return { isValid: false, errorMessage: 'All sections must have a name.' };
+    }
+
+    // Check if all non-system-defined sections have at least one field
+    // System-defined section (General) is allowed to be empty
+    const nonSystemDefinedSections = activeSections.filter(section => section.isSystemDefined !== true);
+    for (const section of nonSystemDefinedSections) {
+      // Fields in section have sectionId === section.id (sectionId !== null means field is in form)
+      const sectionFields = fields.filter(field => field.sectionId === section.id);
+      if (sectionFields.length === 0) {
+        // return { isValid: false, errorMessage: `Section "${getSectionName(section)}" must have at least one field before saving.` };
+        return { isValid: false, errorMessage: 'One or more sections do not contain any fields. Please add at least one field or remove the empty section(s) before publishing' };
+      }
+    }
+
+    // Check if all fields have labels
+    const fieldsWithoutLabels = fields.filter(field => !field.label || field.label.trim() === '');
+    if (fieldsWithoutLabels.length > 0) {
+      return { isValid: false, errorMessage: 'All fields must have a name.' };
+    }
+
+    // Check if dropdown fields have at least one option
+    const dropdownFieldsWithoutOptions = fields.filter(field => field.type === 'Dropdown' && (!field.dropdownOptions || field.dropdownOptions.length === 0));
+    if (dropdownFieldsWithoutOptions.length > 0) {
+      return { isValid: false, errorMessage: 'All dropdown fields must have at least one option.' };
+    }
+
+    return { isValid: true };
+  }, [sections, fields]);
+
+  /**
    * Handle publishing the draft using the new publishDraftWithConfiguration API
    */
   const handlePublishDraft = useCallback(async (): Promise<void> => {
     try {
       setIsPublishing(true);
 
-      // First save the draft if there are unsaved changes
+      // Validate configuration before publishing
+      const validation = validateConfiguration();
+      if (!validation.isValid) {
+        // Find and highlight empty sections
+        const activeSections = sections.filter(section => !section.isDeleted);
+        const nonSystemDefinedSections = activeSections.filter(section => section.isSystemDefined !== true);
+        const emptySections = new Set<string | number>();
+        
+        for (const section of nonSystemDefinedSections) {
+          const sectionFields = fields.filter(field => field.sectionId === section.id);
+          if (sectionFields.length === 0) {
+            emptySections.add(section.id);
+          }
+        }
+        
+        setEmptySectionIds(emptySections);
+        showSnackbar('error', validation.errorMessage);
+        
+        // Expand empty sections to make them visible
+        if (emptySections.size > 0) {
+          setExpandedSections(prev => new Set([...prev, ...Array.from(emptySections)]));
+        }
+        
+        setIsPublishing(false);
+        return;
+      }
+
+      // Clear empty section highlights if validation passes
+      setEmptySectionIds(new Set());
+
+      // Create or update the draft if needed (even if there are no unsaved changes)
       let draftIdToPublish = currentDraftIdRef.current;
-      if (hasUnsavedChanges) {
+      if (!draftIdToPublish || hasUnsavedChanges) {
         draftIdToPublish = await triggerDraftChanges(false);
       }
 
       if (!draftIdToPublish) {
-        showSnackbar('warning', 'No draft to publish');
+        showSnackbar('warning', 'Failed to create draft. Please try again.');
+        setIsPublishing(false);
         return;
       }
 
@@ -1132,50 +1210,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     } finally {
       setIsPublishing(false);
     }
-  }, [hasUnsavedChanges, triggerDraftChanges, showSnackbar, FetchCategoryData, FetchCategoryConfigurationData, selectedCategoryId, sections, fields, autoSaveTimerRef]);
-
-  /**
-   * Validation function to check if configuration is valid before saving
-   * Returns { isValid: boolean, errorMessage?: string }
-   */
-  const validateConfiguration = useCallback((): { isValid: boolean; errorMessage?: string } => {
-    // Filter out deleted sections for validation
-    const activeSections = sections.filter(section => !section.isDeleted);
-    
-    // Check if all sections have names
-    const sectionsWithoutNames = activeSections.filter(section => {
-      const name = getSectionName(section);
-      return !name || name.trim() === '';
-    });
-    if (sectionsWithoutNames.length > 0) {
-      return { isValid: false, errorMessage: 'All sections must have a name.' };
-    }
-
-    // Check if all non-system-defined sections have at least one field
-    // System-defined section (General) is allowed to be empty
-    const nonSystemDefinedSections = activeSections.filter(section => section.isSystemDefined !== true);
-    for (const section of nonSystemDefinedSections) {
-      // Fields in section have sectionId === section.id (sectionId !== null means field is in form)
-      const sectionFields = fields.filter(field => field.sectionId === section.id);
-      if (sectionFields.length === 0) {
-        return { isValid: false, errorMessage: `Section "${getSectionName(section)}" must have at least one field before saving.` };
-      }
-    }
-
-    // Check if all fields have labels
-    const fieldsWithoutLabels = fields.filter(field => !field.label || field.label.trim() === '');
-    if (fieldsWithoutLabels.length > 0) {
-      return { isValid: false, errorMessage: 'All fields must have a name.' };
-    }
-
-    // Check if dropdown fields have at least one option
-    const dropdownFieldsWithoutOptions = fields.filter(field => field.type === 'Dropdown' && (!field.dropdownOptions || field.dropdownOptions.length === 0));
-    if (dropdownFieldsWithoutOptions.length > 0) {
-      return { isValid: false, errorMessage: 'All dropdown fields must have at least one option.' };
-    }
-
-    return { isValid: true };
-  }, [sections, fields]);
+  }, [hasUnsavedChanges, triggerDraftChanges, showSnackbar, FetchCategoryData, FetchCategoryConfigurationData, selectedCategoryId, sections, fields, autoSaveTimerRef, validateConfiguration]);
 
   /**
    * Handle category update
@@ -1778,6 +1813,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       setNewSectionRepeatable(false);
       setNewSectionShowInSummary(false);
       setShowAddSectionForm(false);
+      
+      // Clear any empty section error states since we're adding a new section
+      setEmptySectionIds(new Set());
     }
   };
 
@@ -1873,6 +1911,15 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
     // Update itemOrder to remove the deleted section
     setItemOrder(prevOrder => prevOrder.filter(item => !(item.type === 'section' && item.id === sectionId)));
+
+    // Remove from empty section errors if it was marked as empty
+    if (emptySectionIds.has(sectionId)) {
+      setEmptySectionIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(sectionId);
+        return newSet;
+      });
+    }
 
     // Show success message
     showSnackbar('success', 'Section deleted and fields moved back to available fields');
@@ -2047,6 +2094,14 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
             });
 
             setFields(updatedFields);
+            // Clear error state when field is moved to empty section
+            if (emptySectionIds.has(targetSectionId)) {
+              setEmptySectionIds(prev => {
+                const newSet = new Set(prev);
+                newSet.delete(targetSectionId);
+                return newSet;
+              });
+            }
             const targetSection = sections.find(s => s.id === targetSectionId);
             showSnackbar('success', `Field moved to ${targetSection?.displayName || 'section'}`);
             setDragOverSection(null);
@@ -2390,6 +2445,14 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       });
 
       setFields(updatedFields);
+      // Clear error state when field is added to empty section
+      if (emptySectionIds.has(targetField.sectionId)) {
+        setEmptySectionIds(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(targetField.sectionId);
+          return newSet;
+        });
+      }
       const targetSection = sections.find(s => s.id === targetField.sectionId);
       showSnackbar('success', `Field added to ${targetSection?.displayName || 'section'}`);
       setDragOverField(null);
@@ -2499,6 +2562,15 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
               };
               setSections(prev => [...prev, defaultSection]);
               targetSectionId = newSectionId;
+            }
+
+            // Clear error state when field is added to empty section
+            if (emptySectionIds.has(targetSectionId)) {
+              setEmptySectionIds(prev => {
+                const newSet = new Set(prev);
+                newSet.delete(targetSectionId);
+                return newSet;
+              });
             }
 
             return {
@@ -2756,6 +2828,15 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                           <TextField
                             value={editingChipName}
                             onChange={e => setEditingChipName(e.target.value)}
+                            onKeyDown={e => {
+                              if (e.key === 'Enter' && editingChipName.trim()) {
+                                e.preventDefault();
+                                handleSaveEdit();
+                              } else if (e.key === 'Escape') {
+                                e.preventDefault();
+                                handleCancelEdit();
+                              }
+                            }}
                             variant='outlined'
                             size='small'
                             sx={{
@@ -2769,7 +2850,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                             }}
                             autoFocus
                           />
-                          <IconButton size='small' onClick={handleSaveEdit} sx={{ color: 'success.main' }}>
+                          <IconButton size='small' onClick={handleSaveEdit} disabled={!editingChipName.trim()} sx={{ color: 'success.main' }}>
                             <FontAwesomeIcon icon={faCheck} fontSize={16} />
                           </IconButton>
                           <IconButton size='small' onClick={handleCancelEdit} sx={{ color: 'error.main' }}>
@@ -2942,6 +3023,15 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                           <TextField
                             value={newChipName}
                             onChange={e => setNewChipName(e.target.value)}
+                            onKeyDown={e => {
+                              if (e.key === 'Enter' && newChipName.trim()) {
+                                e.preventDefault();
+                                handleSaveNew();
+                              } else if (e.key === 'Escape') {
+                                e.preventDefault();
+                                handleCancelNew();
+                              }
+                            }}
                             variant='outlined'
                             size='small'
                             placeholder='Enter category name'
@@ -3205,8 +3295,19 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                       )}
                       {sections
                         .filter(section => !section.isDeleted) // Filter out deleted sections
-                        .map(section => (
-                        <div key={section.id}>
+                        .map(section => {
+                          // Compute section fields for rendering
+                          const sectionFields = fields
+                            .filter((field: any) => field.sectionId === section.id)
+                            .sort((a: any, b: any) => {
+                              const orderA = a.order !== undefined ? a.order : a.id;
+                              const orderB = b.order !== undefined ? b.order : b.id;
+                              return orderA - orderB;
+                            });
+                          const isEmptySection = sectionFields.length === 0 && emptySectionIds.has(section.id);
+                          
+                          return (
+                          <div key={section.id}>
                           {editingSectionId === section.id ? (
                             <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
                               <Stack spacing={2}>
@@ -3266,6 +3367,14 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                   if (draggedFieldData && draggedFieldData.id) {
                                     handleSectionDrop(e, section.id);
                                     handled = true;
+                                    // Clear error state when field is added
+                                    if (emptySectionIds.has(section.id)) {
+                                      setEmptySectionIds(prev => {
+                                        const newSet = new Set(prev);
+                                        newSet.delete(section.id);
+                                        return newSet;
+                                      });
+                                    }
                                   }
                                 } catch (_) {}
                                 if (!handled) {
@@ -3284,9 +3393,21 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                   section.isSystemDefined !== true && dragOverItem?.type === 'section' && dragOverItem?.id === section.id
                                     ? 'scale(1.02)'
                                     : 'scale(1)',
-                                border: dragOverSection?.id === section.id ? '2px dashed' : '1px solid',
-                                borderColor: dragOverSection?.id === section.id ? 'primary.main' : 'divider',
-                                backgroundColor: dragOverSection?.id === section.id ? 'primary.50' : 'background.paper',
+                                border: emptySectionIds.has(section.id)
+                                  ? '2px solid'
+                                  : dragOverSection?.id === section.id
+                                    ? '2px dashed'
+                                    : '1px solid',
+                                borderColor: emptySectionIds.has(section.id)
+                                  ? 'error.main'
+                                  : dragOverSection?.id === section.id
+                                    ? 'primary.main'
+                                    : 'divider',
+                                backgroundColor: emptySectionIds.has(section.id)
+                                  ? 'error.50'
+                                  : dragOverSection?.id === section.id
+                                    ? 'primary.50'
+                                    : 'background.paper',
                                 transition: 'all 0.2s ease-in-out',
                                 cursor: section.isSystemDefined !== true ? 'grab' : draggedItem ? 'copy' : 'default',
                                 '&:active':
@@ -3365,18 +3486,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                           )}
 
                           {/* Show preview fields for each section */}
-                          {section.isSystemDefined !== true && expandedSections.has(section.id) && (
-                            <Stack spacing={1} sx={{ mt: 1, ml: 6.5 }}>
-                              {fields
-                                .filter((field: any) => field.sectionId === section.id)
-                                .sort((a: any, b: any) => {
-                                  // Sort by order property, with fallback to id for fields without order
-                                  const orderA = a.order !== undefined ? a.order : a.id;
-                                  const orderB = b.order !== undefined ? b.order : b.id;
-                                  return orderA - orderB;
-                                })
-                                .map(field => {
-                                  return (
+                          {section.isSystemDefined !== true && expandedSections.has(section.id) && sectionFields.length > 0 && (
+                              <Stack spacing={1} sx={{ mt: 1, ml: 6.5 }}>
+                                {sectionFields.map((field: any) => (
                                     <Card
                                       key={field.id}
                                       draggable
@@ -3473,9 +3585,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                         </Stack>
                                       </Box>
                                     </Card>
-                                  );
-                                })}
-                            </Stack>
+                                  ))}
+                              </Stack>
                           )}
 
                           {/* Show individual fields for Core Fields section (system-defined section) */}
@@ -3620,7 +3731,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                             </Stack>
                           )}
                         </div>
-                      ))}
+                          );
+                        })}
                     </Stack>
                   )}
                 </Scrollbar>
@@ -3898,15 +4010,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 onClick={() => {
                   triggerDraftChanges(true);
                 }}
-                disabled={isSavingDraft || !hasUnsavedChanges}
+                disabled={!hasUnsavedChanges || isSavingDraft || isPublishing || emptySectionIds.size > 0}
               >
                 {isSavingDraft ? 'Saving...' : 'Save Draft'}
               </Button>
-              {currentDraftId && (
-                <Button variant='contained' color='primary' onClick={handlePublishDraft} disabled={isPublishing}>
-                  {isPublishing ? 'Publishing...' : 'Publish'}
-                </Button>
-              )}
+              <Button variant='contained' color='primary' onClick={handlePublishDraft} disabled={!currentDraftId || isSavingDraft || isPublishing || emptySectionIds.size > 0}>
+                {isPublishing ? 'Publishing...' : 'Publish'}
+              </Button>
             </Stack>
           </Grid>
         </Grid>
@@ -4116,8 +4226,22 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                             )}
                             <TextField
                               fullWidth
+                              autoFocus
                               value={editingDropdownOptionIndex === index ? editingDropdownOptionValue : option.displayText || ''}
                               disabled={editingDropdownOptionIndex !== index}
+                              onKeyDown={e => {
+                                if (editingDropdownOptionIndex === index) {
+                                  if (e.key === 'Enter' && editingDropdownOptionValue.trim()) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleUpdateDropdownOption();
+                                  } else if (e.key === 'Escape') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleCancelEditDropdownOption();
+                                  }
+                                }
+                              }}
                               onChange={e => {
                                 if (editingDropdownOptionIndex === index) {
                                   setEditingDropdownOptionValue(e.target.value);
@@ -4281,6 +4405,20 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                     fullWidth
                     value={newField.label}
                     onChange={e => setNewField({ ...newField, label: e.target.value })}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' && newField.label.trim() && newField.type) {
+                        // Check if dropdown field has at least one option
+                        const isDropdownType = isFieldType(newField.type, DataTypeEnum.Dropdown);
+                        if (isDropdownType && (!newField.dropdownOptions || newField.dropdownOptions.length === 0)) {
+                          return; // Don't submit if dropdown field has no options
+                        }
+                        e.preventDefault();
+                        handleAddField();
+                      } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        handleCancelAddField();
+                      }
+                    }}
                     inputProps={{ maxLength: 50 }}
                   />
                   <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
@@ -4392,9 +4530,23 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                               </IconButton>
                             )}
                             <TextField
+                            autoFocus
                               fullWidth
                               value={editingNewDropdownOptionIndex === index ? editingNewDropdownOptionValue : option.displayText || ''}
                               disabled={editingNewDropdownOptionIndex !== index}
+                              onKeyDown={e => {
+                                if (editingNewDropdownOptionIndex === index) {
+                                  if (e.key === 'Enter' && editingNewDropdownOptionValue.trim()) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleUpdateNewDropdownOption();
+                                  } else if (e.key === 'Escape') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleCancelEditNewDropdownOption();
+                                  }
+                                }
+                              }}
                               onChange={e => {
                                 if (editingNewDropdownOptionIndex === index) {
                                   setEditingNewDropdownOptionValue(e.target.value);
