@@ -29,6 +29,8 @@ import { ticketTypesApi } from '@/app/api/ticket-types';
 import { CreateTicketTypeRequest, TicketTypeDto, UpdateTicketTypeRequest } from '@/types/ticket-types';
 import { formatTimestampForExport, formatLastModifiedDate } from '@/lib/utils/helpers';
 import { createExcelPreProcess, createExcelPostProcess } from '@/lib/utils/excel-export-helpers';
+import { DataGridId } from '@/types/dataGridState';
+import { usePersistentDataGridState } from '@/lib/hooks/use-persistent-data-grid-state';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -113,9 +115,19 @@ const Page = () => {
   const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
   const openExportMenu = Boolean(exportAnchorEl);
 
-  // Density state management
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'comfortable').toLowerCase();
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  // Generic persistent grid state (sort, filter, density, column visibility)
+  // Note: No type filter persistence needed for this page
+  const {
+    sortModel,
+    filterModel,
+    density,
+    columnVisibilityModel,
+    isStateLoaded,
+    handleSortModelChange,
+    handleFilterModelChange,
+    handleDensityChange,
+    handleColumnVisibilityModelChange,
+  } = usePersistentDataGridState(DataGridId.TicketTypesList, {});
 
   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
 
@@ -681,10 +693,6 @@ const Page = () => {
     loadTicketTypes();
   }, []);
 
-  // Persist density changes to localStorage
-  useEffect(() => {
-    localStorage.setItem('gridDensity', density);
-  }, [density]);
 
   useEffect(() => {
     if (!ticketTypes || ticketTypes.length === 0) return;
@@ -728,7 +736,13 @@ const Page = () => {
               rows={rows}
               columns={columns}
               density={density}
-              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+              onDensityChange={handleDensityChange}
+              filterModel={filterModel}
+              onFilterModelChange={handleFilterModelChange}
+              sortModel={sortModel}
+              onSortModelChange={handleSortModelChange}
+              columnVisibilityModel={columnVisibilityModel}
+              onColumnVisibilityModelChange={handleColumnVisibilityModelChange}
               sx={{
                 ...dataGridStylesListView,
                 '& .MuiDataGrid-row': {
