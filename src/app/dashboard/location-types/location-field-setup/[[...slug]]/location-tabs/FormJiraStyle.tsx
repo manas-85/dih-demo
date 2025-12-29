@@ -1159,7 +1159,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         }
         
         setEmptySectionIds(emptySections);
-        showSnackbar('error', validation.errorMessage || 'One or more sections do not contain any fields. Please add at least one field or remove the empty section(s) before publishing');
+        showSnackbar('error', validation.errorMessage);
         
         // Expand empty sections to make them visible
         if (emptySections.size > 0) {
@@ -1205,13 +1205,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       }
     } catch (error: any) {
       console.error('Failed to publish draft:', error);
-      // Check if it's a validation error from the API
-      const errorMessage = error?.error?.message || error?.error?.error || error?.message || error?.error;
-      if (errorMessage && errorMessage.includes('section') && errorMessage.includes('field')) {
-        showSnackbar('error', 'One or more sections do not contain any fields. Please add at least one field or remove the empty section(s) before publishing');
-      } else {
-        showSnackbar('error', errorMessage || 'Failed to publish configuration');
-      }
+      const errorMessage = error?.error?.message || error?.error?.error || error?.message || error?.error || 'Failed to publish configuration';
+      showSnackbar('error', errorMessage);
     } finally {
       setIsPublishing(false);
     }
