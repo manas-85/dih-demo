@@ -6135,7 +6135,7 @@ const Page = () => {
                         <Typography variant='subtitle2' sx={{ fontSize: '14px', fontWeight: 600, mb: 1 }}>
                           KPIs
                         </Typography>
-                        <Box sx={{ overflowX: 'auto' }}>
+                        <Box sx={{ overflowX: 'auto', position: 'relative' }}>
                           <Box
                             component='table'
                             sx={{
@@ -6153,8 +6153,16 @@ const Page = () => {
                                 textOverflow: 'ellipsis',
                               },
                               '& th': {
-                                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
+                                backgroundColor: theme.palette.mode === 'dark' 
+                                  ? 'rgba(18, 18, 18, 0.95)' 
+                                  : 'rgba(255, 255, 255, 0.95)',
                                 fontWeight: 600,
+                                position: 'sticky',
+                                top: 0,
+                                zIndex: 10,
+                                boxShadow: theme.palette.mode === 'dark'
+                                  ? '0 2px 4px rgba(0, 0, 0, 0.3)'
+                                  : '0 2px 4px rgba(0, 0, 0, 0.1)',
                               },
                               '& th:nth-of-type(1)': { width: '25%' }, // Title
                               '& th:nth-of-type(2)': { width: '12%' }, // Query Index
@@ -6266,7 +6274,13 @@ const Page = () => {
                         <Typography variant='subtitle2' sx={{ fontSize: '14px', fontWeight: 600, mb: 1 }}>
                           Charts
                         </Typography>
-                        <Box sx={{ overflowX: 'auto', overflowY: 'auto', flex: '0 1 auto', maxHeight: '200px' }}>
+                        <Box sx={{ 
+                          overflowX: 'auto', 
+                          overflowY: 'auto', 
+                          flex: '0 1 auto', 
+                          maxHeight: '200px',
+                          position: 'relative',
+                        }}>
                           <Box
                             component='table'
                             sx={{
@@ -6284,11 +6298,16 @@ const Page = () => {
                                 textOverflow: 'ellipsis',
                               },
                               '& th': {
-                                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
+                                backgroundColor: theme.palette.mode === 'dark' 
+                                  ? 'rgba(18, 18, 18, 0.95)' 
+                                  : 'rgba(255, 255, 255, 0.95)',
                                 fontWeight: 600,
                                 position: 'sticky',
                                 top: 0,
-                                zIndex: 1,
+                                zIndex: 10,
+                                boxShadow: theme.palette.mode === 'dark'
+                                  ? '0 2px 4px rgba(0, 0, 0, 0.3)'
+                                  : '0 2px 4px rgba(0, 0, 0, 0.1)',
                               },
                               '& th:nth-of-type(1)': { width: '25%' }, // Title
                               '& th:nth-of-type(2)': { width: '12%' }, // Query Index
