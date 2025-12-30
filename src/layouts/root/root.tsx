@@ -13,6 +13,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { UiProvider } from 'src/providers//ui';
+import { UnsavedChangesProvider } from 'src/providers/unsaved-changes';
 
 // Initialize i18n
 import 'src/locales/i18n';
@@ -230,8 +231,9 @@ export const Layout: FC<LayoutProps> = (props: LayoutProps) => {
   return (
     <NextAppDirEmotionCacheProvider options={{ key: 'css' }}>
       <UiProvider>
-        <LocalizationProvider dateAdapter={AdapterDateFns}>
-          <AuthProvider>
+        <UnsavedChangesProvider>
+          <LocalizationProvider dateAdapter={AdapterDateFns}>
+            <AuthProvider>
             <AuthInitializer />
             <CookieInitializer />
             <AuthConsumer>
@@ -244,7 +246,8 @@ export const Layout: FC<LayoutProps> = (props: LayoutProps) => {
               }}
             </AuthConsumer>
           </AuthProvider>
-        </LocalizationProvider>
+          </LocalizationProvider>
+        </UnsavedChangesProvider>
       </UiProvider>
     </NextAppDirEmotionCacheProvider>
   );
