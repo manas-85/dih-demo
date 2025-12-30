@@ -1812,6 +1812,26 @@ const Page = () => {
         setViewMode('prompt'); // Use 'prompt' mode to show dashboard view
         setBannerVisible(false);
         setDashboardState(null);
+        
+        // Clear chat-related states to ensure dashboard view is shown
+        setIsViewingLoadedHistory(false);
+        setConversationHistory([]);
+        setSearchInput('');
+        setBottomInput('');
+        setFiles([]);
+        setSubmittedQuery('');
+        setFullResponse('');
+        setShouldStartStreaming(false);
+        setActiveTab('response');
+        setHideHistory(false);
+        setAssistantStepsDone(true);
+        setAssistantStepsExpanded(false);
+        setAssistantStepsDelayComplete(true);
+        setLoadingProgress(0);
+        setQuestionExpanded(false);
+        setShowQuestionMore(false);
+        setEditingQuestionId(null);
+        setCurrentChatId(null);
 
         console.log('📊 Loading dashboard state for:', dashboard_id);
         const state = await augmentAiApi.getDashboardState(dashboard_id);
@@ -2691,78 +2711,78 @@ const Page = () => {
             <>
               {/* Main Prompt or Dashboard View */}
               {!isDashboardMode ? (
-                <Stack direction='row' justifyContent='center' alignItems='center' gap={1}>
-                  <Box>
-                    <img
-                      src='/assets/augment-logo/Vector-black.svg'
-                      alt='Augment Logo'
-                      style={{
-                        height: isMobileScreen ? '24px' : '36px',
-                        width: 'auto',
-                        filter: theme.palette.mode === 'dark' ? 'brightness(0) invert(1)' : 'none',
-                      }}
-                    />
-                  </Box>
-                  <Box>
-                    <Typography
-                      variant='h6'
-                      sx={{
-                        marginTop: '-18px',
-                        fontWeight: 700,
-                        color: theme.palette.mode === 'dark' ? 'text.primary' : '#0D121C',
-                        fontSize: isMobileScreen ? '24px' : '37px',
-                        letterSpacing: '-2px',
-                        fontFamily: '"Manrope", sans-serif',
-                      }}
-                    >
-                      your
-                    </Typography>
-                  </Box>
-                  <Box
+              <Stack direction='row' justifyContent='center' alignItems='center' gap={1}>
+                <Box>
+                  <img
+                    src='/assets/augment-logo/Vector-black.svg'
+                    alt='Augment Logo'
+                    style={{
+                      height: isMobileScreen ? '24px' : '36px',
+                      width: 'auto',
+                      filter: theme.palette.mode === 'dark' ? 'brightness(0) invert(1)' : 'none',
+                    }}
+                  />
+                </Box>
+                <Box>
+                  <Typography
+                    variant='h6'
                     sx={{
-                      height: isMobileScreen ? '30px' : '60px',
-                      overflow: 'hidden',
-                      position: 'relative',
-                      mb: 1.5,
+                      marginTop: '-18px',
+                      fontWeight: 700,
+                      color: theme.palette.mode === 'dark' ? 'text.primary' : '#0D121C',
+                      fontSize: isMobileScreen ? '24px' : '37px',
+                      letterSpacing: '-2px',
+                      fontFamily: '"Manrope", sans-serif',
                     }}
                   >
-                    <Box
-                      ref={carouselTrackRef}
-                      sx={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
-                      }}
-                    >
-                      {/* Render items twice for seamless looping */}
-                      {[...carouselTexts, ...carouselTexts].map((text, index) => (
-                        <Box
-                          key={index}
+                    your
+                  </Typography>
+                </Box>
+                <Box
+                  sx={{
+                    height: isMobileScreen ? '30px' : '60px',
+                    overflow: 'hidden',
+                    position: 'relative',
+                    mb: 1.5,
+                  }}
+                >
+                  <Box
+                    ref={carouselTrackRef}
+                    sx={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+                    }}
+                  >
+                    {/* Render items twice for seamless looping */}
+                    {[...carouselTexts, ...carouselTexts].map((text, index) => (
+                      <Box
+                        key={index}
+                        sx={{
+                          height: isMobileScreen ? '30px' : '60px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Typography
+                          variant='h6'
                           sx={{
-                            height: isMobileScreen ? '30px' : '60px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            flexShrink: 0,
+                            marginTop: '-6px',
+                            color: theme.palette.mode === 'dark' ? 'text.primary' : '#0D121C',
+                            fontWeight: 700,
+                            fontSize: isMobileScreen ? '24px' : '37px',
+                            letterSpacing: '-2px',
+                            fontFamily: '"Manrope", sans-serif',
                           }}
                         >
-                          <Typography
-                            variant='h6'
-                            sx={{
-                              marginTop: '-6px',
-                              color: theme.palette.mode === 'dark' ? 'text.primary' : '#0D121C',
-                              fontWeight: 700,
-                              fontSize: isMobileScreen ? '24px' : '37px',
-                              letterSpacing: '-2px',
-                              fontFamily: '"Manrope", sans-serif',
-                            }}
-                          >
-                            {text}
-                          </Typography>
-                        </Box>
-                      ))}
-                    </Box>
+                          {text}
+                        </Typography>
+                      </Box>
+                    ))}
                   </Box>
-                </Stack>
+                </Box>
+              </Stack>
               ) : (
                 <>
                   {isLoadingDashboardState ? (
@@ -2912,31 +2932,65 @@ const Page = () => {
                       direction='column' 
                       justifyContent='center' 
                       alignItems='center' 
-                      gap={1}
+                      gap={2}
                       sx={{
                         width: '100%',
-                        minHeight: '400px',
+                        minHeight: '500px',
+                        px: 2,
                       }}
                     >
-                      <FontAwesomeIcon
-                        icon={faChartLine}
-                        style={{
-                          fontSize: isMobileScreen ? '48px' : '64px',
-                          color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
-                          opacity: 0.6,
-                        }}
-                      />
-                      <Typography
-                        variant='h5'
+                      <Box
                         sx={{
-                          fontWeight: 400,
-                          color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
-                          fontSize: isMobileScreen ? '20px' : '24px',
-                          letterSpacing: '0',
+                          width: isMobileScreen ? '120px' : '160px',
+                          height: isMobileScreen ? '120px' : '160px',
+                          borderRadius: '50%',
+                          background: theme.palette.mode === 'dark' 
+                            ? 'linear-gradient(135deg, rgba(130, 2, 99, 0.2) 0%, rgba(168, 3, 94, 0.2) 100%)'
+                            : 'linear-gradient(135deg, rgba(130, 2, 99, 0.1) 0%, rgba(168, 3, 94, 0.1) 100%)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          border: `2px solid ${theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.3)' : 'rgba(130, 2, 99, 0.2)'}`,
+                          boxShadow: theme.palette.mode === 'dark'
+                            ? '0 8px 32px rgba(130, 2, 99, 0.2)'
+                            : '0 8px 32px rgba(130, 2, 99, 0.1)',
+                        }}
+                      >
+                        <FontAwesomeIcon
+                          icon={faChartLine}
+                          style={{
+                            fontSize: isMobileScreen ? '56px' : '80px',
+                            color: theme.palette.mode === 'dark' 
+                              ? 'rgba(130, 2, 99, 0.8)' 
+                              : theme.palette.primary.main,
+                          }}
+                        />
+                      </Box>
+                      <Typography
+                        variant='h4'
+                        sx={{
+                          fontWeight: 600,
+                          color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
+                          fontSize: isMobileScreen ? '24px' : '32px',
+                          letterSpacing: '-0.5px',
                           fontFamily: '"Manrope", sans-serif',
+                          textAlign: 'center',
                         }}
                       >
                         Dashboard
+                      </Typography>
+                      <Typography
+                        variant='body1'
+                        sx={{
+                          fontWeight: 400,
+                          color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
+                          fontSize: isMobileScreen ? '14px' : '16px',
+                          textAlign: 'center',
+                          maxWidth: '400px',
+                          opacity: 0.8,
+                        }}
+                      >
+                        Select a dashboard from the left panel to view your analytics
                       </Typography>
                     </Stack>
                   )}
@@ -2945,31 +2999,31 @@ const Page = () => {
 
               {/* Toggle Buttons - Hide when dashboard mode */}
               {!isDashboardMode && (
-                <Box
+              <Box
+                sx={{
+                  width: '100%',
+                  mx: 'auto',
+                  px: isMobileScreen ? 2 : 0,
+                  display: 'flex',
+                  justifyContent: 'center',
+                }}
+              >
+                <Stack
+                  direction='row'
+                  justifyContent={isMobileScreen ? 'flex-start' : 'center'}
+                  alignItems='center'
+                  gap={2}
                   sx={{
+                    flexWrap: isMobileScreen ? 'nowrap' : 'wrap',
+                    overflowX: isMobileScreen ? 'auto' : 'visible',
+                    overflowY: 'hidden',
                     width: '100%',
-                    mx: 'auto',
-                    px: isMobileScreen ? 2 : 0,
-                    display: 'flex',
-                    justifyContent: 'center',
+                    '&::-webkit-scrollbar': { display: 'none' },
+                    '-ms-overflow-style': 'none',
+                    scrollbarWidth: 'none',
+                    
                   }}
                 >
-                  <Stack
-                    direction='row'
-                    justifyContent={isMobileScreen ? 'flex-start' : 'center'}
-                    alignItems='center'
-                    gap={2}
-                    sx={{
-                      flexWrap: isMobileScreen ? 'nowrap' : 'wrap',
-                      overflowX: isMobileScreen ? 'auto' : 'visible',
-                      overflowY: 'hidden',
-                      width: '100%',
-                      '&::-webkit-scrollbar': { display: 'none' },
-                      '-ms-overflow-style': 'none',
-                      scrollbarWidth: 'none',
-                      
-                    }}
-                  >
                 <Button
                   onClick={() => handleToggleOptionChange('Insight')}
                   aria-label='insight'
@@ -3079,15 +3133,15 @@ const Page = () => {
 
               {/* Large Input Box - Hide when dashboard mode */}
               {!isDashboardMode && (
-                <Box
-                  ref={inputContainerRef}
-                  sx={{
-                    width: '100%',
-                    maxWidth: '800px',
-                    position: 'relative',
-                    px: isMobileScreen ? 2 : 0,
-                  }}
-                >
+              <Box
+                ref={inputContainerRef}
+                sx={{
+                  width: '100%',
+                  maxWidth: '800px',
+                  position: 'relative',
+                  px: isMobileScreen ? 2 : 0,
+                }}
+              >
                 <Box
                   sx={{
                     zIndex: 1001,
