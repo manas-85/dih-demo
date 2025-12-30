@@ -15,6 +15,7 @@ import {
   faEllipsisVertical,
   faGrid2,
   faTrash,
+  faChartLine,
 } from '@fortawesome/pro-regular-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
 import {
@@ -125,6 +126,9 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const isRefreshingRef = useRef<boolean>(false);
+  const [isDashboardMode, setIsDashboardMode] = useState<boolean>(false);
+  const [dashboards, setDashboards] = useState<Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string }>>([]);
+  const [isLoadingDashboards, setIsLoadingDashboards] = useState<boolean>(false);
 
   // Fetch chat history function
   const fetchChatHistory = async (modelName: string) => {
@@ -247,6 +251,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     const handleNewChat = () => {
       console.log(`📋 Side nav: New chat started, clearing active chat`);
       setActiveChatId(null);
+      setIsDashboardMode(false);
+      setDashboards([]);
     };
 
     if (typeof window !== 'undefined') {
@@ -281,6 +287,10 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   }, []); // Only on mount
 
   const handleNewChatClick = () => {
+    // Reset dashboard mode
+    setIsDashboardMode(false);
+    setDashboards([]);
+    
     // Navigate to the augment-ai page to reset to default view
     // Using replace to avoid adding to history, and adding a timestamp to force navigation
     router.replace(`${paths.dashboard.augmentAi.index}`);
@@ -290,6 +300,64 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
     }
   };
+
+  const fetchDashboards = async () => {
+    try {
+      setIsLoadingDashboards(true);
+      console.log('📊 Side nav: Fetching dashboards');
+      
+      const response = await augmentAiApi.listDashboards();
+      console.log('📊 Side nav: Dashboard API response:', response);
+      console.log('📊 Side nav: Response type:', typeof response);
+      console.log('📊 Side nav: Is array?', Array.isArray(response));
+      
+      // Handle response - it should be an array directly
+      let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string }> = [];
+      
+      if (Array.isArray(response)) {
+        dashboardArray = response;
+      } else if (response && typeof response === 'object') {
+        // If response is wrapped in an object, try to extract the array
+        dashboardArray = (response as any).dashboards || (response as any).data || [];
+      }
+      
+      console.log(`✅ Side nav: Dashboards loaded: ${dashboardArray.length} dashboards`);
+      console.log('📊 Side nav: Dashboard array:', dashboardArray);
+      setDashboards(dashboardArray);
+    } catch (error) {
+      console.error('❌ Side nav: Error fetching dashboards:', error);
+      setDashboards([]);
+    } finally {
+      setIsLoadingDashboards(false);
+    }
+  };
+
+  const handleDashboardClick = () => {
+    console.log('📊 Side nav: Dashboard button clicked, setting isDashboardMode to true');
+    setIsDashboardMode(true);
+    fetchDashboards();
+    
+    // Dispatch event to show dashboard view in main page
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('augmentAiShowDashboard'));
+    }
+  };
+
+  // Debug: Log when dashboard mode changes
+  useEffect(() => {
+    console.log('📊 Side nav: State update:', {
+      isDashboardMode,
+      dashboardsLength: dashboards.length,
+      currentToggleOption,
+      open,
+      dashboards: dashboards,
+      isLoadingDashboards
+    });
+    
+    // Check if dashboard list should render
+    const shouldRender = open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'].includes(currentToggleOption) && isDashboardMode;
+    console.log('📊 Side nav: Should render dashboard list?', shouldRender);
+  }, [isDashboardMode, dashboards, currentToggleOption, open, isLoadingDashboards]);
 
   // Filter recent items based on search query
   const filteredRecentItems = chatHistory.filter((item) =>
@@ -454,7 +522,6 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 sx={{
                   fontSize: '16px',
                   justifyContent: 'flex-start',
-                  mb: 3,
                   '&:hover': {
                     backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'rgba(0, 0, 0, 0.1)',
                   },
@@ -463,13 +530,32 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
               >
                 Search Chats
               </Button>
+              <Button
+                variant="text"
+                color="inherit"
+                onClick={handleDashboardClick}
+                sx={{
+                  fontSize: '16px',
+                  justifyContent: 'flex-start',
+                  mb: 3,
+                  backgroundColor: isDashboardMode 
+                    ? (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)')
+                    : 'transparent',
+                  '&:hover': {
+                    backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'rgba(0, 0, 0, 0.1)',
+                  },
+                }}
+                startIcon={<FontAwesomeIcon icon={faChartLine} />}
+              >
+                My Dashboard
+              </Button>
             </>
           )}
         </>
       )}
 
       {/* Recent Section and Chat History - Hide for Safety and Asset Detection */}
-      {open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'].includes(currentToggleOption) && (
+      {open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'].includes(currentToggleOption) && !isDashboardMode && (
         <>
           <Typography
             variant="subtitle2"
@@ -513,6 +599,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                     <Link
                       key={item.chat_id}
                       onClick={() => {
+                        // Reset dashboard mode when clicking a chat
+                        setIsDashboardMode(false);
                         // Dispatch event to load chat details
                         if (typeof window !== 'undefined') {
                           // Determine model based on current toggle option
@@ -597,6 +685,115 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                   }}
                 >
                   {searchQuery ? 'No results found' : 'No chat history'}
+                </Typography>
+              )}
+            </Stack>
+          </Scrollbar>
+        </>
+      )}
+
+      {/* Dashboard List - Show when dashboard mode is active */}
+      {open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'].includes(currentToggleOption) && isDashboardMode && (
+        <>
+          <Typography
+            variant="subtitle2"
+            sx={{
+              color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+              mb: 1.5,
+              textTransform: 'uppercase',
+              fontSize: '14px',
+              fontWeight: 600,
+              ml: '12px',
+            }}
+          >
+            DASHBOARDS
+          </Typography>
+
+          <Scrollbar 
+            sx={{ 
+              flex: 1,
+              maxHeight: 'calc(100vh - 238px)',
+              overflowY: 'auto',
+              overflowX: 'hidden',
+            }}
+          >
+            <Stack gap={0}>
+              {isLoadingDashboards ? (
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+                    fontSize: '14px',
+                    textAlign: 'center',
+                    py: 2,
+                  }}
+                >
+                  Loading...
+                </Typography>
+              ) : dashboards.length > 0 ? (
+                dashboards.map((dashboard) => {
+                  return (
+                    <Link
+                      key={dashboard.dashboard_id}
+                      onClick={() => {
+                        // Dispatch event to load dashboard
+                        if (typeof window !== 'undefined') {
+                          window.dispatchEvent(
+                            new CustomEvent('augmentAiLoadDashboard', {
+                              detail: {
+                                dashboard_id: dashboard.dashboard_id,
+                                dashboard_name: dashboard.dashboard_name,
+                              },
+                            })
+                          );
+                        }
+                      }}
+                      sx={{
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
+                        textDecoration: 'none',
+                        padding: '4px 12px',
+                        borderRadius: '12px',
+                        transition: 'background-color 0.3s ease',
+                        backgroundColor: 'transparent',
+                        '&:hover': {
+                          backgroundColor: theme.palette.mode === 'dark' 
+                            ? 'rgba(255, 255, 255, 0.08)'
+                            : 'rgba(0, 0, 0, 0.04)',
+                          textDecoration: 'none',
+                        },
+                      }}
+                    >
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
+                          fontSize: '16px',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          width: '100%',
+                        }}
+                      >
+                        {dashboard.dashboard_name}
+                      </Typography>
+                    </Link>
+                  );
+                })
+              ) : (
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+                    fontSize: '14px',
+                    textAlign: 'center',
+                    py: 2,
+                  }}
+                >
+                  No dashboards found
                 </Typography>
               )}
             </Stack>

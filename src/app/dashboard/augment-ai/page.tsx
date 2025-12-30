@@ -47,6 +47,7 @@ import {
   faBrain,
   faHardHat,
   faSquare,
+  faChartLine,
 } from '@fortawesome/pro-regular-svg-icons';
 import {
   faListCheck,
@@ -340,6 +341,8 @@ const Page = () => {
   const [isStreaming, setIsStreaming] = useState<boolean>(false); // Track streaming state for stop button
   const stopHandlerRef = useRef<(() => void) | null>(null); // Ref to stop handler from Response component
   const questionTextRef = useRef<HTMLDivElement | null>(null);
+  const [isDashboardMode, setIsDashboardMode] = useState<boolean>(false);
+  const [selectedDashboard, setSelectedDashboard] = useState<{ dashboard_id: string; dashboard_name: string } | null>(null);
 
   useEffect(() => {
     const handleApiCallStarted = () => {
@@ -1354,6 +1357,8 @@ const Page = () => {
       setCurrentChatId(null);
       setConversationContext([]);
       setIsViewingLoadedHistory(false);
+      setIsDashboardMode(false);
+      setSelectedDashboard(null);
       console.log('🆕 New Chat: Reset chat_id and conversation context');
     };
     window.addEventListener('augmentAiNewChat', handleNewChat);
@@ -1385,6 +1390,37 @@ const Page = () => {
   }, []);
 
   useEffect(() => {
+    const handleShowDashboard = () => {
+      setIsDashboardMode(true);
+      setViewMode('prompt'); // Use 'prompt' mode to show dashboard view
+      setBannerVisible(false);
+    };
+
+    const handleLoadDashboard = (event: Event) => {
+      const customEvent = event as CustomEvent<{
+        dashboard_id: string;
+        dashboard_name: string;
+      }>;
+      const { dashboard_id, dashboard_name } = customEvent.detail;
+      
+      setSelectedDashboard({ dashboard_id, dashboard_name });
+      setIsDashboardMode(true);
+      setViewMode('prompt'); // Use 'prompt' mode to show dashboard view
+      setBannerVisible(false);
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('augmentAiShowDashboard', handleShowDashboard);
+      window.addEventListener('augmentAiLoadDashboard', handleLoadDashboard);
+      
+      return () => {
+        window.removeEventListener('augmentAiShowDashboard', handleShowDashboard);
+        window.removeEventListener('augmentAiLoadDashboard', handleLoadDashboard);
+      };
+    }
+  }, []);
+
+  useEffect(() => {
     const handleLoadChatDetails = async (event: Event) => {
       const customEvent = event as CustomEvent<{
         chat_id: string;
@@ -1397,6 +1433,8 @@ const Page = () => {
         console.log('📋 Loading chat details:', { chat_id, model, title });
 
         setIsLoadingChatDetails(true);
+        setIsDashboardMode(false);
+        setSelectedDashboard(null);
 
         setViewMode('results');
         setSearchInput('');
@@ -1780,7 +1818,7 @@ const Page = () => {
                   </IconButton>
                 </Stack>
               )}
-              {viewMode === 'results' && (
+              {viewMode === 'results' && !isDashboardMode && (
                 <>
                   <Button
                     type='button'
@@ -2227,108 +2265,143 @@ const Page = () => {
         >
           <input {...getInputProps()} />
 
-          {viewMode === 'prompt' ? (
+          {viewMode === 'prompt' || (viewMode === 'results' && isDashboardMode) ? (
             <>
-              {/* Main Prompt */}
-              <Stack direction='row' justifyContent='center' alignItems='center' gap={1}>
-                <Box>
-                  <img
-                    src='/assets/augment-logo/Vector-black.svg'
-                    alt='Augment Logo'
+              {/* Main Prompt or Dashboard View */}
+              {!isDashboardMode ? (
+                <Stack direction='row' justifyContent='center' alignItems='center' gap={1}>
+                  <Box>
+                    <img
+                      src='/assets/augment-logo/Vector-black.svg'
+                      alt='Augment Logo'
+                      style={{
+                        height: isMobileScreen ? '24px' : '36px',
+                        width: 'auto',
+                        filter: theme.palette.mode === 'dark' ? 'brightness(0) invert(1)' : 'none',
+                      }}
+                    />
+                  </Box>
+                  <Box>
+                    <Typography
+                      variant='h6'
+                      sx={{
+                        marginTop: '-18px',
+                        fontWeight: 700,
+                        color: theme.palette.mode === 'dark' ? 'text.primary' : '#0D121C',
+                        fontSize: isMobileScreen ? '24px' : '37px',
+                        letterSpacing: '-2px',
+                        fontFamily: '"Manrope", sans-serif',
+                      }}
+                    >
+                      your
+                    </Typography>
+                  </Box>
+                  <Box
+                    sx={{
+                      height: isMobileScreen ? '30px' : '60px',
+                      overflow: 'hidden',
+                      position: 'relative',
+                      mb: 1.5,
+                    }}
+                  >
+                    <Box
+                      ref={carouselTrackRef}
+                      sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+                      }}
+                    >
+                      {/* Render items twice for seamless looping */}
+                      {[...carouselTexts, ...carouselTexts].map((text, index) => (
+                        <Box
+                          key={index}
+                          sx={{
+                            height: isMobileScreen ? '30px' : '60px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          <Typography
+                            variant='h6'
+                            sx={{
+                              marginTop: '-6px',
+                              color: theme.palette.mode === 'dark' ? 'text.primary' : '#0D121C',
+                              fontWeight: 700,
+                              fontSize: isMobileScreen ? '24px' : '37px',
+                              letterSpacing: '-2px',
+                              fontFamily: '"Manrope", sans-serif',
+                            }}
+                          >
+                            {text}
+                          </Typography>
+                        </Box>
+                      ))}
+                    </Box>
+                  </Box>
+                </Stack>
+              ) : (
+                <Stack 
+                  direction='column' 
+                  justifyContent='center' 
+                  alignItems='center' 
+                  gap={1}
+                  sx={{
+                    width: '100%',
+                    minHeight: '400px',
+                  }}
+                >
+                  <FontAwesomeIcon
+                    icon={faChartLine}
                     style={{
-                      height: isMobileScreen ? '24px' : '36px',
-                      width: 'auto',
-                      filter: theme.palette.mode === 'dark' ? 'brightness(0) invert(1)' : 'none',
+                      fontSize: isMobileScreen ? '48px' : '64px',
+                      color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
+                      opacity: 0.6,
                     }}
                   />
-                </Box>
-                <Box>
                   <Typography
-                    variant='h6'
+                    variant='h5'
                     sx={{
-                      marginTop: '-18px',
-                      fontWeight: 700,
-                      color: theme.palette.mode === 'dark' ? 'text.primary' : '#0D121C',
-                      fontSize: isMobileScreen ? '24px' : '37px',
-                      letterSpacing: '-2px',
+                      fontWeight: 400,
+                      color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
+                      fontSize: isMobileScreen ? '20px' : '24px',
+                      letterSpacing: '0',
                       fontFamily: '"Manrope", sans-serif',
                     }}
                   >
-                    your
+                    Dashboard
                   </Typography>
-                </Box>
+                </Stack>
+              )}
+
+              {/* Toggle Buttons - Hide when dashboard mode */}
+              {!isDashboardMode && (
                 <Box
                   sx={{
-                    height: isMobileScreen ? '30px' : '60px',
-                    overflow: 'hidden',
-                    position: 'relative',
-                    mb: 1.5,
+                    width: '100%',
+                    mx: 'auto',
+                    px: isMobileScreen ? 2 : 0,
+                    display: 'flex',
+                    justifyContent: 'center',
                   }}
                 >
-                  <Box
-                    ref={carouselTrackRef}
+                  <Stack
+                    direction='row'
+                    justifyContent={isMobileScreen ? 'flex-start' : 'center'}
+                    alignItems='center'
+                    gap={2}
                     sx={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+                      flexWrap: isMobileScreen ? 'nowrap' : 'wrap',
+                      overflowX: isMobileScreen ? 'auto' : 'visible',
+                      overflowY: 'hidden',
+                      width: '100%',
+                      '&::-webkit-scrollbar': { display: 'none' },
+                      '-ms-overflow-style': 'none',
+                      scrollbarWidth: 'none',
+                      
                     }}
                   >
-                    {/* Render items twice for seamless looping */}
-                    {[...carouselTexts, ...carouselTexts].map((text, index) => (
-                      <Box
-                        key={index}
-                        sx={{
-                          height: isMobileScreen ? '30px' : '60px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          flexShrink: 0,
-                        }}
-                      >
-                        <Typography
-                          variant='h6'
-                          sx={{
-                            marginTop: '-6px',
-                            color: theme.palette.mode === 'dark' ? 'text.primary' : '#0D121C',
-                            fontWeight: 700,
-                            fontSize: isMobileScreen ? '24px' : '37px',
-                            letterSpacing: '-2px',
-                            fontFamily: '"Manrope", sans-serif',
-                          }}
-                        >
-                          {text}
-                        </Typography>
-                      </Box>
-                    ))}
-                  </Box>
-                </Box>
-              </Stack>
-
-              {/* Toggle Buttons */}
-              <Box
-                sx={{
-                  width: '100%',
-                  mx: 'auto',
-                  px: isMobileScreen ? 2 : 0,
-                  display: 'flex',
-                  justifyContent: 'center',
-                }}
-              >
-                <Stack
-                  direction='row'
-                  justifyContent={isMobileScreen ? 'flex-start' : 'center'}
-                  alignItems='center'
-                  gap={2}
-                  sx={{
-                    flexWrap: isMobileScreen ? 'nowrap' : 'wrap',
-                    overflowX: isMobileScreen ? 'auto' : 'visible',
-                    overflowY: 'hidden',
-                    width: '100%',
-                    '&::-webkit-scrollbar': { display: 'none' },
-                    '-ms-overflow-style': 'none',
-                    scrollbarWidth: 'none',
-                    
-                  }}
-                >
                 <Button
                   onClick={() => handleToggleOptionChange('Insight')}
                   aria-label='insight'
@@ -2434,17 +2507,19 @@ const Page = () => {
               </Stack>
 
               </Box>
+              )}
 
-              {/* Large Input Box */}
-              <Box
-                ref={inputContainerRef}
-                sx={{
-                  width: '100%',
-                  maxWidth: '800px',
-                  position: 'relative',
-                  px: isMobileScreen ? 2 : 0,
-                }}
-              >
+              {/* Large Input Box - Hide when dashboard mode */}
+              {!isDashboardMode && (
+                <Box
+                  ref={inputContainerRef}
+                  sx={{
+                    width: '100%',
+                    maxWidth: '800px',
+                    position: 'relative',
+                    px: isMobileScreen ? 2 : 0,
+                  }}
+                >
                 <Box
                   sx={{
                     zIndex: 1001,
@@ -2855,9 +2930,10 @@ const Page = () => {
                   )}
                 </Box>
               </Box>
+              )}
 
               
-              {shouldShowAIAgents && (
+              {shouldShowAIAgents && !isDashboardMode && (
                 <Stack
                   px={isMobileScreen ? 2 : 0}
                   direction='column'
@@ -2986,7 +3062,7 @@ const Page = () => {
                 </Stack>
               )}
             </>
-          ) : (
+          ) : !isDashboardMode ? (
             <>
               <Stack direction='column' justifyContent='space-between' flexGrow={1} height='100%' width='100%'>
                 <Box
@@ -4585,7 +4661,7 @@ const Page = () => {
                 )}
               </Stack>
             </>
-          )}
+          ) : null}
         </Stack>
       </Box>
 

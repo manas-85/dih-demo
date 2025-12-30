@@ -33,6 +33,15 @@ interface ChatHistoryResponse {
   chats: ChatItem[];
 }
 
+interface DashboardItem {
+  dashboard_id: string;
+  dashboard_name: string;
+  original_question: string;
+  created_at: string;
+}
+
+interface ListDashboardsResponse extends Array<DashboardItem> {}
+
 class AugmentAiApi {
   getBaseUrl(): string {
     const baseUrl = process.env.NEXT_PUBLIC_AUGMENT_CHATBOT_URL;
@@ -861,6 +870,123 @@ class AugmentAiApi {
       } catch (error) {
         console.error('Error uploading safety image:', error);
         reject(error instanceof Error ? error : new Error('Failed to upload safety image'));
+      }
+    });
+  }
+
+  /**
+   * List dashboards
+   * GET /m2/list-dashboards
+   * @returns {Promise<ListDashboardsResponse>}
+   */
+  async listDashboards(): Promise<ListDashboardsResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const baseUrl = this.getBaseUrl();
+        
+        // First, ensure we have a valid session
+        let sessionData = await this.checkSession();
+        
+        // If not authenticated, try to re-authenticate
+        if (!sessionData.authenticated) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            
+            if (jwtToken) {
+              console.log('🔄 Session expired, re-authenticating for dashboard list...');
+              await this.authTokenLogin({ token: jwtToken });
+              sessionData = await this.checkSession();
+            } else {
+              throw new Error('No authentication token available');
+            }
+          } catch (authError) {
+            console.error('❌ Failed to re-authenticate:', authError);
+            reject(new Error('Authentication failed. Please log in again.'));
+            return;
+          }
+        }
+        
+        const response = await fetch(`${baseUrl}/m2/list-dashboards`, {
+          method: 'GET',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+
+        // If we get a 401, try to re-authenticate once and retry
+        if (response.status === 401) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            
+            if (jwtToken) {
+              console.log('🔄 Got 401 for dashboard list, re-authenticating and retrying...');
+              await this.authTokenLogin({ token: jwtToken });
+              
+              // Retry the request
+              const retryResponse = await fetch(`${baseUrl}/m2/list-dashboards`, {
+                method: 'GET',
+                credentials: 'include',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+              });
+              
+              if (!retryResponse.ok) {
+                let errorData;
+                try {
+                  errorData = await retryResponse.json();
+                } catch (e) {
+                  errorData = { detail: await retryResponse.text() };
+                }
+                reject(new Error(errorData.detail || `Failed to fetch dashboards (${retryResponse.status})`));
+                return;
+              }
+              
+              const retryData = await retryResponse.json();
+              resolve(retryData);
+              return;
+            } else {
+              let errorData;
+              try {
+                errorData = await response.json();
+              } catch (e) {
+                errorData = { detail: await response.text() };
+              }
+              reject(new Error(errorData.detail || 'Authentication failed. Please log in again.'));
+              return;
+            }
+          } catch (authError) {
+            let errorData;
+            try {
+              errorData = await response.json();
+            } catch (e) {
+              errorData = { detail: await response.text() };
+            }
+            reject(new Error(errorData.detail || (authError instanceof Error ? authError.message : 'Authentication failed')));
+            return;
+          }
+        }
+
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { detail: await response.text() };
+          }
+
+          reject(new Error(errorData.detail || `Failed to fetch dashboards (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        resolve(data);
+      } catch (error) {
+        console.error('Error fetching dashboards:', error);
+        reject(error instanceof Error ? error : new Error('Failed to fetch dashboards'));
       }
     });
   }
