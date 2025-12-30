@@ -1021,7 +1021,7 @@ class AugmentAiApi {
 
   /**
    * Get dashboard state
-   * GET /m2/dashboard-state/{dashboard_id}
+   * GET /m2/{dashboard_id}
    * @param {string} dashboard_id - The dashboard ID
    * @returns {Promise<DashboardStateResponse>}
    */
@@ -1058,7 +1058,7 @@ class AugmentAiApi {
           }
         }
         
-        const response = await fetch(`${baseUrl}/m2/dashboard-state/${dashboard_id}`, {
+        const response = await fetch(`${baseUrl}/m2/dashboard/${dashboard_id}`, {
           method: 'GET',
           credentials: 'include',
           headers: {
@@ -1077,7 +1077,7 @@ class AugmentAiApi {
               await this.authTokenLogin({ token: jwtToken });
               
               // Retry the request
-              const retryResponse = await fetch(`${baseUrl}/m2/dashboard-state/${dashboard_id}`, {
+              const retryResponse = await fetch(`${baseUrl}/m2/dashboard/${dashboard_id}`, {
                 method: 'GET',
                 credentials: 'include',
                 headers: {
