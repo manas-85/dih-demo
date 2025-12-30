@@ -27,6 +27,10 @@ import {
   Menu,
   MenuItem,
   CircularProgress,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -345,6 +349,11 @@ const Page = () => {
   const [selectedDashboard, setSelectedDashboard] = useState<{ dashboard_id: string; dashboard_name: string } | null>(null);
   const [dashboardState, setDashboardState] = useState<any>(null);
   const [isLoadingDashboardState, setIsLoadingDashboardState] = useState<boolean>(false);
+  
+  // Edit Query Modal State
+  const [showEditQueriesModal, setShowEditQueriesModal] = useState<boolean>(false);
+  const [editQueriesText, setEditQueriesText] = useState<string>('');
+  const [isLoadingQueries, setIsLoadingQueries] = useState<boolean>(false);
 
   useEffect(() => {
     const handleApiCallStarted = () => {
@@ -654,6 +663,30 @@ const Page = () => {
     setHubInsightResponse('');
     setHubInsightThinking('');
     setHubInsightVisualData(null);
+  };
+
+  const openEditQueriesModal = async () => {
+    if (!selectedDashboard?.dashboard_id) return;
+
+    setIsLoadingQueries(true);
+    try {
+      const response = await augmentAiApi.getDashboard(selectedDashboard.dashboard_id);
+      
+      if (response && response.dashboard) {
+        const queries = response.dashboard.queries || [];
+        // Join queries with the marker separator
+        const marker = '\n\n# ---- NEXT QUERY ----\n\n';
+        const text = queries.join(marker);
+        setEditQueriesText(text);
+        setShowEditQueriesModal(true);
+      } else {
+        console.error('Failed to load dashboard queries:', response);
+      }
+    } catch (error) {
+      console.error('Error loading dashboard queries:', error);
+    } finally {
+      setIsLoadingQueries(false);
+    }
   };
 
   const getCleanThinkingText = (thinkingContent: string): string => {
@@ -2427,9 +2460,9 @@ const Page = () => {
                               backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
                             },
                           }}
-                          onClick={() => {
-                            // TODO: Implement Edit Query functionality
-                            console.log('Edit Query clicked');
+                          onClick={async () => {
+                            if (!selectedDashboard?.dashboard_id) return;
+                            await openEditQueriesModal();
                           }}
                         >
                           Edit Query
@@ -5293,6 +5326,205 @@ const Page = () => {
         Button1={() => setBookmarkDialogOpen(false)}
         Button2={() => console.log('Bookmark')}
       />
+
+      {/* Edit Queries Modal */}
+      {showEditQueriesModal && (
+        <Box
+          onClick={() => setShowEditQueriesModal(false)}
+          sx={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            zIndex: 1300,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Box
+            onClick={e => e.stopPropagation()}
+            sx={{
+              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
+              borderRadius: '8px',
+              boxShadow: theme.shadows[24],
+              width: '90%',
+              maxWidth: '600px',
+              maxHeight: '90vh',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {/* Header */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '20px 24px',
+                borderBottom: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Typography
+                variant='h6'
+                sx={{
+                  fontSize: '18px',
+                  fontWeight: 600,
+                  color: 'text.primary',
+                }}
+              >
+                Edit Dashboard Queries
+              </Typography>
+              <IconButton
+                onClick={() => setShowEditQueriesModal(false)}
+                size='small'
+                sx={{
+                  color: 'text.secondary',
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                  },
+                }}
+              >
+                <SvgIcon sx={{ fontSize: '20px' }}>
+                  <FontAwesomeIcon icon={faXmark} />
+                </SvgIcon>
+              </IconButton>
+            </Box>
+
+            {/* Body */}
+            <Box
+              sx={{
+                padding: '20px 24px',
+                overflow: 'hidden',
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                minHeight: 0,
+              }}
+            >
+              {isLoadingQueries ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '200px' }}>
+                  <CircularProgress />
+                </Box>
+              ) : (
+                <Stack spacing={2} sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                  <Typography
+                    variant='body2'
+                    sx={{
+                      fontSize: '13px',
+                      color: 'text.secondary',
+                      marginBottom: '8px',
+                      flexShrink: 0,
+                    }}
+                  >
+                    These are the Python queries that are executed when refreshing this dashboard. You can edit them and save; future refreshes will use the updated queries.
+                  </Typography>
+                  <Typography
+                    variant='caption'
+                    sx={{
+                      fontSize: '11px',
+                      color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.6)' : '#9ca3af',
+                      marginBottom: '8px',
+                      flexShrink: 0,
+                    }}
+                  >
+                    If you have multiple queries, separate them with a line containing:{' '}
+                    <code
+                      style={{
+                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
+                        padding: '2px 4px',
+                        borderRadius: '4px',
+                        fontFamily: 'monospace',
+                        fontSize: '11px',
+                      }}
+                    >
+                      # ---- NEXT QUERY ----
+                    </code>
+                  </Typography>
+                  <TextField
+                    multiline
+                    fullWidth
+                    value={editQueriesText}
+                    onChange={e => setEditQueriesText(e.target.value)}
+                    sx={{
+                      flex: 1,
+                      '& .MuiInputBase-root': {
+                        fontFamily: 'monospace',
+                        fontSize: '12px',
+                        height: '100%',
+                        alignItems: 'flex-start',
+                      },
+                      '& .MuiInputBase-input': {
+                        padding: '8px',
+                        lineHeight: '1.5',
+                        overflowY: 'auto !important',
+                        height: '100% !important',
+                        minHeight: '260px',
+                        maxHeight: 'calc(90vh - 300px)',
+                      },
+                    }}
+                    placeholder='Enter Python queries here...'
+                    variant='outlined'
+                  />
+                </Stack>
+              )}
+            </Box>
+
+            {/* Footer */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 2,
+                padding: '16px 24px',
+                borderTop: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Button
+                variant='outlined'
+                onClick={() => setShowEditQueriesModal(false)}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                  '&:hover': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                  },
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant='contained'
+                onClick={() => {
+                  // TODO: Implement save functionality in next step
+                  console.log('Save queries clicked');
+                  console.log('Queries text:', editQueriesText);
+                }}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  backgroundColor: '#820263',
+                  '&:hover': {
+                    backgroundColor: '#a8035e',
+                  },
+                }}
+              >
+                Save Queries
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      )}
     </>
   );
 };
