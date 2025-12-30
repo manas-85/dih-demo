@@ -6,7 +6,6 @@ import {
   IconButton,
   MenuItem,
   Stack,
-  styled,
   Menu,
   Select,
   InputAdornment,
@@ -45,15 +44,6 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { useRouter } from 'src/lib/hooks/use-router';
 import {
   GridColDef,
-  GridToolbarContainer,
-  GridToolbarColumnsButton,
-  GridToolbarFilterButton,
-  GridToolbarDensitySelector,
-  GridToolbarExport,
-  GridToolbarQuickFilter,
-  GridCellEditStopParams,
-  GridCellEditStopReasons,
-  MuiEvent,
   GridRowSelectionModel,
   GridPaginationModel,
   GridDensity,
@@ -114,6 +104,46 @@ import { blue, green, indigo, purple, success, info, warning, error } from 'src/
 import { locationRowsV2 } from 'src/app/dashboard/locations/table-data/locations_v2';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+//import { LocationsMapBox } from 'src/sections/dashboard/logistics/locations-mapBox';
+import { LocationsGoogleMap } from 'src/sections/dashboard/logistics/locations-googleMap';
+import useMediaQuery from '@mui/material/useMediaQuery';
+//import mapboxgl from 'mapbox-gl';
+import AdvancedFiltersPanel, {
+  AdvancedFiltersPanelRef,
+  FilterCategoryMapping,
+  QuickFilterType,
+  filterHeaderType,
+} from 'src/custom-components/custom-filter-view/custom-filter-view';
+import CustomGroupButton, { CustomGroupButtonProps } from 'src/custom-components/custom-group-button/custom-group-button';
+import { useAuth } from '@/lib/stores/auth-store';
+import { DataGridId } from '@/types/dataGridState';
+import { usePersistentDataGridState } from '@/lib/hooks/use-persistent-data-grid-state';
+import { locationsApi } from '@/app/api/locations';
+import { downloadFileFromBase64, downloadFileFromBlob, createDownloadProgressTracker } from '@/lib/utils/helpers';
+import {
+  LocationGridRequest,
+  LocationGridResponse,
+  LocationGridItem,
+  GridFilterOptionsResponse,
+  CreateLocationRequest,
+  UpdateLocationRequest,
+  LocationType,
+} from '@/types/location-types';
+import { FilterModel } from '@/types/mui-grid-types';
+import {
+  getApiFieldName as getApiFieldNameUtil,
+  getGridFieldName as getGridFieldNameUtil,
+  getApiValue as getApiValueUtil,
+  getFilterOptions as getFilterOptionsUtil,
+  convertGridFilterToApiFilter as convertGridFilterToApiFilterUtil,
+  createFilterChangeHandler,
+  extractTypeFilterIds,
+  createTypeFilterIdsKey,
+  isAllTypesSelected,
+  createTypeFilterHandler,
+  useGridFieldNameConversion,
+  createClearFiltersHandler,
+} from '@/lib/utils/grid-state-persistence-helpers';
 
 // Custom debounce hook for filter operations
 const useDebouncedCallback = (callback: Function, delay: number) => {
@@ -149,33 +179,6 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
 
   return debouncedCallback;
 };
-import { projectRows } from 'src/app/dashboard/my-projects/table-data/projects-table';
-import { SeverityPill } from 'src/components/severity-pill';
-//import { LocationsMapBox } from 'src/sections/dashboard/logistics/locations-mapBox';
-import { LocationsGoogleMap } from 'src/sections/dashboard/logistics/locations-googleMap';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
-//import mapboxgl from 'mapbox-gl';
-import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
-  FilterCategoryMapping,
-  QuickFilterType,
-  filterHeaderType,
-} from 'src/custom-components/custom-filter-view/custom-filter-view';
-import CustomGroupButton, { CustomGroupButtonProps } from 'src/custom-components/custom-group-button/custom-group-button';
-import { useAuth } from '@/lib/stores/auth-store';
-import { locationsApi } from '@/app/api/locations';
-import { downloadFileFromBase64, downloadFileFromBlob, createDownloadProgressTracker } from '@/lib/utils/helpers';
-import {
-  LocationGridRequest,
-  LocationGridResponse,
-  LocationGridItem,
-  GridFilterOptionsResponse,
-  CreateLocationRequest,
-  UpdateLocationRequest,
-  LocationType,
-} from '@/types/location-types';
-import { FilterModel } from '@/types/mui-grid-types';
 
 type AppliedFilters = {
   //locationID: string[];
@@ -265,7 +268,6 @@ const selectColumns = [
 
 const Page = () => {
   const router = useRouter();
-  const rootRef = useRef<HTMLDivElement | null>(null);
   const { showSnackbar } = useUI();
   const isMounted = useMounted();
   const theme = useTheme();
@@ -285,14 +287,8 @@ const Page = () => {
   const [drawerPanelOpen, setDrawerPanelOpen] = React.useState<boolean>(true);
   const [batchDrawerWarning, setBatchDrawerWarning] = React.useState<boolean>(false);
   const [switchView, setSwitchView] = React.useState(false);
-  const [searchedLocations, setSearchedLocations] = React.useState<mapboxgl.LngLat[]>([]);
-
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
 
   const [openDrawer, setOpenDrawer] = React.useState(false);
-  const ExcelJS = require('exceljs'); // Import ExcelJS
   const [base64Image, setBase64Image] = useState<string>('');
 
   const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
@@ -302,30 +298,72 @@ const Page = () => {
   // API State Management
   const [locationsData, setLocationsData] = useState<LocationGridItem[]>([]);
   const [gridFilterOptions, setGridFilterOptions] = useState<GridFilterOptionsResponse | null>(null);
-  const [isLoadingLocations, setIsLoadingLocations] = useState(false);
+  // Start with loading true - will be set to false after first data fetch completes
+  const [isLoadingLocations, setIsLoadingLocations] = useState(true);
   const [locationsError, setLocationsError] = useState<string | null>(null);
+  // Track if initial data has been loaded
+  const [hasInitialDataLoaded, setHasInitialDataLoaded] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(100);
+  // Note: filterModel is now managed by the persistent grid state hook (gridFilterModel)
+  // Keeping local filterModel for backward compatibility with existing code
   const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
-  const [filterModelApi, setFilterModelApi] = useState<GridFilterModel>({ items: [] });
-  const [sortModel, setSortModel] = useState<GridSortModel>([]);
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
   const [pendingFilters, setPendingFilters] = useState<GridFilterModel>({ items: [] });
 
   // AbortController ref for cancelling pending requests
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  // Location Type quick filter (AUG-363 - multi-select support)
-  const [selectedLocationTypes, setSelectedLocationTypes] = useState<string[]>([]);
+  // Function to get the correct API field name from gridFilterOptions
+  // This must be defined before the hook call since it's used as a converter
+  const getApiFieldName = useCallback((columnField: string): string => {
+    return getApiFieldNameUtil(gridFilterOptions, columnField);
+  }, [gridFilterOptions]);
 
-  // Clear all filters
-  const clearFilters = () => {
-    setSelectedLocationTypes([]);
-    setFilterModel({ items: [] });
-    setPaginationModel(prev => ({ ...prev, page: 0 }));
-  };
+  // Function to convert API field names back to grid column field names
+  // This is used when loading persisted state to convert API field names back to grid field names
+  const getGridFieldName = useCallback((apiField: string): string => {
+    return getGridFieldNameUtil(gridFilterOptions, apiField);
+  }, [gridFilterOptions]);
+
+  // Generic persistent grid state (sort, filter, density, column visibility)
+  const {
+    sortModel,
+    filterModel: gridFilterModel,
+    density,
+    columnVisibilityModel,
+    typeFilterSelection,
+    isStateLoaded,
+    getCombinedFilterModel,
+    handleSortModelChange,
+    handleFilterModelChange,
+    handleDensityChange,
+    handleColumnVisibilityModelChange,
+    setTypeFilterSelection,
+  } = usePersistentDataGridState(DataGridId.LocationsList, {
+    enableTypeFilterPersistence: true,
+    typeFilterFieldName: 'LocationTypeId',
+    // Use the same field name converter as API calls to ensure consistency
+    fieldNameConverter: getApiFieldName,
+    // Convert API field names back to grid column field names when loading persisted state
+    fieldNameReverseConverter: getGridFieldName,
+    // Wait for gridFilterOptions to load before fetching persisted state
+    // This ensures field name conversion can happen immediately when state is loaded
+    isReadyToLoad: () => {
+      return !!gridFilterOptions?.columns;
+    },
+  });
+
+  // Location Type quick filter (AUG-363 - multi-select support) - use generic typeFilterSelection from hook
+  // typeFilterSelection stores filter items, extract IDs for use
+  const selectedLocationTypeIds = extractTypeFilterIds(typeFilterSelection);
+  
+  // Create a stable string representation for dependency tracking
+  const selectedLocationTypeIdsKey = useMemo(() => {
+    return createTypeFilterIdsKey(selectedLocationTypeIds);
+  }, [selectedLocationTypeIds]);
 
   // API Functions
   const fetchLocationsData = async (request: LocationGridRequest) => {
@@ -352,11 +390,11 @@ const Page = () => {
         setCurrentPage(response.page);
         setPageSize(response.pageSize);
         setIsLoadingLocations(false);
+        setHasInitialDataLoaded(true); // Mark initial data as loaded
       }
     } catch (error: any) {
       // Don't show error or update loading state if request was cancelled
       if (error?.isCancelled || error?.status === 0 || error?.message === 'Request was cancelled') {
-        console.log('Request cancelled - newer request initiated');
         return;
       }
 
@@ -366,101 +404,56 @@ const Page = () => {
         setLocationsError('Failed to fetch locations data');
         showSnackbar('error', 'Failed to load locations data');
         setIsLoadingLocations(false);
+        setHasInitialDataLoaded(true); // Mark as loaded even on error so grid doesn't stay in loading forever
       }
     }
   };
 
-  // Debounced filter change handler
+  // Debounced filter change handler - triggers API call when filters are actually applied
   const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
-    // try {
-    // Load grid data with the new filter model with loading overlay
-    // await fetchLocationsData({
-    //   page: currentPage,
-    //   pageSize: pageSize,
-    //   sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-    //   filterModel: convertGridFilterToApiFilter(newFilterModel),
-    // });
     setFilterModel(newFilterModel);
     // Track the filters that were just applied
     setPendingFilters(newFilterModel);
-    // } catch (error) {
-    //   // Silently handle filter errors - user will see stale data
-    //   console.error('Filter error:', error);
-    // }
+    
+    // Trigger API call with the new filter model combined with type filters
+    const typeFilters = typeFilterSelection || [];
+    const combinedFilterModel: GridFilterModel = {
+      ...newFilterModel,
+      items: [...newFilterModel.items, ...typeFilters],
+      logicOperator: newFilterModel.logicOperator || GridLogicOperator.Or,
+    };
+    
+    await fetchLocationsData({
+      page: 1, // Reset to first page when filters change
+      pageSize: pageSize,
+      globalSearch: searchQuery,
+      sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+      filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+    });
   }, 500); // 0.5 second delay to batch filter changes
 
   // Server-side filtering and sorting handlers
-  const onFilterChange = useCallback(
-    (newFilterModel: GridFilterModel) => {
-      setFilterModelApi(newFilterModel);
-      if (newFilterModel.items.every(item => item.value !== undefined && item.value !== null && item.value !== '')) {
-        // Check if filters have actually changed (deep comparison via JSON)
-        const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
+  const onFilterChange = createFilterChangeHandler({
+    handleFilterModelChange,
+    gridFilterModel: filterModel,
+    debouncedFilterChange,
+  });
 
-        // Check if any filter has a meaningful value (not undefined, null, or empty string)
-        const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
-
-        // Scenario 1: Filters changed and have values → Apply filters
-        if (hasFiltersChanged && hasFilterValues) {
-          debouncedFilterChange(newFilterModel);
-        }
-        // Scenario 2: Filters changed, no values now, but had values before → Clear filters
-        else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
-          debouncedFilterChange(newFilterModel);
-        }
-      }
-    },
-    [debouncedFilterChange, filterModel]
-  );
-
-  const handleSortModelChange = (newSortModel: GridSortModel) => {
-    setSortModel(newSortModel);
-  };
-
-  // Function to get the correct API field name from gridFilterOptions
-  const getApiFieldName = (columnField: string): string => {
-    const filterData = gridFilterOptions?.columns?.find(
-      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
-    );
-    return filterData?.filterField || ''; // Fallback to original field name if not found
-  };
+  // Note: getApiFieldName is now defined above, before the hook call
 
   // Function to get the correct API value from gridFilterOptions
-  const getApiValue = (columnField: string, itemValue: any): any => {
-    const filterData = gridFilterOptions?.columns?.find(
-      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
-    );
-
-    // Find the matching filter option value
-    const matchingOption = filterData?.filterOptions?.find(option => option.value === itemValue || option.label === itemValue);
-
-    return matchingOption?.value || itemValue || '';
-  };
+  const getApiValue = useCallback((columnField: string, itemValue: any): any => {
+    return getApiValueUtil(gridFilterOptions, columnField, itemValue);
+  }, [gridFilterOptions]);
 
   // Convert MUI Grid types to API types
-  const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): FilterModel => {
-    console.log({
-      items: gridFilter.items.map(item => ({
-        field: getApiFieldName(item.field),
-        operator: item.operator,
-        value: getApiValue(item.field, item.value),
-      })),
-      linkOperator: gridFilter.logicOperator,
-    });
-    return {
-      items: gridFilter.items.map(item => ({
-        field: getApiFieldName(item.field),
-        operator: item.operator,
-        value: getApiValue(item.field, item.value),
-      })),
-      linkOperator: (gridFilter.logicOperator === GridLogicOperator.Or ? 'Or' : 'And') as 'And' | 'Or',
-    };
-  };
+  const convertGridFilterToApiFilter = useCallback((gridFilter: GridFilterModel): FilterModel => {
+    return convertGridFilterToApiFilterUtil(gridFilter, getApiFieldName, getApiValue);
+  }, [getApiFieldName, getApiValue]);
 
   const fetchGridFilterOptions = async () => {
     try {
       const response = await locationsApi.getGridFilterOptions();
-      console.log('response', response);
       setGridFilterOptions(response);
     } catch (error) {
       console.error('Error fetching filter options:', error);
@@ -468,12 +461,9 @@ const Page = () => {
   };
 
   // Function to get filterOptions for a column by matching field name
-  const getFilterOptions = (fieldName: string) => {
-    const filterData = gridFilterOptions?.columns?.find(
-      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
-    );
-    return filterData?.filterOptions;
-  };
+  const getFilterOptions = useCallback((fieldName: string) => {
+    return getFilterOptionsUtil(gridFilterOptions, fieldName);
+  }, [gridFilterOptions]);
 
   const handleDeleteLocation = async (locationId: string) => {
     try {
@@ -613,7 +603,6 @@ const Page = () => {
         if (exportResponse.jobId) {
           // Handle async export with job polling
           const response = await pollExportJobStatus(exportResponse.jobId, fileName);
-          console.log('🔄 Export response:', response);
         } else {
           // Handle sync export (direct file download)
           if (exportResponse.fileContents) {
@@ -909,8 +898,6 @@ const Page = () => {
   });
 
   const customFilteredRows = useMemo(() => {
-    console.log('appliedFilters', appliedFilters);
-
     return locationsData.filter(row => {
       let matches = true;
 
@@ -1098,66 +1085,6 @@ const Page = () => {
     setSelectedLocationCode(null);
   };
 
-  const resetFilters = () => {
-    console.log('reset filters');
-
-    // Reset applied filters (if you have a similar structure for applied filters)
-    setAppliedFilters({
-      // locationID: [],
-      // latitude: [],
-      // longitude: [],
-      // address: [],
-      state: [],
-      //city: [],
-      region: [],
-      fieldEngineer: [],
-      locationType: [],
-      locationManager: [],
-      siteStatus: [],
-      structureType: [],
-      'structureHeight(ft)': [],
-      towerOwner: [],
-      // towerCoSiteNumber: [],
-      // siteAccessCombo: [],
-      'rF-AntennaPanelCount': [],
-      // utilityCompanyName: [],
-      // utilityAccountNumber: [],
-      // utilityPhone: [],
-    });
-
-    // Reset individual states to their initial values
-    // setLocationId(initialLocationId);
-    // setLatitude(initialLatitude);
-    // setLongitude(initialLongitude);
-    // setAddress(initialAddress);
-    setState(initialState);
-    // setCity(initialCity);
-    setRegion(initialRegion);
-    setFieldEngineer(initialFieldEngineer);
-    setLocationType(initialLocationType);
-    setLocationManager(initialLocationManager);
-    setSiteStatus(initialSiteStatus);
-    setStructureType(initialStructureType);
-    setStructureHeight(initialStructureHeight);
-    setCoTowerOwner(initialCoTowerOwner);
-    // setCoAssetSiteNumber(initialCoAssetSiteNumber);
-    // setSiteAccessCombo(initialSiteAccessCombo);
-    setRfAntennaPanelCount(initialRfAntennaPanelCount);
-    // setCoUtilityCompanyName(initialCoUtilityCompanyName);
-    // setNdUtilityAccountNumber(initialNdUtilityAccountNumber);
-    // setNdUtilityPhone(initialNdUtilityPhone);
-
-    // Reset filter model and pending filters
-    setFilterModel({ items: [] });
-    setPendingFilters({ items: [] });
-
-    // Optionally clear all in the advanced filters panel if needed
-    if (advancedFiltersPanelRef.current) {
-      console.log('clear all clicked');
-      advancedFiltersPanelRef.current.handleClearAll(); // Call handleClearAll from AdvancedFiltersPanel
-    }
-  };
-
   const appliedFilterCount = useMemo(() => {
     let count = 0;
 
@@ -1174,7 +1101,6 @@ const Page = () => {
   }, [appliedFilters]);
 
   const onCustomFilterButtonClick = () => {
-    console.log('Custom button clicked');
     // setOnFilterClick(true);
     setOpenAdvanceFilters(true); // Open the advanced filters panel
   };
@@ -1190,11 +1116,9 @@ const Page = () => {
 
   const handleDockChange = (isDockedToLeft: boolean) => {
     setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
   };
 
   const handleApplyFilters = (filters: any) => {
-    console.log('Applied Filters:', filters);
     setAppliedFilters(filters);
   };
 
@@ -1253,47 +1177,18 @@ const Page = () => {
 
   const [checkboxSelectionVisibleOnly, setCheckboxSelectionVisibleOnly] = React.useState(true);
 
-  // Load column visibility preferences from localStorage
-  const getStoredColumnVisibility = (): { [key: string]: boolean } => {
-    try {
-      const stored = localStorage.getItem('locationsColumnVisibility');
-      if (stored) {
-        return JSON.parse(stored);
-      }
-    } catch (error) {
-      console.error('Error loading column visibility preferences:', error);
-    }
-    // Default visibility: Location ID, Type, Address, City, Created Date
-    return {
-      locationCode: true,
-      locationTypeName: true,
-      address: true,
-      cityName: true,
-      createdAt: true,
-      stateName: false,
-      regionName: false,
-      latitude: false,
-      longitude: false,
-      managerName: false,
-      statusName: false,
-    };
-  };
-
-  // Save column visibility preferences to localStorage
-  const saveColumnVisibility = (visibilityModel: { [key: string]: boolean }) => {
-    try {
-      localStorage.setItem('locationsColumnVisibility', JSON.stringify(visibilityModel));
-    } catch (error) {
-      console.error('Error saving column visibility preferences:', error);
-    }
-  };
-
   const [paginationModel, setPaginationModel] = React.useState<GridPaginationModel>({
     page: 0,
     pageSize: 100,
   });
 
-  const [columnVisibilityModel, setColumnVisibilityModel] = React.useState<{ [key: string]: boolean }>(getStoredColumnVisibility());
+  // Clear all filters
+  const clearFilters = createClearFiltersHandler({
+    setTypeFilterSelection,
+    typeFilterFieldName: 'LocationTypeId',
+    handleFilterModelChange,
+    setPaginationModel,
+  });
 
   // Update pagination model when currentPage or pageSize changes
   useEffect(() => {
@@ -1312,9 +1207,9 @@ const Page = () => {
   const hasActiveFilters = useMemo(() => {
     const hasGridFilters = filterModel.items.length > 0;
     const hasSearchQuery = searchQuery.trim() !== '';
-    const hasLocationTypeFilter = selectedLocationTypes.length > 0;
+    const hasLocationTypeFilter = selectedLocationTypeIds.length > 0;
     return hasGridFilters || hasSearchQuery || hasLocationTypeFilter;
-  }, [filterModel, searchQuery, selectedLocationTypes]);
+  }, [filterModel, searchQuery, selectedLocationTypeIds]);
 
   // Conditional No Rows Overlay - shows appropriate message based on filter state
   const ConditionalNoRowsOverlay = () => {
@@ -1333,6 +1228,13 @@ const Page = () => {
   const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
   const openExportMenu = Boolean(exportAnchorEl);
   const [locationTypes, setLocationTypes] = useState<LocationType[]>([]);
+
+  // Map IDs to names for display and filtering (must be after locationTypes is declared)
+  const selectedLocationTypeNames = useMemo(() => {
+    return selectedLocationTypeIds
+      .map(id => locationTypes.find(type => type.id === id)?.name)
+      .filter((name): name is string => name !== undefined);
+  }, [selectedLocationTypeIds, locationTypes]);
 
   const handleSelectAllClick = () => {
     if (selected.length != selectColumns.length) {
@@ -1372,27 +1274,42 @@ const Page = () => {
     }
   }, [isMounted, setComponent]);
 
-  const initializeData = async () => {
+  const initializeData = useCallback(async () => {
+    // Don't fetch data until persistent state is loaded
+    if (!isStateLoaded) {
+      return;
+    }
+
     try {
+      // Get combined filterModel (includes both regular filters and type filters)
+      // Call getCombinedFilterModel inside the function to avoid dependency issues
+      const combinedFilterModel = getCombinedFilterModel();
+      
       await fetchLocationsData({
         page: currentPage,
         pageSize: pageSize,
         globalSearch: searchQuery,
         sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-        filterModel: convertGridFilterToApiFilter(filterModel),
+        filterModel: convertGridFilterToApiFilter(combinedFilterModel),
       });
     } catch (error) {
       console.error('Error initializing data:', error);
     }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, pageSize, searchQuery, sortModel, isStateLoaded, selectedLocationTypeIdsKey]); // Include selectedLocationTypeIdsKey to re-fetch when type filter changes
 
   const fetchLocationTypes = async () => {
     const data = await locationsApi.getAllLocationTypes();
     setLocationTypes(data);
   };
 
-  // Initialize data on component mount
+  // Initialize data on component mount and when dependencies change
+  // Only fetch data after persistent state is loaded
   useEffect(() => {
+    if (!isStateLoaded) {
+      return;
+    }
+
     initializeData();
 
     // Cleanup: abort any pending requests when dependencies change or component unmounts
@@ -1401,12 +1318,19 @@ const Page = () => {
         abortControllerRef.current.abort();
       }
     };
-  }, [currentPage, pageSize, sortModel, searchQuery, filterModel]);
+  }, [initializeData, isStateLoaded]); // Wait for isStateLoaded before initializing data
 
   useEffect(() => {
     fetchLocationTypes();
     fetchGridFilterOptions();
   }, []);
+
+  // Re-apply field name conversion when gridFilterOptions loads
+  // This ensures filters loaded from persisted state are converted to grid field names
+  useGridFieldNameConversion(gridFilterOptions, gridFilterModel, getGridFieldName, handleFilterModelChange);
+
+  // Note: Type filters are now stored directly in gridFilterModel.items when setTypeFilterSelection is called
+  // No need for a separate useEffect to apply them - they're already in the model
 
   // Fetch locations data when page, pageSize, or sortModel changes
   // Note: filterModel changes are handled separately via debounced onFilterChange callback
@@ -1770,7 +1694,6 @@ const Page = () => {
   const filterCategories: FilterCategoryMapping[] = columns
     .map(column => {
       const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
-      //console.log('category', category);
       if (category) {
         return {
           name: category.name,
@@ -1806,7 +1729,6 @@ const Page = () => {
   };
 
   useEffect(() => {
-    console.log('selectedRows', selectedRows?.length);
     if (showPagination && checkboxSelectionVisibleOnly && selectedRows?.length >= paginationModel.pageSize) {
       setAllRowSelectionModels(true);
     } else {
@@ -1932,13 +1854,6 @@ const Page = () => {
     exceljsPostProcess: exceljsPostProcess,
   };
 
-  const printOptions: GridPrintExportOptions = {
-    // hideFooter: true,
-    allColumns: true,
-    hideToolbar: true,
-    //fileName: 'Locations',
-    // customHeader: 'Custom Header for Print Export',
-  };
 
   // Search functionality state
   // Enhanced search handler with debouncing
@@ -1951,69 +1866,26 @@ const Page = () => {
   // AUG-363: Multi-select logic for Location Type quick filter
   const ALL_LOCATION_TYPES_VALUE = 'All';
 
-  const applyLocationTypeFilters = (types: string[]) => {
-    // When nothing selected, clear grid filters
-    if (types.length === 0) {
-      setFilterModel({ items: [] });
-      return;
-    }
-
-    const allTypeNames = locationTypes.map(type => type.name);
-
-    // If all types are selected, treat it as "no filter" (send null to API)
-    if (types.length === allTypeNames.length) {
-      setFilterModel({ items: [] });
-      return;
-    }
-
-    // Map selected location type names to grid filter items
-    const filterItems = types.map(typeName => ({
-      field: 'locationTypeName',
-      operator: 'is',
-      value: typeName,
-    }));
-
-    setFilterModel(prev => ({
-      ...prev,
-      items: filterItems,
-      // Ensure MUI grid uses OR between items (drives API's linkOperator via convertGridFilterToApiFilter)
-      logicOperator: GridLogicOperator.Or,
-    }));
+  const applyLocationTypeFilters = (typeIds: string[]) => {
+    // Update type dropdown selection (this will trigger saveState)
+    // Type filters are saved separately from gridFilterModel
+    // They're combined with gridFilterModel when making API calls via getCombinedFilterModel
+    setTypeFilterSelection(typeIds, 'LocationTypeId');
   };
 
   // Helper to determine if all location types are selected (for "All" checkbox visual state)
   const isAllLocationTypesSelected = useMemo(() => {
-    const totalTypes = Array.isArray(locationTypes) ? locationTypes.length : 0;
-    const selectedCount = Array.isArray(selectedLocationTypes) ? selectedLocationTypes.length : 0;
-    return totalTypes > 0 && selectedCount === totalTypes;
-  }, [locationTypes, selectedLocationTypes]);
+    return isAllTypesSelected(locationTypes, selectedLocationTypeIds);
+  }, [locationTypes, selectedLocationTypeIds]);
 
-  const handleLocationTypeFilter = (name: string) => {
-    setCurrentPage(1); // reset to default
-
-    // Handle "All" option
-    if (name === ALL_LOCATION_TYPES_VALUE) {
-      const allTypeNames = locationTypes.map(type => type.name);
-      const nextSelected =
-        selectedLocationTypes.length === allTypeNames.length ? [] : allTypeNames;
-
-      setSelectedLocationTypes(nextSelected);
-      applyLocationTypeFilters(nextSelected);
-      return;
-    }
-
-    // Toggle individual type
-    let nextSelected: string[];
-
-    if (selectedLocationTypes.includes(name)) {
-      nextSelected = selectedLocationTypes.filter(value => value !== name);
-    } else {
-      nextSelected = [...selectedLocationTypes, name];
-    }
-
-    setSelectedLocationTypes(nextSelected);
-    applyLocationTypeFilters(nextSelected);
-  };
+  const handleLocationTypeFilter = createTypeFilterHandler({
+    setTypeFilterSelection: applyLocationTypeFilters,
+    typeFilterFieldName: 'LocationTypeId',
+    allTypes: locationTypes,
+    selectedTypeIds: selectedLocationTypeIds,
+    setCurrentPage,
+    allTypesValue: ALL_LOCATION_TYPES_VALUE,
+  });
 
   return (
     <>
@@ -2037,7 +1909,9 @@ const Page = () => {
               rows={customFilteredRows}
               columns={columns}
               density={density}
-              onDensityChange={newDensity => setDensity(newDensity)}
+              onDensityChange={newDensity => {
+                handleDensityChange(newDensity as GridDensity);
+              }}
               // sx={dataGridStylesListView}
               sx={{
                 ...dataGridStylesListView, // Spread existing styles
@@ -2060,7 +1934,7 @@ const Page = () => {
               sortModel={sortModel}
               onSortModelChange={handleSortModelChange}
               filterMode='server'
-              filterModel={filterModelApi}
+              filterModel={gridFilterModel}
               onFilterModelChange={onFilterChange}
               loading={isLoadingLocations}
               disableRowSelectionOnClick
@@ -2090,8 +1964,7 @@ const Page = () => {
                   locationCode: true,
                   locationTypeName: true,
                 };
-                setColumnVisibilityModel(updatedModel);
-                saveColumnVisibility(updatedModel);
+                handleColumnVisibilityModelChange(updatedModel);
               }}
               slots={{
                 toolbar: CustomToolbar,
@@ -2162,7 +2035,8 @@ const Page = () => {
                     buttonColor: 'inherit',
                     buttonVariant: 'text',
                     // AUG-363: Multi-select dropdown state
-                    multiSelectSelectedValues: selectedLocationTypes,
+                    // Display names but use IDs for values
+                    multiSelectSelectedValues: selectedLocationTypeNames,
                     allSelected: isAllLocationTypesSelected,
                     menuItems: [
                       {
@@ -2174,8 +2048,8 @@ const Page = () => {
                       },
                       ...locationTypes.map(type => ({
                         title: type.name,
-                        value: type.name,
-                        onClick: () => handleLocationTypeFilter(type.name),
+                        value: type.name, // Display name for UI
+                        onClick: () => handleLocationTypeFilter(type.id), // Use ID for persistence
                       })),
                     ],
                   },

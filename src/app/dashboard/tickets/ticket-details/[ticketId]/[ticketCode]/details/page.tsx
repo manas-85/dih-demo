@@ -27,6 +27,8 @@ import {
   MenuItem,
   Select,
   CircularProgress,
+  Popover,
+  Box,
 } from '@mui/material';
 import { useDialog } from 'src/lib/hooks/use-dialog';
 import {
@@ -465,96 +467,50 @@ const DATA_GRID_STYLES_LIST_VIEW: SxProps<Theme> = {
  * @returns Array of CompletedCount objects for sections and instances
  */
 const calculateCompletedCounts = (data: any[]): CompletedCount[] => {
-  if (!data || data.length === 0) return [];
-
-  // Pre-build stats maps in a single pass - O(n)
-  const sectionStats = new Map<string, { completed: number; total: number }>();
-  const instanceStats = new Map<string, { completed: number; total: number; sectionKey: string }>();
-
-  // Single pass through data to collect all stats
-  for (let i = 0; i < data.length; i++) {
-    const node = data[i];
-    const hierarchy = node?.hierarchy;
-
-    // Skip invalid nodes
-    if (!Array.isArray(hierarchy) || hierarchy.length < 2) continue;
-
-    const sectionKey = hierarchy[0] || '';
-    const isCompleted = node.responseState === ResponseState.Completed;
-    const hierarchyLength = hierarchy.length;
-
-    // Only count leaf nodes (fields) - depth 2 or 3
-    if (hierarchyLength !== 2 && hierarchyLength !== 3) continue;
-
-    // Update section-level stats
-    if (!sectionStats.has(sectionKey)) {
-      sectionStats.set(sectionKey, { completed: 0, total: 0 });
-    }
-    const sectionStat = sectionStats.get(sectionKey)!;
-    sectionStat.total++;
-    if (isCompleted) sectionStat.completed++;
-
-    // Update instance-level stats for repeatable sections (depth 3)
-    if (hierarchyLength === 3) {
-      const instanceKey = hierarchy[1]?.trim() || '';
-      if (instanceKey) {
-        if (!instanceStats.has(instanceKey)) {
-          instanceStats.set(instanceKey, { completed: 0, total: 0, sectionKey });
-        }
-        const instanceStat = instanceStats.get(instanceKey)!;
-        instanceStat.total++;
-        if (isCompleted) instanceStat.completed++;
-      }
-    }
-  }
-
-  // Build result array - O(s + i) where s = sections, i = instances
   const result: CompletedCount[] = [];
-  const processedCombinations = new Set<string>();
 
-  // Process each unique section
-  for (const [sectionKey, sectionStat] of sectionStats) {
-    // Find all instances belonging to this section
-    const sectionInstances: string[] = [];
-    for (const [instanceKey, instanceStat] of instanceStats) {
-      if (instanceStat.sectionKey === sectionKey) {
-        sectionInstances.push(instanceKey);
+  // Create a set to store unique parents
+  const parentNodes = new Set();
+  // Loop through each node and identify the parents
+  data.forEach(node => {
+    const parentHierarchy = node.hierarchy[0];
+    const subChildParentHierarchy = node.hierarchy[1]?.trim() || ''; // Second-level hierarchy, with default value
+
+    if ((parentHierarchy && !parentNodes.has(parentHierarchy)) || !parentNodes.has(subChildParentHierarchy)) {
+      // Filter the immediate children of the parent (fields in the section)
+      // For sections: count fields where hierarchy[0] matches and hierarchy.length === 2 (non-repeatable) or hierarchy.length === 3 (repeatable)
+      const childNodes = data.filter(child => child.hierarchy[0] === parentHierarchy && (child.hierarchy.length === 2 || child.hierarchy.length === 3));
+
+      // Calculate completed count for immediate children (fields)
+      const completedCount = childNodes.filter(child => child.responseState === ResponseState.Completed).length;
+      // Calculate total count of fields in the section
+      const totalCount = childNodes.length;
+
+      // Filter the immediate children of the parent
+      const immediateChildNodes: any = data.filter(child => child.hierarchy[1]?.trim() === subChildParentHierarchy && child.hierarchy.length > 2);
+
+      // Calculate completed count for immediate children
+      const subChildCompletedCount = immediateChildNodes.filter((child: any) => child.responseState === ResponseState.Completed).length;
+
+      // Calculate total count for sub-child (instance-level)
+      const subChildTotalCount = immediateChildNodes.length;
+
+      result.push({
+        parentHierarchy: parentHierarchy || '', // Ensure valid string value
+        subChildParentHierarchy,
+        completedCount,
+        subChildCompletedCount,
+        totalCount,
+        subChildTotalCount,
+      });
+
+      // Mark this parent as processed
+      parentNodes.add(parentHierarchy);
+      if (subChildParentHierarchy) {
+        parentNodes.add(subChildParentHierarchy);
       }
     }
-
-    if (sectionInstances.length === 0) {
-      // Non-repeatable section (no instances)
-      const combinationKey = `${sectionKey}::`;
-      if (!processedCombinations.has(combinationKey)) {
-        processedCombinations.add(combinationKey);
-        result.push({
-          parentHierarchy: sectionKey,
-          subChildParentHierarchy: '',
-          completedCount: sectionStat.completed,
-          totalCount: sectionStat.total,
-          subChildCompletedCount: 0,
-          subChildTotalCount: 0,
-        });
-      }
-    } else {
-      // Repeatable section - create entry for each instance
-      for (const instanceKey of sectionInstances) {
-        const combinationKey = `${sectionKey}::${instanceKey}`;
-        if (!processedCombinations.has(combinationKey)) {
-          processedCombinations.add(combinationKey);
-          const instanceStat = instanceStats.get(instanceKey)!;
-          result.push({
-            parentHierarchy: sectionKey,
-            subChildParentHierarchy: instanceKey,
-            completedCount: sectionStat.completed,
-            totalCount: sectionStat.total,
-            subChildCompletedCount: instanceStat.completed,
-            subChildTotalCount: instanceStat.total,
-          });
-        }
-      }
-    }
-  }
+  });
 
   return result;
 };
@@ -995,6 +951,10 @@ const Page = () => {
     lastUpdated: false,
     comments: true,
   });
+  const [notesPopoverAnchor, setNotesPopoverAnchor] = React.useState<HTMLElement | null>(null);
+  const [notesPopoverRowId, setNotesPopoverRowId] = React.useState<string | null>(null);
+  const [notesPopoverValue, setNotesPopoverValue] = React.useState<string>('');
+  const [notesPopoverMaxLength, setNotesPopoverMaxLength] = React.useState<number>(1000);
   const params = useParams<{ ticketId: string }>();
 
   const mediaDrawerField = React.useMemo(() => {
@@ -1011,50 +971,6 @@ const Page = () => {
     return h[0] || 'Section';
   }, [ticketsData, mediaEditRowId]);
 
-  // Formik baseline and helpers
-  // It acts as a snapshot of the last known "clean" state of the form data.
-  const baselineRef = useRef<any>({});
-
-  const buildFormValuesFromRows = (rows: any[]) => {
-    const values: any = {};
-    (rows || []).forEach((r: any) => {
-      if (!r?.id) return;
-      values[r.id] = {
-        value: r.value,
-        optionChoice: r.optionChoice,
-        comments: r.comments,
-        media: Array.isArray(r.media) ? r.media : [],
-      };
-    });
-    return values;
-  };
-
-  const formik = useFormik<{ [rowId: string]: { value: any; optionChoice: any; comments: any; media: any[] } }>({
-    initialValues: baselineRef.current,
-    enableReinitialize: false,
-    validate: values => {
-      const errors: any = {};
-      (ticketsData || []).forEach((row: any) => {
-        const key = row.id;
-        const v = values?.[key]?.value;
-        const oc = values?.[key]?.optionChoice;
-        if (row.valueMandatory) {
-          const invalid = v === undefined || v === null || v === '' || v === '-' || v === 'N/A';
-          if (invalid) {
-            errors[key] = { ...(errors[key] || {}), value: 'Required' };
-          }
-        }
-        if (row.optionChoiceMandatory) {
-          const invalid = oc === undefined || oc === null || oc === '' || oc === '-';
-          if (invalid) {
-            errors[key] = { ...(errors[key] || {}), optionChoice: 'Required' };
-          }
-        }
-      });
-      return errors;
-    },
-    onSubmit: () => {},
-  });
 
   /**
    * BACKUP: Original implementation (O(n × m²) complexity)
@@ -1330,6 +1246,494 @@ const Page = () => {
     return { ticketId: params?.ticketId, sections };
   };
 
+  // Map API response (FormSection -> instances -> fields) to flat DataGrid rows
+  const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] => {
+    const rows: any[] = [];
+    let autoId = 1;
+
+  const getRequirement = (field: FormFieldResponse, group: InputConfig['inputTypeGroup']) => {
+    const cfg = field.inputConfigs?.find(c => c.inputTypeGroup === group);
+    if (!cfg) return false;
+    // Prefer config-level requirement; fallback to dropdownGroup requirement (if present)
+    const cfgRequired = cfg.requirementLevel === 'required';
+    const groupRequired = Array.isArray((cfg as any)?.dropdownGroupValues) ? (cfg as any)?.dropdownGroupValues?.[0]?.requirementLevel === 'required' : false;
+    return cfgRequired || groupRequired;
+  };
+
+  const getFieldType = (field: FormFieldResponse) => {
+    const valueCfg = field.inputConfigs?.find(c => c.inputTypeGroup === 'VALUE');
+    return valueCfg?.dataTypeName || 'Alphanumeric';
+  };
+
+  const getValueConfig = (field: FormFieldResponse) => field.inputConfigs?.find(c => c.inputTypeGroup === 'VALUE');
+
+  const getOptionChoiceConfig = (field: FormFieldResponse) => field.inputConfigs?.find(c => c.inputTypeGroup === 'OPTION_CHOICE');
+
+  const extractDropdownValues = (cfg: any) => {
+    if (!cfg) return [];
+    // New API: direct arrays on dropdownGroupValues (for VALUE) or optionGroupValues (for OPTION_CHOICE)
+    let values: any[] | undefined = undefined;
+    if (Array.isArray(cfg?.dropdownGroupValues)) {
+      values = cfg.dropdownGroupValues;
+    } else if (Array.isArray(cfg?.optionGroupValues)) {
+      values = cfg.optionGroupValues;
+    } else if (Array.isArray(cfg?.dropdownGroup)) {
+      // Legacy: dropdownGroup was an array with an object containing .values
+      const g = cfg.dropdownGroup[0];
+      if (g?.values && Array.isArray(g.values)) values = g.values;
+    }
+    if (!Array.isArray(values)) return [];
+    return values
+      .filter((v: any) => v?.isActive !== false)
+      .sort((a: any, b: any) => {
+        const sa = typeof a.sortOrder === 'number' ? a.sortOrder : 0;
+        const sb = typeof b.sortOrder === 'number' ? b.sortOrder : 0;
+        return sa - sb;
+      });
+  };
+
+  const makeId = (sectionId: string, instanceId: string | null, field: FormFieldResponse) =>
+    field.fieldResponseId || `${sectionId}-${instanceId ?? 'i0'}-${field.formFieldId}-${autoId++}`;
+
+  const pushField = (
+    hierarchy: string[],
+    sectionId: string,
+    sectionInstanceId: string | null,
+    originalInstanceId: string | null,
+    field: FormFieldResponse
+  ) => {
+    const valueCfg = getValueConfig(field);
+    const optionCfg = getOptionChoiceConfig(field);
+    const dataTypeId = valueCfg?.dataTypeId ?? null;
+    const hasValueConfig = !!valueCfg;
+    const hasOptionChoice = !!optionCfg;
+    const notesCfg = field.inputConfigs?.find(c => c.inputTypeGroup === 'NOTES');
+    const hasNotesConfig = !!notesCfg;
+    const hasMediaConfig = !!field.inputConfigs?.some(c => c.inputTypeGroup === 'MEDIA');
+    const valueDropdownOptions = dataTypeId === 4 ? extractDropdownValues(valueCfg) : [];
+    const optionChoiceOptions = extractDropdownValues(optionCfg);
+
+    // Map media files from API response to the format expected by the grid
+    const media = (field.mediaFiles || []).map((mediaFile: any) => ({
+      objectName: mediaFile.objectName || '',
+      fileName: mediaFile.fileName || '',
+      objectPath: mediaFile.fileUrl || '',
+      fileUrl: mediaFile.fileUrl || '',
+      contentType: mediaFile.contentType || '',
+      fileSizeBytes: mediaFile.fileSizeBytes || 0,
+      mediaFileId: mediaFile.mediaFileId || null,
+      description: mediaFile.description || '',
+    }));
+
+    // Store original dropdown selections from API response (preserve dropdownResponseId if it exists)
+    const originalDropdownSelections = (field.dropdownSelections || []).map((ds: any) => ({
+      dropdownResponseId: ds.dropdownResponseId || null,
+      dropdownGroupValueId: ds.valueId || ds.dropdownGroupValueId || null,
+      value: ds.value || '',
+      displayText: ds.displayText || '',
+      selectionOrder: ds.selectionOrder || 0,
+    }));
+
+    // For dropdown fields (dataTypeId === 4), extract value from dropdownSelections if valueData is null
+    let initialValue = field.valueData ?? '';
+    if (dataTypeId === 4 && (!field.valueData || field.valueData === null)) {
+      if (originalDropdownSelections.length > 0 && valueDropdownOptions.length > 0) {
+        // Sort by selectionOrder and get the first selection
+        const sortedSelections = [...originalDropdownSelections].sort((a, b) => a.selectionOrder - b.selectionOrder);
+        const firstSelection = sortedSelections[0];
+
+        // Try to find the matching option by valueId (dropdownGroupValueId)
+        const matchingOption = firstSelection.dropdownGroupValueId
+          ? valueDropdownOptions.find((opt: any) => opt.id === firstSelection.dropdownGroupValueId)
+          : null;
+
+        if (matchingOption) {
+          // Use the same priority as renderEditCell: optionValue ?? value ?? displayText
+          initialValue = matchingOption.optionValue ?? matchingOption.value ?? matchingOption.displayText ?? '';
+        } else {
+          // Fallback: use value or displayText from the selection itself
+          initialValue = firstSelection.value || firstSelection.displayText || '';
+        }
+      } else if (originalDropdownSelections.length > 0) {
+        // If no dropdown options available, use the selection value directly
+        const sortedSelections = [...originalDropdownSelections].sort((a, b) => a.selectionOrder - b.selectionOrder);
+        const firstSelection = sortedSelections[0];
+        initialValue = firstSelection.value || firstSelection.displayText || '';
+      }
+    }
+
+    rows.push({
+      id: makeId(sectionId, sectionInstanceId, field),
+      hierarchy,
+      sectionId,
+      sectionInstanceId: sectionInstanceId,
+      instanceIdOriginal: originalInstanceId,
+      formFieldId: field.formFieldId,
+      fieldResponseId: field.fieldResponseId || null,
+      value: initialValue,
+      optionChoice: field.optionGroupValueText ?? '-',
+      tags: (field.responseTags || []).map(t => t.tagValue),
+      comments: field.notesData ?? '',
+      // Notes configuration
+      notesMaxLength: typeof notesCfg?.maxLength === 'number' && notesCfg.maxLength > 0 ? notesCfg.maxLength : 1000,
+      fieldType: getFieldType(field),
+      dataTypeId,
+      hasValueConfig,
+      hasOptionChoice,
+      hasNotesConfig,
+      hasMediaConfig,
+      valueDropdownOptions,
+      optionChoiceOptions,
+      originalDropdownSelections, // Store original dropdown selections with IDs
+      responseState: field.responseState,
+      valueMandatory: getRequirement(field, 'VALUE'),
+      optionChoiceMandatory: getRequirement(field, 'OPTION_CHOICE'),
+      videoCount: 0,
+      imageCount: media.length,
+      documentCount: 0,
+      audioCount: 0,
+      media,
+      originalMedia: [...media], // Store original media array for comparison
+      progress: '0',
+      lastUpdated: [],
+      ticketType: 'OV',
+      time: null,
+    });
+  };
+
+  (resp.sections || []).forEach((section: FormSection) => {
+    const sectionLabel = section.displayName || section.sectionName || 'Section';
+    const sectionId = section.sectionId;
+
+    if (!section.isRepeatable) {
+      const firstInstance: FormSectionInstance | undefined = section.instances?.[0];
+      const fields = firstInstance?.fields || [];
+      fields.forEach((field: FormFieldResponse) => {
+        const fieldLabel = field.displayName || field.fieldName || 'Field';
+        // Non-repeatable -> [Section, Field]
+        pushField([sectionLabel, fieldLabel], sectionId, firstInstance?.sectionInstanceId || null, firstInstance?.instanceId || null, field);
+      });
+      return;
+    }
+
+    // Repeatable -> every instance is an itinerary level: [Section, InstanceName, Field]
+    // Generate instance names using the same pattern as addNewItinerary: `${sectionLabel} ${idx}`
+    (section.instances || []).forEach((instance: FormSectionInstance, idx: number) => {
+      const instanceLabel = `${sectionLabel} ${idx + 1}`;
+      (instance.fields || []).forEach((field: FormFieldResponse) => {
+        const fieldLabel = field.displayName || field.fieldName || 'Field';
+        pushField([sectionLabel, instanceLabel, fieldLabel], sectionId, instance.sectionInstanceId, instance.instanceId, field);
+      });
+    });
+  });
+
+  return rows;
+};
+
+const Page = () => {
+  const isMounted = useMounted();
+  const { setComponent } = useUI<UiContextType>();
+  const TaskDetailsDialog = useDialog();
+  const { showSnackbar } = useUI();
+  const {
+    setHasUnsavedChanges,
+    pendingNavigation,
+    cancelNavigation,
+    saveAndNavigate,
+    registerSaveHandler,
+    registerDiscardHandler,
+  } = useUnsavedChanges();
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [response, setResponse] = useState<GetTicketFormDetailsResponse>(null);
+  // state management
+
+  const [isMilestoneView, setMilestoneView] = React.useState<boolean>(true);
+  const [isResponsesView, setResponsesView] = React.useState<boolean>(false);
+
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
+  const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
+  const [isNotesSwitch, setNotesSwitch] = React.useState<boolean>(true);
+  const [isCommentSwitch, setCommentSwitch] = React.useState<boolean>(false);
+  const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
+
+  const [density, setDensity] = React.useState<GridDensity>('standard');
+
+  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
+  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM';
+
+  const [uploadFileStatus, setUploadFileStatus] = React.useState<boolean>(false);
+  const [isUploading, setIsUploading] = React.useState<boolean>(false);
+
+  const [tabValue, setTabValue] = React.useState(0);
+  const [openMediaDrawer, setOpenMediaDrawer] = React.useState<boolean>(false);
+  const [mediaEditRowId, setMediaEditRowId] = React.useState<string | null>(null);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = React.useState(0);
+  const [selectedFieldRow, setSelectedFieldRow] = React.useState<any | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [uploadedMediaUrls, setUploadedMediaUrls] = useState<any[]>([]);
+  const [itineraries, setItineraries] = useState<any[]>([]);
+  const [ticketsData, setTicketsData] = useState<any[]>([]);
+  const [dynamicItineraries, setDynamicItineraries] = useState<string[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [searchValue, setSearchValue] = useState<string>('');
+  const [showDiscardDialog, setShowDiscardDialog] = useState<boolean>(false);
+  const [columnVisibilityModel, setColumnVisibilityModel] = React.useState({
+    tags: false,
+    lastUpdated: false,
+    comments: true,
+  });
+  const [notesPopoverAnchor, setNotesPopoverAnchor] = React.useState<HTMLElement | null>(null);
+  const [notesPopoverRowId, setNotesPopoverRowId] = React.useState<string | null>(null);
+  const [notesPopoverValue, setNotesPopoverValue] = React.useState<string>('');
+  const [notesPopoverMaxLength, setNotesPopoverMaxLength] = React.useState<number>(1000);
+  const params = useParams<{ ticketId: string }>();
+
+  const mediaDrawerField = React.useMemo(() => {
+    if (!mediaEditRowId) return 'Field';
+    const row = ticketsData.find((r: any) => String(r.id) === String(mediaEditRowId));
+    const h = Array.isArray(row?.hierarchy) ? row?.hierarchy : [];
+    return (h.length === 3 ? h[2] : h[1]) || 'Field';
+  }, [ticketsData, mediaEditRowId]);
+
+  const mediaDrawerSection = React.useMemo(() => {
+    if (!mediaEditRowId) return 'Section';
+    const row = ticketsData.find((r: any) => String(r.id) === String(mediaEditRowId));
+    const h = Array.isArray(row?.hierarchy) ? row?.hierarchy : [];
+    return h[0] || 'Section';
+  }, [ticketsData, mediaEditRowId]);
+
+  // Formik baseline and helpers
+  // It acts as a snapshot of the last known "clean" state of the form data.
+  const baselineRef = useRef<any>({});
+
+  const buildFormValuesFromRows = (rows: any[]) => {
+    const values: any = {};
+    (rows || []).forEach((r: any) => {
+      if (!r?.id) return;
+      values[r.id] = {
+        value: r.value,
+        optionChoice: r.optionChoice,
+        comments: r.comments,
+        media: Array.isArray(r.media) ? r.media : [],
+      };
+    });
+    return values;
+  };
+
+  const formik = useFormik<{ [rowId: string]: { value: any; optionChoice: any; comments: any; media: any[] } }>({
+    initialValues: baselineRef.current,
+    enableReinitialize: false,
+    validate: values => {
+      const errors: any = {};
+      (ticketsData || []).forEach((row: any) => {
+        const key = row.id;
+        const v = values?.[key]?.value;
+        const oc = values?.[key]?.optionChoice;
+        if (row.valueMandatory) {
+          const invalid = v === undefined || v === null || v === '' || v === '-' || v === 'N/A';
+          if (invalid) {
+            errors[key] = { ...(errors[key] || {}), value: 'Required' };
+          }
+        }
+        if (row.optionChoiceMandatory) {
+          const invalid = oc === undefined || oc === null || oc === '' || oc === '-';
+          if (invalid) {
+            errors[key] = { ...(errors[key] || {}), optionChoice: 'Required' };
+          }
+        }
+      });
+      return errors;
+    },
+    onSubmit: () => { },
+  });
+
+  const buildUpdateRequestFromRows = (rows: any[]): UpdateTicketFormDataRequest => {
+    const bySection = new Map<string, any[]>();
+    (rows || []).forEach((r: any) => {
+      if (!Array.isArray(r.hierarchy)) return;
+      // Support both repeatable (depth 3) and non-repeatable (depth 2) sections
+      if (r.hierarchy.length === 3 || r.hierarchy.length === 2) {
+        const secId = r.sectionId as string;
+        if (!secId) return;
+        if (!bySection.has(secId)) bySection.set(secId, []);
+        bySection.get(secId)!.push(r);
+      }
+    });
+
+    const sections: any[] = [];
+    bySection.forEach((sectionRows, secId) => {
+      const byInstance = new Map<string, any[]>();
+      sectionRows.forEach((r: any) => {
+        // For repeatable: instance label at hierarchy[1]; for non-repeatable: fall back to sectionInstanceId or a default
+        const instLabel = r.hierarchy.length === 3 ? (r.hierarchy[1] as string) : r.sectionInstanceId || 'Instance 0';
+        if (!byInstance.has(instLabel)) byInstance.set(instLabel, []);
+        byInstance.get(instLabel)!.push(r);
+      });
+
+      byInstance.forEach((instanceRows, instLabel) => {
+        const instanceId = instanceRows?.[0]?.instanceIdOriginal || null;
+        // Check if the instance should be marked as deleted (all rows have isDeleted: true)
+        const isInstanceDeleted = instanceRows.length > 0 && instanceRows.every((r: any) => r.isDeleted === true);
+
+        const fields = instanceRows.map((r: any) => {
+          // Resolve OPTION_CHOICE -> optionGroupValueId from current options list
+          const optionId = (() => {
+            if (!Array.isArray(r.optionChoiceOptions)) return null;
+            const sel = r.optionChoice;
+            const match = r.optionChoiceOptions.find((opt: any) => {
+              const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+              return optVal === sel;
+            });
+            return match?.id || null;
+          })();
+
+          // Resolve VALUE dropdown selections (single select assumed here)
+          const dropdownSelections = (() => {
+            if (r.dataTypeId !== 4 || !Array.isArray(r.valueDropdownOptions)) return [] as any[];
+            const sel = r.value;
+            const match = r.valueDropdownOptions.find((opt: any) => {
+              const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+              return optVal === sel;
+            });
+            if (!match?.id) return [] as any[];
+
+            // Try to find existing dropdownResponseId from original dropdown selections
+            const existingSelection = Array.isArray(r.originalDropdownSelections)
+              ? r.originalDropdownSelections.find((ds: any) => ds.dropdownGroupValueId === match.id)
+              : null;
+
+            return [
+              {
+                dropdownResponseId: existingSelection?.dropdownResponseId || null,
+                dropdownGroupValueId: match.id,
+                selectionOrder: 0,
+                isDeleted: false,
+              },
+            ];
+          })();
+
+          // Map media from Formik (array of storage responses or strings)
+          // Compare original media with current media to find deleted items
+          const originalMedia = Array.isArray(r.originalMedia) ? r.originalMedia : [];
+          const currentMedia = Array.isArray(r.media) ? r.media : [];
+
+          // Create a map of current media by mediaFileId or objectName for quick lookup
+          const currentMediaMap = new Map<string, any>();
+          currentMedia.forEach((m: any) => {
+            const key = m?.mediaFileId || m?.objectName || String(m);
+            if (key) currentMediaMap.set(String(key), m);
+          });
+
+          // Process all original media items - mark as deleted if not in current media
+          const mediaFiles = originalMedia.map((m: any) => {
+            const key = m?.mediaFileId || m?.objectName || String(m);
+            const isDeleted = !currentMediaMap.has(String(key));
+
+            // If m is an object from storage API, use its fields directly
+            if (m && typeof m === 'object') {
+              const objectName = m.objectName || '';
+              const fileUrl = m.objectPath || m.fileUrl || '';
+              const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
+              const fileSizeBytes = m.fileSizeBytes ?? 0;
+              const contentType = m.contentType || '';
+              // Use existing mediaFileId from API response if available, otherwise null
+              const mediaFileId = m.mediaFileId || null;
+              return {
+                mediaFileId,
+                fileName,
+                fileUrl,
+                objectName,
+                contentType,
+                fileSizeBytes,
+                description: m.description || '',
+                fileData: null,
+                isDeleted,
+              };
+            }
+
+            // Backward-compat: handle string values (objectName or URL)
+            const raw = String(m);
+            const looksLikeUrl = raw.includes('/') || raw.startsWith('http');
+            const fileName = looksLikeUrl ? raw.split('/').pop() || raw : raw;
+            const objectName = looksLikeUrl ? fileName : raw;
+            const fileUrl = looksLikeUrl ? raw : '';
+            return {
+              mediaFileId: null,
+              fileName,
+              fileUrl,
+              objectName,
+              contentType: '',
+              fileSizeBytes: 0,
+              description: '',
+              fileData: null,
+              isDeleted,
+            };
+          });
+
+          // Also include any new media items that weren't in original (shouldn't be deleted)
+          currentMedia.forEach((m: any) => {
+            const key = m?.mediaFileId || m?.objectName || String(m);
+            const existsInOriginal = originalMedia.some((om: any) => {
+              const origKey = om?.mediaFileId || om?.objectName || String(om);
+              return String(origKey) === String(key);
+            });
+
+            if (!existsInOriginal) {
+              // New media item - add it
+              if (m && typeof m === 'object') {
+                const objectName = m.objectName || '';
+                const fileUrl = m.objectPath || m.fileUrl || '';
+                const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
+                const fileSizeBytes = m.fileSizeBytes ?? 0;
+                const contentType = m.contentType || '';
+                const mediaFileId = m.mediaFileId || null;
+                mediaFiles.push({
+                  mediaFileId,
+                  fileName,
+                  fileUrl,
+                  objectName,
+                  contentType,
+                  fileSizeBytes,
+                  description: m.description || '',
+                  fileData: null,
+                  isDeleted: false,
+                });
+              }
+            }
+          });
+
+          const isDropdownValue = (typeof r.fieldType === 'string' && r.fieldType.toLowerCase() === 'dropdown') || r.dataTypeId === 4;
+
+          return {
+            fieldResponseId: r.fieldResponseId || null,
+            formFieldId: r.formFieldId,
+            valueData: isDropdownValue ? null : r.value === '' ? null : r.value,
+            optionGroupValueId: optionId,
+            notesData: r.comments || null,
+            dropdownSelections,
+            responseTags: [],
+            mediaFiles,
+
+            isDeleted: false,
+          };
+        });
+
+        sections.push({
+          sectionInstanceId: null,
+          formSectionId: secId,
+          instanceId: instanceId,
+          instanceName: instLabel,
+          sortOrder: 0,
+          isDeleted: isInstanceDeleted,
+          fields,
+        });
+      });
+    });
+
+    return { ticketId: params?.ticketId, sections };
+  };
+
   // API call
   const getTicketFormDetails = async (ticketId: string) => {
     setLoading(true);
@@ -1366,8 +1770,270 @@ const Page = () => {
 
   const validateNumeric = (value: string) => !isNaN(Number(value));
 
-  // Use module-level constant for DataGrid styles (prevents recreation on every render)
-  // Original function was ~240 lines, now uses DATA_GRID_STYLES_LIST_VIEW constant defined at module level
+  const dataGridStylesListView = (theme: any) => ({
+    '& .edited-cell': {
+      backgroundColor: '#EDFCF2',
+    },
+    '& .MuiDataGrid-row:hover .row-hover-icon': {
+      opacity: 1, // Show the icon on row hover
+    },
+    // Row hover background
+    '& .MuiDataGrid-row:hover': {
+      backgroundColor: 'primary.lightest',
+      '& .MuiDataGrid-cell': {
+        backgroundColor: theme?.palette?.mode === 'dark' ? 'neutral.700' : 'neutral.200',
+      },
+    },
+    // "Not configured" helper text: show "-" by default, switch to text on cell hover
+    '& .not-configured-container .default-label': {
+      opacity: 1,
+      transition: 'opacity 0.15s ease-in-out',
+    },
+    '& .not-configured-container .hover-label': {
+      opacity: 0,
+      transition: 'opacity 0.15s ease-in-out',
+    },
+    '& .MuiDataGrid-cell:hover .not-configured-container .default-label': {
+      opacity: 0,
+    },
+    '& .MuiDataGrid-cell:hover .not-configured-container .hover-label': {
+      opacity: 1,
+    },
+    // Visually differentiate "Not configured" cells with a light grey background
+    '& .MuiDataGrid-cell .not-configured-container': {
+      display: 'block',
+      width: '100%',
+      // backgroundColor: theme?.palette?.mode === 'dark' ? 'rgb(122,46,14,0.2)' : 'error.lightest', // Old color
+      backgroundColor: theme?.palette?.mode === 'dark' ? 'neutral.800' : 'neutral.100',
+      borderRadius: '4px',
+      padding: '2px 6px',
+      boxSizing: 'border-box',
+    },
+    // Subtle column separators & consistent cell padding
+    '& .MuiDataGrid-cell': {
+      borderRight: '1px solid #ECEFF1',
+      borderBottom: '1px solid #ECEFF1',
+      borderTop: 'none',
+      borderLeft: 'none',
+      padding: '8px !important',
+      margin: '0 !important',
+      boxSizing: 'border-box !important',
+      // Ensure all input components maintain consistent dimensions
+      '& .MuiTextField-root, & .MuiSelect-root, & .MuiInputBase-root': {
+        padding: '0 !important',
+        margin: '0 !important',
+        boxSizing: 'border-box !important',
+      },
+    },
+    // No border on focus, selection, hover, or editing
+    '& .MuiDataGrid-cell:focus, & .MuiDataGrid-cell:focus-within': {
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+    },
+    '& .MuiDataGrid-cell:hover': {
+      position: 'relative',
+      zIndex: 1,
+      outline: 'none !important',
+    },
+    '& .MuiDataGrid-cell:focus-within': {
+      boxShadow: 'none !important',
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      outlineOffset: 0,
+      borderRadius: 0,
+      position: 'relative',
+      zIndex: 2,
+      padding: '8px !important',
+      margin: '0 !important',
+      boxSizing: 'border-box !important',
+      transform: 'none !important',
+    },
+    '& .MuiDataGrid-cell--editing': {
+      boxShadow: 'none !important',
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      outlineOffset: 0,
+      borderRadius: 0,
+      position: 'relative',
+      zIndex: 2,
+      padding: '8px !important',
+      margin: '0 !important',
+      boxSizing: 'border-box !important',
+      transform: 'none !important',
+      '& > *': {
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+        borderTop: 'none !important',
+        borderBottom: 'none !important',
+        border: 'none !important',
+        padding: '0 !important',
+        margin: '0 !important',
+        boxSizing: 'border-box !important',
+      },
+    },
+    '& .MuiDataGrid-cell--editable:hover': {
+      outline: 'none !important',
+      cursor: 'pointer',
+    },
+    '& .MuiDataGrid-cell.Mui-selected': {
+      outline: 'none !important',
+      border: 'none !important',
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+    },
+    // Light column separators for clearer column boundaries
+    '& .MuiDataGrid-columnSeparator': {
+      display: 'block',
+      visibility: 'visible',
+      color: '#ECEFF1',
+      opacity: 1,
+    },
+    // Subtle zebra striping for body rows (theme-aware for light and dark mode)
+    '& .MuiDataGrid-virtualScrollerRenderZone .MuiDataGrid-row:nth-of-type(odd)': {
+      backgroundColor:
+        theme?.palette?.mode === 'dark'
+          ? 'neutral.900'
+          : 'neutral.50',
+    },
+    '& .MuiDataGrid-virtualScrollerRenderZone .MuiDataGrid-row:nth-of-type(even)': {
+      backgroundColor:
+        theme?.palette?.mode === 'dark'
+          ? 'rgba(0, 0, 0, 0.3)'
+          : '#FFFFFF',
+    },
+    // Remove borders from all cells including notes column - override theme styles and center vertically
+    '& .MuiDataGrid-cell[data-field="comments"]': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      display: 'flex !important',
+      alignItems: 'center !important',
+      '&::before, &::after': {
+        border: 'none !important',
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+      },
+    },
+    '& .MuiDataGrid-cell[data-field="comments"]:focus, & .MuiDataGrid-cell[data-field="comments"]:focus-within': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"]:hover': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"].MuiDataGrid-cell--editing': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    // Remove borders from TextField inside notes column and center vertically
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiTextField-root': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      width: '100%',
+      display: 'flex',
+      alignItems: 'center',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-root': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      alignItems: 'center',
+      display: 'flex',
+      minHeight: 'auto !important',
+      height: 'auto !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-input': {
+      padding: '0 !important',
+      minHeight: 'auto !important',
+      height: 'auto !important',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] textarea.MuiInputBase-input': {
+      padding: '0 !important',
+      minHeight: 'auto !important',
+      height: 'auto !important',
+      overflow: 'hidden',
+    },
+    '& .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-root::before, & .MuiDataGrid-cell[data-field="comments"] .MuiInputBase-root::after': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    // Remove borders from TextField inputs inside cells only (not toolbar)
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root': {
+      borderRadius: 4,
+      '& .MuiOutlinedInput-notchedOutline': {
+        borderLeft: 'none !important',
+        borderRight: 'none !important',
+        borderTop: 'none !important',
+        borderBottom: 'none !important',
+        border: 'none !important',
+      },
+    },
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+      borderColor: 'transparent !important',
+      borderWidth: 0,
+    },
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    '& .MuiDataGrid-cell .MuiOutlinedInput-root.Mui-error .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+    // Target cells containing TextFields specifically
+    '& .MuiDataGrid-cell--editing .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline': {
+      borderLeft: 'none !important',
+      borderRight: 'none !important',
+      borderTop: 'none !important',
+      borderBottom: 'none !important',
+      border: 'none !important',
+    },
+  });
 
   // Filter tickets data based on search value
   const filteredTicketsData = React.useMemo(() => {
@@ -1799,7 +2465,7 @@ const Page = () => {
                 handleValueChange(params.id, newValue, params.api);
               }
             }}
-            slots={{ textField: TextField }}
+            slots={{ textField: TextField }} // Use slots instead of renderInput
             slotProps={{
               textField: {
                 variant: 'standard',
@@ -2005,7 +2671,7 @@ const Page = () => {
         currentValues[cr.id] = { value: '', optionChoice: '-', comments: '', media: [] };
       });
       formik.setValues(currentValues, false);
-    } catch (_) {}
+    } catch (_) { }
 
     showSnackbar('success', `${newInstanceLabel} added successfully.`);
   }, [ticketsData, formik, showSnackbar]);
@@ -2053,7 +2719,7 @@ const Page = () => {
       const formikMedia = (formik.values as any)?.[row.id]?.media;
       const currentMedia = Array.isArray(formikMedia) ? formikMedia : (Array.isArray(row.media) ? row.media : []);
       const currentOriginalMedia = Array.isArray(row.originalMedia) ? row.originalMedia : currentMedia;
-      
+
       return {
         ...row,
         id: uuidv7(),
@@ -2113,52 +2779,21 @@ const Page = () => {
     setDynamicItineraries(prev => prev.filter(k => k !== groupingKey));
   };
 
-  /**
-   * BACKUP: Original implementation (O(n × m × k) complexity)
-   * =========================================================
-   * const handleSaveCallback = (updatedItineraries: any[]) => {
-   *   setTicketsData(prevData =>
-   *     prevData.map(itinerary => {
-   *       // O(m × k) for each item in prevData
-   *       const updatedItinerary = updatedItineraries.find(updated =>
-   *         updated.children.some((child: any) => child.id === itinerary.id)
-   *       );
-   *       if (updatedItinerary) {
-   *         const updatedChild = updatedItinerary.children.find((child: any) => child.id === itinerary.id);
-   *         return updatedChild ? updatedChild : itinerary;
-   *       }
-   *       return itinerary;
-   *     })
-   *   );
-   * };
-   */
-
-  /**
-   * Optimized handleSaveCallback - O(n + m × k) complexity
-   * Pre-builds a Map for O(1) lookups instead of nested find/some operations
-   * @param updatedItineraries - Array of updated itinerary objects with children
-   */
+  // Function to handle save callback
   const handleSaveCallback = (updatedItineraries: any[]) => {
-    // Pre-build a Map of child.id -> updatedChild for O(1) lookups
-    // This is O(m × k) where m = itineraries, k = children per itinerary
-    const updatedChildrenMap = new Map<string, any>();
-    for (let i = 0; i < updatedItineraries.length; i++) {
-      const updated = updatedItineraries[i];
-      if (Array.isArray(updated?.children)) {
-        for (let j = 0; j < updated.children.length; j++) {
-          const child = updated.children[j];
-          if (child?.id) {
-            updatedChildrenMap.set(String(child.id), child);
-          }
-        }
-      }
-    }
-
-    // Now iterate through prevData with O(1) lookups - O(n)
     setTicketsData(prevData =>
       prevData.map(itinerary => {
-        const updatedChild = updatedChildrenMap.get(String(itinerary.id));
-        return updatedChild || itinerary;
+        // Check if there’s a matching updated itinerary containing a child with the same ID as `itinerary`
+        const updatedItinerary = updatedItineraries.find(updated => updated.children.some((child: any) => child.id === itinerary.id));
+        if (updatedItinerary) {
+          // Find the updated child that matches the current itinerary item
+          const updatedChild = updatedItinerary.children.find((child: any) => child.id === itinerary.id);
+          // Replace the itinerary item with the updated child if a match is found
+          return updatedChild ? updatedChild : itinerary;
+        }
+
+        // If no match is found, return the original itinerary item
+        return itinerary;
       })
     );
   };
@@ -2678,8 +3313,7 @@ const Page = () => {
   // };
 
   // Unified bulk update columns (covers all datasets)
-  // Wrapped with useMemo to prevent column array recreation on every render
-  const BulkUpdateColumns: GridColDef[] = React.useMemo(() => [
+  const BulkUpdateColumns: GridColDef[] = [
     {
       field: 'value',
       headerName: 'Value',
@@ -2799,8 +3433,14 @@ const Page = () => {
             {!params?.row?.hasOptionChoice ? (
               Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
                 <Tooltip title='Not configured'>
-                  <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
-                    Not configured
+                  <Typography
+                    variant='body2'
+                    color='text.secondary'
+                    className='not-configured-container'
+                    sx={{ fontStyle: 'italic' }}
+                  >
+                    {/* <span className='default-label'>-</span> */}
+                    <span className='hover-label'>Not configured</span>
                   </Typography>
                 </Tooltip>
               ) : null
@@ -2915,87 +3555,75 @@ const Page = () => {
       renderCell: (params: any) => {
         const currentRow = params.api.getRow(params.id);
         const currentValue = currentRow?.[params.field] ?? params.value;
-        const notesMaxLength = typeof params?.row?.notesMaxLength === 'number' && params.row.notesMaxLength > 0 ? params.row.notesMaxLength : 1000;
+        const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
+        const isEditable = params?.row?.hasNotesConfig && isLeaf;
+
+        const handleCellClick = (event: React.MouseEvent<HTMLElement>) => {
+          if (isEditable) {
+            event.stopPropagation();
+            const notesMaxLength = typeof params?.row?.notesMaxLength === 'number' && params.row.notesMaxLength > 0 ? params.row.notesMaxLength : 1000;
+            setNotesPopoverAnchor(event.currentTarget);
+            setNotesPopoverRowId(params.id);
+            setNotesPopoverValue(currentValue || '');
+            setNotesPopoverMaxLength(notesMaxLength);
+          }
+        };
+
         return (
           <>
             {!params?.row?.hasNotesConfig ? (
-              Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
+              Array.isArray(params?.row?.hierarchy) &&
+                (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
                 <Tooltip title='Not configured'>
-                  <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
-                    Not configured
+                  <Typography
+                    variant='body2'
+                    color='text.secondary'
+                    className='not-configured-container'
+                    sx={{ fontStyle: 'italic' }}
+                  >
+                    <span className='hover-label'>Not configured</span>
                   </Typography>
                 </Tooltip>
               ) : null
             ) : (
-              <TextField
-                value={currentValue}
-                onChange={e => {
-                  const input = e.target.value ?? '';
-                  const newValue = input.length > notesMaxLength ? input.slice(0, notesMaxLength) : input;
-                  // Update ticketsData state directly
-                  setTicketsData((prev: any[]) =>
-                    prev.map((row: any) =>
-                      row.id === params.id ? { ...row, comments: newValue } : row
-                    )
-                  );
-                  // Update the row data in DataGrid
-                  params.api.updateRows([{ id: params.id, comments: newValue }]);
-                  // Also update formik
-                  formik.setFieldValue(`${params.id}.comments`, newValue, false);
-                }}
-                autoFocus
-                fullWidth
-                multiline
-                minRows={1}
-                maxRows={2}
-                disabled={!params?.row?.hasNotesConfig || !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))}
-                variant="standard"
-                inputProps={{ maxLength: notesMaxLength }}
+              <Box
+                onClick={handleCellClick}
                 sx={{
-                  padding: '0 !important',
-                  margin: '0 !important',
-                  '& .MuiInput-root': {
-                    padding: '0 !important',
-                    margin: '0 !important',
-                    display: 'flex',
-                    alignItems: 'center',
-                    minHeight: 'auto',
-                  },
-                  '& .MuiInputBase-root': {
-                    padding: '0 !important',
-                    margin: '0 !important',
-                    display: 'flex',
-                    alignItems: 'center',
-                    minHeight: 'auto',
-                  },
-                  '& .MuiInputBase-input': {
-                    padding: '0 !important',
-                    textAlign: 'left',
-                    display: 'flex',
-                    alignItems: 'center',
-                    lineHeight: '1.5',
-                  },
-                  '& textarea.MuiInputBase-input': {
-                    padding: '0 !important',
-                    display: 'flex',
-                    alignItems: 'center',
-                    overflow: 'hidden',
-                  },
-                  '& .MuiInput-underline:before': {
-                    borderBottom: 'none !important',
-                  },
-                  '& .MuiInput-underline:hover:before': {
-                    borderBottom: 'none !important',
-                  },
-                  '& .MuiInput-underline:after': {
-                    borderBottom: 'none !important',
-                  },
-                  '& .MuiInput-underline.Mui-focused:after': {
-                    borderBottom: 'none !important',
-                    transform: 'none !important',
+                  width: '100%',
+                  height: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  cursor: isEditable ? 'pointer' : 'default',
+                  padding: '8px 16px',
+                  margin: '-8px -16px',
+                  '&:hover': {
+                    backgroundColor: isEditable ? 'action.hover' : 'transparent',
                   },
                 }}
-              />
+              >
+                <Tooltip title={currentValue || ''} arrow>
+                  <Typography
+                    variant='body2'
+                    sx={{
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      lineHeight: '1.5',
+                      whiteSpace: 'normal',
+                      wordBreak: 'break-word',
+                      width: '100%',
+                      userSelect: 'none', // Prevent text selection
+                      WebkitUserSelect: 'none',
+                      MozUserSelect: 'none',
+                      msUserSelect: 'none',
+                    }}
+                  >
+                    {currentValue || ''}
+                  </Typography>
+                </Tooltip>
+              </Box>
             )}
           </>
         );
@@ -3004,20 +3632,24 @@ const Page = () => {
         const currentRow = params.api.getRow(params.id);
         const currentValue = currentRow?.[params.field] ?? params.value;
         const notesMaxLength = typeof params?.row?.notesMaxLength === 'number' && params.row.notesMaxLength > 0 ? params.row.notesMaxLength : 1000;
+
         return (
           <TextField
             value={currentValue}
             onChange={e => {
               const input = e.target.value ?? '';
               const newValue = input.length > notesMaxLength ? input.slice(0, notesMaxLength) : input;
+
               // Update ticketsData state directly
               setTicketsData((prev: any[]) =>
                 prev.map((row: any) =>
                   row.id === params.id ? { ...row, comments: newValue } : row
                 )
               );
+
               // Update the row data in DataGrid
               params.api.updateRows([{ id: params.id, comments: newValue }]);
+
               // Also update formik
               formik.setFieldValue(`${params.id}.comments`, newValue, false);
             }}
@@ -3025,9 +3657,10 @@ const Page = () => {
             fullWidth
             multiline
             minRows={1}
-            maxRows={2}
             disabled={
-              !params?.row?.hasNotesConfig || !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
+              !params?.row?.hasNotesConfig ||
+              !(Array.isArray(params?.row?.hierarchy) &&
+                (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
             }
             variant="standard"
             inputProps={{ maxLength: notesMaxLength }}
@@ -3037,29 +3670,20 @@ const Page = () => {
               '& .MuiInput-root': {
                 padding: '0 !important',
                 margin: '0 !important',
-                display: 'flex',
-                alignItems: 'center',
-                minHeight: 'auto',
               },
               '& .MuiInputBase-root': {
                 padding: '0 !important',
                 margin: '0 !important',
-                display: 'flex',
-                alignItems: 'center',
-                minHeight: 'auto',
               },
               '& .MuiInputBase-input': {
                 padding: '0 !important',
                 textAlign: 'left',
-                display: 'flex',
-                alignItems: 'center',
                 lineHeight: '1.5',
               },
               '& textarea.MuiInputBase-input': {
                 padding: '0 !important',
-                display: 'flex',
-                alignItems: 'center',
-                overflow: 'hidden',
+                overflow: 'auto !important',
+                resize: 'none',
               },
               '& .MuiInput-underline:before': {
                 borderBottom: 'none !important',
@@ -3078,7 +3702,7 @@ const Page = () => {
           />
         );
       },
-    },
+    }
     // {
     //   field: 'media',
     //   headerName: 'Media',
@@ -3394,7 +4018,8 @@ const Page = () => {
     //   renderEditCell: renderEditCell,
     //   renderCell: renderCell,
     // },
-  ], [loading, renderEditCell, formik, setTicketsData, validateNumeric]);
+    ,
+  ];
 
   useEffect(() => {
     const initialColors = ticketsData.map((row: any, index: number) => ({
@@ -3453,7 +4078,7 @@ const Page = () => {
                     getRowId={(row: any) => row.id}
                     density={density}
                     onDensityChange={newDensity => setDensity(newDensity)}
-                    sx={DATA_GRID_STYLES_LIST_VIEW}
+                    sx={dataGridStylesListView}
                     pagination
                     hideFooter={true}
                     columnVisibilityModel={columnVisibilityModel}
@@ -3467,8 +4092,13 @@ const Page = () => {
                     }}
                     // Auto-start edit mode when cells are clicked or focused
                     onCellClick={(params: GridCellParams, event: MuiEvent) => {
-                      // Only handle clicks on editable data columns (value, optionChoice, comments)
-                      if (!params.field || !['value', 'optionChoice', 'comments'].includes(params.field)) {
+                      // Skip comments field - it uses a popover instead of inline editing
+                      if (params.field === 'comments') {
+                        return;
+                      }
+
+                      // Only handle clicks on editable data columns (value, optionChoice)
+                      if (!params.field || !['value', 'optionChoice'].includes(params.field)) {
                         return;
                       }
 
@@ -3481,8 +4111,6 @@ const Page = () => {
                         isEditable = !!params?.row?.hasOptionChoice;
                       } else if (params.field === 'value') {
                         isEditable = !!params?.row?.hasValueConfig;
-                      } else if (params.field === 'comments') {
-                        isEditable = !!params?.row?.hasNotesConfig;
                       }
 
                       // Start edit mode on single click for editable cells
@@ -3533,13 +4161,13 @@ const Page = () => {
                       noRowsOverlay: CustomNoResultOverlay,
                       noResultsOverlay: searchValue.trim()
                         ? CustomNoRowsOverlay({
-                            text: 'No results found',
-                            description: `No sections or fields match "${searchValue}"`,
-                          })
+                          text: 'No results found',
+                          description: `No sections or fields match "${searchValue}"`,
+                        })
                         : CustomNoRowsOverlay({
-                            text: 'Form not configured for this ticket type',
-                            description: 'Please configure the form for this ticket type',
-                          }),
+                          text: 'Form not configured for this ticket type',
+                          description: 'Please configure the form for this ticket type',
+                        }),
                     }}
                     slotProps={{
                       toolbar: {
@@ -3715,7 +4343,7 @@ const Page = () => {
                     density={density}
                     onDensityChange={(newDensity) => setDensity(newDensity)}
                     className="editableDrawerTables multiple-headers"
-                    sx={DATA_GRID_STYLES_LIST_VIEW}
+                    sx={dataGridStylesListView}
                     pagination
                     hideFooter={true}
                     initialState={{
@@ -3940,7 +4568,7 @@ const Page = () => {
           const currentMedia = (formik.values as any)?.[rowId]?.media || [];
           const row = ticketsData.find((r: any) => String(r.id) === String(rowId));
           const originalMedia = row?.originalMedia || row?.media || [];
-          
+
           // Find the media item to delete by matching mediaFileId or index
           const mediaToDelete = originalMedia.find((m: any, index: number) => {
             const mediaFileId = m?.mediaFileId;
@@ -3965,7 +4593,7 @@ const Page = () => {
             const mObjectName = m?.objectName;
             const deleteMediaFileId = mediaToDelete?.mediaFileId;
             const deleteObjectName = mediaToDelete?.objectName;
-            
+
             // Match by mediaFileId if both have it
             if (mMediaFileId && deleteMediaFileId && String(mMediaFileId) === String(deleteMediaFileId)) {
               return false; // Exclude this item
@@ -3976,9 +4604,9 @@ const Page = () => {
             }
             return true; // Keep this item
           });
-          
+
           formik.setFieldValue(`${rowId}.media`, updatedMedia, false);
-          
+
           // Also update the row in ticketsData
           setTicketsData(prev =>
             prev.map((r: any) => {
@@ -3988,7 +4616,7 @@ const Page = () => {
                   const mObjectName = m?.objectName;
                   const deleteMediaFileId = mediaToDelete?.mediaFileId;
                   const deleteObjectName = mediaToDelete?.objectName;
-                  
+
                   if (mMediaFileId && deleteMediaFileId && String(mMediaFileId) === String(deleteMediaFileId)) {
                     return false;
                   }
@@ -4046,7 +4674,7 @@ const Page = () => {
                   // Update Formik media as well
                   const existing = formik.values?.[mediaEditRowId]?.media || [];
                   formik.setFieldValue(`${mediaEditRowId}.media`, [...existing, ...newMediaItems], true);
-                  
+
                   // Update selectedFieldRow if it's currently open to refresh the media slider
                   if (selectedFieldRow && String(selectedFieldRow.id) === String(mediaEditRowId)) {
                     setSelectedFieldRow(prev => {
@@ -4087,6 +4715,93 @@ const Page = () => {
           </Stack>
         }
       />
+      {/* Notes Popover for editing */}
+      <Popover
+        open={Boolean(notesPopoverAnchor)}
+        anchorEl={notesPopoverAnchor}
+        onClose={() => {
+          setNotesPopoverAnchor(null);
+          setNotesPopoverRowId(null);
+          setNotesPopoverValue('');
+          setNotesPopoverMaxLength(1000);
+        }}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'left',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'left',
+        }}
+        PaperProps={{
+          sx: {
+            minWidth: 400,
+            maxWidth: 600,
+            p: 2,
+          },
+        }}
+      >
+        <Box>
+          <Typography variant='subtitle2' fontWeight={600} mb={1}>
+            Edit Notes
+          </Typography>
+          <TextField
+            fullWidth
+            multiline
+            minRows={4}
+            maxRows={10}
+            value={notesPopoverValue}
+            onChange={(e) => {
+              const input = e.target.value ?? '';
+              const newValue = input.length > notesPopoverMaxLength ? input.slice(0, notesPopoverMaxLength) : input;
+              setNotesPopoverValue(newValue);
+            }}
+            placeholder='Enter notes...'
+            inputProps={{ maxLength: notesPopoverMaxLength }}
+            autoFocus
+            sx={{ mb: 2 }}
+          />
+          <Stack direction='row' spacing={1} justifyContent='flex-end'>
+            <Button
+              variant='outlined'
+              size='small'
+              onClick={() => {
+                setNotesPopoverAnchor(null);
+                setNotesPopoverRowId(null);
+                setNotesPopoverValue('');
+                setNotesPopoverMaxLength(1000);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant='contained'
+              size='small'
+              onClick={() => {
+                if (notesPopoverRowId) {
+                  const newValue = notesPopoverValue;
+                  
+                  // Update ticketsData state directly
+                  setTicketsData((prev: any[]) =>
+                    prev.map((row: any) =>
+                      row.id === notesPopoverRowId ? { ...row, comments: newValue } : row
+                    )
+                  );
+
+                  // Also update formik
+                  formik.setFieldValue(`${notesPopoverRowId}.comments`, newValue, false);
+                }
+                setNotesPopoverAnchor(null);
+                setNotesPopoverRowId(null);
+                setNotesPopoverValue('');
+                setNotesPopoverMaxLength(1000);
+              }}
+            >
+              Save
+            </Button>
+          </Stack>
+        </Box>
+      </Popover>
       <LightGallery onInit={onInit} addClass='lightGallery-Wrapper' dynamic={true} plugins={[lgZoom, lgThumbnail]} dynamicEl={dynamicEl} />
 
       {/* Discard Changes Confirmation Dialog */}
