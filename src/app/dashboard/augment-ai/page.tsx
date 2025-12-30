@@ -27,6 +27,10 @@ import {
   Menu,
   MenuItem,
   CircularProgress,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -47,6 +51,8 @@ import {
   faBrain,
   faHardHat,
   faSquare,
+  faChartLine,
+  faSave,
 } from '@fortawesome/pro-regular-svg-icons';
 import {
   faListCheck,
@@ -60,7 +66,7 @@ import {
   faBookmark,
   
   faBoxOpen,
-  
+  faRefresh,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
@@ -340,6 +346,33 @@ const Page = () => {
   const [isStreaming, setIsStreaming] = useState<boolean>(false); // Track streaming state for stop button
   const stopHandlerRef = useRef<(() => void) | null>(null); // Ref to stop handler from Response component
   const questionTextRef = useRef<HTMLDivElement | null>(null);
+  const [isDashboardMode, setIsDashboardMode] = useState<boolean>(false);
+  const [selectedDashboard, setSelectedDashboard] = useState<{ dashboard_id: string; dashboard_name: string } | null>(null);
+  const [dashboardState, setDashboardState] = useState<any>(null);
+  const [isLoadingDashboardState, setIsLoadingDashboardState] = useState<boolean>(false);
+  
+  // Edit Query Modal State
+  const [showEditQueriesModal, setShowEditQueriesModal] = useState<boolean>(false);
+  const [editQueriesText, setEditQueriesText] = useState<string>('');
+  const [isLoadingQueries, setIsLoadingQueries] = useState<boolean>(false);
+  const [isSavingQueries, setIsSavingQueries] = useState<boolean>(false);
+  
+  // Edit Mappings Modal State
+  const [showEditMappingsModal, setShowEditMappingsModal] = useState<boolean>(false);
+  const [editMappingsText, setEditMappingsText] = useState<string>('');
+  const [editMappingsStructure, setEditMappingsStructure] = useState<{ kpis: any[]; charts: any[] }>({ kpis: [], charts: [] });
+  const [originalMappingsStructure, setOriginalMappingsStructure] = useState<{ kpis: any[]; charts: any[] }>({ kpis: [], charts: [] });
+  const [isLoadingMappings, setIsLoadingMappings] = useState<boolean>(false);
+  const [isSavingMappings, setIsSavingMappings] = useState<boolean>(false);
+  
+  // Refresh Dashboard State
+  const [isRefreshingDashboard, setIsRefreshingDashboard] = useState<boolean>(false);
+  
+  // Save Dashboard State
+  const [showSaveDashboardModal, setShowSaveDashboardModal] = useState<boolean>(false);
+  const [dashboardName, setDashboardName] = useState<string>('');
+  const [isSavingDashboard, setIsSavingDashboard] = useState<boolean>(false);
+  const [currentVisualsStructure, setCurrentVisualsStructure] = useState<{ kpis: any[]; charts: any[] } | null>(null);
 
   useEffect(() => {
     const handleApiCallStarted = () => {
@@ -397,6 +430,10 @@ const Page = () => {
     setShouldStartStreaming(false);
     setQuestionExpanded(false);
     setShowQuestionMore(false);
+    setIsDashboardMode(false);
+    setSelectedDashboard(null);
+    setDashboardState(null);
+    setIsLoadingDashboardState(false);
 
     if (newOption !== 'Safety' && newOption !== 'Asset') {
       setViewMode('prompt');
@@ -647,6 +684,267 @@ const Page = () => {
     setHubInsightVisualData(null);
   };
 
+  const openEditQueriesModal = async () => {
+    if (!selectedDashboard?.dashboard_id) return;
+
+    setIsLoadingQueries(true);
+    try {
+      const response = await augmentAiApi.getDashboard(selectedDashboard.dashboard_id);
+      
+      if (response && response.dashboard) {
+        const queries = response.dashboard.queries || [];
+        // Join queries with the marker separator
+        const marker = '\n\n# ---- NEXT QUERY ----\n\n';
+        const text = queries.join(marker);
+        setEditQueriesText(text);
+        setShowEditQueriesModal(true);
+      } else {
+        console.error('Failed to load dashboard queries:', response);
+      }
+    } catch (error) {
+      console.error('Error loading dashboard queries:', error);
+    } finally {
+      setIsLoadingQueries(false);
+    }
+  };
+
+  const openEditMappingsModal = async () => {
+    if (!selectedDashboard?.dashboard_id) return;
+
+    setIsLoadingMappings(true);
+    try {
+      const response = await augmentAiApi.getDashboard(selectedDashboard.dashboard_id);
+      
+      if (response && response.dashboard) {
+        const structure = response.dashboard.structure || { kpis: [], charts: [] };
+        
+        // Store the original structure to preserve all fields
+        const originalStructure = {
+          kpis: structure.kpis || [],
+          charts: structure.charts || [],
+        };
+        
+        // Create a copy for editing (preserve all original fields)
+        const editableStructure = {
+          kpis: (structure.kpis || []).map((kpi: any) => ({ ...kpi })),
+          charts: (structure.charts || []).map((chart: any) => ({ ...chart })),
+        };
+        
+        const text = JSON.stringify(editableStructure, null, 2);
+        setEditMappingsText(text);
+        setEditMappingsStructure(editableStructure);
+        setOriginalMappingsStructure(originalStructure);
+        setShowEditMappingsModal(true);
+      } else {
+        console.error('Failed to load dashboard mappings:', response);
+      }
+    } catch (error) {
+      console.error('Error loading dashboard mappings:', error);
+    } finally {
+      setIsLoadingMappings(false);
+    }
+  };
+
+  // Helper function to update both structure and JSON text when fields are edited
+  const updateMappingsStructure = (newStructure: { kpis: any[]; charts: any[] }) => {
+    // Preserve all original fields and only update the editable ones
+    const updatedStructure = {
+      kpis: (newStructure.kpis || []).map((kpi: any, idx: number) => {
+        const originalKpi = originalMappingsStructure.kpis[idx] || {};
+        return {
+          ...originalKpi, // Preserve all original fields
+          ...kpi, // Override with edited values
+        };
+      }),
+      charts: (newStructure.charts || []).map((chart: any, idx: number) => {
+        const originalChart = originalMappingsStructure.charts[idx] || {};
+        return {
+          ...originalChart, // Preserve all original fields (type, data, x_axis, y_axis, query_indices, etc.)
+          ...chart, // Override with edited values
+        };
+      }),
+    };
+    // Update both state variables
+    setEditMappingsStructure(updatedStructure);
+    setEditMappingsText(JSON.stringify(updatedStructure, null, 2));
+  };
+
+  const saveEditedMappings = async () => {
+    if (!selectedDashboard?.dashboard_id) return;
+
+    setIsSavingMappings(true);
+    try {
+      // Use the structure object directly (from form edits) or parse JSON if user edited raw JSON
+      let structure = editMappingsStructure;
+      if (editMappingsText && editMappingsText.trim()) {
+        try {
+          const parsed = JSON.parse(editMappingsText);
+          // Merge parsed structure with original to preserve all fields
+          structure = {
+            kpis: (parsed.kpis || []).map((kpi: any, idx: number) => {
+              const originalKpi = originalMappingsStructure.kpis[idx] || {};
+              return {
+                ...originalKpi, // Preserve all original fields
+                ...kpi, // Override with parsed values
+              };
+            }),
+            charts: (parsed.charts || []).map((chart: any, idx: number) => {
+              const originalChart = originalMappingsStructure.charts[idx] || {};
+              return {
+                ...originalChart, // Preserve all original fields (type, data, x_axis, y_axis, query_indices, etc.)
+                ...chart, // Override with parsed values
+              };
+            }),
+          };
+        } catch (e) {
+          // If JSON is invalid but structure object exists, use that
+          if (!structure || !structure.kpis || !structure.charts) {
+            alert('Invalid JSON format. Please check your mappings.');
+            setIsSavingMappings(false);
+            return;
+          }
+        }
+      } else {
+        // If using structure object, merge with original to ensure all fields are preserved
+        structure = {
+          kpis: (structure.kpis || []).map((kpi: any, idx: number) => {
+            const originalKpi = originalMappingsStructure.kpis[idx] || {};
+            return {
+              ...originalKpi, // Preserve all original fields
+              ...kpi, // Override with edited values
+            };
+          }),
+          charts: (structure.charts || []).map((chart: any, idx: number) => {
+            const originalChart = originalMappingsStructure.charts[idx] || {};
+            return {
+              ...originalChart, // Preserve all original fields
+              ...chart, // Override with edited values
+            };
+          }),
+        };
+      }
+
+      const response = await augmentAiApi.updateDashboardMappings({
+        dashboard_id: selectedDashboard.dashboard_id,
+        structure: structure,
+      });
+
+      // Close modal and clear data
+      setShowEditMappingsModal(false);
+      setEditMappingsText('');
+      setEditMappingsStructure({ kpis: [], charts: [] });
+      setOriginalMappingsStructure({ kpis: [], charts: [] });
+      
+      // Reload dashboard state to show updated mappings (same pattern as saveEditedQueries)
+      if (response && response.success) {
+        console.log('✅ Mappings updated successfully, reloading dashboard...');
+        setIsLoadingDashboardState(true);
+        
+        try {
+          const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
+          console.log('📊 Dashboard state reloaded:', state);
+          
+          const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
+          setDashboardState(visualsData);
+        } catch (error) {
+          console.error('❌ Error reloading dashboard state:', error);
+        } finally {
+          setIsLoadingDashboardState(false);
+        }
+      } else {
+        alert(response?.message || 'Failed to save mappings.');
+      }
+    } catch (error) {
+      console.error('Error saving dashboard mappings:', error);
+      alert(error instanceof Error ? error.message : 'Failed to save mappings. Please try again.');
+    } finally {
+      setIsSavingMappings(false);
+    }
+  };
+
+  const handleRefreshDashboard = async () => {
+    if (!selectedDashboard?.dashboard_id) return;
+
+    setIsRefreshingDashboard(true);
+    try {
+      const response = await augmentAiApi.executeDashboard(selectedDashboard.dashboard_id);
+
+      if (response && response.success) {
+        console.log('✅ Dashboard refreshed successfully');
+        
+        // Update dashboard state with the new visuals_json from response
+        if (response.dashboard && response.dashboard.visuals_json) {
+          setDashboardState(response.dashboard.visuals_json);
+      
+        } else {
+          // Fallback: reload dashboard state
+          try {
+            const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
+            const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
+            setDashboardState(visualsData);
+          
+          } catch (error) {
+            console.error('❌ Error reloading dashboard state:', error);
+          }
+        }
+      } else {
+        alert(response?.message || 'Failed to refresh dashboard.');
+      }
+    } catch (error) {
+      console.error('Error refreshing dashboard:', error);
+      alert(error instanceof Error ? error.message : 'Failed to refresh dashboard. Please try again.');
+    } finally {
+      setIsRefreshingDashboard(false);
+    }
+  };
+
+  const saveEditedQueries = async () => {
+    if (!selectedDashboard?.dashboard_id) return;
+
+    setIsSavingQueries(true);
+    try {
+      // Split by the marker regex pattern (same as reference code)
+      const markerRegex = /\n\s*# ---- NEXT QUERY ----\s*\n/g;
+      const parts = editQueriesText
+        .split(markerRegex)
+        .map((p) => p.trim())
+        .filter((p) => p.length > 0);
+
+      const response = await augmentAiApi.updateDashboardQueries({
+        dashboard_id: selectedDashboard.dashboard_id,
+        queries: parts,
+      });
+
+      // Close modal and clear text
+      setShowEditQueriesModal(false);
+      setEditQueriesText('');
+      
+      // Reload dashboard state to show updated data
+      if (response && response.success) {
+        
+        setIsLoadingDashboardState(true);
+        
+        try {
+          const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
+       
+          
+          const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
+          setDashboardState(visualsData);
+        } catch (error) {
+          console.error('❌ Error reloading dashboard state:', error);
+        } finally {
+          setIsLoadingDashboardState(false);
+        }
+      }
+    } catch (error) {
+      console.error('Error saving dashboard queries:', error);
+      // Show error message to the user
+      alert(error instanceof Error ? error.message : 'Failed to save queries. Please try again.');
+    } finally {
+      setIsSavingQueries(false);
+    }
+  };
+
   const getCleanThinkingText = (thinkingContent: string): string => {
     if (!thinkingContent) return '';
     const tempDiv = document.createElement('div');
@@ -657,6 +955,111 @@ const Page = () => {
       .replace(/▶/g, '')
       .replace(/►/g, '')
       .trim();
+  };
+
+  // Extract visuals structure from visualData (same as reference code)
+  const extractVisualsStructure = (visualData: any): { kpis: any[]; charts: any[] } => {
+    // Extract structure without numeric values while preserving the exact shape.
+    // Dashboards are always reloaded in Pro+ mode (direct visualization),
+    // but the structure (keys, nesting, layout, legend, etc.) must remain identical.
+    if (!visualData) {
+      return { kpis: [], charts: [] };
+    }
+
+    // Deep clone so we never mutate the live visuals object
+    const structure = JSON.parse(JSON.stringify(visualData));
+
+    // For KPIs: keep the entire KPI object as-is (including value).
+    // The remapping agent will overwrite the value at execution time.
+    if (structure.kpis) {
+      structure.kpis = structure.kpis.map((kpi: any) => ({ ...(kpi || {}) }));
+    }
+
+    // For charts: keep the full chart object, but clear primary data arrays if present.
+    // We do NOT change titles, types, axes, layout, legend, or any extra fields.
+    if (structure.charts) {
+      structure.charts = structure.charts.map((chart: any) => {
+        if (!chart || !chart.data) return chart;
+
+        const cloned = { ...chart };
+        const data = { ...cloned.data };
+
+        // Common case: { data: { x: [...], y: [...] } }
+        if (Array.isArray(data.x) && Array.isArray(data.y)) {
+          data.x = [];
+          data.y = [];
+        }
+
+        cloned.data = data;
+        return cloned;
+      });
+    }
+
+    return structure;
+  };
+
+  // Handle Save Dashboard button click
+  const handleSaveDashboard = () => {
+    // Extract structure from current visuals
+    if (hubInsightVisualData) {
+      try {
+        const structure = extractVisualsStructure(hubInsightVisualData);
+        setCurrentVisualsStructure(structure);
+        setShowSaveDashboardModal(true);
+      } catch (error) {
+        console.error('Error extracting visuals structure:', error);
+        alert('Error preparing dashboard for save. Please try again.');
+      }
+    } else {
+      alert('No visualizations available to save.');
+    }
+  };
+
+  // Confirm Save Dashboard
+  const confirmSaveDashboard = async () => {
+    if (!dashboardName.trim()) {
+      alert('Please enter a dashboard name.');
+      return;
+    }
+
+    if (!currentChatId) {
+      alert('No active chat found. Please start a conversation first.');
+      return;
+    }
+
+    if (!hubInsightVisualData) {
+      alert('No visualizations available to save.');
+      return;
+    }
+
+    setIsSavingDashboard(true);
+
+    try {
+      const structure = currentVisualsStructure || extractVisualsStructure(hubInsightVisualData);
+      
+      const response = await augmentAiApi.saveDashboard({
+        dashboard_name: dashboardName,
+        chat_id: currentChatId,
+        original_question: submittedQuery || 'Dashboard',
+        structure: structure,
+        visuals_json: hubInsightVisualData, // Send full visuals for initial state
+        queries: null, // Optional: backend will use in-memory session queries if not provided
+      });
+
+      if (response && response.success) {
+        alert(`Dashboard "${dashboardName}" saved successfully!`);
+        setShowSaveDashboardModal(false);
+        setDashboardName('');
+        setCurrentVisualsStructure(null);
+      } else {
+        alert(response?.message || 'Failed to save dashboard.');
+      }
+    } catch (error) {
+      console.error('Error saving dashboard:', error);
+      alert(error instanceof Error ? error.message : 'Error saving dashboard. Please try again.');
+    } finally {
+      setIsSavingDashboard(false);
+    }
   };
 
   const isMobileScreen = useMediaQuery('(max-width: 600px)');
@@ -1354,6 +1757,10 @@ const Page = () => {
       setCurrentChatId(null);
       setConversationContext([]);
       setIsViewingLoadedHistory(false);
+      setIsDashboardMode(false);
+      setSelectedDashboard(null);
+      setDashboardState(null);
+      setIsLoadingDashboardState(false);
       console.log('🆕 New Chat: Reset chat_id and conversation context');
     };
     window.addEventListener('augmentAiNewChat', handleNewChat);
@@ -1385,6 +1792,77 @@ const Page = () => {
   }, []);
 
   useEffect(() => {
+    const handleShowDashboard = () => {
+      setIsDashboardMode(true);
+      setViewMode('prompt'); // Use 'prompt' mode to show dashboard view
+      setBannerVisible(false);
+    };
+
+    const handleLoadDashboard = async (event: Event) => {
+      const customEvent = event as CustomEvent<{
+        dashboard_id: string;
+        dashboard_name: string;
+      }>;
+      const { dashboard_id, dashboard_name } = customEvent.detail;
+      
+      try {
+        setIsLoadingDashboardState(true);
+        setSelectedDashboard({ dashboard_id, dashboard_name });
+        setIsDashboardMode(true);
+        setViewMode('prompt'); // Use 'prompt' mode to show dashboard view
+        setBannerVisible(false);
+        setDashboardState(null);
+        
+        // Clear chat-related states to ensure dashboard view is shown
+        setIsViewingLoadedHistory(false);
+        setConversationHistory([]);
+        setSearchInput('');
+        setBottomInput('');
+        setFiles([]);
+        setSubmittedQuery('');
+        setFullResponse('');
+        setShouldStartStreaming(false);
+        setActiveTab('response');
+        setHideHistory(false);
+        setAssistantStepsDone(true);
+        setAssistantStepsExpanded(false);
+        setAssistantStepsDelayComplete(true);
+        setLoadingProgress(0);
+        setQuestionExpanded(false);
+        setShowQuestionMore(false);
+        setEditingQuestionId(null);
+        setCurrentChatId(null);
+
+        console.log('📊 Loading dashboard state for:', dashboard_id);
+        const state = await augmentAiApi.getDashboardState(dashboard_id);
+        console.log('📊 Dashboard state loaded:', state);
+        
+        // Extract visuals_json from state - prioritize state.visuals_json, fallback to dashboard.structure
+        const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
+        console.log('📊 Extracted visuals data:', visualsData);
+        console.log('📊 KPIs count:', visualsData?.kpis?.length || 0);
+        console.log('📊 Charts count:', visualsData?.charts?.length || 0);
+        setDashboardState(visualsData);
+      } catch (error) {
+        console.error('❌ Error loading dashboard state:', error);
+        setDashboardState(null);
+      } finally {
+        setIsLoadingDashboardState(false);
+      }
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('augmentAiShowDashboard', handleShowDashboard);
+      window.addEventListener('augmentAiLoadDashboard', handleLoadDashboard);
+      
+      return () => {
+        window.removeEventListener('augmentAiShowDashboard', handleShowDashboard);
+        window.removeEventListener('augmentAiLoadDashboard', handleLoadDashboard);
+      };
+    }
+  }, []);
+
+  useEffect(() => {
     const handleLoadChatDetails = async (event: Event) => {
       const customEvent = event as CustomEvent<{
         chat_id: string;
@@ -1397,6 +1875,8 @@ const Page = () => {
         console.log('📋 Loading chat details:', { chat_id, model, title });
 
         setIsLoadingChatDetails(true);
+        setIsDashboardMode(false);
+        setSelectedDashboard(null);
 
         setViewMode('results');
         setSearchInput('');
@@ -1780,7 +2260,7 @@ const Page = () => {
                   </IconButton>
                 </Stack>
               )}
-              {viewMode === 'results' && (
+              {viewMode === 'results' && !isDashboardMode && (
                 <>
                   <Button
                     type='button'
@@ -2227,9 +2707,10 @@ const Page = () => {
         >
           <input {...getInputProps()} />
 
-          {viewMode === 'prompt' ? (
+          {viewMode === 'prompt' || (viewMode === 'results' && isDashboardMode) ? (
             <>
-              {/* Main Prompt */}
+              {/* Main Prompt or Dashboard View */}
+              {!isDashboardMode ? (
               <Stack direction='row' justifyContent='center' alignItems='center' gap={1}>
                 <Box>
                   <img
@@ -2302,8 +2783,232 @@ const Page = () => {
                   </Box>
                 </Box>
               </Stack>
+              ) : (
+                <>
+                  {isLoadingDashboardState ? (
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        minHeight: '400px',
+                        width: '100%',
+                      }}
+                    >
+                      <CircularProgress size={50} sx={{ color: theme.palette.primary.main }} />
+                      <Typography
+                        variant='body1'
+                        sx={{
+                          mt: 2,
+                          color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
+                          fontSize: '16px',
+                        }}
+                      >
+                        Loading dashboard...
+                      </Typography>
+                    </Box>
+                  ) : dashboardState ? (
+                    <Box sx={{ width: '100%', position: 'relative', minHeight: '100%' }}>
+                      {/* Dashboard Action Buttons - Fixed at top right */}
+                      <Stack 
+                        direction='row' 
+                        justifyContent='flex-end' 
+                        alignItems='center' 
+                        gap={1}
+                        sx={{ 
+                          position: 'absolute',
+                          top: 16,
+                          right: 16,
+                          zIndex: 10,
+                          px: 2,
+                        }}
+                      >
+                        <Button
+                          variant='outlined'
+                          size='small'
+                          startIcon={
+                            isLoadingQueries ? (
+                              <CircularProgress size={14} sx={{ color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800' }} />
+                            ) : (
+                              <SvgIcon sx={{ fontSize: '14px' }}>
+                                <FontAwesomeIcon icon={faPencil} />
+                              </SvgIcon>
+                            )
+                          }
+                          disabled={isLoadingQueries}
+                          sx={{
+                            textTransform: 'none',
+                            fontSize: '14px',
+                            borderRadius: '8px',
+                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.9)',
+                            backdropFilter: 'blur(8px)',
+                            '&:hover': {
+                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255, 255, 255, 1)',
+                            },
+                            '&:disabled': {
+                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                            },
+                          }}
+                          onClick={async () => {
+                            if (!selectedDashboard?.dashboard_id) return;
+                            await openEditQueriesModal();
+                          }}
+                        >
+                          {isLoadingQueries ? 'Loading...' : 'Edit Query'}
+                        </Button>
+                        <Button
+                          variant='outlined'
+                          size='small'
+                          startIcon={
+                            isLoadingMappings ? (
+                              <CircularProgress size={14} sx={{ color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800' }} />
+                            ) : (
+                              <SvgIcon sx={{ fontSize: '14px' }}>
+                                <FontAwesomeIcon icon={faPencil} />
+                              </SvgIcon>
+                            )
+                          }
+                          disabled={isLoadingMappings}
+                          sx={{
+                            textTransform: 'none',
+                            fontSize: '14px',
+                            borderRadius: '8px',
+                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.9)',
+                            backdropFilter: 'blur(8px)',
+                            '&:hover': {
+                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255, 255, 255, 1)',
+                            },
+                            '&:disabled': {
+                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                            },
+                          }}
+                          onClick={async () => {
+                            if (!selectedDashboard?.dashboard_id) return;
+                            await openEditMappingsModal();
+                          }}
+                        >
+                          {isLoadingMappings ? 'Loading...' : 'Edit Mappings'}
+                        </Button>
+                        <Button
+                          variant='outlined'
+                          size='small'
+                          startIcon={
+                            isRefreshingDashboard ? (
+                              <CircularProgress size={14} sx={{ color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800' }} />
+                            ) : (
+                              <SvgIcon sx={{ fontSize: '14px' }}>
+                                <FontAwesomeIcon icon={faRefresh} />
+                              </SvgIcon>
+                            )
+                          }
+                          disabled={isRefreshingDashboard}
+                          sx={{
+                            textTransform: 'none',
+                            fontSize: '14px',
+                            borderRadius: '8px',
+                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.9)',
+                            backdropFilter: 'blur(8px)',
+                            '&:hover': {
+                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255, 255, 255, 1)',
+                            },
+                            '&:disabled': {
+                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                            },
+                          }}
+                          onClick={handleRefreshDashboard}
+                        >
+                          {isRefreshingDashboard ? 'Refreshing...' : 'Refresh'}
+                        </Button>
+                      </Stack>
+                      <Box sx={{ width: '100%', px: 2, pt: 8 }}>
+                        <DynamicGraphs visualData={dashboardState} />
+                      </Box>
+                    </Box>
+                  ) : (
+                    <Stack 
+                      direction='column' 
+                      justifyContent='center' 
+                      alignItems='center' 
+                      gap={2}
+                      sx={{
+                        width: '100%',
+                        minHeight: '500px',
+                        px: 2,
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          width: isMobileScreen ? '120px' : '160px',
+                          height: isMobileScreen ? '120px' : '160px',
+                          borderRadius: '50%',
+                          background: theme.palette.mode === 'dark' 
+                            ? 'linear-gradient(135deg, rgba(130, 2, 99, 0.2) 0%, rgba(168, 3, 94, 0.2) 100%)'
+                            : 'linear-gradient(135deg, rgba(130, 2, 99, 0.1) 0%, rgba(168, 3, 94, 0.1) 100%)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          border: `2px solid ${theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.3)' : 'rgba(130, 2, 99, 0.2)'}`,
+                          boxShadow: theme.palette.mode === 'dark'
+                            ? '0 8px 32px rgba(130, 2, 99, 0.2)'
+                            : '0 8px 32px rgba(130, 2, 99, 0.1)',
+                        }}
+                      >
+                        <FontAwesomeIcon
+                          icon={faChartLine}
+                          style={{
+                            fontSize: isMobileScreen ? '56px' : '80px',
+                            color: theme.palette.mode === 'dark' 
+                              ? 'rgba(130, 2, 99, 0.8)' 
+                              : theme.palette.primary.main,
+                          }}
+                        />
+                      </Box>
+                      <Typography
+                        variant='h4'
+                        sx={{
+                          fontWeight: 600,
+                          color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
+                          fontSize: isMobileScreen ? '24px' : '32px',
+                          letterSpacing: '-0.5px',
+                          fontFamily: '"Manrope", sans-serif',
+                          textAlign: 'center',
+                        }}
+                      >
+                        Dashboard
+                      </Typography>
+                      <Typography
+                        variant='body1'
+                        sx={{
+                          fontWeight: 400,
+                          color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
+                          fontSize: isMobileScreen ? '14px' : '16px',
+                          textAlign: 'center',
+                          maxWidth: '400px',
+                          opacity: 0.8,
+                        }}
+                      >
+                        Select a dashboard from the left panel to view your analytics
+                      </Typography>
+                    </Stack>
+                  )}
+                </>
+              )}
 
-              {/* Toggle Buttons */}
+              {/* Toggle Buttons - Hide when dashboard mode */}
+              {!isDashboardMode && (
               <Box
                 sx={{
                   width: '100%',
@@ -2434,8 +3139,10 @@ const Page = () => {
               </Stack>
 
               </Box>
+              )}
 
-              {/* Large Input Box */}
+              {/* Large Input Box - Hide when dashboard mode */}
+              {!isDashboardMode && (
               <Box
                 ref={inputContainerRef}
                 sx={{
@@ -2855,9 +3562,10 @@ const Page = () => {
                   )}
                 </Box>
               </Box>
+              )}
 
               
-              {shouldShowAIAgents && (
+              {shouldShowAIAgents && !isDashboardMode && (
                 <Stack
                   px={isMobileScreen ? 2 : 0}
                   direction='column'
@@ -2986,7 +3694,7 @@ const Page = () => {
                 </Stack>
               )}
             </>
-          ) : (
+          ) : !isDashboardMode ? (
             <>
               <Stack direction='column' justifyContent='space-between' flexGrow={1} height='100%' width='100%'>
                 <Box
@@ -4018,6 +4726,31 @@ const Page = () => {
                                         stopHandlerRef.current = handler;
                                       }}
                                     />
+                                    {/* Save Dashboard Button - Show after response is complete for Insight module */}
+                                    {toggleOption === 'Insight' && hubInsightVisualData && !isStreaming && hubInsightResponse && (
+                                      <Box sx={{ mt: 3, mb: 2 }}>
+                                        <Stack direction='row' spacing={2} justifyContent='center' alignItems='center'>
+                                          <Button
+                                            variant='outlined'
+                                            onClick={handleSaveDashboard}
+                                            startIcon={<FontAwesomeIcon icon={faSave} />}
+                                            sx={{
+                                              textTransform: 'none',
+                                              borderRadius: '8px',
+                                              padding: '8px 16px',
+                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                                              color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                                              '&:hover': {
+                                                borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                                                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                                              },
+                                            }}
+                                          >
+                                            Save Dashboard
+                                          </Button>
+                                        </Stack>
+                                      </Box>
+                                    )}
                                   </>
                                 ) : (
                                   <>
@@ -4585,7 +5318,7 @@ const Page = () => {
                 )}
               </Stack>
             </>
-          )}
+          ) : null}
         </Stack>
       </Box>
 
@@ -5067,6 +5800,927 @@ const Page = () => {
         Button1={() => setBookmarkDialogOpen(false)}
         Button2={() => console.log('Bookmark')}
       />
+
+      {/* Edit Queries Modal */}
+      {showEditQueriesModal && (
+        <Box
+          onClick={() => {
+            if (!isSavingQueries) {
+              setShowEditQueriesModal(false);
+            }
+          }}
+          sx={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            zIndex: 1300,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Box
+            onClick={e => e.stopPropagation()}
+            sx={{
+              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
+              borderRadius: '8px',
+              boxShadow: theme.shadows[24],
+              width: '90%',
+              maxWidth: '600px',
+              maxHeight: '90vh',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {/* Header */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '20px 24px',
+                borderBottom: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Typography
+                variant='h6'
+                sx={{
+                  fontSize: '18px',
+                  fontWeight: 600,
+                  color: 'text.primary',
+                }}
+              >
+                Edit Dashboard Queries
+              </Typography>
+              <IconButton
+                onClick={() => {
+                  if (!isSavingQueries) {
+                    setShowEditQueriesModal(false);
+                  }
+                }}
+                disabled={isSavingQueries}
+                size='small'
+                sx={{
+                  color: 'text.secondary',
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                  },
+                  '&:disabled': {
+                    opacity: 0.5,
+                  },
+                }}
+              >
+                <SvgIcon sx={{ fontSize: '20px' }}>
+                  <FontAwesomeIcon icon={faXmark} />
+                </SvgIcon>
+              </IconButton>
+            </Box>
+
+            {/* Body */}
+            <Box
+              sx={{
+                padding: '20px 24px',
+                overflow: 'hidden',
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                minHeight: 0,
+              }}
+            >
+              {isLoadingQueries ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '200px' }}>
+                  <CircularProgress />
+                </Box>
+              ) : (
+                <Stack spacing={2} sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                  <Typography
+                    variant='body2'
+                    sx={{
+                      fontSize: '13px',
+                      color: 'text.secondary',
+                      marginBottom: '8px',
+                      flexShrink: 0,
+                    }}
+                  >
+                    These are the Python queries that are executed when refreshing this dashboard. You can edit them and save; future refreshes will use the updated queries.
+                  </Typography>
+                  <Typography
+                    variant='caption'
+                    sx={{
+                      fontSize: '11px',
+                      color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.6)' : '#9ca3af',
+                      marginBottom: '8px',
+                      flexShrink: 0,
+                    }}
+                  >
+                    If you have multiple queries, separate them with a line containing:{' '}
+                    <code
+                      style={{
+                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
+                        padding: '2px 4px',
+                        borderRadius: '4px',
+                        fontFamily: 'monospace',
+                        fontSize: '11px',
+                      }}
+                    >
+                      # ---- NEXT QUERY ----
+                    </code>
+                  </Typography>
+                  <TextField
+                    multiline
+                    fullWidth
+                    value={editQueriesText}
+                    onChange={e => setEditQueriesText(e.target.value)}
+                    sx={{
+                      flex: 1,
+                      '& .MuiInputBase-root': {
+                        fontFamily: 'monospace',
+                        fontSize: '12px',
+                        height: '100%',
+                        alignItems: 'flex-start',
+                      },
+                      '& .MuiInputBase-input': {
+                        padding: '8px',
+                        lineHeight: '1.5',
+                        overflowY: 'auto !important',
+                        height: '100% !important',
+                        minHeight: '260px',
+                        maxHeight: 'calc(90vh - 300px)',
+                      },
+                    }}
+                    placeholder='Enter Python queries here...'
+                    variant='outlined'
+                  />
+                </Stack>
+              )}
+            </Box>
+
+            {/* Footer */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 2,
+                padding: '16px 24px',
+                borderTop: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Button
+                variant='outlined'
+                onClick={() => setShowEditQueriesModal(false)}
+                disabled={isSavingQueries}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                  '&:hover': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                  },
+                  '&:disabled': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                    color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                  },
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant='contained'
+                onClick={saveEditedQueries}
+                disabled={isSavingQueries}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  backgroundColor: '#820263',
+                  color: '#ffffff',
+                  '&:hover': {
+                    backgroundColor: '#a8035e',
+                  },
+                  '&:disabled': {
+                    backgroundColor: '#820263',
+                    opacity: 0.6,
+                    color: '#ffffff',
+                  },
+                }}
+              >
+                {isSavingQueries ? 'Saving...' : 'Save Queries'}
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      )}
+
+      {/* Edit Mappings Modal */}
+      {showEditMappingsModal && (
+        <Box
+          onClick={() => {
+            if (!isSavingMappings) {
+              setShowEditMappingsModal(false);
+            }
+          }}
+          sx={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            zIndex: 1300,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Box
+            onClick={e => e.stopPropagation()}
+            sx={{
+              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
+              borderRadius: '8px',
+              boxShadow: theme.shadows[24],
+              width: '90%',
+              maxWidth: '600px',
+              maxHeight: '90vh',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {/* Header */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '20px 24px',
+                borderBottom: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Typography
+                variant='h6'
+                sx={{
+                  fontSize: '18px',
+                  fontWeight: 600,
+                  color: 'text.primary',
+                }}
+              >
+                Edit Dashboard Mappings
+              </Typography>
+              <IconButton
+                onClick={() => {
+                  if (!isSavingMappings) {
+                    setShowEditMappingsModal(false);
+                  }
+                }}
+                disabled={isSavingMappings}
+                size='small'
+                sx={{
+                  color: 'text.secondary',
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                  },
+                  '&:disabled': {
+                    opacity: 0.5,
+                  },
+                }}
+              >
+                <SvgIcon sx={{ fontSize: '20px' }}>
+                  <FontAwesomeIcon icon={faXmark} />
+                </SvgIcon>
+              </IconButton>
+            </Box>
+
+            {/* Body */}
+            <Box
+              sx={{
+                padding: '20px 24px',
+                overflow: 'hidden',
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                minHeight: 0,
+              }}
+            >
+              {isLoadingMappings ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '200px' }}>
+                  <CircularProgress />
+                </Box>
+              ) : (
+                <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                  <Typography
+                    variant='body2'
+                    sx={{
+                      fontSize: '13px',
+                      color: 'text.secondary',
+                      marginBottom: '8px',
+                      flexShrink: 0,
+                    }}
+                  >
+                    Edit query mappings for KPIs and charts. Each element maps to a query and dataframe.
+                  </Typography>
+
+                  <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0, gap: 2 }}>
+                    {/* KPIs Section */}
+                    {editMappingsStructure.kpis && editMappingsStructure.kpis.length > 0 && (
+                      <Box sx={{ flexShrink: 0 }}>
+                        <Typography variant='subtitle2' sx={{ fontSize: '14px', fontWeight: 600, mb: 1 }}>
+                          KPIs
+                        </Typography>
+                        <Box sx={{ overflowX: 'auto', position: 'relative' }}>
+                          <Box
+                            component='table'
+                            sx={{
+                              width: '100%',
+                              minWidth: '550px',
+                              tableLayout: 'fixed',
+                              borderCollapse: 'collapse',
+                              fontSize: '12px',
+                              '& th, & td': {
+                                padding: '8px',
+                                border: `1px solid ${theme.palette.divider}`,
+                                textAlign: 'left',
+                                verticalAlign: 'middle',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              },
+                              '& th': {
+                                backgroundColor: theme.palette.mode === 'dark' 
+                                  ? 'rgba(18, 18, 18, 0.95)' 
+                                  : 'rgba(255, 255, 255, 0.95)',
+                                fontWeight: 600,
+                                position: 'sticky',
+                                top: 0,
+                                zIndex: 10,
+                                boxShadow: theme.palette.mode === 'dark'
+                                  ? '0 2px 4px rgba(0, 0, 0, 0.3)'
+                                  : '0 2px 4px rgba(0, 0, 0, 0.1)',
+                              },
+                              '& th:nth-of-type(1)': { width: '25%' }, // Title
+                              '& th:nth-of-type(2)': { width: '12%' }, // Query Index
+                              '& th:nth-of-type(3)': { width: '20%' }, // Source DF
+                              '& th:nth-of-type(4)': { width: '23%' }, // Result Key
+                              '& th:nth-of-type(5)': { width: '20%' }, // Dimension Column
+                              '& tr': {
+                                borderBottom: `1px solid ${theme.palette.divider}`,
+                              },
+                              '& td': {
+                                wordBreak: 'break-word',
+                              },
+                            }}
+                          >
+                            <thead>
+                              <tr>
+                                <th>Title</th>
+                                <th>Query Index</th>
+                                <th>Source DF</th>
+                                <th>Result Key</th>
+                                <th>Dimension Column</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {editMappingsStructure.kpis.map((kpi: any, idx: number) => (
+                                <tr key={idx}>
+                                  <td style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {kpi.title || `KPI ${idx + 1}`}
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='number'
+                                      value={kpi.query_index ?? ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.kpis[idx] = {
+                                          ...newStructure.kpis[idx],
+                                          query_index: e.target.value ? parseInt(e.target.value) : null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='0'
+                                    />
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='text'
+                                      value={kpi.source_df_name || ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.kpis[idx] = {
+                                          ...newStructure.kpis[idx],
+                                          source_df_name: e.target.value || null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='df1, dashboard_results...'
+                                    />
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='text'
+                                      value={kpi.result_key || ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.kpis[idx] = {
+                                          ...newStructure.kpis[idx],
+                                          result_key: e.target.value || null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='total_sites, chart1_regional_sites...'
+                                    />
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='text'
+                                      value={kpi.dimension_column || ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.kpis[idx] = {
+                                          ...newStructure.kpis[idx],
+                                          dimension_column: e.target.value || null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='Region, Commercial Category...'
+                                    />
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </Box>
+                        </Box>
+                      </Box>
+                    )}
+
+                    {/* Charts Section */}
+                    {editMappingsStructure.charts && editMappingsStructure.charts.length > 0 && (
+                      <Box sx={{ flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                        <Typography variant='subtitle2' sx={{ fontSize: '14px', fontWeight: 600, mb: 1 }}>
+                          Charts
+                        </Typography>
+                        <Box sx={{ 
+                          overflowX: 'auto', 
+                          overflowY: 'auto', 
+                          flex: '0 1 auto', 
+                          maxHeight: '200px',
+                          position: 'relative',
+                        }}>
+                          <Box
+                            component='table'
+                            sx={{
+                              width: '100%',
+                              minWidth: '550px',
+                              tableLayout: 'fixed',
+                              borderCollapse: 'collapse',
+                              fontSize: '12px',
+                              '& th, & td': {
+                                padding: '8px',
+                                border: `1px solid ${theme.palette.divider}`,
+                                textAlign: 'left',
+                                verticalAlign: 'middle',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              },
+                              '& th': {
+                                backgroundColor: theme.palette.mode === 'dark' 
+                                  ? 'rgba(18, 18, 18, 0.95)' 
+                                  : 'rgba(255, 255, 255, 0.95)',
+                                fontWeight: 600,
+                                position: 'sticky',
+                                top: 0,
+                                zIndex: 10,
+                                boxShadow: theme.palette.mode === 'dark'
+                                  ? '0 2px 4px rgba(0, 0, 0, 0.3)'
+                                  : '0 2px 4px rgba(0, 0, 0, 0.1)',
+                              },
+                              '& th:nth-of-type(1)': { width: '25%' }, // Title
+                              '& th:nth-of-type(2)': { width: '12%' }, // Query Index
+                              '& th:nth-of-type(3)': { width: '20%' }, // Source DF
+                              '& th:nth-of-type(4)': { width: '23%' }, // Result Key
+                              '& th:nth-of-type(5)': { width: '20%' }, // Dimension Column
+                              '& tr': {
+                                borderBottom: `1px solid ${theme.palette.divider}`,
+                              },
+                              '& td': {
+                                wordBreak: 'break-word',
+                              },
+                            }}
+                          >
+                            <thead>
+                              <tr>
+                                <th>Title</th>
+                                <th>Query Index</th>
+                                <th>Source DF</th>
+                                <th>Result Key</th>
+                                <th>Dimension Column</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {editMappingsStructure.charts.map((chart: any, idx: number) => (
+                                <tr key={idx}>
+                                  <td style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {chart.title || `Chart ${idx + 1}`}
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='number'
+                                      value={chart.query_index ?? ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.charts[idx] = {
+                                          ...newStructure.charts[idx],
+                                          query_index: e.target.value ? parseInt(e.target.value) : null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='0'
+                                    />
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='text'
+                                      value={chart.source_df_name || ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.charts[idx] = {
+                                          ...newStructure.charts[idx],
+                                          source_df_name: e.target.value || null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='df_region, dashboard_results...'
+                                    />
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='text'
+                                      value={chart.result_key || ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.charts[idx] = {
+                                          ...newStructure.charts[idx],
+                                          result_key: e.target.value || null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='chart1_regional_sites...'
+                                    />
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='text'
+                                      value={chart.dimension_column || ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.charts[idx] = {
+                                          ...newStructure.charts[idx],
+                                          dimension_column: e.target.value || null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='Region, City...'
+                                    />
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </Box>
+                        </Box>
+                      </Box>
+                    )}
+
+                    {/* JSON Editor (Collapsible) */}
+                    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                      <Collapse in={true}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+                          <Typography variant='caption' sx={{ fontSize: '12px', color: 'text.secondary', mb: 1, flexShrink: 0 }}>
+                            Advanced: Edit Raw JSON
+                          </Typography>
+                          <TextField
+                            multiline
+                            fullWidth
+                            value={editMappingsText}
+                            onChange={e => {
+                              setEditMappingsText(e.target.value);
+                              try {
+                                const parsed = JSON.parse(e.target.value);
+                                const normalizedParsed = {
+                                  kpis: (parsed.kpis || []).map((kpi: any) => ({
+                                    ...kpi,
+                                    result_key: kpi.result_key || null,
+                                    dimension_column: kpi.dimension_column || null,
+                                  })),
+                                  charts: (parsed.charts || []).map((chart: any) => ({
+                                    ...chart,
+                                    result_key: chart.result_key || null,
+                                    dimension_column: chart.dimension_column || null,
+                                  })),
+                                };
+                                setEditMappingsStructure(normalizedParsed);
+                              } catch (e) {
+                                // Invalid JSON, ignore
+                              }
+                            }}
+                            sx={{
+                              flex: 1,
+                              '& .MuiInputBase-root': {
+                                fontFamily: 'monospace',
+                                fontSize: '11px',
+                                height: '100%',
+                                alignItems: 'flex-start',
+                              },
+                              '& .MuiInputBase-input': {
+                                padding: '8px',
+                                lineHeight: '1.5',
+                                overflowY: 'auto !important',
+                                height: '100% !important',
+                                minHeight: '200px',
+                                maxHeight: 'calc(90vh - 500px)',
+                              },
+                            }}
+                            placeholder='Enter JSON structure here...'
+                            variant='outlined'
+                          />
+                        </Box>
+                      </Collapse>
+                    </Box>
+                  </Box>
+                </Box>
+              )}
+            </Box>
+
+            {/* Footer */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 2,
+                padding: '16px 24px',
+                borderTop: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Button
+                variant='outlined'
+                onClick={() => setShowEditMappingsModal(false)}
+                disabled={isSavingMappings}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                  '&:hover': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                  },
+                  '&:disabled': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                    color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                  },
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant='contained'
+                onClick={saveEditedMappings}
+                disabled={isSavingMappings}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  backgroundColor: '#820263',
+                  color: '#ffffff',
+                  '&:hover': {
+                    backgroundColor: '#a8035e',
+                  },
+                  '&:disabled': {
+                    backgroundColor: '#820263',
+                    opacity: 0.6,
+                    color: '#ffffff',
+                  },
+                }}
+              >
+                {isSavingMappings ? 'Saving...' : 'Save Mappings'}
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      )}
+
+      {/* Save Dashboard Modal */}
+      {showSaveDashboardModal && (
+        <Box
+          onClick={() => {
+            if (!isSavingDashboard) {
+              setShowSaveDashboardModal(false);
+              setDashboardName('');
+              setCurrentVisualsStructure(null);
+            }
+          }}
+          sx={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            zIndex: 1300,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Box
+            onClick={e => e.stopPropagation()}
+            sx={{
+              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
+              borderRadius: '8px',
+              boxShadow: theme.shadows[24],
+              width: '90%',
+              maxWidth: '500px',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {/* Header */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '20px 24px',
+                borderBottom: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Typography
+                variant='h6'
+                sx={{
+                  fontSize: '18px',
+                  fontWeight: 600,
+                  color: 'text.primary',
+                }}
+              >
+                Save Dashboard
+              </Typography>
+              <IconButton
+                onClick={() => {
+                  if (!isSavingDashboard) {
+                    setShowSaveDashboardModal(false);
+                    setDashboardName('');
+                    setCurrentVisualsStructure(null);
+                  }
+                }}
+                disabled={isSavingDashboard}
+                size='small'
+                sx={{
+                  color: 'text.secondary',
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                  },
+                  '&:disabled': {
+                    opacity: 0.5,
+                  },
+                }}
+              >
+                <SvgIcon sx={{ fontSize: '20px' }}>
+                  <FontAwesomeIcon icon={faXmark} />
+                </SvgIcon>
+              </IconButton>
+            </Box>
+
+            {/* Body */}
+            <Box
+              sx={{
+                padding: '20px 24px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+              }}
+            >
+              <Typography
+                variant='body2'
+                sx={{
+                  fontSize: '14px',
+                  color: 'text.secondary',
+                }}
+              >
+                Enter a name for this dashboard:
+              </Typography>
+              <TextField
+                fullWidth
+                value={dashboardName}
+                onChange={e => setDashboardName(e.target.value)}
+                placeholder='Dashboard name'
+                variant='outlined'
+                disabled={isSavingDashboard}
+                autoFocus
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && !isSavingDashboard && dashboardName.trim()) {
+                    confirmSaveDashboard();
+                  }
+                }}
+                sx={{
+                  '& .MuiInputBase-root': {
+                    fontSize: '14px',
+                  },
+                }}
+              />
+            </Box>
+
+            {/* Footer */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 2,
+                padding: '16px 24px',
+                borderTop: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Button
+                variant='outlined'
+                onClick={() => {
+                  if (!isSavingDashboard) {
+                    setShowSaveDashboardModal(false);
+                    setDashboardName('');
+                    setCurrentVisualsStructure(null);
+                  }
+                }}
+                disabled={isSavingDashboard}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                  '&:hover': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                  },
+                  '&:disabled': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                    color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                  },
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant='contained'
+                onClick={confirmSaveDashboard}
+                disabled={isSavingDashboard || !dashboardName.trim()}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  backgroundColor: '#820263',
+                  color: '#ffffff',
+                  '&:hover': {
+                    backgroundColor: '#a8035e',
+                  },
+                  '&:disabled': {
+                    backgroundColor: '#820263',
+                    opacity: 0.6,
+                    color: '#ffffff',
+                  },
+                }}
+              >
+                {isSavingDashboard ? 'Saving...' : 'Save'}
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      )}
     </>
   );
 };
