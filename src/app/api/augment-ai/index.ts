@@ -1666,6 +1666,158 @@ class AugmentAiApi {
   }
 
   /**
+   * Save dashboard
+   * POST /m2/save-dashboard
+   * @param {Object} request - The request payload containing dashboard_name, chat_id, original_question, structure, visuals_json, and queries
+   * @returns {Promise<{ success: boolean; dashboard_id: string; message: string }>}
+   */
+  async saveDashboard(request: {
+    dashboard_name: string;
+    chat_id: string;
+    original_question: string;
+    structure: {
+      kpis: any[];
+      charts: any[];
+    };
+    visuals_json: {
+      kpis: any[];
+      charts: any[];
+    };
+    queries: string[] | null;
+  }): Promise<{ success: boolean; dashboard_id: string; message: string }> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!request.dashboard_name || !request.chat_id || !request.original_question) {
+          reject(new Error('dashboard_name, chat_id, and original_question are required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        
+        // First, ensure we have a valid session
+        let sessionData = await this.checkSession();
+        
+        // If not authenticated, try to re-authenticate
+        if (!sessionData.authenticated) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            
+            if (jwtToken) {
+              console.log('🔄 Session expired, re-authenticating for save dashboard...');
+              await this.authTokenLogin({ token: jwtToken });
+              sessionData = await this.checkSession();
+            } else {
+              throw new Error('No authentication token available');
+            }
+          } catch (authError) {
+            console.error('❌ Failed to re-authenticate:', authError);
+            reject(new Error('Authentication failed. Please log in again.'));
+            return;
+          }
+        }
+        
+        const response = await fetch(`${baseUrl}/m2/save-dashboard`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            dashboard_name: request.dashboard_name,
+            chat_id: request.chat_id,
+            original_question: request.original_question,
+            structure: request.structure,
+            visuals_json: request.visuals_json,
+            queries: request.queries,
+          }),
+        });
+
+        // If we get a 401, try to re-authenticate once and retry
+        if (response.status === 401) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            
+            if (jwtToken) {
+              console.log('🔄 Got 401 for save dashboard, re-authenticating and retrying...');
+              await this.authTokenLogin({ token: jwtToken });
+              
+              // Retry the request
+              const retryResponse = await fetch(`${baseUrl}/m2/save-dashboard`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  dashboard_name: request.dashboard_name,
+                  chat_id: request.chat_id,
+                  original_question: request.original_question,
+                  structure: request.structure,
+                  visuals_json: request.visuals_json,
+                  queries: request.queries,
+                }),
+              });
+              
+              if (!retryResponse.ok) {
+                let errorData;
+                try {
+                  errorData = await retryResponse.json();
+                } catch (e) {
+                  errorData = { detail: await retryResponse.text() };
+                }
+                reject(new Error(errorData.detail || errorData.error || `Failed to save dashboard (${retryResponse.status})`));
+                return;
+              }
+              
+              const retryData = await retryResponse.json();
+              resolve(retryData);
+              return;
+            } else {
+              let errorData;
+              try {
+                errorData = await response.json();
+              } catch (e) {
+                errorData = { detail: await response.text() };
+              }
+              reject(new Error(errorData.detail || errorData.error || 'Authentication failed. Please log in again.'));
+              return;
+            }
+          } catch (authError) {
+            let errorData;
+            try {
+              errorData = await response.json();
+            } catch (e) {
+              errorData = { detail: await response.text() };
+            }
+            reject(new Error(errorData.detail || errorData.error || (authError instanceof Error ? authError.message : 'Authentication failed')));
+            return;
+          }
+        }
+
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { detail: await response.text() };
+          }
+
+          reject(new Error(errorData.detail || errorData.error || `Failed to save dashboard (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        resolve(data);
+      } catch (error) {
+        console.error('Error saving dashboard:', error);
+        reject(error instanceof Error ? error : new Error('Failed to save dashboard'));
+      }
+    });
+  }
+
+  /**
    * Upload asset detection image
    * POST /upload-assets
    * @param {File} file - The image file to upload

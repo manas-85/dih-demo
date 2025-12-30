@@ -52,6 +52,7 @@ import {
   faHardHat,
   faSquare,
   faChartLine,
+  faSave,
 } from '@fortawesome/pro-regular-svg-icons';
 import {
   faListCheck,
@@ -366,6 +367,12 @@ const Page = () => {
   
   // Refresh Dashboard State
   const [isRefreshingDashboard, setIsRefreshingDashboard] = useState<boolean>(false);
+  
+  // Save Dashboard State
+  const [showSaveDashboardModal, setShowSaveDashboardModal] = useState<boolean>(false);
+  const [dashboardName, setDashboardName] = useState<string>('');
+  const [isSavingDashboard, setIsSavingDashboard] = useState<boolean>(false);
+  const [currentVisualsStructure, setCurrentVisualsStructure] = useState<{ kpis: any[]; charts: any[] } | null>(null);
 
   useEffect(() => {
     const handleApiCallStarted = () => {
@@ -868,14 +875,14 @@ const Page = () => {
         // Update dashboard state with the new visuals_json from response
         if (response.dashboard && response.dashboard.visuals_json) {
           setDashboardState(response.dashboard.visuals_json);
-          console.log('📊 Dashboard visuals updated:', response.dashboard.visuals_json);
+      
         } else {
           // Fallback: reload dashboard state
           try {
             const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
             const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
             setDashboardState(visualsData);
-            console.log('📊 Dashboard state reloaded:', visualsData);
+          
           } catch (error) {
             console.error('❌ Error reloading dashboard state:', error);
           }
@@ -914,12 +921,12 @@ const Page = () => {
       
       // Reload dashboard state to show updated data
       if (response && response.success) {
-        console.log('✅ Queries updated successfully, reloading dashboard...');
+        
         setIsLoadingDashboardState(true);
         
         try {
           const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
-          console.log('📊 Dashboard state reloaded:', state);
+       
           
           const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
           setDashboardState(visualsData);
@@ -948,6 +955,111 @@ const Page = () => {
       .replace(/▶/g, '')
       .replace(/►/g, '')
       .trim();
+  };
+
+  // Extract visuals structure from visualData (same as reference code)
+  const extractVisualsStructure = (visualData: any): { kpis: any[]; charts: any[] } => {
+    // Extract structure without numeric values while preserving the exact shape.
+    // Dashboards are always reloaded in Pro+ mode (direct visualization),
+    // but the structure (keys, nesting, layout, legend, etc.) must remain identical.
+    if (!visualData) {
+      return { kpis: [], charts: [] };
+    }
+
+    // Deep clone so we never mutate the live visuals object
+    const structure = JSON.parse(JSON.stringify(visualData));
+
+    // For KPIs: keep the entire KPI object as-is (including value).
+    // The remapping agent will overwrite the value at execution time.
+    if (structure.kpis) {
+      structure.kpis = structure.kpis.map((kpi: any) => ({ ...(kpi || {}) }));
+    }
+
+    // For charts: keep the full chart object, but clear primary data arrays if present.
+    // We do NOT change titles, types, axes, layout, legend, or any extra fields.
+    if (structure.charts) {
+      structure.charts = structure.charts.map((chart: any) => {
+        if (!chart || !chart.data) return chart;
+
+        const cloned = { ...chart };
+        const data = { ...cloned.data };
+
+        // Common case: { data: { x: [...], y: [...] } }
+        if (Array.isArray(data.x) && Array.isArray(data.y)) {
+          data.x = [];
+          data.y = [];
+        }
+
+        cloned.data = data;
+        return cloned;
+      });
+    }
+
+    return structure;
+  };
+
+  // Handle Save Dashboard button click
+  const handleSaveDashboard = () => {
+    // Extract structure from current visuals
+    if (hubInsightVisualData) {
+      try {
+        const structure = extractVisualsStructure(hubInsightVisualData);
+        setCurrentVisualsStructure(structure);
+        setShowSaveDashboardModal(true);
+      } catch (error) {
+        console.error('Error extracting visuals structure:', error);
+        alert('Error preparing dashboard for save. Please try again.');
+      }
+    } else {
+      alert('No visualizations available to save.');
+    }
+  };
+
+  // Confirm Save Dashboard
+  const confirmSaveDashboard = async () => {
+    if (!dashboardName.trim()) {
+      alert('Please enter a dashboard name.');
+      return;
+    }
+
+    if (!currentChatId) {
+      alert('No active chat found. Please start a conversation first.');
+      return;
+    }
+
+    if (!hubInsightVisualData) {
+      alert('No visualizations available to save.');
+      return;
+    }
+
+    setIsSavingDashboard(true);
+
+    try {
+      const structure = currentVisualsStructure || extractVisualsStructure(hubInsightVisualData);
+      
+      const response = await augmentAiApi.saveDashboard({
+        dashboard_name: dashboardName,
+        chat_id: currentChatId,
+        original_question: submittedQuery || 'Dashboard',
+        structure: structure,
+        visuals_json: hubInsightVisualData, // Send full visuals for initial state
+        queries: null, // Optional: backend will use in-memory session queries if not provided
+      });
+
+      if (response && response.success) {
+        alert(`Dashboard "${dashboardName}" saved successfully!`);
+        setShowSaveDashboardModal(false);
+        setDashboardName('');
+        setCurrentVisualsStructure(null);
+      } else {
+        alert(response?.message || 'Failed to save dashboard.');
+      }
+    } catch (error) {
+      console.error('Error saving dashboard:', error);
+      alert(error instanceof Error ? error.message : 'Error saving dashboard. Please try again.');
+    } finally {
+      setIsSavingDashboard(false);
+    }
   };
 
   const isMobileScreen = useMediaQuery('(max-width: 600px)');
@@ -4550,6 +4662,31 @@ const Page = () => {
                                         stopHandlerRef.current = handler;
                                       }}
                                     />
+                                    {/* Save Dashboard Button - Show after response is complete for Insight module */}
+                                    {toggleOption === 'Insight' && hubInsightVisualData && !isStreaming && hubInsightResponse && (
+                                      <Box sx={{ mt: 3, mb: 2 }}>
+                                        <Stack direction='row' spacing={2} justifyContent='center' alignItems='center'>
+                                          <Button
+                                            variant='outlined'
+                                            onClick={handleSaveDashboard}
+                                            startIcon={<FontAwesomeIcon icon={faSave} />}
+                                            sx={{
+                                              textTransform: 'none',
+                                              borderRadius: '8px',
+                                              padding: '8px 16px',
+                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                                              color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                                              '&:hover': {
+                                                borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                                                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                                              },
+                                            }}
+                                          >
+                                            Save Dashboard
+                                          </Button>
+                                        </Stack>
+                                      </Box>
+                                    )}
                                   </>
                                 ) : (
                                   <>
@@ -6308,6 +6445,194 @@ const Page = () => {
                 }}
               >
                 {isSavingMappings ? 'Saving...' : 'Save Mappings'}
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      )}
+
+      {/* Save Dashboard Modal */}
+      {showSaveDashboardModal && (
+        <Box
+          onClick={() => {
+            if (!isSavingDashboard) {
+              setShowSaveDashboardModal(false);
+              setDashboardName('');
+              setCurrentVisualsStructure(null);
+            }
+          }}
+          sx={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            zIndex: 1300,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Box
+            onClick={e => e.stopPropagation()}
+            sx={{
+              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
+              borderRadius: '8px',
+              boxShadow: theme.shadows[24],
+              width: '90%',
+              maxWidth: '500px',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {/* Header */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '20px 24px',
+                borderBottom: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Typography
+                variant='h6'
+                sx={{
+                  fontSize: '18px',
+                  fontWeight: 600,
+                  color: 'text.primary',
+                }}
+              >
+                Save Dashboard
+              </Typography>
+              <IconButton
+                onClick={() => {
+                  if (!isSavingDashboard) {
+                    setShowSaveDashboardModal(false);
+                    setDashboardName('');
+                    setCurrentVisualsStructure(null);
+                  }
+                }}
+                disabled={isSavingDashboard}
+                size='small'
+                sx={{
+                  color: 'text.secondary',
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                  },
+                  '&:disabled': {
+                    opacity: 0.5,
+                  },
+                }}
+              >
+                <SvgIcon sx={{ fontSize: '20px' }}>
+                  <FontAwesomeIcon icon={faXmark} />
+                </SvgIcon>
+              </IconButton>
+            </Box>
+
+            {/* Body */}
+            <Box
+              sx={{
+                padding: '20px 24px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+              }}
+            >
+              <Typography
+                variant='body2'
+                sx={{
+                  fontSize: '14px',
+                  color: 'text.secondary',
+                }}
+              >
+                Enter a name for this dashboard:
+              </Typography>
+              <TextField
+                fullWidth
+                value={dashboardName}
+                onChange={e => setDashboardName(e.target.value)}
+                placeholder='Dashboard name'
+                variant='outlined'
+                disabled={isSavingDashboard}
+                autoFocus
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && !isSavingDashboard && dashboardName.trim()) {
+                    confirmSaveDashboard();
+                  }
+                }}
+                sx={{
+                  '& .MuiInputBase-root': {
+                    fontSize: '14px',
+                  },
+                }}
+              />
+            </Box>
+
+            {/* Footer */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 2,
+                padding: '16px 24px',
+                borderTop: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Button
+                variant='outlined'
+                onClick={() => {
+                  if (!isSavingDashboard) {
+                    setShowSaveDashboardModal(false);
+                    setDashboardName('');
+                    setCurrentVisualsStructure(null);
+                  }
+                }}
+                disabled={isSavingDashboard}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                  '&:hover': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                  },
+                  '&:disabled': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                    color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                  },
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant='contained'
+                onClick={confirmSaveDashboard}
+                disabled={isSavingDashboard || !dashboardName.trim()}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  backgroundColor: '#820263',
+                  color: '#ffffff',
+                  '&:hover': {
+                    backgroundColor: '#a8035e',
+                  },
+                  '&:disabled': {
+                    backgroundColor: '#820263',
+                    opacity: 0.6,
+                    color: '#ffffff',
+                  },
+                }}
+              >
+                {isSavingDashboard ? 'Saving...' : 'Save'}
               </Button>
             </Box>
           </Box>
