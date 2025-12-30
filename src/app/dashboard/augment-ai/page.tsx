@@ -354,6 +354,7 @@ const Page = () => {
   const [showEditQueriesModal, setShowEditQueriesModal] = useState<boolean>(false);
   const [editQueriesText, setEditQueriesText] = useState<string>('');
   const [isLoadingQueries, setIsLoadingQueries] = useState<boolean>(false);
+  const [isSavingQueries, setIsSavingQueries] = useState<boolean>(false);
 
   useEffect(() => {
     const handleApiCallStarted = () => {
@@ -686,6 +687,39 @@ const Page = () => {
       console.error('Error loading dashboard queries:', error);
     } finally {
       setIsLoadingQueries(false);
+    }
+  };
+
+  const saveEditedQueries = async () => {
+    if (!selectedDashboard?.dashboard_id) return;
+
+    setIsSavingQueries(true);
+    try {
+      // Split by the marker regex pattern (same as reference code)
+      const markerRegex = /\n\s*# ---- NEXT QUERY ----\s*\n/g;
+      const parts = editQueriesText
+        .split(markerRegex)
+        .map((p) => p.trim())
+        .filter((p) => p.length > 0);
+
+      const response = await augmentAiApi.updateDashboardQueries({
+        dashboard_id: selectedDashboard.dashboard_id,
+        queries: parts,
+      });
+
+      // Close modal and show success
+      setShowEditQueriesModal(false);
+      setEditQueriesText('');
+      
+      // Optionally reload the dashboard to show updated queries
+      // You can trigger a refresh here if needed
+      console.log('✅ Queries updated successfully');
+    } catch (error) {
+      console.error('Error saving dashboard queries:', error);
+      // Show error message to the user
+      alert(error instanceof Error ? error.message : 'Failed to save queries. Please try again.');
+    } finally {
+      setIsSavingQueries(false);
     }
   };
 
@@ -5339,7 +5373,11 @@ const Page = () => {
       {/* Edit Queries Modal */}
       {showEditQueriesModal && (
         <Box
-          onClick={() => setShowEditQueriesModal(false)}
+          onClick={() => {
+            if (!isSavingQueries) {
+              setShowEditQueriesModal(false);
+            }
+          }}
           sx={{
             position: 'fixed',
             top: 0,
@@ -5388,12 +5426,20 @@ const Page = () => {
                 Edit Dashboard Queries
               </Typography>
               <IconButton
-                onClick={() => setShowEditQueriesModal(false)}
+                onClick={() => {
+                  if (!isSavingQueries) {
+                    setShowEditQueriesModal(false);
+                  }
+                }}
+                disabled={isSavingQueries}
                 size='small'
                 sx={{
                   color: 'text.secondary',
                   '&:hover': {
                     backgroundColor: 'action.hover',
+                  },
+                  '&:disabled': {
+                    opacity: 0.5,
                   },
                 }}
               >
@@ -5497,6 +5543,7 @@ const Page = () => {
               <Button
                 variant='outlined'
                 onClick={() => setShowEditQueriesModal(false)}
+                disabled={isSavingQueries}
                 sx={{
                   textTransform: 'none',
                   borderRadius: '6px',
@@ -5507,17 +5554,18 @@ const Page = () => {
                     borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
                     backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
                   },
+                  '&:disabled': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                    color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                  },
                 }}
               >
                 Cancel
               </Button>
               <Button
                 variant='contained'
-                onClick={() => {
-                  // TODO: Implement save functionality in next step
-                  console.log('Save queries clicked');
-                  console.log('Queries text:', editQueriesText);
-                }}
+                onClick={saveEditedQueries}
+                disabled={isSavingQueries}
                 sx={{
                   textTransform: 'none',
                   borderRadius: '6px',
@@ -5526,9 +5574,13 @@ const Page = () => {
                   '&:hover': {
                     backgroundColor: '#a8035e',
                   },
+                  '&:disabled': {
+                    backgroundColor: '#820263',
+                    opacity: 0.6,
+                  },
                 }}
               >
-                Save Queries
+                {isSavingQueries ? 'Saving...' : 'Save Queries'}
               </Button>
             </Box>
           </Box>
