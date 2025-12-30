@@ -343,6 +343,8 @@ const Page = () => {
   const questionTextRef = useRef<HTMLDivElement | null>(null);
   const [isDashboardMode, setIsDashboardMode] = useState<boolean>(false);
   const [selectedDashboard, setSelectedDashboard] = useState<{ dashboard_id: string; dashboard_name: string } | null>(null);
+  const [dashboardState, setDashboardState] = useState<any>(null);
+  const [isLoadingDashboardState, setIsLoadingDashboardState] = useState<boolean>(false);
 
   useEffect(() => {
     const handleApiCallStarted = () => {
@@ -400,6 +402,10 @@ const Page = () => {
     setShouldStartStreaming(false);
     setQuestionExpanded(false);
     setShowQuestionMore(false);
+    setIsDashboardMode(false);
+    setSelectedDashboard(null);
+    setDashboardState(null);
+    setIsLoadingDashboardState(false);
 
     if (newOption !== 'Safety' && newOption !== 'Asset') {
       setViewMode('prompt');
@@ -1359,6 +1365,8 @@ const Page = () => {
       setIsViewingLoadedHistory(false);
       setIsDashboardMode(false);
       setSelectedDashboard(null);
+      setDashboardState(null);
+      setIsLoadingDashboardState(false);
       console.log('🆕 New Chat: Reset chat_id and conversation context');
     };
     window.addEventListener('augmentAiNewChat', handleNewChat);
@@ -1396,17 +1404,37 @@ const Page = () => {
       setBannerVisible(false);
     };
 
-    const handleLoadDashboard = (event: Event) => {
+    const handleLoadDashboard = async (event: Event) => {
       const customEvent = event as CustomEvent<{
         dashboard_id: string;
         dashboard_name: string;
       }>;
       const { dashboard_id, dashboard_name } = customEvent.detail;
       
-      setSelectedDashboard({ dashboard_id, dashboard_name });
-      setIsDashboardMode(true);
-      setViewMode('prompt'); // Use 'prompt' mode to show dashboard view
-      setBannerVisible(false);
+      try {
+        setIsLoadingDashboardState(true);
+        setSelectedDashboard({ dashboard_id, dashboard_name });
+        setIsDashboardMode(true);
+        setViewMode('prompt'); // Use 'prompt' mode to show dashboard view
+        setBannerVisible(false);
+        setDashboardState(null);
+
+        console.log('📊 Loading dashboard state for:', dashboard_id);
+        const state = await augmentAiApi.getDashboardState(dashboard_id);
+        console.log('📊 Dashboard state loaded:', state);
+        
+        // Extract visuals_json from state - prioritize state.visuals_json, fallback to dashboard.structure
+        const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
+        console.log('📊 Extracted visuals data:', visualsData);
+        console.log('📊 KPIs count:', visualsData?.kpis?.length || 0);
+        console.log('📊 Charts count:', visualsData?.charts?.length || 0);
+        setDashboardState(visualsData);
+      } catch (error) {
+        console.error('❌ Error loading dashboard state:', error);
+        setDashboardState(null);
+      } finally {
+        setIsLoadingDashboardState(false);
+      }
     };
 
     if (typeof window !== 'undefined') {
@@ -2342,37 +2370,68 @@ const Page = () => {
                   </Box>
                 </Stack>
               ) : (
-                <Stack 
-                  direction='column' 
-                  justifyContent='center' 
-                  alignItems='center' 
-                  gap={1}
-                  sx={{
-                    width: '100%',
-                    minHeight: '400px',
-                  }}
-                >
-                  <FontAwesomeIcon
-                    icon={faChartLine}
-                    style={{
-                      fontSize: isMobileScreen ? '48px' : '64px',
-                      color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
-                      opacity: 0.6,
-                    }}
-                  />
-                  <Typography
-                    variant='h5'
-                    sx={{
-                      fontWeight: 400,
-                      color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
-                      fontSize: isMobileScreen ? '20px' : '24px',
-                      letterSpacing: '0',
-                      fontFamily: '"Manrope", sans-serif',
-                    }}
-                  >
-                    Dashboard
-                  </Typography>
-                </Stack>
+                <>
+                  {isLoadingDashboardState ? (
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        minHeight: '400px',
+                        width: '100%',
+                      }}
+                    >
+                      <CircularProgress size={50} sx={{ color: theme.palette.primary.main }} />
+                      <Typography
+                        variant='body1'
+                        sx={{
+                          mt: 2,
+                          color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
+                          fontSize: '16px',
+                        }}
+                      >
+                        Loading dashboard...
+                      </Typography>
+                    </Box>
+                  ) : dashboardState ? (
+                    <Box sx={{ width: '100%', px: 2 }}>
+                      <DynamicGraphs visualData={dashboardState} />
+                    </Box>
+                  ) : (
+                    <Stack 
+                      direction='column' 
+                      justifyContent='center' 
+                      alignItems='center' 
+                      gap={1}
+                      sx={{
+                        width: '100%',
+                        minHeight: '400px',
+                      }}
+                    >
+                      <FontAwesomeIcon
+                        icon={faChartLine}
+                        style={{
+                          fontSize: isMobileScreen ? '48px' : '64px',
+                          color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
+                          opacity: 0.6,
+                        }}
+                      />
+                      <Typography
+                        variant='h5'
+                        sx={{
+                          fontWeight: 400,
+                          color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
+                          fontSize: isMobileScreen ? '20px' : '24px',
+                          letterSpacing: '0',
+                          fontFamily: '"Manrope", sans-serif',
+                        }}
+                      >
+                        Dashboard
+                      </Typography>
+                    </Stack>
+                  )}
+                </>
               )}
 
               {/* Toggle Buttons - Hide when dashboard mode */}
