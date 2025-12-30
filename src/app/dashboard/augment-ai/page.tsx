@@ -363,6 +363,9 @@ const Page = () => {
   const [originalMappingsStructure, setOriginalMappingsStructure] = useState<{ kpis: any[]; charts: any[] }>({ kpis: [], charts: [] });
   const [isLoadingMappings, setIsLoadingMappings] = useState<boolean>(false);
   const [isSavingMappings, setIsSavingMappings] = useState<boolean>(false);
+  
+  // Refresh Dashboard State
+  const [isRefreshingDashboard, setIsRefreshingDashboard] = useState<boolean>(false);
 
   useEffect(() => {
     const handleApiCallStarted = () => {
@@ -849,6 +852,42 @@ const Page = () => {
       alert(error instanceof Error ? error.message : 'Failed to save mappings. Please try again.');
     } finally {
       setIsSavingMappings(false);
+    }
+  };
+
+  const handleRefreshDashboard = async () => {
+    if (!selectedDashboard?.dashboard_id) return;
+
+    setIsRefreshingDashboard(true);
+    try {
+      const response = await augmentAiApi.executeDashboard(selectedDashboard.dashboard_id);
+
+      if (response && response.success) {
+        console.log('✅ Dashboard refreshed successfully');
+        
+        // Update dashboard state with the new visuals_json from response
+        if (response.dashboard && response.dashboard.visuals_json) {
+          setDashboardState(response.dashboard.visuals_json);
+          console.log('📊 Dashboard visuals updated:', response.dashboard.visuals_json);
+        } else {
+          // Fallback: reload dashboard state
+          try {
+            const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
+            const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
+            setDashboardState(visualsData);
+            console.log('📊 Dashboard state reloaded:', visualsData);
+          } catch (error) {
+            console.error('❌ Error reloading dashboard state:', error);
+          }
+        }
+      } else {
+        alert(response?.message || 'Failed to refresh dashboard.');
+      }
+    } catch (error) {
+      console.error('Error refreshing dashboard:', error);
+      alert(error instanceof Error ? error.message : 'Failed to refresh dashboard. Please try again.');
+    } finally {
+      setIsRefreshingDashboard(false);
     }
   };
 
@@ -2725,10 +2764,15 @@ const Page = () => {
                           variant='outlined'
                           size='small'
                           startIcon={
-                            <SvgIcon sx={{ fontSize: '14px' }}>
-                              <FontAwesomeIcon icon={faRefresh} />
-                            </SvgIcon>
+                            isRefreshingDashboard ? (
+                              <CircularProgress size={14} sx={{ color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800' }} />
+                            ) : (
+                              <SvgIcon sx={{ fontSize: '14px' }}>
+                                <FontAwesomeIcon icon={faRefresh} />
+                              </SvgIcon>
+                            )
                           }
+                          disabled={isRefreshingDashboard}
                           sx={{
                             textTransform: 'none',
                             fontSize: '14px',
@@ -2739,13 +2783,14 @@ const Page = () => {
                               borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
                               backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
                             },
+                            '&:disabled': {
+                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                            },
                           }}
-                          onClick={() => {
-                            // TODO: Implement Refresh functionality
-                            console.log('Refresh clicked');
-                          }}
+                          onClick={handleRefreshDashboard}
                         >
-                          Refresh
+                          {isRefreshingDashboard ? 'Refreshing...' : 'Refresh'}
                         </Button>
                       </Stack>
                       <DynamicGraphs visualData={dashboardState} />
