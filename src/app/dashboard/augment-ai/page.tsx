@@ -707,13 +707,27 @@ const Page = () => {
         queries: parts,
       });
 
-      // Close modal and show success
+      // Close modal and clear text
       setShowEditQueriesModal(false);
       setEditQueriesText('');
       
-      // Optionally reload the dashboard to show updated queries
-      // You can trigger a refresh here if needed
-      console.log('✅ Queries updated successfully');
+      // Reload dashboard state to show updated data
+      if (response && response.success) {
+        console.log('✅ Queries updated successfully, reloading dashboard...');
+        setIsLoadingDashboardState(true);
+        
+        try {
+          const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
+          console.log('📊 Dashboard state reloaded:', state);
+          
+          const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
+          setDashboardState(visualsData);
+        } catch (error) {
+          console.error('❌ Error reloading dashboard state:', error);
+        } finally {
+          setIsLoadingDashboardState(false);
+        }
+      }
     } catch (error) {
       console.error('Error saving dashboard queries:', error);
       // Show error message to the user
