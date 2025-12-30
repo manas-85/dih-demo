@@ -2809,16 +2809,18 @@ const Page = () => {
                       </Typography>
                     </Box>
                   ) : dashboardState ? (
-                    <Box sx={{ width: '100%', px: 2 }}>
-                      {/* Dashboard Action Buttons */}
+                    <Box sx={{ width: '100%', position: 'relative', minHeight: '100%' }}>
+                      {/* Dashboard Action Buttons - Fixed at top right */}
                       <Stack 
                         direction='row' 
                         justifyContent='flex-end' 
                         alignItems='center' 
                         gap={1}
                         sx={{ 
-                          mt: 2,
-                          mb: 2,
+                          position: 'absolute',
+                          top: 16,
+                          right: 16,
+                          zIndex: 10,
                           px: 2,
                         }}
                       >
@@ -2841,9 +2843,11 @@ const Page = () => {
                             borderRadius: '8px',
                             borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
                             color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.9)',
+                            backdropFilter: 'blur(8px)',
                             '&:hover': {
                               borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255, 255, 255, 1)',
                             },
                             '&:disabled': {
                               borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
@@ -2876,9 +2880,11 @@ const Page = () => {
                             borderRadius: '8px',
                             borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
                             color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.9)',
+                            backdropFilter: 'blur(8px)',
                             '&:hover': {
                               borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255, 255, 255, 1)',
                             },
                             '&:disabled': {
                               borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
@@ -2911,9 +2917,11 @@ const Page = () => {
                             borderRadius: '8px',
                             borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
                             color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.9)',
+                            backdropFilter: 'blur(8px)',
                             '&:hover': {
                               borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255, 255, 255, 1)',
                             },
                             '&:disabled': {
                               borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
@@ -2925,7 +2933,9 @@ const Page = () => {
                           {isRefreshingDashboard ? 'Refreshing...' : 'Refresh'}
                         </Button>
                       </Stack>
-                      <DynamicGraphs visualData={dashboardState} />
+                      <Box sx={{ width: '100%', px: 2, pt: 8 }}>
+                        <DynamicGraphs visualData={dashboardState} />
+                      </Box>
                     </Box>
                   ) : (
                     <Stack 
