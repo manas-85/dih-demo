@@ -1047,7 +1047,8 @@ const Page = () => {
       });
 
       if (response && response.success) {
-        alert(`Dashboard "${dashboardName}" saved successfully!`);
+        // alert(`Dashboard "${dashboardName}" saved successfully!`);
+        showSnackbar('success', 'Dashboard saved successfully!');
         setShowSaveDashboardModal(false);
         setDashboardName('');
         setCurrentVisualsStructure(null);

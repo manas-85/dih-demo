@@ -547,7 +547,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 }}
                 startIcon={<FontAwesomeIcon icon={faChartLine} />}
               >
-                Dashboard
+                Dashboards
               </Button>
             </>
           )}
