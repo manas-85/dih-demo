@@ -898,155 +898,15 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
   return rows;
 };
 
-const Page = () => {
-  const isMounted = useMounted();
-  const { setComponent } = useUI<UiContextType>();
-  const TaskDetailsDialog = useDialog();
-  const { showSnackbar } = useUI();
-  const {
-    setHasUnsavedChanges,
-    pendingNavigation,
-    cancelNavigation,
-    saveAndNavigate,
-    registerSaveHandler,
-    registerDiscardHandler,
-  } = useUnsavedChanges();
-  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [response, setResponse] = useState<GetTicketFormDetailsResponse>(null);
-  // state management
-
-  const [isMilestoneView, setMilestoneView] = React.useState<boolean>(true);
-  const [isResponsesView, setResponsesView] = React.useState<boolean>(false);
-
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
-  const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
-  const [isNotesSwitch, setNotesSwitch] = React.useState<boolean>(true);
-  const [isCommentSwitch, setCommentSwitch] = React.useState<boolean>(false);
-  const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
-
-  const [density, setDensity] = React.useState<GridDensity>('standard');
-
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM';
-
-  const [uploadFileStatus, setUploadFileStatus] = React.useState<boolean>(false);
-  const [isUploading, setIsUploading] = React.useState<boolean>(false);
-
-  const [tabValue, setTabValue] = React.useState(0);
-  const [openMediaDrawer, setOpenMediaDrawer] = React.useState<boolean>(false);
-  const [mediaEditRowId, setMediaEditRowId] = React.useState<string | null>(null);
-  const [currentQuestionIndex, setCurrentQuestionIndex] = React.useState(0);
-  const [selectedFieldRow, setSelectedFieldRow] = React.useState<any | null>(null);
-  const [files, setFiles] = useState<File[]>([]);
-  const [uploadedMediaUrls, setUploadedMediaUrls] = useState<any[]>([]);
-  const [itineraries, setItineraries] = useState<any[]>([]);
-  const [ticketsData, setTicketsData] = useState<any[]>([]);
-  const [dynamicItineraries, setDynamicItineraries] = useState<string[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [isSaving, setIsSaving] = useState<boolean>(false);
-  const [searchValue, setSearchValue] = useState<string>('');
-  const [showDiscardDialog, setShowDiscardDialog] = useState<boolean>(false);
-  const [columnVisibilityModel, setColumnVisibilityModel] = React.useState({
-    tags: false,
-    lastUpdated: false,
-    comments: true,
-  });
-  const [notesPopoverAnchor, setNotesPopoverAnchor] = React.useState<HTMLElement | null>(null);
-  const [notesPopoverRowId, setNotesPopoverRowId] = React.useState<string | null>(null);
-  const [notesPopoverValue, setNotesPopoverValue] = React.useState<string>('');
-  const [notesPopoverMaxLength, setNotesPopoverMaxLength] = React.useState<number>(1000);
-  const params = useParams<{ ticketId: string }>();
-
-  const mediaDrawerField = React.useMemo(() => {
-    if (!mediaEditRowId) return 'Field';
-    const row = ticketsData.find((r: any) => String(r.id) === String(mediaEditRowId));
-    const h = Array.isArray(row?.hierarchy) ? row?.hierarchy : [];
-    return (h.length === 3 ? h[2] : h[1]) || 'Field';
-  }, [ticketsData, mediaEditRowId]);
-
-  const mediaDrawerSection = React.useMemo(() => {
-    if (!mediaEditRowId) return 'Section';
-    const row = ticketsData.find((r: any) => String(r.id) === String(mediaEditRowId));
-    const h = Array.isArray(row?.hierarchy) ? row?.hierarchy : [];
-    return h[0] || 'Section';
-  }, [ticketsData, mediaEditRowId]);
-
-
-  /**
-   * BACKUP: Original implementation (O(n × m²) complexity)
-   * ======================================================
-   * const buildUpdateRequestFromRows = (rows: any[]): UpdateTicketFormDataRequest => {
-   *   const bySection = new Map<string, any[]>();
-   *   (rows || []).forEach((r: any) => {
-   *     if (!Array.isArray(r.hierarchy)) return;
-   *     if (r.hierarchy.length === 3 || r.hierarchy.length === 2) {
-   *       const secId = r.sectionId as string;
-   *       if (!secId) return;
-   *       if (!bySection.has(secId)) bySection.set(secId, []);
-   *       bySection.get(secId)!.push(r);
-   *     }
-   *   });
-   *   const sections: any[] = [];
-   *   bySection.forEach((sectionRows, secId) => {
-   *     const byInstance = new Map<string, any[]>();
-   *     sectionRows.forEach((r: any) => {
-   *       const instLabel = r.hierarchy.length === 3 ? (r.hierarchy[1] as string) : r.sectionInstanceId || 'Instance 0';
-   *       if (!byInstance.has(instLabel)) byInstance.set(instLabel, []);
-   *       byInstance.get(instLabel)!.push(r);
-   *     });
-   *     byInstance.forEach((instanceRows, instLabel) => {
-   *       const instanceId = instanceRows?.[0]?.instanceIdOriginal || null;
-   *       const isInstanceDeleted = instanceRows.length > 0 && instanceRows.every((r: any) => r.isDeleted === true);
-   *       const fields = instanceRows.map((r: any) => {
-   *         const optionId = (() => {
-   *           if (!Array.isArray(r.optionChoiceOptions)) return null;
-   *           const sel = r.optionChoice;
-   *           const match = r.optionChoiceOptions.find((opt: any) => {
-   *             const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
-   *             return optVal === sel;
-   *           });
-   *           return match?.id || null;
-   *         })();
-   *         const dropdownSelections = (() => {
-   *           if (r.dataTypeId !== 4 || !Array.isArray(r.valueDropdownOptions)) return [] as any[];
-   *           const sel = r.value;
-   *           const match = r.valueDropdownOptions.find((opt: any) => {
-   *             const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
-   *             return optVal === sel;
-   *           });
-   *           if (!match?.id) return [] as any[];
-   *           const existingSelection = Array.isArray(r.originalDropdownSelections)
-   *             ? r.originalDropdownSelections.find((ds: any) => ds.dropdownGroupValueId === match.id)
-   *             : null;
-   *           return [{ dropdownResponseId: existingSelection?.dropdownResponseId || null, dropdownGroupValueId: match.id, selectionOrder: 0, isDeleted: false }];
-   *         })();
-   *         const originalMedia = Array.isArray(r.originalMedia) ? r.originalMedia : [];
-   *         const currentMedia = Array.isArray(r.media) ? r.media : [];
-   *         const currentMediaMap = new Map<string, any>();
-   *         currentMedia.forEach((m: any) => { const key = m?.mediaFileId || m?.objectName || String(m); if (key) currentMediaMap.set(String(key), m); });
-   *         const mediaFiles = originalMedia.map((m: any) => { ... });
-   *         // O(m²) problem: currentMedia.forEach with originalMedia.some() inside
-   *         currentMedia.forEach((m: any) => {
-   *           const existsInOriginal = originalMedia.some((om: any) => { ... }); // ← O(m) for each item
-   *           if (!existsInOriginal) { mediaFiles.push({ ... }); }
-   *         });
-   *         return { fieldResponseId, formFieldId, valueData, optionGroupValueId, notesData, dropdownSelections, responseTags: [], mediaFiles, isDeleted: false };
-   *       });
-   *       sections.push({ sectionInstanceId: null, formSectionId: secId, instanceId, instanceName: instLabel, sortOrder: 0, isDeleted: isInstanceDeleted, fields });
-   *     });
-   *   });
-   *   return { ticketId: params?.ticketId, sections };
-   * };
-   */
-
-  /**
-   * Optimized buildUpdateRequestFromRows - O(n × m) complexity
-   * Uses pre-built Maps for O(1) lookups instead of repeated array searches
-   * @param rows - Array of ticket form rows
-   * @returns UpdateTicketFormDataRequest object
-   */
-  const buildUpdateRequestFromRows = (rows: any[]): UpdateTicketFormDataRequest => {
-    if (!rows || rows.length === 0) return { ticketId: params?.ticketId, sections: [] };
+/**
+ * Optimized buildUpdateRequestFromRows - O(n × m) complexity
+ * Uses pre-built Maps for O(1) lookups instead of repeated array searches
+ * @param rows - Array of ticket form rows
+ * @param ticketId - The ticket ID
+ * @returns UpdateTicketFormDataRequest object
+ */
+const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined): UpdateTicketFormDataRequest => {
+  if (!rows || rows.length === 0) return { ticketId, sections: [] };
 
     // Helper: Build option lookup map for O(1) access - called once per row's options array
     const buildOptionMap = (options: any[]): Map<string, any> => {
@@ -1243,192 +1103,8 @@ const Page = () => {
       }
     }
 
-    return { ticketId: params?.ticketId, sections };
+    return { ticketId, sections };
   };
-
-  // Map API response (FormSection -> instances -> fields) to flat DataGrid rows
-  const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] => {
-    const rows: any[] = [];
-    let autoId = 1;
-
-  const getRequirement = (field: FormFieldResponse, group: InputConfig['inputTypeGroup']) => {
-    const cfg = field.inputConfigs?.find(c => c.inputTypeGroup === group);
-    if (!cfg) return false;
-    // Prefer config-level requirement; fallback to dropdownGroup requirement (if present)
-    const cfgRequired = cfg.requirementLevel === 'required';
-    const groupRequired = Array.isArray((cfg as any)?.dropdownGroupValues) ? (cfg as any)?.dropdownGroupValues?.[0]?.requirementLevel === 'required' : false;
-    return cfgRequired || groupRequired;
-  };
-
-  const getFieldType = (field: FormFieldResponse) => {
-    const valueCfg = field.inputConfigs?.find(c => c.inputTypeGroup === 'VALUE');
-    return valueCfg?.dataTypeName || 'Alphanumeric';
-  };
-
-  const getValueConfig = (field: FormFieldResponse) => field.inputConfigs?.find(c => c.inputTypeGroup === 'VALUE');
-
-  const getOptionChoiceConfig = (field: FormFieldResponse) => field.inputConfigs?.find(c => c.inputTypeGroup === 'OPTION_CHOICE');
-
-  const extractDropdownValues = (cfg: any) => {
-    if (!cfg) return [];
-    // New API: direct arrays on dropdownGroupValues (for VALUE) or optionGroupValues (for OPTION_CHOICE)
-    let values: any[] | undefined = undefined;
-    if (Array.isArray(cfg?.dropdownGroupValues)) {
-      values = cfg.dropdownGroupValues;
-    } else if (Array.isArray(cfg?.optionGroupValues)) {
-      values = cfg.optionGroupValues;
-    } else if (Array.isArray(cfg?.dropdownGroup)) {
-      // Legacy: dropdownGroup was an array with an object containing .values
-      const g = cfg.dropdownGroup[0];
-      if (g?.values && Array.isArray(g.values)) values = g.values;
-    }
-    if (!Array.isArray(values)) return [];
-    return values
-      .filter((v: any) => v?.isActive !== false)
-      .sort((a: any, b: any) => {
-        const sa = typeof a.sortOrder === 'number' ? a.sortOrder : 0;
-        const sb = typeof b.sortOrder === 'number' ? b.sortOrder : 0;
-        return sa - sb;
-      });
-  };
-
-  const makeId = (sectionId: string, instanceId: string | null, field: FormFieldResponse) =>
-    field.fieldResponseId || `${sectionId}-${instanceId ?? 'i0'}-${field.formFieldId}-${autoId++}`;
-
-  const pushField = (
-    hierarchy: string[],
-    sectionId: string,
-    sectionInstanceId: string | null,
-    originalInstanceId: string | null,
-    field: FormFieldResponse
-  ) => {
-    const valueCfg = getValueConfig(field);
-    const optionCfg = getOptionChoiceConfig(field);
-    const dataTypeId = valueCfg?.dataTypeId ?? null;
-    const hasValueConfig = !!valueCfg;
-    const hasOptionChoice = !!optionCfg;
-    const notesCfg = field.inputConfigs?.find(c => c.inputTypeGroup === 'NOTES');
-    const hasNotesConfig = !!notesCfg;
-    const hasMediaConfig = !!field.inputConfigs?.some(c => c.inputTypeGroup === 'MEDIA');
-    const valueDropdownOptions = dataTypeId === 4 ? extractDropdownValues(valueCfg) : [];
-    const optionChoiceOptions = extractDropdownValues(optionCfg);
-
-    // Map media files from API response to the format expected by the grid
-    const media = (field.mediaFiles || []).map((mediaFile: any) => ({
-      objectName: mediaFile.objectName || '',
-      fileName: mediaFile.fileName || '',
-      objectPath: mediaFile.fileUrl || '',
-      fileUrl: mediaFile.fileUrl || '',
-      contentType: mediaFile.contentType || '',
-      fileSizeBytes: mediaFile.fileSizeBytes || 0,
-      mediaFileId: mediaFile.mediaFileId || null,
-      description: mediaFile.description || '',
-    }));
-
-    // Store original dropdown selections from API response (preserve dropdownResponseId if it exists)
-    const originalDropdownSelections = (field.dropdownSelections || []).map((ds: any) => ({
-      dropdownResponseId: ds.dropdownResponseId || null,
-      dropdownGroupValueId: ds.valueId || ds.dropdownGroupValueId || null,
-      value: ds.value || '',
-      displayText: ds.displayText || '',
-      selectionOrder: ds.selectionOrder || 0,
-    }));
-
-    // For dropdown fields (dataTypeId === 4), extract value from dropdownSelections if valueData is null
-    let initialValue = field.valueData ?? '';
-    if (dataTypeId === 4 && (!field.valueData || field.valueData === null)) {
-      if (originalDropdownSelections.length > 0 && valueDropdownOptions.length > 0) {
-        // Sort by selectionOrder and get the first selection
-        const sortedSelections = [...originalDropdownSelections].sort((a, b) => a.selectionOrder - b.selectionOrder);
-        const firstSelection = sortedSelections[0];
-
-        // Try to find the matching option by valueId (dropdownGroupValueId)
-        const matchingOption = firstSelection.dropdownGroupValueId
-          ? valueDropdownOptions.find((opt: any) => opt.id === firstSelection.dropdownGroupValueId)
-          : null;
-
-        if (matchingOption) {
-          // Use the same priority as renderEditCell: optionValue ?? value ?? displayText
-          initialValue = matchingOption.optionValue ?? matchingOption.value ?? matchingOption.displayText ?? '';
-        } else {
-          // Fallback: use value or displayText from the selection itself
-          initialValue = firstSelection.value || firstSelection.displayText || '';
-        }
-      } else if (originalDropdownSelections.length > 0) {
-        // If no dropdown options available, use the selection value directly
-        const sortedSelections = [...originalDropdownSelections].sort((a, b) => a.selectionOrder - b.selectionOrder);
-        const firstSelection = sortedSelections[0];
-        initialValue = firstSelection.value || firstSelection.displayText || '';
-      }
-    }
-
-    rows.push({
-      id: makeId(sectionId, sectionInstanceId, field),
-      hierarchy,
-      sectionId,
-      sectionInstanceId: sectionInstanceId,
-      instanceIdOriginal: originalInstanceId,
-      formFieldId: field.formFieldId,
-      fieldResponseId: field.fieldResponseId || null,
-      value: initialValue,
-      optionChoice: field.optionGroupValueText ?? '-',
-      tags: (field.responseTags || []).map(t => t.tagValue),
-      comments: field.notesData ?? '',
-      // Notes configuration
-      notesMaxLength: typeof notesCfg?.maxLength === 'number' && notesCfg.maxLength > 0 ? notesCfg.maxLength : 1000,
-      fieldType: getFieldType(field),
-      dataTypeId,
-      hasValueConfig,
-      hasOptionChoice,
-      hasNotesConfig,
-      hasMediaConfig,
-      valueDropdownOptions,
-      optionChoiceOptions,
-      originalDropdownSelections, // Store original dropdown selections with IDs
-      responseState: field.responseState,
-      valueMandatory: getRequirement(field, 'VALUE'),
-      optionChoiceMandatory: getRequirement(field, 'OPTION_CHOICE'),
-      videoCount: 0,
-      imageCount: media.length,
-      documentCount: 0,
-      audioCount: 0,
-      media,
-      originalMedia: [...media], // Store original media array for comparison
-      progress: '0',
-      lastUpdated: [],
-      ticketType: 'OV',
-      time: null,
-    });
-  };
-
-  (resp.sections || []).forEach((section: FormSection) => {
-    const sectionLabel = section.displayName || section.sectionName || 'Section';
-    const sectionId = section.sectionId;
-
-    if (!section.isRepeatable) {
-      const firstInstance: FormSectionInstance | undefined = section.instances?.[0];
-      const fields = firstInstance?.fields || [];
-      fields.forEach((field: FormFieldResponse) => {
-        const fieldLabel = field.displayName || field.fieldName || 'Field';
-        // Non-repeatable -> [Section, Field]
-        pushField([sectionLabel, fieldLabel], sectionId, firstInstance?.sectionInstanceId || null, firstInstance?.instanceId || null, field);
-      });
-      return;
-    }
-
-    // Repeatable -> every instance is an itinerary level: [Section, InstanceName, Field]
-    // Generate instance names using the same pattern as addNewItinerary: `${sectionLabel} ${idx}`
-    (section.instances || []).forEach((instance: FormSectionInstance, idx: number) => {
-      const instanceLabel = `${sectionLabel} ${idx + 1}`;
-      (instance.fields || []).forEach((field: FormFieldResponse) => {
-        const fieldLabel = field.displayName || field.fieldName || 'Field';
-        pushField([sectionLabel, instanceLabel, fieldLabel], sectionId, instance.sectionInstanceId, instance.instanceId, field);
-      });
-    });
-  });
-
-  return rows;
-};
 
 const Page = () => {
   const isMounted = useMounted();
@@ -1547,192 +1223,6 @@ const Page = () => {
     },
     onSubmit: () => { },
   });
-
-  const buildUpdateRequestFromRows = (rows: any[]): UpdateTicketFormDataRequest => {
-    const bySection = new Map<string, any[]>();
-    (rows || []).forEach((r: any) => {
-      if (!Array.isArray(r.hierarchy)) return;
-      // Support both repeatable (depth 3) and non-repeatable (depth 2) sections
-      if (r.hierarchy.length === 3 || r.hierarchy.length === 2) {
-        const secId = r.sectionId as string;
-        if (!secId) return;
-        if (!bySection.has(secId)) bySection.set(secId, []);
-        bySection.get(secId)!.push(r);
-      }
-    });
-
-    const sections: any[] = [];
-    bySection.forEach((sectionRows, secId) => {
-      const byInstance = new Map<string, any[]>();
-      sectionRows.forEach((r: any) => {
-        // For repeatable: instance label at hierarchy[1]; for non-repeatable: fall back to sectionInstanceId or a default
-        const instLabel = r.hierarchy.length === 3 ? (r.hierarchy[1] as string) : r.sectionInstanceId || 'Instance 0';
-        if (!byInstance.has(instLabel)) byInstance.set(instLabel, []);
-        byInstance.get(instLabel)!.push(r);
-      });
-
-      byInstance.forEach((instanceRows, instLabel) => {
-        const instanceId = instanceRows?.[0]?.instanceIdOriginal || null;
-        // Check if the instance should be marked as deleted (all rows have isDeleted: true)
-        const isInstanceDeleted = instanceRows.length > 0 && instanceRows.every((r: any) => r.isDeleted === true);
-
-        const fields = instanceRows.map((r: any) => {
-          // Resolve OPTION_CHOICE -> optionGroupValueId from current options list
-          const optionId = (() => {
-            if (!Array.isArray(r.optionChoiceOptions)) return null;
-            const sel = r.optionChoice;
-            const match = r.optionChoiceOptions.find((opt: any) => {
-              const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
-              return optVal === sel;
-            });
-            return match?.id || null;
-          })();
-
-          // Resolve VALUE dropdown selections (single select assumed here)
-          const dropdownSelections = (() => {
-            if (r.dataTypeId !== 4 || !Array.isArray(r.valueDropdownOptions)) return [] as any[];
-            const sel = r.value;
-            const match = r.valueDropdownOptions.find((opt: any) => {
-              const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
-              return optVal === sel;
-            });
-            if (!match?.id) return [] as any[];
-
-            // Try to find existing dropdownResponseId from original dropdown selections
-            const existingSelection = Array.isArray(r.originalDropdownSelections)
-              ? r.originalDropdownSelections.find((ds: any) => ds.dropdownGroupValueId === match.id)
-              : null;
-
-            return [
-              {
-                dropdownResponseId: existingSelection?.dropdownResponseId || null,
-                dropdownGroupValueId: match.id,
-                selectionOrder: 0,
-                isDeleted: false,
-              },
-            ];
-          })();
-
-          // Map media from Formik (array of storage responses or strings)
-          // Compare original media with current media to find deleted items
-          const originalMedia = Array.isArray(r.originalMedia) ? r.originalMedia : [];
-          const currentMedia = Array.isArray(r.media) ? r.media : [];
-
-          // Create a map of current media by mediaFileId or objectName for quick lookup
-          const currentMediaMap = new Map<string, any>();
-          currentMedia.forEach((m: any) => {
-            const key = m?.mediaFileId || m?.objectName || String(m);
-            if (key) currentMediaMap.set(String(key), m);
-          });
-
-          // Process all original media items - mark as deleted if not in current media
-          const mediaFiles = originalMedia.map((m: any) => {
-            const key = m?.mediaFileId || m?.objectName || String(m);
-            const isDeleted = !currentMediaMap.has(String(key));
-
-            // If m is an object from storage API, use its fields directly
-            if (m && typeof m === 'object') {
-              const objectName = m.objectName || '';
-              const fileUrl = m.objectPath || m.fileUrl || '';
-              const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
-              const fileSizeBytes = m.fileSizeBytes ?? 0;
-              const contentType = m.contentType || '';
-              // Use existing mediaFileId from API response if available, otherwise null
-              const mediaFileId = m.mediaFileId || null;
-              return {
-                mediaFileId,
-                fileName,
-                fileUrl,
-                objectName,
-                contentType,
-                fileSizeBytes,
-                description: m.description || '',
-                fileData: null,
-                isDeleted,
-              };
-            }
-
-            // Backward-compat: handle string values (objectName or URL)
-            const raw = String(m);
-            const looksLikeUrl = raw.includes('/') || raw.startsWith('http');
-            const fileName = looksLikeUrl ? raw.split('/').pop() || raw : raw;
-            const objectName = looksLikeUrl ? fileName : raw;
-            const fileUrl = looksLikeUrl ? raw : '';
-            return {
-              mediaFileId: null,
-              fileName,
-              fileUrl,
-              objectName,
-              contentType: '',
-              fileSizeBytes: 0,
-              description: '',
-              fileData: null,
-              isDeleted,
-            };
-          });
-
-          // Also include any new media items that weren't in original (shouldn't be deleted)
-          currentMedia.forEach((m: any) => {
-            const key = m?.mediaFileId || m?.objectName || String(m);
-            const existsInOriginal = originalMedia.some((om: any) => {
-              const origKey = om?.mediaFileId || om?.objectName || String(om);
-              return String(origKey) === String(key);
-            });
-
-            if (!existsInOriginal) {
-              // New media item - add it
-              if (m && typeof m === 'object') {
-                const objectName = m.objectName || '';
-                const fileUrl = m.objectPath || m.fileUrl || '';
-                const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
-                const fileSizeBytes = m.fileSizeBytes ?? 0;
-                const contentType = m.contentType || '';
-                const mediaFileId = m.mediaFileId || null;
-                mediaFiles.push({
-                  mediaFileId,
-                  fileName,
-                  fileUrl,
-                  objectName,
-                  contentType,
-                  fileSizeBytes,
-                  description: m.description || '',
-                  fileData: null,
-                  isDeleted: false,
-                });
-              }
-            }
-          });
-
-          const isDropdownValue = (typeof r.fieldType === 'string' && r.fieldType.toLowerCase() === 'dropdown') || r.dataTypeId === 4;
-
-          return {
-            fieldResponseId: r.fieldResponseId || null,
-            formFieldId: r.formFieldId,
-            valueData: isDropdownValue ? null : r.value === '' ? null : r.value,
-            optionGroupValueId: optionId,
-            notesData: r.comments || null,
-            dropdownSelections,
-            responseTags: [],
-            mediaFiles,
-
-            isDeleted: false,
-          };
-        });
-
-        sections.push({
-          sectionInstanceId: null,
-          formSectionId: secId,
-          instanceId: instanceId,
-          instanceName: instLabel,
-          sortOrder: 0,
-          isDeleted: isInstanceDeleted,
-          fields,
-        });
-      });
-    });
-
-    return { ticketId: params?.ticketId, sections };
-  };
 
   // API call
   const getTicketFormDetails = async (ticketId: string) => {
@@ -2129,7 +1619,7 @@ const Page = () => {
           originalMedia: r.originalMedia || r.media || [],
         };
       });
-      const req = buildUpdateRequestFromRows(mergedRows);
+      const req = buildUpdateRequestFromRows(mergedRows, params?.ticketId);
       const res = await ticketDetailsApi.updateTicketFormData(params?.ticketId, req);
       showSnackbar('success', res.message || 'Form data saved');
       // Refresh latest details from backend
@@ -2157,7 +1647,7 @@ const Page = () => {
     } finally {
       setIsSaving(false);
     }
-  }, [ticketsData, formik, params?.ticketId, showSnackbar, buildUpdateRequestFromRows, mapTicketFormDetailsToRows, buildFormValuesFromRows]);
+  }, [ticketsData, formik, params?.ticketId, showSnackbar]);
 
   // Handler for discarding changes
   const handleDiscardChanges = useCallback(() => {
@@ -2419,6 +1909,12 @@ const Page = () => {
    * Uses optimized cell components with local state for instant keystroke feedback
    */
   const renderEditCell = useCallback((params: any) => {
+    // Only render input fields for leaf nodes (fields), not for section/instance grouping rows
+    const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
+    if (!isLeaf) {
+      return null; // Return null for section/instance rows
+    }
+
     const dataTypeId = params?.row?.dataTypeId;
     if (loading) {
       return <Skeleton width={130} />;
@@ -2548,7 +2044,13 @@ const Page = () => {
    * Memoized renderCell function for display mode
    */
   const renderCell = useCallback((params: any) => {
+    // Only render content for leaf nodes (fields), not for section/instance grouping rows
     const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
+    
+    // For value field, return null for non-leaf nodes (sections/instances)
+    if (params.field === 'value' && !isLeaf) {
+      return null;
+    }
 
     if (params.field === 'value' && !params?.row?.hasValueConfig) {
       if (!isLeaf) return null;
@@ -4018,7 +3520,6 @@ const Page = () => {
     //   renderEditCell: renderEditCell,
     //   renderCell: renderCell,
     // },
-    ,
   ];
 
   useEffect(() => {
