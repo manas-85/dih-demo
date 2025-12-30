@@ -2,17 +2,19 @@ import { ReactNode, createContext } from 'react';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 
+export interface SnackbarData {
+  id: string;
+  type: 'success' | 'info' | 'warning' | 'error';
+  message: string | null;
+  top?: string | null;
+}
+
 export interface State {
   navComponent: ReactNode;
   openDrawer: boolean;
   changeMenu: boolean;
   changeTheMenu: boolean;
-  snackbardata: {
-    open: boolean;
-    type?: 'success' | 'info' | 'warning' | 'error';
-    message?: string | null;
-    top?: string | null;
-  };
+  snackbars: SnackbarData[];
   enableNotification: boolean;
   showAssetDetailsToggle: boolean;
 }
@@ -37,9 +39,7 @@ export const initialState: State = {
   openDrawer: true,
   changeMenu: false,
   changeTheMenu: false,
-  snackbardata: {
-    open: false,
-  },
+  snackbars: [],
   enableNotification: getLocalStorageItem('enableNotification', 'true') === 'true',
   showAssetDetailsToggle: false,
 };
@@ -54,7 +54,7 @@ export interface UiContextType extends State {
     message: string | null,
     top?: string | null
   ) => void;
-  hideSnackbar: () => void;
+  hideSnackbar: (id?: string) => void;
   toggleNotification: (enable: boolean) => void;
   setShowAssetDetailsToggle: (show: boolean) => void;
 }

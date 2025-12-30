@@ -1349,7 +1349,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           const firstErrorKey = Object.keys(error.error.errors)[0];
           showSnackbar('error', firstErrorKey || 'Failed to add category');
         } else {
-          showSnackbar('error', 'Failed to add category');
+          showSnackbar('error', 'Duplicate category already exists.');
         }
       }
     },
@@ -4105,7 +4105,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
               <Button
                 variant='outlined'
-                color='info'
+                color='primary'
                 onClick={() => {
                   triggerDraftChanges(true);
                 }}
@@ -4113,7 +4113,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
               >
                 {isSavingDraft ? 'Saving...' : 'Save Draft'}
               </Button>
-              <Button variant='contained' color='primary' onClick={handlePublishDraft} disabled={!currentDraftId || isSavingDraft || isPublishing || emptySectionIds.size > 0}>
+              <Button variant='contained' color='success' onClick={handlePublishDraft} disabled={!currentDraftId || isSavingDraft || isPublishing || emptySectionIds.size > 0}>
                 {isPublishing ? 'Publishing...' : 'Publish'}
               </Button>
             </Stack>
