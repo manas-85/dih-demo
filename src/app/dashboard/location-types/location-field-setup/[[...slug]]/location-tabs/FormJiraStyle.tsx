@@ -1286,7 +1286,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           const firstErrorKey = Object.keys(error.error.errors)[0];
           showSnackbar('error', firstErrorKey || 'Failed to add category');
         } else {
-          showSnackbar('error', 'Failed to add category');
+          showSnackbar('error', 'Duplicate category already exists.');
         }
       }
     },
