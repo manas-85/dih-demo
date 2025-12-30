@@ -4312,9 +4312,9 @@ const Page = () => {
         icon={faTriangleExclamation}
         iconBackgroundColor='warning.main'
         title='Discard Changes'
-        content='Are you sure you want to discard changes? All unsaved changes will be lost.'
+        content='Are you sure you want to discard changes?'
         button1Text='Cancel'
-        button2Text='Yes, Discard'
+        button2Text='Yes'
         Button1={() => setShowDiscardDialog(false)}
         Button2={handleDiscardChanges}
       />
