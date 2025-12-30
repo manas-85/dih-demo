@@ -2445,10 +2445,15 @@ const Page = () => {
                           variant='outlined'
                           size='small'
                           startIcon={
-                            <SvgIcon sx={{ fontSize: '14px' }}>
-                              <FontAwesomeIcon icon={faPencil} />
-                            </SvgIcon>
+                            isLoadingQueries ? (
+                              <CircularProgress size={14} sx={{ color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800' }} />
+                            ) : (
+                              <SvgIcon sx={{ fontSize: '14px' }}>
+                                <FontAwesomeIcon icon={faPencil} />
+                              </SvgIcon>
+                            )
                           }
+                          disabled={isLoadingQueries}
                           sx={{
                             textTransform: 'none',
                             fontSize: '14px',
@@ -2459,13 +2464,17 @@ const Page = () => {
                               borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
                               backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
                             },
+                            '&:disabled': {
+                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                            },
                           }}
                           onClick={async () => {
                             if (!selectedDashboard?.dashboard_id) return;
                             await openEditQueriesModal();
                           }}
                         >
-                          Edit Query
+                          {isLoadingQueries ? 'Loading...' : 'Edit Query'}
                         </Button>
                         <Button
                           variant='outlined'
