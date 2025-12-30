@@ -61,7 +61,7 @@ import {
   faBookmark,
   
   faBoxOpen,
-  
+  faRefresh,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
@@ -2396,6 +2396,97 @@ const Page = () => {
                     </Box>
                   ) : dashboardState ? (
                     <Box sx={{ width: '100%', px: 2 }}>
+                      {/* Dashboard Action Buttons */}
+                      <Stack 
+                        direction='row' 
+                        justifyContent='flex-end' 
+                        alignItems='center' 
+                        gap={1}
+                        sx={{ 
+                          mt: 2,
+                          mb: 2,
+                          px: 2,
+                        }}
+                      >
+                        <Button
+                          variant='outlined'
+                          size='small'
+                          startIcon={
+                            <SvgIcon sx={{ fontSize: '14px' }}>
+                              <FontAwesomeIcon icon={faPencil} />
+                            </SvgIcon>
+                          }
+                          sx={{
+                            textTransform: 'none',
+                            fontSize: '14px',
+                            borderRadius: '8px',
+                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            '&:hover': {
+                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                            },
+                          }}
+                          onClick={() => {
+                            // TODO: Implement Edit Query functionality
+                            console.log('Edit Query clicked');
+                          }}
+                        >
+                          Edit Query
+                        </Button>
+                        <Button
+                          variant='outlined'
+                          size='small'
+                          startIcon={
+                            <SvgIcon sx={{ fontSize: '14px' }}>
+                              <FontAwesomeIcon icon={faPencil} />
+                            </SvgIcon>
+                          }
+                          sx={{
+                            textTransform: 'none',
+                            fontSize: '14px',
+                            borderRadius: '8px',
+                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            '&:hover': {
+                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                            },
+                          }}
+                          onClick={() => {
+                            // TODO: Implement Edit Mappings functionality
+                            console.log('Edit Mappings clicked');
+                          }}
+                        >
+                          Edit Mappings
+                        </Button>
+                        <Button
+                          variant='outlined'
+                          size='small'
+                          startIcon={
+                            <SvgIcon sx={{ fontSize: '14px' }}>
+                              <FontAwesomeIcon icon={faRefresh} />
+                            </SvgIcon>
+                          }
+                          sx={{
+                            textTransform: 'none',
+                            fontSize: '14px',
+                            borderRadius: '8px',
+                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            '&:hover': {
+                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                            },
+                          }}
+                          onClick={() => {
+                            // TODO: Implement Refresh functionality
+                            console.log('Refresh clicked');
+                          }}
+                        >
+                          Refresh
+                        </Button>
+                      </Stack>
                       <DynamicGraphs visualData={dashboardState} />
                     </Box>
                   ) : (
