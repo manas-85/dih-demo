@@ -785,6 +785,12 @@ const Page = () => {
     setAvatarBackgroundColors(initialColors);
   }, [locationTypes]);
 
+  // Set default sort model when state is loaded and no sort model exists
+  useEffect(() => {
+    if (isStateLoaded && sortModel.length === 0) {
+      handleSortModelChange([{ field: 'createdAt', sort: 'desc' }]);
+    }
+  }, [isStateLoaded, sortModel.length, handleSortModelChange]);
 
   return (
     <>
