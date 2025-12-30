@@ -355,6 +355,14 @@ const Page = () => {
   const [editQueriesText, setEditQueriesText] = useState<string>('');
   const [isLoadingQueries, setIsLoadingQueries] = useState<boolean>(false);
   const [isSavingQueries, setIsSavingQueries] = useState<boolean>(false);
+  
+  // Edit Mappings Modal State
+  const [showEditMappingsModal, setShowEditMappingsModal] = useState<boolean>(false);
+  const [editMappingsText, setEditMappingsText] = useState<string>('');
+  const [editMappingsStructure, setEditMappingsStructure] = useState<{ kpis: any[]; charts: any[] }>({ kpis: [], charts: [] });
+  const [originalMappingsStructure, setOriginalMappingsStructure] = useState<{ kpis: any[]; charts: any[] }>({ kpis: [], charts: [] });
+  const [isLoadingMappings, setIsLoadingMappings] = useState<boolean>(false);
+  const [isSavingMappings, setIsSavingMappings] = useState<boolean>(false);
 
   useEffect(() => {
     const handleApiCallStarted = () => {
@@ -687,6 +695,160 @@ const Page = () => {
       console.error('Error loading dashboard queries:', error);
     } finally {
       setIsLoadingQueries(false);
+    }
+  };
+
+  const openEditMappingsModal = async () => {
+    if (!selectedDashboard?.dashboard_id) return;
+
+    setIsLoadingMappings(true);
+    try {
+      const response = await augmentAiApi.getDashboard(selectedDashboard.dashboard_id);
+      
+      if (response && response.dashboard) {
+        const structure = response.dashboard.structure || { kpis: [], charts: [] };
+        
+        // Store the original structure to preserve all fields
+        const originalStructure = {
+          kpis: structure.kpis || [],
+          charts: structure.charts || [],
+        };
+        
+        // Create a copy for editing (preserve all original fields)
+        const editableStructure = {
+          kpis: (structure.kpis || []).map((kpi: any) => ({ ...kpi })),
+          charts: (structure.charts || []).map((chart: any) => ({ ...chart })),
+        };
+        
+        const text = JSON.stringify(editableStructure, null, 2);
+        setEditMappingsText(text);
+        setEditMappingsStructure(editableStructure);
+        setOriginalMappingsStructure(originalStructure);
+        setShowEditMappingsModal(true);
+      } else {
+        console.error('Failed to load dashboard mappings:', response);
+      }
+    } catch (error) {
+      console.error('Error loading dashboard mappings:', error);
+    } finally {
+      setIsLoadingMappings(false);
+    }
+  };
+
+  // Helper function to update both structure and JSON text when fields are edited
+  const updateMappingsStructure = (newStructure: { kpis: any[]; charts: any[] }) => {
+    // Preserve all original fields and only update the editable ones
+    const updatedStructure = {
+      kpis: (newStructure.kpis || []).map((kpi: any, idx: number) => {
+        const originalKpi = originalMappingsStructure.kpis[idx] || {};
+        return {
+          ...originalKpi, // Preserve all original fields
+          ...kpi, // Override with edited values
+        };
+      }),
+      charts: (newStructure.charts || []).map((chart: any, idx: number) => {
+        const originalChart = originalMappingsStructure.charts[idx] || {};
+        return {
+          ...originalChart, // Preserve all original fields (type, data, x_axis, y_axis, query_indices, etc.)
+          ...chart, // Override with edited values
+        };
+      }),
+    };
+    // Update both state variables
+    setEditMappingsStructure(updatedStructure);
+    setEditMappingsText(JSON.stringify(updatedStructure, null, 2));
+  };
+
+  const saveEditedMappings = async () => {
+    if (!selectedDashboard?.dashboard_id) return;
+
+    setIsSavingMappings(true);
+    try {
+      // Use the structure object directly (from form edits) or parse JSON if user edited raw JSON
+      let structure = editMappingsStructure;
+      if (editMappingsText && editMappingsText.trim()) {
+        try {
+          const parsed = JSON.parse(editMappingsText);
+          // Merge parsed structure with original to preserve all fields
+          structure = {
+            kpis: (parsed.kpis || []).map((kpi: any, idx: number) => {
+              const originalKpi = originalMappingsStructure.kpis[idx] || {};
+              return {
+                ...originalKpi, // Preserve all original fields
+                ...kpi, // Override with parsed values
+              };
+            }),
+            charts: (parsed.charts || []).map((chart: any, idx: number) => {
+              const originalChart = originalMappingsStructure.charts[idx] || {};
+              return {
+                ...originalChart, // Preserve all original fields (type, data, x_axis, y_axis, query_indices, etc.)
+                ...chart, // Override with parsed values
+              };
+            }),
+          };
+        } catch (e) {
+          // If JSON is invalid but structure object exists, use that
+          if (!structure || !structure.kpis || !structure.charts) {
+            alert('Invalid JSON format. Please check your mappings.');
+            setIsSavingMappings(false);
+            return;
+          }
+        }
+      } else {
+        // If using structure object, merge with original to ensure all fields are preserved
+        structure = {
+          kpis: (structure.kpis || []).map((kpi: any, idx: number) => {
+            const originalKpi = originalMappingsStructure.kpis[idx] || {};
+            return {
+              ...originalKpi, // Preserve all original fields
+              ...kpi, // Override with edited values
+            };
+          }),
+          charts: (structure.charts || []).map((chart: any, idx: number) => {
+            const originalChart = originalMappingsStructure.charts[idx] || {};
+            return {
+              ...originalChart, // Preserve all original fields
+              ...chart, // Override with edited values
+            };
+          }),
+        };
+      }
+
+      const response = await augmentAiApi.updateDashboardMappings({
+        dashboard_id: selectedDashboard.dashboard_id,
+        structure: structure,
+      });
+
+      // Close modal and clear data
+      setShowEditMappingsModal(false);
+      setEditMappingsText('');
+      setEditMappingsStructure({ kpis: [], charts: [] });
+      setOriginalMappingsStructure({ kpis: [], charts: [] });
+      
+      // Reload dashboard state to show updated mappings (same pattern as saveEditedQueries)
+      if (response && response.success) {
+        console.log('✅ Mappings updated successfully, reloading dashboard...');
+        setIsLoadingDashboardState(true);
+        
+        try {
+          const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
+          console.log('📊 Dashboard state reloaded:', state);
+          
+          const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
+          setDashboardState(visualsData);
+        } catch (error) {
+          console.error('❌ Error reloading dashboard state:', error);
+        } finally {
+          setIsLoadingDashboardState(false);
+        }
+      } else {
+        alert(response?.message || 'Failed to save mappings.');
+      }
+    } catch (error) {
+      console.error('Error saving dashboard mappings:', error);
+      alert(error instanceof Error ? error.message : 'Failed to save mappings. Please try again.');
+    } finally {
+      setIsSavingMappings(false);
     }
   };
 
@@ -2528,10 +2690,15 @@ const Page = () => {
                           variant='outlined'
                           size='small'
                           startIcon={
-                            <SvgIcon sx={{ fontSize: '14px' }}>
-                              <FontAwesomeIcon icon={faPencil} />
-                            </SvgIcon>
+                            isLoadingMappings ? (
+                              <CircularProgress size={14} sx={{ color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800' }} />
+                            ) : (
+                              <SvgIcon sx={{ fontSize: '14px' }}>
+                                <FontAwesomeIcon icon={faPencil} />
+                              </SvgIcon>
+                            )
                           }
+                          disabled={isLoadingMappings}
                           sx={{
                             textTransform: 'none',
                             fontSize: '14px',
@@ -2542,13 +2709,17 @@ const Page = () => {
                               borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
                               backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
                             },
+                            '&:disabled': {
+                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                            },
                           }}
-                          onClick={() => {
-                            // TODO: Implement Edit Mappings functionality
-                            console.log('Edit Mappings clicked');
+                          onClick={async () => {
+                            if (!selectedDashboard?.dashboard_id) return;
+                            await openEditMappingsModal();
                           }}
                         >
-                          Edit Mappings
+                          {isLoadingMappings ? 'Loading...' : 'Edit Mappings'}
                         </Button>
                         <Button
                           variant='outlined'
@@ -5585,16 +5756,513 @@ const Page = () => {
                   borderRadius: '6px',
                   padding: '6px 16px',
                   backgroundColor: '#820263',
+                  color: '#ffffff',
                   '&:hover': {
                     backgroundColor: '#a8035e',
                   },
                   '&:disabled': {
                     backgroundColor: '#820263',
                     opacity: 0.6,
+                    color: '#ffffff',
                   },
                 }}
               >
                 {isSavingQueries ? 'Saving...' : 'Save Queries'}
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      )}
+
+      {/* Edit Mappings Modal */}
+      {showEditMappingsModal && (
+        <Box
+          onClick={() => {
+            if (!isSavingMappings) {
+              setShowEditMappingsModal(false);
+            }
+          }}
+          sx={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            zIndex: 1300,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Box
+            onClick={e => e.stopPropagation()}
+            sx={{
+              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
+              borderRadius: '8px',
+              boxShadow: theme.shadows[24],
+              width: '90%',
+              maxWidth: '600px',
+              maxHeight: '90vh',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {/* Header */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '20px 24px',
+                borderBottom: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Typography
+                variant='h6'
+                sx={{
+                  fontSize: '18px',
+                  fontWeight: 600,
+                  color: 'text.primary',
+                }}
+              >
+                Edit Dashboard Mappings
+              </Typography>
+              <IconButton
+                onClick={() => {
+                  if (!isSavingMappings) {
+                    setShowEditMappingsModal(false);
+                  }
+                }}
+                disabled={isSavingMappings}
+                size='small'
+                sx={{
+                  color: 'text.secondary',
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                  },
+                  '&:disabled': {
+                    opacity: 0.5,
+                  },
+                }}
+              >
+                <SvgIcon sx={{ fontSize: '20px' }}>
+                  <FontAwesomeIcon icon={faXmark} />
+                </SvgIcon>
+              </IconButton>
+            </Box>
+
+            {/* Body */}
+            <Box
+              sx={{
+                padding: '20px 24px',
+                overflow: 'hidden',
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                minHeight: 0,
+              }}
+            >
+              {isLoadingMappings ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '200px' }}>
+                  <CircularProgress />
+                </Box>
+              ) : (
+                <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                  <Typography
+                    variant='body2'
+                    sx={{
+                      fontSize: '13px',
+                      color: 'text.secondary',
+                      marginBottom: '8px',
+                      flexShrink: 0,
+                    }}
+                  >
+                    Edit query mappings for KPIs and charts. Each element maps to a query and dataframe.
+                  </Typography>
+
+                  <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0, gap: 2 }}>
+                    {/* KPIs Section */}
+                    {editMappingsStructure.kpis && editMappingsStructure.kpis.length > 0 && (
+                      <Box sx={{ flexShrink: 0 }}>
+                        <Typography variant='subtitle2' sx={{ fontSize: '14px', fontWeight: 600, mb: 1 }}>
+                          KPIs
+                        </Typography>
+                        <Box sx={{ overflowX: 'auto' }}>
+                          <Box
+                            component='table'
+                            sx={{
+                              width: '100%',
+                              minWidth: '550px',
+                              tableLayout: 'fixed',
+                              borderCollapse: 'collapse',
+                              fontSize: '12px',
+                              '& th, & td': {
+                                padding: '8px',
+                                border: `1px solid ${theme.palette.divider}`,
+                                textAlign: 'left',
+                                verticalAlign: 'middle',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              },
+                              '& th': {
+                                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
+                                fontWeight: 600,
+                              },
+                              '& th:nth-of-type(1)': { width: '25%' }, // Title
+                              '& th:nth-of-type(2)': { width: '12%' }, // Query Index
+                              '& th:nth-of-type(3)': { width: '20%' }, // Source DF
+                              '& th:nth-of-type(4)': { width: '23%' }, // Result Key
+                              '& th:nth-of-type(5)': { width: '20%' }, // Dimension Column
+                              '& tr': {
+                                borderBottom: `1px solid ${theme.palette.divider}`,
+                              },
+                              '& td': {
+                                wordBreak: 'break-word',
+                              },
+                            }}
+                          >
+                            <thead>
+                              <tr>
+                                <th>Title</th>
+                                <th>Query Index</th>
+                                <th>Source DF</th>
+                                <th>Result Key</th>
+                                <th>Dimension Column</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {editMappingsStructure.kpis.map((kpi: any, idx: number) => (
+                                <tr key={idx}>
+                                  <td style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {kpi.title || `KPI ${idx + 1}`}
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='number'
+                                      value={kpi.query_index ?? ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.kpis[idx] = {
+                                          ...newStructure.kpis[idx],
+                                          query_index: e.target.value ? parseInt(e.target.value) : null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='0'
+                                    />
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='text'
+                                      value={kpi.source_df_name || ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.kpis[idx] = {
+                                          ...newStructure.kpis[idx],
+                                          source_df_name: e.target.value || null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='df1, dashboard_results...'
+                                    />
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='text'
+                                      value={kpi.result_key || ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.kpis[idx] = {
+                                          ...newStructure.kpis[idx],
+                                          result_key: e.target.value || null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='total_sites, chart1_regional_sites...'
+                                    />
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='text'
+                                      value={kpi.dimension_column || ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.kpis[idx] = {
+                                          ...newStructure.kpis[idx],
+                                          dimension_column: e.target.value || null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='Region, Commercial Category...'
+                                    />
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </Box>
+                        </Box>
+                      </Box>
+                    )}
+
+                    {/* Charts Section */}
+                    {editMappingsStructure.charts && editMappingsStructure.charts.length > 0 && (
+                      <Box sx={{ flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                        <Typography variant='subtitle2' sx={{ fontSize: '14px', fontWeight: 600, mb: 1 }}>
+                          Charts
+                        </Typography>
+                        <Box sx={{ overflowX: 'auto', overflowY: 'auto', flex: '0 1 auto', maxHeight: '200px' }}>
+                          <Box
+                            component='table'
+                            sx={{
+                              width: '100%',
+                              minWidth: '550px',
+                              tableLayout: 'fixed',
+                              borderCollapse: 'collapse',
+                              fontSize: '12px',
+                              '& th, & td': {
+                                padding: '8px',
+                                border: `1px solid ${theme.palette.divider}`,
+                                textAlign: 'left',
+                                verticalAlign: 'middle',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              },
+                              '& th': {
+                                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
+                                fontWeight: 600,
+                                position: 'sticky',
+                                top: 0,
+                                zIndex: 1,
+                              },
+                              '& th:nth-of-type(1)': { width: '25%' }, // Title
+                              '& th:nth-of-type(2)': { width: '12%' }, // Query Index
+                              '& th:nth-of-type(3)': { width: '20%' }, // Source DF
+                              '& th:nth-of-type(4)': { width: '23%' }, // Result Key
+                              '& th:nth-of-type(5)': { width: '20%' }, // Dimension Column
+                              '& tr': {
+                                borderBottom: `1px solid ${theme.palette.divider}`,
+                              },
+                              '& td': {
+                                wordBreak: 'break-word',
+                              },
+                            }}
+                          >
+                            <thead>
+                              <tr>
+                                <th>Title</th>
+                                <th>Query Index</th>
+                                <th>Source DF</th>
+                                <th>Result Key</th>
+                                <th>Dimension Column</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {editMappingsStructure.charts.map((chart: any, idx: number) => (
+                                <tr key={idx}>
+                                  <td style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {chart.title || `Chart ${idx + 1}`}
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='number'
+                                      value={chart.query_index ?? ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.charts[idx] = {
+                                          ...newStructure.charts[idx],
+                                          query_index: e.target.value ? parseInt(e.target.value) : null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='0'
+                                    />
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='text'
+                                      value={chart.source_df_name || ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.charts[idx] = {
+                                          ...newStructure.charts[idx],
+                                          source_df_name: e.target.value || null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='df_region, dashboard_results...'
+                                    />
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='text'
+                                      value={chart.result_key || ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.charts[idx] = {
+                                          ...newStructure.charts[idx],
+                                          result_key: e.target.value || null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='chart1_regional_sites...'
+                                    />
+                                  </td>
+                                  <td>
+                                    <TextField
+                                      type='text'
+                                      value={chart.dimension_column || ''}
+                                      onChange={e => {
+                                        const newStructure = { ...editMappingsStructure };
+                                        newStructure.charts[idx] = {
+                                          ...newStructure.charts[idx],
+                                          dimension_column: e.target.value || null,
+                                        };
+                                        updateMappingsStructure(newStructure);
+                                      }}
+                                      size='small'
+                                      fullWidth
+                                      placeholder='Region, City...'
+                                    />
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </Box>
+                        </Box>
+                      </Box>
+                    )}
+
+                    {/* JSON Editor (Collapsible) */}
+                    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                      <Collapse in={true}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+                          <Typography variant='caption' sx={{ fontSize: '12px', color: 'text.secondary', mb: 1, flexShrink: 0 }}>
+                            Advanced: Edit Raw JSON
+                          </Typography>
+                          <TextField
+                            multiline
+                            fullWidth
+                            value={editMappingsText}
+                            onChange={e => {
+                              setEditMappingsText(e.target.value);
+                              try {
+                                const parsed = JSON.parse(e.target.value);
+                                const normalizedParsed = {
+                                  kpis: (parsed.kpis || []).map((kpi: any) => ({
+                                    ...kpi,
+                                    result_key: kpi.result_key || null,
+                                    dimension_column: kpi.dimension_column || null,
+                                  })),
+                                  charts: (parsed.charts || []).map((chart: any) => ({
+                                    ...chart,
+                                    result_key: chart.result_key || null,
+                                    dimension_column: chart.dimension_column || null,
+                                  })),
+                                };
+                                setEditMappingsStructure(normalizedParsed);
+                              } catch (e) {
+                                // Invalid JSON, ignore
+                              }
+                            }}
+                            sx={{
+                              flex: 1,
+                              '& .MuiInputBase-root': {
+                                fontFamily: 'monospace',
+                                fontSize: '11px',
+                                height: '100%',
+                                alignItems: 'flex-start',
+                              },
+                              '& .MuiInputBase-input': {
+                                padding: '8px',
+                                lineHeight: '1.5',
+                                overflowY: 'auto !important',
+                                height: '100% !important',
+                                minHeight: '200px',
+                                maxHeight: 'calc(90vh - 500px)',
+                              },
+                            }}
+                            placeholder='Enter JSON structure here...'
+                            variant='outlined'
+                          />
+                        </Box>
+                      </Collapse>
+                    </Box>
+                  </Box>
+                </Box>
+              )}
+            </Box>
+
+            {/* Footer */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 2,
+                padding: '16px 24px',
+                borderTop: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Button
+                variant='outlined'
+                onClick={() => setShowEditMappingsModal(false)}
+                disabled={isSavingMappings}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                  '&:hover': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                  },
+                  '&:disabled': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                    color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                  },
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant='contained'
+                onClick={saveEditedMappings}
+                disabled={isSavingMappings}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  backgroundColor: '#820263',
+                  color: '#ffffff',
+                  '&:hover': {
+                    backgroundColor: '#a8035e',
+                  },
+                  '&:disabled': {
+                    backgroundColor: '#820263',
+                    opacity: 0.6,
+                    color: '#ffffff',
+                  },
+                }}
+              >
+                {isSavingMappings ? 'Saving...' : 'Save Mappings'}
               </Button>
             </Box>
           </Box>

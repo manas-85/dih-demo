@@ -1400,6 +1400,143 @@ class AugmentAiApi {
   }
 
   /**
+   * Update dashboard mappings (structure)
+   * POST /m2/update-dashboard-mappings
+   * @param {Object} request - The request payload containing dashboard_id and structure
+   * @returns {Promise<any>}
+   */
+  async updateDashboardMappings(request: {
+    dashboard_id: string;
+    structure: {
+      kpis: any[];
+      charts: any[];
+    };
+  }): Promise<any> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!request.dashboard_id || !request.structure) {
+          reject(new Error('dashboard_id and structure are required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        
+        // First, ensure we have a valid session
+        let sessionData = await this.checkSession();
+        
+        // If not authenticated, try to re-authenticate
+        if (!sessionData.authenticated) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            
+            if (jwtToken) {
+              console.log('🔄 Session expired, re-authenticating for update dashboard mappings...');
+              await this.authTokenLogin({ token: jwtToken });
+              sessionData = await this.checkSession();
+            } else {
+              throw new Error('No authentication token available');
+            }
+          } catch (authError) {
+            console.error('❌ Failed to re-authenticate:', authError);
+            reject(new Error('Authentication failed. Please log in again.'));
+            return;
+          }
+        }
+        
+        const response = await fetch(`${baseUrl}/m2/update-dashboard-mappings`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            dashboard_id: request.dashboard_id,
+            structure: request.structure,
+          }),
+        });
+
+        // If we get a 401, try to re-authenticate once and retry
+        if (response.status === 401) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            
+            if (jwtToken) {
+              console.log('🔄 Got 401 for update dashboard mappings, re-authenticating and retrying...');
+              await this.authTokenLogin({ token: jwtToken });
+              
+              // Retry the request
+              const retryResponse = await fetch(`${baseUrl}/m2/update-dashboard-mappings`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  dashboard_id: request.dashboard_id,
+                  structure: request.structure,
+                }),
+              });
+              
+              if (!retryResponse.ok) {
+                let errorData;
+                try {
+                  errorData = await retryResponse.json();
+                } catch (e) {
+                  errorData = { detail: await retryResponse.text() };
+                }
+                reject(new Error(errorData.detail || errorData.error || `Failed to update dashboard mappings (${retryResponse.status})`));
+                return;
+              }
+              
+              const retryData = await retryResponse.json();
+              resolve(retryData);
+              return;
+            } else {
+              let errorData;
+              try {
+                errorData = await response.json();
+              } catch (e) {
+                errorData = { detail: await response.text() };
+              }
+              reject(new Error(errorData.detail || errorData.error || 'Authentication failed. Please log in again.'));
+              return;
+            }
+          } catch (authError) {
+            let errorData;
+            try {
+              errorData = await response.json();
+            } catch (e) {
+              errorData = { detail: await response.text() };
+            }
+            reject(new Error(errorData.detail || errorData.error || (authError instanceof Error ? authError.message : 'Authentication failed')));
+            return;
+          }
+        }
+
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { detail: await response.text() };
+          }
+
+          reject(new Error(errorData.detail || errorData.error || `Failed to update dashboard mappings (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        resolve(data);
+      } catch (error) {
+        console.error('Error updating dashboard mappings:', error);
+        reject(error instanceof Error ? error : new Error('Failed to update dashboard mappings'));
+      }
+    });
+  }
+
+  /**
    * Upload asset detection image
    * POST /upload-assets
    * @param {File} file - The image file to upload
