@@ -4006,7 +4006,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
               <Button
                 variant='outlined'
-                color='info'
+                color='primary'
                 onClick={() => {
                   triggerDraftChanges(true);
                 }}
@@ -4014,7 +4014,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
               >
                 {isSavingDraft ? 'Saving...' : 'Save Draft'}
               </Button>
-              <Button variant='contained' color='primary' onClick={handlePublishDraft} disabled={!currentDraftId || isSavingDraft || isPublishing || emptySectionIds.size > 0}>
+              <Button variant='contained' color='success' onClick={handlePublishDraft} disabled={!currentDraftId || isSavingDraft || isPublishing || emptySectionIds.size > 0}>
                 {isPublishing ? 'Publishing...' : 'Publish'}
               </Button>
             </Stack>
