@@ -74,6 +74,7 @@ const InvoiceRow: FC<InvoiceRowProps> = (props) => {
           spacing={2}
           component={RouterLink}
           href={paths.dashboard.invoices.details}
+          prefetch={false}
           sx={{
             display: 'inline-flex',
             textDecoration: 'none',
@@ -135,6 +136,7 @@ const InvoiceRow: FC<InvoiceRowProps> = (props) => {
         <IconButton
           component={RouterLink}
           href={paths.dashboard.invoices.details}
+          prefetch={false}
         >
           <SvgIcon>
             <ArrowRightIcon />

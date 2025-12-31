@@ -79,6 +79,7 @@ export const CompanyOverview: FC<CompanyOverviewProps> = (props) => {
           color="inherit"
           component={RouterLink}
           href={paths.dashboard.jobs.companies.details}
+          prefetch={false}
           variant="subtitle2"
           sx={{
             alignItems: 'center',
@@ -112,6 +113,7 @@ export const CompanyOverview: FC<CompanyOverviewProps> = (props) => {
           color="inherit"
           component={RouterLink}
           href={paths.dashboard.jobs.companies.details}
+          prefetch={false}
           variant="subtitle2"
           sx={{
             alignItems: 'center',

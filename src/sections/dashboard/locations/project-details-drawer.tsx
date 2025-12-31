@@ -472,7 +472,7 @@ export const ProjectDetailsDrawer: FC<ProjectDetailsDrawerProps> = props => {
             </Box>
             <Stack direction='row' gap={2}>
               <Tooltip title='View Project'>
-                <Link component={RouterLink} href={paths.dashboard.myprojects.summary.index}>
+                <Link component={RouterLink} href={paths.dashboard.myprojects.index}>
                   <IconButton>
                     <SvgIcon fontSize='small'>
                       <FontAwesomeIcon icon={faArrowUpRightFromSquare} />

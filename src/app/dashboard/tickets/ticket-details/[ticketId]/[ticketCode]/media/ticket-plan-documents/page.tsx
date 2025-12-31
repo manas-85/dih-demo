@@ -193,7 +193,7 @@ const Page = () => {
               }}
             >
               {params.row.type == 'Folder' && (
-                <NextLink href={paths.dashboard.myprojects.media.projectDocuments}>
+                <NextLink href={paths.dashboard.myprojects.media.projectDocuments} prefetch={false}>
                   <Stack
                     alignItems="center"
                     direction="row"
@@ -863,7 +863,7 @@ const Page = () => {
             <Link
               color="text.primary"
               component={RouterLink}
-              href={paths.dashboard.myprojects.media.index}
+              href={paths.dashboard.myprojects.index}
               variant="body1"
             >
               Media
@@ -1464,7 +1464,7 @@ const Page = () => {
                 <Link
                   color="text.primary"
                   component={RouterLink}
-                  href={paths.dashboard.myprojects.summary.index}
+                  href={paths.dashboard.myprojects.index}
                   variant="body1"
                 >
                   5G RAN Deployment
@@ -1472,7 +1472,7 @@ const Page = () => {
                 <Link
                   color="text.primary"
                   component={RouterLink}
-                  href={paths.dashboard.myprojects.media.index}
+                  href={paths.dashboard.myprojects.index}
                   variant="body1"
                 >
                   Media
@@ -1533,7 +1533,7 @@ const Page = () => {
                 <Link
                   color="text.primary"
                   component={RouterLink}
-                  href={paths.dashboard.myprojects.summary.index}
+                  href={paths.dashboard.myprojects.index}
                   variant="body1"
                 >
                   5G RAN Deployment
@@ -1541,7 +1541,7 @@ const Page = () => {
                 <Link
                   color="text.primary"
                   component={RouterLink}
-                  href={paths.dashboard.myprojects.media.index}
+                  href={paths.dashboard.myprojects.index}
                   variant="body1"
                 >
                   Media

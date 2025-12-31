@@ -39,6 +39,7 @@ export const CompanyCard: FC<CompanyCardProps> = (props) => {
           <Avatar
             component={RouterLink}
             href={paths.dashboard.jobs.companies.details}
+            prefetch={false}
             src={company.logo}
             variant="rounded"
           >
@@ -49,6 +50,7 @@ export const CompanyCard: FC<CompanyCardProps> = (props) => {
               color="text.primary"
               component={RouterLink}
               href={paths.dashboard.jobs.companies.details}
+            prefetch={false}
               variant="h6"
             >
               {company.name}
