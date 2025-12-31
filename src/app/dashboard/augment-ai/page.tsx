@@ -601,7 +601,12 @@ const Page = () => {
   const formatLastRefreshed = (timestamp: string | null): string => {
     if (!timestamp) return '';
     try {
-      const date = new Date(timestamp);
+      // Parse the timestamp as UTC (backend sends UTC time without Z suffix)
+      // Append 'Z' to ensure it's parsed as UTC, then convert to local time
+      const utcTimestamp = timestamp.endsWith('Z') ? timestamp : timestamp + 'Z';
+      const date = new Date(utcTimestamp);
+      
+      // Use local time methods to get the time in user's timezone
       const month = String(date.getMonth() + 1).padStart(2, '0');
       const day = String(date.getDate()).padStart(2, '0');
       const year = date.getFullYear();
@@ -4880,32 +4885,9 @@ const Page = () => {
                                       onStopHandlerReady={handler => {
                                         stopHandlerRef.current = handler;
                                       }}
+                                      showSaveDashboard={toggleOption === 'Insight' && !!hubInsightVisualData?.charts && hubInsightVisualData.charts.length > 0 && !isStreaming && !!hubInsightResponse}
+                                      onSaveDashboard={handleSaveDashboard}
                                     />
-                                    {/* Save Dashboard Button - Show after response is complete for Insight module */}
-                                    {toggleOption === 'Insight' && hubInsightVisualData && !isStreaming && hubInsightResponse && (
-                                      <Box sx={{ mt: 3, mb: 2 }}>
-                                        <Stack direction='row' spacing={2} justifyContent='center' alignItems='center'>
-                                          <Button
-                                            variant='outlined'
-                                            onClick={handleSaveDashboard}
-                                            startIcon={<FontAwesomeIcon icon={faSave} />}
-                                            sx={{
-                                              textTransform: 'none',
-                                              borderRadius: '8px',
-                                              padding: '8px 16px',
-                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
-                                              color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                                              '&:hover': {
-                                                borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                                                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
-                                              },
-                                            }}
-                                          >
-                                            Save Dashboard
-                                          </Button>
-                                        </Stack>
-                                      </Box>
-                                    )}
                                   </>
                                 ) : (
                                   <>
@@ -6465,28 +6447,70 @@ const Page = () => {
                                   </td>
                                   <td>
                                     <Stack direction='row' gap={0.5} justifyContent='center'>
-                                      <IconButton
-                                        size='small'
-                                        onClick={() => swapKpiUp(idx)}
-                                        disabled={idx === 0 || isSavingMappings}
-                                        sx={{ padding: '4px' }}
-                                        title='Move up'
-                                      >
-                                        <SvgIcon sx={{ fontSize: '14px' }}>
-                                          <FontAwesomeIcon icon={faChevronUp} />
-                                        </SvgIcon>
-                                      </IconButton>
-                                      <IconButton
-                                        size='small'
-                                        onClick={() => swapKpiDown(idx)}
-                                        disabled={idx >= editMappingsStructure.kpis.length - 1 || isSavingMappings}
-                                        sx={{ padding: '4px' }}
-                                        title='Move down'
-                                      >
-                                        <SvgIcon sx={{ fontSize: '14px' }}>
-                                          <FontAwesomeIcon icon={faChevronDown} />
-                                        </SvgIcon>
-                                      </IconButton>
+                                      <Tooltip title='Move up' arrow>
+                                        <IconButton
+                                          size='small'
+                                          onClick={() => swapKpiUp(idx)}
+                                          disabled={idx === 0 || isSavingMappings}
+                                          sx={{
+                                            padding: '6px',
+                                            border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
+                                            borderRadius: '6px',
+                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+                                            color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                            '&:hover': {
+                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
+                                              borderColor: '#820263',
+                                              color: '#820263',
+                                              transform: 'translateY(-2px)',
+                                            },
+                                            '&:disabled': {
+                                              opacity: 0.4,
+                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
+                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
+                                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)',
+                                              cursor: 'not-allowed',
+                                            },
+                                            transition: 'all 0.2s ease-in-out',
+                                          }}
+                                        >
+                                          <SvgIcon sx={{ fontSize: '14px' }}>
+                                            <FontAwesomeIcon icon={faChevronUp} />
+                                          </SvgIcon>
+                                        </IconButton>
+                                      </Tooltip>
+                                      <Tooltip title='Move down' arrow>
+                                        <IconButton
+                                          size='small'
+                                          onClick={() => swapKpiDown(idx)}
+                                          disabled={idx >= editMappingsStructure.kpis.length - 1 || isSavingMappings}
+                                          sx={{
+                                            padding: '6px',
+                                            border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
+                                            borderRadius: '6px',
+                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+                                            color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                            '&:hover': {
+                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
+                                              borderColor: '#820263',
+                                              color: '#820263',
+                                              transform: 'translateY(2px)',
+                                            },
+                                            '&:disabled': {
+                                              opacity: 0.4,
+                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
+                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
+                                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)',
+                                              cursor: 'not-allowed',
+                                            },
+                                            transition: 'all 0.2s ease-in-out',
+                                          }}
+                                        >
+                                          <SvgIcon sx={{ fontSize: '14px' }}>
+                                            <FontAwesomeIcon icon={faChevronDown} />
+                                          </SvgIcon>
+                                        </IconButton>
+                                      </Tooltip>
                                     </Stack>
                                   </td>
                                 </tr>
@@ -6505,9 +6529,6 @@ const Page = () => {
                         </Typography>
                         <Box sx={{ 
                           overflowX: 'auto', 
-                          overflowY: 'auto', 
-                          flex: '0 1 auto', 
-                          maxHeight: '200px',
                           position: 'relative',
                         }}>
                           <Box
@@ -6638,28 +6659,70 @@ const Page = () => {
                                   </td>
                                   <td>
                                     <Stack direction='row' gap={0.5} justifyContent='center'>
-                                      <IconButton
-                                        size='small'
-                                        onClick={() => swapChartUp(idx)}
-                                        disabled={idx === 0 || isSavingMappings}
-                                        sx={{ padding: '4px' }}
-                                        title='Move up'
-                                      >
-                                        <SvgIcon sx={{ fontSize: '14px' }}>
-                                          <FontAwesomeIcon icon={faChevronUp} />
-                                        </SvgIcon>
-                                      </IconButton>
-                                      <IconButton
-                                        size='small'
-                                        onClick={() => swapChartDown(idx)}
-                                        disabled={idx >= editMappingsStructure.charts.length - 1 || isSavingMappings}
-                                        sx={{ padding: '4px' }}
-                                        title='Move down'
-                                      >
-                                        <SvgIcon sx={{ fontSize: '14px' }}>
-                                          <FontAwesomeIcon icon={faChevronDown} />
-                                        </SvgIcon>
-                                      </IconButton>
+                                      <Tooltip title='Move up' arrow>
+                                        <IconButton
+                                          size='small'
+                                          onClick={() => swapChartUp(idx)}
+                                          disabled={idx === 0 || isSavingMappings}
+                                          sx={{
+                                            padding: '6px',
+                                            border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
+                                            borderRadius: '6px',
+                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+                                            color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                            '&:hover': {
+                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
+                                              borderColor: '#820263',
+                                              color: '#820263',
+                                              transform: 'translateY(-2px)',
+                                            },
+                                            '&:disabled': {
+                                              opacity: 0.4,
+                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
+                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
+                                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)',
+                                              cursor: 'not-allowed',
+                                            },
+                                            transition: 'all 0.2s ease-in-out',
+                                          }}
+                                        >
+                                          <SvgIcon sx={{ fontSize: '14px' }}>
+                                            <FontAwesomeIcon icon={faChevronUp} />
+                                          </SvgIcon>
+                                        </IconButton>
+                                      </Tooltip>
+                                      <Tooltip title='Move down' arrow>
+                                        <IconButton
+                                          size='small'
+                                          onClick={() => swapChartDown(idx)}
+                                          disabled={idx >= editMappingsStructure.charts.length - 1 || isSavingMappings}
+                                          sx={{
+                                            padding: '6px',
+                                            border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
+                                            borderRadius: '6px',
+                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+                                            color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                            '&:hover': {
+                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
+                                              borderColor: '#820263',
+                                              color: '#820263',
+                                              transform: 'translateY(2px)',
+                                            },
+                                            '&:disabled': {
+                                              opacity: 0.4,
+                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
+                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
+                                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)',
+                                              cursor: 'not-allowed',
+                                            },
+                                            transition: 'all 0.2s ease-in-out',
+                                          }}
+                                        >
+                                          <SvgIcon sx={{ fontSize: '14px' }}>
+                                            <FontAwesomeIcon icon={faChevronDown} />
+                                          </SvgIcon>
+                                        </IconButton>
+                                      </Tooltip>
                                     </Stack>
                                   </td>
                                 </tr>
@@ -6718,10 +6781,15 @@ const Page = () => {
                                 }
                               }}
                               size='small'
+                              rows={3}
                               sx={{
                                 '& .MuiInputBase-root': {
                                   fontFamily: 'monospace',
                                   fontSize: '11px',
+                                },
+                                '& .MuiInputBase-input': {
+                                  resize: 'vertical',
+                                  minHeight: '60px',
                                 },
                               }}
                               placeholder='["_distribution", "_status", ...]'
@@ -6759,10 +6827,15 @@ const Page = () => {
                                 }
                               }}
                               size='small'
+                              rows={3}
                               sx={{
                                 '& .MuiInputBase-root': {
                                   fontFamily: 'monospace',
                                   fontSize: '11px',
+                                },
+                                '& .MuiInputBase-input': {
+                                  resize: 'vertical',
+                                  minHeight: '60px',
                                 },
                               }}
                               placeholder='["top_20_", ...]'
@@ -6800,10 +6873,15 @@ const Page = () => {
                                 }
                               }}
                               size='small'
+                              rows={4}
                               sx={{
                                 '& .MuiInputBase-root': {
                                   fontFamily: 'monospace',
                                   fontSize: '11px',
+                                },
+                                '& .MuiInputBase-input': {
+                                  resize: 'vertical',
+                                  minHeight: '80px',
                                 },
                               }}
                               placeholder='{"region": ["Region"], "province": ["Province"], ...}'
@@ -6869,21 +6947,18 @@ const Page = () => {
                                 // Invalid JSON, ignore
                               }
                             }}
+                            rows={5}
                             sx={{
-                              flex: 1,
                               '& .MuiInputBase-root': {
                                 fontFamily: 'monospace',
                                 fontSize: '11px',
-                                height: '100%',
-                                alignItems: 'flex-start',
                               },
                               '& .MuiInputBase-input': {
                                 padding: '8px',
                                 lineHeight: '1.5',
-                                overflowY: 'auto !important',
-                                height: '100% !important',
-                                minHeight: '200px',
-                                maxHeight: 'calc(90vh - 500px)',
+                                resize: 'vertical',
+                                minHeight: '50px',
+                                overflow: 'hidden',
                               },
                             }}
                             placeholder='Enter JSON structure here...'
@@ -7009,20 +7084,52 @@ const Page = () => {
               >
                 View JSON
               </Typography>
-              <IconButton
-                onClick={() => setShowViewJsonModal(false)}
-                size='small'
-                sx={{
-                  color: 'text.secondary',
-                  '&:hover': {
-                    backgroundColor: 'action.hover',
-                  },
-                }}
-              >
-                <SvgIcon sx={{ fontSize: '20px' }}>
-                  <FontAwesomeIcon icon={faXmark} />
-                </SvgIcon>
-              </IconButton>
+              <Stack direction='row' gap={1} alignItems='center'>
+                <Tooltip title='Copy' arrow>
+                  <IconButton
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(editMappingsText);
+                        showSnackbar('success', 'JSON copied to clipboard!');
+                      } catch (err) {
+                        console.error('Failed to copy:', err);
+                        showSnackbar('error', 'Failed to copy to clipboard');
+                      }
+                    }}
+                    size='small'
+                    sx={{
+                      color: 'text.secondary',
+                      border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
+                      borderRadius: '6px',
+                      padding: '6px',
+                      '&:hover': {
+                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
+                        borderColor: '#820263',
+                        color: '#820263',
+                      },
+                      transition: 'all 0.2s ease-in-out',
+                    }}
+                  >
+                    <SvgIcon sx={{ fontSize: '16px' }}>
+                      <FontAwesomeIcon icon={faCopy} />
+                    </SvgIcon>
+                  </IconButton>
+                </Tooltip>
+                <IconButton
+                  onClick={() => setShowViewJsonModal(false)}
+                  size='small'
+                  sx={{
+                    color: 'text.secondary',
+                    '&:hover': {
+                      backgroundColor: 'action.hover',
+                    },
+                  }}
+                >
+                  <SvgIcon sx={{ fontSize: '20px' }}>
+                    <FontAwesomeIcon icon={faXmark} />
+                  </SvgIcon>
+                </IconButton>
+              </Stack>
             </Box>
 
             {/* Body */}
