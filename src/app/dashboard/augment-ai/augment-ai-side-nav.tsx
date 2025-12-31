@@ -125,6 +125,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const [chatToDelete, setChatToDelete] = useState<{ chat_id: string; model: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  const [selectedDashboardId, setSelectedDashboardId] = useState<string | null>(null);
   const isRefreshingRef = useRef<boolean>(false);
   const [isDashboardMode, setIsDashboardMode] = useState<boolean>(false);
   const [dashboards, setDashboards] = useState<Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string }>>([]);
@@ -246,22 +247,37 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       const chat_id = customEvent.detail?.chat_id;
       console.log(`📋 Side nav: Active chat changed to: ${chat_id}`);
       setActiveChatId(chat_id || null);
+      // Clear selected dashboard when a chat is activated
+      if (chat_id) {
+        setSelectedDashboardId(null);
+      }
     };
 
     const handleNewChat = () => {
       console.log(`📋 Side nav: New chat started, clearing active chat`);
       setActiveChatId(null);
+      setSelectedDashboardId(null);
       setIsDashboardMode(false);
       setDashboards([]);
+    };
+
+    const handleLoadDashboard = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      const dashboard_id = customEvent.detail?.dashboard_id;
+      console.log(`📊 Side nav: Dashboard loaded: ${dashboard_id}`);
+      setSelectedDashboardId(dashboard_id || null);
+      setActiveChatId(null); // Clear active chat when dashboard is selected
     };
 
     if (typeof window !== 'undefined') {
       window.addEventListener('augmentAiActiveChatChanged', handleActiveChatChange);
       window.addEventListener('augmentAiNewChat', handleNewChat);
+      window.addEventListener('augmentAiLoadDashboard', handleLoadDashboard);
       
       return () => {
         window.removeEventListener('augmentAiActiveChatChanged', handleActiveChatChange);
         window.removeEventListener('augmentAiNewChat', handleNewChat);
+        window.removeEventListener('augmentAiLoadDashboard', handleLoadDashboard);
       };
     }
   }, []);
@@ -601,6 +617,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                       onClick={() => {
                         // Reset dashboard mode when clicking a chat
                         setIsDashboardMode(false);
+                        setSelectedDashboardId(null); // Clear selected dashboard when clicking a chat
                         // Dispatch event to load chat details
                         if (typeof window !== 'undefined') {
                           // Determine model based on current toggle option
@@ -732,6 +749,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 </Typography>
               ) : dashboards.length > 0 ? (
                 dashboards.map((dashboard) => {
+                  const isActive = selectedDashboardId === dashboard.dashboard_id;
                   return (
                     <Link
                       key={dashboard.dashboard_id}
@@ -746,6 +764,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                               },
                             })
                           );
+                          // Set selected dashboard immediately
+                          setSelectedDashboardId(dashboard.dashboard_id);
                         }
                       }}
                       sx={{
@@ -758,11 +778,13 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                         padding: '4px 12px',
                         borderRadius: '12px',
                         transition: 'background-color 0.3s ease',
-                        backgroundColor: 'transparent',
+                        backgroundColor: isActive 
+                          ? (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)')
+                          : 'transparent',
                         '&:hover': {
                           backgroundColor: theme.palette.mode === 'dark' 
-                            ? 'rgba(255, 255, 255, 0.08)'
-                            : 'rgba(0, 0, 0, 0.04)',
+                            ? (isActive ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.08)')
+                            : (isActive ? 'rgba(0, 0, 0, 0.12)' : 'rgba(0, 0, 0, 0.04)'),
                           textDecoration: 'none',
                         },
                       }}
