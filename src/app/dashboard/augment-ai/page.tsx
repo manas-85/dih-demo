@@ -4885,7 +4885,7 @@ const Page = () => {
                                       onStopHandlerReady={handler => {
                                         stopHandlerRef.current = handler;
                                       }}
-                                      showSaveDashboard={toggleOption === 'Insight' && hubInsightVisualData?.charts && hubInsightVisualData.charts.length > 0 && !isStreaming && hubInsightResponse}
+                                      showSaveDashboard={toggleOption === 'Insight' && !!hubInsightVisualData?.charts && hubInsightVisualData.charts.length > 0 && !isStreaming && !!hubInsightResponse}
                                       onSaveDashboard={handleSaveDashboard}
                                     />
                                   </>
