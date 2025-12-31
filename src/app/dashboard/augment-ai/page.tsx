@@ -601,7 +601,12 @@ const Page = () => {
   const formatLastRefreshed = (timestamp: string | null): string => {
     if (!timestamp) return '';
     try {
-      const date = new Date(timestamp);
+      // Parse the timestamp as UTC (backend sends UTC time without Z suffix)
+      // Append 'Z' to ensure it's parsed as UTC, then convert to local time
+      const utcTimestamp = timestamp.endsWith('Z') ? timestamp : timestamp + 'Z';
+      const date = new Date(utcTimestamp);
+      
+      // Use local time methods to get the time in user's timezone
       const month = String(date.getMonth() + 1).padStart(2, '0');
       const day = String(date.getDate()).padStart(2, '0');
       const year = date.getFullYear();
