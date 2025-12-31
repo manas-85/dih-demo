@@ -11,8 +11,9 @@ import { UiContextType } from 'src/providers/ui';
 import { Avatar, Box } from '@mui/material';
 import { alpha } from '@mui/system/colorManipulator';
 import { useParams } from 'next/navigation';
+import { useUnsavedChanges } from 'src/lib/hooks/use-unsaved-changes';
 
-type UsersTabsValueType = 'summary' | 'projects' | 'tasks' | 'workorder' | 'dependency' | 'locations' | 'media' | 'comments' | 'calender' | 'activity';
+type UsersTabsValueType = 'summary' | 'details' | 'projects' | 'tasks' | 'workorder' | 'dependency' | 'locations' | 'media' | 'comments' | 'calender' | 'activity';
 
 interface TabLayoutProps {
   children: ReactNode;
@@ -42,6 +43,7 @@ export const TabLayout: FC<TabLayoutProps> = props => {
   const router = useRouter();
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
+  const { hasUnsavedChanges, setPendingNavigation } = useUnsavedChanges();
 
   // Update current tab when pathname changes
   useEffect(() => {
@@ -89,6 +91,15 @@ export const TabLayout: FC<TabLayoutProps> = props => {
               onClick={() => {
                 // Construct the URL with the ticket ID and ticketCode
                 const hrefWithParams = tab.href.replace('/ticket-details/', `/ticket-details/${ticketId}/${ticketCode}/`);
+
+                // Check for unsaved changes before navigating away from details tab
+                const isLeavingDetailsTab = currentTab === 'details' && tab.value !== 'details';
+                if (isLeavingDetailsTab && hasUnsavedChanges) {
+                  // Set pending navigation to show the confirmation dialog
+                  setPendingNavigation(hrefWithParams);
+                  return;
+                }
+
                 router.push(hrefWithParams);
                 if (tab.href !== paths.dashboard.tickets.details.index) localStorage.setItem('mandatoryErrorRedirected', JSON.stringify(false));
               }}

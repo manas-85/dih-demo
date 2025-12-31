@@ -64,6 +64,7 @@ type ToggleMenuAction = {
 type ShowSnackbarAction = {
   type: ActionType.SHOW_SNACKBAR;
   payload: {
+    id: string;
     type: 'success' | 'info' | 'warning' | 'error';
     message: string | null;
     top: string | null;
@@ -72,6 +73,9 @@ type ShowSnackbarAction = {
 
 type HideSnackbarAction = {
   type: ActionType.HIDE_SNACKBAR;
+  payload?: {
+    id: string;
+  };
 };
 
 type SetDrawerStateAction = {
@@ -135,24 +139,37 @@ const handlers: Record<ActionType, Handler> = {
     if (action.type === ActionType.SHOW_SNACKBAR) {
       return {
         ...state,
-        snackbardata: {
-          open: true,
-          type: action.payload.type,
-          message: action.payload.message,
-          top: action.payload.top,
-        },
+        snackbars: [
+          ...state.snackbars,
+          {
+            id: action.payload.id,
+            type: action.payload.type,
+            message: action.payload.message,
+            top: action.payload.top,
+          },
+        ],
       };
     }
     return state;
   },
 
-  HIDE_SNACKBAR: (state) => ({
-    ...state,
-    snackbardata: {
-      ...state.snackbardata,
-      open: false,
-    },
-  }),
+  HIDE_SNACKBAR: (state, action) => {
+    if (action.type === ActionType.HIDE_SNACKBAR) {
+      if (action.payload?.id) {
+        // Remove specific snackbar by ID
+        return {
+          ...state,
+          snackbars: state.snackbars.filter((snackbar) => snackbar.id !== action.payload.id),
+        };
+      }
+      // If no ID provided, remove all snackbars (backward compatibility)
+      return {
+        ...state,
+        snackbars: [],
+      };
+    }
+    return state;
+  },
 
   SET_DRAWER_STATE: (state, action) => {
     if (action.type === ActionType.SET_DRAWER_STATE) {
@@ -267,9 +284,11 @@ export const UiProvider: FC<PropsWithChildren> = ({ children }) => {
       message: string | null,
       top?: string | null
     ) => {
+      const id = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
       dispatch({
         type: ActionType.SHOW_SNACKBAR,
         payload: {
+          id,
           type,
           message,
           top: top ?? '0',
@@ -279,8 +298,11 @@ export const UiProvider: FC<PropsWithChildren> = ({ children }) => {
     []
   );
 
-  const hideSnackbar = useCallback(() => {
-    dispatch({ type: ActionType.HIDE_SNACKBAR });
+  const hideSnackbar = useCallback((id?: string) => {
+    dispatch({ 
+      type: ActionType.HIDE_SNACKBAR,
+      payload: id ? { id } : undefined,
+    });
   }, []);
 
   const setShowAssetDetailsToggle = useCallback((show: boolean) => {

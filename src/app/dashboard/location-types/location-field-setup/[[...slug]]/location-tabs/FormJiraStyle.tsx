@@ -10,7 +10,7 @@ import AddIcon from '@mui/icons-material/Add';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 
 import { paths } from 'src/paths';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Checkbox,
   FormControlLabel,
@@ -392,11 +392,17 @@ const processApiConfigurationData = (configurationData: CategoryConfigurationDTO
 
 export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const locationTypeId = routeParams[0];
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(routeParams[2] || '0');
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  
+  // Read category ID from URL search params, fallback to routeParams[2] or '0'
+  const categoryIdFromUrl = searchParams.get('categoryId') || routeParams[2] || '0';
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(categoryIdFromUrl);
 
   const [currentDraftId, setCurrentDraftId] = useState<string | null>('');
   const currentDraftIdRef = useRef<string | null>('');
   const categoryConfigurationDataRef = useRef<CategoryConfigurationDTO>(null);
+  const isFetchingCategoriesRef = useRef<boolean>(false);
 
   const [fields, setFields] = useState<any[]>(initialFields);
   const [coreFields, setCoreFields] = useState([]);
@@ -417,7 +423,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
   const [expandedSections, setExpandedSections] = useState<Set<number | string>>(new Set([1])); // Section 1 is expanded by default
   const { showSnackbar } = useUI();
-  const router = useRouter();
   const [isSearchFromsOpen, setIsSearchFromsOpen] = useState(false);
   const isLeftPanelOpen: boolean = localStorage.getItem('openDrawer') === 'true';
 
@@ -558,6 +563,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   /**
    * Memoized available fields for the right panel (Fields panel)
    * Filters standalone fields (sectionId === null AND isActive === false) that match search
+   * Also includes fields with isDeleted: true (these should appear in standalone fields card)
    * This avoids duplicate filtering on every render
    */
   const availableFields = useMemo(() => {
@@ -567,8 +573,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
       // Field is standalone if: not in any section AND isActive is false
       const isStandalone = (field.sectionId === null || field.sectionId === undefined) && field.isActive === false;
+      
+      // Also include fields with isDeleted: true (these should appear in standalone fields card)
+      const isDeleted = (field as any).isDeleted === true;
 
-      return matchesSearch && isStandalone;
+      return matchesSearch && (isStandalone || isDeleted);
     });
   }, [fields, searchValue]);
 
@@ -768,28 +777,65 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         return;
       }
 
+      // Prevent duplicate calls
+      if (isFetchingCategoriesRef.current) {
+        return;
+      }
+      isFetchingCategoriesRef.current = true;
+
       const categories = await APILocationTypeInstance.getCategoryForLocationType(locationTypeId);
 
       if (categories && Array.isArray(categories)) {
         setChipViews(categories);
         if (categories.length > 0) {
-          if (selectedCategoryId == '0' || selectedCategoryId == null) {
-            // No category selected, use first one
-            setSelectedCategoryId(categories[0]?.id);
-            setSelectedChipView(categories[0]?.label || categories[0]?.name || '');
-          } else {
-            // Category ID exists, find and set the corresponding chip view name
-            const currentCategory = categories.find(cat => cat.id === selectedCategoryId);
+          // Get category ID from URL first, then fallback to selectedCategoryId state
+          const categoryIdFromUrl = searchParams.get('categoryId');
+          // Use current selectedCategoryId from state, but prefer URL if available
+          const categoryIdToUse = categoryIdFromUrl || selectedCategoryId;
+          
+          if (categoryIdToUse && categoryIdToUse !== '0' && categoryIdToUse !== null) {
+            // Category ID exists in URL or state, find and set the corresponding chip view name
+            const currentCategory = categories.find(cat => cat.id === categoryIdToUse);
             if (currentCategory) {
+              // Only update if different to avoid unnecessary re-renders
+              setSelectedCategoryId(prev => prev !== categoryIdToUse ? categoryIdToUse : prev);
               setSelectedChipView(currentCategory.label || currentCategory.name || '');
+              // Update URL if not already set
+              if (!categoryIdFromUrl) {
+                const currentSearchParams = new URLSearchParams(searchParams.toString());
+                currentSearchParams.set('categoryId', categoryIdToUse);
+                router.replace(`?${currentSearchParams.toString()}`, { scroll: false });
+              }
+            } else {
+              // Category ID from URL doesn't exist, use first category and update URL
+              if (categoryIdFromUrl && categoryIdFromUrl !== '0') {
+                showSnackbar('warning', `Category with ID "${categoryIdFromUrl}" not found. Selected first available category.`);
+              }
+              const firstCategory = categories[0];
+              setSelectedCategoryId(prev => prev !== firstCategory?.id ? firstCategory?.id : prev);
+              setSelectedChipView(firstCategory?.label || firstCategory?.name || '');
+              const currentSearchParams = new URLSearchParams(searchParams.toString());
+              currentSearchParams.set('categoryId', firstCategory?.id || '');
+              router.replace(`?${currentSearchParams.toString()}`, { scroll: false });
             }
+          } else {
+            // No category selected, use first one and update URL
+            const firstCategory = categories[0];
+            setSelectedCategoryId(prev => prev !== firstCategory?.id ? firstCategory?.id : prev);
+            setSelectedChipView(firstCategory?.label || firstCategory?.name || '');
+            const currentSearchParams = new URLSearchParams(searchParams.toString());
+            currentSearchParams.set('categoryId', firstCategory?.id || '');
+            router.replace(`?${currentSearchParams.toString()}`, { scroll: false });
           }
         }
       }
     } catch (error: any) {
       console.error('Failed to fetch categories:', error);
+    } finally {
+      isFetchingCategoriesRef.current = false;
     }
-  }, [locationTypeId, selectedCategoryId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locationTypeId, searchParams, router, showSnackbar]);
 
   /**
    * Fetches category configuration data from the API
@@ -918,12 +964,17 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       currentDraftIdRef.current = '';
       setHasUnsavedChanges(false);
       
+      // Update URL with category ID
+      const currentSearchParams = new URLSearchParams(searchParams.toString());
+      currentSearchParams.set('categoryId', value.id);
+      router.replace(`?${currentSearchParams.toString()}`, { scroll: false });
+      
       // Just update the selected category ID - the useEffect will handle loading configuration
       setSelectedCategoryId(value.id);
       setSelectedChipView(value.label || value.name);
       // FetchCategoryConfigurationData will be called automatically by useEffect when selectedCategoryId changes
     },
-    [hasUnsavedChanges]
+    [hasUnsavedChanges, router, searchParams]
   );
 
   /**
@@ -970,6 +1021,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 showOnSummaryPage: field.showInSummary || false,
                 maxDropdownSelections: (field as any).maxDropdownSelections ?? null, // Add maxDropdownSelections
                 defaultFieldId: (field as any).defaultFieldId ?? null, // Add defaultFieldId
+                isDeleted: (field as any).isDeleted || false, // Include isDeleted flag
                 // Conditionally include isCore only when truthy
                 ...((field as any).isCore ? { isCore: true } : {}),
                 // Conditionally include isSystemDefined only when truthy
@@ -991,7 +1043,10 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           standaloneFields: fields
             .filter(field => {
               // Standalone fields: sectionId === null AND isActive === false
-              return (field.sectionId === null || field.sectionId === undefined) && field.isActive === false;
+              // OR fields with isDeleted: true (these should also appear in standaloneFields with isDeleted: false)
+              const isStandalone = (field.sectionId === null || field.sectionId === undefined) && field.isActive === false;
+              const isDeleted = (field as any).isDeleted === true;
+              return isStandalone || isDeleted;
             })
             .map((field, fieldIdx) => ({
               id: field.id ? field.id.toString() : null,
@@ -1007,6 +1062,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
               showOnSummaryPage: field.showInSummary || false,
               maxDropdownSelections: (field as any).maxDropdownSelections ?? null, // Add maxDropdownSelections
               defaultFieldId: (field as any).defaultFieldId ?? null, // Add defaultFieldId
+              // If field has isDeleted: true, set it to false in standaloneFields
+              // Otherwise use the field's isDeleted value
+              isDeleted: (field as any).isDeleted === true ? false : ((field as any).isDeleted || false),
               // Conditionally include isCore only when truthy
               ...((field as any).isCore ? { isCore: true } : {}),
               // Conditionally include isSystemDefined only when truthy
@@ -1275,6 +1333,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
           // Select the newly created category
           if (response.id) {
+            // Update URL with new category ID
+            const currentSearchParams = new URLSearchParams(searchParams.toString());
+            currentSearchParams.set('categoryId', response.id);
+            router.replace(`?${currentSearchParams.toString()}`, { scroll: false });
+            
             setSelectedCategoryId(response.id);
           }
         }
@@ -1286,11 +1349,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           const firstErrorKey = Object.keys(error.error.errors)[0];
           showSnackbar('error', firstErrorKey || 'Failed to add category');
         } else {
-          showSnackbar('error', 'Failed to add category');
+          showSnackbar('error', 'Duplicate category already exists.');
         }
       }
     },
-    [locationTypeId, FetchCategoryData, showSnackbar]
+    [locationTypeId, FetchCategoryData, showSnackbar, router, searchParams]
   );
 
   // Fetch field types on component mount
@@ -1302,6 +1365,39 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   useEffect(() => {
     FetchCategoryData();
   }, [FetchCategoryData]);
+
+  // Read category ID from URL on mount/refresh and restore selection
+  // Only run when URL changes, not when selectedCategoryId or chipViews change
+  useEffect(() => {
+    const categoryIdFromUrl = searchParams.get('categoryId');
+    if (categoryIdFromUrl && categoryIdFromUrl !== '0') {
+      // Category ID exists in URL, check if it's different from current selection
+      // Find and set the corresponding chip view name if categories are loaded
+      if (chipViews.length > 0) {
+        const currentCategory = chipViews.find(cat => cat.id === categoryIdFromUrl);
+        if (currentCategory) {
+          // Only update if different to avoid unnecessary re-renders
+          setSelectedCategoryId(prev => prev !== categoryIdFromUrl ? categoryIdFromUrl : prev);
+          setSelectedChipView(currentCategory.label || currentCategory.name || '');
+        } else {
+          // Category from URL not found in available categories
+          showSnackbar('warning', `Category with ID "${categoryIdFromUrl}" not found. Selected first available category.`);
+          // Select first category if URL category doesn't exist
+          const firstCategory = chipViews[0];
+          if (firstCategory) {
+            setSelectedCategoryId(prev => prev !== firstCategory.id ? firstCategory.id : prev);
+            setSelectedChipView(firstCategory.label || firstCategory.name || '');
+            // Update URL with first category
+            const currentSearchParams = new URLSearchParams(searchParams.toString());
+            currentSearchParams.set('categoryId', firstCategory.id);
+            router.replace(`?${currentSearchParams.toString()}`, { scroll: false });
+          }
+        }
+      }
+      // If categories not loaded yet, FetchCategoryData will handle it
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]); // Only run when URL params change
 
   // Initialize previous chip count ref
   useEffect(() => {
@@ -2289,10 +2385,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     if (selectedPreviewField) {
       const field = fields.find(f => f.label === selectedPreviewField);
       if (field) {
-        // Remove field from preview panel by setting sectionId to null (makes it standalone)
-        // This will remove it from preview panel but keep it in right panel (unchecked)
-        // Also set isActive to false to mark it as inactive when moved back to standalone
-        setFields(fields.map(f => (f.id === field.id ? { ...f, isActive: false, sectionId: null } : f)));
+        // Keep the original sectionId so the field stays in sections.fields with isDeleted: true
+        // Set isActive to false to remove it from preview panel UI
+        // Set isDeleted to true so it will be sent with isDeleted: true in sections.fields
+        // The field will also be added to standaloneFields with isDeleted: false in the save call
+        setFields(fields.map(f => (f.id === field.id ? { ...f, isActive: false, isDeleted: true } : f)));
         showSnackbar('success', 'Field removed from preview panel');
       }
     }
@@ -3297,8 +3394,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                         .filter(section => !section.isDeleted) // Filter out deleted sections
                         .map(section => {
                           // Compute section fields for rendering
+                          // Exclude fields with isDeleted: true from preview panel
                           const sectionFields = fields
-                            .filter((field: any) => field.sectionId === section.id)
+                            .filter((field: any) => field.sectionId === section.id && !(field as any).isDeleted)
                             .sort((a: any, b: any) => {
                               const orderA = a.order !== undefined ? a.order : a.id;
                               const orderB = b.order !== undefined ? b.order : b.id;
@@ -3594,8 +3692,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                             <Stack spacing={1} sx={{ mt: 1, ml: 6.5 }}>
                               {/* Show core fields (ID and Address) and other fields in General section */}
                               {/* Combine coreFields and fields that belong to this section */}
+                              {/* Exclude fields with isDeleted: true from preview panel */}
                               {[...coreFields, ...fields]
-                                .filter((field: any) => field.sectionId === section.id)
+                                .filter((field: any) => field.sectionId === section.id && !(field as any).isDeleted)
                                 .sort((a: any, b: any) => {
                                   // Sort by order property, with fallback to id for fields without order
                                   const orderA = a.order !== undefined ? a.order : a.id;
@@ -3696,7 +3795,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                             }}
                                           />
                                           {/* Hide menu button if section is system-defined and field is not configurable */}
-                                          {!(section.isSystemDefined === true && field.isConfigurable === false) && (
+                                          {(
                                             <IconButton
                                               size='small'
                                               disabled={isDisabled}
@@ -4006,7 +4105,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
               <Button
                 variant='outlined'
-                color='info'
+                color='primary'
                 onClick={() => {
                   triggerDraftChanges(true);
                 }}
@@ -4014,7 +4113,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
               >
                 {isSavingDraft ? 'Saving...' : 'Save Draft'}
               </Button>
-              <Button variant='contained' color='primary' onClick={handlePublishDraft} disabled={!currentDraftId || isSavingDraft || isPublishing || emptySectionIds.size > 0}>
+              <Button variant='contained' color='success' onClick={handlePublishDraft} disabled={!currentDraftId || isSavingDraft || isPublishing || emptySectionIds.size > 0}>
                 {isPublishing ? 'Publishing...' : 'Publish'}
               </Button>
             </Stack>
@@ -4964,6 +5063,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         Button1={() => {
           setIsUnsavedChangesDialogOpen(false);
           if (pendingCategoryChange) {
+            // Update URL with category ID
+            const currentSearchParams = new URLSearchParams(searchParams.toString());
+            currentSearchParams.set('categoryId', pendingCategoryChange.id);
+            router.replace(`?${currentSearchParams.toString()}`, { scroll: false });
+            
             setSelectedCategoryId(pendingCategoryChange.id);
             setSelectedChipView(pendingCategoryChange.label || pendingCategoryChange.name);
             setPendingCategoryChange(null);
@@ -4976,6 +5080,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           const saved = await triggerDraftChanges(true);
           setIsUnsavedChangesDialogOpen(false);
           if (saved && pendingCategoryChange) {
+            // Update URL with category ID
+            const currentSearchParams = new URLSearchParams(searchParams.toString());
+            currentSearchParams.set('categoryId', pendingCategoryChange.id);
+            router.replace(`?${currentSearchParams.toString()}`, { scroll: false });
+            
             setSelectedCategoryId(pendingCategoryChange.id);
             setSelectedChipView(pendingCategoryChange.label || pendingCategoryChange.name);
             setPendingCategoryChange(null);
