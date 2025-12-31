@@ -606,6 +606,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const [openAddField, setOpenAddField] = useState(false);
 
   const [newDropdownOption, setNewDropdownOption] = useState('');
+  const [newDropdownOptionError, setNewDropdownOptionError] = useState<string>('');
   const [editDropdownOption, setEditDropdownOption] = useState('');
   const [dropdownOptionMenuAnchor, setDropdownOptionMenuAnchor] = useState<null | HTMLElement>(null);
   const [selectedDropdownOptionForMenu, setSelectedDropdownOptionForMenu] = useState<{
@@ -1479,10 +1480,35 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     }
   };
 
+  // Validation function to check for special characters in dropdown options
+  const validateDropdownOption = (value: string): { isValid: boolean; error: string } => {
+    // Allow only alphanumeric characters and spaces
+    // Regex: ^[a-zA-Z0-9\s]*$ - allows letters, numbers, and spaces only
+    const specialCharRegex = /[^a-zA-Z0-9\s]/;
+    if (specialCharRegex.test(value)) {
+      return {
+        isValid: false,
+        error: 'Special characters are not allowed. Only letters, numbers, and spaces are permitted.',
+      };
+    }
+    return { isValid: true, error: '' };
+  };
+
   // Add field handlers
   const handleAddNewDropdownOption = () => {
     const optionText = newDropdownOption.trim();
     if (optionText) {
+      // Validate for special characters
+      const validation = validateDropdownOption(optionText);
+      if (!validation.isValid) {
+        setNewDropdownOptionError(validation.error);
+        showSnackbar('error', validation.error);
+        return;
+      }
+
+      // Clear any previous error
+      setNewDropdownOptionError('');
+
       // Check for duplicate options (case-insensitive) - compare displayText
       const isDuplicate = (newField.dropdownOptions || []).some(existingOption => existingOption?.displayText?.toLowerCase() === optionText.toLowerCase());
 
@@ -1505,6 +1531,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         dropdownOptions: [...newField.dropdownOptions, newOption],
       });
       setNewDropdownOption('');
+      setNewDropdownOptionError('');
     }
   };
 
@@ -1584,6 +1611,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     const index = editingNewDropdownOptionIndex;
     if (index !== null && editingNewDropdownOptionValue.trim()) {
       const newDisplayText = editingNewDropdownOptionValue.trim();
+
+      // Validate for special characters
+      const validation = validateDropdownOption(newDisplayText);
+      if (!validation.isValid) {
+        showSnackbar('error', validation.error);
+        return;
+      }
 
       // Check for duplicate options (case-insensitive), excluding the current index
       const isDuplicate = (newField.dropdownOptions || []).some(
@@ -1680,6 +1714,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       dropdownOptions: [],
     });
     setNewDropdownOption('');
+    setNewDropdownOptionError('');
     setOpenAddField(false);
   };
 
@@ -4475,6 +4510,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
             dropdownOptions: [],
           });
           setNewDropdownOption('');
+          setNewDropdownOptionError('');
           setOpenAddField(false);
         }}
         title='Add Field'
@@ -4574,19 +4610,38 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                             placeholder='Add new option'
                             inputProps={{ maxLength: 50 }}
                             value={newDropdownOption}
-                            onChange={e => setNewDropdownOption(e.target.value)}
+                            error={!!newDropdownOptionError}
+                            helperText={newDropdownOptionError || `${newDropdownOption.length}/50 characters`}
+                            onChange={e => {
+                              const value = e.target.value;
+                              setNewDropdownOption(value);
+                              
+                              // Validate for special characters
+                              if (value.trim()) {
+                                const validation = validateDropdownOption(value);
+                                if (!validation.isValid) {
+                                  setNewDropdownOptionError(validation.error);
+                                } else {
+                                  setNewDropdownOptionError('');
+                                }
+                              } else {
+                                setNewDropdownOptionError('');
+                              }
+                            }}
                             onKeyPress={e => {
-                              if (e.key === 'Enter') {
+                              if (e.key === 'Enter' && newDropdownOption.trim() && !newDropdownOptionError) {
                                 handleAddNewDropdownOption();
                               }
                             }}
                           />
-                          <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
-                            {newDropdownOption.length}/50 characters
-                          </Typography>
                         </Stack>
 
-                        <Button sx={{ mt: '8px !important' }} variant='contained' onClick={handleAddNewDropdownOption} disabled={!newDropdownOption.trim()}>
+                        <Button 
+                          sx={{ mt: '8px !important' }} 
+                          variant='contained' 
+                          onClick={handleAddNewDropdownOption} 
+                          disabled={!newDropdownOption.trim() || !!newDropdownOptionError}
+                        >
                           Add
                         </Button>
                       </Stack>
@@ -4636,6 +4691,14 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                               onKeyDown={e => {
                                 if (editingNewDropdownOptionIndex === index) {
                                   if (e.key === 'Enter' && editingNewDropdownOptionValue.trim()) {
+                                    // Validate before allowing submission
+                                    const validation = validateDropdownOption(editingNewDropdownOptionValue.trim());
+                                    if (!validation.isValid) {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      showSnackbar('error', validation.error);
+                                      return;
+                                    }
                                     e.preventDefault();
                                     e.stopPropagation();
                                     handleUpdateNewDropdownOption();
@@ -4648,11 +4711,29 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                               }}
                               onChange={e => {
                                 if (editingNewDropdownOptionIndex === index) {
-                                  setEditingNewDropdownOptionValue(e.target.value);
+                                  const value = e.target.value;
+                                  setEditingNewDropdownOptionValue(value);
+                                  
+                                  // Validate for special characters in real-time
+                                  if (value.trim()) {
+                                    const validation = validateDropdownOption(value);
+                                    if (!validation.isValid) {
+                                      // Show error but allow typing to continue
+                                      // Error will be shown when user tries to save
+                                    }
+                                  }
                                 } else {
                                   const newValue = e.target.value.trim();
-                                  // Check for duplicate options (case-insensitive), excluding the current index
+                                  
+                                  // Validate for special characters
                                   if (newValue) {
+                                    const validation = validateDropdownOption(newValue);
+                                    if (!validation.isValid) {
+                                      showSnackbar('error', validation.error);
+                                      return;
+                                    }
+                                    
+                                    // Check for duplicate options (case-insensitive), excluding the current index
                                     const isDuplicate = (newField.dropdownOptions || []).some(
                                       (existingOption, idx) => idx !== index && existingOption?.displayText?.toLowerCase() === newValue.toLowerCase()
                                     );
