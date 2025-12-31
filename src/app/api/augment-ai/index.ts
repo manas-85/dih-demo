@@ -1789,6 +1789,129 @@ class AugmentAiApi {
   }
 
   /**
+   * Delete dashboard
+   * DELETE /m2/delete-dashboard/{dashboard_id}
+   * @param {string} dashboard_id - The dashboard ID to delete
+   * @returns {Promise<{ success: boolean; message: string }>}
+   */
+  async deleteDashboard(dashboard_id: string): Promise<{ success: boolean; message: string }> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!dashboard_id) {
+          reject(new Error('dashboard_id is required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        
+        // First, ensure we have a valid session
+        let sessionData = await this.checkSession();
+        
+        // If not authenticated, try to re-authenticate
+        if (!sessionData.authenticated) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            
+            if (jwtToken) {
+              console.log('🔄 Session expired, re-authenticating for delete dashboard...');
+              await this.authTokenLogin({ token: jwtToken });
+              sessionData = await this.checkSession();
+            } else {
+              throw new Error('No authentication token available');
+            }
+          } catch (authError) {
+            console.error('❌ Failed to re-authenticate:', authError);
+            reject(new Error('Authentication failed. Please log in again.'));
+            return;
+          }
+        }
+        
+        const response = await fetch(`${baseUrl}/m2/delete-dashboard/${encodeURIComponent(dashboard_id)}`, {
+          method: 'DELETE',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+
+        // If we get a 401, try to re-authenticate once and retry
+        if (response.status === 401) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            
+            if (jwtToken) {
+              console.log('🔄 Got 401 for delete dashboard, re-authenticating and retrying...');
+              await this.authTokenLogin({ token: jwtToken });
+              
+              // Retry the request
+              const retryResponse = await fetch(`${baseUrl}/m2/delete-dashboard/${encodeURIComponent(dashboard_id)}`, {
+                method: 'DELETE',
+                credentials: 'include',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+              });
+              
+              if (!retryResponse.ok) {
+                let errorData;
+                try {
+                  errorData = await retryResponse.json();
+                } catch (e) {
+                  errorData = { detail: await retryResponse.text() };
+                }
+                reject(new Error(errorData.detail || errorData.error || `Failed to delete dashboard (${retryResponse.status})`));
+                return;
+              }
+              
+              const retryData = await retryResponse.json();
+              resolve(retryData);
+              return;
+            } else {
+              let errorData;
+              try {
+                errorData = await response.json();
+              } catch (e) {
+                errorData = { detail: await response.text() };
+              }
+              reject(new Error(errorData.detail || errorData.error || 'Authentication failed. Please log in again.'));
+              return;
+            }
+          } catch (authError) {
+            let errorData;
+            try {
+              errorData = await response.json();
+            } catch (e) {
+              errorData = { detail: await response.text() };
+            }
+            reject(new Error(errorData.detail || errorData.error || (authError instanceof Error ? authError.message : 'Authentication failed')));
+            return;
+          }
+        }
+
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { detail: await response.text() };
+          }
+
+          reject(new Error(errorData.detail || errorData.error || `Failed to delete dashboard (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        resolve(data);
+      } catch (error) {
+        console.error('Error deleting dashboard:', error);
+        reject(error instanceof Error ? error : new Error('Failed to delete dashboard'));
+      }
+    });
+  }
+
+  /**
    * Save dashboard
    * POST /m2/save-dashboard
    * @param {Object} request - The request payload containing dashboard_name, chat_id, original_question, structure, visuals_json, and queries

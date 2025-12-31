@@ -3,7 +3,7 @@
 import { Typography, Box, Stack, IconButton, Avatar, Link, Divider, Tooltip, Skeleton, CircularProgress, SvgIcon, Snackbar, Alert } from '@mui/material';
 import React, { useState, useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowRight, faBookmark } from '@fortawesome/pro-regular-svg-icons';
+import { faArrowRight, faBookmark, faSave } from '@fortawesome/pro-regular-svg-icons';
 import { useTheme } from '@mui/material/styles';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import Source from './source';
@@ -49,6 +49,8 @@ interface ResponseProps {
   showLikeDislike?: boolean;
   onNewChatCreated?: (model: string) => void; // Callback when a new chat is created (not follow-up)
   onStopHandlerReady?: (handler: () => void) => void; // Callback to expose stop handler to parent
+  showSaveDashboard?: boolean; // Show Save Dashboard button
+  onSaveDashboard?: () => void; // Handler for Save Dashboard button click
 }
 
 const Response: React.FC<ResponseProps> = ({
@@ -79,6 +81,8 @@ const Response: React.FC<ResponseProps> = ({
   onNewChatCreated,
   onStopHandlerReady,
   onStreamingStopped,
+  showSaveDashboard = false,
+  onSaveDashboard,
 }) => {
   // Internal state for module functionality
   const [internalFullResponse, setInternalFullResponse] = useState<string>('');
@@ -1712,6 +1716,30 @@ const Response: React.FC<ResponseProps> = ({
               />
             </IconButton>
           </Tooltip>
+          {showSaveDashboard && onSaveDashboard && (
+            <Tooltip
+              title="Save Dashboard"
+              arrow
+            >
+              <IconButton
+                onClick={onSaveDashboard}
+                size="small"
+                sx={{
+                  color: theme.palette.text.secondary,
+                  width: 32,
+                  height: 32,
+                  '&:hover': {
+                    backgroundColor: theme.palette.action.hover,
+                    color: '#820263',
+                  },
+                }}
+              >
+                <SvgIcon sx={{ fontSize: '18px' }}>
+                  <FontAwesomeIcon icon={faSave} />
+                </SvgIcon>
+              </IconButton>
+            </Tooltip>
+          )}
         </Stack>
       )}
 
