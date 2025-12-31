@@ -67,6 +67,8 @@ import {
   
   faBoxOpen,
   faRefresh,
+  faArrowDown,
+  faChevronUp,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
@@ -362,10 +364,14 @@ const Page = () => {
   // Edit Mappings Modal State
   const [showEditMappingsModal, setShowEditMappingsModal] = useState<boolean>(false);
   const [editMappingsText, setEditMappingsText] = useState<string>('');
-  const [editMappingsStructure, setEditMappingsStructure] = useState<{ kpis: any[]; charts: any[] }>({ kpis: [], charts: [] });
-  const [originalMappingsStructure, setOriginalMappingsStructure] = useState<{ kpis: any[]; charts: any[] }>({ kpis: [], charts: [] });
+  const [editMappingsStructure, setEditMappingsStructure] = useState<{ kpis: any[]; charts: any[]; column_mappings?: any }>({ kpis: [], charts: [] });
+  const [originalMappingsStructure, setOriginalMappingsStructure] = useState<{ kpis: any[]; charts: any[]; column_mappings?: any }>({ kpis: [], charts: [] });
   const [isLoadingMappings, setIsLoadingMappings] = useState<boolean>(false);
   const [isSavingMappings, setIsSavingMappings] = useState<boolean>(false);
+  const [showViewJsonModal, setShowViewJsonModal] = useState<boolean>(false);
+  const [jsonEditorExpanded, setJsonEditorExpanded] = useState<boolean>(false);
+  const [columnMappingsExpanded, setColumnMappingsExpanded] = useState<boolean>(true);
+  const [columnMappings, setColumnMappings] = useState<{ suffixes?: string[]; prefixes?: string[]; keyword_mappings?: any }>({});
   
   // Refresh Dashboard State
   const [isRefreshingDashboard, setIsRefreshingDashboard] = useState<boolean>(false);
@@ -720,17 +726,22 @@ const Page = () => {
       if (response && response.dashboard) {
         const structure = response.dashboard.structure || { kpis: [], charts: [] };
         
-        // Store the original structure to preserve all fields
+        // Store the original structure to preserve all fields (including column_mappings)
         const originalStructure = {
           kpis: structure.kpis || [],
           charts: structure.charts || [],
+          column_mappings: structure.column_mappings || {},
         };
         
         // Create a copy for editing (preserve all original fields)
         const editableStructure = {
           kpis: (structure.kpis || []).map((kpi: any) => ({ ...kpi })),
           charts: (structure.charts || []).map((chart: any) => ({ ...chart })),
+          column_mappings: structure.column_mappings ? { ...structure.column_mappings } : {},
         };
+        
+        // Set column mappings separately for easier editing
+        setColumnMappings(editableStructure.column_mappings || {});
         
         const text = JSON.stringify(editableStructure, null, 2);
         setEditMappingsText(text);
@@ -748,7 +759,7 @@ const Page = () => {
   };
 
   // Helper function to update both structure and JSON text when fields are edited
-  const updateMappingsStructure = (newStructure: { kpis: any[]; charts: any[] }) => {
+  const updateMappingsStructure = (newStructure: { kpis: any[]; charts: any[]; column_mappings?: any }) => {
     // Preserve all original fields and only update the editable ones
     const updatedStructure = {
       kpis: (newStructure.kpis || []).map((kpi: any, idx: number) => {
@@ -765,10 +776,48 @@ const Page = () => {
           ...chart, // Override with edited values
         };
       }),
+      column_mappings: newStructure.column_mappings || columnMappings || {},
     };
     // Update both state variables
     setEditMappingsStructure(updatedStructure);
     setEditMappingsText(JSON.stringify(updatedStructure, null, 2));
+  };
+
+  // Swap functions for reordering KPIs and Charts
+  const swapKpiUp = (idx: number) => {
+    if (idx === 0) return;
+    const newStructure = { ...editMappingsStructure };
+    const kpis = [...newStructure.kpis];
+    [kpis[idx - 1], kpis[idx]] = [kpis[idx], kpis[idx - 1]];
+    newStructure.kpis = kpis;
+    updateMappingsStructure(newStructure);
+  };
+
+  const swapKpiDown = (idx: number) => {
+    const newStructure = { ...editMappingsStructure };
+    const kpis = [...editMappingsStructure.kpis];
+    if (idx >= kpis.length - 1) return;
+    [kpis[idx], kpis[idx + 1]] = [kpis[idx + 1], kpis[idx]];
+    newStructure.kpis = kpis;
+    updateMappingsStructure(newStructure);
+  };
+
+  const swapChartUp = (idx: number) => {
+    if (idx === 0) return;
+    const newStructure = { ...editMappingsStructure };
+    const charts = [...newStructure.charts];
+    [charts[idx - 1], charts[idx]] = [charts[idx], charts[idx - 1]];
+    newStructure.charts = charts;
+    updateMappingsStructure(newStructure);
+  };
+
+  const swapChartDown = (idx: number) => {
+    const newStructure = { ...editMappingsStructure };
+    const charts = [...editMappingsStructure.charts];
+    if (idx >= charts.length - 1) return;
+    [charts[idx], charts[idx + 1]] = [charts[idx + 1], charts[idx]];
+    newStructure.charts = charts;
+    updateMappingsStructure(newStructure);
   };
 
   const saveEditedMappings = async () => {
@@ -826,9 +875,15 @@ const Page = () => {
         };
       }
 
+      // Include column_mappings in the structure
+      const finalStructure = {
+        ...structure,
+        column_mappings: columnMappings || structure.column_mappings || {},
+      };
+
       const response = await augmentAiApi.updateDashboardMappings({
         dashboard_id: selectedDashboard.dashboard_id,
-        structure: structure,
+        structure: finalStructure,
       });
 
       // Close modal and clear data
@@ -836,6 +891,9 @@ const Page = () => {
       setEditMappingsText('');
       setEditMappingsStructure({ kpis: [], charts: [] });
       setOriginalMappingsStructure({ kpis: [], charts: [] });
+      setColumnMappings({});
+      setJsonEditorExpanded(false);
+      setColumnMappingsExpanded(true);
       
       // Reload dashboard state to show updated mappings (same pattern as saveEditedQueries)
       if (response && response.success) {
@@ -6118,8 +6176,8 @@ const Page = () => {
               backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
               borderRadius: '8px',
               boxShadow: theme.shadows[24],
-              width: '90%',
-              maxWidth: '600px',
+              width: '95%',
+              maxWidth: '1200px',
               maxHeight: '90vh',
               display: 'flex',
               flexDirection: 'column',
@@ -6146,35 +6204,51 @@ const Page = () => {
               >
                 Edit Dashboard Mappings
               </Typography>
-              <IconButton
-                onClick={() => {
-                  if (!isSavingMappings) {
-                    setShowEditMappingsModal(false);
-                  }
-                }}
-                disabled={isSavingMappings}
-                size='small'
-                sx={{
-                  color: 'text.secondary',
-                  '&:hover': {
-                    backgroundColor: 'action.hover',
-                  },
-                  '&:disabled': {
-                    opacity: 0.5,
-                  },
-                }}
-              >
-                <SvgIcon sx={{ fontSize: '20px' }}>
-                  <FontAwesomeIcon icon={faXmark} />
-                </SvgIcon>
-              </IconButton>
+              <Stack direction='row' gap={1}>
+                <Button
+                  variant='outlined'
+                  size='small'
+                  onClick={() => setShowViewJsonModal(true)}
+                  disabled={isSavingMappings}
+                  sx={{
+                    textTransform: 'none',
+                    fontSize: '12px',
+                    padding: '4px 12px',
+                  }}
+                >
+                  View JSON
+                </Button>
+                <IconButton
+                  onClick={() => {
+                    if (!isSavingMappings) {
+                      setShowEditMappingsModal(false);
+                    }
+                  }}
+                  disabled={isSavingMappings}
+                  size='small'
+                  sx={{
+                    color: 'text.secondary',
+                    '&:hover': {
+                      backgroundColor: 'action.hover',
+                    },
+                    '&:disabled': {
+                      opacity: 0.5,
+                    },
+                  }}
+                >
+                  <SvgIcon sx={{ fontSize: '20px' }}>
+                    <FontAwesomeIcon icon={faXmark} />
+                  </SvgIcon>
+                </IconButton>
+              </Stack>
             </Box>
 
             {/* Body */}
             <Box
               sx={{
                 padding: '20px 24px',
-                overflow: 'hidden',
+                overflowY: 'auto',
+                overflowX: 'hidden',
                 flex: 1,
                 display: 'flex',
                 flexDirection: 'column',
@@ -6186,7 +6260,7 @@ const Page = () => {
                   <CircularProgress />
                 </Box>
               ) : (
-                <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                <>
                   <Typography
                     variant='body2'
                     sx={{
@@ -6199,7 +6273,7 @@ const Page = () => {
                     Edit query mappings for KPIs and charts. Each element maps to a query and dataframe.
                   </Typography>
 
-                  <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0, gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     {/* KPIs Section */}
                     {editMappingsStructure.kpis && editMappingsStructure.kpis.length > 0 && (
                       <Box sx={{ flexShrink: 0 }}>
@@ -6235,11 +6309,12 @@ const Page = () => {
                                   ? '0 2px 4px rgba(0, 0, 0, 0.3)'
                                   : '0 2px 4px rgba(0, 0, 0, 0.1)',
                               },
-                              '& th:nth-of-type(1)': { width: '25%' }, // Title
-                              '& th:nth-of-type(2)': { width: '12%' }, // Query Index
-                              '& th:nth-of-type(3)': { width: '20%' }, // Source DF
-                              '& th:nth-of-type(4)': { width: '23%' }, // Result Key
-                              '& th:nth-of-type(5)': { width: '20%' }, // Dimension Column
+                              '& th:nth-of-type(1)': { width: '20%' }, // Title
+                              '& th:nth-of-type(2)': { width: '10%' }, // Query Index
+                              '& th:nth-of-type(3)': { width: '18%' }, // Source DF
+                              '& th:nth-of-type(4)': { width: '20%' }, // Result Key
+                              '& th:nth-of-type(5)': { width: '18%' }, // Dimension Column
+                              '& th:nth-of-type(6)': { width: '14%' }, // Actions
                               '& tr': {
                                 borderBottom: `1px solid ${theme.palette.divider}`,
                               },
@@ -6255,6 +6330,7 @@ const Page = () => {
                                 <th>Source DF</th>
                                 <th>Result Key</th>
                                 <th>Dimension Column</th>
+                                <th>Actions</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -6331,6 +6407,32 @@ const Page = () => {
                                       placeholder='Region, Commercial Category...'
                                     />
                                   </td>
+                                  <td>
+                                    <Stack direction='row' gap={0.5} justifyContent='center'>
+                                      <IconButton
+                                        size='small'
+                                        onClick={() => swapKpiUp(idx)}
+                                        disabled={idx === 0 || isSavingMappings}
+                                        sx={{ padding: '4px' }}
+                                        title='Move up'
+                                      >
+                                        <SvgIcon sx={{ fontSize: '14px' }}>
+                                          <FontAwesomeIcon icon={faChevronUp} />
+                                        </SvgIcon>
+                                      </IconButton>
+                                      <IconButton
+                                        size='small'
+                                        onClick={() => swapKpiDown(idx)}
+                                        disabled={idx >= editMappingsStructure.kpis.length - 1 || isSavingMappings}
+                                        sx={{ padding: '4px' }}
+                                        title='Move down'
+                                      >
+                                        <SvgIcon sx={{ fontSize: '14px' }}>
+                                          <FontAwesomeIcon icon={faChevronDown} />
+                                        </SvgIcon>
+                                      </IconButton>
+                                    </Stack>
+                                  </td>
                                 </tr>
                               ))}
                             </tbody>
@@ -6380,11 +6482,12 @@ const Page = () => {
                                   ? '0 2px 4px rgba(0, 0, 0, 0.3)'
                                   : '0 2px 4px rgba(0, 0, 0, 0.1)',
                               },
-                              '& th:nth-of-type(1)': { width: '25%' }, // Title
-                              '& th:nth-of-type(2)': { width: '12%' }, // Query Index
-                              '& th:nth-of-type(3)': { width: '20%' }, // Source DF
-                              '& th:nth-of-type(4)': { width: '23%' }, // Result Key
-                              '& th:nth-of-type(5)': { width: '20%' }, // Dimension Column
+                              '& th:nth-of-type(1)': { width: '20%' }, // Title
+                              '& th:nth-of-type(2)': { width: '10%' }, // Query Index
+                              '& th:nth-of-type(3)': { width: '18%' }, // Source DF
+                              '& th:nth-of-type(4)': { width: '20%' }, // Result Key
+                              '& th:nth-of-type(5)': { width: '18%' }, // Dimension Column
+                              '& th:nth-of-type(6)': { width: '14%' }, // Actions
                               '& tr': {
                                 borderBottom: `1px solid ${theme.palette.divider}`,
                               },
@@ -6400,6 +6503,7 @@ const Page = () => {
                                 <th>Source DF</th>
                                 <th>Result Key</th>
                                 <th>Dimension Column</th>
+                                <th>Actions</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -6476,6 +6580,32 @@ const Page = () => {
                                       placeholder='Region, City...'
                                     />
                                   </td>
+                                  <td>
+                                    <Stack direction='row' gap={0.5} justifyContent='center'>
+                                      <IconButton
+                                        size='small'
+                                        onClick={() => swapChartUp(idx)}
+                                        disabled={idx === 0 || isSavingMappings}
+                                        sx={{ padding: '4px' }}
+                                        title='Move up'
+                                      >
+                                        <SvgIcon sx={{ fontSize: '14px' }}>
+                                          <FontAwesomeIcon icon={faChevronUp} />
+                                        </SvgIcon>
+                                      </IconButton>
+                                      <IconButton
+                                        size='small'
+                                        onClick={() => swapChartDown(idx)}
+                                        disabled={idx >= editMappingsStructure.charts.length - 1 || isSavingMappings}
+                                        sx={{ padding: '4px' }}
+                                        title='Move down'
+                                      >
+                                        <SvgIcon sx={{ fontSize: '14px' }}>
+                                          <FontAwesomeIcon icon={faChevronDown} />
+                                        </SvgIcon>
+                                      </IconButton>
+                                    </Stack>
+                                  </td>
                                 </tr>
                               ))}
                             </tbody>
@@ -6484,13 +6614,180 @@ const Page = () => {
                       </Box>
                     )}
 
+                    {/* Column Mappings Section */}
+                    <Box sx={{ flexShrink: 0 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1, flexShrink: 0 }}>
+                        <Typography variant='subtitle2' sx={{ fontSize: '14px', fontWeight: 600 }}>
+                          Column Mappings (for Drilldown Pattern Matching)
+                        </Typography>
+                        <IconButton
+                          size='small'
+                          onClick={() => setColumnMappingsExpanded(!columnMappingsExpanded)}
+                          sx={{ padding: '4px' }}
+                        >
+                          <SvgIcon sx={{ fontSize: '14px' }}>
+                            <FontAwesomeIcon icon={columnMappingsExpanded ? faChevronDown : faChevronUp} />
+                          </SvgIcon>
+                        </IconButton>
+                      </Box>
+                      <Collapse in={columnMappingsExpanded}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                          <Typography
+                            variant='caption'
+                            sx={{
+                              fontSize: '12px',
+                              color: 'text.secondary',
+                              mb: 1,
+                              display: 'block',
+                            }}
+                          >
+                            Configure custom patterns to map dimension_column values to DataFrame column names during drilldowns. These mappings are dashboard-specific and user-specific.
+                          </Typography>
+                          <Box>
+                            <Typography variant='caption' sx={{ fontSize: '12px', color: 'text.secondary', mb: 0.5, display: 'block' }}>
+                              Suffixes to Remove (JSON array format)
+                            </Typography>
+                            <TextField
+                              multiline
+                              fullWidth
+                              value={JSON.stringify(columnMappings.suffixes || [], null, 2)}
+                              onChange={e => {
+                                try {
+                                  const parsed = JSON.parse(e.target.value || '[]');
+                                  setColumnMappings({ ...columnMappings, suffixes: Array.isArray(parsed) ? parsed : [] });
+                                  const newStructure = { ...editMappingsStructure, column_mappings: { ...columnMappings, suffixes: Array.isArray(parsed) ? parsed : [] } };
+                                  updateMappingsStructure(newStructure);
+                                } catch (e) {
+                                  // Invalid JSON, ignore
+                                }
+                              }}
+                              size='small'
+                              sx={{
+                                '& .MuiInputBase-root': {
+                                  fontFamily: 'monospace',
+                                  fontSize: '11px',
+                                },
+                              }}
+                              placeholder='["_distribution", "_status", ...]'
+                              variant='outlined'
+                            />
+                            <Typography
+                              variant='caption'
+                              sx={{
+                                fontSize: '11px',
+                                color: 'text.secondary',
+                                mt: 0.5,
+                                display: 'block',
+                                fontStyle: 'italic',
+                              }}
+                            >
+                              JSON array of suffixes to remove from dimension_column before matching (e.g., "region_distribution" → "region")
+                            </Typography>
+                          </Box>
+                          <Box>
+                            <Typography variant='caption' sx={{ fontSize: '12px', color: 'text.secondary', mb: 0.5, display: 'block' }}>
+                              Prefixes to Remove (JSON array format)
+                            </Typography>
+                            <TextField
+                              multiline
+                              fullWidth
+                              value={JSON.stringify(columnMappings.prefixes || [], null, 2)}
+                              onChange={e => {
+                                try {
+                                  const parsed = JSON.parse(e.target.value || '[]');
+                                  setColumnMappings({ ...columnMappings, prefixes: Array.isArray(parsed) ? parsed : [] });
+                                  const newStructure = { ...editMappingsStructure, column_mappings: { ...columnMappings, prefixes: Array.isArray(parsed) ? parsed : [] } };
+                                  updateMappingsStructure(newStructure);
+                                } catch (e) {
+                                  // Invalid JSON, ignore
+                                }
+                              }}
+                              size='small'
+                              sx={{
+                                '& .MuiInputBase-root': {
+                                  fontFamily: 'monospace',
+                                  fontSize: '11px',
+                                },
+                              }}
+                              placeholder='["top_20_", ...]'
+                              variant='outlined'
+                            />
+                            <Typography
+                              variant='caption'
+                              sx={{
+                                fontSize: '11px',
+                                color: 'text.secondary',
+                                mt: 0.5,
+                                display: 'block',
+                                fontStyle: 'italic',
+                              }}
+                            >
+                              JSON array of prefixes to remove from dimension_column before matching (e.g., "top_20_region" → "region")
+                            </Typography>
+                          </Box>
+                          <Box>
+                            <Typography variant='caption' sx={{ fontSize: '12px', color: 'text.secondary', mb: 0.5, display: 'block' }}>
+                              Keyword Mappings (JSON format)
+                            </Typography>
+                            <TextField
+                              multiline
+                              fullWidth
+                              value={JSON.stringify(columnMappings.keyword_mappings || {}, null, 2)}
+                              onChange={e => {
+                                try {
+                                  const parsed = JSON.parse(e.target.value || '{}');
+                                  setColumnMappings({ ...columnMappings, keyword_mappings: typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {} });
+                                  const newStructure = { ...editMappingsStructure, column_mappings: { ...columnMappings, keyword_mappings: typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {} } };
+                                  updateMappingsStructure(newStructure);
+                                } catch (e) {
+                                  // Invalid JSON, ignore
+                                }
+                              }}
+                              size='small'
+                              sx={{
+                                '& .MuiInputBase-root': {
+                                  fontFamily: 'monospace',
+                                  fontSize: '11px',
+                                },
+                              }}
+                              placeholder='{"region": ["Region"], "province": ["Province"], ...}'
+                              variant='outlined'
+                            />
+                            <Typography
+                              variant='caption'
+                              sx={{
+                                fontSize: '11px',
+                                color: 'text.secondary',
+                                mt: 0.5,
+                                display: 'block',
+                                fontStyle: 'italic',
+                              }}
+                            >
+                              JSON object mapping keywords to possible DataFrame column name variations (e.g., {`{"region": ["Region"], "province": ["Province"]}`})
+                            </Typography>
+                          </Box>
+                        </Box>
+                      </Collapse>
+                    </Box>
+
                     {/* JSON Editor (Collapsible) */}
                     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-                      <Collapse in={true}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1, flexShrink: 0 }}>
+                        <Typography variant='caption' sx={{ fontSize: '12px', color: 'text.secondary' }}>
+                          Advanced: Edit Raw JSON
+                        </Typography>
+                        <IconButton
+                          size='small'
+                          onClick={() => setJsonEditorExpanded(!jsonEditorExpanded)}
+                          sx={{ padding: '4px' }}
+                        >
+                          <SvgIcon sx={{ fontSize: '14px' }}>
+                            <FontAwesomeIcon icon={jsonEditorExpanded ? faChevronDown : faChevronUp} />
+                          </SvgIcon>
+                        </IconButton>
+                      </Box>
+                      <Collapse in={jsonEditorExpanded}>
                         <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-                          <Typography variant='caption' sx={{ fontSize: '12px', color: 'text.secondary', mb: 1, flexShrink: 0 }}>
-                            Advanced: Edit Raw JSON
-                          </Typography>
                           <TextField
                             multiline
                             fullWidth
@@ -6540,7 +6837,7 @@ const Page = () => {
                       </Collapse>
                     </Box>
                   </Box>
-                </Box>
+                </>
               )}
             </Box>
 
@@ -6599,6 +6896,134 @@ const Page = () => {
                 }}
               >
                 {isSavingMappings ? 'Saving...' : 'Save Mappings'}
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      )}
+
+      {/* View JSON Modal */}
+      {showViewJsonModal && (
+        <Box
+          onClick={() => setShowViewJsonModal(false)}
+          sx={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            zIndex: 1400,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Box
+            onClick={e => e.stopPropagation()}
+            sx={{
+              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
+              borderRadius: '8px',
+              boxShadow: theme.shadows[24],
+              width: '90%',
+              maxWidth: '800px',
+              maxHeight: '90vh',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {/* Header */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '20px 24px',
+                borderBottom: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Typography
+                variant='h6'
+                sx={{
+                  fontSize: '18px',
+                  fontWeight: 600,
+                  color: 'text.primary',
+                }}
+              >
+                View JSON
+              </Typography>
+              <IconButton
+                onClick={() => setShowViewJsonModal(false)}
+                size='small'
+                sx={{
+                  color: 'text.secondary',
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                  },
+                }}
+              >
+                <SvgIcon sx={{ fontSize: '20px' }}>
+                  <FontAwesomeIcon icon={faXmark} />
+                </SvgIcon>
+              </IconButton>
+            </Box>
+
+            {/* Body */}
+            <Box
+              sx={{
+                padding: '20px 24px',
+                overflow: 'auto',
+                flex: 1,
+                minHeight: 0,
+              }}
+            >
+              <TextField
+                multiline
+                fullWidth
+                value={editMappingsText}
+                disabled
+                sx={{
+                  '& .MuiInputBase-root': {
+                    fontFamily: 'monospace',
+                    fontSize: '12px',
+                  },
+                  '& .MuiInputBase-input': {
+                    padding: '12px',
+                    lineHeight: '1.5',
+                  },
+                }}
+                variant='outlined'
+              />
+            </Box>
+
+            {/* Footer */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 2,
+                padding: '16px 24px',
+                borderTop: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Button
+                variant='contained'
+                onClick={() => setShowViewJsonModal(false)}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  backgroundColor: '#820263',
+                  color: '#ffffff',
+                  '&:hover': {
+                    backgroundColor: '#a8035e',
+                  },
+                }}
+              >
+                Close
               </Button>
             </Box>
           </Box>
