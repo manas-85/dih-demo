@@ -533,7 +533,7 @@ export const SideNav: FC<SideNavProps> = props => {
                           >
                             {projectFilteredItems.map((item, index) => (
                               <ListItem key={index}>
-                                <Link href={paths.dashboard.myprojects.summary.index}>{item}</Link>
+                                <Link href={paths.dashboard.myprojects.index}>{item}</Link>
                               </ListItem>
                             ))}
                           </List>

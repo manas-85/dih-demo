@@ -106,7 +106,8 @@ const Page = () => {
 
   const handleCreateAnother = () => {
     handleDialogClose();
-    router.push(paths.dashboard.rolePermission.createRole.permissions);
+    // Route not implemented - redirecting to preferences
+    router.push(paths.dashboard.preferences.index);
   };
 
   const handleYesOnCancel = () => {

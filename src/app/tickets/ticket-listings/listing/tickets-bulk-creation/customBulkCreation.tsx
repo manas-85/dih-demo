@@ -5304,7 +5304,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                     toggleMenu();
                                     setLocalStorage();
                                   }}
-                                  href={paths.dashboard.batches.index}
+                                  // Route not implemented - batches.index doesn't exist
+                                  // href={paths.dashboard.batches.index}
                                 >
                                   View Batch Process
                                 </Button>

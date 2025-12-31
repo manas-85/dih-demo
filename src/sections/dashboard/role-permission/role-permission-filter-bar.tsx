@@ -157,7 +157,8 @@ const RolePermissionFilterBar: FC<RolePermissionFilterSearchProps> = (props) => 
               size="medium"
               disableElevation
               onClick={() => {
-                router.push(paths.dashboard.rolePermission.createRole.permissions);
+                // Route not implemented - redirecting to preferences
+                router.push(paths.dashboard.preferences.index);
                 EditMode();
               }}
             >

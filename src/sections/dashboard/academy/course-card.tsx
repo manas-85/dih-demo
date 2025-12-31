@@ -28,6 +28,7 @@ export const CourseCard: FC<CourseCardProps> = (props) => {
       <CardMedia
         component={RouterLink}
         href={paths.dashboard.academy.courseDetails}
+        prefetch={false}
         image={course.media}
         sx={{ height: 180 }}
       />
@@ -36,6 +37,7 @@ export const CourseCard: FC<CourseCardProps> = (props) => {
           color="text.primary"
           component={RouterLink}
           href={paths.dashboard.academy.courseDetails}
+          prefetch={false}
           underline="none"
           variant="subtitle1"
         >
@@ -85,6 +87,7 @@ export const CourseCard: FC<CourseCardProps> = (props) => {
             </SvgIcon>
           }
           href={paths.dashboard.academy.courseDetails}
+          prefetch={false}
         >
           Continue
         </Button>
