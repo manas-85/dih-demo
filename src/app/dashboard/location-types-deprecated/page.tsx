@@ -540,7 +540,6 @@ const Page = () => {
               }}
             >
               <Link
-                prefetch={false}
                 href={`/dashboard/location-types/location-field-setup/${params.row?.id}/${params.row?.name}/${params.row?.categories[0]?.id}`}
               >
                 {params.value}

@@ -489,7 +489,6 @@ const Page = () => {
               }}
             >
               <Link
-                prefetch={false}
                 href={`/dashboard/asset-types/${params.row?.id}/${params.row?.typeName}/asset-field-cols`}
               >
                 {params.value}

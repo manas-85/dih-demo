@@ -13,24 +13,25 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 
 
-type UsersTabsValueType = 'summary' | 'logs' | 'availability';
+type UsersTabsValueType = 'summary' | 'logs' | 'availability'; // Routes not implemented
 
 interface TabLayoutProps {
   children: ReactNode;
 }
 
 const tabs = [
-  {
-    label: 'Summary',
-    value: 'summary',
-    href: paths.dashboard.eventLogs.summary.index,
-  },
-  { label: 'Logs', value: 'logs', href: paths.dashboard.eventLogs.logs.index },
-  {
-    label: 'Availability',
-    value: 'availability',
-    href: paths.dashboard.eventLogs.availability.index,
-  },
+  // All event-logs routes are commented out as they don't exist
+  // {
+  //   label: 'Summary',
+  //   value: 'summary',
+  //   href: paths.dashboard.eventLogs.summary.index, // Route not implemented
+  // },
+  // { label: 'Logs', value: 'logs', href: paths.dashboard.eventLogs.logs.index }, // Route not implemented
+  // {
+  //   label: 'Availability',
+  //   value: 'availability',
+  //   href: paths.dashboard.eventLogs.availability.index, // Route not implemented
+  // },
 ];
 
 export const TabLayout: FC<TabLayoutProps> = (props) => {

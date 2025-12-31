@@ -484,7 +484,7 @@ const Page = () => {
             >
               <Link
                 component={RouterLink}
-                href={paths.dashboard.myprojects.summary.index}
+                href={paths.dashboard.myprojects.index}
               >
                 {params.value}
               </Link>
@@ -833,7 +833,7 @@ const Page = () => {
             >
               <Link
                 component={RouterLink}
-                href={paths.dashboard.myprojects.location.index}
+                href={paths.dashboard.myprojects.index}
               >
                 {params.value}
               </Link>
@@ -1442,7 +1442,8 @@ const Page = () => {
                 resetFilters,
                 buttonText: 'Create',
                 onCreateButtonClick: () => {
-                  router.push(paths.dashboard.myprojects.createProject.index);
+                  // Route not implemented - redirecting to my-projects index
+                  router.push(paths.dashboard.myprojects.index);
                   handleClose();
                 },
                 showCustomMenuButton: false,
@@ -1456,7 +1457,8 @@ const Page = () => {
                       title: 'Use a Template',
                       text: 'Create a project using an existing template',
                       onClick: () => {
-                        router.push(paths.dashboard.myprojects.createProject.index);
+                        // Route not implemented - redirecting to my-projects index
+                        router.push(paths.dashboard.myprojects.index);
                         handleClose();
                       },
                     },

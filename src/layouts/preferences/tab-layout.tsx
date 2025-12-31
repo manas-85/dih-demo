@@ -23,13 +23,14 @@ interface TabLayoutProps {
 }
 
 const tabs = [
-  // { label: 'General', value: 'general', href: paths.dashboard.rolePermission.createRole.index },
-  {
-    label: 'Configure',
-    value: 'configure',
-    href: paths.dashboard.rolePermission.createRole.permissions,
-  },
-  { label: 'Users', value: 'users', href: paths.dashboard.rolePermission.createRole.users },
+  // All role-permission routes are commented out as they don't exist
+  // { label: 'General', value: 'general', href: paths.dashboard.rolePermission.createRole.index }, // Route not implemented
+  // {
+  //   label: 'Configure',
+  //   value: 'configure',
+  //   href: paths.dashboard.rolePermission.createRole.permissions, // Route not implemented
+  // },
+  // { label: 'Users', value: 'users', href: paths.dashboard.rolePermission.createRole.users }, // Route not implemented
 ];
 
 export const TabLayout: FC<TabLayoutProps> = (props) => {
@@ -69,7 +70,7 @@ export const TabLayout: FC<TabLayoutProps> = (props) => {
                     <Link
                       color="text.primary"
                       component={RouterLink}
-                      href={paths.dashboard.rolePermission.index}
+                      href={paths.dashboard.preferences.index}
                       variant="h2"
                     >
                       Preferences
@@ -107,7 +108,7 @@ export const TabLayout: FC<TabLayoutProps> = (props) => {
                     <Link
                       color="text.primary"
                       component={RouterLink}
-                      href={paths.dashboard.rolePermission.index}
+                      href={paths.dashboard.preferences.index}
                       variant="h2"
                     >
                       Preferences
