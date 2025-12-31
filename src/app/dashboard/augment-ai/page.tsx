@@ -2977,7 +2977,7 @@ const Page = () => {
                           }}
                         />
                       </Box>
-                      <Typography
+                      {/* <Typography
                         variant='h4'
                         sx={{
                           fontWeight: 600,
@@ -2989,8 +2989,8 @@ const Page = () => {
                         }}
                       >
                         Dashboard
-                      </Typography>
-                      <Typography
+                      </Typography> */}
+                      {/* <Typography
                         variant='body1'
                         sx={{
                           fontWeight: 400,
@@ -3002,7 +3002,7 @@ const Page = () => {
                         }}
                       >
                         Select a dashboard from the left panel to view your analytics
-                      </Typography>
+                      </Typography> */}
                     </Stack>
                   )}
                 </>
