@@ -28,6 +28,8 @@ import {
   SvgIcon,
   Menu,
   MenuItem,
+  Snackbar,
+  Alert,
 } from '@mui/material';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { faMessageLines } from '@fortawesome/pro-light-svg-icons';
@@ -124,6 +126,13 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState<boolean>(false);
   const [chatToDelete, setChatToDelete] = useState<{ chat_id: string; model: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  const [isDeleteDashboardDialogOpen, setIsDeleteDashboardDialogOpen] = useState<boolean>(false);
+  const [dashboardToDelete, setDashboardToDelete] = useState<{ dashboard_id: string; dashboard_name: string } | null>(null);
+  const [isDeletingDashboard, setIsDeletingDashboard] = useState<boolean>(false);
+  const [dashboardMenuAnchorEl, setDashboardMenuAnchorEl] = useState<null | HTMLElement>(null);
+  const [dashboardMenuItemIndex, setDashboardMenuItemIndex] = useState<number | null>(null);
+  const [snackbarOpen, setSnackbarOpen] = useState<boolean>(false);
+  const [snackbarMessage, setSnackbarMessage] = useState<string>('');
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [selectedDashboardId, setSelectedDashboardId] = useState<string | null>(null);
   const isRefreshingRef = useRef<boolean>(false);
@@ -451,6 +460,70 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     setChatToDelete(null);
   };
 
+  const handleDashboardMenuOpen = (event: React.MouseEvent<HTMLElement>, index: number) => {
+    event.stopPropagation();
+    setDashboardMenuAnchorEl(event.currentTarget);
+    setDashboardMenuItemIndex(index);
+  };
+
+  const handleDashboardMenuClose = () => {
+    setDashboardMenuAnchorEl(null);
+    setDashboardMenuItemIndex(null);
+  };
+
+  const handleDashboardDelete = (index: number) => {
+    if (index !== null && dashboards[index]) {
+      const dashboard = dashboards[index];
+      setDashboardToDelete({ dashboard_id: dashboard.dashboard_id, dashboard_name: dashboard.dashboard_name });
+      setIsDeleteDashboardDialogOpen(true);
+    }
+    handleDashboardMenuClose();
+  };
+
+  const handleDashboardDeleteConfirm = async () => {
+    if (!dashboardToDelete) return;
+
+    try {
+      setIsDeletingDashboard(true);
+      await augmentAiApi.deleteDashboard(dashboardToDelete.dashboard_id);
+      
+      // Check if the deleted dashboard is the currently selected dashboard
+      const isSelectedDashboard = selectedDashboardId === dashboardToDelete.dashboard_id;
+      
+      // Refresh dashboard list
+      await fetchDashboards();
+      
+      // If the deleted dashboard is the selected dashboard, navigate to main screen
+      if (isSelectedDashboard) {
+        setSelectedDashboardId(null);
+        
+        // Dispatch event to clear dashboard view in main page
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
+        }
+      }
+
+      setIsDeleteDashboardDialogOpen(false);
+      setDashboardToDelete(null);
+      
+      // Show success snackbar
+      setSnackbarMessage('Dashboard deleted successfully');
+      setSnackbarOpen(true);
+    } catch (error) {
+      console.error('Error deleting dashboard:', error);
+      // Show error snackbar
+      setSnackbarMessage('Failed to delete dashboard');
+      setSnackbarOpen(true);
+    } finally {
+      setIsDeletingDashboard(false);
+    }
+  };
+
+  const handleDashboardDeleteDialogClose = () => {
+    setIsDeleteDashboardDialogOpen(false);
+    setDashboardToDelete(null);
+  };
+
   // Render drawer content (shared between mobile and desktop)
   const drawerContent = (
     <Stack
@@ -748,7 +821,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                   Loading...
                 </Typography>
               ) : dashboards.length > 0 ? (
-                dashboards.map((dashboard) => {
+                dashboards.map((dashboard, index) => {
                   const isActive = selectedDashboardId === dashboard.dashboard_id;
                   return (
                     <Link
@@ -781,11 +854,18 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                         backgroundColor: isActive 
                           ? (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)')
                           : 'transparent',
+                        '& .MuiIconButton-root': {
+                          opacity: isActive ? 1 : 0,
+                          transition: 'all 0.3s ease',
+                        },
                         '&:hover': {
                           backgroundColor: theme.palette.mode === 'dark' 
                             ? (isActive ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.08)')
                             : (isActive ? 'rgba(0, 0, 0, 0.12)' : 'rgba(0, 0, 0, 0.04)'),
                           textDecoration: 'none',
+                          '& .MuiIconButton-root': {
+                            opacity: 1,
+                          },
                         },
                       }}
                     >
@@ -802,6 +882,14 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                       >
                         {dashboard.dashboard_name}
                       </Typography>
+                      <IconButton
+                        onClick={(e) => handleDashboardMenuOpen(e, index)}
+                        aria-label="more options"
+                      >
+                        <SvgIcon sx={{ fontSize: '16px' }}>
+                          <FontAwesomeIcon icon={faEllipsisVertical} />
+                        </SvgIcon>
+                      </IconButton>
                     </Link>
                   );
                 })
@@ -879,6 +967,32 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           </MenuItem>
         </Menu>
 
+        {/* Dashboard Menu */}
+        <Menu
+          anchorEl={dashboardMenuAnchorEl}
+          open={Boolean(dashboardMenuAnchorEl)}
+          onClose={handleDashboardMenuClose}
+          anchorOrigin={{
+            vertical: 'bottom',
+            horizontal: 'right',
+          }}
+          transformOrigin={{
+            vertical: 'top',
+            horizontal: 'right',
+          }}
+        >
+          <MenuItem
+            onClick={() => {
+              if (dashboardMenuItemIndex !== null) {
+                handleDashboardDelete(dashboardMenuItemIndex);
+              }
+            }}
+            sx={{ color: 'error.main' }}
+          >
+            Delete
+          </MenuItem>
+        </Menu>
+
         {/* Delete Chat Dialog */}
         <CustomDialog
           isOpen={isDeleteDialogOpen}
@@ -893,6 +1007,37 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           Button2={handleDeleteConfirm}
           button2Disabled={isDeleting}
         />
+
+        {/* Delete Dashboard Dialog */}
+        <CustomDialog
+          isOpen={isDeleteDashboardDialogOpen}
+          onClose={handleDashboardDeleteDialogClose}
+          icon={faTrash}
+          iconBackgroundColor='#ff1100'
+          title='Delete Dashboard'
+          content='Are you sure you want to delete this dashboard? This action cannot be undone.'
+          button1Text='Cancel'
+          button2Text='Delete'
+          Button1={handleDashboardDeleteDialogClose}
+          Button2={handleDashboardDeleteConfirm}
+          button2Disabled={isDeletingDashboard}
+        />
+
+        {/* Snackbar for success/error messages */}
+        <Snackbar
+          open={snackbarOpen}
+          autoHideDuration={3000}
+          onClose={() => setSnackbarOpen(false)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        >
+          <Alert 
+            onClose={() => setSnackbarOpen(false)} 
+            severity={snackbarMessage.includes('successfully') ? 'success' : 'error'}
+            sx={{ width: '100%' }}
+          >
+            {snackbarMessage}
+          </Alert>
+        </Snackbar>
       </>
     );
   }
@@ -947,6 +1092,32 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         </MenuItem>
       </Menu>
 
+      {/* Dashboard Menu */}
+      <Menu
+        anchorEl={dashboardMenuAnchorEl}
+        open={Boolean(dashboardMenuAnchorEl)}
+        onClose={handleDashboardMenuClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'right',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'right',
+        }}
+      >
+        <MenuItem
+          onClick={() => {
+            if (dashboardMenuItemIndex !== null) {
+              handleDashboardDelete(dashboardMenuItemIndex);
+            }
+          }}
+          sx={{ color: 'error.main' }}
+        >
+          Delete
+        </MenuItem>
+      </Menu>
+
       {/* Delete Chat Dialog */}
       <CustomDialog
         isOpen={isDeleteDialogOpen}
@@ -961,6 +1132,37 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         Button2={handleDeleteConfirm}
         button2Disabled={isDeleting}
       />
+
+      {/* Delete Dashboard Dialog */}
+      <CustomDialog
+        isOpen={isDeleteDashboardDialogOpen}
+        onClose={handleDashboardDeleteDialogClose}
+        icon={faTrash}
+        iconBackgroundColor='#ff1100'
+        title='Delete Dashboard'
+        content='Are you sure you want to delete this dashboard? This action cannot be undone.'
+        button1Text='Cancel'
+        button2Text='Delete'
+        Button1={handleDashboardDeleteDialogClose}
+        Button2={handleDashboardDeleteConfirm}
+        button2Disabled={isDeletingDashboard}
+      />
+
+      {/* Snackbar for success/error messages */}
+      <Snackbar
+        open={snackbarOpen}
+        autoHideDuration={3000}
+        onClose={() => setSnackbarOpen(false)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert 
+          onClose={() => setSnackbarOpen(false)} 
+          severity={snackbarMessage.includes('successfully') ? 'success' : 'error'}
+          sx={{ width: '100%' }}
+        >
+          {snackbarMessage}
+        </Alert>
+      </Snackbar>
     </DesktopDrawer>
   );
 };
