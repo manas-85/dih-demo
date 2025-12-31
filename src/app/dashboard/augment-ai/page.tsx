@@ -4885,32 +4885,9 @@ const Page = () => {
                                       onStopHandlerReady={handler => {
                                         stopHandlerRef.current = handler;
                                       }}
+                                      showSaveDashboard={toggleOption === 'Insight' && hubInsightVisualData?.charts && hubInsightVisualData.charts.length > 0 && !isStreaming && hubInsightResponse}
+                                      onSaveDashboard={handleSaveDashboard}
                                     />
-                                    {/* Save Dashboard Button - Show after response is complete for Insight module */}
-                                    {toggleOption === 'Insight' && hubInsightVisualData && !isStreaming && hubInsightResponse && (
-                                      <Box sx={{ mt: 3, mb: 2 }}>
-                                        <Stack direction='row' spacing={2} justifyContent='center' alignItems='center'>
-                                          <Button
-                                            variant='outlined'
-                                            onClick={handleSaveDashboard}
-                                            startIcon={<FontAwesomeIcon icon={faSave} />}
-                                            sx={{
-                                              textTransform: 'none',
-                                              borderRadius: '8px',
-                                              padding: '8px 16px',
-                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
-                                              color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                                              '&:hover': {
-                                                borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                                                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
-                                              },
-                                            }}
-                                          >
-                                            Save Dashboard
-                                          </Button>
-                                        </Stack>
-                                      </Box>
-                                    )}
                                   </>
                                 ) : (
                                   <>
