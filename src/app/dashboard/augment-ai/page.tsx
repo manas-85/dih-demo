@@ -6970,7 +6970,7 @@ const Page = () => {
                                 // Invalid JSON, ignore
                               }
                             }}
-                            rows={8}
+                            rows={5}
                             sx={{
                               '& .MuiInputBase-root': {
                                 fontFamily: 'monospace',
@@ -6980,7 +6980,7 @@ const Page = () => {
                                 padding: '8px',
                                 lineHeight: '1.5',
                                 resize: 'vertical',
-                                minHeight: '200px',
+                                minHeight: '50px',
                                 overflow: 'hidden',
                               },
                             }}
