@@ -352,6 +352,7 @@ const Page = () => {
   const [selectedDashboard, setSelectedDashboard] = useState<{ dashboard_id: string; dashboard_name: string } | null>(null);
   const [dashboardState, setDashboardState] = useState<any>(null);
   const [isLoadingDashboardState, setIsLoadingDashboardState] = useState<boolean>(false);
+  const [dashboardUpdatedAt, setDashboardUpdatedAt] = useState<string | null>(null);
   
   // Edit Query Modal State
   const [showEditQueriesModal, setShowEditQueriesModal] = useState<boolean>(false);
@@ -595,6 +596,25 @@ const Page = () => {
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const month = monthNames[date.getMonth()];
     return `${day} ${month}`;
+  };
+
+  const formatLastRefreshed = (timestamp: string | null): string => {
+    if (!timestamp) return '';
+    try {
+      const date = new Date(timestamp);
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const year = date.getFullYear();
+      let hours = date.getHours();
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours ? hours : 12; // the hour '0' should be '12'
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      const seconds = String(date.getSeconds()).padStart(2, '0');
+      return `${month}/${day}/${year}, ${String(hours).padStart(2, '0')}:${minutes}:${seconds} ${ampm}`;
+    } catch (e) {
+      return '';
+    }
   };
 
   const groupChatsByPeriod = (chats: Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }>) => {
@@ -906,6 +926,7 @@ const Page = () => {
           
           const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
           setDashboardState(visualsData);
+          setDashboardUpdatedAt(state?.state?.updated_at || null);
         } catch (error) {
           console.error('❌ Error reloading dashboard state:', error);
         } finally {
@@ -935,13 +956,25 @@ const Page = () => {
         // Update dashboard state with the new visuals_json from response
         if (response.dashboard && response.dashboard.visuals_json) {
           setDashboardState(response.dashboard.visuals_json);
-      
+          // Update timestamp if available in response
+          if (response.dashboard.updated_at) {
+            setDashboardUpdatedAt(response.dashboard.updated_at);
+          } else {
+            // Fallback: reload to get updated_at
+            try {
+              const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
+              setDashboardUpdatedAt(state?.state?.updated_at || null);
+            } catch (error) {
+              console.error('❌ Error getting updated_at:', error);
+            }
+          }
         } else {
           // Fallback: reload dashboard state
           try {
             const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
             const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
             setDashboardState(visualsData);
+            setDashboardUpdatedAt(state?.state?.updated_at || null);
           
           } catch (error) {
             console.error('❌ Error reloading dashboard state:', error);
@@ -990,6 +1023,7 @@ const Page = () => {
           
           const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
           setDashboardState(visualsData);
+          setDashboardUpdatedAt(state?.state?.updated_at || null);
         } catch (error) {
           console.error('❌ Error reloading dashboard state:', error);
         } finally {
@@ -1027,6 +1061,7 @@ const Page = () => {
           const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
           const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
           setDashboardState(visualsData);
+          setDashboardUpdatedAt(state?.state?.updated_at || null);
         } catch (error) {
           console.error('❌ Error reloading dashboard state:', error);
         } finally {
@@ -1942,6 +1977,7 @@ const Page = () => {
         console.log('📊 KPIs count:', visualsData?.kpis?.length || 0);
         console.log('📊 Charts count:', visualsData?.charts?.length || 0);
         setDashboardState(visualsData);
+        setDashboardUpdatedAt(state?.state?.updated_at || null);
       } catch (error) {
         console.error('❌ Error loading dashboard state:', error);
         setDashboardState(null);
@@ -2909,20 +2945,39 @@ const Page = () => {
                     </Box>
                   ) : dashboardState ? (
                     <Box sx={{ width: '100%', position: 'relative', minHeight: '100%' }}>
-                      {/* Dashboard Action Buttons - Fixed at top right */}
+                      {/* Dashboard Action Buttons - Fixed at top */}
                       <Stack 
                         direction='row' 
-                        justifyContent='flex-end' 
+                        justifyContent='space-between' 
                         alignItems='center' 
                         gap={1}
                         sx={{ 
                           position: 'absolute',
                           top: 16,
+                          left: 16,
                           right: 16,
                           zIndex: 10,
                           px: 2,
                         }}
                       >
+                        {/* Last Refreshed Text */}
+                        {dashboardUpdatedAt && (
+                          <Typography
+                            variant='body2'
+                            sx={{
+                              fontSize: '13px',
+                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                              fontWeight: 400,
+                            }}
+                          >
+                            Last refreshed: {formatLastRefreshed(dashboardUpdatedAt)}
+                          </Typography>
+                        )}
+                        {/* Action Buttons */}
+                        <Stack 
+                          direction='row' 
+                          gap={1}
+                        >
                         <Button
                           variant='outlined'
                           size='small'
@@ -3031,6 +3086,7 @@ const Page = () => {
                         >
                           {isRefreshingDashboard ? 'Refreshing...' : 'Refresh'}
                         </Button>
+                        </Stack>
                       </Stack>
                       <Box sx={{ width: '100%', px: 2, pt: 8 }}>
                         <DynamicGraphs visualData={dashboardState} />
