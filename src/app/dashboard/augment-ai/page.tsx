@@ -356,6 +356,8 @@ const Page = () => {
   const [editQueriesText, setEditQueriesText] = useState<string>('');
   const [isLoadingQueries, setIsLoadingQueries] = useState<boolean>(false);
   const [isSavingQueries, setIsSavingQueries] = useState<boolean>(false);
+  const [showRestoreConfirmModal, setShowRestoreConfirmModal] = useState<boolean>(false);
+  const [isRestoringDashboard, setIsRestoringDashboard] = useState<boolean>(false);
   
   // Edit Mappings Modal State
   const [showEditMappingsModal, setShowEditMappingsModal] = useState<boolean>(false);
@@ -942,6 +944,44 @@ const Page = () => {
       alert(error instanceof Error ? error.message : 'Failed to save queries. Please try again.');
     } finally {
       setIsSavingQueries(false);
+    }
+  };
+
+  const handleRestoreClick = () => {
+    setShowRestoreConfirmModal(true);
+  };
+
+  const restoreDashboard = async () => {
+    if (!selectedDashboard?.dashboard_id) return;
+
+    setShowRestoreConfirmModal(false);
+    setIsRestoringDashboard(true);
+
+    try {
+      const response = await augmentAiApi.restoreDashboardState(selectedDashboard.dashboard_id);
+
+      if (response && response.success) {
+        showSnackbar('success', response.message || 'Dashboard restored to ground truth state successfully!');
+        
+        // Reload dashboard to show restored state
+        setIsLoadingDashboardState(true);
+        try {
+          const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
+          const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
+          setDashboardState(visualsData);
+        } catch (error) {
+          console.error('❌ Error reloading dashboard state:', error);
+        } finally {
+          setIsLoadingDashboardState(false);
+        }
+      } else {
+        showSnackbar('error', response?.message || 'Failed to restore dashboard. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error restoring dashboard:', error);
+      showSnackbar('error', error instanceof Error ? error.message : 'Error restoring dashboard. Please try again.');
+    } finally {
+      setIsRestoringDashboard(false);
     }
   };
 
@@ -5965,7 +6005,7 @@ const Page = () => {
               sx={{
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'flex-end',
+                justifyContent: 'space-between',
                 gap: 2,
                 padding: '16px 24px',
                 borderTop: `1px solid ${theme.palette.divider}`,
@@ -5974,48 +6014,78 @@ const Page = () => {
             >
               <Button
                 variant='outlined'
-                onClick={() => setShowEditQueriesModal(false)}
-                disabled={isSavingQueries}
+                onClick={handleRestoreClick}
+                disabled={isSavingQueries || isRestoringDashboard || !selectedDashboard?.dashboard_id}
+                startIcon={
+                  <SvgIcon sx={{ fontSize: '14px' }}>
+                    <FontAwesomeIcon icon={faRefresh} />
+                  </SvgIcon>
+                }
                 sx={{
                   textTransform: 'none',
                   borderRadius: '6px',
                   padding: '6px 16px',
-                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
-                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                  borderColor: '#dc2626',
+                  color: '#dc2626',
                   '&:hover': {
-                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                    borderColor: '#b91c1c',
+                    backgroundColor: 'rgba(220, 38, 38, 0.1)',
                   },
                   '&:disabled': {
                     borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
                     color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
                   },
                 }}
+                title='Restore to original (ground truth) state'
               >
-                Cancel
+                {isRestoringDashboard ? 'Restoring...' : 'Restore'}
               </Button>
-              <Button
-                variant='contained'
-                onClick={saveEditedQueries}
-                disabled={isSavingQueries}
-                sx={{
-                  textTransform: 'none',
-                  borderRadius: '6px',
-                  padding: '6px 16px',
-                  backgroundColor: '#820263',
-                  color: '#ffffff',
-                  '&:hover': {
-                    backgroundColor: '#a8035e',
-                  },
-                  '&:disabled': {
+              <Stack direction='row' gap={2}>
+                <Button
+                  variant='outlined'
+                  onClick={() => setShowEditQueriesModal(false)}
+                  disabled={isSavingQueries || isRestoringDashboard}
+                  sx={{
+                    textTransform: 'none',
+                    borderRadius: '6px',
+                    padding: '6px 16px',
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                    color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                    '&:hover': {
+                      borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                    },
+                    '&:disabled': {
+                      borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                      color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                    },
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant='contained'
+                  onClick={saveEditedQueries}
+                  disabled={isSavingQueries || isRestoringDashboard}
+                  sx={{
+                    textTransform: 'none',
+                    borderRadius: '6px',
+                    padding: '6px 16px',
                     backgroundColor: '#820263',
-                    opacity: 0.6,
                     color: '#ffffff',
-                  },
-                }}
-              >
-                {isSavingQueries ? 'Saving...' : 'Save Queries'}
-              </Button>
+                    '&:hover': {
+                      backgroundColor: '#a8035e',
+                    },
+                    '&:disabled': {
+                      backgroundColor: '#820263',
+                      opacity: 0.6,
+                      color: '#ffffff',
+                    },
+                  }}
+                >
+                  {isSavingQueries ? 'Saving...' : 'Save Queries'}
+                </Button>
+              </Stack>
             </Box>
           </Box>
         </Box>
@@ -6529,6 +6599,166 @@ const Page = () => {
                 }}
               >
                 {isSavingMappings ? 'Saving...' : 'Save Mappings'}
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      )}
+
+      {/* Restore Confirmation Modal */}
+      {showRestoreConfirmModal && (
+        <Box
+          onClick={() => {
+            if (!isRestoringDashboard) {
+              setShowRestoreConfirmModal(false);
+            }
+          }}
+          sx={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            zIndex: 1400,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Box
+            onClick={e => e.stopPropagation()}
+            sx={{
+              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
+              borderRadius: '8px',
+              boxShadow: theme.shadows[24],
+              width: '90%',
+              maxWidth: '500px',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {/* Header */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '20px 24px',
+                borderBottom: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Typography
+                variant='h6'
+                sx={{
+                  fontSize: '18px',
+                  fontWeight: 600,
+                  color: 'text.primary',
+                }}
+              >
+                Confirm Restore
+              </Typography>
+              <IconButton
+                onClick={() => {
+                  if (!isRestoringDashboard) {
+                    setShowRestoreConfirmModal(false);
+                  }
+                }}
+                disabled={isRestoringDashboard}
+                size='small'
+                sx={{
+                  color: 'text.secondary',
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                  },
+                  '&:disabled': {
+                    opacity: 0.5,
+                  },
+                }}
+              >
+                <SvgIcon sx={{ fontSize: '20px' }}>
+                  <FontAwesomeIcon icon={faXmark} />
+                </SvgIcon>
+              </IconButton>
+            </Box>
+
+            {/* Body */}
+            <Box
+              sx={{
+                padding: '20px 24px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+              }}
+            >
+              <Typography
+                variant='body2'
+                sx={{
+                  fontSize: '14px',
+                  color: 'text.secondary',
+                }}
+              >
+                Are you sure you want to restore this dashboard to its original (ground truth) state? 
+                This will overwrite any changes made after the dashboard was first saved.
+              </Typography>
+            </Box>
+
+            {/* Footer */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 2,
+                padding: '16px 24px',
+                borderTop: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Button
+                variant='outlined'
+                onClick={() => setShowRestoreConfirmModal(false)}
+                disabled={isRestoringDashboard}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                  '&:hover': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                  },
+                  '&:disabled': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                    color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                  },
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant='contained'
+                onClick={restoreDashboard}
+                disabled={isRestoringDashboard}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  backgroundColor: '#dc2626',
+                  color: '#ffffff',
+                  '&:hover': {
+                    backgroundColor: '#b91c1c',
+                  },
+                  '&:disabled': {
+                    backgroundColor: '#dc2626',
+                    opacity: 0.6,
+                    color: '#ffffff',
+                  },
+                }}
+              >
+                {isRestoringDashboard ? 'Restoring...' : 'Restore'}
               </Button>
             </Box>
           </Box>
