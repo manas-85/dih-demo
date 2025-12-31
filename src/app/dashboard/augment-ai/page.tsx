@@ -6510,9 +6510,6 @@ const Page = () => {
                         </Typography>
                         <Box sx={{ 
                           overflowX: 'auto', 
-                          overflowY: 'auto', 
-                          flex: '0 1 auto', 
-                          maxHeight: '200px',
                           position: 'relative',
                         }}>
                           <Box
@@ -6723,6 +6720,7 @@ const Page = () => {
                                 }
                               }}
                               size='small'
+                              rows={3}
                               sx={{
                                 '& .MuiInputBase-root': {
                                   fontFamily: 'monospace',
@@ -6764,6 +6762,7 @@ const Page = () => {
                                 }
                               }}
                               size='small'
+                              rows={3}
                               sx={{
                                 '& .MuiInputBase-root': {
                                   fontFamily: 'monospace',
@@ -6805,6 +6804,7 @@ const Page = () => {
                                 }
                               }}
                               size='small'
+                              rows={4}
                               sx={{
                                 '& .MuiInputBase-root': {
                                   fontFamily: 'monospace',
