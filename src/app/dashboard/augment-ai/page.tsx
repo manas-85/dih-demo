@@ -6488,8 +6488,11 @@ const Page = () => {
                                               transform: 'translateY(-2px)',
                                             },
                                             '&:disabled': {
-                                              opacity: 0.3,
-                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                                              opacity: 0.4,
+                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
+                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
+                                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)',
+                                              cursor: 'not-allowed',
                                             },
                                             transition: 'all 0.2s ease-in-out',
                                           }}
@@ -6517,8 +6520,11 @@ const Page = () => {
                                               transform: 'translateY(2px)',
                                             },
                                             '&:disabled': {
-                                              opacity: 0.3,
-                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                                              opacity: 0.4,
+                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
+                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
+                                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)',
+                                              cursor: 'not-allowed',
                                             },
                                             transition: 'all 0.2s ease-in-out',
                                           }}
@@ -6694,8 +6700,11 @@ const Page = () => {
                                               transform: 'translateY(-2px)',
                                             },
                                             '&:disabled': {
-                                              opacity: 0.3,
-                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                                              opacity: 0.4,
+                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
+                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
+                                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)',
+                                              cursor: 'not-allowed',
                                             },
                                             transition: 'all 0.2s ease-in-out',
                                           }}
@@ -6723,8 +6732,11 @@ const Page = () => {
                                               transform: 'translateY(2px)',
                                             },
                                             '&:disabled': {
-                                              opacity: 0.3,
-                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                                              opacity: 0.4,
+                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
+                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
+                                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)',
+                                              cursor: 'not-allowed',
                                             },
                                             transition: 'all 0.2s ease-in-out',
                                           }}
@@ -6798,6 +6810,10 @@ const Page = () => {
                                   fontFamily: 'monospace',
                                   fontSize: '11px',
                                 },
+                                '& .MuiInputBase-input': {
+                                  resize: 'vertical',
+                                  minHeight: '60px',
+                                },
                               }}
                               placeholder='["_distribution", "_status", ...]'
                               variant='outlined'
@@ -6840,6 +6856,10 @@ const Page = () => {
                                   fontFamily: 'monospace',
                                   fontSize: '11px',
                                 },
+                                '& .MuiInputBase-input': {
+                                  resize: 'vertical',
+                                  minHeight: '60px',
+                                },
                               }}
                               placeholder='["top_20_", ...]'
                               variant='outlined'
@@ -6881,6 +6901,10 @@ const Page = () => {
                                 '& .MuiInputBase-root': {
                                   fontFamily: 'monospace',
                                   fontSize: '11px',
+                                },
+                                '& .MuiInputBase-input': {
+                                  resize: 'vertical',
+                                  minHeight: '80px',
                                 },
                               }}
                               placeholder='{"region": ["Region"], "province": ["Province"], ...}'
@@ -6946,21 +6970,18 @@ const Page = () => {
                                 // Invalid JSON, ignore
                               }
                             }}
+                            rows={8}
                             sx={{
-                              flex: 1,
                               '& .MuiInputBase-root': {
                                 fontFamily: 'monospace',
                                 fontSize: '11px',
-                                height: '100%',
-                                alignItems: 'flex-start',
                               },
                               '& .MuiInputBase-input': {
                                 padding: '8px',
                                 lineHeight: '1.5',
-                                overflowY: 'auto !important',
-                                height: '100% !important',
+                                resize: 'vertical',
                                 minHeight: '200px',
-                                maxHeight: 'calc(90vh - 500px)',
+                                overflow: 'hidden',
                               },
                             }}
                             placeholder='Enter JSON structure here...'
