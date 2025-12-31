@@ -1048,7 +1048,21 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 value={params.value || ''}
                 onChange={e => {
                   const newValue = e.target.value;
-                  // markCellAsTouched(params.id, 'email');
+                  // Clear validation error for this field when user starts typing
+                  setRowsAssetDecom(prevRows =>
+                    prevRows.map(row =>
+                      row.id === params.id
+                        ? {
+                            ...row,
+                            validationErrors: row.validationErrors
+                              ? { ...row.validationErrors, email: undefined }
+                              : undefined,
+                            saveError: undefined, // Clear save error when user makes changes
+                            saveStatus: row.saveStatus === 'error' ? 'pending' as const : row.saveStatus,
+                          }
+                        : row
+                    )
+                  );
                   params.api.setEditCellValue(
                     {
                       id: params.id,
@@ -1156,7 +1170,21 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 value={params.value || ''}
                 onChange={e => {
                   const newValue = e.target.value;
-                  // markCellAsTouched(params.id, 'firstName');
+                  // Clear validation error for this field when user starts typing
+                  setRowsAssetDecom(prevRows =>
+                    prevRows.map(row =>
+                      row.id === params.id
+                        ? {
+                            ...row,
+                            validationErrors: row.validationErrors
+                              ? { ...row.validationErrors, firstName: undefined }
+                              : undefined,
+                            saveError: undefined, // Clear save error when user makes changes
+                            saveStatus: row.saveStatus === 'error' ? 'pending' as const : row.saveStatus,
+                          }
+                        : row
+                    )
+                  );
                   params.api.setEditCellValue(
                     {
                       id: params.id,
@@ -1262,7 +1290,21 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 value={params.value || ''}
                 onChange={e => {
                   const newValue = e.target.value;
-                  // markCellAsTouched(params.id, 'lastName');
+                  // Clear validation error for this field when user starts typing
+                  setRowsAssetDecom(prevRows =>
+                    prevRows.map(row =>
+                      row.id === params.id
+                        ? {
+                            ...row,
+                            validationErrors: row.validationErrors
+                              ? { ...row.validationErrors, lastName: undefined }
+                              : undefined,
+                            saveError: undefined, // Clear save error when user makes changes
+                            saveStatus: row.saveStatus === 'error' ? 'pending' as const : row.saveStatus,
+                          }
+                        : row
+                    )
+                  );
                   params.api.setEditCellValue(
                     {
                       id: params.id,
@@ -1379,6 +1421,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                           systemAdmin: newValue,
                           isSystemAdmin: newValue === 'Yes',
                           validationErrors: row.validationErrors ? { ...row.validationErrors, systemAdmin: undefined } : undefined,
+                          saveError: undefined, // Clear save error when user makes changes
+                          saveStatus: row.saveStatus === 'error' ? 'pending' as const : row.saveStatus,
                         }
                       : row
                   )
@@ -1521,6 +1565,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       ? {
                           ...row,
                           validationErrors: row.validationErrors ? { ...row.validationErrors, workspace: undefined } : undefined,
+                          saveError: undefined, // Clear save error when user makes changes
+                          saveStatus: row.saveStatus === 'error' ? 'pending' as const : row.saveStatus,
                         }
                       : row
                   )
@@ -1679,6 +1725,30 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       onSaveStatusChange(isDisabled);
     }
   }, [rowsAssetDecom, isSaving, onSaveStatusChange]);
+
+  // Update error count in real-time when rows change (so banner disappears when errors are fixed)
+  useEffect(() => {
+    const currentErrorCount = rowsAssetDecom.filter(
+      row => 
+        (row.validationErrors && Object.keys(row.validationErrors).length > 0) || 
+        row.saveStatus === 'error'
+    ).length;
+    
+    const currentSuccessCount = rowsAssetDecom.filter(row => row.saveStatus === 'saved').length;
+    
+    // Update saveResults to reflect current error/success counts
+    // This makes the banner disappear automatically when all errors are fixed
+    setSaveResults(prev => {
+      // Only update if counts have actually changed to avoid unnecessary re-renders
+      if (prev.errorCount !== currentErrorCount || prev.successCount !== currentSuccessCount) {
+        return {
+          errorCount: currentErrorCount,
+          successCount: currentSuccessCount,
+        };
+      }
+      return prev;
+    });
+  }, [rowsAssetDecom]);
 
   // Expose handleSaveAll function to parent component
   useEffect(() => {
@@ -2036,8 +2106,12 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       const fullyMergedRow = {
                         ...(currentRowInState || {}),
                         ...validatedRow,
-                        // Reset save status if row was previously saved
-                        saveStatus: currentRowInState?.saveStatus === 'saved' ? 'pending' as const : currentRowInState?.saveStatus,
+                        // Clear save error when user makes changes (validation will show new errors if any)
+                        saveError: undefined,
+                        // Reset save status if row was previously saved or had an error
+                        saveStatus: currentRowInState?.saveStatus === 'saved' || currentRowInState?.saveStatus === 'error' 
+                          ? 'pending' as const 
+                          : currentRowInState?.saveStatus,
                       };
 
                       // Update the state with the fully merged row immediately
