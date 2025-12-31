@@ -47,6 +47,7 @@ export const PostCard: FC<PostCardProps> = (props) => {
       <CardMedia
         component={RouterLink}
         href={paths.dashboard.blog.postDetails}
+        prefetch={false}
         image={cover}
         sx={{ height: 280 }}
       />
@@ -58,6 +59,7 @@ export const PostCard: FC<PostCardProps> = (props) => {
           color="text.primary"
           component={RouterLink}
           href={paths.dashboard.blog.postDetails}
+          prefetch={false}
           variant="h5"
         >
           {title}

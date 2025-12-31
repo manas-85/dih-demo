@@ -60,6 +60,7 @@ export const CustomerInvoices: FC<CustomerInvoicesProps> = (props) => {
                     <IconButton
                       component={RouterLink}
                       href={paths.dashboard.invoices.details}
+                      prefetch={false}
                     >
                       <SvgIcon>
                         <ArrowRightIcon />

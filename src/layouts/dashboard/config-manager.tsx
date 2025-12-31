@@ -97,24 +97,24 @@ export const useSectionsManager = () => {
           </SvgIcon>
         ),
       },
-      {
-        title: 'Messages',
-        path: paths.dashboard.mail,
-        icon: (
-          <SvgIcon fontSize="small">
-            <FontAwesomeIcon icon={faEnvelope} />
-          </SvgIcon>
-        ),
-      },
-        {
-          title: 'Events',
-          path: paths.dashboard.eventLogs.summary.index,
-          icon: (
-            <SvgIcon fontSize="small">
-              <FontAwesomeIcon icon={faFileChartColumn} />
-            </SvgIcon>
-          ),
-        },
+      // {
+      //   title: 'Messages',
+      //   path: paths.dashboard.mail, // Route not implemented
+      //   icon: (
+      //     <SvgIcon fontSize="small">
+      //       <FontAwesomeIcon icon={faEnvelope} />
+      //     </SvgIcon>
+      //   ),
+      // },
+        // {
+        //   title: 'Events',
+        //   path: paths.dashboard.eventLogs.summary.index, // Route not implemented
+        //   icon: (
+        //     <SvgIcon fontSize="small">
+        //       <FontAwesomeIcon icon={faFileChartColumn} />
+        //     </SvgIcon>
+        //   ),
+        // },
        
       );
     }

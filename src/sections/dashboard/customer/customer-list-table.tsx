@@ -171,6 +171,7 @@ export const CustomerListTable: FC<CustomerListTableProps> = (props) => {
                           color="inherit"
                           component={RouterLink}
                           href={paths.dashboard.customers.details}
+                          prefetch={false}
                           variant="subtitle2"
                         >
                           {customer.name}
@@ -193,6 +194,7 @@ export const CustomerListTable: FC<CustomerListTableProps> = (props) => {
                     <IconButton
                       component={RouterLink}
                       href={paths.dashboard.customers.edit}
+                      prefetch={false}
                     >
                       <SvgIcon>
                         <Edit02Icon />

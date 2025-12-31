@@ -14,60 +14,61 @@ import { NavColor } from 'src/types/settings';
 import { useSettings } from 'src/lib/hooks/use-settings';
 
 const items = [
-  {
-    title: 'Projects',
-    path: paths.dashboard.projects.projects.index,
-    icon: (
-      <SvgIcon fontSize="small">
-        {/*<HomeSmileIcon />*/}
-      </SvgIcon>
-    ),
-  },
-  {
-    title: 'Locations',
-    path: paths.dashboard.projects.projects.locations,
-    icon: (
-      <SvgIcon fontSize="small">
-        {/*<BarChartSquare02Icon />*/}
-      </SvgIcon>
-    ),
-  },
-  {
-    title: 'Documents',
-    path: paths.dashboard.projects.projects.documents,
-    icon: (
-      <SvgIcon fontSize="small">
-        {/*<LineChartUp04Icon />*/}
-      </SvgIcon>
-    ),
-  },
-  {
-    title: 'Activity',
-    path: paths.dashboard.projects.projects.activity,
-    icon: (
-      <SvgIcon fontSize="small">
-        {/*<LineChartUp04Icon />*/}
-      </SvgIcon>
-    ),
-  },
-  {
-    title: 'Project Details',
-    path: paths.dashboard.projects.projects.details,
-    icon: (
-      <SvgIcon fontSize="small">
-        {/*<LineChartUp04Icon />*/}
-      </SvgIcon>
-    ),
-  },
-  {
-    title: 'Task Summary',
-    path: paths.dashboard.projects.projects.summary,
-    icon: (
-      <SvgIcon fontSize="small">
-        {/*<LineChartUp04Icon />*/}
-      </SvgIcon>
-    ),
-  },
+  // All project detail routes are commented out as they require dynamic [projectId] route structure which doesn't exist
+  // {
+  //   title: 'Projects',
+  //   path: paths.dashboard.projects.projects.index, // Route not implemented - requires /dashboard/projects/[projectId]/page.tsx
+  //   icon: (
+  //     <SvgIcon fontSize="small">
+  //       {/*<HomeSmileIcon />*/}
+  //     </SvgIcon>
+  //   ),
+  // },
+  // {
+  //   title: 'Locations',
+  //   path: paths.dashboard.projects.projects.locations, // Route not implemented
+  //   icon: (
+  //     <SvgIcon fontSize="small">
+  //       {/*<BarChartSquare02Icon />*/}
+  //     </SvgIcon>
+  //   ),
+  // },
+  // {
+  //   title: 'Documents',
+  //   path: paths.dashboard.projects.projects.documents, // Route not implemented
+  //   icon: (
+  //     <SvgIcon fontSize="small">
+  //       {/*<LineChartUp04Icon />*/}
+  //     </SvgIcon>
+  //   ),
+  // },
+  // {
+  //   title: 'Activity',
+  //   path: paths.dashboard.projects.projects.activity, // Route not implemented
+  //   icon: (
+  //     <SvgIcon fontSize="small">
+  //       {/*<LineChartUp04Icon />*/}
+  //     </SvgIcon>
+  //   ),
+  // },
+  // {
+  //   title: 'Project Details',
+  //   path: paths.dashboard.projects.projects.details, // Route not implemented
+  //   icon: (
+  //     <SvgIcon fontSize="small">
+  //       {/*<LineChartUp04Icon />*/}
+  //     </SvgIcon>
+  //   ),
+  // },
+  // {
+  //   title: 'Task Summary',
+  //   path: paths.dashboard.projects.projects.summary, // Route not implemented
+  //   icon: (
+  //     <SvgIcon fontSize="small">
+  //       {/*<LineChartUp04Icon />*/}
+  //     </SvgIcon>
+  //   ),
+  // },
 ];
 
 const useCssVars = (color: NavColor): Record<string, string> => {

@@ -12,7 +12,7 @@ import { Avatar, Box, Card, Grid, Stack, SvgIcon, Typography } from '@mui/materi
 import { alpha } from '@mui/system/colorManipulator';
 
 type UsersTabsValueType =
-  | 'summary'
+  // | 'summary' // Route not implemented
   | 'projects'
   | 'tasks'
   | 'workorder'
@@ -28,17 +28,17 @@ interface TabLayoutProps {
 }
 
 const tabs = [
-  { label: 'Summary', value: 'summary', href: paths.dashboard.myprojects.summary.index },
-  { label: 'Tasks', value: 'tasks', href: paths.dashboard.myprojects.tasks.index },
-  { label: 'Tracker', value: 'projects', href: paths.dashboard.myprojects.projectplan.index },
-  { label: 'Tickets', value: 'workorder', href: paths.dashboard.myprojects.workorder.index },
+  // { label: 'Summary', value: 'summary', href: paths.dashboard.myprojects.summary.index }, // Route not implemented
+  // { label: 'Tasks', value: 'tasks', href: paths.dashboard.myprojects.tasks.index }, // Route not implemented
+  // { label: 'Tracker', value: 'projects', href: paths.dashboard.myprojects.projectplan.index }, // Route not implemented
+  // { label: 'Tickets', value: 'workorder', href: paths.dashboard.myprojects.workorder.index }, // Route not implemented
   /* { label: 'Dependency', value: 'dependency', href: paths.dashboard.myprojects.dependencies.index }, */
-  { label: 'Locations', value: 'locations', href: paths.dashboard.myprojects.location.index },
-  { label: 'Media', value: 'media', href: paths.dashboard.myprojects.media.index },
+  // { label: 'Locations', value: 'locations', href: paths.dashboard.myprojects.location.index }, // Route not implemented
+  // { label: 'Media', value: 'media', href: paths.dashboard.myprojects.media.index }, // Route not implemented
   /* { label: 'Comments', value: 'comments', href: paths.dashboard.myprojects.comments.index },
   { label: 'Calender', value: 'calender', href: paths.dashboard.myprojects.calendar.index }, */
-  { label: 'Activity Logs', value: 'activity', href: paths.dashboard.myprojects.activity.index },
-  { label: 'Project Builder', value: 'builder', href: paths.dashboard.myprojects.builder.index },
+  // { label: 'Activity Logs', value: 'activity', href: paths.dashboard.myprojects.activity.index }, // Route not implemented
+  // { label: 'Project Builder', value: 'builder', href: paths.dashboard.myprojects.builder.index }, // Route not implemented
 ];
 
 export const TabLayout: FC<TabLayoutProps> = (props) => {

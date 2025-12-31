@@ -272,6 +272,7 @@ export const CustomerEditForm: FC<CustomerEditFormProps> = (props) => {
             component={RouterLink}
             disabled={formik.isSubmitting}
             href={paths.dashboard.customers.details}
+            prefetch={false}
           >
             Cancel
           </Button>
