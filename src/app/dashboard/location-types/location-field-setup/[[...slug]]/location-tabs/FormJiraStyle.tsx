@@ -991,6 +991,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         let draftId = currentDraftIdRef.current;
 
         // Prepare the data in PublishDraftRequest format
+        // Combine coreFields and fields to include all fields when saving
+        const allFields = [...coreFields, ...fields];
+        
         const draftRequest: PublishDraftRequest = {
           sections: sections.map((section, sectionIdx) => ({
             id: section.id ? section.id.toString() : null,
@@ -1006,7 +1009,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
             sortOrder: section.sortOrder ?? sectionIdx, // Use section.sortOrder instead of array index
             showOnSummaryPage: section.showOnSummaryPage || false,
             isDeleted: section.isDeleted || false, // Include isDeleted flag
-            fields: fields
+            fields: allFields
               .filter(field => field.sectionId === section.id)
               .map((field, fieldIdx) => ({
                 id: field.id ? field.id.toString() : null,
@@ -1148,7 +1151,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         setIsSavingDraft(false);
       }
     },
-    [locationTypeId, selectedCategoryId, sections, fields, showSnackbar]
+    [locationTypeId, selectedCategoryId, sections, fields, coreFields, showSnackbar]
   );
 
   /**
