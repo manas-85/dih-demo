@@ -796,7 +796,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
               ml: '12px',
             }}
           >
-            DASHBOARDS
+            Recent
           </Typography>
 
           <Scrollbar 
