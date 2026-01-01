@@ -16,6 +16,7 @@ import {
   faGrid2,
   faTrash,
   faChartLine,
+  faCopy,
 } from '@fortawesome/pro-regular-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
 import {
@@ -139,6 +140,12 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const [isDashboardMode, setIsDashboardMode] = useState<boolean>(false);
   const [dashboards, setDashboards] = useState<Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string }>>([]);
   const [isLoadingDashboards, setIsLoadingDashboards] = useState<boolean>(false);
+  const dashboardsRef = useRef<Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string }>>([]);
+
+  // Keep ref in sync with state
+  useEffect(() => {
+    dashboardsRef.current = dashboards;
+  }, [dashboards]);
 
   // Fetch chat history function
   const fetchChatHistory = async (modelName: string) => {
@@ -268,12 +275,22 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       setSelectedDashboardId(null);
       setIsDashboardMode(false);
       setDashboards([]);
+      dashboardsRef.current = [];
     };
 
-    const handleLoadDashboard = (event: Event) => {
+    const handleLoadDashboard = async (event: Event) => {
       const customEvent = event as CustomEvent;
       const dashboard_id = customEvent.detail?.dashboard_id;
       console.log(`📊 Side nav: Dashboard loaded: ${dashboard_id}`);
+      
+      // Set dashboard mode
+      setIsDashboardMode(true);
+      
+      // Fetch dashboards to ensure list is available for highlighting
+      if (dashboardsRef.current.length === 0) {
+        await fetchDashboards();
+      }
+      
       setSelectedDashboardId(dashboard_id || null);
       setActiveChatId(null); // Clear active chat when dashboard is selected
     };
@@ -315,6 +332,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     // Reset dashboard mode
     setIsDashboardMode(false);
     setDashboards([]);
+    dashboardsRef.current = [];
     
     // Navigate to the augment-ai page to reset to default view
     // Using replace to avoid adding to history, and adding a timestamp to force navigation
@@ -349,9 +367,11 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       console.log(`✅ Side nav: Dashboards loaded: ${dashboardArray.length} dashboards`);
       console.log('📊 Side nav: Dashboard array:', dashboardArray);
       setDashboards(dashboardArray);
+      dashboardsRef.current = dashboardArray;
     } catch (error) {
       console.error('❌ Side nav: Error fetching dashboards:', error);
       setDashboards([]);
+      dashboardsRef.current = [];
     } finally {
       setIsLoadingDashboards(false);
     }
@@ -460,6 +480,36 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     setChatToDelete(null);
   };
 
+  const handleCopyChat = async (index: number) => {
+    if (index !== null && filteredRecentItems[index]) {
+      const chat = filteredRecentItems[index];
+      const model = currentToggleOption === 'Insight' ? 'Athena Insight' 
+        : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
+        : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+        : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
+        : 'Athenahub';
+      
+      const moduleParam = currentToggleOption === 'Insight' ? 'Athena Insight'
+        : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
+        : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+        : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
+        : 'Athenahub';
+      
+      const chatUrl = `${window.location.origin}${paths.dashboard.augmentAi.index}?chat_id=${encodeURIComponent(chat.chat_id)}&module=${encodeURIComponent(moduleParam)}`;
+      
+      try {
+        await navigator.clipboard.writeText(chatUrl);
+        setSnackbarMessage('Chat link copied to clipboard');
+        setSnackbarOpen(true);
+      } catch (error) {
+        console.error('Error copying chat URL:', error);
+        setSnackbarMessage('Failed to copy chat link');
+        setSnackbarOpen(true);
+      }
+    }
+    handleMenuClose();
+  };
+
   const handleDashboardMenuOpen = (event: React.MouseEvent<HTMLElement>, index: number) => {
     event.stopPropagation();
     setDashboardMenuAnchorEl(event.currentTarget);
@@ -522,6 +572,24 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const handleDashboardDeleteDialogClose = () => {
     setIsDeleteDashboardDialogOpen(false);
     setDashboardToDelete(null);
+  };
+
+  const handleCopyDashboard = async (index: number) => {
+    if (index !== null && dashboards[index]) {
+      const dashboard = dashboards[index];
+      const dashboardUrl = `${window.location.origin}${paths.dashboard.augmentAi.index}?dashboard_id=${encodeURIComponent(dashboard.dashboard_id)}`;
+      
+      try {
+        await navigator.clipboard.writeText(dashboardUrl);
+        setSnackbarMessage('Dashboard link copied to clipboard');
+        setSnackbarOpen(true);
+      } catch (error) {
+        console.error('Error copying dashboard URL:', error);
+        setSnackbarMessage('Failed to copy dashboard link');
+        setSnackbarOpen(true);
+      }
+    }
+    handleDashboardMenuClose();
   };
 
   // Render drawer content (shared between mobile and desktop)
@@ -796,7 +864,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
               ml: '12px',
             }}
           >
-            DASHBOARDS
+            Recent
           </Typography>
 
           <Scrollbar 
@@ -958,10 +1026,45 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           <MenuItem
             onClick={() => {
               if (menuItemIndex !== null) {
+                handleCopyChat(menuItemIndex);
+              }
+            }}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1.5,
+              py: 1.5,
+              px: 2,
+              '&:hover': {
+                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+              },
+            }}
+          >
+            <FontAwesomeIcon 
+              icon={faCopy} 
+              style={{ 
+                fontSize: '14px',
+                color: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.text.primary,
+              }} 
+            />
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+              Copy Link
+            </Typography>
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              if (menuItemIndex !== null) {
                 handleDelete(menuItemIndex);
               }
             }}
-            sx={{ color: 'error.main' }}
+            sx={{ 
+              color: 'error.main',
+              py: 1.5,
+              px: 2,
+              '&:hover': {
+                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+              },
+            }}
           >
             Delete
           </MenuItem>
@@ -984,10 +1087,45 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           <MenuItem
             onClick={() => {
               if (dashboardMenuItemIndex !== null) {
+                handleCopyDashboard(dashboardMenuItemIndex);
+              }
+            }}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1.5,
+              py: 1.5,
+              px: 2,
+              '&:hover': {
+                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+              },
+            }}
+          >
+            <FontAwesomeIcon 
+              icon={faCopy} 
+              style={{ 
+                fontSize: '14px',
+                color: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.text.primary,
+              }} 
+            />
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+              Copy Link
+            </Typography>
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              if (dashboardMenuItemIndex !== null) {
                 handleDashboardDelete(dashboardMenuItemIndex);
               }
             }}
-            sx={{ color: 'error.main' }}
+            sx={{ 
+              color: 'error.main',
+              py: 1.5,
+              px: 2,
+              '&:hover': {
+                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+              },
+            }}
           >
             Delete
           </MenuItem>
@@ -1032,8 +1170,15 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         >
           <Alert 
             onClose={() => setSnackbarOpen(false)} 
-            severity={snackbarMessage.includes('successfully') ? 'success' : 'error'}
-            sx={{ width: '100%' }}
+            severity={snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard') ? 'success' : 'error'}
+            sx={{ 
+              width: '100%',
+              backgroundColor: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#4caf50' : undefined,
+              color: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#ffffff' : undefined,
+              '& .MuiAlert-icon': {
+                color: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#ffffff' : undefined,
+              },
+            }}
           >
             {snackbarMessage}
           </Alert>
@@ -1083,10 +1228,45 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         <MenuItem
           onClick={() => {
             if (menuItemIndex !== null) {
+              handleCopyChat(menuItemIndex);
+            }
+          }}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.5,
+            py: 1.5,
+            px: 2,
+            '&:hover': {
+              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+            },
+          }}
+        >
+          <FontAwesomeIcon 
+            icon={faCopy} 
+            style={{ 
+              fontSize: '14px',
+              color: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.text.primary,
+            }} 
+          />
+          <Typography variant="body2" sx={{ fontWeight: 500 }}>
+            Copy Link
+          </Typography>
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            if (menuItemIndex !== null) {
               handleDelete(menuItemIndex);
             }
           }}
-          sx={{ color: 'error.main' }}
+          sx={{ 
+            color: 'error.main',
+            py: 1.5,
+            px: 2,
+            '&:hover': {
+              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+            },
+          }}
         >
           Delete
         </MenuItem>
@@ -1109,10 +1289,45 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         <MenuItem
           onClick={() => {
             if (dashboardMenuItemIndex !== null) {
+              handleCopyDashboard(dashboardMenuItemIndex);
+            }
+          }}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.5,
+            py: 1.5,
+            px: 2,
+            '&:hover': {
+              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+            },
+          }}
+        >
+          <FontAwesomeIcon 
+            icon={faCopy} 
+            style={{ 
+              fontSize: '14px',
+              color: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.text.primary,
+            }} 
+          />
+          <Typography variant="body2" sx={{ fontWeight: 500 }}>
+            Copy Link
+          </Typography>
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            if (dashboardMenuItemIndex !== null) {
               handleDashboardDelete(dashboardMenuItemIndex);
             }
           }}
-          sx={{ color: 'error.main' }}
+          sx={{ 
+            color: 'error.main',
+            py: 1.5,
+            px: 2,
+            '&:hover': {
+              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+            },
+          }}
         >
           Delete
         </MenuItem>
@@ -1157,8 +1372,15 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       >
         <Alert 
           onClose={() => setSnackbarOpen(false)} 
-          severity={snackbarMessage.includes('successfully') ? 'success' : 'error'}
-          sx={{ width: '100%' }}
+          severity={snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard') ? 'success' : 'error'}
+          sx={{ 
+            width: '100%',
+            backgroundColor: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#4caf50' : undefined,
+            color: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#ffffff' : undefined,
+            '& .MuiAlert-icon': {
+              color: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#ffffff' : undefined,
+            },
+          }}
         >
           {snackbarMessage}
         </Alert>

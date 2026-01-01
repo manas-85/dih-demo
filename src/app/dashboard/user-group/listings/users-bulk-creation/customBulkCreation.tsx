@@ -1382,28 +1382,38 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       }
     }
 
-    // Reset counters
-    setSaveResults({ successCount: 0, errorCount: 0 });
-
-    // Initialize counters
-    let successCount = 0;
-    let errorCount = 0;
-
     // Get the latest row data directly from state to avoid stale data
     const currentRows = rowsRef.current;
 
     // Only save rows that have content and are not already saved
     let rowsWithContent = currentRows.filter(row => hasContent(row) && row.saveStatus !== 'saved');
 
+    // Use Case 3: If all rows with content are already saved (errors were deleted),
+    // no backend action needed, just auto-close
+    if (rowsWithContent.length === 0) {
+      const allSavedRows = currentRows.filter(row => row.saveStatus === 'saved');
+      if (allSavedRows.length > 0) {
+        setIsSaving(false);
+        showSnackbar('success', `${allSavedRows.length} ${allSavedRows.length === 1 ? 'user has' : 'users have'} been successfully created.`);
+        if (onClose) {
+          setTimeout(() => {
+            onClose();
+          }, 1500);
+        }
+        return;
+      }
+    }
+
     // Validate all rows before saving (strict mode = true)
     const validatedRows = rowsWithContent.map(row => validateRow(row, currentRows, true));
     const invalidRows = validatedRows.filter(row => !isRowValid(row));
 
+    // Separate valid and invalid rows
+    const validRows = validatedRows.filter(row => isRowValid(row));
+    const rowsToSave = validRows;
+
+    // If there are validation errors, update state with errors but don't block saving valid rows
     if (invalidRows.length > 0) {
-      setIsSaving(false);
-      const errorText = invalidRows.length === 1 ? 'error' : 'errors';
-      const rowText = invalidRows.length === 1 ? 'row' : 'rows';
-      showSnackbar('error', `Please fix validation ${errorText} in ${invalidRows.length} ${rowText} before saving`);
       // Update state with validation errors
       setRowsAssetDecom(prev =>
         prev.map(row => {
@@ -1411,59 +1421,70 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
           return validatedRow || row;
         })
       );
-      return;
     }
 
-    for (const row of rowsWithContent) {
-      // Re-read from rowsRef to get the absolute latest data right before saving
-      // This ensures any edits made after the initial snapshot are included
-      const latestRowData = rowsRef.current.find(r => r.id === row.id) || row;
+    // Initialize counters
+    let successCount = 0;
+    let errorCount = 0;
 
-      // Update row status to loading
-      setRowsAssetDecom(prev => prev.map(r => (r.id === row.id ? { ...r, saveStatus: 'loading' as const } : r)));
+    // Save only valid rows (Use Case 2: Some valid, some invalid)
+    if (rowsToSave.length > 0) {
+      for (const row of rowsToSave) {
+        // Re-read from rowsRef to get the absolute latest data right before saving
+        // This ensures any edits made after the initial snapshot are included
+        const latestRowData = rowsRef.current.find(r => r.id === row.id) || row;
 
-      // Save with the absolute latest data
-      const result = await saveRowToAPI(latestRowData);
+        // Update row status to loading
+        setRowsAssetDecom(prev => prev.map(r => (r.id === row.id ? { ...r, saveStatus: 'loading' as const } : r)));
 
-      if (result.success) {
-        successCount++;
-        // Mark row as saved instead of removing it
-        setRowsAssetDecom(prev => prev.map(r => (r.id === row.id ? { ...r, saveStatus: 'saved' as const } : r)));
-      } else {
-        errorCount++;
-        // Update row with error
-        setRowsAssetDecom(prev =>
-          prev.map(r =>
-            r.id === row.id
-              ? {
-                  ...r,
-                  saveStatus: 'error' as const,
-                  saveError: result.error,
-                }
-              : r
-          )
-        );
+        // Save with the absolute latest data
+        const result = await saveRowToAPI(latestRowData);
+
+        if (result.success) {
+          successCount++;
+          // Mark row as saved instead of removing it
+          setRowsAssetDecom(prev => prev.map(r => (r.id === row.id ? { ...r, saveStatus: 'saved' as const } : r)));
+        } else {
+          errorCount++;
+          // Update row with error
+          setRowsAssetDecom(prev =>
+            prev.map(r =>
+              r.id === row.id
+                ? {
+                    ...r,
+                    saveStatus: 'error' as const,
+                    saveError: result.error,
+                  }
+                : r
+            )
+          );
+        }
       }
     }
 
+    // Count validation errors (rows that failed validation)
+    const validationErrorCount = invalidRows.length;
+
     setIsSaving(false);
 
-    // Update state with final counts
-    setSaveResults({ successCount, errorCount });
+    // Update state with final counts (validation errors + save errors)
+    setSaveResults({ 
+      successCount, 
+      errorCount: validationErrorCount + errorCount 
+    });
 
-    // Show summary message and auto-close if all successful
-    if (errorCount === 0 && successCount > 0) {
-      showSnackbar('success', `Successfully created ${successCount} user${successCount > 1 ? 's' : ''}`);
+    // Use Case 1: No validation errors, all users created successfully → auto-close
+    // Use Case 4: Errors fixed, all remaining rows created successfully → auto-close
+    if (validationErrorCount === 0 && errorCount === 0 && successCount > 0) {
+      showSnackbar('success', `${successCount} ${successCount === 1 ? 'user has' : 'users have'} been successfully created.`);
       if (onClose) {
         setTimeout(() => {
           onClose();
         }, 1500);
       }
-    } else if (errorCount > 0 && successCount > 0) {
-      showSnackbar('warning', `Created ${successCount} user${successCount > 1 ? 's' : ''}, ${errorCount} failed`);
-    } else if (errorCount > 0 && successCount === 0) {
-      showSnackbar('error', `Failed to create ${errorCount} user${errorCount > 1 ? 's' : ''}`);
     }
+    // Use Case 2: Some valid, some invalid → slider stays open, show banners
+    // (Banners are already handled by the saveResults state updates above)
   };
 
   React.useEffect(() => {
@@ -2990,48 +3011,29 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               }}
             >
               <Stack spacing={2} sx={{ width: '100%' }}>
-                {saveResults.errorCount == 0 ? (
-                  <></>
-                ) : (
-                  <>
-                    <Stack flexDirection='row' gap={2}>
-                      <Alert severity='error' sx={{ flexGrow: 1 }}>
-                        {saveResults.errorCount} {saveResults.errorCount === 1 ? 'row' : 'rows'} failed validation. Please fix the{' '}
-                        {saveResults.errorCount === 1 ? 'error' : 'errors'} and validate again
-                      </Alert>
-                      <Button 
-                        sx={{ minWidth: '98px' }} 
-                        onClick={() => {
-                          // Show only error rows
-                          setShowOnlyErrors(true);
-                        }}
-                      >
-                        Review
-                      </Button>
-                    </Stack>
-                  </>
+                {/* Success Banner - Show when users are successfully created */}
+                {saveResults.successCount > 0 && (
+                  <Alert severity='success' sx={{ flexGrow: 1 }}>
+                    {saveResults.successCount} {saveResults.successCount === 1 ? 'user has' : 'users have'} been successfully created.
+                  </Alert>
                 )}
 
-                {saveResults.successCount == 0 ? (
-                  <></>
-                ) : (
-                  <>
-                    <Stack flexDirection='row' gap={2}>
-                      <Alert severity='success' sx={{ flexGrow: 1 }}>
-                        {saveResults.successCount} {saveResults.successCount === 1 ? 'row' : 'rows'} successfully validated and processed
-                      </Alert>
-                      <Button
-                        onClick={() => {
-                          const dismissCurrentAlertBox = (incomingBit: boolean) => {
-                            setSaveResults({ successCount: 0, errorCount: saveResults.errorCount });
-                          };
-                          dismissCurrentAlertBox(true);
-                        }}
-                      >
-                        Proceed
-                      </Button>
-                    </Stack>
-                  </>
+                {/* Error Banner - Show when there are validation errors */}
+                {saveResults.errorCount > 0 && (
+                  <Stack flexDirection='row' gap={2}>
+                    <Alert severity='error' sx={{ flexGrow: 1 }}>
+                      {saveResults.errorCount} {saveResults.errorCount === 1 ? 'row could not be created due to validation errors. Please fix the error and create again' : 'rows could not be created due to validation errors. Please fix the errors and create again'}
+                    </Alert>
+                    <Button 
+                      sx={{ minWidth: '98px' }} 
+                      onClick={() => {
+                        // Show only error rows
+                        setShowOnlyErrors(true);
+                      }}
+                    >
+                      Review errors
+                    </Button>
+                  </Stack>
                 )}
 
                 <Stack sx={{ height: 'calc(100vh - 142px)', display: 'flex', flexDirection: 'column' }}>
