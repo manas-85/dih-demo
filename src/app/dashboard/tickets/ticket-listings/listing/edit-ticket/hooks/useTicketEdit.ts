@@ -23,6 +23,7 @@ import {
   DefaultFieldIds,
   ApiTicketResponse,
   TicketTypeConfiguration,
+  MediaFilePayload,
 } from '@/types/tickets';
 import {
   fetchTicket,
@@ -641,9 +642,10 @@ export const useTicketEdit = (
 
   /**
    * File handling functions
+   * fieldId: if provided, this is a custom Document field; otherwise, it's the system Attachment field
    */
   const handleFilesDrop = useCallback(
-    (newFiles: File[]): void => {
+    (newFiles: File[], fieldId?: string): void => {
       // Validate files using common validation function
       const { validFiles, rejectedFiles } = validateFiles(newFiles);
       
@@ -658,56 +660,103 @@ export const useTicketEdit = (
       
       // Only add valid files to state
       if (validFiles.length > 0) {
-        updateFormState({
-          files: [...formState.files, ...validFiles],
-        });
+        if (fieldId) {
+          // Custom Document field - store in dynamicFieldValues
+          const currentFiles = formState.dynamicFieldValues[fieldId] || [];
+          updateFormState({
+            dynamicFieldValues: {
+              ...formState.dynamicFieldValues,
+              [fieldId]: [...currentFiles, ...validFiles]
+            }
+          });
+        } else {
+          // System Attachment field - store in formState.files
+          updateFormState({
+            files: [...formState.files, ...validFiles],
+          });
+        }
       }
     },
-    [formState.files, updateFormState, enqueueSnackbar]
+    [formState.files, formState.dynamicFieldValues, updateFormState, enqueueSnackbar]
   );
 
   const handleFileRemove = useCallback(
-    (file: File & { id?: string; mediaFileId?: string; objectName?: string; name?: string; path?: string }): void => {
+    (file: File & { id?: string; mediaFileId?: string; objectName?: string; name?: string; path?: string }, fieldId?: string): void => {
       const fileToRemove = file;
       const objectName = fileToRemove.objectName;
       const fileName = fileToRemove.name || '';
 
-      // Remove from files array
-      const updatedFiles = formState.files.filter(_file => {
-        const fileObj = _file as File & { id?: string; mediaFileId?: string; path?: string; name?: string };
-        // Prefer stable id for existing files (check both id and mediaFileId)
-        const aId = fileObj.id || fileObj.mediaFileId || '';
-        const bId = fileToRemove.id || fileToRemove.mediaFileId || '';
-        if (aId || bId) {
-          return String(aId) !== String(bId);
-        }
-        // Fallback to path or name comparison for new files
-        if (fileObj.path || fileToRemove.path) return fileObj.path !== fileToRemove.path;
-        return fileObj.name !== fileToRemove.name;
-      });
+      if (fieldId) {
+        // Custom Document field - remove from dynamicFieldValues
+        const currentFiles = (formState.dynamicFieldValues[fieldId] || []) as File[];
+        const updatedFiles = currentFiles.filter(_file => {
+          const fileObj = _file as File & { id?: string; mediaFileId?: string; path?: string; name?: string };
+          // Prefer stable id for existing files (check both id and mediaFileId)
+          const aId = fileObj.id || fileObj.mediaFileId || '';
+          const bId = fileToRemove.id || fileToRemove.mediaFileId || '';
+          if (aId || bId) {
+            return String(aId) !== String(bId);
+          }
+          // Fallback to path or name comparison for new files
+          if (fileObj.path || fileToRemove.path) return fileObj.path !== fileToRemove.path;
+          return fileObj.name !== fileToRemove.name;
+        });
+        
+        updateFormState({
+          dynamicFieldValues: {
+            ...formState.dynamicFieldValues,
+            [fieldId]: updatedFiles
+          }
+        });
+      } else {
+        // System Attachment field - remove from formState.files
+        const updatedFiles = formState.files.filter(_file => {
+          const fileObj = _file as File & { id?: string; mediaFileId?: string; path?: string; name?: string };
+          // Prefer stable id for existing files (check both id and mediaFileId)
+          const aId = fileObj.id || fileObj.mediaFileId || '';
+          const bId = fileToRemove.id || fileToRemove.mediaFileId || '';
+          if (aId || bId) {
+            return String(aId) !== String(bId);
+          }
+          // Fallback to path or name comparison for new files
+          if (fileObj.path || fileToRemove.path) return fileObj.path !== fileToRemove.path;
+          return fileObj.name !== fileToRemove.name;
+        });
 
-      // Also remove from uploadedFiles if it was a newly uploaded file
-      const updatedUploadedFiles = formState.uploadedFiles?.filter((uploaded: UploadFileResponse) => {
-        if (objectName && uploaded.objectName === objectName) return false;
-        if (fileName && uploaded.fileName === fileName) return false;
-        return true;
-      }) || [];
+        // Also remove from uploadedFiles if it was a newly uploaded file
+        const updatedUploadedFiles = formState.uploadedFiles?.filter((uploaded: UploadFileResponse) => {
+          if (objectName && uploaded.objectName === objectName) return false;
+          if (fileName && uploaded.fileName === fileName) return false;
+          return true;
+        }) || [];
 
-      updateFormState({
-        files: updatedFiles,
-        uploadedFiles: updatedUploadedFiles,
-      });
+        updateFormState({
+          files: updatedFiles,
+          uploadedFiles: updatedUploadedFiles,
+        });
+      }
     },
-    [formState.files, formState.uploadedFiles, updateFormState]
+    [formState.files, formState.uploadedFiles, formState.dynamicFieldValues, updateFormState]
   );
 
-  const handleFilesRemoveAll = useCallback((): void => {
-    updateFormState({
-      files: [],
-      uploadedFiles: [],
-      isUploadDocumentComplete: false,
-    });
-  }, [updateFormState]);
+  const handleFilesRemoveAll = useCallback((fieldId?: string): void => {
+    if (fieldId) {
+      // Custom Document field - clear from dynamicFieldValues
+      updateFormState({ 
+        dynamicFieldValues: {
+          ...formState.dynamicFieldValues,
+          [fieldId]: []
+        }
+      });
+    } else {
+      // System Attachment field - clear from formState.files
+      updateFormState({
+        files: [],
+        uploadedFiles: [],
+        isUploadDocumentComplete: false,
+      });
+    }
+  }, [formState.dynamicFieldValues, updateFormState]);
 
   /**
    * Uploads files to storage
@@ -779,19 +828,45 @@ export const useTicketEdit = (
   // Effect to auto-upload files when they are added
   // Only upload new files (not existing files from API which have id, mediaFileId, or isExisting properties)
   useEffect(() => {
-    // Filter out existing files - they should NOT trigger POST upload (use GET via proxy URL instead)
-    const newFiles = formState.files.filter(isNewFile);
-
+    if (formState.showProgress) return; // Don't start new upload if one is in progress
+    
     const uploadedFiles = Array.isArray(formState.uploadedFiles) ? formState.uploadedFiles : [];
-    const filesToUpload = newFiles.filter((file: File) => 
+    const allFilesToUpload: File[] = [];
+    
+    // Filter out existing files from system Attachment field - they should NOT trigger POST upload (use GET via proxy URL instead)
+    const newAttachmentFiles = formState.files.filter(isNewFile);
+    const attachmentFilesToUpload = newAttachmentFiles.filter((file: File) => 
       !uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
     );
+    allFilesToUpload.push(...attachmentFilesToUpload);
+    
+    // Check custom Document fields
+    if (formState.ticketTypeConfiguration?.configuredFields) {
+      formState.ticketTypeConfiguration.configuredFields.forEach(field => {
+        const dataTypeId = field.dataTypeId;
+        const isDocument = dataTypeId === DataTypeEnum.Document || 
+                         dataTypeId === DataTypeEnum.Image || 
+                         dataTypeId === DataTypeEnum.Media;
+        const isAttachment = field.defaultFieldId === DefaultFieldIds.Attachment;
+        
+        // Only process custom Document fields (not the system Attachment field)
+        if (isDocument && !isAttachment) {
+          const customFiles = (formState.dynamicFieldValues[field.id] as File[] || []).filter(isNewFile);
+          const customFilesToUpload = customFiles.filter((file: File) => 
+            !uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
+          );
+          allFilesToUpload.push(...customFilesToUpload);
+        }
+      });
+    }
+    
+    const filesToUpload = allFilesToUpload;
 
     if (filesToUpload.length > 0 && !formState.showProgress) {
       handleFileUpload(filesToUpload);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formState.files]);
+  }, [formState.files, formState.dynamicFieldValues]);
 
   // ============================================================================
   // Ticket Update
@@ -835,21 +910,47 @@ export const useTicketEdit = (
       );
 
       // Check if there are new files that need to be uploaded BEFORE building final payload
-      const newFiles = formStateRef.current.files.filter(isNewFile);
-      const filesToUpload = newFiles.filter((file: File) => 
+      // Check both Attachment field and custom Document fields
+      const allFilesToUpload: File[] = [];
+      
+      // Check system Attachment field
+      const newAttachmentFiles = formStateRef.current.files.filter(isNewFile);
+      const attachmentFilesToUpload = newAttachmentFiles.filter((file: File) => 
         !formStateRef.current.uploadedFiles?.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
       );
+      allFilesToUpload.push(...attachmentFilesToUpload);
+      
+      // Check custom Document fields
+      const customDocumentFields = configured.filter(field => {
+        const dataTypeId = field.dataTypeId;
+        const isDocument = dataTypeId === DataTypeEnum.Document || 
+                         dataTypeId === DataTypeEnum.Image || 
+                         dataTypeId === DataTypeEnum.Media;
+        const isAttachment = field.defaultFieldId === DefaultFieldIds.Attachment;
+        return isDocument && !isAttachment;
+      });
+      
+      customDocumentFields.forEach(field => {
+        const customFiles = (formStateRef.current.dynamicFieldValues[field.id] as File[] || []).filter(isNewFile);
+        const customFilesToUpload = customFiles.filter((file: File) => 
+          !formStateRef.current.uploadedFiles?.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
+        );
+        allFilesToUpload.push(...customFilesToUpload);
+      });
 
-      if (filesToUpload.length > 0) {
+      if (allFilesToUpload.length > 0) {
         // Upload files first if not already uploaded
-        await handleFileUpload(filesToUpload);
+        await handleFileUpload(allFilesToUpload);
         
         // Wait for upload to complete and state to update
         await new Promise(resolve => setTimeout(resolve, 1000));
 
-        // Rebuild additions with newly uploaded files
+        // Rebuild additions with newly uploaded files for ALL Document fields
+        const uploadedFiles = formStateRef.current.uploadedFiles || [];
+        
+        // Rebuild Attachment field additions
         const attachField = configured.find(c => c.defaultFieldId === DefaultFieldIds.Attachment);
-        if (attachField && formStateRef.current.uploadedFiles) {
+        if (attachField && uploadedFiles.length > 0) {
           // Remove old additions and rebuild with new upload responses
           const oldAdditionsIndex = fieldResponses.findIndex(
             fr => fr.fieldTemplateId === attachField.id && fr.mediaFiles?.some(mf => !('id' in mf && mf.id))
@@ -859,21 +960,75 @@ export const useTicketEdit = (
           }
 
           // Rebuild additions with uploaded file paths from uploadedFiles state
-          const newAdditions = rebuildFileAdditionsAfterUpload(
-            attachField,
-            formStateRef.current.uploadedFiles
-          );
+          // Filter to only include files that are in formState.files
+          const attachmentFileNames = new Set((formStateRef.current.files || []).map((f: File) => f.name));
+          const attachmentAdditions = uploadedFiles
+            .filter((uploadResponse: UploadFileResponse) => 
+              uploadResponse?.objectPath && 
+              uploadResponse?.fileName && 
+              attachmentFileNames.has(uploadResponse.fileName)
+            )
+            .map((uploadResponse: UploadFileResponse) => ({
+              id: null,
+              fileName: uploadResponse.fileName || '',
+              fileUrl: uploadResponse.objectPath,
+              objectName: uploadResponse.objectName || '',
+              mediaType: uploadResponse.contentType || 'application/octet-stream',
+              fileSize: uploadResponse.fileSizeBytes || 0,
+            }))
+            .filter((m: MediaFilePayload | null): m is MediaFilePayload => m !== null);
 
-          if (newAdditions.length > 0) {
+          if (attachmentAdditions.length > 0) {
             fieldResponses.push({
               fieldTemplateId: attachField.id,
               fieldName: attachField.fieldName,
               displayName: attachField.displayName,
               defaultFieldId: attachField.defaultFieldId,
-              mediaFiles: newAdditions,
+              mediaFiles: attachmentAdditions,
             });
           }
         }
+        
+        // Rebuild custom Document field additions
+        customDocumentFields.forEach(field => {
+          const customFiles = formStateRef.current.dynamicFieldValues[field.id] as File[] || [];
+          const customFileNames = new Set(customFiles.map((f: File) => f.name));
+          
+          // Remove old additions for this field
+          const oldAdditionsIndex = fieldResponses.findIndex(
+            fr => fr.fieldTemplateId === field.id && fr.mediaFiles?.some(mf => !('id' in mf && mf.id))
+          );
+          if (oldAdditionsIndex >= 0) {
+            fieldResponses.splice(oldAdditionsIndex, 1);
+          }
+          
+          // Rebuild additions with uploaded file paths from uploadedFiles state
+          const customAdditions = uploadedFiles
+            .filter((uploadResponse: UploadFileResponse) => 
+              uploadResponse?.objectPath && 
+              uploadResponse?.fileName && 
+              customFileNames.has(uploadResponse.fileName)
+            )
+            .map((uploadResponse: UploadFileResponse) => ({
+              id: null,
+              fileName: uploadResponse.fileName || '',
+              fileUrl: uploadResponse.objectPath,
+              objectName: uploadResponse.objectName || '',
+              mediaType: uploadResponse.contentType || 'application/octet-stream',
+              fileSize: uploadResponse.fileSizeBytes || 0,
+            }))
+            .filter((m: MediaFilePayload | null): m is MediaFilePayload => m !== null);
+
+          if (customAdditions.length > 0) {
+            fieldResponses.push({
+              fieldTemplateId: field.id,
+              fieldName: field.fieldName,
+              displayName: field.displayName,
+              defaultFieldId: field.defaultFieldId,
+              mediaFiles: customAdditions,
+            });
+          }
+        });
       }
 
       // Determine if allowTicketLinking changed vs original ticket data
@@ -898,10 +1053,25 @@ export const useTicketEdit = (
       }
 
       // Short-circuit only if nothing changed at all (no field diffs and linkage unchanged)
+      // IMPORTANT: Check fieldResponses AFTER file uploads and rebuilds are complete
       if (fieldResponses.length === 0 && !allowChanged) {
         enqueueSnackbar('info', 'No changes to update');
         updateFormState({ buttonLoading: false });
         return;
+      }
+      
+      // Debug logging to help diagnose issues
+      if (process.env.NODE_ENV === 'development') {
+        console.log('📤 Update payload:', {
+          fieldResponsesCount: fieldResponses.length,
+          allowChanged,
+          fieldResponses: fieldResponses.map(fr => ({
+            fieldId: fr.fieldTemplateId,
+            fieldName: fr.fieldName,
+            hasMediaFiles: !!(fr.mediaFiles && fr.mediaFiles.length > 0),
+            mediaFilesCount: fr.mediaFiles?.length || 0,
+          })),
+        });
       }
 
       await updateTicketPartial(ticketId, payload);
