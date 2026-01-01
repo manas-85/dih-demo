@@ -311,6 +311,7 @@ const Page = () => {
   const progressBarStartTimeRef = useRef<number | null>(null);
   const conversationHistoryRef = useRef(conversationHistory);
   const shouldStartStreamingRef = useRef(shouldStartStreaming);
+  const isInitialMountRef = useRef(true);
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
   const questionHeadingRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
   const [searchDialogOpen, setSearchDialogOpen] = useState<boolean>(false);
@@ -682,7 +683,8 @@ const Page = () => {
     : groupedChatHistory;
 
   const handleNewChatClick = () => {
-    router.replace(`${paths.dashboard.augmentAi.index}?new=${Date.now()}`);
+    // Clear URL completely first
+    router.replace(paths.dashboard.augmentAi.index);
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
@@ -1874,6 +1876,7 @@ const Page = () => {
 
   useEffect(() => {
     const handleNewChat = () => {
+      // Clear all state completely
       setViewMode('prompt');
       setSearchInput('');
       setBottomInput('');
@@ -1900,7 +1903,14 @@ const Page = () => {
       setSelectedDashboard(null);
       setDashboardState(null);
       setIsLoadingDashboardState(false);
-      console.log('🆕 New Chat: Reset chat_id and conversation context');
+      
+      // Close any open menus
+      setAugmentMenuAnchorEl(null);
+      
+      // Clear URL to ensure clean state
+      router.replace(paths.dashboard.augmentAi.index);
+      
+      console.log('🆕 New Chat: Reset all state and cleared URL');
     };
     window.addEventListener('augmentAiNewChat', handleNewChat);
     return () => {
@@ -1935,6 +1945,7 @@ const Page = () => {
       setIsDashboardMode(true);
       setViewMode('prompt'); // Use 'prompt' mode to show dashboard view
       setBannerVisible(false);
+      setAugmentMenuAnchorEl(null); // Close menu
     };
 
     const handleLoadDashboard = async (event: Event) => {
@@ -1943,6 +1954,9 @@ const Page = () => {
         dashboard_name: string;
       }>;
       const { dashboard_id, dashboard_name } = customEvent.detail;
+      
+      // Close any open menus
+      setAugmentMenuAnchorEl(null);
       
       try {
         setIsLoadingDashboardState(true);
@@ -1983,6 +1997,15 @@ const Page = () => {
         console.log('📊 Charts count:', visualsData?.charts?.length || 0);
         setDashboardState(visualsData);
         setDashboardUpdatedAt(state?.state?.updated_at || null);
+        
+        // Update URL with dashboard_id (same pattern as chat)
+        const newUrl = `${paths.dashboard.augmentAi.index}?dashboard_id=${encodeURIComponent(dashboard_id)}`;
+        router.replace(newUrl, { scroll: false });
+        
+        // Mark initial mount as complete after loading dashboard
+        if (isInitialMountRef.current) {
+          isInitialMountRef.current = false;
+        }
       } catch (error) {
         console.error('❌ Error loading dashboard state:', error);
         setDashboardState(null);
@@ -2102,6 +2125,11 @@ const Page = () => {
                   : 'Athenahub';
         const newUrl = `${paths.dashboard.augmentAi.index}?chat_id=${encodeURIComponent(chat_id)}&module=${encodeURIComponent(moduleParam)}`;
         router.replace(newUrl, { scroll: false });
+        
+        // Mark initial mount as complete after loading chat
+        if (isInitialMountRef.current) {
+          isInitialMountRef.current = false;
+        }
 
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
@@ -2187,12 +2215,54 @@ const Page = () => {
   useEffect(() => {
     const chatId = searchParams.get('chat_id');
     const moduleParam = searchParams.get('module');
+    const dashboardId = searchParams.get('dashboard_id');
 
-    if (!chatId || !moduleParam) {
+    // Only handle URL parameters on initial mount (page refresh)
+    // Direct clicks use event handlers, not this useEffect
+    const isInitialMount = isInitialMountRef.current;
+    if (!isInitialMount) {
       return;
     }
 
-    if (isLoadingChatDetails || chatId === currentChatId) {
+    // Handle dashboard_id from URL (page refresh only)
+    if (dashboardId) {
+      // Don't load if already loading
+      if (isLoadingDashboardState) {
+        return;
+      }
+      
+      // Don't load if it's the same dashboard
+      if (dashboardId === selectedDashboard?.dashboard_id) {
+        return;
+      }
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('augmentAiLoadDashboard', {
+            detail: {
+              dashboard_id: dashboardId,
+              dashboard_name: '',
+            },
+          })
+        );
+      }
+      return;
+    }
+
+    // Handle chat_id from URL (page refresh only)
+    if (!chatId || !moduleParam) {
+      // Mark initial mount as complete if no URL params
+      isInitialMountRef.current = false;
+      return;
+    }
+
+    // Don't load if already loading
+    if (isLoadingChatDetails) {
+      return;
+    }
+    
+    // Don't load if it's the same chat
+    if (chatId === currentChatId) {
       return;
     }
 
@@ -2216,7 +2286,10 @@ const Page = () => {
         })
       );
     }
-  }, [searchParams.toString()]);
+    
+    // Mark initial mount as complete after dispatching event
+    isInitialMountRef.current = false;
+  }, [searchParams.toString(), isLoadingDashboardState, selectedDashboard, isLoadingChatDetails, currentChatId]);
 
   const handleSidebarToggle = () => {
     const newState = !sidebarExpanded;
