@@ -35,9 +35,9 @@ interface DynamicFieldRendererProps {
   onLocationInputChange: (event: any, newInputValue: string) => void;
   onAssigneeChange: (event: any, newValue: AssigneeOption[] | null) => void;
   fetchAssignees: (search: string) => void;
-  onFilesDrop: (newFiles: File[]) => void;
-  onFileRemove: (file: File) => void;
-  onFilesRemoveAll: () => void;
+  onFilesDrop: (newFiles: File[], fieldId?: string) => void;
+  onFileRemove: (file: File, fieldId?: string) => void;
+  onFilesRemoveAll: (fieldId?: string) => void;
   onUploadStart: () => void;
   fetchLocations: (search: string) => void;
   generateAvatarInitials: (name: string) => string;
@@ -266,11 +266,20 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
     }
     
     // DOCUMENT / MEDIA: handled separately via files
+    // For custom Document fields, check dynamicFieldValues first
     if (
       dataTypeId === DataTypeEnum.Document ||
       dataTypeId === DataTypeEnum.Image ||
       dataTypeId === DataTypeEnum.Media
     ) {
+      // If it's a custom Document field (not system Attachment), check dynamicFieldValues
+      if (!isAttachment) {
+        const customFiles = formState.dynamicFieldValues[field.id];
+        if (Array.isArray(customFiles)) {
+          return customFiles;
+        }
+      }
+      // For system Attachment or if no custom files found, return empty array
       return [];
     }
 
@@ -714,6 +723,14 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       );
 
     case DataTypeEnum.Document:
+      // Check if this is the system Attachment field or a custom Document field
+      const isSystemAttachment = isAttachment;
+      // For custom Document fields, get files from dynamicFieldValues
+      // For system Attachment field, use formState.files
+      const fieldFiles = isSystemAttachment 
+        ? formState.files 
+        : (getFieldValue() || []);
+      
       return (
         <TableRow key={fieldKey}>
           <TableCell className='longHeight-Attachmentlabel'>
@@ -724,10 +741,10 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             <FileDropzone
               accept={{ 'image/*, document/*': [] }}
               caption='Upload files (PDF, DOCX, XLS, CSV, PNG, JPG) – Max size: 10MB'
-              files={formState.files}
-              onDrop={onFilesDrop}
-              onRemove={onFileRemove}
-              onRemoveAll={onFilesRemoveAll}
+              files={fieldFiles}
+              onDrop={(newFiles) => onFilesDrop(newFiles, isSystemAttachment ? undefined : field.id)}
+              onRemove={(file) => onFileRemove(file, isSystemAttachment ? undefined : field.id)}
+              onRemoveAll={() => onFilesRemoveAll(isSystemAttachment ? undefined : field.id)}
               onUpload={onUploadStart}
               uploadDone={formState.isUploadDocumentComplete}
             />

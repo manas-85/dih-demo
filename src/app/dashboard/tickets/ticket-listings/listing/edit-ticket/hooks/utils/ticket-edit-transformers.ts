@@ -19,6 +19,7 @@ import {
   ApiTicketResponse,
 } from '@/types/tickets';
 import { DropdownSelection } from '@/types/common';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
 import {
   getProperty,
   extractFieldId,
@@ -259,6 +260,27 @@ export function mapFieldValue(
   locationsOptions: LocationOption[],
   priorities: PriorityOption[]
 ): void {
+  // Handle Document/Image/Media fields with mediaFiles
+  const dataTypeId = configuredField.dataTypeId;
+  const isDocument = dataTypeId === DataTypeEnum.Document || 
+                     dataTypeId === DataTypeEnum.Image || 
+                     dataTypeId === DataTypeEnum.Media;
+  const isAttachment = configuredField.defaultFieldId === DefaultFieldIds.Attachment;
+  
+  if (isDocument && fieldResponse.mediaFiles && fieldResponse.mediaFiles.length > 0) {
+    if (isAttachment) {
+      // System Attachment field - store in formState.files
+      formState.files = fieldResponse.mediaFiles.map(createFileFromMediaFile);
+      formState.isUploadDocumentComplete = true;
+    } else {
+      // Custom Document field - store in dynamicFieldValues[fieldId]
+      if (!formState.dynamicFieldValues) formState.dynamicFieldValues = {};
+      formState.dynamicFieldValues[configuredField.id] = fieldResponse.mediaFiles.map(createFileFromMediaFile);
+      formState.isUploadDocumentComplete = true;
+    }
+    return;
+  }
+  
   // Strict: use DefaultFieldIds for system fields
   if (configuredField.defaultFieldId) {
     mapFieldByDefaultId(fieldResponse, configuredField.defaultFieldId, formState, assigneesOptions, locationsOptions, priorities);
@@ -311,7 +333,8 @@ export function mapFieldByDefaultId(
       formState.selectedLocationRows = locationNames;
       formState.locationInputValue = locationNames[0];
     }
-  } else if (defaultFieldId.includes(DefaultFieldIds.Attachment)) {
+  } else if (defaultFieldId === DefaultFieldIds.Attachment) {
+    // System Attachment field - store files in formState.files
     if (fieldResponse.mediaFiles && fieldResponse.mediaFiles.length > 0) {
       formState.files = fieldResponse.mediaFiles.map(createFileFromMediaFile);
     }
@@ -489,14 +512,8 @@ export function transformApiResponseToFormState(
       }
     }
 
-    // Handle file attachments
+    // Extract mediaFiles for field response
     const mediaFiles = extractMediaFiles(fieldResponseRecord);
-    if (mediaFiles.length > 0) {
-      formState.files = mediaFiles.map(createFileFromMediaFile);
-      formState.isUploadDocumentComplete = true;
-    } else {
-      formState.isUploadDocumentComplete = true;
-    }
 
     // Create field response object
     const fieldResponseObj = createFieldResponse(

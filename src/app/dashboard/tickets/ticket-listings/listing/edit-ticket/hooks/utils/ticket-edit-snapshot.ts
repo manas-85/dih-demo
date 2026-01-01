@@ -288,30 +288,39 @@ export function computeFieldResponseDiffs(
               });
             }
 
-            const additions = (Array.isArray(curr) ? curr : [])
-              .filter((f: unknown) => {
-                const file = f as Record<string, unknown>;
-                return !file?.id;
+            // Get new files (files without id) from current state
+            const newFiles = (Array.isArray(curr) ? curr : []).filter((f: unknown) => {
+              const file = f as Record<string, unknown>;
+              return !file?.id;
+            });
+            
+            // Match new files with uploadedFiles by filename to get upload responses
+            const uploadedFiles = formState.uploadedFiles || [];
+            const currentFileNames = new Set(newFiles.map((f: unknown) => {
+              const file = f as File & { name?: string };
+              return file.name || '';
+            }).filter(Boolean));
+            
+            const additions: MediaFilePayload[] = uploadedFiles
+              .filter((uploadResponse: UploadFileResponse) => {
+                // Only include files that:
+                // 1. Have been uploaded (have objectPath)
+                // 2. Are still present in current files (not removed by user)
+                return uploadResponse?.objectPath && 
+                       uploadResponse?.fileName && 
+                       currentFileNames.has(uploadResponse.fileName);
               })
-              .map((f: unknown) => {
-                const file = f as Record<string, unknown>;
-                // Use uploaded file's objectPath if available (from upload response)
-                const uploadResponse = file.uploadResponse as UploadFileResponse | undefined;
-                const objectPath = uploadResponse?.objectPath || '';
-
-                // For existing files, use existingUrl if available (from API)
-                const fileUrl = objectPath || (file.existingUrl as string) || '';
-
+              .map((uploadResponse: UploadFileResponse) => {
                 return {
                   id: null,
-                  fileName: (uploadResponse?.fileName as string) || (file.name as string) || '',
-                  fileUrl: fileUrl, // Use objectPath instead of blob URL
-                  objectName: (uploadResponse?.objectName as string) || '', // Include objectName from storage API
-                  mediaType: (uploadResponse?.contentType as string) || (file.type as string) || 'application/octet-stream',
-                  fileSize: (uploadResponse?.fileSizeBytes as number) || (file.size as number) || 0,
+                  fileName: uploadResponse.fileName || '',
+                  fileUrl: uploadResponse.objectPath, // Use objectPath from storage API
+                  objectName: uploadResponse.objectName || '', // Include objectName from storage API
+                  mediaType: uploadResponse.contentType || 'application/octet-stream',
+                  fileSize: uploadResponse.fileSizeBytes || 0,
                 };
               })
-              .filter(m => m.fileName && m.fileUrl);
+              .filter((m: MediaFilePayload | null): m is MediaFilePayload => m !== null);
 
             if (additions.length) {
               fieldResponses.push({
