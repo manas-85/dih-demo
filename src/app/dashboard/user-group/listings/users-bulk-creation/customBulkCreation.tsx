@@ -362,41 +362,721 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     showSnackbar('success', 'Row deleted successfully');
   }, [rowToDelete, focusedCell, maxRowCount, showSnackbar]);
 
+  // Helper function to check if we're in a dropdown menu
+  const isDropdownOpen = useCallback((rowId: string | number, field: string): boolean => {
+    try {
+      // Check if any MUI menu/popover is open and visible
+      const popover = document.querySelector('.MuiPopover-root[role="presentation"]:not([aria-hidden="true"])');
+      const menu = document.querySelector('.MuiMenu-root[role="presentation"]:not([aria-hidden="true"])');
+      
+      if (!popover && !menu) return false;
+      
+      // Check if the active element or its parent is within the menu
+      const activeElement = document.activeElement;
+      if (activeElement) {
+        const menuElement = popover || menu;
+        if (menuElement && menuElement.contains(activeElement)) {
+          // Verify this is for the correct field by checking if the select element exists
+          const selectElement = document.querySelector(
+            `[data-field="${field}"][data-id="${rowId}"] .MuiSelect-root`
+          );
+          if (selectElement) {
+            // Check if the select has aria-expanded="true" (indicates menu is open)
+            const isExpanded = selectElement.getAttribute('aria-expanded') === 'true';
+            return isExpanded;
+          }
+        }
+      }
+      
+      return false;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  // Helper function to check if cursor is at the edge of a text input
+  const isCursorAtEdge = useCallback((rowId: string | number, field: string, direction: 'left' | 'right'): boolean => {
+    try {
+      const inputElement = document.querySelector(
+        `[data-field="${field}"][data-id="${rowId}"] input`
+      ) as HTMLInputElement;
+      
+      if (!inputElement || document.activeElement !== inputElement) return false;
+      
+      const selectionStart = inputElement.selectionStart ?? 0;
+      const selectionEnd = inputElement.selectionEnd ?? 0;
+      const valueLength = inputElement.value.length;
+      
+      if (direction === 'left') {
+        // Cursor is at the start
+        return selectionStart === 0 && selectionEnd === 0;
+      } else {
+        // Cursor is at the end
+        return selectionStart === valueLength && selectionEnd === valueLength;
+      }
+    } catch {
+      return false;
+    }
+  }, []);
+
+  // Helper function to check if dropdown is at first/last option
+  const isDropdownAtEdge = useCallback((rowId: string | number, field: string, direction: 'up' | 'down'): boolean => {
+    try {
+      // Check if dropdown menu is open
+      const menuList = document.querySelector('.MuiPopover-root .MuiList-root, .MuiMenu-root .MuiList-root');
+      if (!menuList) return false;
+      
+      // Get all menu items
+      const menuItems = menuList.querySelectorAll('.MuiMenuItem-root');
+      if (menuItems.length === 0) return false;
+      
+      // Find the focused/highlighted menu item (MUI uses focus-visible class when navigating with keyboard)
+      let focusedItem: Element | null = null;
+      
+      // Check for focus-visible first (most reliable for keyboard navigation)
+      focusedItem = menuList.querySelector('.MuiMenuItem-root.Mui-focusVisible');
+      
+      // Fallback to selected item
+      if (!focusedItem) {
+        focusedItem = menuList.querySelector('.MuiMenuItem-root.Mui-selected');
+      }
+      
+      // Fallback to aria-selected
+      if (!focusedItem) {
+        focusedItem = menuList.querySelector('.MuiMenuItem-root[aria-selected="true"]');
+      }
+      
+      if (!focusedItem) {
+        // If no item is focused, check if we're at the edges based on the first/last item
+        if (direction === 'up') {
+          // If pressing up and no item focused, we might be at first
+          return true;
+        } else {
+          // If pressing down and no item focused, we might be at last
+          return true;
+        }
+      }
+      
+      const focusedIndex = Array.from(menuItems).indexOf(focusedItem);
+      
+      if (direction === 'up') {
+        // At first option
+        return focusedIndex === 0;
+      } else {
+        // At last option
+        return focusedIndex === menuItems.length - 1;
+      }
+    } catch {
+      return false;
+    }
+  }, []);
+
   const handleKeyboardNavigation = useCallback(
     (event: React.KeyboardEvent) => {
       if (!isKbNavEnabledRef.current || !focusedCellRef.current) return;
 
       const { rowId, field } = focusedCellRef.current;
+      const isDropdownField = field === 'systemAdmin' || field === 'workspace';
+      const isTextInputField = field === 'email' || field === 'firstName' || field === 'lastName';
 
       switch (event.key) {
-        case 'ArrowUp':
+        case 'ArrowUp': {
+          event.preventDefault();
+          const currentRowMode = rowModesModelRef.current[rowId];
+          
+          // If in dropdown and at first option, move to row above
+          if (isDropdownField && currentRowMode?.mode === GridRowModes.Edit) {
+            const dropdownOpen = isDropdownOpen(rowId, field);
+            if (dropdownOpen && isDropdownAtEdge(rowId, field, 'up')) {
+              event.stopPropagation();
+              // Exit edit mode first
+              setRowModesModel(prev => ({
+                ...prev,
+                [rowId]: { mode: GridRowModes.View },
+              }));
+              // Mark field as touched
+              setRowsAssetDecom(prevRows =>
+                prevRows.map(row =>
+                  row.id === rowId
+                    ? {
+                        ...row,
+                        touchedFields: {
+                          ...row.touchedFields,
+                          [field]: true,
+                        },
+                      }
+                    : row
+                )
+              );
+              // Move to row above
+              setTimeout(() => {
+                const targetRowId = getNextRowId(rowId, 'up');
+                setFocusedCell({ rowId: targetRowId, field });
+                handleCellEdit(targetRowId, field);
+              }, DELAY_COMMIT);
+              return;
+            }
+            // If dropdown is open but not at edge, let MUI handle it
+            if (dropdownOpen) {
+              return; // Don't prevent default, let MUI handle dropdown navigation
+            }
+          }
+          
+          // If in edit mode, commit and move up (like Enter)
+          if (currentRowMode?.mode === GridRowModes.Edit) {
+            // Mark field as touched
+            setRowsAssetDecom(prevRows =>
+              prevRows.map(row =>
+                row.id === rowId
+                  ? {
+                      ...row,
+                      touchedFields: {
+                        ...row.touchedFields,
+                        [field]: true,
+                      },
+                    }
+                  : row
+              )
+            );
+            // Exit edit mode
+            setRowModesModel(prev => ({
+              ...prev,
+              [rowId]: { mode: GridRowModes.View },
+            }));
+            // Move to row above
+            setTimeout(() => {
+              const targetRowId = getNextRowId(rowId, 'up');
+              setFocusedCell({ rowId: targetRowId, field });
+              handleCellEdit(targetRowId, field);
+            }, DELAY_COMMIT);
+          } else {
+            // Not in edit mode, just move up
+            const targetRowId = getNextRowId(rowId, 'up');
+            setFocusedCell({ rowId: targetRowId, field });
+            handleCellEdit(targetRowId, field);
+          }
+          break;
+        }
+
         case 'ArrowDown': {
           event.preventDefault();
-          const vertical = (event.key === 'ArrowUp' ? 'up' : 'down') as 'up' | 'down';
-          const targetRowId = getNextRowId(rowId, vertical);
-          setFocusedCell({ rowId: targetRowId, field });
-          if (rowModesModelRef.current[rowId]?.mode === GridRowModes.Edit) {
-            clearAllManagedTimeouts();
-            setManagedTimeout(() => handleCellEdit(targetRowId, field), DELAY_IMMEDIATE);
+          const currentRowMode = rowModesModelRef.current[rowId];
+          
+          // If in dropdown and at last option, move to row below
+          if (isDropdownField && currentRowMode?.mode === GridRowModes.Edit) {
+            const dropdownOpen = isDropdownOpen(rowId, field);
+            if (dropdownOpen && isDropdownAtEdge(rowId, field, 'down')) {
+              event.stopPropagation();
+              // Exit edit mode first
+              setRowModesModel(prev => ({
+                ...prev,
+                [rowId]: { mode: GridRowModes.View },
+              }));
+              // Mark field as touched
+              setRowsAssetDecom(prevRows =>
+                prevRows.map(row =>
+                  row.id === rowId
+                    ? {
+                        ...row,
+                        touchedFields: {
+                          ...row.touchedFields,
+                          [field]: true,
+                        },
+                      }
+                    : row
+                )
+              );
+              // Move to row below
+              setTimeout(() => {
+                const targetRowId = getNextRowId(rowId, 'down');
+                setFocusedCell({ rowId: targetRowId, field });
+                handleCellEdit(targetRowId, field);
+              }, DELAY_COMMIT);
+              return;
+            }
+            // If dropdown is open but not at edge, let MUI handle it
+            if (dropdownOpen) {
+              return; // Don't prevent default, let MUI handle dropdown navigation
+            }
+          }
+          
+          // If in edit mode, commit and move down (like Enter)
+          if (currentRowMode?.mode === GridRowModes.Edit) {
+            // Mark field as touched
+            setRowsAssetDecom(prevRows =>
+              prevRows.map(row =>
+                row.id === rowId
+                  ? {
+                      ...row,
+                      touchedFields: {
+                        ...row.touchedFields,
+                        [field]: true,
+                      },
+                    }
+                  : row
+              )
+            );
+            // Exit edit mode
+            setRowModesModel(prev => ({
+              ...prev,
+              [rowId]: { mode: GridRowModes.View },
+            }));
+            // Move to row below
+            setTimeout(() => {
+              const targetRowId = getNextRowId(rowId, 'down');
+              setFocusedCell({ rowId: targetRowId, field });
+              handleCellEdit(targetRowId, field);
+            }, DELAY_COMMIT);
+          } else {
+            // Not in edit mode, just move down
+            const targetRowId = getNextRowId(rowId, 'down');
+            setFocusedCell({ rowId: targetRowId, field });
+            handleCellEdit(targetRowId, field);
           }
           break;
         }
 
-        case 'ArrowLeft':
-        case 'ArrowRight': {
+        case 'ArrowLeft': {
+          const currentRowMode = rowModesModelRef.current[rowId];
+          const target = event.target as HTMLElement;
+          
+          // For dropdowns, check if menu is open - if so, let MUI handle it
+          if (isDropdownField && currentRowMode?.mode === GridRowModes.Edit) {
+            const dropdownOpen = isDropdownOpen(rowId, field);
+            if (dropdownOpen) {
+              // Let MUI handle dropdown navigation
+              return;
+            }
+          }
+          
+          // Find the actual input element (could be nested in TextField)
+          // Check multiple ways to find the input element
+          let inputElement: HTMLInputElement | null = null;
+          if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+            inputElement = target as HTMLInputElement;
+          } else {
+            // Try to find input within the target or its parent
+            inputElement = target.querySelector('input') as HTMLInputElement;
+            if (!inputElement && target.parentElement) {
+              inputElement = target.parentElement.querySelector('input') as HTMLInputElement;
+            }
+            // Also check if target is within an input wrapper
+            if (!inputElement) {
+              const inputWrapper = target.closest('[data-field]');
+              if (inputWrapper) {
+                inputElement = inputWrapper.querySelector('input') as HTMLInputElement;
+              }
+            }
+            // Last resort: check active element
+            if (!inputElement && document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) {
+              inputElement = document.activeElement as HTMLInputElement;
+            }
+          }
+          
+          // If in text input and cursor is NOT at start, allow normal cursor movement
+          if (isTextInputField && currentRowMode?.mode === GridRowModes.Edit && inputElement) {
+            const selectionStart = inputElement.selectionStart ?? 0;
+            const selectionEnd = inputElement.selectionEnd ?? 0;
+            
+            // If cursor is not at the start, allow normal cursor movement
+            if (selectionStart > 0 || selectionEnd > 0) {
+              // Don't prevent default, let browser handle cursor movement
+              return;
+            }
+            // Cursor is at start, proceed to navigate to previous field
+          }
+          
+          // Special handling for email field - if at start, don't navigate (stay in email)
+          if (field === 'email' && currentRowMode?.mode === GridRowModes.Edit) {
+            // At start of email field, don't navigate - just allow cursor to stay
+            return;
+          }
+          
+          // Prevent default and handle navigation
           event.preventDefault();
-          const horiz = (event.key === 'ArrowLeft' ? 'prev' : 'next') as 'prev' | 'next';
-          const targetField = getNextEditableField(field, horiz);
-          setFocusedCell({ rowId, field: targetField });
-          if (rowModesModelRef.current[rowId]?.mode === GridRowModes.Edit) {
-            clearAllManagedTimeouts();
-            setManagedTimeout(() => handleCellEdit(rowId, targetField), DELAY_IMMEDIATE);
+          
+          // If in edit mode, commit and move left
+          if (currentRowMode?.mode === GridRowModes.Edit) {
+            // Mark field as touched
+            setRowsAssetDecom(prevRows =>
+              prevRows.map(row =>
+                row.id === rowId
+                  ? {
+                      ...row,
+                      touchedFields: {
+                        ...row.touchedFields,
+                        [field]: true,
+                      },
+                    }
+                  : row
+              )
+            );
+            // Exit edit mode
+            setRowModesModel(prev => ({
+              ...prev,
+              [rowId]: { mode: GridRowModes.View },
+            }));
+            // Move to previous field
+            setTimeout(() => {
+              const targetField = getNextEditableField(field, 'prev');
+              // If at first field, move to last field of previous row
+              if (targetField === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && field === EDITABLE_FIELDS[0]) {
+                const prevRowId = getNextRowId(rowId, 'up');
+                setFocusedCell({ rowId: prevRowId, field: targetField });
+                handleCellEdit(prevRowId, targetField);
+              } else {
+                setFocusedCell({ rowId, field: targetField });
+                handleCellEdit(rowId, targetField);
+              }
+            }, DELAY_COMMIT);
+          } else {
+            // Not in edit mode, just move left
+            const targetField = getNextEditableField(field, 'prev');
+            setFocusedCell({ rowId, field: targetField });
+            handleCellEdit(rowId, targetField);
           }
           break;
         }
 
-        case 'Tab':
-        case 'Enter':
+        case 'ArrowRight': {
+          const currentRowMode = rowModesModelRef.current[rowId];
+          const target = event.target as HTMLElement;
+          
+          // For dropdowns, check if menu is open - if so, let MUI handle it
+          if (isDropdownField && currentRowMode?.mode === GridRowModes.Edit) {
+            const dropdownOpen = isDropdownOpen(rowId, field);
+            if (dropdownOpen) {
+              // Let MUI handle dropdown navigation
+              return;
+            }
+          }
+          
+          // Find the actual input element (could be nested in TextField)
+          // Prioritize activeElement first as it's most reliable for focused inputs
+          let inputElement: HTMLInputElement | null = null;
+          if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) {
+            inputElement = document.activeElement as HTMLInputElement;
+          } else if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+            inputElement = target as HTMLInputElement;
+          } else {
+            // Try to find input within the target or its parent
+            inputElement = target.querySelector('input') as HTMLInputElement;
+            if (!inputElement && target.parentElement) {
+              inputElement = target.parentElement.querySelector('input') as HTMLInputElement;
+            }
+            // Also check if target is within an input wrapper
+            if (!inputElement) {
+              const inputWrapper = target.closest('[data-field]');
+              if (inputWrapper) {
+                inputElement = inputWrapper.querySelector('input') as HTMLInputElement;
+              }
+            }
+            // For email field, try to find by type='email' as well
+            if (!inputElement && field === 'email') {
+              const emailInputs = document.querySelectorAll('input[type="email"]');
+              // Find the one that's currently focused
+              for (let i = 0; i < emailInputs.length; i++) {
+                const inp = emailInputs[i] as HTMLInputElement;
+                if (inp === document.activeElement) {
+                  inputElement = inp;
+                  break;
+                }
+              }
+            }
+          }
+          
+          // If in text input, check cursor position BEFORE preventing default
+          let shouldNavigate = true; // Default to navigation
+          
+          if (isTextInputField && currentRowMode?.mode === GridRowModes.Edit) {
+            // Try to find and check the input element
+            const activeInput = document.activeElement as HTMLInputElement;
+            const inputToCheck = inputElement || (activeInput?.tagName === 'INPUT' || activeInput?.tagName === 'TEXTAREA' ? activeInput : null);
+            
+            if (inputToCheck) {
+              try {
+                // Ensure we can read selection properties
+                if ('selectionStart' in inputToCheck && 'selectionEnd' in inputToCheck) {
+                  const selectionStart = inputToCheck.selectionStart ?? 0;
+                  const selectionEnd = inputToCheck.selectionEnd ?? 0;
+                  const valueLength = inputToCheck.value.length;
+                  
+                  // Cursor is NOT at end if selectionEnd < valueLength
+                  // This means cursor can still move right within the text
+                  if (valueLength > 0 && selectionEnd < valueLength) {
+                    // Cursor can move right - allow cursor movement (don't prevent default)
+                    shouldNavigate = false;
+                  }
+                  // Otherwise (selectionEnd >= valueLength or empty field), cursor is at end - navigate
+                }
+              } catch (e) {
+                // If we can't read selection, for email field with value, assume cursor at end and navigate
+                // For other fields, also default to navigation
+                if (field === 'email' && inputToCheck.value.length > 0) {
+                  shouldNavigate = true; // Email with value: navigate
+                } else {
+                  shouldNavigate = true; // Default to navigation
+                }
+              }
+            }
+            // If we can't find input, default to navigation
+          }
+          
+          // If cursor is not at end, allow normal cursor movement
+          if (!shouldNavigate) {
+            return; // Don't prevent default, let browser handle cursor movement
+          }
+          
+          // Prevent default and handle navigation
+          event.preventDefault();
+          event.stopPropagation();
+          
+          // If in edit mode, commit and move right
+          if (currentRowMode?.mode === GridRowModes.Edit) {
+            // Mark field as touched
+            setRowsAssetDecom(prevRows =>
+              prevRows.map(row =>
+                row.id === rowId
+                  ? {
+                      ...row,
+                      touchedFields: {
+                        ...row.touchedFields,
+                        [field]: true,
+                      },
+                    }
+                  : row
+              )
+            );
+            // Exit edit mode
+            setRowModesModel(prev => ({
+              ...prev,
+              [rowId]: { mode: GridRowModes.View },
+            }));
+            // Move to next field
+            setTimeout(() => {
+              // Special handling for email field to ensure it always moves to firstName (same as Tab)
+              if (field === 'email') {
+                setFocusedCell({ rowId, field: 'firstName' });
+                handleCellEdit(rowId, 'firstName');
+                
+                // Focus via DataGrid api to avoid direct DOM access (same as Tab handler)
+                setTimeout(() => {
+                  try {
+                    if (dataGridRef.current?.setCellFocus) {
+                      dataGridRef.current.setCellFocus(rowId, 'firstName');
+                    }
+                  } catch {}
+                }, DELAY_SHORT);
+              } else {
+                const targetField = getNextEditableField(field, 'next');
+                if (targetField === EDITABLE_FIELDS[0] && field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]) {
+                  // If at last field, move to first field of next row
+                  const nextRowId = getNextRowId(rowId, 'down');
+                  setFocusedCell({ rowId: nextRowId, field: targetField });
+                  handleCellEdit(nextRowId, targetField);
+                } else {
+                  setFocusedCell({ rowId, field: targetField });
+                  handleCellEdit(rowId, targetField);
+                }
+              }
+            }, DELAY_COMMIT);
+          } else {
+            // Not in edit mode, just move right
+            const targetField = getNextEditableField(field, 'next');
+            setFocusedCell({ rowId, field: targetField });
+            handleCellEdit(rowId, targetField);
+          }
+          break;
+        }
+
+        case 'Tab': {
+          event.preventDefault();
+          const currentRowMode = rowModesModelRef.current[rowId];
+          const isShiftPressed = event.shiftKey;
+
+          // For dropdowns, always handle Tab navigation (menu will close when exiting edit mode)
+          // Dropdowns need special handling because the menu might be open
+          if (isDropdownField && currentRowMode?.mode === GridRowModes.Edit) {
+            // Mark field as touched
+            setRowsAssetDecom(prevRows =>
+              prevRows.map(row =>
+                row.id === rowId
+                  ? {
+                      ...row,
+                      touchedFields: {
+                        ...row.touchedFields,
+                        [field]: true,
+                      },
+                    }
+                  : row
+              )
+            );
+            
+            // Exit edit mode first (this will close the dropdown menu)
+            setRowModesModel(prev => ({
+              ...prev,
+              [rowId]: { mode: GridRowModes.View },
+            }));
+            
+            // Get the target field based on direction
+            const targetField = getNextEditableField(field, isShiftPressed ? 'prev' : 'next');
+            
+            // Wait for edit mode to exit and menu to close, then navigate
+            setTimeout(() => {
+              if (isShiftPressed) {
+                // Moving backward
+                if (targetField === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && field === EDITABLE_FIELDS[0]) {
+                  const prevRowId = getNextRowId(rowId, 'up');
+                  setFocusedCell({ rowId: prevRowId, field: targetField });
+                  handleCellEdit(prevRowId, targetField);
+                } else {
+                  setFocusedCell({ rowId, field: targetField });
+                  handleCellEdit(rowId, targetField);
+                }
+              } else {
+                // Moving forward
+                if (targetField === EDITABLE_FIELDS[0] && field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]) {
+                  const nextRowId = getNextRowId(rowId, 'down');
+                  setFocusedCell({ rowId: nextRowId, field: targetField });
+                  handleCellEdit(nextRowId, targetField);
+                } else {
+                  setFocusedCell({ rowId, field: targetField });
+                  handleCellEdit(rowId, targetField);
+                }
+              }
+              
+              // Ensure the target field gets focus
+              setTimeout(() => {
+                const finalTargetField =
+                  (targetField === EDITABLE_FIELDS[0] && field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && !isShiftPressed)
+                    ? EDITABLE_FIELDS[0]
+                    : (targetField === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && field === EDITABLE_FIELDS[0] && isShiftPressed)
+                    ? EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]
+                    : targetField;
+                const finalTargetRowId =
+                  (targetField === EDITABLE_FIELDS[0] && field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && !isShiftPressed)
+                    ? getNextRowId(rowId, 'down')
+                    : (targetField === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && field === EDITABLE_FIELDS[0] && isShiftPressed)
+                    ? getNextRowId(rowId, 'up')
+                    : rowId;
+
+                // Use DataGrid API to focus instead of direct DOM access
+                try {
+                  if (dataGridRef.current?.setCellFocus) {
+                    dataGridRef.current.setCellFocus(finalTargetRowId, finalTargetField);
+                  }
+                } catch {}
+              }, DELAY_SHORT);
+            }, DELAY_COMMIT);
+            return;
+          }
+
+          // Mark field as touched when exiting (validation happens in processRowUpdate)
+          setRowsAssetDecom(prevRows =>
+            prevRows.map(row =>
+              row.id === rowId
+                ? {
+                    ...row,
+                    touchedFields: {
+                      ...row.touchedFields,
+                      [field]: true,
+                    },
+                  }
+                : row
+            )
+          );
+
+          // Get the target field based on direction
+          const targetField = getNextEditableField(field, isShiftPressed ? 'prev' : 'next');
+
+          // Special handling for email field
+          if (field === 'email' && !isShiftPressed) {
+            // First exit edit mode for current cell
+            setRowModesModel(prev => ({
+              ...prev,
+              [rowId]: { mode: GridRowModes.View },
+            }));
+
+            // Then forcefully move to firstName field and enter edit mode
+            setTimeout(() => {
+              setFocusedCell({ rowId, field: 'firstName' });
+              handleCellEdit(rowId, 'firstName');
+
+              // Focus via DataGrid api to avoid direct DOM access
+              setTimeout(() => {
+                try {
+                  if (dataGridRef.current?.setCellFocus) {
+                    dataGridRef.current.setCellFocus(rowId, 'firstName');
+                  }
+                } catch {}
+              }, DELAY_SHORT);
+            }, DELAY_COMMIT);
+          } else if (currentRowMode?.mode === GridRowModes.Edit) {
+            // For other fields, commit current edit and move to next/previous cell
+            setRowModesModel(prev => ({
+              ...prev,
+              [rowId]: { mode: GridRowModes.View },
+            }));
+
+            // Wait for the commit to complete before focusing the next cell
+            setTimeout(() => {
+              if (isShiftPressed) {
+                // Moving backward
+                // If at first field, move to last field of previous row
+                if (targetField === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && field === EDITABLE_FIELDS[0]) {
+                  const prevRowId = getNextRowId(rowId, 'up');
+                  setFocusedCell({ rowId: prevRowId, field: targetField });
+                  handleCellEdit(prevRowId, targetField);
+                } else {
+                  // Otherwise move to the previous field in the same row
+                  setFocusedCell({ rowId, field: targetField });
+                  handleCellEdit(rowId, targetField);
+                }
+              } else {
+                // Moving forward
+                // If at the last field, move to the first field of the next row
+                if (targetField === EDITABLE_FIELDS[0] && field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]) {
+                  const nextRowId = getNextRowId(rowId, 'down');
+                  setFocusedCell({ rowId: nextRowId, field: targetField });
+                  handleCellEdit(nextRowId, targetField);
+                } else {
+                  // Otherwise move to the next field in the same row
+                  setFocusedCell({ rowId, field: targetField });
+                  handleCellEdit(rowId, targetField);
+                }
+              }
+
+              // Ensure the input field gets focus
+              setTimeout(() => {
+                const finalTargetField =
+                  (targetField === EDITABLE_FIELDS[0] && field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && !isShiftPressed)
+                    ? EDITABLE_FIELDS[0]
+                    : (targetField === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && field === EDITABLE_FIELDS[0] && isShiftPressed)
+                    ? EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]
+                    : targetField;
+                const finalTargetRowId =
+                  (targetField === EDITABLE_FIELDS[0] && field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && !isShiftPressed)
+                    ? getNextRowId(rowId, 'down')
+                    : (targetField === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && field === EDITABLE_FIELDS[0] && isShiftPressed)
+                    ? getNextRowId(rowId, 'up')
+                    : rowId;
+
+                // Use DataGrid API to focus instead of direct DOM access
+                try {
+                  if (dataGridRef.current?.setCellFocus) {
+                    dataGridRef.current.setCellFocus(finalTargetRowId, finalTargetField);
+                  }
+                } catch {}
+              }, DELAY_SHORT);
+            }, DELAY_COMMIT);
+          } else {
+            // Start editing
+            handleCellEdit(rowId, field);
+          }
+          break;
+        }
+
+        case 'Enter': {
           event.preventDefault();
           const currentRowMode = rowModesModelRef.current[rowId];
 
@@ -484,6 +1164,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             handleCellEdit(rowId, field);
           }
           break;
+        }
           
         case 'Escape':
           event.preventDefault();
@@ -502,7 +1183,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
           break;
       }
     },
-    [focusedCell, isKeyboardNavigationEnabled, rowModesModel, handleCellEdit, handleCellCommit, handleDeleteRow]
+    [focusedCell, isKeyboardNavigationEnabled, rowModesModel, handleCellEdit, handleCellCommit, handleDeleteRow, isDropdownOpen, isCursorAtEdge, isDropdownAtEdge]
   );
 
   // Yup validation schema
@@ -1405,7 +2086,64 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         const error = params.row.validationErrors?.systemAdmin;
 
         return (
-          <Box position='relative' width='100%' height='100%'>
+          <Box 
+            position='relative' 
+            width='100%' 
+            height='100%'
+            tabIndex={-1}
+            onKeyDown={(e: React.KeyboardEvent) => {
+              // Handle Tab at the wrapper level to catch it before MUI processes it
+              if (e.key === 'Tab') {
+                e.preventDefault();
+                e.stopPropagation();
+                // Mark field as touched
+                setRowsAssetDecom(prevRows =>
+                  prevRows.map(row =>
+                    row.id === params.id
+                      ? {
+                          ...row,
+                          touchedFields: {
+                            ...row.touchedFields,
+                            [params.field]: true,
+                          },
+                        }
+                      : row
+                  )
+                );
+                // Exit edit mode (this will close the dropdown menu if open)
+                setRowModesModel(prev => ({
+                  ...prev,
+                  [params.id]: { mode: GridRowModes.View },
+                }));
+                // Navigate to next/previous field
+                const isShiftPressed = e.shiftKey;
+                const targetField = getNextEditableField(params.field, isShiftPressed ? 'prev' : 'next');
+                setTimeout(() => {
+                  if (isShiftPressed) {
+                    // Moving backward
+                    if (targetField === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && params.field === EDITABLE_FIELDS[0]) {
+                      const prevRowId = getNextRowId(params.id, 'up');
+                      setFocusedCell({ rowId: prevRowId, field: targetField });
+                      handleCellEdit(prevRowId, targetField);
+                    } else {
+                      setFocusedCell({ rowId: params.id, field: targetField });
+                      handleCellEdit(params.id, targetField);
+                    }
+                  } else {
+                    // Moving forward
+                    if (targetField === EDITABLE_FIELDS[0] && params.field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]) {
+                      const nextRowId = getNextRowId(params.id, 'down');
+                      setFocusedCell({ rowId: nextRowId, field: targetField });
+                      handleCellEdit(nextRowId, targetField);
+                    } else {
+                      setFocusedCell({ rowId: params.id, field: targetField });
+                      handleCellEdit(params.id, targetField);
+                    }
+                  }
+                }, DELAY_COMMIT);
+              }
+            }}
+          >
             <Select
               value={params.value || ''}
               onChange={e => {
@@ -1437,8 +2175,222 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                   handleCellEdit(params.id, 'workspace');
                 }, DELAY_LONG);
               }}
-              onKeyDown={handleKeyboardNavigation}
+              onKeyDown={(e: React.KeyboardEvent) => {
+                // Explicitly handle Tab for dropdowns (works when menu is closed)
+                if (e.key === 'Tab') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  // Mark field as touched
+                  setRowsAssetDecom(prevRows =>
+                    prevRows.map(row =>
+                      row.id === params.id
+                        ? {
+                            ...row,
+                            touchedFields: {
+                              ...row.touchedFields,
+                              [params.field]: true,
+                            },
+                          }
+                        : row
+                    )
+                  );
+                  // Exit edit mode (this will close the dropdown menu if open)
+                  setRowModesModel(prev => ({
+                    ...prev,
+                    [params.id]: { mode: GridRowModes.View },
+                  }));
+                  // Navigate to next/previous field
+                  const isShiftPressed = e.shiftKey;
+                  const targetField = getNextEditableField(params.field, isShiftPressed ? 'prev' : 'next');
+                  setTimeout(() => {
+                    if (isShiftPressed) {
+                      // Moving backward
+                      if (targetField === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && params.field === EDITABLE_FIELDS[0]) {
+                        const prevRowId = getNextRowId(params.id, 'up');
+                        setFocusedCell({ rowId: prevRowId, field: targetField });
+                        handleCellEdit(prevRowId, targetField);
+                      } else {
+                        setFocusedCell({ rowId: params.id, field: targetField });
+                        handleCellEdit(params.id, targetField);
+                      }
+                    } else {
+                      // Moving forward
+                      if (targetField === EDITABLE_FIELDS[0] && params.field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]) {
+                        const nextRowId = getNextRowId(params.id, 'down');
+                        setFocusedCell({ rowId: nextRowId, field: targetField });
+                        handleCellEdit(nextRowId, targetField);
+                      } else {
+                        setFocusedCell({ rowId: params.id, field: targetField });
+                        handleCellEdit(params.id, targetField);
+                      }
+                    }
+                  }, DELAY_COMMIT);
+                } else {
+                  // For other keys, use the standard handler
+                  handleKeyboardNavigation(e);
+                }
+              }}
               onFocus={() => handleCellFocus(params.id, params.field)}
+              MenuProps={{
+                onKeyDown: (e: React.KeyboardEvent) => {
+                  // Handle Tab and Shift+Tab when menu is open
+                  if (e.key === 'Tab') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    // Close menu by exiting edit mode
+                    setRowModesModel(prev => ({
+                      ...prev,
+                      [params.id]: { mode: GridRowModes.View },
+                    }));
+                    // Mark field as touched
+                    setRowsAssetDecom(prevRows =>
+                      prevRows.map(row =>
+                        row.id === params.id
+                          ? {
+                              ...row,
+                              touchedFields: {
+                                ...row.touchedFields,
+                                [params.field]: true,
+                              },
+                            }
+                          : row
+                      )
+                    );
+                    // Navigate to next/previous field
+                    const isShiftPressed = e.shiftKey;
+                    const targetField = getNextEditableField(params.field, isShiftPressed ? 'prev' : 'next');
+                    setTimeout(() => {
+                      if (isShiftPressed) {
+                        // Moving backward
+                        if (targetField === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && params.field === EDITABLE_FIELDS[0]) {
+                          const prevRowId = getNextRowId(params.id, 'up');
+                          setFocusedCell({ rowId: prevRowId, field: targetField });
+                          handleCellEdit(prevRowId, targetField);
+                        } else {
+                          setFocusedCell({ rowId: params.id, field: targetField });
+                          handleCellEdit(params.id, targetField);
+                        }
+                      } else {
+                        // Moving forward
+                        if (targetField === EDITABLE_FIELDS[0] && params.field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]) {
+                          const nextRowId = getNextRowId(params.id, 'down');
+                          setFocusedCell({ rowId: nextRowId, field: targetField });
+                          handleCellEdit(nextRowId, targetField);
+                        } else {
+                          setFocusedCell({ rowId: params.id, field: targetField });
+                          handleCellEdit(params.id, targetField);
+                        }
+                      }
+                    }, DELAY_COMMIT);
+                  }
+                  // Handle ArrowDown when at last option - close dropdown and move to row below
+                  else if (e.key === 'ArrowDown') {
+                    // Check if we're at the last option
+                    const menuList = e.currentTarget.querySelector('.MuiList-root');
+                    if (menuList) {
+                      const menuItems = menuList.querySelectorAll('.MuiMenuItem-root');
+                      if (menuItems.length > 0) {
+                        // Find the focused/highlighted menu item
+                        let focusedItem: Element | null = null;
+                        focusedItem = menuList.querySelector('.MuiMenuItem-root.Mui-focusVisible');
+                        if (!focusedItem) {
+                          focusedItem = menuList.querySelector('.MuiMenuItem-root.Mui-selected');
+                        }
+                        if (!focusedItem) {
+                          focusedItem = menuList.querySelector('.MuiMenuItem-root[aria-selected="true"]');
+                        }
+                        
+                        if (focusedItem) {
+                          const focusedIndex = Array.from(menuItems).indexOf(focusedItem);
+                          // If at last option, close dropdown and move to row below
+                          if (focusedIndex === menuItems.length - 1) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            // Close menu by exiting edit mode
+                            setRowModesModel(prev => ({
+                              ...prev,
+                              [params.id]: { mode: GridRowModes.View },
+                            }));
+                            // Mark field as touched
+                            setRowsAssetDecom(prevRows =>
+                              prevRows.map(row =>
+                                row.id === params.id
+                                  ? {
+                                      ...row,
+                                      touchedFields: {
+                                        ...row.touchedFields,
+                                        [params.field]: true,
+                                      },
+                                    }
+                                  : row
+                              )
+                            );
+                            // Move to row below (same field)
+                            setTimeout(() => {
+                              const targetRowId = getNextRowId(params.id, 'down');
+                              setFocusedCell({ rowId: targetRowId, field: params.field });
+                              handleCellEdit(targetRowId, params.field);
+                            }, DELAY_COMMIT);
+                          }
+                        }
+                      }
+                    }
+                  }
+                  // Handle ArrowUp when at first option - close dropdown and move to row above
+                  else if (e.key === 'ArrowUp') {
+                    // Check if we're at the first option
+                    const menuList = e.currentTarget.querySelector('.MuiList-root');
+                    if (menuList) {
+                      const menuItems = menuList.querySelectorAll('.MuiMenuItem-root');
+                      if (menuItems.length > 0) {
+                        // Find the focused/highlighted menu item
+                        let focusedItem: Element | null = null;
+                        focusedItem = menuList.querySelector('.MuiMenuItem-root.Mui-focusVisible');
+                        if (!focusedItem) {
+                          focusedItem = menuList.querySelector('.MuiMenuItem-root.Mui-selected');
+                        }
+                        if (!focusedItem) {
+                          focusedItem = menuList.querySelector('.MuiMenuItem-root[aria-selected="true"]');
+                        }
+                        
+                        if (focusedItem) {
+                          const focusedIndex = Array.from(menuItems).indexOf(focusedItem);
+                          // If at first option, close dropdown and move to row above
+                          if (focusedIndex === 0) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            // Close menu by exiting edit mode
+                            setRowModesModel(prev => ({
+                              ...prev,
+                              [params.id]: { mode: GridRowModes.View },
+                            }));
+                            // Mark field as touched
+                            setRowsAssetDecom(prevRows =>
+                              prevRows.map(row =>
+                                row.id === params.id
+                                  ? {
+                                      ...row,
+                                      touchedFields: {
+                                        ...row.touchedFields,
+                                        [params.field]: true,
+                                      },
+                                    }
+                                  : row
+                              )
+                            );
+                            // Move to row above (same field)
+                            setTimeout(() => {
+                              const targetRowId = getNextRowId(params.id, 'up');
+                              setFocusedCell({ rowId: targetRowId, field: params.field });
+                              handleCellEdit(targetRowId, params.field);
+                            }, DELAY_COMMIT);
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+              }}
               fullWidth
               sx={{
                 width: '100%',
@@ -1547,7 +2499,65 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         const error = params.row.validationErrors?.workspace;
 
         return (
-          <Box position='relative' width='100%' height='100%'>
+          <Box 
+            position='relative' 
+            width='100%' 
+            height='100%'
+            tabIndex={-1}
+            onKeyDown={(e: React.KeyboardEvent) => {
+              // Handle Tab at the wrapper level to catch it before MUI processes it
+              if (e.key === 'Tab') {
+                e.preventDefault();
+                e.stopPropagation();
+                // Mark field as touched
+                setRowsAssetDecom(prevRows =>
+                  prevRows.map(row =>
+                    row.id === params.id
+                      ? {
+                          ...row,
+                          touchedFields: {
+                            ...row.touchedFields,
+                            [params.field]: true,
+                          },
+                        }
+                      : row
+                  )
+                );
+                // Exit edit mode (this will close the dropdown menu if open)
+                setRowModesModel(prev => ({
+                  ...prev,
+                  [params.id]: { mode: GridRowModes.View },
+                }));
+                // Navigate to next/previous field
+                const isShiftPressed = e.shiftKey;
+                const targetField = getNextEditableField(params.field, isShiftPressed ? 'prev' : 'next');
+                setTimeout(() => {
+                  if (isShiftPressed) {
+                    // Moving backward
+                    if (targetField === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && params.field === EDITABLE_FIELDS[0]) {
+                      const prevRowId = getNextRowId(params.id, 'up');
+                      setFocusedCell({ rowId: prevRowId, field: targetField });
+                      handleCellEdit(prevRowId, targetField);
+                    } else {
+                      setFocusedCell({ rowId: params.id, field: targetField });
+                      handleCellEdit(params.id, targetField);
+                    }
+                  } else {
+                    // Moving forward
+                    if (targetField === EDITABLE_FIELDS[0] && params.field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]) {
+                      // When at last field (workspace), move to next row's first field (email)
+                      const nextRowId = getNextRowId(params.id, 'down');
+                      setFocusedCell({ rowId: nextRowId, field: EDITABLE_FIELDS[0] });
+                      handleCellEdit(nextRowId, EDITABLE_FIELDS[0]);
+                    } else {
+                      setFocusedCell({ rowId: params.id, field: targetField });
+                      handleCellEdit(params.id, targetField);
+                    }
+                  }
+                }, DELAY_COMMIT);
+              }
+            }}
+          >
             <Select
               multiple
               displayEmpty
@@ -1572,50 +2582,224 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                   )
                 );
               }}
-              onKeyDown={event => {
-                // Special handling for Tab key when dropdown is open
-                if (event.key === 'Tab') {
-                  event.preventDefault();
-                  event.stopPropagation();
-
-                  // Get the next row ID
-                  const nextRowId = getNextRowId(params.id, 'down');
-
-                  // Manually handle the navigation to ensure it works
-                  // First close the dropdown by clicking outside
-                  document.body.click();
-
-                  // Exit edit mode for current cell
+              onKeyDown={(e: React.KeyboardEvent) => {
+                // Explicitly handle Tab for dropdowns (works when menu is closed)
+                if (e.key === 'Tab') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  // Mark field as touched
+                  setRowsAssetDecom(prevRows =>
+                    prevRows.map(row =>
+                      row.id === params.id
+                        ? {
+                            ...row,
+                            touchedFields: {
+                              ...row.touchedFields,
+                              [params.field]: true,
+                            },
+                          }
+                        : row
+                    )
+                  );
+                  // Exit edit mode (this will close the dropdown menu if open)
                   setRowModesModel(prev => ({
                     ...prev,
                     [params.id]: { mode: GridRowModes.View },
                   }));
-
-                  // Use a direct approach to focus the next row's email cell
-                  window.setTimeout(() => {
-                    // Set focused cell in state
-                    setFocusedCell({ rowId: nextRowId, field: 'email' });
-
-                    // Enter edit mode for the next row's email cell
-                    setRowModesModel(prev => ({
-                      ...prev,
-                      [nextRowId]: { mode: GridRowModes.Edit, fieldToFocus: 'email' },
-                    }));
-
-                    // Focus via DataGrid api
-                    window.setTimeout(() => {
-                      try {
-                        if (dataGridRef.current?.setCellFocus) {
-                          dataGridRef.current.setCellFocus(nextRowId, 'email');
-                        }
-                      } catch {}
-                    }, DELAY_DEFAULT);
-                  }, DELAY_DEFAULT);
+                  // Navigate to next/previous field
+                  const isShiftPressed = e.shiftKey;
+                  const targetField = getNextEditableField(params.field, isShiftPressed ? 'prev' : 'next');
+                  setTimeout(() => {
+                    if (isShiftPressed) {
+                      // Moving backward
+                      if (targetField === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && params.field === EDITABLE_FIELDS[0]) {
+                        const prevRowId = getNextRowId(params.id, 'up');
+                        setFocusedCell({ rowId: prevRowId, field: targetField });
+                        handleCellEdit(prevRowId, targetField);
+                      } else {
+                        setFocusedCell({ rowId: params.id, field: targetField });
+                        handleCellEdit(params.id, targetField);
+                      }
+                    } else {
+                      // Moving forward
+                      if (targetField === EDITABLE_FIELDS[0] && params.field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]) {
+                        // When at last field (workspace), move to next row's first field (email)
+                        const nextRowId = getNextRowId(params.id, 'down');
+                        setFocusedCell({ rowId: nextRowId, field: EDITABLE_FIELDS[0] });
+                        handleCellEdit(nextRowId, EDITABLE_FIELDS[0]);
+                      } else {
+                        setFocusedCell({ rowId: params.id, field: targetField });
+                        handleCellEdit(params.id, targetField);
+                      }
+                    }
+                  }, DELAY_COMMIT);
                 } else {
-                  handleKeyboardNavigation(event);
+                  // For other keys, use the standard handler
+                  handleKeyboardNavigation(e);
                 }
               }}
               onFocus={() => handleCellFocus(params.id, params.field)}
+              MenuProps={{
+                onKeyDown: (e: React.KeyboardEvent) => {
+                  // Handle Tab and Shift+Tab when menu is open
+                  if (e.key === 'Tab') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    // Close menu by exiting edit mode
+                    setRowModesModel(prev => ({
+                      ...prev,
+                      [params.id]: { mode: GridRowModes.View },
+                    }));
+                    // Mark field as touched
+                    setRowsAssetDecom(prevRows =>
+                      prevRows.map(row =>
+                        row.id === params.id
+                          ? {
+                              ...row,
+                              touchedFields: {
+                                ...row.touchedFields,
+                                [params.field]: true,
+                              },
+                            }
+                          : row
+                      )
+                    );
+                    // Navigate to next/previous field
+                    const isShiftPressed = e.shiftKey;
+                    const targetField = getNextEditableField(params.field, isShiftPressed ? 'prev' : 'next');
+                    setTimeout(() => {
+                      if (isShiftPressed) {
+                        // Moving backward
+                        if (targetField === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] && params.field === EDITABLE_FIELDS[0]) {
+                          const prevRowId = getNextRowId(params.id, 'up');
+                          setFocusedCell({ rowId: prevRowId, field: targetField });
+                          handleCellEdit(prevRowId, targetField);
+                        } else {
+                          setFocusedCell({ rowId: params.id, field: targetField });
+                          handleCellEdit(params.id, targetField);
+                        }
+                      } else {
+                        // Moving forward
+                        if (targetField === EDITABLE_FIELDS[0] && params.field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]) {
+                          // When at last field (workspace), move to next row's first field (email)
+                          const nextRowId = getNextRowId(params.id, 'down');
+                          setFocusedCell({ rowId: nextRowId, field: EDITABLE_FIELDS[0] });
+                          handleCellEdit(nextRowId, EDITABLE_FIELDS[0]);
+                        } else {
+                          setFocusedCell({ rowId: params.id, field: targetField });
+                          handleCellEdit(params.id, targetField);
+                        }
+                      }
+                    }, DELAY_COMMIT);
+                  }
+                  // Handle ArrowDown when at last option - close dropdown and move to row below
+                  else if (e.key === 'ArrowDown') {
+                    // Check if we're at the last option
+                    const menuList = e.currentTarget.querySelector('.MuiList-root');
+                    if (menuList) {
+                      const menuItems = menuList.querySelectorAll('.MuiMenuItem-root');
+                      if (menuItems.length > 0) {
+                        // Find the focused/highlighted menu item
+                        let focusedItem: Element | null = null;
+                        focusedItem = menuList.querySelector('.MuiMenuItem-root.Mui-focusVisible');
+                        if (!focusedItem) {
+                          focusedItem = menuList.querySelector('.MuiMenuItem-root.Mui-selected');
+                        }
+                        if (!focusedItem) {
+                          focusedItem = menuList.querySelector('.MuiMenuItem-root[aria-selected="true"]');
+                        }
+                        
+                        if (focusedItem) {
+                          const focusedIndex = Array.from(menuItems).indexOf(focusedItem);
+                          // If at last option, close dropdown and move to row below
+                          if (focusedIndex === menuItems.length - 1) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            // Close menu by exiting edit mode
+                            setRowModesModel(prev => ({
+                              ...prev,
+                              [params.id]: { mode: GridRowModes.View },
+                            }));
+                            // Mark field as touched
+                            setRowsAssetDecom(prevRows =>
+                              prevRows.map(row =>
+                                row.id === params.id
+                                  ? {
+                                      ...row,
+                                      touchedFields: {
+                                        ...row.touchedFields,
+                                        [params.field]: true,
+                                      },
+                                    }
+                                  : row
+                              )
+                            );
+                            // Move to row below (same field)
+                            setTimeout(() => {
+                              const targetRowId = getNextRowId(params.id, 'down');
+                              setFocusedCell({ rowId: targetRowId, field: params.field });
+                              handleCellEdit(targetRowId, params.field);
+                            }, DELAY_COMMIT);
+                          }
+                        }
+                      }
+                    }
+                  }
+                  // Handle ArrowUp when at first option - close dropdown and move to row above
+                  else if (e.key === 'ArrowUp') {
+                    // Check if we're at the first option
+                    const menuList = e.currentTarget.querySelector('.MuiList-root');
+                    if (menuList) {
+                      const menuItems = menuList.querySelectorAll('.MuiMenuItem-root');
+                      if (menuItems.length > 0) {
+                        // Find the focused/highlighted menu item
+                        let focusedItem: Element | null = null;
+                        focusedItem = menuList.querySelector('.MuiMenuItem-root.Mui-focusVisible');
+                        if (!focusedItem) {
+                          focusedItem = menuList.querySelector('.MuiMenuItem-root.Mui-selected');
+                        }
+                        if (!focusedItem) {
+                          focusedItem = menuList.querySelector('.MuiMenuItem-root[aria-selected="true"]');
+                        }
+                        
+                        if (focusedItem) {
+                          const focusedIndex = Array.from(menuItems).indexOf(focusedItem);
+                          // If at first option, close dropdown and move to row above
+                          if (focusedIndex === 0) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            // Close menu by exiting edit mode
+                            setRowModesModel(prev => ({
+                              ...prev,
+                              [params.id]: { mode: GridRowModes.View },
+                            }));
+                            // Mark field as touched
+                            setRowsAssetDecom(prevRows =>
+                              prevRows.map(row =>
+                                row.id === params.id
+                                  ? {
+                                      ...row,
+                                      touchedFields: {
+                                        ...row.touchedFields,
+                                        [params.field]: true,
+                                      },
+                                    }
+                                  : row
+                              )
+                            );
+                            // Move to row above (same field)
+                            setTimeout(() => {
+                              const targetRowId = getNextRowId(params.id, 'up');
+                              setFocusedCell({ rowId: targetRowId, field: params.field });
+                              handleCellEdit(targetRowId, params.field);
+                            }, DELAY_COMMIT);
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+              }}
               fullWidth
               sx={{
                 width: '100%',
