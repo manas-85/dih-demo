@@ -3057,13 +3057,13 @@ const Page = () => {
                           gap={1}
                         >
                         <Button
-                          variant='outlined'
+                          variant='contained'
                           size='small'
                           startIcon={
                             isLoadingQueries ? (
-                              <CircularProgress size={14} sx={{ color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800' }} />
+                              <CircularProgress size={14} sx={{ color: '#ffffff' }} />
                             ) : (
-                              <SvgIcon sx={{ fontSize: '14px' }}>
+                              <SvgIcon sx={{ fontSize: '14px', color: '#ffffff' }}>
                                 <FontAwesomeIcon icon={faPencil} />
                               </SvgIcon>
                             )
@@ -3072,18 +3072,17 @@ const Page = () => {
                           sx={{
                             textTransform: 'none',
                             fontSize: '14px',
-                            borderRadius: '8px',
-                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
-                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.9)',
-                            backdropFilter: 'blur(8px)',
+                            borderRadius: '6px',
+                            padding: '6px 16px',
+                            backgroundColor: theme.palette.primary.main,
+                            color: '#ffffff',
                             '&:hover': {
-                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255, 255, 255, 1)',
+                              backgroundColor: theme.palette.primary.main,
                             },
                             '&:disabled': {
-                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                              backgroundColor: theme.palette.primary.main,
+                              opacity: 0.6,
+                              color: '#ffffff',
                             },
                           }}
                           onClick={async () => {
@@ -3094,13 +3093,13 @@ const Page = () => {
                           {isLoadingQueries ? 'Loading...' : 'Edit Query'}
                         </Button>
                         <Button
-                          variant='outlined'
+                          variant='contained'
                           size='small'
                           startIcon={
                             isLoadingMappings ? (
-                              <CircularProgress size={14} sx={{ color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800' }} />
+                              <CircularProgress size={14} sx={{ color: '#ffffff' }} />
                             ) : (
-                              <SvgIcon sx={{ fontSize: '14px' }}>
+                              <SvgIcon sx={{ fontSize: '14px', color: '#ffffff' }}>
                                 <FontAwesomeIcon icon={faPencil} />
                               </SvgIcon>
                             )
@@ -3109,18 +3108,17 @@ const Page = () => {
                           sx={{
                             textTransform: 'none',
                             fontSize: '14px',
-                            borderRadius: '8px',
-                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
-                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.9)',
-                            backdropFilter: 'blur(8px)',
+                            borderRadius: '6px',
+                            padding: '6px 16px',
+                            backgroundColor: theme.palette.primary.main,
+                            color: '#ffffff',
                             '&:hover': {
-                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255, 255, 255, 1)',
+                              backgroundColor: theme.palette.primary.main,
                             },
                             '&:disabled': {
-                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                              backgroundColor: theme.palette.primary.main,
+                              opacity: 0.6,
+                              color: '#ffffff',
                             },
                           }}
                           onClick={async () => {
@@ -3131,13 +3129,13 @@ const Page = () => {
                           {isLoadingMappings ? 'Loading...' : 'Edit Mappings'}
                         </Button>
                         <Button
-                          variant='outlined'
+                          variant='contained'
                           size='small'
                           startIcon={
                             isRefreshingDashboard ? (
-                              <CircularProgress size={14} sx={{ color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800' }} />
+                              <CircularProgress size={14} sx={{ color: '#ffffff' }} />
                             ) : (
-                              <SvgIcon sx={{ fontSize: '14px' }}>
+                              <SvgIcon sx={{ fontSize: '14px', color: '#ffffff' }}>
                                 <FontAwesomeIcon icon={faRefresh} />
                               </SvgIcon>
                             )
@@ -3146,18 +3144,17 @@ const Page = () => {
                           sx={{
                             textTransform: 'none',
                             fontSize: '14px',
-                            borderRadius: '8px',
-                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
-                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.9)',
-                            backdropFilter: 'blur(8px)',
+                            borderRadius: '6px',
+                            padding: '6px 16px',
+                            backgroundColor: theme.palette.primary.main,
+                            color: '#ffffff',
                             '&:hover': {
-                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255, 255, 255, 1)',
+                              backgroundColor: theme.palette.primary.main,
                             },
                             '&:disabled': {
-                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                              backgroundColor: theme.palette.primary.main,
+                              opacity: 0.6,
+                              color: '#ffffff',
                             },
                           }}
                           onClick={handleRefreshDashboard}
@@ -6240,13 +6237,13 @@ const Page = () => {
                     textTransform: 'none',
                     borderRadius: '6px',
                     padding: '6px 16px',
-                    backgroundColor: '#820263',
+                    backgroundColor: theme.palette.primary.main,
                     color: '#ffffff',
                     '&:hover': {
-                      backgroundColor: '#a8035e',
+                      backgroundColor: theme.palette.primary.main,
                     },
                     '&:disabled': {
-                      backgroundColor: '#820263',
+                      backgroundColor: theme.palette.primary.main,
                       opacity: 0.6,
                       color: '#ffffff',
                     },
@@ -7087,13 +7084,13 @@ const Page = () => {
                   textTransform: 'none',
                   borderRadius: '6px',
                   padding: '6px 16px',
-                  backgroundColor: '#820263',
+                  backgroundColor: theme.palette.primary.main,
                   color: '#ffffff',
                   '&:hover': {
-                    backgroundColor: '#a8035e',
+                    backgroundColor: theme.palette.primary.main,
                   },
                   '&:disabled': {
-                    backgroundColor: '#820263',
+                    backgroundColor: theme.palette.primary.main,
                     opacity: 0.6,
                     color: '#ffffff',
                   },
@@ -7252,10 +7249,10 @@ const Page = () => {
                   textTransform: 'none',
                   borderRadius: '6px',
                   padding: '6px 16px',
-                  backgroundColor: '#820263',
+                  backgroundColor: theme.palette.primary.main,
                   color: '#ffffff',
                   '&:hover': {
-                    backgroundColor: '#a8035e',
+                    backgroundColor: theme.palette.primary.main,
                   },
                 }}
               >
@@ -7595,13 +7592,13 @@ const Page = () => {
                   textTransform: 'none',
                   borderRadius: '6px',
                   padding: '6px 16px',
-                  backgroundColor: '#820263',
+                  backgroundColor: theme.palette.primary.main,
                   color: '#ffffff',
                   '&:hover': {
-                    backgroundColor: '#a8035e',
+                    backgroundColor: theme.palette.primary.main,
                   },
                   '&:disabled': {
-                    backgroundColor: '#820263',
+                    backgroundColor: theme.palette.primary.main,
                     opacity: 0.6,
                     color: '#ffffff',
                   },
