@@ -1171,7 +1171,14 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           <Alert 
             onClose={() => setSnackbarOpen(false)} 
             severity={snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard') ? 'success' : 'error'}
-            sx={{ width: '100%' }}
+            sx={{ 
+              width: '100%',
+              backgroundColor: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#4caf50' : undefined,
+              color: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#ffffff' : undefined,
+              '& .MuiAlert-icon': {
+                color: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#ffffff' : undefined,
+              },
+            }}
           >
             {snackbarMessage}
           </Alert>
@@ -1365,8 +1372,15 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       >
         <Alert 
           onClose={() => setSnackbarOpen(false)} 
-          severity={snackbarMessage.includes('successfully') ? 'success' : 'error'}
-          sx={{ width: '100%' }}
+          severity={snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard') ? 'success' : 'error'}
+          sx={{ 
+            width: '100%',
+            backgroundColor: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#4caf50' : undefined,
+            color: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#ffffff' : undefined,
+            '& .MuiAlert-icon': {
+              color: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#ffffff' : undefined,
+            },
+          }}
         >
           {snackbarMessage}
         </Alert>
