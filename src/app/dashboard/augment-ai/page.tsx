@@ -311,6 +311,7 @@ const Page = () => {
   const progressBarStartTimeRef = useRef<number | null>(null);
   const conversationHistoryRef = useRef(conversationHistory);
   const shouldStartStreamingRef = useRef(shouldStartStreaming);
+  const isInitialMountRef = useRef(true);
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
   const questionHeadingRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
   const [searchDialogOpen, setSearchDialogOpen] = useState<boolean>(false);
@@ -682,7 +683,8 @@ const Page = () => {
     : groupedChatHistory;
 
   const handleNewChatClick = () => {
-    router.replace(`${paths.dashboard.augmentAi.index}?new=${Date.now()}`);
+    // Clear URL completely first
+    router.replace(paths.dashboard.augmentAi.index);
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
@@ -1874,6 +1876,7 @@ const Page = () => {
 
   useEffect(() => {
     const handleNewChat = () => {
+      // Clear all state completely
       setViewMode('prompt');
       setSearchInput('');
       setBottomInput('');
@@ -1900,7 +1903,14 @@ const Page = () => {
       setSelectedDashboard(null);
       setDashboardState(null);
       setIsLoadingDashboardState(false);
-      console.log('🆕 New Chat: Reset chat_id and conversation context');
+      
+      // Close any open menus
+      setAugmentMenuAnchorEl(null);
+      
+      // Clear URL to ensure clean state
+      router.replace(paths.dashboard.augmentAi.index);
+      
+      console.log('🆕 New Chat: Reset all state and cleared URL');
     };
     window.addEventListener('augmentAiNewChat', handleNewChat);
     return () => {
@@ -1935,6 +1945,7 @@ const Page = () => {
       setIsDashboardMode(true);
       setViewMode('prompt'); // Use 'prompt' mode to show dashboard view
       setBannerVisible(false);
+      setAugmentMenuAnchorEl(null); // Close menu
     };
 
     const handleLoadDashboard = async (event: Event) => {
@@ -1943,6 +1954,9 @@ const Page = () => {
         dashboard_name: string;
       }>;
       const { dashboard_id, dashboard_name } = customEvent.detail;
+      
+      // Close any open menus
+      setAugmentMenuAnchorEl(null);
       
       try {
         setIsLoadingDashboardState(true);
@@ -1983,6 +1997,15 @@ const Page = () => {
         console.log('📊 Charts count:', visualsData?.charts?.length || 0);
         setDashboardState(visualsData);
         setDashboardUpdatedAt(state?.state?.updated_at || null);
+        
+        // Update URL with dashboard_id (same pattern as chat)
+        const newUrl = `${paths.dashboard.augmentAi.index}?dashboard_id=${encodeURIComponent(dashboard_id)}`;
+        router.replace(newUrl, { scroll: false });
+        
+        // Mark initial mount as complete after loading dashboard
+        if (isInitialMountRef.current) {
+          isInitialMountRef.current = false;
+        }
       } catch (error) {
         console.error('❌ Error loading dashboard state:', error);
         setDashboardState(null);
@@ -2102,6 +2125,11 @@ const Page = () => {
                   : 'Athenahub';
         const newUrl = `${paths.dashboard.augmentAi.index}?chat_id=${encodeURIComponent(chat_id)}&module=${encodeURIComponent(moduleParam)}`;
         router.replace(newUrl, { scroll: false });
+        
+        // Mark initial mount as complete after loading chat
+        if (isInitialMountRef.current) {
+          isInitialMountRef.current = false;
+        }
 
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
@@ -2187,12 +2215,54 @@ const Page = () => {
   useEffect(() => {
     const chatId = searchParams.get('chat_id');
     const moduleParam = searchParams.get('module');
+    const dashboardId = searchParams.get('dashboard_id');
 
-    if (!chatId || !moduleParam) {
+    // Only handle URL parameters on initial mount (page refresh)
+    // Direct clicks use event handlers, not this useEffect
+    const isInitialMount = isInitialMountRef.current;
+    if (!isInitialMount) {
       return;
     }
 
-    if (isLoadingChatDetails || chatId === currentChatId) {
+    // Handle dashboard_id from URL (page refresh only)
+    if (dashboardId) {
+      // Don't load if already loading
+      if (isLoadingDashboardState) {
+        return;
+      }
+      
+      // Don't load if it's the same dashboard
+      if (dashboardId === selectedDashboard?.dashboard_id) {
+        return;
+      }
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('augmentAiLoadDashboard', {
+            detail: {
+              dashboard_id: dashboardId,
+              dashboard_name: '',
+            },
+          })
+        );
+      }
+      return;
+    }
+
+    // Handle chat_id from URL (page refresh only)
+    if (!chatId || !moduleParam) {
+      // Mark initial mount as complete if no URL params
+      isInitialMountRef.current = false;
+      return;
+    }
+
+    // Don't load if already loading
+    if (isLoadingChatDetails) {
+      return;
+    }
+    
+    // Don't load if it's the same chat
+    if (chatId === currentChatId) {
       return;
     }
 
@@ -2216,7 +2286,10 @@ const Page = () => {
         })
       );
     }
-  }, [searchParams.toString()]);
+    
+    // Mark initial mount as complete after dispatching event
+    isInitialMountRef.current = false;
+  }, [searchParams.toString(), isLoadingDashboardState, selectedDashboard, isLoadingChatDetails, currentChatId]);
 
   const handleSidebarToggle = () => {
     const newState = !sidebarExpanded;
@@ -2984,13 +3057,13 @@ const Page = () => {
                           gap={1}
                         >
                         <Button
-                          variant='outlined'
+                          variant='contained'
                           size='small'
                           startIcon={
                             isLoadingQueries ? (
-                              <CircularProgress size={14} sx={{ color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800' }} />
+                              <CircularProgress size={14} sx={{ color: '#ffffff' }} />
                             ) : (
-                              <SvgIcon sx={{ fontSize: '14px' }}>
+                              <SvgIcon sx={{ fontSize: '14px', color: '#ffffff' }}>
                                 <FontAwesomeIcon icon={faPencil} />
                               </SvgIcon>
                             )
@@ -2999,18 +3072,17 @@ const Page = () => {
                           sx={{
                             textTransform: 'none',
                             fontSize: '14px',
-                            borderRadius: '8px',
-                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
-                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.9)',
-                            backdropFilter: 'blur(8px)',
+                            borderRadius: '6px',
+                            padding: '6px 16px',
+                            backgroundColor: theme.palette.primary.main,
+                            color: '#ffffff',
                             '&:hover': {
-                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255, 255, 255, 1)',
+                              backgroundColor: theme.palette.primary.main,
                             },
                             '&:disabled': {
-                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                              backgroundColor: theme.palette.primary.main,
+                              opacity: 0.6,
+                              color: '#ffffff',
                             },
                           }}
                           onClick={async () => {
@@ -3021,13 +3093,13 @@ const Page = () => {
                           {isLoadingQueries ? 'Loading...' : 'Edit Query'}
                         </Button>
                         <Button
-                          variant='outlined'
+                          variant='contained'
                           size='small'
                           startIcon={
                             isLoadingMappings ? (
-                              <CircularProgress size={14} sx={{ color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800' }} />
+                              <CircularProgress size={14} sx={{ color: '#ffffff' }} />
                             ) : (
-                              <SvgIcon sx={{ fontSize: '14px' }}>
+                              <SvgIcon sx={{ fontSize: '14px', color: '#ffffff' }}>
                                 <FontAwesomeIcon icon={faPencil} />
                               </SvgIcon>
                             )
@@ -3036,18 +3108,17 @@ const Page = () => {
                           sx={{
                             textTransform: 'none',
                             fontSize: '14px',
-                            borderRadius: '8px',
-                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
-                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.9)',
-                            backdropFilter: 'blur(8px)',
+                            borderRadius: '6px',
+                            padding: '6px 16px',
+                            backgroundColor: theme.palette.primary.main,
+                            color: '#ffffff',
                             '&:hover': {
-                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255, 255, 255, 1)',
+                              backgroundColor: theme.palette.primary.main,
                             },
                             '&:disabled': {
-                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                              backgroundColor: theme.palette.primary.main,
+                              opacity: 0.6,
+                              color: '#ffffff',
                             },
                           }}
                           onClick={async () => {
@@ -3058,13 +3129,13 @@ const Page = () => {
                           {isLoadingMappings ? 'Loading...' : 'Edit Mappings'}
                         </Button>
                         <Button
-                          variant='outlined'
+                          variant='contained'
                           size='small'
                           startIcon={
                             isRefreshingDashboard ? (
-                              <CircularProgress size={14} sx={{ color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800' }} />
+                              <CircularProgress size={14} sx={{ color: '#ffffff' }} />
                             ) : (
-                              <SvgIcon sx={{ fontSize: '14px' }}>
+                              <SvgIcon sx={{ fontSize: '14px', color: '#ffffff' }}>
                                 <FontAwesomeIcon icon={faRefresh} />
                               </SvgIcon>
                             )
@@ -3073,18 +3144,17 @@ const Page = () => {
                           sx={{
                             textTransform: 'none',
                             fontSize: '14px',
-                            borderRadius: '8px',
-                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
-                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.9)',
-                            backdropFilter: 'blur(8px)',
+                            borderRadius: '6px',
+                            padding: '6px 16px',
+                            backgroundColor: theme.palette.primary.main,
+                            color: '#ffffff',
                             '&:hover': {
-                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255, 255, 255, 1)',
+                              backgroundColor: theme.palette.primary.main,
                             },
                             '&:disabled': {
-                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+                              backgroundColor: theme.palette.primary.main,
+                              opacity: 0.6,
+                              color: '#ffffff',
                             },
                           }}
                           onClick={handleRefreshDashboard}
@@ -6167,13 +6237,13 @@ const Page = () => {
                     textTransform: 'none',
                     borderRadius: '6px',
                     padding: '6px 16px',
-                    backgroundColor: '#820263',
+                    backgroundColor: theme.palette.primary.main,
                     color: '#ffffff',
                     '&:hover': {
-                      backgroundColor: '#a8035e',
+                      backgroundColor: theme.palette.primary.main,
                     },
                     '&:disabled': {
-                      backgroundColor: '#820263',
+                      backgroundColor: theme.palette.primary.main,
                       opacity: 0.6,
                       color: '#ffffff',
                     },
@@ -7014,13 +7084,13 @@ const Page = () => {
                   textTransform: 'none',
                   borderRadius: '6px',
                   padding: '6px 16px',
-                  backgroundColor: '#820263',
+                  backgroundColor: theme.palette.primary.main,
                   color: '#ffffff',
                   '&:hover': {
-                    backgroundColor: '#a8035e',
+                    backgroundColor: theme.palette.primary.main,
                   },
                   '&:disabled': {
-                    backgroundColor: '#820263',
+                    backgroundColor: theme.palette.primary.main,
                     opacity: 0.6,
                     color: '#ffffff',
                   },
@@ -7179,10 +7249,10 @@ const Page = () => {
                   textTransform: 'none',
                   borderRadius: '6px',
                   padding: '6px 16px',
-                  backgroundColor: '#820263',
+                  backgroundColor: theme.palette.primary.main,
                   color: '#ffffff',
                   '&:hover': {
-                    backgroundColor: '#a8035e',
+                    backgroundColor: theme.palette.primary.main,
                   },
                 }}
               >
@@ -7522,13 +7592,13 @@ const Page = () => {
                   textTransform: 'none',
                   borderRadius: '6px',
                   padding: '6px 16px',
-                  backgroundColor: '#820263',
+                  backgroundColor: theme.palette.primary.main,
                   color: '#ffffff',
                   '&:hover': {
-                    backgroundColor: '#a8035e',
+                    backgroundColor: theme.palette.primary.main,
                   },
                   '&:disabled': {
-                    backgroundColor: '#820263',
+                    backgroundColor: theme.palette.primary.main,
                     opacity: 0.6,
                     color: '#ffffff',
                   },
