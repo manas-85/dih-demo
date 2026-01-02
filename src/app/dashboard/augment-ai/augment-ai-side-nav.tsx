@@ -731,7 +731,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           <Scrollbar 
             sx={{ 
               flex: 1,
-              maxHeight: 'calc(100vh - 238px)',
+              maxHeight: 'calc(100vh - 284px)',
               overflowY: 'auto',
               overflowX: 'hidden',
             }}
