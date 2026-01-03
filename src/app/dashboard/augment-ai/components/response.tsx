@@ -6,6 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowRight, faBookmark, faSave } from '@fortawesome/pro-regular-svg-icons';
 import { useTheme } from '@mui/material/styles';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
+import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 import Source from './source';
 import AICharts from './charts';
 import DynamicGraphs from './dynamic-graphs';
@@ -21,15 +22,15 @@ import { paths } from 'src/paths';
 const DataTable = dynamic(() => import('./data-table'), { ssr: false });
 
 interface ResponseProps {
-  
+
   fullResponse?: string;
   shouldStart?: boolean;
   title?: string;
   onRelatedClick?: (query: string) => void;
   onStreamingComplete?: () => void;
   onStreamingStopped?: (wasInAssistantSteps: boolean) => void; // Callback when streaming is stopped (to show history, wasInAssistantSteps indicates if stopped before response started)
-  
-  
+
+
   moduleType?: 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse';
   submittedQuery?: string;
   currentChatId?: string | null;
@@ -41,16 +42,16 @@ interface ResponseProps {
   onContextUpdate?: (context: any[]) => void;
   onAssistantComplete?: () => void;
   onPendingQuestionClear?: () => void;
-  onThinkingStart?: () => void; 
+  onThinkingStart?: () => void;
   assistantStepsExpanded?: boolean;
-  onResponseUpdate?: (response: string) => void; 
-  onThinkingUpdate?: (thinking: string) => void; 
-  onVisualDataUpdate?: (visualData: any) => void; 
+  onResponseUpdate?: (response: string) => void;
+  onThinkingUpdate?: (thinking: string) => void;
+  onVisualDataUpdate?: (visualData: any) => void;
   showLikeDislike?: boolean;
   onNewChatCreated?: (model: string) => void; // Callback when a new chat is created (not follow-up)
   onStopHandlerReady?: (handler: () => void) => void; // Callback to expose stop handler to parent
   showSaveDashboard?: boolean; // Show Save Dashboard button
-  onSaveDashboard?: () => void; // Handler for Save Dashboard button click
+  onSaveDashboard?: (category?: string) => void; // Handler for Save Dashboard button click, with optional category
 }
 
 const Response: React.FC<ResponseProps> = ({
@@ -93,19 +94,20 @@ const Response: React.FC<ResponseProps> = ({
   const [thinkingTimeSeconds, setThinkingTimeSeconds] = useState<number>(0);
   const [visualData, setVisualData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [categories, setCategories] = useState<string[]>([]);
   const fetchControllerRef = useRef<AbortController | null>(null);
   const stopHandlerRef = useRef<(() => void) | null>(null);
-  
+
   // Simple stop handler - aborts fetch and preserves partial response
   const handleStop = () => {
     console.log('🛑 Stop requested - aborting fetch');
-    
+
     // Check if we're in assistant steps phase (before response started)
     // Response has started if we have actual response content (not just thinking)
     // Thinking content can appear during assistant steps, so we only check for actual response
     const hasResponseStarted = internalFullResponse.length > 0;
     const wasInAssistantSteps = !hasResponseStarted;
-    
+
     if (fetchControllerRef.current) {
       fetchControllerRef.current.abort();
       // Don't set to null yet - keep reference so we know it was aborted
@@ -114,13 +116,13 @@ const Response: React.FC<ResponseProps> = ({
     setIsLoading(false);
     setIsThinkingStreaming(false);
     setThinkingComplete(true);
-    
+
     // Show history when stopped (for follow-up questions)
     // Pass wasInAssistantSteps so parent can clear question if stopped before response
     if (onStreamingStopped) {
       onStreamingStopped(wasInAssistantSteps);
     }
-    
+
     // NOTE: We DON'T call setIsStreaming(false) here - let the parent handle it
     // The stop button should stay visible until a new request starts or user dismisses
   };
@@ -135,7 +137,42 @@ const Response: React.FC<ResponseProps> = ({
       stopHandlerRef.current = null;
     };
   }, [onStopHandlerReady]);
-  
+
+  // Fetch categories from dashboards
+  useEffect(() => {
+    const fetchCategories = async () => {
+      if (showSaveDashboard) {
+        try {
+          const response = await augmentAiApi.listDashboards();
+          let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }> = [];
+          
+          if (Array.isArray(response)) {
+            dashboardArray = response;
+          } else if (response && typeof response === 'object') {
+            dashboardArray = (response as any).dashboards || (response as any).data || [];
+          }
+          
+          // Extract unique categories from dashboards
+          const uniqueCategories = [...new Set(
+            dashboardArray.map((dashboard) => {
+              const savedCategory = typeof window !== 'undefined' 
+                ? localStorage.getItem(`dashboard_category_${dashboard.dashboard_id}`)
+                : null;
+              return savedCategory || 'General';
+            })
+          )].sort();
+          
+          setCategories(uniqueCategories);
+        } catch (error) {
+          console.error('Error fetching categories:', error);
+          setCategories(['General']); // Default to General if fetch fails
+        }
+      }
+    };
+
+    fetchCategories();
+  }, [showSaveDashboard]);
+
   // Original Response component state
   const [streamedResponse, setStreamedResponse] = useState<string>('');
   const theme = useTheme();
@@ -147,7 +184,7 @@ const Response: React.FC<ResponseProps> = ({
   const [shareCopied, setShareCopied] = useState<boolean>(false);
   const completionCalledRef = useRef(false);
   const prevResponseRef = useRef('');
-  
+
   // Determine which response to use
   const fullResponse = moduleType ? internalFullResponse : (externalFullResponse || '');
   const title = moduleType ? submittedQuery : externalTitle;
@@ -178,22 +215,22 @@ const Response: React.FC<ResponseProps> = ({
 
   // Generic function to handle Hub and Agents API streaming (same format)
   const handleAgentQuery = async (question: string, isFollowUp: boolean = false) => {
-      // IMMEDIATELY notify parent that API call is starting - show stop button NOW
-      window.dispatchEvent(new CustomEvent('augmentAiApiCallStarted'));
-      
-      // Map moduleType to API method and name
-      const apiMethodMap: { [key: string]: (request: any, signal?: AbortSignal) => Promise<Response> } = {
-        'Hub': (req: any, sig?: AbortSignal) => augmentAiApi.askHub(req, sig),
-        'Portfolio Compass': (req: any, sig?: AbortSignal) => augmentAiApi.askPortfolioCompass(req, sig),
-        'Resource Intelligence': (req: any, sig?: AbortSignal) => augmentAiApi.askResourceIntelligence(req, sig),
-        'Market Pulse': (req: any, sig?: AbortSignal) => augmentAiApi.askMarketPulse(req, sig),
-      };
-      const apiMethod = apiMethodMap[moduleType || 'Hub'];
-      const moduleName = moduleType || 'Hub';
+    // IMMEDIATELY notify parent that API call is starting - show stop button NOW
+    window.dispatchEvent(new CustomEvent('augmentAiApiCallStarted'));
 
-      if (!apiMethod) {
-        throw new Error(`No API method found for moduleType: ${moduleType}`);
-      }
+    // Map moduleType to API method and name
+    const apiMethodMap: { [key: string]: (request: any, signal?: AbortSignal) => Promise<Response> } = {
+      'Hub': (req: any, sig?: AbortSignal) => augmentAiApi.askHub(req, sig),
+      'Portfolio Compass': (req: any, sig?: AbortSignal) => augmentAiApi.askPortfolioCompass(req, sig),
+      'Resource Intelligence': (req: any, sig?: AbortSignal) => augmentAiApi.askResourceIntelligence(req, sig),
+      'Market Pulse': (req: any, sig?: AbortSignal) => augmentAiApi.askMarketPulse(req, sig),
+    };
+    const apiMethod = apiMethodMap[moduleType || 'Hub'];
+    const moduleName = moduleType || 'Hub';
+
+    if (!apiMethod) {
+      throw new Error(`No API method found for moduleType: ${moduleType}`);
+    }
 
     try {
       setInternalFullResponse('');
@@ -225,7 +262,7 @@ const Response: React.FC<ResponseProps> = ({
         })),
       } : undefined;
 
-      
+
 
       // Build request payload
       const requestPayload: any = {
@@ -263,28 +300,28 @@ const Response: React.FC<ResponseProps> = ({
             console.log('🛑 Request aborted - breaking from loop');
             break;
           }
-          
+
           const { done, value } = await reader.read();
           if (done) break;
 
-          
+
           buffer += decoder.decode(value, { stream: true });
-          
-      
+
+
           const events = buffer.split('\n\n');
-          
-        
+
+
           buffer = events.pop() || '';
-          
-         
+
+
           for (const event of events) {
             if (!event.trim()) continue;
-            
-            
+
+
             const lines = event.split('\n');
             let eventType = '';
             let eventData = '';
-            
+
             for (const line of lines) {
               if (line.startsWith('event: ')) {
                 eventType = line.substring(7).trim();
@@ -292,10 +329,10 @@ const Response: React.FC<ResponseProps> = ({
                 eventData = line.substring(6).trim();
               }
             }
-            
-            
+
+
             if (eventType === 'message_start') {
-             
+
               setIsThinkingStreaming(true);
               setThinkingContent('');
               setThinkingComplete(false);
@@ -303,7 +340,7 @@ const Response: React.FC<ResponseProps> = ({
               if (!thinkingStartTime) {
                 setThinkingStartTime(Date.now());
               }
-              
+
               if (onThinkingStart) {
                 onThinkingStart();
               }
@@ -311,63 +348,63 @@ const Response: React.FC<ResponseProps> = ({
               // Set thinking start time if not already set
               if (!thinkingStartTime) {
                 setThinkingStartTime(Date.now());
-               
+
                 if (onThinkingStart) {
                   onThinkingStart();
                 }
               }
-              
+
               try {
                 const data = JSON.parse(eventData);
                 const text = data.delta?.text || '';
-                
+
                 if (text) {
                   setThinkingContent(prev => {
                     const updated = prev + text;
-                    
+
                     // Update parent with thinking content
                     if (onThinkingUpdate) {
                       onThinkingUpdate(updated);
                     }
-                    
-           
-                  if (text.includes('</pre></div></div>')) {
-                    setIsThinkingStreaming(false);
-                    setThinkingComplete(true);
-                 
-                    if (onAssistantComplete) {
-                      onAssistantComplete();
+
+
+                    if (text.includes('</pre></div></div>')) {
+                      setIsThinkingStreaming(false);
+                      setThinkingComplete(true);
+
+                      if (onAssistantComplete) {
+                        onAssistantComplete();
+                      }
                     }
-                  }
-                  
-                  return updated;
+
+                    return updated;
                   });
                 }
               } catch (error) {
                 console.error('Error parsing thinking event data:', error);
               }
             } else if (eventType === 'content_block_delta' && eventData) {
-             
+
               try {
                 const data = JSON.parse(eventData);
                 const text = data.delta?.text || '';
-                
+
                 if (text && !text.includes('"__description__"')) {
                   completeResponse += text;
                   setInternalFullResponse(completeResponse);
-                  
+
                   // Update parent with response
                   if (onResponseUpdate) {
                     onResponseUpdate(completeResponse);
                   }
-                  
-                 
+
+
                 }
               } catch (error) {
                 console.error('Error parsing content event data:', error);
               }
             } else if (eventType === 'content_block_stop') {
-             
+
               setThinkingComplete(true);
               setIsThinkingStreaming(false);
             } else if (eventType === 'message_stop') {
@@ -375,7 +412,7 @@ const Response: React.FC<ResponseProps> = ({
               setThinkingComplete(true);
               setIsThinkingStreaming(false);
             }
-            
+
             // Try to extract chat_id from response if it's a new conversation
             // For Hub: Even if we generated UUID upfront, extract from response in case API returns different one
             if (!isActualFollowUp && !extractedChatId && completeResponse) {
@@ -410,7 +447,7 @@ const Response: React.FC<ResponseProps> = ({
         if (onContextUpdate) {
           onContextUpdate(updatedContext);
         }
-        
+
         if (controller.signal.aborted) {
           console.log('🛑 Request stopped - saved partial response to context');
         } else {
@@ -418,7 +455,7 @@ const Response: React.FC<ResponseProps> = ({
         }
         console.log('📝 Conversation context updated:', updatedContext.length, 'messages');
       }
-      
+
       // Refresh chat history for new conversations (not follow-ups)
       if (!isActualFollowUp && completeResponse && onNewChatCreated) {
         const modelNameMap: { [key: string]: string } = {
@@ -430,7 +467,7 @@ const Response: React.FC<ResponseProps> = ({
         const modelName = modelNameMap[moduleType || 'Hub'] || 'Athenahub';
         onNewChatCreated(modelName);
       }
-      
+
       // Only call onStreamingComplete if NOT aborted (aborted requests should not trigger completion)
       if (onStreamingComplete && completeResponse && !controller.signal.aborted) {
         setTimeout(() => {
@@ -447,7 +484,7 @@ const Response: React.FC<ResponseProps> = ({
       } else {
         console.error(`❌ Error calling ${moduleName} API:`, error);
         const errorMessage = error?.message || 'Error loading response. Please try again.';
-        
+
         if (errorMessage.includes('Could not validate credentials') || errorMessage.includes('Authentication failed')) {
           setInternalFullResponse('⚠️ Authentication failed. Please refresh the page and try again. If the problem persists, please log out and log back in.');
         } else if (errorMessage.includes('401')) {
@@ -466,11 +503,11 @@ const Response: React.FC<ResponseProps> = ({
   // Alias for backward compatibility
   const handleHubQuery = handleAgentQuery;
 
-  
+
   const handleInsightQuery = async (question: string, isFollowUp: boolean = false) => {
     // IMMEDIATELY notify parent that API call is starting - show stop button NOW
     window.dispatchEvent(new CustomEvent('augmentAiApiCallStarted'));
-    
+
     try {
       setInternalFullResponse('');
       setThinkingContent('');
@@ -479,7 +516,7 @@ const Response: React.FC<ResponseProps> = ({
       setThinkingComplete(false);
       setIsLoading(true);
 
-  
+
       if (fetchControllerRef.current) {
         fetchControllerRef.current.abort();
       }
@@ -497,7 +534,7 @@ const Response: React.FC<ResponseProps> = ({
         onChatIdUpdate(chat_id);
       }
 
- 
+
       const history_context = conversationContext.length > 0 ? {
         title: conversationContext[0].content,
         messages: conversationContext.map((item, idx) => ({
@@ -543,24 +580,24 @@ const Response: React.FC<ResponseProps> = ({
         const { done, value } = await reader.read();
         if (done) break;
 
-       
+
         buffer += decoder.decode(value, { stream: true });
-        
-       
+
+
         const events = buffer.split('\n\n');
-        
-       
+
+
         buffer = events.pop() || '';
-        
+
         // Process each complete event
         for (const event of events) {
           if (!event.trim()) continue;
-          
+
           // Parse SSE format
           const lines = event.split('\n');
           let eventType = '';
           let eventData = '';
-          
+
           for (const line of lines) {
             if (line.startsWith('event: ')) {
               eventType = line.substring(7).trim();
@@ -568,10 +605,10 @@ const Response: React.FC<ResponseProps> = ({
               eventData = line.substring(6).trim();
             }
           }
-          
+
           // Handle different event types
           if (eventType === 'message_start') {
-          
+
             setIsThinkingStreaming(true);
             setThinkingContent('');
             setThinkingComplete(false);
@@ -579,63 +616,63 @@ const Response: React.FC<ResponseProps> = ({
             if (!thinkingStartTime) {
               setThinkingStartTime(Date.now());
             }
-           
+
             if (onThinkingStart) {
               onThinkingStart();
             }
           } else if (eventType === 'thinking_block_delta' && eventData) {
-           
+
             if (!thinkingStartTime) {
               setThinkingStartTime(Date.now());
-          
+
               if (onThinkingStart) {
                 onThinkingStart();
               }
             }
-           
+
             try {
               const data = JSON.parse(eventData);
               const text = data.delta?.text || '';
-              
+
               if (text) {
                 setThinkingContent(prev => {
                   const updated = prev + text;
-                  
+
                   // Update parent with thinking content
                   if (onThinkingUpdate) {
                     onThinkingUpdate(updated);
                   }
-                  
-         
+
+
                   if (text.includes('</pre></div></div>')) {
                     setIsThinkingStreaming(false);
                     setThinkingComplete(true);
-                    
-              
+
+
                     const tempDiv = document.createElement('div');
                     tempDiv.innerHTML = updated;
                     const textContent = tempDiv.textContent || tempDiv.innerText || '';
                     const cleanText = textContent.replace(/\s+/g, ' ').trim();
                     const contentOnly = cleanText.replace('View Thinking Process', '').trim();
-                    
-                    
-                    if (!contentOnly || contentOnly.length < 5 || 
-                        contentOnly === 'Final' || 
-                        contentOnly.match(/^Final\s*$/i)) {
+
+
+                    if (!contentOnly || contentOnly.length < 5 ||
+                      contentOnly === 'Final' ||
+                      contentOnly.match(/^Final\s*$/i)) {
                       setIsThinkingStreaming(false);
                       setThinkingComplete(true);
-                 
+
                       if (onAssistantComplete) {
                         onAssistantComplete();
                       }
                       return '';
                     }
-                    
+
                     if (onAssistantComplete) {
                       onAssistantComplete();
                     }
                   }
-                  
+
                   return updated;
                 });
               }
@@ -643,45 +680,45 @@ const Response: React.FC<ResponseProps> = ({
               console.error('Error parsing thinking event data:', error);
             }
           } else if (eventType === 'content_block_delta' && eventData) {
-           
+
             try {
               const data = JSON.parse(eventData);
               const text = data.delta?.text || '';
-              
+
               if (text) {
                 // Check if text contains script tags for visuals
                 if (text.includes('<script')) {
                   try {
                     const scriptRegex = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
                     let match;
-                    
+
                     while ((match = scriptRegex.exec(text)) !== null) {
                       const scriptContent = match[1].trim();
-                      
+
                       const parsedVisuals = JSON.parse(scriptContent);
-                     
+
                       setVisualData(parsedVisuals);
                       // Update parent with visual data
                       if (onVisualDataUpdate) {
                         onVisualDataUpdate(parsedVisuals);
                       }
-                     
+
                     }
                   } catch (error) {
                     console.error('Error parsing visual data:', error);
                   }
                 } else {
-             
+
                   if (!text.includes('"__description__"')) {
                     completeResponse += text;
                     setInternalFullResponse(completeResponse);
-                    
-                 
+
+
                     if (onResponseUpdate) {
                       onResponseUpdate(completeResponse);
                     }
-                    
-                  
+
+
                   }
                 }
               }
@@ -703,7 +740,7 @@ const Response: React.FC<ResponseProps> = ({
               onAssistantComplete();
             }
           }
-          
+
           // Try to extract chat_id from response if it's a new conversation
           // For Insight: Even if we generated UUID upfront, extract from response in case API returns different one
           if (!isActualFollowUp && !extractedChatId && completeResponse) {
@@ -726,7 +763,7 @@ const Response: React.FC<ResponseProps> = ({
         }
       }
 
-   
+
       if (completeResponse.includes('<usage_data>')) {
         const usageMatch = completeResponse.match(/<usage_data>([\s\S]*?)<\/usage_data>/);
         if (usageMatch) {
@@ -735,7 +772,7 @@ const Response: React.FC<ResponseProps> = ({
         }
       }
 
-  
+
       const updatedContext = [
         ...conversationContext,
         { role: 'user', content: question },
@@ -766,7 +803,7 @@ const Response: React.FC<ResponseProps> = ({
       } else {
         console.error('❌ Error calling Insight API:', error);
         const errorMessage = error?.message || 'Error loading response. Please try again.';
-        
+
         if (errorMessage.includes('Could not validate credentials') || errorMessage.includes('Authentication failed')) {
           setInternalFullResponse('⚠️ Authentication failed. Please refresh the page and try again. If the problem persists, please log out and log back in.');
         } else if (errorMessage.includes('401')) {
@@ -783,7 +820,7 @@ const Response: React.FC<ResponseProps> = ({
   };
 
 
-  
+
   useEffect(() => {
     if (pendingQuestion) {
       setThinkingStartTime(null);
@@ -809,14 +846,14 @@ const Response: React.FC<ResponseProps> = ({
 
   useEffect(() => {
     const agentModules = ['Hub', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'];
-    
+
     if (moduleType && agentModules.includes(moduleType) && pendingQuestion) {
       const isFollowUp = currentChatId !== null && conversationContext.length > 0;
-      console.log(`📤 Calling ${moduleType} API:`, { 
-        question: pendingQuestion, 
-        isFollowUp, 
+      console.log(`📤 Calling ${moduleType} API:`, {
+        question: pendingQuestion,
+        isFollowUp,
         chat_id: currentChatId,
-        context_length: conversationContext.length 
+        context_length: conversationContext.length
       });
       // API call is triggered NOW - handleAgentQuery will dispatch event to show stop button
       handleAgentQuery(pendingQuestion, isFollowUp);
@@ -827,9 +864,9 @@ const Response: React.FC<ResponseProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moduleType, pendingQuestion, currentChatId, conversationContext.length]);
 
- 
+
   useEffect(() => {
-    
+
     if (moduleType === 'Insight' && pendingQuestion) {
       // Follow-up = we have a chat_id AND we have previous conversation context
       const isFollowUp = currentChatId !== null && conversationContext.length > 0;
@@ -850,21 +887,21 @@ const Response: React.FC<ResponseProps> = ({
   }, [moduleType, pendingQuestion, currentChatId, conversationContext.length]);
 
 
-  
+
   useEffect(() => {
     // Set streamedResponse to fullResponse directly (no animation)
     setStreamedResponse(fullResponse);
-    
+
     // Track previous response to detect actual changes
     const hasChanged = prevResponseRef.current !== fullResponse;
     prevResponseRef.current = fullResponse;
-    
+
     // REMOVED: Don't call onStreamingComplete here - it's called in handleAgentQuery/handleInsightQuery
     // when the reader is actually done (when done === true). This useEffect fires during streaming
     // which causes the stop button to hide too early.
   }, [fullResponse]);
-  
-  
+
+
   useEffect(() => {
     if (!fullResponse) {
       completionCalledRef.current = false;
@@ -880,36 +917,36 @@ const Response: React.FC<ResponseProps> = ({
       data?: { columns: string[]; rows: string[][]; title?: string };
     }> = [];
 
-    
+
     const incompleteTableMatch = text.match(/<TABLE_DATA>(?![\s\S]*<\/TABLE_DATA>)/);
-    
+
     if (incompleteTableMatch) {
-   
+
       const beforeTable = text.substring(0, incompleteTableMatch.index);
-      
-      
+
+
       if (beforeTable.trim()) {
         const textParsed = parseTextContent(beforeTable);
         parsed.push(...textParsed);
       }
-      
-  
+
+
       parsed.push({
         type: 'table-loading',
         content: '',
       });
-      
+
       return parsed;
     }
 
-   
+
     const tableDataRegex = /<TABLE_DATA>([\s\S]*?)<\/TABLE_DATA>/gi;
     const hasTableData = tableDataRegex.test(text);
-    
+
     if (hasTableData) {
-   
+
       const parts = text.split(/(<TABLE_DATA>[\s\S]*?<\/TABLE_DATA>)/gi);
-      
+
       parts.forEach((part) => {
         const tableMatch = part.match(/<TABLE_DATA>([\s\S]*?)<\/TABLE_DATA>/i);
         if (tableMatch) {
@@ -929,34 +966,34 @@ const Response: React.FC<ResponseProps> = ({
         }
       });
     }
-   
+
     else if (text.includes('<table')) {
-     
+
       const incompleteHtmlTableMatch = text.match(/<table(?![\s\S]*<\/table>)/i);
-      
+
       if (incompleteHtmlTableMatch) {
-       
+
         const beforeTable = text.substring(0, incompleteHtmlTableMatch.index);
         const tableContent = text.substring(incompleteHtmlTableMatch.index!);
-        
-    
+
+
         if (beforeTable.trim()) {
           const textParsed = parseTextContent(beforeTable);
           parsed.push(...textParsed);
         }
-        
-      
+
+
         parsed.push({
           type: 'table',
           content: tableContent,
         });
       } else {
-   
+
         const parts = text.split(/(<table[\s\S]*?<\/table>)/gi);
-        
+
         parts.forEach((part) => {
           if (part.trim().startsWith('<table')) {
-           
+
             parsed.push({
               type: 'table',
               content: part.trim(),
@@ -976,26 +1013,26 @@ const Response: React.FC<ResponseProps> = ({
     return parsed;
   };
 
-  
+
   const parseHTMLTable = (htmlTable: string): { columns: string[]; rows: string[][]; title?: string } | null => {
     try {
       const parser = new DOMParser();
       const doc = parser.parseFromString(htmlTable, 'text/html');
       const table = doc.querySelector('table');
-      
+
       if (!table) return null;
-      
-      
+
+
       const headerCells = table.querySelectorAll('thead th');
       const columns = Array.from(headerCells).map(th => th.textContent?.trim() || '');
-      
-      
+
+
       const bodyRows = table.querySelectorAll('tbody tr');
       const rows = Array.from(bodyRows).map(tr => {
         const cells = tr.querySelectorAll('td');
         return Array.from(cells).map(td => td.textContent?.trim() || '');
       });
-      
+
       return { columns, rows };
     } catch (e) {
       console.error('Error parsing HTML table:', e);
@@ -1003,7 +1040,7 @@ const Response: React.FC<ResponseProps> = ({
     }
   };
 
-  
+
   const parseTextContent = (text: string) => {
     const lines = text.split('\n');
     const parsed: Array<{
@@ -1012,7 +1049,7 @@ const Response: React.FC<ResponseProps> = ({
     }> = [];
     let currentParagraph = '';
 
-   
+
     const knownHeadings = ['Predictive Equation', 'Fault Forecast by Asset Category'];
 
     lines.forEach((line) => {
@@ -1025,7 +1062,7 @@ const Response: React.FC<ResponseProps> = ({
         return;
       }
 
-      
+
       if (knownHeadings.includes(trimmed)) {
         if (currentParagraph) {
           parsed.push({ type: 'paragraph', content: currentParagraph });
@@ -1033,7 +1070,7 @@ const Response: React.FC<ResponseProps> = ({
         }
         parsed.push({ type: 'heading', content: trimmed });
       }
- 
+
       else if (trimmed.startsWith('•')) {
         if (currentParagraph) {
           parsed.push({ type: 'paragraph', content: currentParagraph });
@@ -1041,7 +1078,7 @@ const Response: React.FC<ResponseProps> = ({
         }
         parsed.push({ type: 'bullet', content: trimmed.substring(1).trim() });
       }
-      
+
       else if (trimmed.includes('=') && trimmed.length < 100) {
         if (currentParagraph) {
           parsed.push({ type: 'paragraph', content: currentParagraph });
@@ -1049,7 +1086,7 @@ const Response: React.FC<ResponseProps> = ({
         }
         parsed.push({ type: 'equation', content: trimmed });
       }
-  
+
       else {
         if (currentParagraph) {
           currentParagraph += ' ' + trimmed;
@@ -1066,9 +1103,9 @@ const Response: React.FC<ResponseProps> = ({
     return parsed;
   };
 
-  
+
   const extractHyperlinks = (text: string) => {
-   
+
     const hyperlinkName = 'Baseband Unit Processors';
     const regex = new RegExp(`(${hyperlinkName})`, 'gi');
     return text.replace(regex, (match) => {
@@ -1076,16 +1113,16 @@ const Response: React.FC<ResponseProps> = ({
     });
   };
 
- 
+
   const extractTags = (text: string) => {
- 
+
     let result = text.replace(/(\d+)\s*faults/gi, (match, num) => {
       if (num === '11') {
         return `${match} [[TAG:Sp1]]`;
       }
       return match;
     });
-    
+
     result = result.replace(/\*\s*100\b/gi, (match) => {
       return `${match} [[TAG:p1]]`;
     });
@@ -1094,9 +1131,9 @@ const Response: React.FC<ResponseProps> = ({
 
 
   const renderTextWithHyperlinks = (text: string) => {
-  
+
     const textWithTags = extractTags(text);
-  
+
     const textWithLinks = extractHyperlinks(textWithTags);
 
     const parts = textWithLinks.split(/(\[\[HYPERLINK:.*?\]\]|\[\[TAG:.*?\]\])/);
@@ -1109,7 +1146,7 @@ const Response: React.FC<ResponseProps> = ({
             href="#"
             onClick={(e) => {
               e.preventDefault();
-              
+
             }}
             sx={{
               color: '#1976d2',
@@ -1170,7 +1207,7 @@ const Response: React.FC<ResponseProps> = ({
     );
   }
 
- 
+
   const getCleanThinkingText = () => {
     if (!thinkingContent) return '';
     const tempDiv = document.createElement('div');
@@ -1185,21 +1222,21 @@ const Response: React.FC<ResponseProps> = ({
 
   return (
     <Box>
-  
+
       {moduleType && assistantStepsExpanded && (isThinkingStreaming || hasValidThinking) && (
         <Stack
           direction="column"
           spacing={2}
           sx={{ mb: 3 }}
         >
-         
+
           {thinkingTimeSeconds > 0 && (
             <Typography variant="body2" sx={{ color: theme.palette.text.primary, fontSize: '16px' }}>
               Thought for {thinkingTimeSeconds} {thinkingTimeSeconds === 1 ? 'second' : 'seconds'}
             </Typography>
           )}
 
-         
+
           {hasValidThinking && (
             <Stack
               sx={{ pl: 2.5, py: 0.5, borderLeft: '1px solid #9AA4B2' }}
@@ -1231,90 +1268,90 @@ const Response: React.FC<ResponseProps> = ({
         </Stack>
       )}
 
-      
+
       {displayContent && (
-      <Box 
-        sx={{ 
-          mb: 2,
-          '& h2': {
-            fontWeight: 600,
-            fontSize: '18px',
+        <Box
+          sx={{
             mb: 2,
-            mt: 3,
-            pl: 0,
-            color: theme.palette.text.primary,
-            '&:first-of-type': {
-              mt: 0,
-            },
-          },
-          '& h3': {
-            fontWeight: 600,
-            fontSize: '16px',
-            mb: 1.5,
-            mt: 2.5,
-            pl: 0,
-            color: theme.palette.text.primary,
-          },
-          '& p': {
-            whiteSpace: 'pre-wrap',
-            lineHeight: 1.7,
-            mb: 2,
-            color: theme.palette.text.primary,
-            fontSize: '16px',
-          },
-          '& ul': {
-            listStyle: 'disc',
-            pl: 3,
-            mb: 2,
-            '& ul': {
-              listStyle: 'circle',
-              pl: 3,
-              mb: 0,
-              mt: 0.5,
-            },
-          },
-          '& li': {
-            display: 'list-item',
-            alignItems: 'flex-start',
-            mb: 0.75,
-            pl: 0,
-            lineHeight: 1.5,
-            fontSize: '16px',
-            color: theme.palette.text.primary,
-            whiteSpace: 'normal',
-            '&:before': {
-              // Use browser's default bullet instead of a custom one
-              content: 'none',
-            },
-            '& ul': {
-              // Nested ul inside li should be indented
-              pl: 3,
-              mb: 0.5,
-              mt: 0.5,
-            },
-          },
-          '& table': {
-            mb: 3,
-            mt: 2,
-            width: '100%',
-            overflow: 'auto',
-            border: '1px solid',
-            borderColor: 'divider',
-            boxShadow: '0 4px 16px rgba(30,77,120,0.10)',
-            borderRadius: '12px',
-            '& thead': {
-              backgroundColor: '#fafafa', // Fixed background color for both light and dark mode
-            },
-            '& tbody tr': {
-              transition: 'background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
-              '&:hover': {
-                backgroundColor: 'primary.lightest',
+            '& h2': {
+              fontWeight: 600,
+              fontSize: '18px',
+              mb: 2,
+              mt: 3,
+              pl: 0,
+              color: theme.palette.text.primary,
+              '&:first-of-type': {
+                mt: 0,
               },
             },
-          },
-        }}
-        dangerouslySetInnerHTML={{ __html: displayContent }}
-      />
+            '& h3': {
+              fontWeight: 600,
+              fontSize: '16px',
+              mb: 1.5,
+              mt: 2.5,
+              pl: 0,
+              color: theme.palette.text.primary,
+            },
+            '& p': {
+              whiteSpace: 'pre-wrap',
+              lineHeight: 1.7,
+              mb: 2,
+              color: theme.palette.text.primary,
+              fontSize: '16px',
+            },
+            '& ul': {
+              listStyle: 'disc',
+              pl: 3,
+              mb: 2,
+              '& ul': {
+                listStyle: 'circle',
+                pl: 3,
+                mb: 0,
+                mt: 0.5,
+              },
+            },
+            '& li': {
+              display: 'list-item',
+              alignItems: 'flex-start',
+              mb: 0.75,
+              pl: 0,
+              lineHeight: 1.5,
+              fontSize: '16px',
+              color: theme.palette.text.primary,
+              whiteSpace: 'normal',
+              '&:before': {
+                // Use browser's default bullet instead of a custom one
+                content: 'none',
+              },
+              '& ul': {
+                // Nested ul inside li should be indented
+                pl: 3,
+                mb: 0.5,
+                mt: 0.5,
+              },
+            },
+            '& table': {
+              mb: 3,
+              mt: 2,
+              width: '100%',
+              overflow: 'auto',
+              border: '1px solid',
+              borderColor: 'divider',
+              boxShadow: '0 4px 16px rgba(30,77,120,0.10)',
+              borderRadius: '12px',
+              '& thead': {
+                backgroundColor: '#fafafa', // Fixed background color for both light and dark mode
+              },
+              '& tbody tr': {
+                transition: 'background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+                '&:hover': {
+                  backgroundColor: 'primary.lightest',
+                },
+              },
+            },
+          }}
+          dangerouslySetInnerHTML={{ __html: displayContent }}
+        />
       )}
 
       {/* Sources - Commented out for now */}
@@ -1472,7 +1509,7 @@ const Response: React.FC<ResponseProps> = ({
                 if (!currentChatId || !moduleType) {
                   return;
                 }
-                
+
                 // Map moduleType to the module name used in URL
                 const moduleMap: { [key: string]: string } = {
                   'Hub': 'Athenahub',
@@ -1481,17 +1518,17 @@ const Response: React.FC<ResponseProps> = ({
                   'Resource Intelligence': 'Resource Intelligence',
                   'Market Pulse': 'Market Pulse',
                 };
-                
+
                 const moduleName = moduleMap[moduleType] || moduleType;
-                
+
                 // Construct the full URL
                 const shareUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}${paths.dashboard.augmentAi.index}?chat_id=${encodeURIComponent(currentChatId)}&module=${encodeURIComponent(moduleName)}`;
-                
+
                 try {
                   // Copy to clipboard
                   await navigator.clipboard.writeText(shareUrl);
                   setShareCopied(true);
-                  
+
                   // Hide the snackbar after 2 seconds
                   setTimeout(() => {
                     setShareCopied(false);
@@ -1545,10 +1582,10 @@ const Response: React.FC<ResponseProps> = ({
             <IconButton
               onClick={async () => {
                 if (!currentChatId || !moduleType) return;
-                
+
                 const newBookmarkedState = !isBookmarked;
                 setIsBookmarked(newBookmarkedState);
-                
+
                 // Determine model name based on moduleType
                 const modelMap: { [key: string]: string } = {
                   'Hub': 'Athenahub',
@@ -1558,7 +1595,7 @@ const Response: React.FC<ResponseProps> = ({
                   'Market Pulse': 'Market Pulse',
                 };
                 const model = modelMap[moduleType || 'Hub'] || 'Athenahub';
-                
+
                 try {
                   await augmentAiApi.pinChat({
                     chat_id: currentChatId,
@@ -1601,11 +1638,11 @@ const Response: React.FC<ResponseProps> = ({
             <IconButton
               onClick={async () => {
                 if (!currentChatId || !moduleType || isSubmittingFeedback) return;
-                
+
                 const newLikedState = !isLiked;
                 setIsLiked(newLikedState);
                 if (isDisliked) setIsDisliked(false);
-                
+
                 // Determine model name based on moduleType
                 const modelMap: { [key: string]: string } = {
                   'Hub': 'Athenahub',
@@ -1615,7 +1652,7 @@ const Response: React.FC<ResponseProps> = ({
                   'Market Pulse': 'Market Pulse',
                 };
                 const model = modelMap[moduleType || 'Hub'] || 'Athenahub';
-                
+
                 setIsSubmittingFeedback(true);
                 try {
                   await augmentAiApi.updateChatComment({
@@ -1662,11 +1699,11 @@ const Response: React.FC<ResponseProps> = ({
             <IconButton
               onClick={async () => {
                 if (!currentChatId || !moduleType || isSubmittingFeedback) return;
-                
+
                 const newDislikedState = !isDisliked;
                 setIsDisliked(newDislikedState);
                 if (isLiked) setIsLiked(false);
-                
+
                 // Determine model name based on moduleType
                 const modelMap: { [key: string]: string } = {
                   'Hub': 'Athenahub',
@@ -1676,7 +1713,7 @@ const Response: React.FC<ResponseProps> = ({
                   'Market Pulse': 'Market Pulse',
                 };
                 const model = modelMap[moduleType || 'Hub'] || 'Athenahub';
-                
+
                 setIsSubmittingFeedback(true);
                 try {
                   await augmentAiApi.updateChatComment({
@@ -1721,23 +1758,43 @@ const Response: React.FC<ResponseProps> = ({
               title="Save Dashboard"
               arrow
             >
-              <IconButton
-                onClick={onSaveDashboard}
-                size="small"
-                sx={{
-                  color: theme.palette.text.secondary,
-                  width: 32,
-                  height: 32,
-                  '&:hover': {
-                    backgroundColor: theme.palette.action.hover,
-                    color: '#820263',
-                  },
-                }}
-              >
-                <SvgIcon sx={{ fontSize: '18px' }}>
-                  <FontAwesomeIcon icon={faSave} />
-                </SvgIcon>
-              </IconButton>
+              <Box component="span">
+                <CustomMenuButton
+                  isIconButton={true}
+                  buttonIcon={faSave}
+                  buttonIconSizeXS={18}
+                  buttonIconSizeLG={18}
+                  iconButtonColor="text.secondary"
+                  menuIconColor="primary"
+                  menuIconSizeXS={20}
+                  menuIconSizeLG={20}
+                  menuItems={[
+                    {
+                      title: 'New Dashboard',
+                      icon: faSave,
+                      onClick: () => {
+                        if (onSaveDashboard) {
+                          onSaveDashboard(); // No category - will show category input
+                        }
+                      },
+                    },
+                    ...(categories.length > 0 ? [
+                      {
+                        title: 'divider',
+                        onClick: () => { },
+                      },
+                      ...categories.map((category) => ({
+                        title: category,
+                        onClick: () => {
+                          if (onSaveDashboard) {
+                            onSaveDashboard(category); // Pass selected category
+                          }
+                        },
+                      })),
+                    ] : []),
+                  ]}
+                />
+              </Box>
             </Tooltip>
           )}
         </Stack>
@@ -1764,7 +1821,7 @@ const Response: React.FC<ResponseProps> = ({
         drawerWidth="40%"
         contentPadding={2}
       /> */}
-      
+
       {/* Blink animation style */}
       <style>
         {`
@@ -1774,7 +1831,7 @@ const Response: React.FC<ResponseProps> = ({
           }
         `}
       </style>
-      
+
       {/* Share URL copied notification */}
       <Snackbar
         open={shareCopied}
@@ -1782,10 +1839,10 @@ const Response: React.FC<ResponseProps> = ({
         onClose={() => setShareCopied(false)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
-        <Alert 
-          onClose={() => setShareCopied(false)} 
-          severity="success" 
-          sx={{ 
+        <Alert
+          onClose={() => setShareCopied(false)}
+          severity="success"
+          sx={{
             width: '100%',
             backgroundColor: '#4caf50',
             color: '#ffffff',

@@ -31,9 +31,10 @@ import {
   MenuItem,
   Snackbar,
   Alert,
+  Collapse,
 } from '@mui/material';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { faMessageLines } from '@fortawesome/pro-light-svg-icons';
+import { faMessageLines, faChevronDown, faChevronUp } from '@fortawesome/pro-light-svg-icons';
 import { paths } from 'src/paths';
 import { LiMessageCircleDashed } from 'src/icons/li-icons';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
@@ -138,9 +139,11 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const [selectedDashboardId, setSelectedDashboardId] = useState<string | null>(null);
   const isRefreshingRef = useRef<boolean>(false);
   const [isDashboardMode, setIsDashboardMode] = useState<boolean>(false);
-  const [dashboards, setDashboards] = useState<Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string }>>([]);
+  const [dashboards, setDashboards] = useState<Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }>>([]);
   const [isLoadingDashboards, setIsLoadingDashboards] = useState<boolean>(false);
-  const dashboardsRef = useRef<Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string }>>([]);
+  const dashboardsRef = useRef<Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }>>([]);
+  const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
 
   // Keep ref in sync with state
   useEffect(() => {
@@ -293,17 +296,45 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       
       setSelectedDashboardId(dashboard_id || null);
       setActiveChatId(null); // Clear active chat when dashboard is selected
+      
+      // Find the category of the selected dashboard and expand it
+      if (dashboard_id) {
+        // Use ref to get the latest dashboards list
+        const dashboard = dashboardsRef.current.find(d => d.dashboard_id === dashboard_id);
+        if (dashboard) {
+          const category = dashboard.category || 'General';
+          // Expand the category that contains this dashboard
+          setExpandedCategories(prev => ({
+            ...prev,
+            [category]: true,
+          }));
+          // Also filter the main page to show this category
+          setSelectedCategoryFilter(category);
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('augmentAiFilterCategory', {
+              detail: { category: category }
+            }));
+          }
+        }
+      }
+    };
+
+    const handleClearSelectedDashboard = () => {
+      console.log('📊 Side nav: Clearing selected dashboard');
+      setSelectedDashboardId(null);
     };
 
     if (typeof window !== 'undefined') {
       window.addEventListener('augmentAiActiveChatChanged', handleActiveChatChange);
       window.addEventListener('augmentAiNewChat', handleNewChat);
       window.addEventListener('augmentAiLoadDashboard', handleLoadDashboard);
+      window.addEventListener('augmentAiClearSelectedDashboard', handleClearSelectedDashboard);
       
       return () => {
         window.removeEventListener('augmentAiActiveChatChanged', handleActiveChatChange);
         window.removeEventListener('augmentAiNewChat', handleNewChat);
         window.removeEventListener('augmentAiLoadDashboard', handleLoadDashboard);
+        window.removeEventListener('augmentAiClearSelectedDashboard', handleClearSelectedDashboard);
       };
     }
   }, []);
@@ -355,7 +386,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       console.log('📊 Side nav: Is array?', Array.isArray(response));
       
       // Handle response - it should be an array directly
-      let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string }> = [];
+      let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }> = [];
       
       if (Array.isArray(response)) {
         dashboardArray = response;
@@ -364,10 +395,29 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         dashboardArray = (response as any).dashboards || (response as any).data || [];
       }
       
+      // Assign categories to dashboards (check localStorage for saved categories, default to "General")
+      dashboardArray = dashboardArray.map((dashboard) => {
+        const savedCategory = typeof window !== 'undefined' 
+          ? localStorage.getItem(`dashboard_category_${dashboard.dashboard_id}`)
+          : null;
+        return {
+          ...dashboard,
+          category: savedCategory || 'General',
+        };
+      });
+      
       console.log(`✅ Side nav: Dashboards loaded: ${dashboardArray.length} dashboards`);
       console.log('📊 Side nav: Dashboard array:', dashboardArray);
       setDashboards(dashboardArray);
       dashboardsRef.current = dashboardArray;
+      
+      // Initialize all categories as collapsed by default
+      const categories = [...new Set(dashboardArray.map(d => d.category || 'General'))];
+      const initialExpanded: Record<string, boolean> = {};
+      categories.forEach(category => {
+        initialExpanded[category] = false;
+      });
+      setExpandedCategories(prev => ({ ...prev, ...initialExpanded }));
     } catch (error) {
       console.error('❌ Side nav: Error fetching dashboards:', error);
       setDashboards([]);
@@ -380,11 +430,18 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const handleDashboardClick = () => {
     console.log('📊 Side nav: Dashboard button clicked, setting isDashboardMode to true');
     setIsDashboardMode(true);
+    setSelectedCategoryFilter(null); // Clear category filter to show all categories
+    setSelectedDashboardId(null); // Clear selected dashboard to remove highlighting
+    // Collapse all categories when clicking Dashboards button
+    setExpandedCategories({});
     fetchDashboards();
     
-    // Dispatch event to show dashboard view in main page
+    // Dispatch event to show dashboard view in main page and clear category filter
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('augmentAiShowDashboard'));
+      window.dispatchEvent(new CustomEvent('augmentAiFilterCategory', {
+        detail: { category: null }
+      }));
     }
   };
 
@@ -853,20 +910,6 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       {/* Dashboard List - Show when dashboard mode is active */}
       {open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'].includes(currentToggleOption) && isDashboardMode && (
         <>
-          <Typography
-            variant="subtitle2"
-            sx={{
-              color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
-              mb: 1.5,
-              textTransform: 'uppercase',
-              fontSize: '14px',
-              fontWeight: 600,
-              ml: '12px',
-            }}
-          >
-            Recent
-          </Typography>
-
           <Scrollbar 
             sx={{ 
               flex: 1,
@@ -889,78 +932,190 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                   Loading...
                 </Typography>
               ) : dashboards.length > 0 ? (
-                dashboards.map((dashboard, index) => {
-                  const isActive = selectedDashboardId === dashboard.dashboard_id;
-                  return (
-                    <Link
-                      key={dashboard.dashboard_id}
-                      onClick={() => {
-                        // Dispatch event to load dashboard
-                        if (typeof window !== 'undefined') {
-                          window.dispatchEvent(
-                            new CustomEvent('augmentAiLoadDashboard', {
-                              detail: {
-                                dashboard_id: dashboard.dashboard_id,
-                                dashboard_name: dashboard.dashboard_name,
-                              },
-                            })
-                          );
-                          // Set selected dashboard immediately
-                          setSelectedDashboardId(dashboard.dashboard_id);
-                        }
-                      }}
-                      sx={{
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
-                        textDecoration: 'none',
-                        padding: '4px 12px',
-                        borderRadius: '12px',
-                        transition: 'background-color 0.3s ease',
-                        backgroundColor: isActive 
-                          ? (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)')
-                          : 'transparent',
-                        '& .MuiIconButton-root': {
-                          opacity: isActive ? 1 : 0,
-                          transition: 'all 0.3s ease',
-                        },
-                        '&:hover': {
-                          backgroundColor: theme.palette.mode === 'dark' 
-                            ? (isActive ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.08)')
-                            : (isActive ? 'rgba(0, 0, 0, 0.12)' : 'rgba(0, 0, 0, 0.04)'),
-                          textDecoration: 'none',
-                          '& .MuiIconButton-root': {
-                            opacity: 1,
-                          },
-                        },
-                      }}
-                    >
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
-                          fontSize: '16px',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          width: '100%',
-                        }}
-                      >
-                        {dashboard.dashboard_name}
-                      </Typography>
-                      <IconButton
-                        onClick={(e) => handleDashboardMenuOpen(e, index)}
-                        aria-label="more options"
-                      >
-                        <SvgIcon sx={{ fontSize: '16px' }}>
-                          <FontAwesomeIcon icon={faEllipsisVertical} />
-                        </SvgIcon>
-                      </IconButton>
-                    </Link>
-                  );
-                })
+                (() => {
+                  // Group dashboards by category
+                  const groupedDashboards = dashboards.reduce((acc, dashboard) => {
+                    const category = dashboard.category || 'General';
+                    if (!acc[category]) {
+                      acc[category] = [];
+                    }
+                    acc[category].push(dashboard);
+                    return acc;
+                  }, {} as Record<string, typeof dashboards>);
+
+                  // Sort categories alphabetically
+                  const sortedCategories = Object.keys(groupedDashboards).sort();
+
+                  return sortedCategories.map((category) => {
+                    const isExpanded = expandedCategories[category] === true; // Default to collapsed (false if not set)
+                    return (
+                      <Box key={category}>
+                        <Box
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            // Toggle expand/collapse
+                            const newExpandedState = !isExpanded;
+                            setExpandedCategories(prev => ({
+                              ...prev,
+                              [category]: newExpandedState,
+                            }));
+                            // Filter dashboards by category on main page only when expanding
+                            // When collapsing, clear the filter to show all categories
+                            if (newExpandedState) {
+                              setSelectedCategoryFilter(category);
+                              if (typeof window !== 'undefined') {
+                                window.dispatchEvent(new CustomEvent('augmentAiFilterCategory', {
+                                  detail: { category: category }
+                                }));
+                              }
+                            } else {
+                              // Clear filter when collapsing to show all categories
+                              setSelectedCategoryFilter(null);
+                              if (typeof window !== 'undefined') {
+                                window.dispatchEvent(new CustomEvent('augmentAiFilterCategory', {
+                                  detail: { category: null }
+                                }));
+                              }
+                            }
+                          }}
+                          sx={{
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            // mb: 1.5,
+                            mt: sortedCategories.indexOf(category) === 0 ? 0 : 1,
+                            // ml: '12px',
+                            // mr: '12px',
+                            padding: '4px 8px',
+                            borderRadius: '6px',
+                            transition: 'background-color 0.2s ease',
+                            backgroundColor: selectedCategoryFilter === category && isExpanded
+                              ? (theme.palette.mode === 'dark' 
+                                  ? 'rgba(255, 255, 255, 0.1)' 
+                                  : 'rgba(0, 0, 0, 0.08)')
+                              : 'transparent',
+                            '&:hover': {
+                              backgroundColor: theme.palette.mode === 'dark' 
+                                ? 'rgba(255, 255, 255, 0.05)' 
+                                : 'rgba(0, 0, 0, 0.03)',
+                            },
+                          }}
+                        >
+                          <Typography
+                            variant="subtitle2"
+                            sx={{
+                              color: selectedCategoryFilter === category && isExpanded
+                                ? (theme.palette.mode === 'dark' ? 'text.primary' : 'text.primary')
+                                : (theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary'),
+                              textTransform: 'uppercase',
+                              fontSize: '14px',
+                              fontWeight: 600,
+                            }}
+                          >
+                            {category}
+                          </Typography>
+                          <SvgIcon 
+                            sx={{ 
+                              fontSize: '14px',
+                              color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+                              transition: 'transform 0.2s ease',
+                              transform: isExpanded ? 'rotate(0deg)' : 'rotate(-90deg)',
+                            }}
+                          >
+                            <FontAwesomeIcon icon={faChevronDown} />
+                          </SvgIcon>
+                        </Box>
+                        <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                          <Stack gap={0}>
+                            {groupedDashboards[category].map((dashboard, index) => {
+                              const isActive = selectedDashboardId === dashboard.dashboard_id;
+                              const globalIndex = dashboards.findIndex(d => d.dashboard_id === dashboard.dashboard_id);
+                              return (
+                                <Box
+                                  key={dashboard.dashboard_id}
+                                  onClick={() => {
+                                    // Dispatch event to load dashboard
+                                    if (typeof window !== 'undefined') {
+                                      window.dispatchEvent(
+                                        new CustomEvent('augmentAiLoadDashboard', {
+                                          detail: {
+                                            dashboard_id: dashboard.dashboard_id,
+                                            dashboard_name: dashboard.dashboard_name,
+                                          },
+                                        })
+                                      );
+                                      // Set selected dashboard immediately
+                                      setSelectedDashboardId(dashboard.dashboard_id);
+                                    }
+                                  }}
+                                  sx={{
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
+                                    padding: '6px 12px',
+                                    transition: 'background-color 0.2s ease',
+                                    backgroundColor: isActive 
+                                      ? (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)')
+                                      : 'transparent',
+                                    '&:hover': {
+                                      backgroundColor: theme.palette.mode === 'dark' 
+                                        ? (isActive ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)')
+                                        : (isActive ? 'rgba(0, 0, 0, 0.12)' : 'rgba(0, 0, 0, 0.03)'),
+                                      '& .MuiIconButton-root': {
+                                        opacity: 1,
+                                      },
+                                    },
+                                  }}
+                                >
+                                  <Typography
+                                    variant="body2"
+                                    sx={{
+                                      color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
+                                      fontSize: '14px',
+                                      whiteSpace: 'nowrap',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      flex: 1,
+                                      minWidth: 0,
+                                      lineHeight: 1.5,
+                                    }}
+                                  >
+                                    {dashboard.dashboard_name}
+                                  </Typography>
+                                  <IconButton
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDashboardMenuOpen(e, globalIndex);
+                                    }}
+                                    aria-label="more options"
+                                    size="small"
+                                    sx={{
+                                      opacity: 0,
+                                      transition: 'opacity 0.2s ease',
+                                      padding: '4px',
+                                      marginLeft: '8px',
+                                      '&:hover': {
+                                        backgroundColor: 'transparent',
+                                      },
+                                    }}
+                                  >
+                                    <SvgIcon sx={{ fontSize: '16px' }}>
+                                      <FontAwesomeIcon icon={faEllipsisVertical} />
+                                    </SvgIcon>
+                                  </IconButton>
+                                </Box>
+                              );
+                            })}
+                          </Stack>
+                        </Collapse>
+                      </Box>
+                    );
+                  });
+                })()
               ) : (
                 <Typography
                   variant="body2"
