@@ -360,6 +360,35 @@ const Page = () => {
   const [isLoadingDashboards, setIsLoadingDashboards] = useState<boolean>(false);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
+  const [showNewDashboardCategoryDialog, setShowNewDashboardCategoryDialog] = useState<boolean>(false);
+  const [newDashboardCategoryName, setNewDashboardCategoryName] = useState<string>('');
+  const [autoSaveCategory, setAutoSaveCategory] = useState<string | null>(null);
+  
+  // Handler for confirming new dashboard category
+  const handleConfirmNewDashboardCategory = () => {
+    if (!newDashboardCategoryName.trim()) {
+      alert('Please enter a category name.');
+      return;
+    }
+    
+    const category = newDashboardCategoryName.trim();
+    setAutoSaveCategory(category);
+    setShowNewDashboardCategoryDialog(false);
+    setNewDashboardCategoryName('');
+    
+    // Navigate to dashboard view with this category selected
+    setIsDashboardMode(true);
+    setViewMode('prompt');
+    setBannerVisible(false);
+    setSelectedCategoryFilter(category);
+    
+    // Dispatch event to filter by category in side nav
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('augmentAiFilterCategory', {
+        detail: { category: category }
+      }));
+    }
+  };
   
   // Edit Query Modal State
   const [showEditQueriesModal, setShowEditQueriesModal] = useState<boolean>(false);
@@ -2143,15 +2172,32 @@ const Page = () => {
       setSelectedCategoryFilter(category);
     };
 
+    const handleSaveDashboardFromSideNav = (event: Event) => {
+      const customEvent = event as CustomEvent<{ category: string | null }>;
+      const category = customEvent.detail?.category || null;
+      console.log('📊 Main page: Save dashboard requested from side nav with category:', category);
+      
+      // If category is null, it means "New Dashboard" was clicked - show category dialog
+      if (category === null) {
+        setShowNewDashboardCategoryDialog(true);
+        setNewDashboardCategoryName('');
+      } else {
+        // Existing category selected - use the save dashboard flow
+        handleSaveDashboard(category || undefined);
+      }
+    };
+
     if (typeof window !== 'undefined') {
       window.addEventListener('augmentAiShowDashboard', handleShowDashboard);
       window.addEventListener('augmentAiLoadDashboard', handleLoadDashboard);
       window.addEventListener('augmentAiFilterCategory', handleFilterCategory);
+      window.addEventListener('augmentAiSaveDashboard', handleSaveDashboardFromSideNav);
       
       return () => {
         window.removeEventListener('augmentAiShowDashboard', handleShowDashboard);
         window.removeEventListener('augmentAiLoadDashboard', handleLoadDashboard);
         window.removeEventListener('augmentAiFilterCategory', handleFilterCategory);
+        window.removeEventListener('augmentAiSaveDashboard', handleSaveDashboardFromSideNav);
       };
     }
   }, []);
@@ -5535,6 +5581,73 @@ const Page = () => {
                                         // Track visual data for Insight modules
                                         console.log(' Grpah Things Received *****', visualData);
                                         setHubInsightVisualData(visualData);
+                                        
+                                        // Auto-save to category if autoSaveCategory is set
+                                        if (autoSaveCategory && visualData && currentChatId && submittedQuery) {
+                                          // Auto-save after a short delay to ensure data is ready
+                                          setTimeout(async () => {
+                                            try {
+                                              const structure = extractVisualsStructure(visualData);
+                                              const dashboardName = submittedQuery.length > 50 
+                                                ? submittedQuery.substring(0, 50) + '...' 
+                                                : submittedQuery;
+                                              
+                                              const response = await augmentAiApi.saveDashboard({
+                                                dashboard_name: dashboardName,
+                                                chat_id: currentChatId,
+                                                original_question: submittedQuery,
+                                                structure: structure,
+                                                visuals_json: visualData,
+                                                queries: null,
+                                              });
+
+                                              if (response && response.success) {
+                                                // Save category to localStorage
+                                                if (response.dashboard_id && typeof window !== 'undefined') {
+                                                  localStorage.setItem(`dashboard_category_${response.dashboard_id}`, autoSaveCategory);
+                                                }
+                                                
+                                                // Clear auto-save category after successful save
+                                                setAutoSaveCategory(null);
+                                                
+                                                // Refresh dashboards if in dashboard mode
+                                                if (isDashboardMode) {
+                                                  const fetchDashboards = async () => {
+                                                    try {
+                                                      const dashResponse = await augmentAiApi.listDashboards();
+                                                      let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }> = [];
+                                                      
+                                                      if (Array.isArray(dashResponse)) {
+                                                        dashboardArray = dashResponse;
+                                                      } else if (dashResponse && typeof dashResponse === 'object') {
+                                                        dashboardArray = (dashResponse as any).dashboards || (dashResponse as any).data || [];
+                                                      }
+                                                      
+                                                      dashboardArray = dashboardArray.map((dashboard) => {
+                                                        const savedCategory = typeof window !== 'undefined' 
+                                                          ? localStorage.getItem(`dashboard_category_${dashboard.dashboard_id}`)
+                                                          : null;
+                                                        return {
+                                                          ...dashboard,
+                                                          category: savedCategory || 'General',
+                                                        };
+                                                      });
+                                                      
+                                                      setDashboards(dashboardArray);
+                                                    } catch (error) {
+                                                      console.error('Error refreshing dashboards:', error);
+                                                    }
+                                                  };
+                                                  fetchDashboards();
+                                                }
+                                                
+                                                showSnackbar('success', 'Dashboard saved automatically to ' + autoSaveCategory + ' category!');
+                                              }
+                                            } catch (error) {
+                                              console.error('Error auto-saving dashboard:', error);
+                                            }
+                                          }, 1000); // Wait 1 second for data to be fully ready
+                                        }
                                       }}
                                       onThinkingStart={() => {
                                         // Stop loader when thinking starts, but ensure progress bar showed for minimum time (500ms)
@@ -8294,6 +8407,175 @@ const Page = () => {
                 }}
               >
                 {isSavingDashboard ? 'Saving...' : 'Save'}
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      )}
+
+      {/* New Dashboard Category Dialog */}
+      {showNewDashboardCategoryDialog && (
+        <Box
+          onClick={() => {
+            setShowNewDashboardCategoryDialog(false);
+            setNewDashboardCategoryName('');
+          }}
+          sx={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            zIndex: 1300,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Box
+            onClick={e => e.stopPropagation()}
+            sx={{
+              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
+              borderRadius: '8px',
+              boxShadow: theme.shadows[24],
+              width: '90%',
+              maxWidth: '400px',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {/* Header */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '20px 24px',
+                borderBottom: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Typography
+                variant='h6'
+                sx={{
+                  fontSize: '18px',
+                  fontWeight: 600,
+                  color: 'text.primary',
+                }}
+              >
+                New Dashboard Category
+              </Typography>
+              <IconButton
+                onClick={() => {
+                  setShowNewDashboardCategoryDialog(false);
+                  setNewDashboardCategoryName('');
+                }}
+                size='small'
+                sx={{
+                  color: 'text.secondary',
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                  },
+                }}
+              >
+                <SvgIcon sx={{ fontSize: '20px' }}>
+                  <FontAwesomeIcon icon={faXmark} />
+                </SvgIcon>
+              </IconButton>
+            </Box>
+
+            {/* Body */}
+            <Box
+              sx={{
+                padding: '20px 24px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+              }}
+            >
+              <Typography
+                variant='body2'
+                sx={{
+                  fontSize: '14px',
+                  color: 'text.secondary',
+                }}
+              >
+                Enter a category name for your new dashboard:
+              </Typography>
+              <TextField
+                fullWidth
+                value={newDashboardCategoryName}
+                onChange={e => setNewDashboardCategoryName(e.target.value)}
+                placeholder='Category name'
+                variant='outlined'
+                autoFocus
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && newDashboardCategoryName.trim()) {
+                    handleConfirmNewDashboardCategory();
+                  }
+                }}
+                sx={{
+                  '& .MuiInputBase-root': {
+                    fontSize: '14px',
+                  },
+                }}
+              />
+            </Box>
+
+            {/* Footer */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 2,
+                padding: '16px 24px',
+                borderTop: `1px solid ${theme.palette.divider}`,
+                flexShrink: 0,
+              }}
+            >
+              <Button
+                variant='outlined'
+                onClick={() => {
+                  setShowNewDashboardCategoryDialog(false);
+                  setNewDashboardCategoryName('');
+                }}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                  '&:hover': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                  },
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant='contained'
+                onClick={handleConfirmNewDashboardCategory}
+                disabled={!newDashboardCategoryName.trim()}
+                sx={{
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 16px',
+                  backgroundColor: theme.palette.primary.main,
+                  color: '#ffffff',
+                  '&:hover': {
+                    backgroundColor: theme.palette.primary.main,
+                  },
+                  '&:disabled': {
+                    backgroundColor: theme.palette.primary.main,
+                    opacity: 0.6,
+                    color: '#ffffff',
+                  },
+                }}
+              >
+                Continue
               </Button>
             </Box>
           </Box>

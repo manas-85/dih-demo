@@ -751,7 +751,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 sx={{
                   fontSize: '16px',
                   justifyContent: 'flex-start',
-                  mb: 3,
+                  mb: 0,
                   backgroundColor: isDashboardMode 
                     ? (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)')
                     : 'transparent',
@@ -763,6 +763,32 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
               >
                 Dashboards
               </Button>
+              {/* New Dashboard Button - Show when there are dashboards */}
+              {isDashboardMode && dashboards.length > 0 && (
+                <Button
+                  variant="text"
+                  color="inherit"
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      window.dispatchEvent(new CustomEvent('augmentAiSaveDashboard', {
+                        detail: { category: null } // No category - will show category input
+                      }));
+                    }
+                  }}
+                  sx={{
+                    fontSize: '16px',
+                    justifyContent: 'flex-start',
+                    mb: 3,
+                    mt: 1,
+                    '&:hover': {
+                      backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'rgba(0, 0, 0, 0.1)',
+                    },
+                  }}
+                  startIcon={<FontAwesomeIcon icon={faPlus} />}
+                >
+                  New Dashboard
+                </Button>
+              )}
             </>
           )}
         </>
@@ -946,8 +972,10 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                   // Sort categories alphabetically
                   const sortedCategories = Object.keys(groupedDashboards).sort();
 
-                  return sortedCategories.map((category) => {
-                    const isExpanded = expandedCategories[category] === true; // Default to collapsed (false if not set)
+                  return (
+                    <>
+                      {sortedCategories.map((category) => {
+                        const isExpanded = expandedCategories[category] === true; // Default to collapsed (false if not set)
                     return (
                       <Box key={category}>
                         <Box
@@ -1114,7 +1142,9 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                         </Collapse>
                       </Box>
                     );
-                  });
+                  })}
+                    </>
+                  );
                 })()
               ) : (
                 <Typography
