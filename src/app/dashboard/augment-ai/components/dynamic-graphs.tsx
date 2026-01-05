@@ -403,7 +403,10 @@ const DrilldownModal = ({
       fullWidth
       PaperProps={{
         sx: {
+          height: '90vh',
           maxHeight: '90vh',
+          display: 'flex',
+          flexDirection: 'column',
           backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
         },
       }}
@@ -414,6 +417,9 @@ const DrilldownModal = ({
           justifyContent: 'space-between',
           alignItems: 'center',
           borderBottom: `1px solid ${theme.palette.divider}`,
+          flexShrink: 0,
+          py: 2,
+          px: 3,
         }}
       >
         <Typography variant="h6" sx={{ fontWeight: 600 }}>
@@ -425,7 +431,17 @@ const DrilldownModal = ({
           </SvgIcon>
         </IconButton>
       </DialogTitle>
-      <DialogContent sx={{ mt: 2 }}>
+      <DialogContent
+        sx={{
+          flex: 1,
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          px: 3,
+          py: 3,
+          minHeight: 0,
+          mt: 2,
+        }}
+      >
         {dataframesState && dataframesState.length > 0 ? (
           dataframesState.map((df, idx) => {
             const page = currentPage[idx] || df.current_page || 1;
@@ -516,80 +532,6 @@ const DrilldownModal = ({
                     </tbody>
                   </table>
                 </Box>
-
-                {/* Pagination Controls */}
-                {totalPages > 1 && (
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      mt: 2,
-                      py: 1,
-                    }}
-                  >
-                    <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '14px' }}>
-                      Showing {startRow} to {endRow} of {totalRows} rows
-                    </Typography>
-                    <Stack direction="row" alignItems="center" gap={1}>
-                      <Button
-                        onClick={() => handlePageChange(idx, page - 1)}
-                        disabled={page === 1 || isLoading}
-                        variant="outlined"
-                        size="small"
-                        sx={{
-                          textTransform: 'none',
-                          minWidth: '80px',
-                        }}
-                      >
-                        Previous
-                      </Button>
-                      <Stack direction="row" gap={0.5} alignItems="center">
-                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                          let pageNum: number;
-                          if (totalPages <= 5) {
-                            pageNum = i + 1;
-                          } else if (page <= 3) {
-                            pageNum = i + 1;
-                          } else if (page >= totalPages - 2) {
-                            pageNum = totalPages - 4 + i;
-                          } else {
-                            pageNum = page - 2 + i;
-                          }
-
-                          return (
-                            <Button
-                              key={pageNum}
-                              onClick={() => handlePageChange(idx, pageNum)}
-                              disabled={isLoading}
-                              variant={page === pageNum ? 'contained' : 'outlined'}
-                              size="small"
-                              sx={{
-                                minWidth: '40px',
-                                textTransform: 'none',
-                                opacity: isLoading ? 0.6 : 1,
-                              }}
-                            >
-                              {pageNum}
-                            </Button>
-                          );
-                        })}
-                      </Stack>
-                      <Button
-                        onClick={() => handlePageChange(idx, page + 1)}
-                        disabled={page === totalPages || isLoading}
-                        variant="outlined"
-                        size="small"
-                        sx={{
-                          textTransform: 'none',
-                          minWidth: '80px',
-                        }}
-                      >
-                        Next
-                      </Button>
-                    </Stack>
-                  </Box>
-                )}
               </Box>
             );
           })
@@ -599,11 +541,130 @@ const DrilldownModal = ({
           </Box>
         )}
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} variant="outlined" sx={{ textTransform: 'none' }}>
-          Close
-        </Button>
-      </DialogActions>
+
+      {/* Fixed Footer with Pagination */}
+      {dataframesState && dataframesState.length > 0 && (
+        <Box
+          sx={{
+            borderTop: `1px solid ${theme.palette.divider}`,
+            px: 3,
+            py: 2,
+            flexShrink: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2,
+          }}
+        >
+          {dataframesState.map((df, idx) => {
+            const page = currentPage[idx] || df.current_page || 1;
+            const totalPages = df.total_pages || 1;
+            const totalRows = df.total_rows || df.row_count || 0;
+            const startRow = totalRows > 0 ? (page - 1) * (df.page_size || rowsPerPage) + 1 : 0;
+            const endRow = Math.min(page * (df.page_size || rowsPerPage), totalRows);
+            const isLoading = loading[idx] || false;
+
+            if (totalPages <= 1) return null;
+
+            return (
+              <Box
+                key={idx}
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 2,
+                  pt: dataframesState.length > 1 && idx > 0 ? 2 : 0,
+                  borderTop: dataframesState.length > 1 && idx > 0 ? `1px solid ${theme.palette.divider}` : 'none',
+                }}
+              >
+                <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '14px' }}>
+                  {df.table_name || 'Data'}: Showing <strong>{startRow.toLocaleString()}</strong> to <strong>{endRow.toLocaleString()}</strong> of{' '}
+                  <strong>{totalRows.toLocaleString()}</strong> rows
+                </Typography>
+                <Stack direction="row" alignItems="center" gap={1}>
+                  <Button
+                    onClick={() => handlePageChange(idx, page - 1)}
+                    disabled={page === 1 || isLoading}
+                    variant="outlined"
+                    size="small"
+                    sx={{
+                      textTransform: 'none',
+                      minWidth: '90px',
+                    }}
+                  >
+                    Previous
+                  </Button>
+                  <Stack direction="row" gap={0.5} alignItems="center">
+                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                      let pageNum: number;
+                      if (totalPages <= 5) {
+                        pageNum = i + 1;
+                      } else if (page <= 3) {
+                        pageNum = i + 1;
+                      } else if (page >= totalPages - 2) {
+                        pageNum = totalPages - 4 + i;
+                      } else {
+                        pageNum = page - 2 + i;
+                      }
+
+                      return (
+                        <Button
+                          key={pageNum}
+                          onClick={() => handlePageChange(idx, pageNum)}
+                          disabled={isLoading}
+                          variant={page === pageNum ? 'contained' : 'outlined'}
+                          size="small"
+                          sx={{
+                            minWidth: '40px',
+                            textTransform: 'none',
+                            opacity: isLoading ? 0.6 : 1,
+                          }}
+                        >
+                          {pageNum}
+                        </Button>
+                      );
+                    })}
+                  </Stack>
+                  <Button
+                    onClick={() => handlePageChange(idx, page + 1)}
+                    disabled={page === totalPages || isLoading}
+                    variant="outlined"
+                    size="small"
+                    sx={{
+                      textTransform: 'none',
+                      minWidth: '90px',
+                    }}
+                  >
+                    Next
+                  </Button>
+                </Stack>
+              </Box>
+            );
+          })}
+          <DialogActions sx={{ px: 0, pt: 1, pb: 0 }}>
+            <Button onClick={onClose} variant="contained" sx={{ textTransform: 'none' }}>
+              Close
+            </Button>
+          </DialogActions>
+        </Box>
+      )}
+
+      {/* If no pagination, show close button */}
+      {(!dataframesState || dataframesState.length === 0 || dataframesState.every((df) => (df.total_pages || 1) <= 1)) && (
+        <DialogActions
+          sx={{
+            borderTop: `1px solid ${theme.palette.divider}`,
+            px: 3,
+            py: 2,
+            flexShrink: 0,
+          }}
+        >
+          <Button onClick={onClose} variant="contained" sx={{ textTransform: 'none' }}>
+            Close
+          </Button>
+        </DialogActions>
+      )}
     </Dialog>
   );
 };
