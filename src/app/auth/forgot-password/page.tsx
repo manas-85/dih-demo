@@ -11,11 +11,13 @@ import SvgIcon from '@mui/material/SvgIcon';
 import ArrowLeftIcon from '@untitled-ui/icons-react/build/esm/ArrowLeft';
 import Typography from '@mui/material/Typography';
 import FormHelperText from '@mui/material/FormHelperText';
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Alert from '@mui/material/Alert';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ErrorIcon from '@mui/icons-material/Error';
+import LockIcon from '@mui/icons-material/Lock';
 import { useSearchParams } from 'next/navigation';
+import type { AccountLockoutError } from '@/types/auth';
 
 import { Seo } from 'src/components/seo';
 import type { AuthContextType } from 'src/providers/auth/jwt';
@@ -51,9 +53,57 @@ const Page = () => {
   const { forgotPassword } = useAuth<AuthContextType>();
   const [buttonLoading, setbuttonLoading] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
+  const [lockoutData, setLockoutData] = useState<AccountLockoutError | null>(null);
+  const [remainingTime, setRemainingTime] = useState<{ minutes: number; seconds: number } | null>(null);
+  const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
   
   // Extract tenantId from URL query parameters
   const tenantId = searchParams.get('tenantId');
+
+  // Countdown timer effect
+  useEffect(() => {
+    if (lockoutData) {
+      // Initialize remaining time from lockout data
+      setRemainingTime({
+        minutes: lockoutData.remainingMinutes,
+        seconds: lockoutData.remainingSeconds,
+      });
+
+      // Set up countdown interval
+      countdownIntervalRef.current = setInterval(() => {
+        setRemainingTime((prev) => {
+          if (!prev) return null;
+
+          let newSeconds = prev.seconds - 1;
+          let newMinutes = prev.minutes;
+
+          if (newSeconds < 0) {
+            newMinutes = Math.max(0, newMinutes - 1);
+            newSeconds = 59;
+          }
+
+          // Clear interval when countdown reaches zero
+          if (newMinutes === 0 && newSeconds === 0) {
+            if (countdownIntervalRef.current) {
+              clearInterval(countdownIntervalRef.current);
+              countdownIntervalRef.current = null;
+            }
+            setLockoutData(null);
+            return null;
+          }
+
+          return { minutes: newMinutes, seconds: newSeconds };
+        });
+      }, 1000);
+    }
+
+    return () => {
+      if (countdownIntervalRef.current) {
+        clearInterval(countdownIntervalRef.current);
+        countdownIntervalRef.current = null;
+      }
+    };
+  }, [lockoutData]);
 
   const formik = useFormik({
     initialValues,
@@ -70,14 +120,22 @@ const Page = () => {
           setbuttonLoading(false);
           helpers.setStatus({ success: true });
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error(err);
 
         if (isMounted()) {
           setbuttonLoading(false);
-          helpers.setStatus({ success: false });
-          const errorMessage = err instanceof Error ? err.message : 'Failed to send reset password email';
-          helpers.setErrors({ submit: errorMessage, email: errorMessage });
+          
+          // Check if this is a lockout error
+          if (err?.isLockoutError && err?.lockoutData) {
+            setLockoutData(err.lockoutData);
+            helpers.setStatus({ success: false });
+            helpers.setErrors({ submit: err.lockoutData.message, email: err.lockoutData.message });
+          } else {
+            helpers.setStatus({ success: false });
+            const errorMessage = err instanceof Error ? err.message : 'Failed to send reset password email';
+            helpers.setErrors({ submit: errorMessage, email: errorMessage });
+          }
           helpers.setSubmitting(false);
         }
       }
@@ -127,7 +185,20 @@ const Page = () => {
                   spacing={2}
                   sx={{ width: '100%' }}
                 >
-                  {formik.errors.submit && (
+                  {lockoutData && remainingTime ? (
+                    <Alert 
+                      severity="warning" 
+                      icon={<LockIcon />}
+                      sx={{ width: '100%' }}
+                    >
+                      <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
+                        {lockoutData.message}
+                      </Typography>
+                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                        Please try again in {remainingTime.minutes}:{remainingTime.seconds.toString().padStart(2, '0')}
+                      </Typography>
+                    </Alert>
+                  ) : formik.errors.submit && !lockoutData ? (
                     <Alert 
                       severity="error" 
                       icon={<ErrorIcon />}
@@ -135,7 +206,7 @@ const Page = () => {
                     >
                       {formik.errors.submit}
                     </Alert>
-                  )}
+                  ) : null}
                   <>
                     <TextField
                       autoFocus
@@ -143,6 +214,7 @@ const Page = () => {
                       error={!!(formik.touched.email && formik.errors.email)}
                       sx={{ backgroundColor: 'common.white' }}
                       fullWidth
+                      disabled={!!lockoutData}
                       // helperText={formik.touched.email && formik.errors.email}
                       label="Email Address"
                       name="email"
@@ -170,7 +242,7 @@ const Page = () => {
                     }}
                     loading={buttonLoading}
                     loadingPosition="end"
-                    disabled={!formik.values.email || !!formik.errors.email || formik.isSubmitting}
+                    disabled={!!lockoutData || !formik.values.email || !!formik.errors.email || formik.isSubmitting}
                   >
                     <span>Send Verification Email</span>
                   </LoadingButton>
