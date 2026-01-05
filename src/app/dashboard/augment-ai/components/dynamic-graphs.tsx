@@ -3,11 +3,12 @@ import ReactECharts from 'echarts-for-react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Card, CardContent, Typography, Divider, Stack, Box, useTheme, useMediaQuery, IconButton, SvgIcon, Tooltip } from '@mui/material';
+import { Card, CardContent, Typography, Divider, Stack, Box, useTheme, useMediaQuery, IconButton, SvgIcon, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, Button, CircularProgress } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faEyeSlash, faColumns, faSquare } from '@fortawesome/pro-regular-svg-icons';
+import { faEye, faEyeSlash, faColumns, faSquare, faXmark } from '@fortawesome/pro-regular-svg-icons';
 import './styles/copied-graph2.css';
 import { Theme } from '@mui/system/createTheme/createTheme';
+import { augmentAiApi } from 'src/app/api/augment-ai';
 
 // Light mode color palette (brand colors)
 const COLOR_PALETTE_LIGHT = [
@@ -316,10 +317,360 @@ const getPalette = (count: number, isDark: boolean = false) => {
 
 interface DynamicGraphsProps {
   visualData: any;
+  dashboardId?: string | null;
 }
 
+// Drilldown Modal Component with Server-Side Pagination
+const DrilldownModal = ({
+  isOpen,
+  onClose,
+  dataframes,
+  elementType,
+  elementIndex,
+  dashboardId,
+  clickedValue,
+  clickedData,
+  onFetchPage,
+  theme,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  dataframes: any[] | null;
+  elementType: string | null;
+  elementIndex: number | null;
+  dashboardId?: string | null;
+  clickedValue: any;
+  clickedData: any;
+  onFetchPage?: (page: number, pageSize: number) => Promise<any>;
+  theme: any;
+}) => {
+  const [currentPage, setCurrentPage] = useState<Record<number, number>>({});
+  const [loading, setLoading] = useState<Record<number, boolean>>({});
+  const [dataframesState, setDataframesState] = useState<any[]>(dataframes || []);
+  const rowsPerPage = 50;
+
+  useEffect(() => {
+    if (isOpen && dataframes) {
+      // Initialize page state for each dataframe
+      const initialPages: Record<number, number> = {};
+      dataframes.forEach((df, idx) => {
+        initialPages[idx] = df.current_page || 1;
+      });
+      setCurrentPage(initialPages);
+      setDataframesState(dataframes);
+    }
+  }, [isOpen, dataframes]);
+
+  if (!isOpen) return null;
+
+  const handlePageChange = async (dfIndex: number, newPage: number) => {
+    if (!onFetchPage || !dashboardId) {
+      // Fallback to client-side pagination if fetch function not provided
+      setCurrentPage(prev => ({
+        ...prev,
+        [dfIndex]: newPage,
+      }));
+      return;
+    }
+
+    // Server-side pagination: fetch new page
+    setLoading(prev => ({ ...prev, [dfIndex]: true }));
+    try {
+      const result = await onFetchPage(newPage, rowsPerPage);
+      if (result && result.dataframes && result.dataframes[dfIndex]) {
+        // Update the specific dataframe with new page data
+        const updatedDataframes = [...dataframesState];
+        updatedDataframes[dfIndex] = result.dataframes[dfIndex];
+        setDataframesState(updatedDataframes);
+        setCurrentPage(prev => ({
+          ...prev,
+          [dfIndex]: newPage,
+        }));
+      }
+    } catch (error) {
+      console.error('Error fetching page:', error);
+      alert('Failed to load page. Please try again.');
+    } finally {
+      setLoading(prev => ({ ...prev, [dfIndex]: false }));
+    }
+  };
+
+  return (
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      maxWidth="lg"
+      fullWidth
+      PaperProps={{
+        sx: {
+          height: '90vh',
+          maxHeight: '90vh',
+          display: 'flex',
+          flexDirection: 'column',
+          backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
+        },
+      }}
+    >
+      <DialogTitle
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          borderBottom: `1px solid ${theme.palette.divider}`,
+          flexShrink: 0,
+          py: 2,
+          px: 3,
+        }}
+      >
+        <Typography variant="h6" sx={{ fontWeight: 600 }}>
+          Drilldown Data - {elementType === 'kpi' ? 'KPI' : 'Chart'} {elementIndex !== null ? elementIndex + 1 : ''}
+        </Typography>
+        <IconButton onClick={onClose} size="small">
+          <SvgIcon>
+            <FontAwesomeIcon icon={faXmark} />
+          </SvgIcon>
+        </IconButton>
+      </DialogTitle>
+      <DialogContent
+        sx={{
+          flex: 1,
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          px: 3,
+          py: 3,
+          minHeight: 0,
+          mt: 2,
+        }}
+      >
+        {dataframesState && dataframesState.length > 0 ? (
+          dataframesState.map((df, idx) => {
+            const page = currentPage[idx] || df.current_page || 1;
+            const totalPages = df.total_pages || 1;
+            const totalRows = df.total_rows || df.row_count || 0;
+            const pageData = df.data || [];
+            const startRow = totalRows > 0 ? (page - 1) * (df.page_size || rowsPerPage) + 1 : 0;
+            const endRow = Math.min(page * (df.page_size || rowsPerPage), totalRows);
+            const isLoading = loading[idx] || false;
+
+            return (
+              <Box key={idx} sx={{ mb: 4 }}>
+                <Typography variant="h6" sx={{ mb: 2, fontSize: '16px', fontWeight: 600 }}>
+                  {df.table_name || 'Data'} - {totalRows} rows
+                  {df.filtered && df.filter_value && (
+                    <Typography component="span" sx={{ fontSize: '14px', fontWeight: 400, color: 'text.secondary', ml: 1 }}>
+                      (Filtered by: "{df.filter_value}"
+                      {df.filter_column ? ` on ${df.filter_column}` : ''})
+                    </Typography>
+                  )}
+                </Typography>
+                {isLoading && (
+                  <Box sx={{ padding: '12px', textAlign: 'center', color: 'text.secondary', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+                    <CircularProgress size={20} />
+                    Loading page {page}...
+                  </Box>
+                )}
+                <Box
+                  sx={{
+                    overflowX: 'auto',
+                    border: `1px solid ${theme.palette.divider}`,
+                    borderRadius: '4px',
+                    opacity: isLoading ? 0.6 : 1,
+                  }}
+                >
+                  <table
+                    style={{
+                      width: '100%',
+                      borderCollapse: 'collapse',
+                      fontFamily: 'Inter',
+                    }}
+                  >
+                    <thead>
+                      <tr style={{ backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }}>
+                        {df.columns && df.columns.map((col: string, colIdx: number) => (
+                          <th
+                            key={colIdx}
+                            style={{
+                              padding: '12px',
+                              textAlign: 'left',
+                              fontWeight: 600,
+                              fontSize: '14px',
+                              borderBottom: `2px solid ${theme.palette.divider}`,
+                              color: theme.palette.text.primary,
+                            }}
+                          >
+                            {col}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pageData.map((row: any, rowIdx: number) => (
+                        <Box
+                          component="tr"
+                          key={rowIdx}
+                          sx={{
+                            borderBottom: `1px solid ${theme.palette.divider}`,
+                            '&:hover': {
+                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)',
+                            },
+                          }}
+                        >
+                          {df.columns && df.columns.map((col: string, colIdx: number) => (
+                            <td
+                              key={colIdx}
+                              style={{
+                                padding: '12px',
+                                fontSize: '14px',
+                                color: theme.palette.text.primary,
+                              }}
+                            >
+                              {row[col] !== null && row[col] !== undefined ? String(row[col]) : ''}
+                            </td>
+                          ))}
+                        </Box>
+                      ))}
+                    </tbody>
+                  </table>
+                </Box>
+              </Box>
+            );
+          })
+        ) : (
+          <Box sx={{ padding: '24px', textAlign: 'center', color: 'text.secondary' }}>
+            No data available
+          </Box>
+        )}
+      </DialogContent>
+
+      {/* Fixed Footer with Pagination */}
+      {dataframesState && dataframesState.length > 0 && (
+        <Box
+          sx={{
+            borderTop: `1px solid ${theme.palette.divider}`,
+            px: 3,
+            py: 2,
+            flexShrink: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2,
+          }}
+        >
+          {dataframesState.map((df, idx) => {
+            const page = currentPage[idx] || df.current_page || 1;
+            const totalPages = df.total_pages || 1;
+            const totalRows = df.total_rows || df.row_count || 0;
+            const startRow = totalRows > 0 ? (page - 1) * (df.page_size || rowsPerPage) + 1 : 0;
+            const endRow = Math.min(page * (df.page_size || rowsPerPage), totalRows);
+            const isLoading = loading[idx] || false;
+
+            if (totalPages <= 1) return null;
+
+            return (
+              <Box
+                key={idx}
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 2,
+                  pt: dataframesState.length > 1 && idx > 0 ? 2 : 0,
+                  borderTop: dataframesState.length > 1 && idx > 0 ? `1px solid ${theme.palette.divider}` : 'none',
+                }}
+              >
+                <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '14px' }}>
+                  {df.table_name || 'Data'}: Showing <strong>{startRow.toLocaleString()}</strong> to <strong>{endRow.toLocaleString()}</strong> of{' '}
+                  <strong>{totalRows.toLocaleString()}</strong> rows
+                </Typography>
+                <Stack direction="row" alignItems="center" gap={1}>
+                  <Button
+                    onClick={() => handlePageChange(idx, page - 1)}
+                    disabled={page === 1 || isLoading}
+                    variant="outlined"
+                    size="small"
+                    sx={{
+                      textTransform: 'none',
+                      minWidth: '90px',
+                    }}
+                  >
+                    Previous
+                  </Button>
+                  <Stack direction="row" gap={0.5} alignItems="center">
+                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                      let pageNum: number;
+                      if (totalPages <= 5) {
+                        pageNum = i + 1;
+                      } else if (page <= 3) {
+                        pageNum = i + 1;
+                      } else if (page >= totalPages - 2) {
+                        pageNum = totalPages - 4 + i;
+                      } else {
+                        pageNum = page - 2 + i;
+                      }
+
+                      return (
+                        <Button
+                          key={pageNum}
+                          onClick={() => handlePageChange(idx, pageNum)}
+                          disabled={isLoading}
+                          variant={page === pageNum ? 'contained' : 'outlined'}
+                          size="small"
+                          sx={{
+                            minWidth: '40px',
+                            textTransform: 'none',
+                            opacity: isLoading ? 0.6 : 1,
+                          }}
+                        >
+                          {pageNum}
+                        </Button>
+                      );
+                    })}
+                  </Stack>
+                  <Button
+                    onClick={() => handlePageChange(idx, page + 1)}
+                    disabled={page === totalPages || isLoading}
+                    variant="outlined"
+                    size="small"
+                    sx={{
+                      textTransform: 'none',
+                      minWidth: '90px',
+                    }}
+                  >
+                    Next
+                  </Button>
+                </Stack>
+              </Box>
+            );
+          })}
+          <DialogActions sx={{ px: 0, pt: 1, pb: 0 }}>
+            <Button onClick={onClose} variant="contained" sx={{ textTransform: 'none' }}>
+              Close
+            </Button>
+          </DialogActions>
+        </Box>
+      )}
+
+      {/* If no pagination, show close button */}
+      {(!dataframesState || dataframesState.length === 0 || dataframesState.every((df) => (df.total_pages || 1) <= 1)) && (
+        <DialogActions
+          sx={{
+            borderTop: `1px solid ${theme.palette.divider}`,
+            px: 3,
+            py: 2,
+            flexShrink: 0,
+          }}
+        >
+          <Button onClick={onClose} variant="contained" sx={{ textTransform: 'none' }}>
+            Close
+          </Button>
+        </DialogActions>
+      )}
+    </Dialog>
+  );
+};
+
 // Wrap the entire Graphs component with React.memo
-const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
+const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProps) => {
   const theme = useTheme();
   const [dashboardData, setDashboardData] = useState<{ kpis: any[]; charts: any[] }>({ kpis: [], charts: [] });
   const baseLaptopSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(1610));
@@ -336,6 +687,24 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
   // Track full width mode for individual charts (100% width vs 50% width)
   // Using Set to track which chart indices are in full width mode
   const [fullWidthCharts, setFullWidthCharts] = useState<Set<number>>(new Set());
+
+  // Drilldown modal state
+  const [drilldownModal, setDrilldownModal] = useState<{
+    isOpen: boolean;
+    dataframes: any[] | null;
+    elementType: string | null;
+    elementIndex: number | null;
+    clickedValue: any;
+    clickedData: any;
+  }>({
+    isOpen: false,
+    dataframes: null,
+    elementType: null,
+    elementIndex: null,
+    clickedValue: null,
+    clickedData: null,
+  });
+  const [isLoadingDrilldown, setIsLoadingDrilldown] = useState<boolean>(false);
 
   // Use existing media queries - screen < 1920px is when baseLaptopSize or smaller is true
   // isLargeScreen = true when screen >= 1920px (i.e., NOT baseLaptopSize and NOT any smaller breakpoint)
@@ -780,7 +1149,11 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
                   if (chart.type === 'map') {
                     return <LeafletMap data={chart.data} />;
                   } else {
-                    const onEvents =
+                    // Check if chart type supports drilldown
+                    const supportedTypes = ['bar', 'horizontal_bar', 'line_bar', 'pie', 'donut', 'line', 'bubble', 'scatter', 'stacked_bar', 'area'];
+                    const supportsDrilldown = dashboardId && supportedTypes.includes(chart.type);
+
+                    const onEvents: any =
                       chart.type === 'pie' || chart.type === 'donut'
                         ? {
                           mouseover: (params: any) => {
@@ -789,14 +1162,34 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
                             }
                           },
                         }
-                        : undefined;
+                        : {};
+
+                    // Add click handler for drilldown if supported
+                    if (supportsDrilldown) {
+                      onEvents.click = (params: any) => {
+                        // Handle chart element click for drilldown
+                        const clickedValue = params.name || params.value || params.seriesName || null;
+                        const clickedData = {
+                          name: params.name,
+                          value: params.value,
+                          seriesName: params.seriesName,
+                          dataIndex: params.dataIndex,
+                          seriesIndex: params.seriesIndex,
+                        };
+                        handleDrilldown('chart', idx, clickedValue, clickedData);
+                      };
+                    }
 
                     return (
                       <ReactECharts
                         option={getEChartOption(chart, theme, isLargeScreen, sideNavOpen, mobileSize, showLabels)}
-                        style={{ height: '100%', width: '100%' }}
+                        style={{
+                          height: '100%',
+                          width: '100%',
+                          cursor: supportsDrilldown ? 'pointer' : 'default',
+                        }}
                         opts={{ renderer: 'canvas' }}
-                        onEvents={onEvents}
+                        onEvents={Object.keys(onEvents).length > 0 ? onEvents : undefined}
                         onChartReady={(echartInstance: any) => {
                           if (chart.type === 'pie' || chart.type === 'donut') {
                             // Store original full names for tooltip
@@ -912,6 +1305,103 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
     }
   };
 
+  // Fetch drilldown page (for server-side pagination)
+  const fetchDrilldownPage = async (page: number, pageSize: number): Promise<any> => {
+    if (!dashboardId || !drilldownModal.elementType) return null;
+
+    const elementType = drilldownModal.elementType;
+    const elementIndex = drilldownModal.elementIndex;
+    const clickedValue = drilldownModal.clickedValue;
+    const clickedData = drilldownModal.clickedData;
+
+    // Extract query_index from the element if available
+    let queryIndex = null;
+    if (elementType === 'chart' && dashboardData.charts && dashboardData.charts[elementIndex!]) {
+      queryIndex = dashboardData.charts[elementIndex!].query_index ?? null;
+    } else if (elementType === 'kpi' && dashboardData.kpis && dashboardData.kpis[elementIndex!]) {
+      queryIndex = dashboardData.kpis[elementIndex!].query_index ?? null;
+    }
+
+    try {
+      const response = await augmentAiApi.dashboardDrilldown({
+        dashboard_id: dashboardId,
+        element_type: elementType,
+        element_index: elementIndex,
+        clicked_value: clickedValue,
+        clicked_data: clickedData,
+        query_index: queryIndex,
+        page: page,
+        page_size: pageSize,
+      });
+
+      if (response && response.success) {
+        return response;
+      } else {
+        console.error('Failed to load drilldown page:', response?.error);
+        throw new Error(response?.error || 'Failed to load page');
+      }
+    } catch (error) {
+      console.error('Error loading drilldown page:', error);
+      throw error;
+    }
+  };
+
+  // Handle drilldown click
+  const handleDrilldown = async (elementType: string, elementIndex: number, clickedValue: any = null, clickedData: any = null) => {
+    if (!dashboardId) return; // Only enable drilldown for saved dashboards
+
+    // Check if chart type supports drilldown
+    if (elementType === 'chart' && dashboardData.charts && dashboardData.charts[elementIndex]) {
+      const chart = dashboardData.charts[elementIndex];
+      const supportedTypes = ['bar', 'horizontal_bar', 'line_bar', 'pie', 'donut', 'line', 'bubble', 'scatter', 'stacked_bar', 'area'];
+      if (!supportedTypes.includes(chart.type)) {
+        // Chart type doesn't support drilldown
+        return;
+      }
+    }
+
+    // Extract query_index from the element if available
+    let queryIndex = null;
+    if (elementType === 'chart' && dashboardData.charts && dashboardData.charts[elementIndex]) {
+      queryIndex = dashboardData.charts[elementIndex].query_index ?? null;
+    } else if (elementType === 'kpi' && dashboardData.kpis && dashboardData.kpis[elementIndex]) {
+      queryIndex = dashboardData.kpis[elementIndex].query_index ?? null;
+    }
+
+    setIsLoadingDrilldown(true);
+    try {
+      const response = await augmentAiApi.dashboardDrilldown({
+        dashboard_id: dashboardId,
+        element_type: elementType,
+        element_index: elementIndex,
+        clicked_value: clickedValue,
+        clicked_data: clickedData,
+        query_index: queryIndex,
+        page: 1, // Start with page 1
+        page_size: 50, // Default page size
+      });
+
+      if (response && response.success) {
+        setDrilldownModal({
+          isOpen: true,
+          dataframes: response.dataframes || [],
+          elementType: elementType,
+          elementIndex: elementIndex,
+          clickedValue: clickedValue,
+          clickedData: clickedData,
+        });
+      } else {
+        console.error('Failed to load drilldown data:', response?.error);
+        alert('Failed to load drilldown data. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error loading drilldown data:', error);
+      alert('Error loading drilldown data. Please try again.');
+    } finally {
+      setIsLoadingDrilldown(false);
+    }
+  };
+
   const splitIntoChunks = (arr: any[], chunkSize: number) => {
     const result = [];
     for (let i = 0; i < arr.length; i += chunkSize) {
@@ -975,7 +1465,24 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
                     fontSize: '24px',
                     fontWeight: '600',
                     my: 0.5,
+                    cursor: dashboardId ? 'pointer' : 'default',
+                    userSelect: 'none',
+                    ...(dashboardId && {
+                      '&:hover': {
+                        opacity: 0.8,
+                        textDecoration: 'underline',
+                      },
+                    }),
                   }}
+                  onClick={() =>
+                    dashboardId &&
+                    handleDrilldown('kpi', index * 2 + idx, kpi.value, {
+                      title: kpi.title,
+                      description: kpi.description,
+                      dimension_column: kpi.dimension_column,
+                    })
+                  }
+                  title={dashboardId ? 'Click to view source data' : ''}
                 >
                   {kpi.value}
                 </Typography>
@@ -1011,6 +1518,62 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>{renderChartsInRows(dashboardData.charts)}</Box>
         </Box>
       ) : null}
+
+      {/* Drilldown Modal */}
+      <DrilldownModal
+        isOpen={drilldownModal.isOpen}
+        onClose={() =>
+          setDrilldownModal({
+            isOpen: false,
+            dataframes: null,
+            elementType: null,
+            elementIndex: null,
+            clickedValue: null,
+            clickedData: null,
+          })
+        }
+        dataframes={drilldownModal.dataframes}
+        elementType={drilldownModal.elementType}
+        elementIndex={drilldownModal.elementIndex}
+        dashboardId={dashboardId}
+        clickedValue={drilldownModal.clickedValue}
+        clickedData={drilldownModal.clickedData}
+        onFetchPage={fetchDrilldownPage}
+        theme={theme}
+      />
+
+      {/* Loading overlay for drilldown */}
+      {isLoadingDrilldown && (
+        <Box
+          sx={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.3)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+          }}
+        >
+          <Box
+            sx={{
+              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
+              padding: '20px',
+              borderRadius: '8px',
+              fontSize: '16px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 2,
+            }}
+          >
+            <CircularProgress size={24} />
+            <Typography>Loading drilldown data...</Typography>
+          </Box>
+        </Box>
+      )}
     </Box>
   );
 });

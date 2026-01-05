@@ -3164,7 +3164,7 @@ const Page = () => {
                         </Stack>
                       </Stack>
                       <Box sx={{ width: '100%', px: 2, pt: 8 }}>
-                        <DynamicGraphs visualData={dashboardState} />
+                        <DynamicGraphs visualData={dashboardState} dashboardId={selectedDashboard?.dashboard_id || null} />
                       </Box>
                     </Box>
                   ) : (
