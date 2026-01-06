@@ -155,7 +155,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     try {
       setIsLoadingChatHistory(true);
       console.log(`📋 Side nav: Fetching chat history for model: ${modelName}`);
-      
+
       const response = await augmentAiApi.getChatHistory({
         model: modelName,
         limit: 20,
@@ -176,19 +176,19 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     const handleToggleOptionChange = (event: Event) => {
       const customEvent = event as CustomEvent;
       const newToggleOption = customEvent.detail?.toggleOption || 'Hub';
-      
-      
+
+
       // Fetch chat history for Hub, Insight, and the three agents (not Vision, Safety, or Asset Detection)
       const modulesWithChatHistory = ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'];
       if (modulesWithChatHistory.includes(newToggleOption)) {
         if (newToggleOption !== currentToggleOption) {
           setCurrentToggleOption(newToggleOption);
           // Determine model based on toggleOption
-          const model = newToggleOption === 'Insight' ? 'Athena Insight' 
+          const model = newToggleOption === 'Insight' ? 'Athena Insight'
             : newToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
-            : newToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
-            : newToggleOption === 'Market Pulse' ? 'Market Pulse'
-            : 'Athenahub';
+              : newToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+                : newToggleOption === 'Market Pulse' ? 'Market Pulse'
+                  : 'Athenahub';
           console.log(`📋 Side nav: Fetching chat history for model: ${model}`);
           fetchChatHistory(model);
         }
@@ -205,7 +205,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     if (typeof window !== 'undefined') {
       console.log('📋 Side nav: Setting up event listener');
       window.addEventListener('augmentAiToggleOptionChanged', handleToggleOptionChange);
-      
+
       return () => {
         window.removeEventListener('augmentAiToggleOptionChanged', handleToggleOptionChange);
       };
@@ -217,7 +217,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     const handleRefreshChatHistory = (event: Event) => {
       const customEvent = event as CustomEvent;
       const model = customEvent.detail?.model;
-      
+
       // Map model names to toggle options
       const modelToToggleOption: { [key: string]: string } = {
         'Athenahub': 'Hub',
@@ -226,11 +226,11 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         'Resource Intelligence': 'Resource Intelligence',
         'Market Pulse': 'Market Pulse',
       };
-      
+
       if (model && modelToToggleOption[model]) {
         // Determine expected toggle option based on model
         const expectedToggleOption = modelToToggleOption[model];
-        
+
         // Only refresh if the model matches the current toggle option
         if (expectedToggleOption === currentToggleOption) {
           // Prevent duplicate calls
@@ -238,7 +238,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
             console.log(`📋 Side nav: Already refreshing, skipping duplicate call`);
             return;
           }
-          
+
           isRefreshingRef.current = true;
           console.log(`📋 Side nav: Refreshing chat history for model: ${model}`);
           fetchChatHistory(model).finally(() => {
@@ -252,7 +252,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
 
     if (typeof window !== 'undefined') {
       window.addEventListener('augmentAiRefreshChatHistory', handleRefreshChatHistory);
-      
+
       return () => {
         window.removeEventListener('augmentAiRefreshChatHistory', handleRefreshChatHistory);
       };
@@ -285,18 +285,18 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       const customEvent = event as CustomEvent;
       const dashboard_id = customEvent.detail?.dashboard_id;
       console.log(`📊 Side nav: Dashboard loaded: ${dashboard_id}`);
-      
+
       // Set dashboard mode
       setIsDashboardMode(true);
-      
+
       // Fetch dashboards to ensure list is available for highlighting
       if (dashboardsRef.current.length === 0) {
         await fetchDashboards();
       }
-      
+
       setSelectedDashboardId(dashboard_id || null);
       setActiveChatId(null); // Clear active chat when dashboard is selected
-      
+
       // Find the category of the selected dashboard and expand it
       if (dashboard_id) {
         // Use ref to get the latest dashboards list
@@ -329,7 +329,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       window.addEventListener('augmentAiNewChat', handleNewChat);
       window.addEventListener('augmentAiLoadDashboard', handleLoadDashboard);
       window.addEventListener('augmentAiClearSelectedDashboard', handleClearSelectedDashboard);
-      
+
       return () => {
         window.removeEventListener('augmentAiActiveChatChanged', handleActiveChatChange);
         window.removeEventListener('augmentAiNewChat', handleNewChat);
@@ -342,12 +342,12 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   // Initial fetch on mount - use the toggle option from localStorage
   useEffect(() => {
     // Determine model based on currentToggleOption (which is initialized from localStorage)
-    const initialModel = currentToggleOption === 'Insight' ? 'Athena Insight' 
+    const initialModel = currentToggleOption === 'Insight' ? 'Athena Insight'
       : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
-      : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
-      : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
-      : 'Athenahub'; // Default to Hub
-    
+        : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+          : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
+            : 'Athenahub'; // Default to Hub
+
     // Only fetch if it's a module with chat history
     const modulesWithChatHistory = ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'];
     if (modulesWithChatHistory.includes(currentToggleOption)) {
@@ -364,7 +364,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     setIsDashboardMode(false);
     setDashboards([]);
     dashboardsRef.current = [];
-    
+
     // Navigate to the augment-ai page to reset to default view
     // Using replace to avoid adding to history, and adding a timestamp to force navigation
     router.replace(`${paths.dashboard.augmentAi.index}`);
@@ -379,24 +379,24 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     try {
       setIsLoadingDashboards(true);
       console.log('📊 Side nav: Fetching dashboards');
-      
+
       const response = await augmentAiApi.listDashboards();
       console.log('📊 Side nav: Dashboard API response:', response);
       console.log('📊 Side nav: Response type:', typeof response);
       console.log('📊 Side nav: Is array?', Array.isArray(response));
-      
+
       // Handle response - it should be an array directly
       let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string | null }> = [];
-      
+
       if (Array.isArray(response)) {
         dashboardArray = response;
       } else if (response && typeof response === 'object') {
         // If response is wrapped in an object, try to extract the array
         dashboardArray = (response as any).dashboards || (response as any).data || [];
       }
-      
+
       console.log('📊 Side nav: Parsed dashboard array length:', dashboardArray.length);
-      
+
       // Assign categories to dashboards - only use API category, default to "General" if not provided or null
       dashboardArray = dashboardArray.map((dashboard) => {
         // Use category from API if available and not null/empty, otherwise default to "General"
@@ -406,13 +406,13 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           category: (apiCategory && apiCategory.trim() !== '') ? apiCategory : 'General', // Only use API category if valid, default to "General"
         };
       });
-      
+
       console.log(`✅ Side nav: Dashboards loaded: ${dashboardArray.length} dashboards`);
       console.log('📊 Side nav: Dashboard array with categories:', dashboardArray);
       console.log('📊 Side nav: Categories found:', [...new Set(dashboardArray.map(d => d.category))]);
       setDashboards(dashboardArray);
       dashboardsRef.current = dashboardArray;
-      
+
       // Initialize all categories as collapsed by default - include "General" if dashboards without categories exist
       const categories = [...new Set(dashboardArray.map(d => d.category || 'General'))];
       const initialExpanded: Record<string, boolean> = {};
@@ -437,7 +437,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     // Collapse all categories when clicking Dashboards button
     setExpandedCategories({});
     fetchDashboards();
-    
+
     // Dispatch event to show dashboard view in main page and clear category filter
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('augmentAiShowDashboard'));
@@ -457,7 +457,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       dashboards: dashboards,
       isLoadingDashboards
     });
-    
+
     // Check if dashboard list should render
     const shouldRender = open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'].includes(currentToggleOption) && isDashboardMode;
     console.log('📊 Side nav: Should render dashboard list?', shouldRender);
@@ -483,11 +483,11 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     if (index !== null && filteredRecentItems[index]) {
       const chat = filteredRecentItems[index];
       // Determine model based on current toggle option
-      const model = currentToggleOption === 'Insight' ? 'Athena Insight' 
+      const model = currentToggleOption === 'Insight' ? 'Athena Insight'
         : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
-        : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
-        : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
-        : 'Athenahub';
+          : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+            : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
+              : 'Athenahub';
       setChatToDelete({ chat_id: chat.chat_id, model: model });
       setIsDeleteDialogOpen(true);
     }
@@ -500,25 +500,25 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     try {
       setIsDeleting(true);
       await augmentAiApi.deleteChat(chatToDelete);
-      
+
       // Check if the deleted chat is the currently active chat
       const isActiveChat = activeChatId === chatToDelete.chat_id;
-      
+
       // Dispatch event to refresh chat history (both side nav and search dialog will listen)
       // This prevents duplicate calls - the event listener will handle the refresh
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('augmentAiRefreshChatHistory', {
           detail: { model: chatToDelete.model }
         }));
-        
+
         // If the deleted chat is the active chat, navigate to main screen
         if (isActiveChat) {
           // Clear active chat
           setActiveChatId(null);
-          
+
           // Navigate to main screen (clear URL parameters)
           router.replace(paths.dashboard.augmentAi.index);
-          
+
           // Dispatch event to reset to new chat view
           window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
         }
@@ -542,20 +542,20 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const handleCopyChat = async (index: number) => {
     if (index !== null && filteredRecentItems[index]) {
       const chat = filteredRecentItems[index];
-      const model = currentToggleOption === 'Insight' ? 'Athena Insight' 
+      const model = currentToggleOption === 'Insight' ? 'Athena Insight'
         : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
-        : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
-        : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
-        : 'Athenahub';
-      
+          : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+            : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
+              : 'Athenahub';
+
       const moduleParam = currentToggleOption === 'Insight' ? 'Athena Insight'
         : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
-        : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
-        : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
-        : 'Athenahub';
-      
+          : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+            : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
+              : 'Athenahub';
+
       const chatUrl = `${window.location.origin}${paths.dashboard.augmentAi.index}?chat_id=${encodeURIComponent(chat.chat_id)}&module=${encodeURIComponent(moduleParam)}`;
-      
+
       try {
         await navigator.clipboard.writeText(chatUrl);
         setSnackbarMessage('Chat link copied to clipboard');
@@ -595,17 +595,17 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     try {
       setIsDeletingDashboard(true);
       await augmentAiApi.deleteDashboard(dashboardToDelete.dashboard_id);
-      
+
       // Check if the deleted dashboard is the currently selected dashboard
       const isSelectedDashboard = selectedDashboardId === dashboardToDelete.dashboard_id;
-      
+
       // Refresh dashboard list
       await fetchDashboards();
-      
+
       // If the deleted dashboard is the selected dashboard, navigate to main screen
       if (isSelectedDashboard) {
         setSelectedDashboardId(null);
-        
+
         // Dispatch event to clear dashboard view in main page
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
@@ -614,7 +614,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
 
       setIsDeleteDashboardDialogOpen(false);
       setDashboardToDelete(null);
-      
+
       // Show success snackbar
       setSnackbarMessage('Dashboard deleted successfully');
       setSnackbarOpen(true);
@@ -637,7 +637,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     if (index !== null && dashboards[index]) {
       const dashboard = dashboards[index];
       const dashboardUrl = `${window.location.origin}${paths.dashboard.augmentAi.index}?dashboard_id=${encodeURIComponent(dashboard.dashboard_id)}`;
-      
+
       try {
         await navigator.clipboard.writeText(dashboardUrl);
         setSnackbarMessage('Dashboard link copied to clipboard');
@@ -730,6 +730,25 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
               <Button
                 variant="text"
                 color="inherit"
+                onClick={handleDashboardClick}
+                sx={{
+                  fontSize: '16px',
+                  justifyContent: 'flex-start',
+                  mb: 0,
+                  backgroundColor: isDashboardMode
+                    ? (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)')
+                    : 'transparent',
+                  '&:hover': {
+                    backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'rgba(0, 0, 0, 0.1)',
+                  },
+                }}
+                startIcon={<FontAwesomeIcon icon={faChartLine} />}
+              >
+                Dashboards
+              </Button>
+              <Button
+                variant="text"
+                color="inherit"
                 onClick={() => {
                   if (typeof window !== 'undefined') {
                     window.dispatchEvent(new CustomEvent('augmentAiSearchDialog'));
@@ -744,29 +763,10 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 }}
                 startIcon={<FontAwesomeIcon icon={faMagnifyingGlass} />}
               >
-                Search Chats
-              </Button>
-              <Button
-                variant="text"
-                color="inherit"
-                onClick={handleDashboardClick}
-                sx={{
-                  fontSize: '16px',
-                  justifyContent: 'flex-start',
-                  mb: 0,
-                  backgroundColor: isDashboardMode 
-                    ? (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)')
-                    : 'transparent',
-                  '&:hover': {
-                    backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'rgba(0, 0, 0, 0.1)',
-                  },
-                }}
-                startIcon={<FontAwesomeIcon icon={faChartLine} />}
-              >
-                Dashboards
+                Search
               </Button>
               {/* New Dashboard Button - Show when there are dashboards */}
-              {isDashboardMode && dashboards.length > 0 && (
+              {/* {isDashboardMode && dashboards.length > 0 && (
                 <Button
                   variant="text"
                   color="inherit"
@@ -790,7 +790,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 >
                   New Dashboard
                 </Button>
-              )}
+              )} */}
             </>
           )}
         </>
@@ -804,6 +804,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
             sx={{
               color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
               mb: 1.5,
+              mt: 1.5,
               textTransform: 'uppercase',
               fontSize: '14px',
               fontWeight: 600,
@@ -813,8 +814,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
             RECENT
           </Typography>
 
-          <Scrollbar 
-            sx={{ 
+          <Scrollbar
+            sx={{
               flex: 1,
               maxHeight: 'calc(100vh - 284px)',
               overflowY: 'auto',
@@ -847,11 +848,11 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                         // Dispatch event to load chat details
                         if (typeof window !== 'undefined') {
                           // Determine model based on current toggle option
-                          const model = currentToggleOption === 'Insight' ? 'Athena Insight' 
+                          const model = currentToggleOption === 'Insight' ? 'Athena Insight'
                             : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
-                            : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
-                            : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
-                            : 'Athenahub';
+                              : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
+                                : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
+                                  : 'Athenahub';
                           window.dispatchEvent(
                             new CustomEvent('augmentAiLoadChatDetails', {
                               detail: {
@@ -875,7 +876,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                         padding: '4px 12px',
                         borderRadius: '12px',
                         transition: 'background-color 0.3s ease',
-                        backgroundColor: isActive 
+                        backgroundColor: isActive
                           ? (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)')
                           : 'transparent',
                         '& .MuiIconButton-root': {
@@ -883,7 +884,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                           transition: 'all 0.3s ease',
                         },
                         '&:hover': {
-                          backgroundColor: theme.palette.mode === 'dark' 
+                          backgroundColor: theme.palette.mode === 'dark'
                             ? (isActive ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.08)')
                             : (isActive ? 'rgba(0, 0, 0, 0.12)' : 'rgba(0, 0, 0, 0.04)'),
                           textDecoration: 'none',
@@ -893,28 +894,28 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                         },
                       }}
                     >
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
-                        fontSize: '16px',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        width: '100%',
-                      }}
-                    >
-                      {item.title}
-                    </Typography>
-                    <IconButton
-                      onClick={(e) => handleMenuOpen(e, index)}
-                      aria-label="more options"
-                    >
-                      <SvgIcon sx={{ fontSize: '16px' }}>
-                        <FontAwesomeIcon icon={faEllipsisVertical} />
-                      </SvgIcon>
-                    </IconButton>
-                  </Link>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
+                          fontSize: '16px',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          width: '100%',
+                        }}
+                      >
+                        {item.title}
+                      </Typography>
+                      <IconButton
+                        onClick={(e) => handleMenuOpen(e, index)}
+                        aria-label="more options"
+                      >
+                        <SvgIcon sx={{ fontSize: '16px' }}>
+                          <FontAwesomeIcon icon={faEllipsisVertical} />
+                        </SvgIcon>
+                      </IconButton>
+                    </Link>
                   );
                 })
               ) : (
@@ -938,8 +939,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       {/* Dashboard List - Show when dashboard mode is active */}
       {open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'].includes(currentToggleOption) && isDashboardMode && (
         <>
-          <Scrollbar 
-            sx={{ 
+          <Scrollbar
+            sx={{
               flex: 1,
               maxHeight: 'calc(100vh - 238px)',
               overflowY: 'auto',
@@ -983,173 +984,173 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                     <>
                       {sortedCategories.map((category) => {
                         const isExpanded = expandedCategories[category] === true; // Default to collapsed (false if not set)
-                    return (
-                      <Box key={category}>
-                        <Box
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            // Toggle expand/collapse
-                            const newExpandedState = !isExpanded;
-                            setExpandedCategories(prev => ({
-                              ...prev,
-                              [category]: newExpandedState,
-                            }));
-                            // Filter dashboards by category on main page only when expanding
-                            // When collapsing, clear the filter to show all categories
-                            if (newExpandedState) {
-                              setSelectedCategoryFilter(category);
-                              if (typeof window !== 'undefined') {
-                                window.dispatchEvent(new CustomEvent('augmentAiFilterCategory', {
-                                  detail: { category: category }
+                        return (
+                          <Box key={category}>
+                            <Box
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                // Toggle expand/collapse
+                                const newExpandedState = !isExpanded;
+                                setExpandedCategories(prev => ({
+                                  ...prev,
+                                  [category]: newExpandedState,
                                 }));
-                              }
-                            } else {
-                              // Clear filter when collapsing to show all categories
-                              setSelectedCategoryFilter(null);
-                              if (typeof window !== 'undefined') {
-                                window.dispatchEvent(new CustomEvent('augmentAiFilterCategory', {
-                                  detail: { category: null }
-                                }));
-                              }
-                            }
-                          }}
-                          sx={{
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            // mb: 1.5,
-                            mt: sortedCategories.indexOf(category) === 0 ? 0 : 1,
-                            // ml: '12px',
-                            // mr: '12px',
-                            padding: '4px 8px',
-                            borderRadius: '6px',
-                            transition: 'background-color 0.2s ease',
-                            backgroundColor: selectedCategoryFilter === category && isExpanded
-                              ? (theme.palette.mode === 'dark' 
-                                  ? 'rgba(255, 255, 255, 0.1)' 
-                                  : 'rgba(0, 0, 0, 0.08)')
-                              : 'transparent',
-                            '&:hover': {
-                              backgroundColor: theme.palette.mode === 'dark' 
-                                ? 'rgba(255, 255, 255, 0.05)' 
-                                : 'rgba(0, 0, 0, 0.03)',
-                            },
-                          }}
-                        >
-                          <Typography
-                            variant="subtitle2"
-                            sx={{
-                              color: selectedCategoryFilter === category && isExpanded
-                                ? (theme.palette.mode === 'dark' ? 'text.primary' : 'text.primary')
-                                : (theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary'),
-                              textTransform: 'uppercase',
-                              fontSize: '14px',
-                              fontWeight: 600,
-                            }}
-                          >
-                            {category}
-                          </Typography>
-                          <SvgIcon 
-                            sx={{ 
-                              fontSize: '14px',
-                              color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
-                              transition: 'transform 0.2s ease',
-                              transform: isExpanded ? 'rotate(0deg)' : 'rotate(-90deg)',
-                            }}
-                          >
-                            <FontAwesomeIcon icon={faChevronDown} />
-                          </SvgIcon>
-                        </Box>
-                        <Collapse in={isExpanded} timeout="auto" unmountOnExit>
-                          <Stack gap={0}>
-                            {groupedDashboards[category].map((dashboard, index) => {
-                              const isActive = selectedDashboardId === dashboard.dashboard_id;
-                              const globalIndex = dashboards.findIndex(d => d.dashboard_id === dashboard.dashboard_id);
-                              return (
-                                <Box
-                                  key={dashboard.dashboard_id}
-                                  onClick={() => {
-                                    // Dispatch event to load dashboard
-                                    if (typeof window !== 'undefined') {
-                                      window.dispatchEvent(
-                                        new CustomEvent('augmentAiLoadDashboard', {
-                                          detail: {
-                                            dashboard_id: dashboard.dashboard_id,
-                                            dashboard_name: dashboard.dashboard_name,
+                                // Filter dashboards by category on main page only when expanding
+                                // When collapsing, clear the filter to show all categories
+                                if (newExpandedState) {
+                                  setSelectedCategoryFilter(category);
+                                  if (typeof window !== 'undefined') {
+                                    window.dispatchEvent(new CustomEvent('augmentAiFilterCategory', {
+                                      detail: { category: category }
+                                    }));
+                                  }
+                                } else {
+                                  // Clear filter when collapsing to show all categories
+                                  setSelectedCategoryFilter(null);
+                                  if (typeof window !== 'undefined') {
+                                    window.dispatchEvent(new CustomEvent('augmentAiFilterCategory', {
+                                      detail: { category: null }
+                                    }));
+                                  }
+                                }
+                              }}
+                              sx={{
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                // mb: 1.5,
+                                mt: sortedCategories.indexOf(category) === 0 ? 1.5 : 1.5,
+                                // ml: '12px',
+                                // mr: '12px',
+                                padding: '4px 8px',
+                                borderRadius: '6px',
+                                transition: 'background-color 0.2s ease',
+                                backgroundColor: selectedCategoryFilter === category && isExpanded
+                                  ? (theme.palette.mode === 'dark'
+                                    ? 'rgba(255, 255, 255, 0.1)'
+                                    : 'rgba(0, 0, 0, 0.08)')
+                                  : 'transparent',
+                                '&:hover': {
+                                  backgroundColor: theme.palette.mode === 'dark'
+                                    ? 'rgba(255, 255, 255, 0.05)'
+                                    : 'rgba(0, 0, 0, 0.03)',
+                                },
+                              }}
+                            >
+                              <Typography
+                                variant="subtitle2"
+                                sx={{
+                                  color: selectedCategoryFilter === category && isExpanded
+                                    ? (theme.palette.mode === 'dark' ? 'text.primary' : 'text.primary')
+                                    : (theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary'),
+                                  textTransform: 'uppercase',
+                                  fontSize: '14px',
+                                  fontWeight: 600,
+                                }}
+                              >
+                                {category}
+                              </Typography>
+                              <SvgIcon
+                                sx={{
+                                  fontSize: '14px',
+                                  color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+                                  transition: 'transform 0.2s ease',
+                                  transform: isExpanded ? 'rotate(0deg)' : 'rotate(-90deg)',
+                                }}
+                              >
+                                <FontAwesomeIcon icon={faChevronDown} />
+                              </SvgIcon>
+                            </Box>
+                            <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                              <Stack gap={0}>
+                                {groupedDashboards[category].map((dashboard, index) => {
+                                  const isActive = selectedDashboardId === dashboard.dashboard_id;
+                                  const globalIndex = dashboards.findIndex(d => d.dashboard_id === dashboard.dashboard_id);
+                                  return (
+                                    <Box
+                                      key={dashboard.dashboard_id}
+                                      onClick={() => {
+                                        // Dispatch event to load dashboard
+                                        if (typeof window !== 'undefined') {
+                                          window.dispatchEvent(
+                                            new CustomEvent('augmentAiLoadDashboard', {
+                                              detail: {
+                                                dashboard_id: dashboard.dashboard_id,
+                                                dashboard_name: dashboard.dashboard_name,
+                                              },
+                                            })
+                                          );
+                                          // Set selected dashboard immediately
+                                          setSelectedDashboardId(dashboard.dashboard_id);
+                                        }
+                                      }}
+                                      sx={{
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        flexDirection: 'row',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
+                                        padding: '6px 12px',
+                                        transition: 'background-color 0.2s ease',
+                                        backgroundColor: isActive
+                                          ? (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)')
+                                          : 'transparent',
+                                        '&:hover': {
+                                          backgroundColor: theme.palette.mode === 'dark'
+                                            ? (isActive ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)')
+                                            : (isActive ? 'rgba(0, 0, 0, 0.12)' : 'rgba(0, 0, 0, 0.03)'),
+                                          '& .MuiIconButton-root': {
+                                            opacity: 1,
                                           },
-                                        })
-                                      );
-                                      // Set selected dashboard immediately
-                                      setSelectedDashboardId(dashboard.dashboard_id);
-                                    }
-                                  }}
-                                  sx={{
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
-                                    padding: '6px 12px',
-                                    transition: 'background-color 0.2s ease',
-                                    backgroundColor: isActive 
-                                      ? (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)')
-                                      : 'transparent',
-                                    '&:hover': {
-                                      backgroundColor: theme.palette.mode === 'dark' 
-                                        ? (isActive ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)')
-                                        : (isActive ? 'rgba(0, 0, 0, 0.12)' : 'rgba(0, 0, 0, 0.03)'),
-                                      '& .MuiIconButton-root': {
-                                        opacity: 1,
-                                      },
-                                    },
-                                  }}
-                                >
-                                  <Typography
-                                    variant="body2"
-                                    sx={{
-                                      color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
-                                      fontSize: '14px',
-                                      whiteSpace: 'nowrap',
-                                      overflow: 'hidden',
-                                      textOverflow: 'ellipsis',
-                                      flex: 1,
-                                      minWidth: 0,
-                                      lineHeight: 1.5,
-                                    }}
-                                  >
-                                    {dashboard.dashboard_name}
-                                  </Typography>
-                                  <IconButton
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleDashboardMenuOpen(e, globalIndex);
-                                    }}
-                                    aria-label="more options"
-                                    size="small"
-                                    sx={{
-                                      opacity: 0,
-                                      transition: 'opacity 0.2s ease',
-                                      padding: '4px',
-                                      marginLeft: '8px',
-                                      '&:hover': {
-                                        backgroundColor: 'transparent',
-                                      },
-                                    }}
-                                  >
-                                    <SvgIcon sx={{ fontSize: '16px' }}>
-                                      <FontAwesomeIcon icon={faEllipsisVertical} />
-                                    </SvgIcon>
-                                  </IconButton>
-                                </Box>
-                              );
-                            })}
-                          </Stack>
-                        </Collapse>
-                      </Box>
-                    );
-                  })}
+                                        },
+                                      }}
+                                    >
+                                      <Typography
+                                        variant="body2"
+                                        sx={{
+                                          color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
+                                          fontSize: '14px',
+                                          whiteSpace: 'nowrap',
+                                          overflow: 'hidden',
+                                          textOverflow: 'ellipsis',
+                                          flex: 1,
+                                          minWidth: 0,
+                                          lineHeight: 1.5,
+                                        }}
+                                      >
+                                        {dashboard.dashboard_name}
+                                      </Typography>
+                                      <IconButton
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleDashboardMenuOpen(e, globalIndex);
+                                        }}
+                                        aria-label="more options"
+                                        size="small"
+                                        sx={{
+                                          opacity: 0,
+                                          transition: 'opacity 0.2s ease',
+                                          padding: '4px',
+                                          marginLeft: '8px',
+                                          '&:hover': {
+                                            backgroundColor: 'transparent',
+                                          },
+                                        }}
+                                      >
+                                        <SvgIcon sx={{ fontSize: '16px' }}>
+                                          <FontAwesomeIcon icon={faEllipsisVertical} />
+                                        </SvgIcon>
+                                      </IconButton>
+                                    </Box>
+                                  );
+                                })}
+                              </Stack>
+                            </Collapse>
+                          </Box>
+                        );
+                      })}
                     </>
                   );
                 })()
@@ -1188,9 +1189,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
             sx: {
               width: SIDE_NAV_WIDTH,
               backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
-              borderRight: `1px solid ${
-                theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.2)'
-              }`,
+              borderRight: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.2)'
+                }`,
               overflow: 'hidden',
               margin: 0,
               padding: 0,
@@ -1232,12 +1232,12 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
               },
             }}
           >
-            <FontAwesomeIcon 
-              icon={faCopy} 
-              style={{ 
+            <FontAwesomeIcon
+              icon={faCopy}
+              style={{
                 fontSize: '14px',
                 color: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.text.primary,
-              }} 
+              }}
             />
             <Typography variant="body2" sx={{ fontWeight: 500 }}>
               Copy Link
@@ -1249,7 +1249,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 handleDelete(menuItemIndex);
               }
             }}
-            sx={{ 
+            sx={{
               color: 'error.main',
               py: 1.5,
               px: 2,
@@ -1293,12 +1293,12 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
               },
             }}
           >
-            <FontAwesomeIcon 
-              icon={faCopy} 
-              style={{ 
+            <FontAwesomeIcon
+              icon={faCopy}
+              style={{
                 fontSize: '14px',
                 color: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.text.primary,
-              }} 
+              }}
             />
             <Typography variant="body2" sx={{ fontWeight: 500 }}>
               Copy Link
@@ -1310,7 +1310,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 handleDashboardDelete(dashboardMenuItemIndex);
               }
             }}
-            sx={{ 
+            sx={{
               color: 'error.main',
               py: 1.5,
               px: 2,
@@ -1360,10 +1360,10 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           onClose={() => setSnackbarOpen(false)}
           anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         >
-          <Alert 
-            onClose={() => setSnackbarOpen(false)} 
+          <Alert
+            onClose={() => setSnackbarOpen(false)}
             severity={snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard') ? 'success' : 'error'}
-            sx={{ 
+            sx={{
               width: '100%',
               backgroundColor: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#4caf50' : undefined,
               color: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#ffffff' : undefined,
@@ -1391,12 +1391,10 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           top: 0,
           transition: 'left 0.3s ease-in-out',
           backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
-          borderRight: `1px solid ${
-            theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.2)'
-          }`,
-          borderLeft: `1px solid ${
-            theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.1)'
-          }`,
+          borderRight: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.2)'
+            }`,
+          borderLeft: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.1)'
+            }`,
           overflow: 'hidden',
           margin: 0,
           padding: 0,
@@ -1434,12 +1432,12 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
             },
           }}
         >
-          <FontAwesomeIcon 
-            icon={faCopy} 
-            style={{ 
+          <FontAwesomeIcon
+            icon={faCopy}
+            style={{
               fontSize: '14px',
               color: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.text.primary,
-            }} 
+            }}
           />
           <Typography variant="body2" sx={{ fontWeight: 500 }}>
             Copy Link
@@ -1451,7 +1449,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
               handleDelete(menuItemIndex);
             }
           }}
-          sx={{ 
+          sx={{
             color: 'error.main',
             py: 1.5,
             px: 2,
@@ -1495,12 +1493,12 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
             },
           }}
         >
-          <FontAwesomeIcon 
-            icon={faCopy} 
-            style={{ 
+          <FontAwesomeIcon
+            icon={faCopy}
+            style={{
               fontSize: '14px',
               color: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.text.primary,
-            }} 
+            }}
           />
           <Typography variant="body2" sx={{ fontWeight: 500 }}>
             Copy Link
@@ -1512,7 +1510,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
               handleDashboardDelete(dashboardMenuItemIndex);
             }
           }}
-          sx={{ 
+          sx={{
             color: 'error.main',
             py: 1.5,
             px: 2,
@@ -1562,10 +1560,10 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         onClose={() => setSnackbarOpen(false)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
-        <Alert 
-          onClose={() => setSnackbarOpen(false)} 
+        <Alert
+          onClose={() => setSnackbarOpen(false)}
           severity={snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard') ? 'success' : 'error'}
-          sx={{ 
+          sx={{
             width: '100%',
             backgroundColor: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#4caf50' : undefined,
             color: (snackbarMessage.includes('successfully') || snackbarMessage.includes('copied to clipboard')) ? '#ffffff' : undefined,

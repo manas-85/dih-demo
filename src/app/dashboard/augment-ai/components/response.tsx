@@ -1766,43 +1766,25 @@ const Response: React.FC<ResponseProps> = ({
               title="Save Dashboard"
               arrow
             >
-              <Box component="span">
-                <CustomMenuButton
-                  isIconButton={true}
-                  buttonIcon={faSave}
-                  buttonIconSizeXS={18}
-                  buttonIconSizeLG={18}
-                  iconButtonColor="text.secondary"
-                  menuIconColor="primary"
-                  menuIconSizeXS={20}
-                  menuIconSizeLG={20}
-                  menuItems={[
-                    {
-                      title: 'New Dashboard',
-                      icon: faSave,
-                      onClick: () => {
-                        if (onSaveDashboard) {
-                          onSaveDashboard(); // No category - will show category input
-                        }
-                      },
-                    },
-                    ...(categories.length > 0 ? [
-                      {
-                        title: 'divider',
-                        onClick: () => { },
-                      },
-                      ...categories.map((category) => ({
-                        title: category,
-                        onClick: () => {
-                          if (onSaveDashboard) {
-                            onSaveDashboard(category); // Pass selected category
-                          }
-                        },
-                      })),
-                    ] : []),
-                  ]}
-                />
-              </Box>
+              <IconButton
+                size="small"
+                onClick={() => {
+                  onSaveDashboard();
+                }}
+                sx={{
+                  color: theme.palette.text.secondary,
+                  width: 32,
+                  height: 32,
+                  '&:hover': {
+                    backgroundColor: theme.palette.action.hover,
+                  },
+                  '&:disabled': {
+                    opacity: 0.5,
+                  },
+                }}
+              >
+                <FontAwesomeIcon icon={faSave} style={{ fontSize: 18 }} />
+              </IconButton>
             </Tooltip>
           )}
         </Stack>
