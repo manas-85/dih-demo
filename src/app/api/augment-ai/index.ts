@@ -38,6 +38,7 @@ interface DashboardItem {
   dashboard_name: string;
   original_question: string;
   created_at: string;
+  category?: string | null;
 }
 
 interface ListDashboardsResponse extends Array<DashboardItem> {}
@@ -2001,11 +2002,12 @@ class AugmentAiApi {
   /**
    * Save dashboard
    * POST /m2/save-dashboard
-   * @param {Object} request - The request payload containing dashboard_name, chat_id, original_question, structure, visuals_json, and queries
+   * @param {Object} request - The request payload containing dashboard_name, category, chat_id, original_question, structure, visuals_json, and queries
    * @returns {Promise<{ success: boolean; dashboard_id: string; message: string }>}
    */
   async saveDashboard(request: {
     dashboard_name: string;
+    category?: string | null;
     chat_id: string;
     original_question: string;
     structure: {
@@ -2058,6 +2060,7 @@ class AugmentAiApi {
           },
           body: JSON.stringify({
             dashboard_name: request.dashboard_name,
+            category: request.category || null,
             chat_id: request.chat_id,
             original_question: request.original_question,
             structure: request.structure,
@@ -2085,6 +2088,7 @@ class AugmentAiApi {
                 },
                 body: JSON.stringify({
                   dashboard_name: request.dashboard_name,
+                  category: request.category || null,
                   chat_id: request.chat_id,
                   original_question: request.original_question,
                   structure: request.structure,
