@@ -169,3 +169,11 @@ export interface GetClientListResponse {
   success: boolean;
   message?: string;
 }
+
+export interface AccountLockoutError {
+  isLocked: boolean;
+  lockoutEndTime: string;
+  remainingMinutes: number;
+  remainingSeconds: number;
+  message: string;
+}

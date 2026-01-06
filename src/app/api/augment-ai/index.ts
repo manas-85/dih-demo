@@ -1667,6 +1667,93 @@ class AugmentAiApi {
   }
 
   /**
+   * Get drilldown data for dashboard elements
+   * POST /m2/dashboard-drilldown
+   * @param {object} request - The drilldown request
+   * @returns {Promise<{ success: boolean; dataframes: any[] }>}
+   */
+  async dashboardDrilldown(request: {
+    dashboard_id: string;
+    element_type: string;
+    element_index: number;
+    clicked_value?: any;
+    clicked_data?: any;
+    query_index?: number | null;
+    page?: number;
+    page_size?: number;
+  }): Promise<{ success: boolean; dataframes: any[]; error?: string }> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!request.dashboard_id || request.element_type === undefined || request.element_index === undefined) {
+          reject(new Error('dashboard_id, element_type, and element_index are required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        
+        // First, ensure we have a valid session
+        let sessionData = await this.checkSession();
+        
+        // If not authenticated, try to re-authenticate
+        if (!sessionData.authenticated) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            
+            if (jwtToken) {
+              console.log('🔄 Session expired, re-authenticating for dashboard drilldown...');
+              await this.authTokenLogin({ token: jwtToken });
+              sessionData = await this.checkSession();
+            } else {
+              throw new Error('No authentication token available');
+            }
+          } catch (authError) {
+            console.error('❌ Failed to re-authenticate:', authError);
+            reject(new Error('Authentication failed. Please log in again.'));
+            return;
+          }
+        }
+
+        const response = await fetch(`${baseUrl}/m2/dashboard-drilldown`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            dashboard_id: request.dashboard_id,
+            element_type: request.element_type,
+            element_index: request.element_index,
+            clicked_value: request.clicked_value,
+            clicked_data: request.clicked_data,
+            query_index: request.query_index,
+            page: request.page || 1,
+            page_size: request.page_size || 50,
+          }),
+        });
+
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { detail: await response.text() };
+          }
+
+          reject(new Error(errorData.detail || errorData.error || `Failed to load drilldown data (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        resolve(data);
+      } catch (error) {
+        console.error('Error loading drilldown data:', error);
+        reject(error instanceof Error ? error : new Error('Failed to load drilldown data'));
+      }
+    });
+  }
+
+  /**
    * Restore dashboard to ground truth state
    * POST /m2/restore-dashboard-state/{dashboard_id}
    * @param {string} dashboard_id - The dashboard ID to restore
