@@ -20,6 +20,7 @@ import {
   ResetPasswordResponse,
   VerifyEmailRequest,
   VerifyEmailResponse,
+  AccountLockoutError,
 } from '@/types/auth';
 import { createAPIString, createMultiOptionAPIString, getHeaders } from '@/lib/utils/api-url-create';
 
@@ -391,7 +392,17 @@ class AuthApi {
           message: data?.message || 'Password reset email sent successfully',
           success: true,
         });
-      } catch (error) {
+      } catch (error: any) {
+        // Check if this is a 423 Locked status (account lockout)
+        // handleApiError returns { error, status, message }, but we need the raw axios error for 423
+        if (axios.isAxiosError(error) && error.response?.status === 423) {
+          const lockoutData: AccountLockoutError = error.response.data;
+          const lockoutError = new Error(lockoutData.message || 'Account locked');
+          (lockoutError as any).isLockoutError = true;
+          (lockoutError as any).lockoutData = lockoutData;
+          reject(lockoutError);
+          return;
+        }
         reject(handleApiError(error));
       }
     });
