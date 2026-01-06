@@ -32,6 +32,9 @@ import {
   DialogContent,
   DialogActions,
   Grid,
+  Select,
+  FormControl,
+  InputLabel,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -1184,9 +1187,16 @@ const Page = () => {
       try {
         const structure = extractVisualsStructure(hubInsightVisualData);
         setCurrentVisualsStructure(structure);
-        // Set selected category if provided, otherwise clear it for "New Dashboard"
-        setSelectedCategory(category || null);
-        setCategoryName(category || '');
+        
+        // If category is provided (from side nav), show category as disabled
+        if (category) {
+          setSelectedCategory(category);
+          setCategoryName('');
+        } else {
+          // No category provided - user will create new category
+          setSelectedCategory(null);
+          setCategoryName('');
+        }
         setDashboardName('');
         setShowSaveDashboardModal(true);
       } catch (error) {
@@ -1205,9 +1215,9 @@ const Page = () => {
       return;
     }
 
-    // If no category is selected (New Dashboard), require category name
+    // Require either selected category or new category name
     if (!selectedCategory && !categoryName.trim()) {
-      alert('Please enter a category name.');
+      alert('Please select or create a category.');
       return;
     }
 
@@ -1226,11 +1236,12 @@ const Page = () => {
     try {
       const structure = currentVisualsStructure || extractVisualsStructure(hubInsightVisualData);
       
-      // Determine the category to use
-      const finalCategory = selectedCategory || categoryName.trim() || 'General';
+      // Determine the category to use - no default, must have either selected or new category
+      const finalCategory = selectedCategory || categoryName.trim();
       
       const response = await augmentAiApi.saveDashboard({
         dashboard_name: dashboardName,
+        category: finalCategory || null,
         chat_id: currentChatId,
         original_question: submittedQuery || 'Dashboard',
         structure: structure,
@@ -1239,11 +1250,6 @@ const Page = () => {
       });
 
       if (response && response.success) {
-        // Save category to localStorage if we have a dashboard_id
-        if (response.dashboard_id && typeof window !== 'undefined') {
-          localStorage.setItem(`dashboard_category_${response.dashboard_id}`, finalCategory);
-        }
-        
         showSnackbar('success', 'Dashboard saved successfully!');
         setShowSaveDashboardModal(false);
         setDashboardName('');
@@ -1265,12 +1271,10 @@ const Page = () => {
               }
               
               dashboardArray = dashboardArray.map((dashboard) => {
-                const savedCategory = typeof window !== 'undefined' 
-                  ? localStorage.getItem(`dashboard_category_${dashboard.dashboard_id}`)
-                  : null;
+                // Only use category from API, default to "General" if not provided
                 return {
                   ...dashboard,
-                  category: savedCategory || 'General',
+                  category: dashboard.category || 'General', // Only use API category, default to "General" if not provided
                 };
               });
               
@@ -2218,14 +2222,13 @@ const Page = () => {
             dashboardArray = (response as any).dashboards || (response as any).data || [];
           }
           
-          // Assign categories to dashboards (check localStorage for saved categories, default to "General")
+          // Assign categories to dashboards - only use API category, default to "General" if not provided or null
           dashboardArray = dashboardArray.map((dashboard) => {
-            const savedCategory = typeof window !== 'undefined' 
-              ? localStorage.getItem(`dashboard_category_${dashboard.dashboard_id}`)
-              : null;
+            // Use category from API if available and not null/empty, otherwise default to "General"
+            const apiCategory = dashboard.category;
             return {
               ...dashboard,
-              category: savedCategory || 'General',
+              category: (apiCategory && apiCategory.trim() !== '') ? apiCategory : 'General', // Only use API category if valid, default to "General"
             };
           });
           
@@ -3741,7 +3744,7 @@ const Page = () => {
                           ) : (
                             <>
                               {(() => {
-                                // Group dashboards by category
+                                // Group dashboards by category - dashboards without category go to "General"
                                 const groupedDashboards = dashboards.reduce((acc, dashboard) => {
                                   const category = dashboard.category || 'General';
                                   if (!acc[category]) {
@@ -3756,8 +3759,12 @@ const Page = () => {
                                   ? [selectedCategoryFilter].filter(cat => groupedDashboards[cat])
                                   : Object.keys(groupedDashboards);
 
-                                // Sort categories alphabetically
-                                const sortedCategories = categoriesToShow.sort();
+                                // Sort categories alphabetically, but put "General" first if it exists
+                                const sortedCategories = categoriesToShow.sort((a, b) => {
+                                  if (a === 'General') return -1;
+                                  if (b === 'General') return 1;
+                                  return a.localeCompare(b);
+                                });
 
                                 return (
                                   <>
@@ -5594,6 +5601,7 @@ const Page = () => {
                                               
                                               const response = await augmentAiApi.saveDashboard({
                                                 dashboard_name: dashboardName,
+                                                category: autoSaveCategory || null,
                                                 chat_id: currentChatId,
                                                 original_question: submittedQuery,
                                                 structure: structure,
@@ -5602,11 +5610,6 @@ const Page = () => {
                                               });
 
                                               if (response && response.success) {
-                                                // Save category to localStorage
-                                                if (response.dashboard_id && typeof window !== 'undefined') {
-                                                  localStorage.setItem(`dashboard_category_${response.dashboard_id}`, autoSaveCategory);
-                                                }
-                                                
                                                 // Clear auto-save category after successful save
                                                 setAutoSaveCategory(null);
                                                 
@@ -5624,12 +5627,10 @@ const Page = () => {
                                                       }
                                                       
                                                       dashboardArray = dashboardArray.map((dashboard) => {
-                                                        const savedCategory = typeof window !== 'undefined' 
-                                                          ? localStorage.getItem(`dashboard_category_${dashboard.dashboard_id}`)
-                                                          : null;
+                                                        // Only use category from API, default to "General" if not provided
                                                         return {
                                                           ...dashboard,
-                                                          category: savedCategory || 'General',
+                                                          category: dashboard.category || 'General', // Only use API category, default to "General" if not provided
                                                         };
                                                       });
                                                       
@@ -8170,15 +8171,15 @@ const Page = () => {
       {/* Save Dashboard Modal */}
       {showSaveDashboardModal && (
         <Box
-          onClick={() => {
-            if (!isSavingDashboard) {
-              setShowSaveDashboardModal(false);
-              setDashboardName('');
-              setCategoryName('');
-              setSelectedCategory(null);
-              setCurrentVisualsStructure(null);
-            }
-          }}
+            onClick={() => {
+              if (!isSavingDashboard) {
+                setShowSaveDashboardModal(false);
+                setDashboardName('');
+                setCategoryName('');
+                setSelectedCategory(null);
+                setCurrentVisualsStructure(null);
+              }
+            }}
           sx={{
             position: 'fixed',
             top: 0,
@@ -8262,7 +8263,34 @@ const Page = () => {
                 gap: 2,
               }}
             >
-              {/* Category Name Input - Only show when "New Dashboard" is clicked (no selected category) */}
+              {/* Show selected category (disabled) if existing category was selected */}
+              {selectedCategory && (
+                <>
+                  <Typography
+                    variant='body2'
+                    sx={{
+                      fontSize: '14px',
+                      color: 'text.secondary',
+                    }}
+                  >
+                    Category:
+                  </Typography>
+                  <TextField
+                    fullWidth
+                    value={selectedCategory}
+                    disabled
+                    variant='outlined'
+                    sx={{
+                      '& .MuiInputBase-root': {
+                        fontSize: '14px',
+                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+                      },
+                    }}
+                  />
+                </>
+              )}
+              
+              {/* Show category name input if creating new category */}
               {!selectedCategory && (
                 <>
                   <Typography
@@ -8298,20 +8326,6 @@ const Page = () => {
                     }}
                   />
                 </>
-              )}
-              
-              {/* Show selected category when an existing category is chosen */}
-              {selectedCategory && (
-                <Typography
-                  variant='body2'
-                  sx={{
-                    fontSize: '14px',
-                    color: 'text.secondary',
-                    mb: -1,
-                  }}
-                >
-                  Category: <strong>{selectedCategory}</strong>
-                </Typography>
               )}
               
               <Typography

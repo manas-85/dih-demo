@@ -386,7 +386,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       console.log('📊 Side nav: Is array?', Array.isArray(response));
       
       // Handle response - it should be an array directly
-      let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }> = [];
+      let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string | null }> = [];
       
       if (Array.isArray(response)) {
         dashboardArray = response;
@@ -395,23 +395,25 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         dashboardArray = (response as any).dashboards || (response as any).data || [];
       }
       
-      // Assign categories to dashboards (check localStorage for saved categories, default to "General")
+      console.log('📊 Side nav: Parsed dashboard array length:', dashboardArray.length);
+      
+      // Assign categories to dashboards - only use API category, default to "General" if not provided or null
       dashboardArray = dashboardArray.map((dashboard) => {
-        const savedCategory = typeof window !== 'undefined' 
-          ? localStorage.getItem(`dashboard_category_${dashboard.dashboard_id}`)
-          : null;
+        // Use category from API if available and not null/empty, otherwise default to "General"
+        const apiCategory = dashboard.category;
         return {
           ...dashboard,
-          category: savedCategory || 'General',
+          category: (apiCategory && apiCategory.trim() !== '') ? apiCategory : 'General', // Only use API category if valid, default to "General"
         };
       });
       
       console.log(`✅ Side nav: Dashboards loaded: ${dashboardArray.length} dashboards`);
-      console.log('📊 Side nav: Dashboard array:', dashboardArray);
+      console.log('📊 Side nav: Dashboard array with categories:', dashboardArray);
+      console.log('📊 Side nav: Categories found:', [...new Set(dashboardArray.map(d => d.category))]);
       setDashboards(dashboardArray);
       dashboardsRef.current = dashboardArray;
       
-      // Initialize all categories as collapsed by default
+      // Initialize all categories as collapsed by default - include "General" if dashboards without categories exist
       const categories = [...new Set(dashboardArray.map(d => d.category || 'General'))];
       const initialExpanded: Record<string, boolean> = {};
       categories.forEach(category => {
@@ -959,9 +961,10 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 </Typography>
               ) : dashboards.length > 0 ? (
                 (() => {
-                  // Group dashboards by category
+                  // Group dashboards by category - dashboards without category go to "General"
                   const groupedDashboards = dashboards.reduce((acc, dashboard) => {
-                    const category = dashboard.category || 'General';
+                    // Ensure category is always set (should already be set in fetchDashboards, but double-check)
+                    const category = (dashboard.category && dashboard.category.trim() !== '') ? dashboard.category : 'General';
                     if (!acc[category]) {
                       acc[category] = [];
                     }
@@ -969,8 +972,12 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                     return acc;
                   }, {} as Record<string, typeof dashboards>);
 
-                  // Sort categories alphabetically
-                  const sortedCategories = Object.keys(groupedDashboards).sort();
+                  // Sort categories alphabetically, but put "General" first if it exists
+                  const sortedCategories = Object.keys(groupedDashboards).sort((a, b) => {
+                    if (a === 'General') return -1;
+                    if (b === 'General') return 1;
+                    return a.localeCompare(b);
+                  });
 
                   return (
                     <>

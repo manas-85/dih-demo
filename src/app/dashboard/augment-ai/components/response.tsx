@@ -152,20 +152,28 @@ const Response: React.FC<ResponseProps> = ({
             dashboardArray = (response as any).dashboards || (response as any).data || [];
           }
           
-          // Extract unique categories from dashboards
+          // Extract unique categories from dashboards - only use API category, default to "General" if not provided
           const uniqueCategories = [...new Set(
             dashboardArray.map((dashboard) => {
-              const savedCategory = typeof window !== 'undefined' 
-                ? localStorage.getItem(`dashboard_category_${dashboard.dashboard_id}`)
-                : null;
-              return savedCategory || 'General';
+              // Only use category from API, default to "General" if not provided
+              return dashboard.category || 'General';
             })
-          )].sort();
+          )];
           
-          setCategories(uniqueCategories);
+          // Ensure "General" is included, then sort with "General" first
+          if (!uniqueCategories.includes('General')) {
+            uniqueCategories.push('General');
+          }
+          const sortedCategories = uniqueCategories.sort((a, b) => {
+            if (a === 'General') return -1;
+            if (b === 'General') return 1;
+            return a.localeCompare(b);
+          });
+          
+          setCategories(sortedCategories);
         } catch (error) {
           console.error('Error fetching categories:', error);
-          setCategories(['General']); // Default to General if fetch fails
+          setCategories(['General']); // Default to "General" if fetch fails
         }
       }
     };
