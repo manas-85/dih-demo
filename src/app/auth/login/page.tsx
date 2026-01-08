@@ -388,72 +388,68 @@ const Page = () => {
           </div>
         )}
 
-        <form noValidate onSubmit={formik.handleSubmit} style={{ width: '100%' }} aria-label={showWelcomeScreen ? 'Password entry form' : 'Email entry form'}>
-          {showWelcomeScreen ? (
-            // Welcome Screen
-            <Stack
-              spacing={4}
-              alignItems='flex-start'
-              justifyContent='center'
-              mx='auto'
-              role='region'
-              aria-label='Password entry section'
-              /* sx={{
-                                minHeight: '400px',
-                            }} */
-            >
-              <Stack gap={0.5} width='100%'>
-                {/* <Typography
-                                        variant="h5"
-                                        sx={{fontWeight: 600, color: 'text.primary'}}
-                                    >
-                                        Welcome back, {currentUser?.name?.split(' ')[0] || 'User'}
-                                    </Typography> */}
-                <Typography variant='h5' sx={{ fontWeight: 600, color: 'text.primary' }} component='h1'>
-                  Welcome back
-                </Typography>
-                <Typography variant='body1' sx={{ color: 'text.secondary' }}>
-                  Enter your password to continue
-                </Typography>
-              </Stack>
+        {showWelcomeScreen ? (
+          <Stack
+            spacing={4}
+            alignItems='flex-start'
+            justifyContent='center'
+            mx='auto'
+            role='region'
+            aria-label='Password entry section'
+          >
+            <Stack gap={0.5} width='100%'>
+              <Typography variant='h5' sx={{ fontWeight: 600, color: 'text.primary' }} component='h1'>
+                Welcome back
+              </Typography>
+              <Typography variant='body1' sx={{ color: 'text.secondary' }}>
+                Enter your password to continue
+              </Typography>
+            </Stack>
 
-              <Stack spacing={2} sx={{ width: '100%' }} role='group' aria-label='Password form fields'>
-                {allClientList && allClientList.length > 1 && (
-                  <FormControl fullWidth>
-                    <InputLabel id='tenant-selection-label'>Tenant</InputLabel>
-                    <Select
-                      labelId='tenant-selection-label'
-                      id='tenant-id'
-                      name='tenantId'
-                      value={formik.values.tenantId}
-                      onBlur={formik.handleBlur}
-                      onChange={formik.handleChange}
-                      label='Tenant'
-                      fullWidth
-                      disabled={accountLocked}
-                      aria-required={true}
-                      aria-invalid={!formik.values.tenantId}
-                      aria-describedby={!formik.values.tenantId ? 'tenant-id-error' : undefined}
-                      sx={{
-                        '& .MuiSelect-select': {
-                          textAlign: 'left',
-                        },
-                      }}
-                    >
-                      {allClientList.map(client => (
-                        <MenuItem key={client.tenantId} value={client.tenantId}>
-                          {client.tenantName}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                    {!formik.values.tenantId && (
-                      <FormHelperText id='tenant-id-error' error sx={{ display: 'none' }}>
-                        Tenant selection is required
-                      </FormHelperText>
-                    )}
-                  </FormControl>
+            {/* Tenant selector OUTSIDE form to prevent Chrome autofill association */}
+            {allClientList && allClientList.length > 1 && (
+              <FormControl fullWidth>
+                <InputLabel id='tenant-selection-label'>Tenant</InputLabel>
+                <Select
+                  labelId='tenant-selection-label'
+                  id='tenant-id'
+                  name='tenantId'
+                  value={formik.values.tenantId}
+                  onChange={(e) => formik.setFieldValue('tenantId', e.target.value)}
+                  label='Tenant'
+                  inputProps={{
+                    autoComplete: 'off',
+                    'data-lpignore': 'true',
+                    'data-form-type': 'other',
+                    'data-1p-ignore': 'true',
+                  }}
+                  fullWidth
+                  disabled={accountLocked}
+                  aria-required={true}
+                  aria-invalid={!formik.values.tenantId}
+                  aria-describedby={!formik.values.tenantId ? 'tenant-id-error' : undefined}
+                  sx={{
+                    '& .MuiSelect-select': {
+                      textAlign: 'left',
+                    },
+                  }}
+                >
+                  {allClientList.map(client => (
+                    <MenuItem key={client.tenantId} value={client.tenantId}>
+                      {client.tenantName}
+                    </MenuItem>
+                  ))}
+                </Select>
+                {!formik.values.tenantId && (
+                  <FormHelperText id='tenant-id-error' error sx={{ display: 'none' }}>
+                    Tenant selection is required
+                  </FormHelperText>
                 )}
+              </FormControl>
+            )}
 
+            <form noValidate onSubmit={formik.handleSubmit} style={{ width: '100%' }} aria-label='Password entry form'>
+              <Stack spacing={2} sx={{ width: '100%' }} role='group' aria-label='Password form fields'>
                 <TextField
                   variant='outlined'
                   error={!!(formik.touched.password && formik.errors.password)}
@@ -467,6 +463,7 @@ const Page = () => {
                   value={formik.values.password}
                   placeholder='Enter your password'
                   disabled={accountLocked}
+                  autoComplete='current-password'
                   aria-required={true}
                   aria-invalid={!!(formik.touched.password && formik.errors.password)}
                   aria-describedby={formik.errors.password ? 'password-error' : showPassword ? 'password-visibility-indicator' : undefined}
@@ -614,9 +611,11 @@ const Page = () => {
                   Back to Email
                 </Button>
               </Stack>
-            </Stack>
-          ) : (
-            // Original Login Form
+            </form>
+          </Stack>
+        ) : (
+          // Original Login Form
+          <form noValidate onSubmit={formik.handleSubmit} style={{ width: '100%' }} aria-label='Email entry form'>
             <Stack
               direction={{ xs: 'column', md: 'row' }}
               spacing={4}
@@ -661,6 +660,7 @@ const Page = () => {
                       onBlur={formik.handleBlur}
                       onChange={formik.handleChange}
                       type='email'
+                      autoComplete='username'
                       value={formik.values.email}
                       aria-required={true}
                       aria-invalid={!!(formik.touched.email && formik.errors.email)}
@@ -845,8 +845,8 @@ const Page = () => {
                 </Stack>
               </Box>
             </Stack>
-          )}
-        </form>
+          </form>
+        )}
       </div>
     </>
   );
