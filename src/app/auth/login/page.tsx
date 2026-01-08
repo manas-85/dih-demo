@@ -360,62 +360,57 @@ const Page = () => {
     <>
       <Seo title='Login' />
       <div>
-        <form noValidate onSubmit={formik.handleSubmit} style={{ width: '100%' }}>
-          {showWelcomeScreen ? (
-            // Welcome Screen
-            <Stack
-              spacing={4}
-              alignItems='flex-start'
-              justifyContent='center'
-              mx='auto'
-              /* sx={{
-                                minHeight: '400px',
-                            }} */
-            >
-              <Stack gap={0.5} width='100%'>
-                {/* <Typography
-                                        variant="h5"
-                                        sx={{fontWeight: 600, color: 'text.primary'}}
-                                    >
-                                        Welcome back, {currentUser?.name?.split(' ')[0] || 'User'}
-                                    </Typography> */}
-                <Typography variant='h5' sx={{ fontWeight: 600, color: 'text.primary' }}>
-                  Welcome back
-                </Typography>
-                <Typography variant='body1' sx={{ color: 'text.secondary' }}>
-                  Enter your password to continue
-                </Typography>
-              </Stack>
+        {showWelcomeScreen ? (
+          <Stack
+            spacing={4}
+            alignItems='flex-start'
+            justifyContent='center'
+            mx='auto'
+          >
+            <Stack gap={0.5} width='100%'>
+              <Typography variant='h5' sx={{ fontWeight: 600, color: 'text.primary' }}>
+                Welcome back
+              </Typography>
+              <Typography variant='body1' sx={{ color: 'text.secondary' }}>
+                Enter your password to continue
+              </Typography>
+            </Stack>
 
+            {allClientList && allClientList.length > 1 && (
+              <FormControl fullWidth>
+                <InputLabel id='tenant-selection-label'>Tenant</InputLabel>
+                <Select
+                  labelId='tenant-selection-label'
+                  id='tenant-id'
+                  name='tenantId'
+                  value={formik.values.tenantId}
+                  onChange={(e) => formik.setFieldValue('tenantId', e.target.value)}
+                  label='Tenant'
+                  inputProps={{
+                    autoComplete: 'off',
+                    'data-lpignore': 'true',
+                    'data-form-type': 'other',
+                    'data-1p-ignore': 'true',
+                  }}
+                  fullWidth
+                  disabled={accountLocked}
+                  sx={{
+                    '& .MuiSelect-select': {
+                      textAlign: 'left',
+                    },
+                  }}
+                >
+                  {allClientList.map(client => (
+                    <MenuItem key={client.tenantId} value={client.tenantId}>
+                      {client.tenantName}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            )}
+
+            <form noValidate onSubmit={formik.handleSubmit} style={{ width: '100%' }}>
               <Stack spacing={2} sx={{ width: '100%' }}>
-                {allClientList && allClientList.length > 1 && (
-                  <FormControl fullWidth>
-                    <InputLabel id='tenant-selection-label'>Tenant</InputLabel>
-                    <Select
-                      labelId='tenant-selection-label'
-                      id='tenant-id'
-                      name='tenantId'
-                      value={formik.values.tenantId}
-                      onBlur={formik.handleBlur}
-                      onChange={formik.handleChange}
-                      label='Tenant'
-                      fullWidth
-                      disabled={accountLocked}
-                      sx={{
-                        '& .MuiSelect-select': {
-                          textAlign: 'left',
-                        },
-                      }}
-                    >
-                      {allClientList.map(client => (
-                        <MenuItem key={client.tenantId} value={client.tenantId}>
-                          {client.tenantName}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                )}
-
                 <TextField
                   variant='outlined'
                   error={!!(formik.touched.password && formik.errors.password)}
@@ -428,6 +423,7 @@ const Page = () => {
                   value={formik.values.password}
                   placeholder='Enter your password'
                   disabled={accountLocked}
+                  autoComplete='current-password'
                   InputProps={{
                     endAdornment: (
                       <InputAdornment position='end'>
@@ -541,9 +537,11 @@ const Page = () => {
                   Back to Email
                 </Button>
               </Stack>
-            </Stack>
-          ) : (
-            // Original Login Form
+            </form>
+          </Stack>
+        ) : (
+          // Original Login Form
+          <form noValidate onSubmit={formik.handleSubmit} style={{ width: '100%' }}>
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={4} gap={2} alignItems='center' justifyContent='center' mx='auto'>
               {/* Left Side - Email Authentication */}
               <Box
@@ -576,6 +574,7 @@ const Page = () => {
                       onBlur={formik.handleBlur}
                       onChange={formik.handleChange}
                       type='email'
+                      autoComplete='username'
                       value={formik.values.email}
                       InputProps={{
                         endAdornment: showWelcomeScreen && (
@@ -748,8 +747,8 @@ const Page = () => {
                 </Stack>
               </Box>
             </Stack>
-          )}
-        </form>
+          </form>
+        )}
       </div>
     </>
   );
