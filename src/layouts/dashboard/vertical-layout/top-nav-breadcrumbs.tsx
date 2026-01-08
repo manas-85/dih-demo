@@ -55,7 +55,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
   const { onMobileNavOpen, open, ...other } = props;
   const theme = useTheme();
   const lgUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('lg'));
-  const { navComponent } = useUI<UiContextType>();
+  const { navComponent, clearComponent } = useUI<UiContextType>();
   const { enableNotification, showAssetDetailsToggle } = useUI();
   const paths = usePathname();
   const pathNames = paths.split('/').filter(path => path);
@@ -73,6 +73,12 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
   const isSmallScreen = useMediaQuery((theme: Theme) => theme.breakpoints.down(600));
   const user = useAuthStore(state => state.user);
   const uiMode = user?.uiMode;
+
+  // Clear any stale nav component when the route changes.
+  // Individual pages that want custom breadcrumbs will call setComponent again.
+  useEffect(() => {
+    clearComponent();
+  }, [paths, clearComponent]);
 
   useEffect(() => {
     const storedValue = localStorage.getItem('changeMenu');
