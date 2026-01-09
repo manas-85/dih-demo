@@ -2,7 +2,7 @@ import type { FC, ReactNode } from 'react';
 import { useCallback, useEffect, useReducer } from 'react';
 
 import { authApi } from 'src/app/api/auth';
-import type { User } from 'src/types/user';
+import type { AuthUser } from 'src/types/user';
 import { Issuer } from 'src/lib/utils/auth';
 
 import { Roles, State } from './auth-context';
@@ -23,21 +23,21 @@ type InitializeAction = {
   type: ActionType.INITIALIZE;
   payload: {
     isAuthenticated: boolean;
-    user: User | null;
+    user: AuthUser | null;
   };
 };
 
 type SignInAction = {
   type: ActionType.SIGN_IN;
   payload: {
-    user: User;
+    user: AuthUser;
   };
 };
 
 type SignUpAction = {
   type: ActionType.SIGN_UP;
   payload: {
-    user: User;
+    user: AuthUser;
   };
 };
 

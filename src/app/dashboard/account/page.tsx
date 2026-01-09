@@ -32,9 +32,9 @@ const Page = () => {
   const [formData, setFormData] = useState({
     firstName: user?.firstName || '',
     lastName: user?.lastName || '',
-    phoneNo: (user as any)?.phoneNo || '',
-    team: (user as any)?.team || '',
-    jobTitle: (user as any)?.jobTitle || '',
+    phoneNo: user?.phoneNo || '',
+    team: user?.team || '',
+    jobTitle: user?.jobTitle || '',
     profilePicture: user?.profilePicture || '',
   });
 
@@ -161,13 +161,11 @@ const Page = () => {
         lastName: response.lastName,
         profilePicture: response.profilePicture,
         updatedAt: new Date(response.updatedAt),
+        phoneNo: response.phoneNo,
+        team: response.team,
+        jobTitle: response.jobTitle,
+        isSystemAdmin: response.isSystemAdmin,
       };
-
-      // Add additional fields that might not be in the User type
-      (updatedUser as any).phoneNo = response.phoneNo;
-      (updatedUser as any).team = response.team;
-      (updatedUser as any).jobTitle = response.jobTitle;
-      (updatedUser as any).isSystemAdmin = response.isSystemAdmin;
 
       authStore.setUser(updatedUser);
 
