@@ -134,7 +134,6 @@ const Page = () => {
       team: formData.team,
       jobTitle: formData.jobTitle,
       profilePicture: uploadedFileObjectPath || formData.profilePicture,
-      isSystemAdmin: formData.isSystemAdmin,
     };
 
     updateProfileMutation.mutate(
