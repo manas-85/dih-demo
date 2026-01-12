@@ -162,20 +162,28 @@ export const UserList: React.FC = () => {
 
 ### 2.2 Technology Stack
 
-- **Framework**: Next.js 15.5.2 with App Router
+- **Framework**: Next.js 16.0.7 with App Router
 - **Runtime**: Node.js 20.x LTS
-- **UI Library**: React 18.3.1
-- **Language**: TypeScript 5.6.3
-- **Styling**: Material-UI (MUI) v5 with styled-components/emotion
-- **State Management**: TanStack Query v5 + Zustand v4
-- **Component Library**: Material-UI (MUI) with custom theming
-- **Testing**: Jest + React Testing Library + Playwright
-- **Package Manager**: pnpm 9.x
-- **Cookie Management**: js-cookie with secure defaults and consent management
-- **Security Scanning**: OWASP Dependency Check, Audit.JS
-- **Analytics**: PostHog for user behavior tracking
-- **Feature Flags**: PostHog feature flags or LaunchDarkly
-- **Error Handling**: Custom global error handler with structured logging and data sanitization
+- **UI Library**: React 19.2.3
+- **Language**: TypeScript 5.9.3
+- **Styling**: Material-UI (MUI) v5.15.0 with styled-components v6.1.11 and emotion
+- **State Management**: TanStack Query v5.89.0 + Zustand v5.0.9
+- **Component Library**: Material-UI (MUI) v5.15.0 with MUI X Premium (Data Grid, Date Pickers, Charts)
+- **Real-time Communication**: SignalR (@microsoft/signalr v9.0.6) for WebSocket connections
+- **Testing**: Jest + React Testing Library + Playwright v1.40.0
+- **Package Manager**: npm (with pnpm support)
+- **Cookie Management**: js-cookie v3.0.5 with secure defaults and consent management
+- **Security Scanning**: OWASP Dependency Check, Audit.JS (audit-ci v6.6.1)
+- **Analytics**: PostHog v1.96.1 for user behavior tracking
+- **Feature Flags**: PostHog feature flags
+- **Error Handling**: Error boundaries, axios error handlers, and Next.js error.tsx
+- **Additional Libraries**:
+  - DevExtreme v23.1.3 (data grids, charts, Gantt)
+  - Firebase v9.23.0
+  - Auth0 (@auth0/auth0-spa-js v2.0.8)
+  - AWS Amplify v5.3.3
+  - React Hook Form v7.62.0 with Zod v4.1.8 validation
+  - i18next v23.2.7 for internationalization
 
 ---
 
@@ -307,88 +315,169 @@ augment-ui/
 ├── tsconfig.json                # TypeScript config
 ├── scripts/                     # Build and deployment scripts
 │   └── security-setup.ps1       # Security tools setup script
-├── src/                         # Source code directory
-│   ├── app/                     # Next.js 13+ App Router
-│   │   ├── globals.css          # Global styles
-│   │   ├── layout.tsx           # Root layout
-│   │   ├── loading.tsx          # Global loading UI
-│   │   ├── error.tsx            # Global error UI
-│   │   ├── not-found.tsx        # 404 page
-│   │   ├── page.tsx             # Home page
+├── src/                          # Source code directory
+│   ├── app/                      # Next.js 16 App Router
+│   │   ├── globals.css           # Global styles
+│   │   ├── layout.tsx            # Root layout
+│   │   ├── loading.tsx           # Global loading UI
+│   │   ├── error.tsx             # Global error UI
+│   │   ├── not-found.tsx         # 404 page
+│   │   ├── not-authorized.tsx    # 401 unauthorized page
+│   │   ├── page.tsx              # Home page
+│   │   ├── MuiXLicense.tsx       # MUI X license configuration
 │   │   │
-│   │   ├── auth/                # Authentication pages
-│   │   │   ├── layout.tsx       # Auth layout
-│   │   │   └── login/
-│   │   │       ├── page.tsx     # Login page
-│   │   │       └── simple-page.tsx # Simple login page
+│   │   ├── auth/                 # Authentication pages
+│   │   │   ├── layout.tsx        # Auth layout
+│   │   │   ├── login/            # Login pages
+│   │   │   ├── register/         # Registration
+│   │   │   ├── forgot-password/  # Password recovery
+│   │   │   ├── reset-password/   # Password reset
+│   │   │   ├── verify/           # Email/OTP verification
+│   │   │   ├── create-password/  # Initial password creation
+│   │   │   └── profile-setup/    # Profile setup
 │   │   │
-│   │   └── dashboard/           # Dashboard pages
-│   │       └── page.tsx         # Dashboard home
+│   │   ├── dashboard/            # Dashboard pages
+│   │   │   ├── layout.tsx        # Dashboard layout
+│   │   │   ├── page.tsx          # Dashboard home
+│   │   │   ├── account/          # Account management
+│   │   │   ├── assets/           # Asset management
+│   │   │   ├── locations/        # Location management
+│   │   │   ├── tickets/          # Ticket management
+│   │   │   ├── projects/         # Project management
+│   │   │   ├── templates/        # Template management
+│   │   │   ├── preferences/      # User preferences
+│   │   │   ├── audit-log/        # Audit logging
+│   │   │   ├── augment-ai/       # AI features
+│   │   │   └── user-group/       # User group management
+│   │   │
+│   │   ├── tickets/              # Ticket module (standalone)
+│   │   │   ├── layout.tsx
+│   │   │   ├── page.tsx
+│   │   │   ├── create-ticket/
+│   │   │   ├── ticket-details/
+│   │   │   ├── ticket-listings/
+│   │   │   └── charts/
+│   │   │
+│   │   ├── errors/               # Error pages
+│   │   │   ├── 401/              # Unauthorized
+│   │   │   ├── 404/              # Not found
+│   │   │   └── 500/              # Server error
+│   │   │
+│   │   ├── forced-password-reset/ # Forced password reset
+│   │   │
+│   │   └── api/                  # API Route Handlers (Next.js App Router)
+│   │       ├── auth/              # Authentication endpoints
+│   │       ├── tickets/           # Ticket API endpoints
+│   │       ├── assets/            # Asset API endpoints
+│   │       ├── locations/         # Location API endpoints
+│   │       ├── projects/          # Project API endpoints
+│   │       ├── log-error/         # Error logging endpoint
+│   │       └── [other endpoints]  # Additional API routes
 │   │
-│   ├── api/                     # API Route Handlers (Next.js 13+)
-│   │   ├── auth/
-│   │   │   ├── login/
-│   │   │   │   └── route.ts     # POST /api/auth/login
-│   │   │   ├── logout/
-│   │   │   │   └── route.ts     # POST /api/auth/logout
-│   │   │   └── refresh/
-│   │   │       └── route.ts     # POST /api/auth/refresh
-│   │   ├── users/
-│   │   │   ├── route.ts         # GET/POST /api/users
-│   │   │   └── [id]/
-│   │   │       └── route.ts     # GET/PUT/DELETE /api/users/[id]
-│   │   └── upload/
-│   │       └── route.ts         # POST /api/upload
+│   ├── components/               # Reusable UI components (Presentation Layer)
+│   │   ├── ui/                   # Base UI components
+│   │   ├── forms/                # Form components
+│   │   ├── guards/               # Route guards
+│   │   ├── settings/             # Settings components
+│   │   ├── error-boundary.tsx    # Error boundary component
+│   │   ├── cookie-consent-banner.tsx # Cookie consent
+│   │   └── [other components]     # Additional components
 │   │
-│   ├── components/              # Reusable UI components (Presentation Layer)
-│   │   ├── ui/                  # Base UI components
-│   │   │   ├── button.tsx
-│   │   │   └── input.tsx
-│   │   │
-│   │   └── forms/               # Form components
-│   │       ├── login-form.tsx
-│   │       ├── login-form-exact.tsx
-│   │       └── login-form-fieldforce.tsx
+│   ├── custom-components/        # Custom business components
+│   │   ├── custom-datagridpro/   # Custom data grid
+│   │   ├── custom-dialog/        # Custom dialogs
+│   │   ├── custom-drawer/        # Custom drawers
+│   │   ├── custom-input-fields/  # Custom form fields
+│   │   └── [other custom components]
 │   │
-│   ├── layouts/                 # Layout components
-│   │   └── auth/
-│   │       └── modern-layout.tsx
+│   ├── layouts/                  # Layout components
+│   │   ├── root/                 # Root layout
+│   │   ├── dashboard/            # Dashboard layouts
+│   │   ├── auth/                 # Auth layouts
+│   │   ├── locations/            # Location layouts
+│   │   └── tickets/              # Ticket layouts
 │   │
-│   ├── lib/                     # Core utilities and configurations (Infrastructure Layer)
-│   │   ├── api/                 # API client and services
-│   │   │   ├── client.ts        # Axios client setup with rate limiting
-│   │   │   └── auth.ts          # Auth service
+│   ├── lib/                      # Core utilities and configurations
+│   │   ├── api/                  # API client and services
+│   │   │   ├── client.ts         # Axios client with rate limiting
+│   │   │   ├── enhanced-client.ts # Enhanced client
+│   │   │   ├── rateLimitedClient.ts # Rate-limited client
+│   │   │   ├── auth.ts          # Auth service
+│   │   │   └── tickets.ts       # Ticket service
 │   │   │
-│   │   ├── config/              # Configuration files
-│   │   │   └── mui-license.tsx  # MUI license configuration
+│   │   ├── config/               # Configuration files
+│   │   │   ├── mui-license.tsx   # MUI license
+│   │   │   └── password-expiry-allowed-paths.ts
 │   │   │
-│   │   ├── hooks/               # Custom React hooks (Application Layer)
-│   │   │   ├── use-auth.ts      # Authentication hook
+│   │   ├── hooks/                # Custom React hooks (Application Layer)
+│   │   │   ├── use-auth.ts       # Authentication hook
+│   │   │   ├── use-analytics.ts  # Analytics hook
+│   │   │   ├── use-debounce.ts   # Debounce hook
 │   │   │   ├── use-local-storage.ts # Local storage hook
-│   │   │   └── use-debounce.ts  # Debounce hook
+│   │   │   └── [other hooks]
 │   │   │
-│   │   ├── stores/              # State management (Application Layer)
-│   │   │   ├── auth-store.ts    # Auth state (Zustand)
-│   │   │   └── app-store.ts     # Global app state
+│   │   ├── services/             # Service layer
+│   │   │   ├── websocket-service.ts # SignalR WebSocket service
+│   │   │   ├── unified-token-refresh-manager.ts # Token refresh
+│   │   │   ├── request-queue-manager.ts # Request queue
+│   │   │   └── [other services]
 │   │   │
-│   │   ├── theme/               # Theme configuration
-│   │   │   ├── augment-theme.ts # Custom theme
-│   │   │   └── mui-theme.ts     # MUI theme configuration
+│   │   ├── stores/               # State management (Application Layer)
+│   │   │   ├── auth-store.ts     # Auth state (Zustand)
+│   │   │   ├── app-store.ts      # Global app state
+│   │   │   ├── calendar-store.ts # Calendar state
+│   │   │   └── [other stores]
 │   │   │
-│   │   └── utils/               # Utility functions (Infrastructure Layer)
-│   │       ├── helpers.ts       # General helpers
-│   │       ├── httpClient.ts    # HTTP client with timeout support
-│   │       ├── rateLimiter.ts   # Rate limiting utilities (Token bucket)
-│   │       └── validation.ts    # Validation schemas
+│   │   ├── theme/                # Theme configuration
+│   │   │   ├── augment-theme.ts  # Custom theme
+│   │   │   ├── mui-theme.ts      # MUI theme configuration
+│   │   │   ├── base/             # Base theme
+│   │   │   ├── light/            # Light theme
+│   │   │   └── dark/             # Dark theme
+│   │   │
+│   │   └── utils/                # Utility functions (Infrastructure Layer)
+│   │       ├── httpClient.ts     # HTTP client with timeout support
+│   │       ├── rateLimiter.ts    # Rate limiting (Token bucket)
+│   │       ├── axios-error-handler.ts # Axios error handling
+│   │       ├── validation.ts     # Validation schemas
+│   │       └── [other utilities]
 │   │
-│   ├── providers/               # React context providers
-│   │   ├── query-provider.tsx   # React Query provider
-│   │   └── theme-provider.tsx   # Theme context
+│   ├── providers/                # React context providers
+│   │   ├── auth/                 # Auth providers
+│   │   ├── query-provider.tsx    # React Query provider
+│   │   ├── theme-provider.tsx    # Theme context
+│   │   └── [other providers]
 │   │
-│   └── types/                   # TypeScript type definitions
-│       ├── api.ts               # API response types
-│       ├── auth.ts              # Authentication types
-│       └── global.d.ts          # Global type declarations
+│   ├── sections/                 # Feature sections
+│   │   ├── auth/                 # Auth sections
+│   │   ├── dashboard/            # Dashboard sections
+│   │   └── [other sections]
+│   │
+│   ├── guards/                   # Route guards
+│   │   ├── auth-guard.tsx        # Authentication guard
+│   │   ├── guest-guard.tsx       # Guest guard
+│   │   └── issuer-guard.tsx     # Issuer guard
+│   │
+│   ├── locales/                  # Internationalization
+│   │   ├── i18n.ts               # i18n configuration
+│   │   ├── tokens.ts             # Translation tokens
+│   │   └── translations/         # Translation files
+│   │
+│   ├── theme/                    # Theme files
+│   │   ├── base/                 # Base theme
+│   │   ├── light/                # Light theme
+│   │   ├── dark/                 # Dark theme
+│   │   └── colors.ts             # Color definitions
+│   │
+│   ├── types/                    # TypeScript type definitions
+│   │   └── [type files]          # Various type definitions
+│   │
+│   ├── icons/                    # Icon components
+│   │   ├── li-icons.tsx          # Custom icons
+│   │   └── untitled-ui/          # Untitled UI icons
+│   │
+│   └── custom-hooks/             # Additional custom hooks
+│       └── useLoadingDelay.ts    # Loading delay hook
 │
 ├── public/                      # Static assets
 │   ├── assets/
@@ -399,18 +488,11 @@ augment-ui/
 ├── docs/                        # Documentation
 │   ├── FRONTEND_TECHNICAL_REQUIREMENTS_DOCUMENT.md
 │
-├── log/                         # Global Error Handler System
-│   ├── error-handler.js         # Main error handler module
-│   ├── server-init.js          # Server-side initialization
-│   ├── nextjs-integration.js   # Next.js integration utilities
-│   ├── setup.js                # Setup and verification script
-│   ├── README.md               # Error handler documentation
-│   ├── utils/
-│   │   ├── logger.js           # Logger utility with hourly rotation
-│   │   └── sanitizer.js        # Data sanitization utility
-│   └── examples/
-│       ├── usage-examples.js   # Usage examples and patterns
-│       └── test-error-handler.js # Test script
+├── docs/                        # Documentation
+│   ├── FRONTEND_TECHNICAL_REQUIREMENTS_DOCUMENT.md
+│   ├── FRONTEND_STANDARDS.md
+│   ├── ARCHITECTURE_DECISION_RECORDS/
+│   └── [other documentation]
 │
 ├── tests/                       # Test files
 │   ├── e2e/                     # End-to-end tests
@@ -423,10 +505,18 @@ augment-ui/
 │   │   └── server.ts            # MSW server setup
 │   └── setup.ts                 # Test setup
 │
+├── types/                       # Global type definitions
+│   └── jsx.d.ts                 # JSX type definitions
+│
+├── ui/                          # Shared UI package
+│   ├── package.json
+│   └── [UI components]
+│
 ├── standalone-login.html        # Standalone login page
-├── jest.config.js               # Jest configuration
-├── playwright.config.ts         # Playwright configuration
-├── pnpm-lock.yaml               # pnpm lock file
+├── Dockerfile                   # Docker configuration
+├── Dockerfile.production        # Production Dockerfile
+├── docker-compose.yml           # Docker Compose configuration
+├── proxy.ts                     # Development proxy configuration
 └── README.md                    # Project documentation
 ```
 
@@ -1050,88 +1140,127 @@ export const userApi = {
 
 ### 5.4 Real-Time Communication
 
-#### 5.4.1 WebSocket Implementation
+#### 5.4.1 WebSocket Implementation (SignalR)
+
+The application uses Microsoft SignalR for real-time WebSocket communication, providing automatic reconnection, connection lifecycle management, and
+server-pushed notifications.
 
 ```typescript
-// lib/realtime/websocket.ts
-class WebSocketManager {
-  private ws: WebSocket | null = null;
+// lib/services/websocket-service.ts
+import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
+
+class WebSocketService {
+  private connection: HubConnection | null = null;
+  private isConnected = false;
   private reconnectAttempts = 0;
   private maxReconnectAttempts = 5;
   private reconnectDelay = 1000;
-  private heartbeatInterval: NodeJS.Timeout | null = null;
-  private subscribers = new Map<string, Set<Function>>();
 
-  connect(url: string, token: string) {
-    this.ws = new WebSocket(`${url}?token=${token}`);
+  /**
+   * Establishes WebSocket connection to the server using SignalR
+   * @param accessToken - JWT access token for authentication
+   */
+  async connect(accessToken: string): Promise<void> {
+    const hubUrl = process.env.NEXT_PUBLIC_WS_URL;
 
-    this.ws.onopen = () => {
-      console.log('WebSocket connected');
+    if (!hubUrl) {
+      console.warn('WebSocket connection not initialized - NEXT_PUBLIC_WS_URL not configured');
+      return;
+    }
+
+    if (this.isConnected) {
+      console.log('WebSocket already connected');
+      return;
+    }
+
+    try {
+      // Build connection with access token for authentication
+      this.connection = new HubConnectionBuilder()
+        .withUrl(`${hubUrl}/hubs/notifications`, {
+          accessTokenFactory: () => accessToken,
+        })
+        .withAutomaticReconnect()
+        .configureLogging(LogLevel.Information)
+        .build();
+
+      this.setupEventHandlers();
+      await this.connection.start();
+      this.isConnected = true;
       this.reconnectAttempts = 0;
-      this.startHeartbeat();
-    };
+      console.log('WebSocket connected successfully');
+    } catch (error) {
+      console.error('Failed to connect to WebSocket:', error);
+      this.isConnected = false;
 
-    this.ws.onmessage = event => {
-      const message = JSON.parse(event.data);
-      this.handleMessage(message);
-    };
-
-    this.ws.onerror = error => {
-      console.error('WebSocket error:', error);
-    };
-
-    this.ws.onclose = () => {
-      this.stopHeartbeat();
-      this.handleReconnect();
-    };
-  }
-
-  subscribe(event: string, callback: Function) {
-    if (!this.subscribers.has(event)) {
-      this.subscribers.set(event, new Set());
-    }
-    this.subscribers.get(event)!.add(callback);
-
-    return () => {
-      this.subscribers.get(event)?.delete(callback);
-    };
-  }
-
-  private handleMessage(message: any) {
-    const handlers = this.subscribers.get(message.type);
-    if (handlers) {
-      handlers.forEach(handler => handler(message.data));
-    }
-  }
-
-  private handleReconnect() {
-    if (this.reconnectAttempts < this.maxReconnectAttempts) {
-      setTimeout(
-        () => {
-          this.reconnectAttempts++;
-          this.connect(/* url, token */);
-        },
-        this.reconnectDelay * Math.pow(2, this.reconnectAttempts)
-      );
-    }
-  }
-
-  private startHeartbeat() {
-    this.heartbeatInterval = setInterval(() => {
-      if (this.ws?.readyState === WebSocket.OPEN) {
-        this.ws.send(JSON.stringify({ type: 'ping' }));
+      // Attempt to reconnect
+      if (this.reconnectAttempts < this.maxReconnectAttempts) {
+        this.reconnectAttempts++;
+        setTimeout(() => {
+          this.connect(accessToken);
+        }, this.reconnectDelay * this.reconnectAttempts);
       }
-    }, 30000);
+    }
   }
 
-  private stopHeartbeat() {
-    if (this.heartbeatInterval) {
-      clearInterval(this.heartbeatInterval);
+  private setupEventHandlers() {
+    if (!this.connection) return;
+
+    this.connection.onclose(() => {
+      console.log('SignalR connection closed');
+      this.isConnected = false;
+    });
+
+    this.connection.onreconnecting(() => {
+      console.log('SignalR reconnecting...');
+    });
+
+    this.connection.onreconnected(() => {
+      console.log('SignalR reconnected');
+      this.isConnected = true;
+      this.reconnectAttempts = 0;
+    });
+
+    // Listen for force logout event
+    this.connection.on('ForceLogout', (message?: string) => {
+      console.log('Received force logout event:', message);
+      this.handleForceLogout();
+    });
+  }
+
+  private async handleForceLogout() {
+    const { useAuthStore } = await import('src/lib/stores/auth-store');
+    await useAuthStore.getState().clearAuth();
+
+    if (typeof window !== 'undefined') {
+      window.location.href = '/auth/login';
     }
+  }
+
+  async disconnect(): Promise<void> {
+    if (!this.connection) return;
+
+    try {
+      await this.connection.stop();
+      this.isConnected = false;
+      console.log('WebSocket disconnected');
+    } catch (error) {
+      console.error('Error disconnecting WebSocket:', error);
+    }
+  }
+
+  isWebSocketConnected(): boolean {
+    return this.isConnected;
+  }
+
+  async send(methodName: string, ...args: any[]): Promise<void> {
+    if (!this.connection || !this.isConnected) {
+      throw new Error('WebSocket not connected');
+    }
+    await this.connection.invoke(methodName, ...args);
   }
 }
 
-export const wsManager = new WebSocketManager();
+export const webSocketService = new WebSocketService();
 ```
 
 ### 5.5 Performance Optimization
@@ -1212,53 +1341,121 @@ function arePropsEqual(prevProps, nextProps) {
 }
 ```
 
-### 5.6 Global Error Handler Implementation
+### 5.6 Error Handling Implementation
 
-The application implements a comprehensive, production-ready global error handling system that provides structured logging, error tracking, and graceful error
-recovery. This system is designed to capture all types of errors across the application stack and provide detailed context for debugging and monitoring.
+The application implements multiple layers of error handling to provide graceful error recovery and user-friendly error messages.
 
 #### 5.6.1 Error Handler Architecture
 
-The global error handler consists of several key components:
+The error handling system consists of several key components:
 
-- **Global Error Capture**: Handles uncaught exceptions and unhandled promise rejections
-- **Structured Logging**: JSON-formatted logs with hourly file rotation
-- **Data Sanitization**: Automatically removes sensitive information from logs
-- **Request Context**: Captures full request context for debugging
-- **Production Ready**: Graceful error handling with configurable thresholds
-- **Next.js Integration**: Seamless integration with Next.js API routes and middleware
+- **Error Boundaries**: React Error Boundaries for component-level error catching
+- **Next.js Error Pages**: Custom error.tsx for route-level error handling
+- **Axios Error Handlers**: Centralized API error handling utilities
+- **Error Logging**: Client-side error logging to `/api/log-error` endpoint
+- **User-Friendly Messages**: Standardized error messages for different error types
 
 #### 5.6.2 Error Handler Components
 
-##### 5.6.2.1 Core Error Handler Module
+##### 5.6.2.1 Error Boundary Component
 
 ```typescript
-// log/error-handler.js
-const errorHandler = require('./error-handler');
+// components/error-boundary.tsx
+export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, error };
+  }
 
-// Initialize with configuration
-errorHandler.initialize({
-  ENABLE_GRACEFUL_SHUTDOWN: true,
-  MAX_ERRORS_BEFORE_SHUTDOWN: 10,
-  ERROR_COUNT_WINDOW: 60000, // 1 minute
-  CAPTURE_REQUEST_CONTEXT: true,
-  CAPTURE_STACK_TRACES: true,
-});
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    if (process.env.NODE_ENV === 'development') {
+      console.error('ErrorBoundary caught an error:', error);
+      console.error('Component stack:', errorInfo.componentStack);
+    }
+    this.props.onError?.(error, errorInfo);
+  }
 
-// Log custom errors
-errorHandler.logError(error, {
-  operation: 'userAuthentication',
-  userId: 'user123',
-  additionalContext: { key: 'value' },
-});
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback || <DefaultErrorUI error={this.state.error} />;
+    }
+    return this.props.children;
+  }
+}
+```
 
-// Wrap async functions
-const wrappedHandler = errorHandler.wrapAsync(
-  async (req, res) => {
-    // Your API route logic here
-  },
-  { context: { route: 'api/users' } }
-);
+##### 5.6.2.2 Next.js Error Page
+
+```typescript
+// app/error.tsx
+export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    // Log the error to our error handler
+    const logError = async () => {
+      try {
+        await fetch('/api/log-error', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            error: {
+              name: error.name,
+              message: error.message,
+              stack: error.stack,
+            },
+            context: {
+              page: 'error-boundary',
+              digest: error.digest,
+              timestamp: new Date().toISOString(),
+            },
+            level: 'error',
+          }),
+        });
+      } catch (logError) {
+        console.error('Failed to log error to server:', logError);
+      }
+    };
+    logError();
+  }, [error]);
+
+  return <ErrorUI error={error} reset={reset} />;
+}
+```
+
+##### 5.6.2.3 Axios Error Handler
+
+```typescript
+// lib/utils/axios-error-handler.ts
+export const handleAxiosError = (error: unknown, context?: string): string => {
+  if (axios.isAxiosError(error)) {
+    if (error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND') {
+      return 'Unable to connect to the server. Please check your connection.';
+    } else if (error.response) {
+      const status = error.response.status;
+      const message = error.response.data?.message || 'Unknown error';
+      return `Server error: ${status} - ${message}`;
+    } else if (error.request) {
+      return 'No response from server. Please try again.';
+    }
+  }
+  return 'An unexpected error occurred. Please try again.';
+};
+
+export const handleApiError = (error: any, customMessages?: { [key: number]: string }): ApiErrorResponse => {
+  if (axios.isCancel(error) || error?.code === 'ERR_CANCELED') {
+    return { error: 'Request cancelled', status: 0, message: 'Request was cancelled' };
+  }
+
+  if (error?.response) {
+    const status = error.response.status;
+    const errorData = error.response.data || error.message;
+    return {
+      error: errorData,
+      status: status,
+      message: customMessages?.[status] || 'Error Occurred',
+    };
+  }
+
+  return { error: error, status: 0, message: 'An unexpected error occurred' };
+};
 ```
 
 ##### 5.6.2.2 Logger Utility
@@ -2044,36 +2241,58 @@ reliable application.
 ```javascript
 // next.config.js
 const nextConfig = {
-  reactStrictMode: true,
-  swcMinify: true,
+  reactStrictMode: false, // Currently disabled
+  transpilePackages: ['ui'],
+  output: 'standalone',
+  serverExternalPackages: [],
 
   experimental: {
-    optimizeCss: true,
-    serverActions: true,
-    typedRoutes: true,
+    turbopackFileSystemCacheForDev: true,
   },
 
-  compiler: {
-    removeConsole: process.env.NODE_ENV === 'production',
+  typescript: {
+    ignoreBuildErrors: false,
+  },
+
+  // Image optimization configuration
+  images: {
+    formats: ['image/avif', 'image/webp'],
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '*.augmentgroup.ai',
+      },
+      {
+        protocol: 'https',
+        hostname: 'localhost',
+      },
+      {
+        protocol: 'http',
+        hostname: 'localhost',
+      },
+    ],
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+    imageSizes: [16, 32, 48, 64, 96, 128, 256],
   },
 
   webpack: (config, { isServer }) => {
-    // Bundle analyzer
-    if (process.env.ANALYZE === 'true') {
-      const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
-      config.plugins.push(new BundleAnalyzerPlugin());
-    }
+    // Exclude test files from build
+    config.module.rules.push({
+      test: /\.(test|spec)\.(ts|tsx|js|jsx)$/,
+      use: 'ignore-loader',
+    });
 
     return config;
   },
 
-  // Output configuration
-  output: 'standalone',
-  distDir: '.next',
-
-  // Environment variables
-  env: {
-    NEXT_PUBLIC_VERSION: process.env.npm_package_version,
+  // Security headers (environment-aware)
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: getSecurityHeaders(),
+      },
+    ];
   },
 };
 ```
@@ -2872,31 +3091,47 @@ export const FeatureGatedComponent: React.FC = () => {
 
 #### 8.1.1 TypeScript Configuration
 
+**Current Implementation**: TypeScript strict mode is currently disabled to allow gradual migration. The configuration uses a more permissive setup:
+
 ```json
 {
   "compilerOptions": {
-    "target": "ES2022",
+    "target": "es6",
     "lib": ["dom", "dom.iterable", "esnext"],
-    "allowJs": false,
+    "allowJs": true,
+    "allowSyntheticDefaultImports": true,
     "skipLibCheck": true,
-    "strict": true,
+    "strict": false,
+    "noImplicitAny": false,
     "noEmit": true,
     "esModuleInterop": true,
     "module": "esnext",
-    "moduleResolution": "bundler",
+    "moduleResolution": "node",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "jsx": "preserve",
+    "jsx": "react-jsx",
     "incremental": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true
+    "noImplicitReturns": false,
+    "noFallthroughCasesInSwitch": false,
+    "noUncheckedIndexedAccess": false,
+    "useUnknownInCatchVariables": false,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@/components/*": ["./src/components/*"],
+      "@/lib/*": ["./src/lib/*"],
+      "@/types/*": ["./src/types/*"],
+      "@/hooks/*": ["./src/lib/hooks/*"],
+      "@/stores/*": ["./src/lib/stores/*"],
+      "@/utils/*": ["./src/lib/utils/*"],
+      "@/providers/*": ["./src/providers/*"]
+    }
   }
 }
 ```
+
+**Note**: The project is configured with strict mode disabled (`strict: false`) to allow for gradual migration. Future work should include enabling strict mode
+incrementally.
 
 #### 8.1.2 ESLint Configuration with Prettier Integration
 
@@ -2942,7 +3177,7 @@ export const FeatureGatedComponent: React.FC = () => {
   "semi": true,
   "trailingComma": "es5",
   "singleQuote": true,
-  "printWidth": 100,
+  "printWidth": 160,
   "tabWidth": 2,
   "useTabs": false,
   "quoteProps": "as-needed",
@@ -2954,7 +3189,6 @@ export const FeatureGatedComponent: React.FC = () => {
   "embeddedLanguageFormatting": "auto",
   "htmlWhitespaceSensitivity": "css",
   "insertPragma": false,
-  "bracketSameLine": false,
   "requirePragma": false,
   "proseWrap": "preserve",
   "overrides": [
@@ -2975,7 +3209,7 @@ export const FeatureGatedComponent: React.FC = () => {
       "files": "*.md",
       "options": {
         "parser": "markdown",
-        "printWidth": 80,
+        "printWidth": 160,
         "proseWrap": "always"
       }
     }
@@ -3035,13 +3269,13 @@ test: add user service tests
 
 ### 9.2 Quality Criteria
 
-- [ ] TypeScript strict mode enabled
+- [ ] TypeScript strict mode enabled (currently disabled for gradual migration)
 - [ ] 80% test coverage minimum
 - [ ] Zero critical security vulnerabilities (OWASP Dependency Check passing)
 - [ ] All ESLint rules passing
 - [ ] Storybook documentation complete
-- [ ] Global error handler properly configured and tested
-- [ ] Error logging system operational with data sanitization
+- [ ] Error boundaries properly configured and tested
+- [ ] Error logging system operational (client-side error logging to /api/log-error)
 
 ### 9.3 Browser Compatibility
 
@@ -3088,43 +3322,119 @@ test: add user service tests
 ```json
 {
   "dependencies": {
-    "next": "15.5.2",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
-    "typescript": "5.6.3",
-    "@tanstack/react-query": "^5.17.0",
-    "zustand": "^4.4.7",
-    "axios": "^1.6.5",
-    "@mui/material": "^5.15.6",
-    "@mui/icons-material": "^5.15.6",
-    "@mui/lab": "^5.0.0-alpha.158",
-    "@mui/x-date-pickers": "^6.18.6",
-    "@mui/x-data-grid": "^6.18.6",
-    "@emotion/react": "^11.11.1",
-    "@emotion/styled": "^11.11.0",
-    "framer-motion": "^10.18.0",
-    "react-hook-form": "^7.48.2",
-    "zod": "^3.22.4",
-    "date-fns": "^3.2.0",
+    "next": "^16.0.7",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "typescript": "5.9.3",
+    "@tanstack/react-query": "^5.89.0",
+    "@tanstack/react-query-devtools": "^5.89.0",
+    "zustand": "5.0.9",
+    "axios": "^1.12.2",
+    "@mui/material": "^5.15.0",
+    "@mui/icons-material": "^5.15.0",
+    "@mui/lab": "^5.0.0-alpha.170",
+    "@mui/x-charts": "^7.22.2",
+    "@mui/x-data-grid": "^7.22.2",
+    "@mui/x-data-grid-premium": "^7.22.2",
+    "@mui/x-data-grid-pro": "^7.22.2",
+    "@mui/x-date-pickers": "^7.22.2",
+    "@mui/x-date-pickers-pro": "^7.22.2",
+    "@mui/x-license": "^7.22.2",
+    "@emotion/react": "11.11.1",
+    "@emotion/styled": "11.11.0",
+    "@emotion/cache": "11.11.0",
+    "@emotion/server": "11.11.0",
+    "styled-components": "^6.1.11",
+    "react-hook-form": "^7.62.0",
+    "zod": "^4.1.8",
+    "yup": "1.7.1",
+    "date-fns": "2.30.0",
+    "dayjs": "^1.11.13",
     "clsx": "^2.1.0",
-    "js-cookie": "^3.0.5",
+    "js-cookie": "3.0.5",
     "posthog-js": "^1.96.1",
     "isomorphic-dompurify": "^2.6.0",
-    "winston": "^3.11.0"
+    "winston": "^3.11.0",
+    "@microsoft/signalr": "^9.0.6",
+    "devextreme": "^23.1.3",
+    "devextreme-react": "^23.1.3",
+    "devexpress-gantt": "4.1.56",
+    "devexpress-diagram": "2.2.10",
+    "dhtmlx-gantt": "^8.0.9",
+    "firebase": "9.23.0",
+    "@auth0/auth0-spa-js": "2.0.8",
+    "@aws-amplify/auth": "5.5.3",
+    "aws-amplify": "5.3.3",
+    "i18next": "23.2.7",
+    "react-i18next": "13.0.1",
+    "react-hot-toast": "2.4.1",
+    "react-dropzone": "14.3.8",
+    "react-google-recaptcha-enterprise": "^1.0.3",
+    "apexcharts": "3.49.2",
+    "echarts": "^6.0.0",
+    "echarts-for-react": "^3.0.5",
+    "react-apexcharts": "1.4.1",
+    "@react-google-maps/api": "^2.19.3",
+    "@vis.gl/react-google-maps": "^1.0.2",
+    "mapbox-gl": "2.15.0",
+    "react-map-gl": "7.1.1",
+    "leaflet": "^1.9.4",
+    "react-leaflet": "^5.0.0",
+    "@fullcalendar/core": "6.1.8",
+    "@fullcalendar/react": "6.1.8",
+    "@fullcalendar/daygrid": "6.1.8",
+    "@fullcalendar/timegrid": "6.1.8",
+    "@fullcalendar/interaction": "6.1.8",
+    "@fullcalendar/list": "6.1.8",
+    "@fullcalendar/timeline": "6.1.8",
+    "react-quill": "2.0.0",
+    "react-draft-wysiwyg": "1.15.0",
+    "draft-js": "0.11.7",
+    "react-beautiful-dnd": "13.1.1",
+    "exceljs": "^4.4.0",
+    "jspdf": "2.5.1",
+    "jspdf-autotable": "3.8.2",
+    "html2canvas": "^1.4.1",
+    "react-markdown": "^9.0.1",
+    "react-syntax-highlighter": "15.5.0",
+    "simplebar-react": "3.2.4",
+    "nprogress": "0.2.0",
+    "numeral": "2.0.6",
+    "uuid": "^13.0.0",
+    "uuidv7": "^1.0.2",
+    "jose": "^5.2.0",
+    "immer": "10.1.1",
+    "lodash.debounce": "4.0.8",
+    "lodash.throttle": "4.1.1"
   },
   "devDependencies": {
-    "@types/js-cookie": "^3.0.6",
-    "@types/node": "^20.10.6",
-    "@types/react": "^18.2.46",
-    "@types/react-dom": "^18.2.18",
-    "eslint-plugin-security": "^1.7.1",
-    "eslint-plugin-sonarjs": "^0.23.0",
-    "prettier": "^3.1.1",
+    "@types/js-cookie": "3.0.3",
+    "@types/node": "22.8.7",
+    "@types/react": "19.0.2",
+    "@types/react-dom": "19.2.3",
+    "@types/uuid": "^11.0.0",
+    "@types/nprogress": "0.2.0",
+    "@types/numeral": "2.0.2",
+    "@types/lodash.debounce": "4.0.7",
+    "@types/lodash.throttle": "4.1.7",
+    "@types/mapbox-gl": "^2.7.15",
+    "@types/react-beautiful-dnd": "13.1.4",
+    "@types/react-draft-wysiwyg": "1.13.4",
+    "@types/react-slick": "0.23.10",
+    "@types/react-syntax-highlighter": "15.5.7",
+    "eslint": "9.15.0",
+    "eslint-config-next": "15.0.3",
+    "eslint-config-prettier": "9.1.0",
+    "prettier": "3.7.4",
     "@faker-js/faker": "^8.3.1",
     "msw": "^2.0.11",
     "jest-extended": "^4.0.2",
     "artillery": "^2.0.3",
-    "audit-ci": "^6.6.1"
+    "audit-ci": "^6.6.1",
+    "@playwright/test": "^1.40.0",
+    "env-cmd": "^11.0.0",
+    "turbo": "2.3.0",
+    "rimraf": "^6.1.2"
   }
 }
 ```

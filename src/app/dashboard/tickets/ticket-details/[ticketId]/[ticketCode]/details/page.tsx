@@ -1658,7 +1658,7 @@ const Page = () => {
       getTicketFormDetails(params.ticketId);
     }
     setShowDiscardDialog(false);
-    showSnackbar('info', 'Changes discarded');
+    showSnackbar('success', 'Changes discarded');
   }, [formik, params?.ticketId, showSnackbar]);
 
   // Register handlers with the unsaved changes context

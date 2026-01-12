@@ -99,8 +99,8 @@ const Page = () => {
   const recaptchaEnabled = recaptchaEnvEnabled;
   const recaptchaRef = useRef<RecaptchaEnterpriseRef>(null);
 
-  
-  const env = process.env.NODE_ENV || 'development';1
+  const env = process.env.NODE_ENV || 'development';
+
   const targetEnv = process.env.TARGET_ENV || env;
   console.log('process.env', process.env);
   console.log('env', env);
@@ -171,7 +171,7 @@ const Page = () => {
                 tenantName: userDetailSet.tenantName,
                 profilePicture: userDetailSet?.profilePicture,
                 isSystemAdmin: userDetailSet?.isSystemAdmin || false,
-                uiMode: uiMode || 'All'
+                uiMode: uiMode || 'All',
               };
 
               setAuth({
@@ -232,12 +232,12 @@ const Page = () => {
             if (isMounted()) {
               // Determine redirect path based on uiMode
               let redirectPath = paths.dashboard.index; // Default to dashboard
-              
+
               // If uiMode is 'AI', redirect to augment-ai page
               if (uiMode && uiMode.toLowerCase() === 'ai') {
                 redirectPath = paths.dashboard.augmentAi.index;
               }
-              
+
               router.push(returnTo || redirectPath);
             }
           } catch (err: any) {
@@ -337,97 +337,137 @@ const Page = () => {
   };
 
   // reCAPTCHA element - only shown in password form (showWelcomeScreen) and when enabled
-  const recaptchaElement = showWelcomeScreen && recaptchaEnabled ? (
-    <Stack gap={0.75} alignItems='center' width='100%'>
-      <RecaptchaEnterprise
-        ref={recaptchaRef}
-        siteKey={recaptchaSiteKey}
-        onChange={handleRecaptchaChange}
-        onExpired={handleRecaptchaExpired}
-        onError={() => {
-          formik.setFieldError('recaptchaToken', 'reCAPTCHA error. Please refresh the page and try again.');
-        }}
-      />
-      {formik.errors.recaptchaToken && (
-        <FormHelperText error sx={{ textAlign: 'center' }}>
-          {formik.errors.recaptchaToken}
-        </FormHelperText>
-      )}
-    </Stack>
-  ) : null;
+  const recaptchaElement =
+    showWelcomeScreen && recaptchaEnabled ? (
+      <Stack gap={0.75} alignItems='center' width='100%' role='group' aria-label='reCAPTCHA verification'>
+        <RecaptchaEnterprise
+          ref={recaptchaRef}
+          siteKey={recaptchaSiteKey}
+          onChange={handleRecaptchaChange}
+          onExpired={handleRecaptchaExpired}
+          onError={() => {
+            formik.setFieldError('recaptchaToken', 'reCAPTCHA error. Please refresh the page and try again.');
+          }}
+          aria-label='Verify you are human'
+          aria-required={true}
+        />
+        {formik.errors.recaptchaToken && (
+          <FormHelperText id='recaptcha-error' error role='alert' sx={{ textAlign: 'center' }}>
+            {formik.errors.recaptchaToken}
+          </FormHelperText>
+        )}
+      </Stack>
+    ) : null;
 
   return (
     <>
       <Seo title='Login' />
-      <div>
-        <form noValidate onSubmit={formik.handleSubmit} style={{ width: '100%' }}>
-          {showWelcomeScreen ? (
-            // Welcome Screen
-            <Stack
-              spacing={4}
-              alignItems='flex-start'
-              justifyContent='center'
-              mx='auto'
-              /* sx={{
-                                minHeight: '400px',
-                            }} */
-            >
-              <Stack gap={0.5} width='100%'>
-                {/* <Typography
-                                        variant="h5"
-                                        sx={{fontWeight: 600, color: 'text.primary'}}
-                                    >
-                                        Welcome back, {currentUser?.name?.split(' ')[0] || 'User'}
-                                    </Typography> */}
-                <Typography variant='h5' sx={{ fontWeight: 600, color: 'text.primary' }}>
-                  Welcome back
-                </Typography>
-                <Typography variant='body1' sx={{ color: 'text.secondary' }}>
-                  Enter your password to continue
-                </Typography>
-              </Stack>
+      <div role='main' aria-label='Login page'>
+        {/* ARIA live region for form errors and status messages */}
+        <div
+          role='status'
+          aria-live='polite'
+          aria-atomic='true'
+          style={{ position: 'absolute', left: '-10000px', width: '1px', height: '1px', overflow: 'hidden' }}
+        >
+          {formik.errors.email && <span>{formik.errors.email}</span>}
+          {formik.errors.password && <span>{formik.errors.password}</span>}
+          {formik.errors.recaptchaToken && <span>{formik.errors.recaptchaToken}</span>}
+          {accountLocked && lockoutData && <span>{lockoutData.message}</span>}
+        </div>
 
-              <Stack spacing={2} sx={{ width: '100%' }}>
-                {allClientList && allClientList.length > 1 && (
-                  <FormControl fullWidth>
-                    <InputLabel id='tenant-selection-label'>Tenant</InputLabel>
-                    <Select
-                      labelId='tenant-selection-label'
-                      id='tenant-id'
-                      name='tenantId'
-                      value={formik.values.tenantId}
-                      onBlur={formik.handleBlur}
-                      onChange={formik.handleChange}
-                      label='Tenant'
-                      fullWidth
-                      disabled={accountLocked}
-                      sx={{
-                        '& .MuiSelect-select': {
-                          textAlign: 'left',
-                        },
-                      }}
-                    >
-                      {allClientList.map(client => (
-                        <MenuItem key={client.tenantId} value={client.tenantId}>
-                          {client.tenantName}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
+        {/* ARIA live region for account lockout alerts */}
+        {accountLocked && lockoutData && (
+          <div
+            role='alert'
+            aria-live='assertive'
+            aria-atomic='true'
+            style={{ position: 'absolute', left: '-10000px', width: '1px', height: '1px', overflow: 'hidden' }}
+          >
+            Account locked: {lockoutData.message}
+          </div>
+        )}
+
+        {showWelcomeScreen ? (
+          <Stack
+            spacing={4}
+            alignItems='flex-start'
+            justifyContent='center'
+            mx='auto'
+            role='region'
+            aria-label='Password entry section'
+          >
+            <Stack gap={0.5} width='100%'>
+              <Typography variant='h5' sx={{ fontWeight: 600, color: 'text.primary' }} component='h1'>
+                Welcome back
+              </Typography>
+              <Typography variant='body1' sx={{ color: 'text.secondary' }}>
+                Enter your password to continue
+              </Typography>
+            </Stack>
+
+            {/* Tenant selector OUTSIDE form to prevent Chrome autofill association */}
+            {allClientList && allClientList.length > 1 && (
+              <FormControl fullWidth>
+                <InputLabel id='tenant-selection-label'>Tenant</InputLabel>
+                <Select
+                  labelId='tenant-selection-label'
+                  id='tenant-id'
+                  name='tenantId'
+                  value={formik.values.tenantId}
+                  onChange={(e) => formik.setFieldValue('tenantId', e.target.value)}
+                  label='Tenant'
+                  inputProps={{
+                    autoComplete: 'off',
+                    'data-lpignore': 'true',
+                    'data-form-type': 'other',
+                    'data-1p-ignore': 'true',
+                  }}
+                  fullWidth
+                  disabled={accountLocked}
+                  aria-required={true}
+                  aria-invalid={!formik.values.tenantId}
+                  aria-describedby={!formik.values.tenantId ? 'tenant-id-error' : undefined}
+                  sx={{
+                    '& .MuiSelect-select': {
+                      textAlign: 'left',
+                    },
+                  }}
+                >
+                  {allClientList.map(client => (
+                    <MenuItem key={client.tenantId} value={client.tenantId}>
+                      {client.tenantName}
+                    </MenuItem>
+                  ))}
+                </Select>
+                {!formik.values.tenantId && (
+                  <FormHelperText id='tenant-id-error' error sx={{ display: 'none' }}>
+                    Tenant selection is required
+                  </FormHelperText>
                 )}
+              </FormControl>
+            )}
 
+            <form noValidate onSubmit={formik.handleSubmit} style={{ width: '100%' }} aria-label='Password entry form'>
+              <Stack spacing={2} sx={{ width: '100%' }} role='group' aria-label='Password form fields'>
                 <TextField
                   variant='outlined'
                   error={!!(formik.touched.password && formik.errors.password)}
                   fullWidth
                   label='Password'
                   name='password'
+                  id='password-field'
                   onBlur={formik.handleBlur}
                   onChange={formik.handleChange}
                   type={showPassword ? 'text' : 'password'}
                   value={formik.values.password}
                   placeholder='Enter your password'
                   disabled={accountLocked}
+                  autoComplete='current-password'
+                  aria-required={true}
+                  aria-invalid={!!(formik.touched.password && formik.errors.password)}
+                  aria-describedby={formik.errors.password ? 'password-error' : showPassword ? 'password-visibility-indicator' : undefined}
+                  aria-disabled={accountLocked}
                   InputProps={{
                     endAdornment: (
                       <InputAdornment position='end'>
@@ -436,8 +476,12 @@ const Page = () => {
                             setShowPassword(!showPassword);
                           }}
                           disabled={accountLocked}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          aria-pressed={showPassword}
+                          aria-controls='password-field'
+                          tabIndex={0}
                         >
-                          <SvgIcon>
+                          <SvgIcon aria-hidden='true'>
                             <FontAwesomeIcon icon={showPassword ? faEye : faEyeSlash} />
                           </SvgIcon>
                         </IconButton>
@@ -446,9 +490,14 @@ const Page = () => {
                   }}
                 />
                 {formik.errors.password && (
-                  <FormHelperText error sx={{ pl: 2 }}>
+                  <FormHelperText id='password-error' error role='alert' sx={{ pl: 2 }}>
                     {formik.errors.password}
                   </FormHelperText>
+                )}
+                {!formik.errors.password && (
+                  <span id='password-visibility-indicator' style={{ display: 'none' }}>
+                    {showPassword ? 'Password is visible' : 'Password is hidden'}
+                  </span>
                 )}
 
                 {recaptchaElement}
@@ -459,6 +508,7 @@ const Page = () => {
                   underline='hover'
                   variant='subtitle2'
                   sx={{ textAlign: 'left', fontSize: '14px', mt: '4px', pl: '8px' }}
+                  aria-label='Forgot password? Reset your password'
                 >
                   Forgot password?
                 </Link>
@@ -466,6 +516,10 @@ const Page = () => {
                 {/* Account Lockout Timer */}
                 {accountLocked && lockoutData && (
                   <Box
+                    role='alert'
+                    aria-live='assertive'
+                    aria-atomic='true'
+                    id='account-lockout-alert'
                     sx={{
                       mt: 2,
                       p: 1,
@@ -481,6 +535,7 @@ const Page = () => {
                   >
                     <Typography
                       variant='body2'
+                      component='strong'
                       sx={{
                         color: 'error.main',
                         fontWeight: 600,
@@ -498,11 +553,16 @@ const Page = () => {
                         lineHeight: '1.5',
                       }}
                     >
-                      {lockoutData.message} 
+                      {lockoutData.message}
                     </Typography>
-                    <CountdownTimer lockoutEndTime={lockoutData.lockoutEndTime} onTimerComplete={handleTimerComplete} size='small' />
+                    <CountdownTimer
+                      lockoutEndTime={lockoutData.lockoutEndTime}
+                      onTimerComplete={handleTimerComplete}
+                      size='small'
+                      aria-label={`Account will be unlocked in ${lockoutData.remainingMinutes} minutes and ${lockoutData.remainingSeconds} seconds`}
+                    />
                   </Box>
-                 )}
+                )}
 
                 <LoadingButton
                   fullWidth
@@ -518,11 +578,20 @@ const Page = () => {
                     (recaptchaEnabled && !formik.values.recaptchaToken)
                   }
                   onClick={() => {
-                    setLocalStorage(), toggleMenu();
+                    (setLocalStorage(), toggleMenu());
                   }}
                   loading={buttonLoading}
                   loadingPosition='end'
                   sx={{ mt: 2 }}
+                  aria-busy={buttonLoading}
+                  aria-disabled={
+                    !formik.values.email ||
+                    !formik.values.tenantId ||
+                    !formik.values.password ||
+                    accountLocked ||
+                    (recaptchaEnabled && !formik.values.recaptchaToken)
+                  }
+                  aria-describedby={accountLocked ? 'account-lockout-alert' : undefined}
                 >
                   {accountLocked ? 'Account Locked' : 'Sign in'}
                 </LoadingButton>
@@ -537,14 +606,26 @@ const Page = () => {
                   size='large'
                   type='button'
                   variant='text'
+                  aria-label='Go back to email entry form'
                 >
                   Back to Email
                 </Button>
               </Stack>
-            </Stack>
-          ) : (
-            // Original Login Form
-            <Stack direction={{ xs: 'column', md: 'row' }} spacing={4} gap={2} alignItems='center' justifyContent='center' mx='auto'>
+            </form>
+          </Stack>
+        ) : (
+          // Original Login Form
+          <form noValidate onSubmit={formik.handleSubmit} style={{ width: '100%' }} aria-label='Email entry form'>
+            <Stack
+              direction={{ xs: 'column', md: 'row' }}
+              spacing={4}
+              gap={2}
+              alignItems='center'
+              justifyContent='center'
+              mx='auto'
+              role='region'
+              aria-label='Email entry section'
+            >
               {/* Left Side - Email Authentication */}
               <Box
                 sx={{
@@ -554,9 +635,11 @@ const Page = () => {
                   gap: 4,
                   minWidth: { xs: '100%', md: '300px' },
                 }}
+                role='group'
+                aria-label='Email authentication options'
               >
                 <Stack gap={0.5}>
-                  <Typography variant='h5' sx={{ fontWeight: 600, color: 'text.primary' }}>
+                  <Typography variant='h5' sx={{ fontWeight: 600, color: 'text.primary' }} component='h1'>
                     Sign in
                   </Typography>
                   <Typography variant='body1' sx={{ color: 'text.secondary' }}>
@@ -573,10 +656,16 @@ const Page = () => {
                       fullWidth
                       label='Email Address'
                       name='email'
+                      id='email-field'
                       onBlur={formik.handleBlur}
                       onChange={formik.handleChange}
                       type='email'
+                      autoComplete='username'
                       value={formik.values.email}
+                      aria-required={true}
+                      aria-invalid={!!(formik.touched.email && formik.errors.email)}
+                      aria-describedby={formik.errors.email ? 'email-error' : undefined}
+                      aria-disabled={showWelcomeScreen}
                       InputProps={{
                         endAdornment: showWelcomeScreen && (
                           <InputAdornment position='end'>
@@ -587,8 +676,10 @@ const Page = () => {
                                 setAccountLocked(false);
                                 setLockoutData(null);
                               }}
+                              aria-label='Close and return to email entry'
+                              tabIndex={0}
                             >
-                              <SvgIcon sx={{ fontSize: '16px' }}>
+                              <SvgIcon sx={{ fontSize: '16px' }} aria-hidden='true'>
                                 <FontAwesomeIcon icon={faXmark} />
                               </SvgIcon>
                             </IconButton>
@@ -596,7 +687,7 @@ const Page = () => {
                         ),
                       }}
                     />
-                    <FormHelperText sx={{ pl: 2 }} error={!!formik.errors.email}>
+                    <FormHelperText id='email-error' error role='alert' sx={{ pl: 2 }}>
                       {formik.errors.email}
                     </FormHelperText>
                   </Stack>
@@ -608,12 +699,17 @@ const Page = () => {
                           checked={formik.values.rememberMe}
                           onChange={formik.handleChange}
                           name='rememberMe'
-                          aria-label='remember me'
+                          id='remember-me-checkbox'
+                          aria-label='Remember me on this device'
+                          aria-describedby='remember-me-description'
                           color='default'
                         />
                       }
                       label='Remember me'
                     />
+                    <span id='remember-me-description' style={{ display: 'none' }}>
+                      Keep me signed in on this device
+                    </span>
                   </Stack>
                   <Stack>
                     {!showWelcomeScreen && (
@@ -622,15 +718,14 @@ const Page = () => {
                           id='email-button-continue'
                           fullWidth
                           size='large'
-                          disabled={
-                            !formik.values.email ||
-                            !formik.isValid ||
-                            !!formik.errors.email
-                          }
+                          disabled={!formik.values.email || !formik.isValid || !!formik.errors.email}
                           type='submit'
                           variant='contained'
                           loading={buttonLoading}
                           loadingPosition='end'
+                          aria-busy={buttonLoading}
+                          aria-disabled={!formik.values.email || !formik.isValid || !!formik.errors.email}
+                          aria-describedby={formik.errors.email ? 'email-error' : undefined}
                           onClick={async () => {
                             // await handleGetClientList();
                           }}
@@ -641,8 +736,8 @@ const Page = () => {
                     )}
                   </Stack>
                 </Stack>
-                <Stack sx={{ position: 'relative' }}>
-                  <Divider sx={{ borderColor: theme => theme.palette.grey[300] }} />
+                <Stack sx={{ position: 'relative' }} role='separator' aria-label='Divider between email and social login options'>
+                  <Divider sx={{ borderColor: theme => theme.palette.grey[300] }} aria-hidden='true' />
                   <Box
                     sx={{
                       position: 'absolute',
@@ -653,17 +748,19 @@ const Page = () => {
                       px: 1,
                       zIndex: 2,
                     }}
+                    aria-hidden='true'
                   >
                     <Typography sx={{ color: 'text.secondary' }}>OR</Typography>
                   </Box>
                 </Stack>
-                <Stack gap={2}>
+                <Stack gap={2} role='group' aria-label='Social login options'>
                   {/* Google Sign In */}
                   <Button
                     fullWidth
                     size='large'
                     variant='outlined'
-                    startIcon={<Box component='img' src='/assets/accounts-logo/google.png' alt='Google' sx={{ width: 20, height: 20 }} />}
+                    startIcon={<Box component='img' src='/assets/accounts-logo/google.png' alt='' aria-hidden='true' sx={{ width: 20, height: 20 }} />}
+                    aria-label='Continue with Google account'
                     sx={{
                       justifyContent: 'center',
                       textTransform: 'none',
@@ -691,9 +788,8 @@ const Page = () => {
                     fullWidth
                     size='large'
                     variant='outlined'
-                    startIcon={
-                      <Box component='img' src='/assets/accounts-logo/microsoft.png' alt='Microsoft' sx={{ width: 20, height: 20 }} />
-                    }
+                    startIcon={<Box component='img' src='/assets/accounts-logo/microsoft.png' alt='' aria-hidden='true' sx={{ width: 20, height: 20 }} />}
+                    aria-label='Continue with Microsoft account'
                     sx={{
                       justifyContent: 'center',
                       textTransform: 'none',
@@ -722,7 +818,8 @@ const Page = () => {
                       fullWidth
                       size='large'
                       variant='outlined'
-                      startIcon={<Box component='img' src='/assets/accounts-logo/person.png' alt='user' sx={{ width: 20, height: 20 }} />}
+                      startIcon={<Box component='img' src='/assets/accounts-logo/person.png' alt='' aria-hidden='true' sx={{ width: 20, height: 20 }} />}
+                      aria-label='Login with Single Sign-On'
                       sx={{
                         justifyContent: 'center',
                         textTransform: 'none',
@@ -748,8 +845,8 @@ const Page = () => {
                 </Stack>
               </Box>
             </Stack>
-          )}
-        </form>
+          </form>
+        )}
       </div>
     </>
   );
