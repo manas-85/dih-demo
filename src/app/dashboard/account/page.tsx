@@ -1,7 +1,6 @@
 'use client';
 
-import type { ChangeEvent } from 'react';
-import { useCallback, useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
@@ -18,96 +17,83 @@ import { paths } from 'src/paths';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { RouterLink } from 'src/components/router-link';
 import { useAuthStore } from '@/lib/stores/auth-store';
-import { userApi } from '@/app/api/Users';
+import { useUserProfile, useUpdateUserProfile } from '@/lib/hooks/use-user-profile';
 import { storageApi } from '@/app/api/storage';
 import { useRouter } from 'next/navigation';
 
 const Page = () => {
-  const authStore = useAuthStore.getState();
-  const { user } = authStore;
+  const user = useAuthStore(state => state.user);
+  const setUser = useAuthStore(state => state.setUser);
   const { showSnackbar } = useUI();
   const router = useRouter();
 
-  // Form state management
+  // TanStack Query hooks for data fetching and mutations
+  const { data: userProfile, isLoading: isLoadingUserDetails, error: profileError } = useUserProfile(user?.id);
+  const updateProfileMutation = useUpdateUserProfile();
+
+  // Form state - initialized empty, populated from query data
   const [formData, setFormData] = useState({
-    firstName: user?.firstName || '',
-    lastName: user?.lastName || '',
-    phoneNo: user?.phoneNo || '',
-    team: user?.team || '',
-    jobTitle: user?.jobTitle || '',
-    profilePicture: user?.profilePicture || '',
+    firstName: '',
+    lastName: '',
+    phoneNo: '',
+    team: '',
+    jobTitle: '',
+    profilePicture: '',
+    isSystemAdmin: false,
   });
 
-  // Separate state for display-only admin status
-  const [isSystemAdmin, setIsSystemAdmin] = useState(false);
-
-  const [isLoading, setIsLoading] = useState(false);
-  const [isLoadingUserDetails, setIsLoadingUserDetails] = useState(true);
+  // File upload state
   const [isUploadingFile, setIsUploadingFile] = useState(false);
   const [uploadedFileObjectPath, setUploadedFileObjectPath] = useState<string>('');
   const [resetFileSelection, setResetFileSelection] = useState(false);
-  const isFetchingRef = useRef(false);
+  // Store downloaded profile picture as base64 data URL
+  const [profilePictureDataUrl, setProfilePictureDataUrl] = useState<string>('');
 
   usePageView();
 
-  // Handle case when user is not available
+  // Initialize form data when query data loads
   useEffect(() => {
-    if (!user) {
-      setIsLoadingUserDetails(false);
+    if (userProfile) {
+      setFormData({
+        firstName: userProfile.firstName || '',
+        lastName: userProfile.lastName || '',
+        phoneNo: userProfile.phoneNo || '',
+        team: userProfile.team || '',
+        jobTitle: userProfile.jobTitle || '',
+        profilePicture: userProfile.profilePicture || '',
+        isSystemAdmin: userProfile.isSystemAdmin || false,
+      });
+
+      // Download profile picture if available and not already downloaded
+      if (userProfile.profilePicture && !profilePictureDataUrl) {
+        storageApi
+          .downloadFile(userProfile.profilePicture)
+          .then(dataUrl => {
+            setProfilePictureDataUrl(dataUrl);
+            // Sync to auth store so AccountGeneralSettings component can use it
+            if (user) {
+              setUser({ ...user, profilePicture: dataUrl });
+            }
+          })
+          .catch(() => {
+            // Use auth store's profile picture as fallback (might have base64 from login)
+            if (user?.profilePicture) {
+              setProfilePictureDataUrl(user.profilePicture);
+            }
+          });
+      }
     }
-  }, [user]);
+  }, [userProfile, profilePictureDataUrl, user, setUser]);
 
-  // Listen for profile picture updates from auth store
+  // Show error if profile fetch failed
   useEffect(() => {
-    if (user?.profilePicture) {
-      setFormData(prev => ({
-        ...prev,
-        profilePicture: user.profilePicture,
-      }));
+    if (profileError) {
+      showSnackbar('error', 'Failed to load user details', '0');
     }
-  }, [user?.profilePicture]);
-
-  // Fetch user details when user ID becomes available
-  useEffect(() => {
-    const fetchUserDetails = async () => {
-      if (!user?.id) {
-        return;
-      }
-
-      if (isFetchingRef.current) {
-        return;
-      }
-
-      isFetchingRef.current = true;
-      try {
-        const userDetails = await userApi.getUserDetails(user.id);
-
-        // Set form data from API response
-        setFormData({
-          firstName: userDetails.firstName || '',
-          lastName: userDetails.lastName || '',
-          phoneNo: userDetails.phoneNo || '',
-          team: userDetails.team || '',
-          jobTitle: userDetails.jobTitle || '',
-          profilePicture: userDetails.profilePicture || '',
-        });
-
-        // Set admin status separately for display
-        setIsSystemAdmin(userDetails.isSystemAdmin || false);
-      } catch (error) {
-        console.error('Error fetching user details:', error);
-        showSnackbar('error', 'Failed to load user details', '0');
-      } finally {
-        setIsLoadingUserDetails(false);
-        isFetchingRef.current = false;
-      }
-    };
-
-    fetchUserDetails();
-  }, [user?.id]); // Only depend on user?.id
+  }, [profileError, showSnackbar]);
 
   // Handle form field updates
-  const handleFormChange = (field: string, value: string) => {
+  const handleFormChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({
       ...prev,
       [field]: value,
@@ -134,78 +120,48 @@ const Page = () => {
   };
 
   // Handle user update
-  const handleUpdateUser = async () => {
+  const handleUpdateUser = () => {
     if (!user?.id) {
       showSnackbar('error', 'User ID not found', '0');
       return;
     }
 
-    setIsLoading(true);
-    try {
-      const updateData = {
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        // Clean phone number by removing spaces and brackets
-        phoneNo: formData.phoneNo ? formData.phoneNo.replace(/[\s\(\)\-]/g, '') : formData.phoneNo,
-        team: formData.team,
-        jobTitle: formData.jobTitle,
-        profilePicture: uploadedFileObjectPath || formData.profilePicture,
-      };
+    const updateData = {
+      firstName: formData.firstName,
+      lastName: formData.lastName,
+      // Clean phone number by removing spaces and brackets
+      phoneNo: formData.phoneNo ? formData.phoneNo.replace(/[\s\(\)\-]/g, '') : formData.phoneNo,
+      team: formData.team,
+      jobTitle: formData.jobTitle,
+      profilePicture: uploadedFileObjectPath || formData.profilePicture,
+      isSystemAdmin: formData.isSystemAdmin,
+    };
 
-      const response = await userApi.updateUser(user.id, updateData);
+    updateProfileMutation.mutate(
+      { userId: user.id, data: updateData },
+      {
+        onSuccess: response => {
+          // Download profile picture if uploaded
+          if (response.profilePicture && uploadedFileObjectPath) {
+            storageApi.downloadFile(response.profilePicture).catch(() => {
+              // Silently fail - object name is kept as fallback
+            });
+          }
 
-      // Update the auth store with the new user data
-      const updatedUser = {
-        ...user,
-        firstName: response.firstName,
-        lastName: response.lastName,
-        profilePicture: response.profilePicture,
-        updatedAt: new Date(response.updatedAt),
-        phoneNo: response.phoneNo,
-        team: response.team,
-        jobTitle: response.jobTitle,
-        isSystemAdmin: response.isSystemAdmin,
-      };
+          showSnackbar('success', 'Profile updated successfully', '0');
 
-      authStore.setUser(updatedUser);
+          // Reset file selection flag
+          setResetFileSelection(true);
+          setTimeout(() => setResetFileSelection(false), 100);
 
-      // Download the newly uploaded profile picture and update auth store
-      if (response.profilePicture) {
-        storageApi
-          .downloadFile(response.profilePicture)
-          .then(profilePictureDataUrl => {
-            // Update the user with the downloaded profile picture data URL
-            const userWithProfilePicture = {
-              ...updatedUser,
-              profilePicture: profilePictureDataUrl,
-            };
-            authStore.setUser(userWithProfilePicture);
-            console.log('Profile picture downloaded and updated in auth store');
-          })
-          .catch(error => {
-            console.warn('Failed to download updated profile picture:', error);
-            // Keep the object name as fallback
-          });
+          // Navigate to dashboard after successful update
+          setTimeout(() => router.push(paths.dashboard.index), 1000);
+        },
+        onError: () => {
+          showSnackbar('error', 'Failed to update profile. Please try again.', '0');
+        },
       }
-
-      showSnackbar('success', 'Profile updated successfully', '0');
-
-      // Reset file selection flag to allow auth store updates
-      setResetFileSelection(true);
-      setTimeout(() => {
-        setResetFileSelection(false);
-      }, 100);
-
-      // Navigate to dashboard after successful update
-      setTimeout(() => {
-        router.push(paths.dashboard.index);
-      }, 1000);
-    } catch (error) {
-      console.error('Error updating user:', error);
-      showSnackbar('error', 'Failed to update profile. Please try again.', '0');
-    } finally {
-      setIsLoading(false);
-    }
+    );
   };
 
   return (
@@ -267,15 +223,15 @@ const Page = () => {
           ) : (
             <AccountGeneralSettings
               isInitialProfile={true}
-              avatar={formData.profilePicture}
-              email={user.email || ''}
-              name={user.name || ''}
+              avatar={profilePictureDataUrl || user?.profilePicture || ''}
+              email={user?.email || ''}
+              name={user?.name || ''}
               firstName={formData.firstName}
               lastName={formData.lastName}
               phoneNo={formData.phoneNo}
               team={formData.team}
               jobTitle={formData.jobTitle}
-              isSystemAdmin={isSystemAdmin}
+              isSystemAdmin={formData.isSystemAdmin}
               onFormChange={handleFormChange}
               onFileUpload={handleFileUpload}
               isUploadingFile={isUploadingFile}
@@ -283,8 +239,8 @@ const Page = () => {
             />
           )}
           <Stack spacing={3} direction='column' justifyContent='center' alignItems='center' sx={{ my: 3 }} maxWidth={'400px'} width={'100%'} margin={'0 auto'}>
-            <Button fullWidth variant='contained' color='primary' disabled={isLoading || isLoadingUserDetails || isUploadingFile} onClick={handleUpdateUser}>
-              {isLoading ? 'Saving...' : isUploadingFile ? 'Uploading...' : 'Save & Continue'}
+            <Button fullWidth variant='contained' color='primary' disabled={updateProfileMutation.isPending || isLoadingUserDetails || isUploadingFile} onClick={handleUpdateUser}>
+              {updateProfileMutation.isPending ? 'Saving...' : isUploadingFile ? 'Uploading...' : 'Save & Continue'}
             </Button>
             <Button fullWidth variant='text' color='primary' component={RouterLink} href={paths.dashboard.index}>
               Skip for Now
