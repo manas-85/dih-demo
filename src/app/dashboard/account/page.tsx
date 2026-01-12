@@ -20,6 +20,7 @@ import { useAuthStore } from '@/lib/stores/auth-store';
 import { useUserProfile, useUpdateUserProfile } from '@/lib/hooks/use-user-profile';
 import { storageApi } from '@/app/api/storage';
 import { useRouter } from 'next/navigation';
+import { PROFILE_MESSAGES } from '@/lib/constants/profile-messages';
 
 const Page = () => {
   const user = useAuthStore(state => state.user);
@@ -88,7 +89,7 @@ const Page = () => {
   // Show error if profile fetch failed
   useEffect(() => {
     if (profileError) {
-      showSnackbar('error', 'Failed to load user details', '0');
+      showSnackbar('error', PROFILE_MESSAGES.LOAD_ERROR, '0');
     }
   }, [profileError, showSnackbar]);
 
@@ -110,10 +111,9 @@ const Page = () => {
         ...prev,
         profilePicture: uploadResponse.objectName,
       }));
-      showSnackbar('success', 'Profile picture uploaded successfully', '0');
-    } catch (error) {
-      console.error('Error uploading file:', error);
-      showSnackbar('error', 'Failed to upload profile picture. Please try again.', '0');
+      showSnackbar('success', PROFILE_MESSAGES.UPLOAD_SUCCESS, '0');
+    } catch {
+      showSnackbar('error', PROFILE_MESSAGES.UPLOAD_ERROR, '0');
     } finally {
       setIsUploadingFile(false);
     }
@@ -122,7 +122,7 @@ const Page = () => {
   // Handle user update
   const handleUpdateUser = () => {
     if (!user?.id) {
-      showSnackbar('error', 'User ID not found', '0');
+      showSnackbar('error', PROFILE_MESSAGES.USER_ID_NOT_FOUND, '0');
       return;
     }
 
@@ -148,7 +148,7 @@ const Page = () => {
             });
           }
 
-          showSnackbar('success', 'Profile updated successfully', '0');
+          showSnackbar('success', PROFILE_MESSAGES.UPDATE_SUCCESS, '0');
 
           // Reset file selection flag
           setResetFileSelection(true);
@@ -158,7 +158,7 @@ const Page = () => {
           setTimeout(() => router.push(paths.dashboard.index), 1000);
         },
         onError: () => {
-          showSnackbar('error', 'Failed to update profile. Please try again.', '0');
+          showSnackbar('error', PROFILE_MESSAGES.UPDATE_ERROR, '0');
         },
       }
     );
