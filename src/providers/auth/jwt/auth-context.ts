@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 
-import type { User } from 'src/types/user';
+import type { AuthUser } from 'src/types/user';
 import { Issuer } from 'src/lib/utils/auth';
 
 export enum Roles {
@@ -10,7 +10,7 @@ export enum Roles {
 export interface State {
   isInitialized: boolean;
   isAuthenticated: boolean;
-  user: User | null;
+  user: AuthUser | null;
   role: Roles;
 }
 

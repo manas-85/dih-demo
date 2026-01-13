@@ -22,27 +22,14 @@ class StorageApi {
    * @returns {Promise<UploadFileResponse>}
    */
   async uploadFile(file: File): Promise<UploadFileResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Uploading file...');
+    const formData = new FormData();
+    formData.append('file', file);
 
-        const environmentTimeout = env.config().timeout;
-
-        // Create FormData for multipart/form-data
-        const formData = new FormData();
-        formData.append('file', file);
-
-        const data = await handleApiCall<UploadFileResponse>(() =>
-          axios.post(getBaseUrl(), formData, {
-            headers: getHeaders('multipart/form-data'),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<UploadFileResponse>(() =>
+      axios.post(getBaseUrl(), formData, {
+        headers: getHeaders('multipart/form-data'),
+      })
+    );
   }
 
   /**
@@ -53,30 +40,19 @@ class StorageApi {
    * @returns {Promise<UploadFileResponse>}
    */
   async uploadFileVersion(objectName: string, file: File): Promise<UploadFileResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Uploading file version...');
+    const environmentTimeout = env.config().timeout;
 
-        const environmentTimeout = env.config().timeout;
+    const formData = new FormData();
+    formData.append('file', file);
 
-        // Create FormData for multipart/form-data
-        const formData = new FormData();
-        formData.append('file', file);
+    const apiURL = `${getBaseUrl()}/${objectName}/versions`;
 
-        const apiURL = `${getBaseUrl()}/${objectName}/versions`;
-
-        const data = await handleApiCall<UploadFileResponse>(() =>
-          axios.post(apiURL, formData, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders('multipart/form-data'),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<UploadFileResponse>(() =>
+      axios.post(apiURL, formData, {
+        timeout: parseInt(environmentTimeout),
+        headers: getHeaders('multipart/form-data'),
+      })
+    );
   }
 
   /**
@@ -87,34 +63,25 @@ class StorageApi {
    * @returns {Promise<string>}
    */
   async downloadFile(objectName: string, token?: string): Promise<string> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Downloading file...');
+    const apiURL = `${getBaseUrl()}/${objectName}`;
 
-        const environmentTimeout = env.config().timeout;
+    const response = await handleApiCall<Blob>(() =>
+      axios.get(apiURL, {
+        headers: getHeaders('multipart/form-data', true, true, token),
+        responseType: 'blob',
+      })
+    );
 
-        const apiURL = `${getBaseUrl()}/${objectName}`;
-
-        const response = await handleApiCall<any>(() =>
-          axios.get(apiURL, {
-            headers: getHeaders('multipart/form-data', true, true, token),
-            responseType: 'blob', // Important: Set responseType to 'blob' for file downloads
-          })
-        );
-
-        // Convert blob to data URL for direct use in img src
-        const dataUrl = await new Promise<string>(resolveBlob => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            const result = reader.result as string;
-            resolveBlob(result);
-          };
-          reader.readAsDataURL(response);
-        });
-        resolve(dataUrl);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
+    // Convert blob to data URL for direct use in img src
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        resolve(reader.result as string);
+      };
+      reader.onerror = () => {
+        reject(new Error('Failed to read downloaded file'));
+      };
+      reader.readAsDataURL(response);
     });
   }
 
@@ -136,26 +103,15 @@ class StorageApi {
    * @returns {Promise<void>}
    */
   async deleteFile(objectName: string): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Deleting file...');
+    const environmentTimeout = env.config().timeout;
+    const apiURL = `${getBaseUrl()}/${objectName}`;
 
-        const environmentTimeout = env.config().timeout;
-
-        const apiURL = `${getBaseUrl()}/${objectName}`;
-
-        await handleApiCall<void>(() =>
-          axios.delete(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve();
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    await handleApiCall<void>(() =>
+      axios.delete(apiURL, {
+        timeout: parseInt(environmentTimeout),
+        headers: getHeaders(),
+      })
+    );
   }
 }
 

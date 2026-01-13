@@ -4,29 +4,10 @@ import { useShallow } from 'zustand/shallow';
 import { unifiedTokenRefreshManager } from 'src/lib/services/unified-token-refresh-manager';
 import { refreshTokenCookieService } from 'src/lib/services/refresh-token-cookie-service';
 import { safeGetItem, safeSetItem, safeRemoveItem } from 'src/lib/utils/safe-storage';
+import { AuthUser } from '@/types/user';
 
-// Types
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  role: string;
-  tenantId: string;
-  tenantName: string;
-  firstName?: string;
-  lastName?: string;
-  isActive?: boolean;
-  createdAt?: Date;
-  updatedAt?: Date;
-  isSystemAdmin?: boolean;
-  profilePicture?: string;
-  uiMode?: string;
-  preferences?: {
-    theme: 'light' | 'dark';
-    notifications: boolean;
-    language: string;
-  };
-}
+// Re-export for backward compatibility
+export type User = AuthUser;
 
 export interface AuthSession {
   token: string;

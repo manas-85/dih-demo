@@ -5,6 +5,49 @@ export enum UserStatus {
   Locked = 4,
 }
 
+/**
+ * User preferences stored in auth context
+ */
+export interface UserPreferences {
+  theme: 'light' | 'dark';
+  notifications: boolean;
+  language: string;
+}
+
+/**
+ * AuthUser - User data stored in auth store
+ * Used for authentication state and session management
+ */
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  role?: string;
+  tenantId?: string;
+  tenantName?: string;
+  firstName?: string;
+  lastName?: string;
+  isActive?: boolean;
+  createdAt?: Date;
+  updatedAt?: Date;
+  isSystemAdmin?: boolean;
+  profilePicture?: string;
+  uiMode?: string;
+  preferences?: UserPreferences;
+  // Profile fields - stored in auth store after profile fetch/update
+  phoneNo?: string;
+  jobTitle?: string;
+  team?: string;
+  // Legacy fields for backward compatibility with mock API
+  avatar?: string;
+  plan?: string;
+}
+
+/**
+ * @deprecated Use AuthUser for auth store data, or GetUserDetailsResponse for API responses.
+ * This interface is kept for backward compatibility during migration.
+ * Used by mock data files (src/app/api/auth/data.ts)
+ */
 export interface User {
   id: string;
   avatar?: string;
@@ -12,8 +55,6 @@ export interface User {
   name?: string;
   plan?: string;
   password?: string;
-
-  [key: string]: any;
 }
 
 export interface UserGridResponseDTO {
