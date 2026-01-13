@@ -31,7 +31,7 @@ interface ResponseProps {
   onStreamingStopped?: (wasInAssistantSteps: boolean) => void; // Callback when streaming is stopped (to show history, wasInAssistantSteps indicates if stopped before response started)
 
 
-  moduleType?: 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse';
+  moduleType?: 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse' | 'Mesec - CDD';
   submittedQuery?: string;
   currentChatId?: string | null;
   conversationHistory?: any[];
@@ -138,6 +138,13 @@ const Response: React.FC<ResponseProps> = ({
     };
   }, [onStopHandlerReady]);
 
+  // Notify parent when thinking content updates (moved out of state updater to avoid setState during render)
+  useEffect(() => {
+    if (onThinkingUpdate && thinkingContent) {
+      onThinkingUpdate(thinkingContent);
+    }
+  }, [thinkingContent, onThinkingUpdate]);
+
   // Fetch categories from dashboards
   useEffect(() => {
     const fetchCategories = async () => {
@@ -232,6 +239,7 @@ const Response: React.FC<ResponseProps> = ({
       'Portfolio Compass': (req: any, sig?: AbortSignal) => augmentAiApi.askPortfolioCompass(req, sig),
       'Resource Intelligence': (req: any, sig?: AbortSignal) => augmentAiApi.askResourceIntelligence(req, sig),
       'Market Pulse': (req: any, sig?: AbortSignal) => augmentAiApi.askMarketPulse(req, sig),
+      'Mesec - CDD': (req: any, sig?: AbortSignal) => augmentAiApi.askMesecCDD(req, sig),
     };
     const apiMethod = apiMethodMap[moduleType || 'Hub'];
     const moduleName = moduleType || 'Hub';
@@ -370,12 +378,6 @@ const Response: React.FC<ResponseProps> = ({
                   setThinkingContent(prev => {
                     const updated = prev + text;
 
-                    // Update parent with thinking content
-                    if (onThinkingUpdate) {
-                      onThinkingUpdate(updated);
-                    }
-
-
                     if (text.includes('</pre></div></div>')) {
                       setIsThinkingStreaming(false);
                       setThinkingComplete(true);
@@ -471,6 +473,7 @@ const Response: React.FC<ResponseProps> = ({
           'Portfolio Compass': 'Portfolio Compass',
           'Resource Intelligence': 'Resource Intelligence',
           'Market Pulse': 'Market Pulse',
+          'Mesec - CDD': 'Mesec - CDD',
         };
         const modelName = modelNameMap[moduleType || 'Hub'] || 'Athenahub';
         onNewChatCreated(modelName);
@@ -645,12 +648,6 @@ const Response: React.FC<ResponseProps> = ({
               if (text) {
                 setThinkingContent(prev => {
                   const updated = prev + text;
-
-                  // Update parent with thinking content
-                  if (onThinkingUpdate) {
-                    onThinkingUpdate(updated);
-                  }
-
 
                   if (text.includes('</pre></div></div>')) {
                     setIsThinkingStreaming(false);
@@ -853,7 +850,7 @@ const Response: React.FC<ResponseProps> = ({
 
 
   useEffect(() => {
-    const agentModules = ['Hub', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'];
+    const agentModules = ['Hub', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD'];
 
     if (moduleType && agentModules.includes(moduleType) && pendingQuestion) {
       const isFollowUp = currentChatId !== null && conversationContext.length > 0;

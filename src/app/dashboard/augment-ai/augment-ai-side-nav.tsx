@@ -179,7 +179,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
 
 
       // Fetch chat history for Hub, Insight, and the three agents (not Vision, Safety, or Asset Detection)
-      const modulesWithChatHistory = ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'];
+      const modulesWithChatHistory = ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD'];
       if (modulesWithChatHistory.includes(newToggleOption)) {
         if (newToggleOption !== currentToggleOption) {
           setCurrentToggleOption(newToggleOption);
@@ -188,7 +188,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
             : newToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
               : newToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
                 : newToggleOption === 'Market Pulse' ? 'Market Pulse'
-                  : 'Athenahub';
+                  : newToggleOption === 'Mesec - CDD' ? 'Mesec - CDD'
+                    : 'Athenahub';
           console.log(`📋 Side nav: Fetching chat history for model: ${model}`);
           fetchChatHistory(model);
         }
@@ -225,6 +226,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         'Portfolio Compass': 'Portfolio Compass',
         'Resource Intelligence': 'Resource Intelligence',
         'Market Pulse': 'Market Pulse',
+        'Mesec - CDD': 'Mesec - CDD',
       };
 
       if (model && modelToToggleOption[model]) {
@@ -346,10 +348,11 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
         : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
           : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
-            : 'Athenahub'; // Default to Hub
+            : currentToggleOption === 'Mesec - CDD' ? 'Mesec - CDD'
+              : 'Athenahub'; // Default to Hub
 
     // Only fetch if it's a module with chat history
-    const modulesWithChatHistory = ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'];
+    const modulesWithChatHistory = ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD'];
     if (modulesWithChatHistory.includes(currentToggleOption)) {
       console.log(`📋 Side nav: Initial mount, fetching chat history for model: ${initialModel} (toggleOption: ${currentToggleOption})`);
       fetchChatHistory(initialModel);
@@ -459,7 +462,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     });
 
     // Check if dashboard list should render
-    const shouldRender = open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'].includes(currentToggleOption) && isDashboardMode;
+    const shouldRender = open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD'].includes(currentToggleOption) && isDashboardMode;
     console.log('📊 Side nav: Should render dashboard list?', shouldRender);
   }, [isDashboardMode, dashboards, currentToggleOption, open, isLoadingDashboards]);
 
@@ -487,7 +490,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
           : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
             : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
-              : 'Athenahub';
+              : currentToggleOption === 'Mesec - CDD' ? 'Mesec - CDD'
+                : 'Athenahub';
       setChatToDelete({ chat_id: chat.chat_id, model: model });
       setIsDeleteDialogOpen(true);
     }
@@ -546,13 +550,15 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
           : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
             : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
-              : 'Athenahub';
+              : currentToggleOption === 'Mesec - CDD' ? 'Mesec - CDD'
+                : 'Athenahub';
 
       const moduleParam = currentToggleOption === 'Insight' ? 'Athena Insight'
         : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
           : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
             : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
-              : 'Athenahub';
+              : currentToggleOption === 'Mesec - CDD' ? 'Mesec - CDD'
+                : 'Athenahub';
 
       const chatUrl = `${window.location.origin}${paths.dashboard.augmentAi.index}?chat_id=${encodeURIComponent(chat.chat_id)}&module=${encodeURIComponent(moduleParam)}`;
 
@@ -725,7 +731,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
             Agents
           </Button>
           {/* Hide Search Chats, Recent, and Chat History for Safety and Asset Detection */}
-          {['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'].includes(currentToggleOption) && (
+          {['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD'].includes(currentToggleOption) && (
             <>
               <Button
                 variant="text"
@@ -797,7 +803,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       )}
 
       {/* Recent Section and Chat History - Hide for Safety and Asset Detection */}
-      {open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'].includes(currentToggleOption) && !isDashboardMode && (
+      {open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD'].includes(currentToggleOption) && !isDashboardMode && (
         <>
           <Typography
             variant="subtitle2"
@@ -852,7 +858,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                             : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
                               : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
                                 : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
-                                  : 'Athenahub';
+                                  : currentToggleOption === 'Mesec - CDD' ? 'Mesec - CDD'
+                                    : 'Athenahub';
                           window.dispatchEvent(
                             new CustomEvent('augmentAiLoadChatDetails', {
                               detail: {
@@ -937,7 +944,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       )}
 
       {/* Dashboard List - Show when dashboard mode is active */}
-      {open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'].includes(currentToggleOption) && isDashboardMode && (
+      {open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD'].includes(currentToggleOption) && isDashboardMode && (
         <>
           <Scrollbar
             sx={{
