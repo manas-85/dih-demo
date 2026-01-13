@@ -473,6 +473,7 @@ const Response: React.FC<ResponseProps> = ({
           'Portfolio Compass': 'Portfolio Compass',
           'Resource Intelligence': 'Resource Intelligence',
           'Market Pulse': 'Market Pulse',
+          'Mesec - CDD': 'Mesec - CDD',
         };
         const modelName = modelNameMap[moduleType || 'Hub'] || 'Athenahub';
         onNewChatCreated(modelName);
