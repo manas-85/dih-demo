@@ -4074,7 +4074,7 @@ const Page = () => {
                       overflowY: 'hidden',
                       width: '100%',
                       '&::-webkit-scrollbar': { display: 'none' },
-                      '-ms-overflow-style': 'none',
+                      msOverflowStyle: 'none',
                       scrollbarWidth: 'none',
                     }}
                   >
