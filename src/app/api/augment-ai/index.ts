@@ -478,6 +478,21 @@ class AugmentAiApi {
     return this.askAgent('/m1_pg/ask', request, signal);
   }
 
+  /**
+   * Ask Mesec - CDD (M1_VP) - Stream response
+   * POST /m1_vp/ask
+   */
+  async askMesecCDD(request: {
+    question: string;
+    chat_id?: string;
+    history_context?: any;
+    is_follow_up?: boolean;
+    is_regeneration?: boolean;
+    isCallfromAugmentAI?: boolean;
+  }, signal?: AbortSignal): Promise<Response> {
+    return this.askAgent('/m1_vp/ask', request, signal);
+  }
+
 
   /**
    * Query Insight (M2) - Stream response with visualizations
