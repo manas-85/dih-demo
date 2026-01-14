@@ -21,6 +21,7 @@ import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { AdminPermissionGuard } from 'src/components/guards/admin-permission-guard';
 import { userApi } from '@/app/api/Users';
 import toast from 'react-hot-toast';
+import { useUserGridCache } from '@/lib/hooks/use-user-grid';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -33,6 +34,7 @@ const Page = () => {
   const [isFormValid, setIsFormValid] = useState(false);
   const { showSnackbar } = useUI();
   const router = useRouter();
+  const { invalidateUserGrid, invalidateUserCount } = useUserGridCache();
   const formRef = useRef<UserCreateFormRef>(null);
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1200));
@@ -61,6 +63,10 @@ const Page = () => {
       };
 
       await userApi.createUser(createUserRequest);
+
+      // Invalidate user grid cache so the new user appears when navigating back
+      invalidateUserGrid();
+      invalidateUserCount();
 
       if (createAnother) {
         // Reset form for "Create another" functionality, retaining systemDefined and workspace values
