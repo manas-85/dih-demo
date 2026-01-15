@@ -27,7 +27,6 @@ class LocationTypeApi {
   async getCategoryForLocationType(locationTypeId: string): Promise<LocationTypeCategory[]> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Adding category to location type...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -86,7 +85,6 @@ class LocationTypeApi {
   async addCategoryToLocationType(locationTypeId: string, request: AddCategoryRequest): Promise<AddCategoryResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Adding category to location type...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -183,7 +181,6 @@ class LocationTypeApi {
   async publishConfigurationDraft(draftId: string): Promise<ConfigurationPublishResponseDTO> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Entering in publish Configuration Draft');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -219,7 +216,6 @@ class LocationTypeApi {
   async updateLocationCategory(categoryId: string, request: UpdateCategoryRequest): Promise<LocationCategoryCreationResponseDTO> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Updating location category...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -250,7 +246,6 @@ class LocationTypeApi {
   async deleteLocationCategory(categoryId: string): Promise<void> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Deleting location category...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -346,7 +341,6 @@ class LocationTypeApi {
   async addDropdownOption(fieldId: string, value: string, sortOrder: number): Promise<DropdownSelection> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Adding dropdown option...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -384,7 +378,6 @@ class LocationTypeApi {
   async updateDropdownOption(fieldId: string, optionId: string, value: string): Promise<DropdownSelection> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Updating dropdown option...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -420,7 +413,6 @@ class LocationTypeApi {
   async deleteDropdownOption(fieldId: string, optionId: string): Promise<void> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Deleting dropdown option...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -452,7 +444,6 @@ class LocationTypeApi {
   async reorderDropdownOptions(fieldId: string, options: Array<{ id: string; sortOrder: number }>): Promise<DropdownSelection[]> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Reordering dropdown options...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
