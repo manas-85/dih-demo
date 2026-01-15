@@ -23,6 +23,7 @@ Each ADR follows a standardized format:
 | ADR | Title | Status | Date |
 |-----|-------|--------|------|
 | [ADR-001](./ADR-001-optimized-docker-centric-cicd-pipeline.md) | Optimized Docker-Centric CI/CD Pipeline with Build Consolidation | Accepted | 2025-09-22 |
+| [ADR-002](./ADR-002-tanstack-query-state-management.md) | TanStack Query for Server State Management | Accepted | 2026-01-15 |
 
 ## Guidelines
 

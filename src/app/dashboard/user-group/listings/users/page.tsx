@@ -458,21 +458,21 @@ const Page = () => {
   };
 
   // ========== Bulk Creation Drawer ==========
-  const BulkCreationDrawerOpen = () => setOpenBulkCreationDrawer(true);
-  const BulkCreationDrawerClose = async () => {
+  const BulkCreationDrawerOpen = useCallback(() => setOpenBulkCreationDrawer(true), []);
+  const BulkCreationDrawerClose = useCallback(async () => {
     setOpenBulkCreationDrawer(false);
     invalidateUserGrid();
-  };
+  }, [invalidateUserGrid]);
 
-  const handleSaveHandlerReady = (saveHandler: () => void) => {
+  const handleSaveHandlerReady = useCallback((saveHandler: () => void) => {
     setBulkSaveHandler(() => saveHandler);
-  };
+  }, []);
 
-  const triggerSaveBulkData = () => {
+  const triggerSaveBulkData = useCallback(() => {
     if (bulkSaveHandler) {
       bulkSaveHandler();
     }
-  };
+  }, [bulkSaveHandler]);
 
   // ========== Multi-select Actions ==========
   const getMultiSelectActions = useCallback(() => {
