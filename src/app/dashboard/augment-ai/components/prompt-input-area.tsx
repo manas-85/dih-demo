@@ -66,7 +66,7 @@ export default function PromptInputArea({
     });
   };
 
-  const isFileUploadMode = toggleOption === 'Safety' || toggleOption === 'Asset';
+  const isFileUploadMode = toggleOption === 'Safety' || toggleOption === 'Asset' || toggleOption === 'Lease';
 
   return (
     <Box
@@ -95,7 +95,7 @@ export default function PromptInputArea({
           boxShadow: theme.shadows[2],
         }}
       >
-        {/* FileDropzone - only for Safety and Asset */}
+        {/* FileDropzone - only for Safety, Asset, and Lease */}
         {isFileUploadMode && (
           <Box
             sx={{
@@ -126,7 +126,11 @@ export default function PromptInputArea({
               maxFiles={isFileUploadMode ? 1 : 10}
               width='100%'
               uploaderText={
-                toggleOption === 'Safety' ? 'Upload an Image to Detect Safety with Augment' : 'Upload an Image to Detect Assets with Augment'
+                toggleOption === 'Safety' 
+                  ? 'Upload an Image to Detect Safety with Augment' 
+                  : toggleOption === 'Asset'
+                  ? 'Upload an Image to Detect Assets with Augment'
+                  : 'Upload an image to analyze with Augment'
               }
               accept={{
                 'image/*': [],

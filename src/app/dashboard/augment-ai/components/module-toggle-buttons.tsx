@@ -4,7 +4,7 @@ import React from 'react';
 import { Box, Stack, Button } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faDatabase, faBrain, faHardHat, faBoxOpen } from '@fortawesome/pro-regular-svg-icons';
+import { faDatabase, faBrain, faHardHat, faBoxOpen, faFileContract } from '@fortawesome/pro-regular-svg-icons';
 
 interface ModuleToggleButtonsProps {
   selectedModule: string;
@@ -24,6 +24,7 @@ export default function ModuleToggleButtons({
     { name: 'Hub', icon: faBrain, label: 'hub' },
     { name: 'Safety', icon: faHardHat, label: 'safety detection' },
     { name: 'Asset', icon: faBoxOpen, label: 'asset detection' },
+    { name: 'Lease', icon: faFileContract, label: 'lease' },
   ];
 
   const getButtonStyles = (moduleName: string) => ({
@@ -34,7 +35,7 @@ export default function ModuleToggleButtons({
     borderColor: selectedModule === moduleName ? '#ec4899' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.23)' : '#e0e0e0',
     borderRadius: '10px',
     px: 3,
-    py: moduleName === 'Safety' || moduleName === 'Asset' ? 1 : undefined,
+    py: moduleName === 'Safety' || moduleName === 'Asset' || moduleName === 'Lease' ? 1 : undefined,
     textTransform: 'none',
     fontWeight: 500,
     backgroundColor: selectedModule === moduleName ? 'primary.main' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',

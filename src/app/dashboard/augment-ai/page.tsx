@@ -53,6 +53,7 @@ import {
   faChartLine,
   faSave,
   faPlus,
+  faFileContract,
 } from '@fortawesome/pro-regular-svg-icons';
 import {
   faListCheck,
@@ -78,6 +79,7 @@ import Assistant from './components/assistant';
 import Response from './components/response';
 import AssetsResponse from './components/asset-response';
 import SafetyResponse from './components/safety-response';
+import LeaseResponse from './components/lease-response';
 import DynamicGraphs from './components/dynamic-graphs';
 import { Scrollbar } from 'src/components/scrollbar';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
@@ -243,6 +245,11 @@ const Page = () => {
   const [assetAnalyzedImage, setAssetAnalyzedImage] = useState<string | null>(null); // Asset analyzed image
   const [assetFilename, setAssetFilename] = useState<string>(''); // Asset filename from API
   const [isProcessingAsset, setIsProcessingAsset] = useState<boolean>(false); // Asset processing state
+  const [leaseResults, setLeaseResults] = useState<any>(null); // Lease Analysis API results (extracted_data)
+  const [leaseImagePreview, setLeaseImagePreview] = useState<string | null>(null); // Lease uploaded image preview
+  const [leaseAnalyzedImage, setLeaseAnalyzedImage] = useState<string | null>(null); // Lease analyzed image
+  const [leaseFilename, setLeaseFilename] = useState<string>(''); // Lease filename from API
+  const [isProcessingLease, setIsProcessingLease] = useState<boolean>(false); // Lease processing state
   const [isStreaming, setIsStreaming] = useState<boolean>(false); // Track streaming state for stop button
   const stopHandlerRef = useRef<(() => void) | null>(null); // Ref to stop handler from Response component
   const questionTextRef = useRef<HTMLDivElement | null>(null);
@@ -391,6 +398,15 @@ const Page = () => {
       setIsProcessingAsset(false);
     }
 
+    if (toggleOption === 'Lease' && newOption !== 'Lease') {
+      console.log('🧹 Clearing Lease data');
+      setLeaseResults(null);
+      setLeaseImagePreview(null);
+      setLeaseAnalyzedImage(null);
+      setLeaseFilename('');
+      setIsProcessingLease(false);
+    }
+
     console.log('🧹 Clearing conversation data for module switch');
     setSubmittedQuery('');
     setFullResponse('');
@@ -409,7 +425,7 @@ const Page = () => {
     setDashboardState(null);
     setIsLoadingDashboardState(false);
 
-    if (newOption !== 'Safety' && newOption !== 'Asset') {
+    if (newOption !== 'Safety' && newOption !== 'Asset' && newOption !== 'Lease') {
       setViewMode('prompt');
     }
 
@@ -426,7 +442,7 @@ const Page = () => {
       setShowSuggestions(false);
     }
 
-    setHideHistory(newOption === 'Safety' || newOption === 'Asset');
+    setHideHistory(newOption === 'Safety' || newOption === 'Asset' || newOption === 'Lease');
 
     setAssistantStepsDone(false);
     setAssistantStepsExpanded(false);
@@ -440,6 +456,7 @@ const Page = () => {
       Hub: 'Augment: Hub',
       Safety: 'Safety',
       Asset: 'Assets',
+      Lease: 'Lease',
       'Portfolio Compass': 'Portfolio Compass',
       'Resource Intelligence': 'Resource Intelligence',
       'Market Pulse': 'Market Pulse',
@@ -471,6 +488,7 @@ const Page = () => {
         Hub: 'Augment: Hub',
         Safety: 'Safety',
         Asset: 'Assets',
+        Lease: 'Lease',
       };
       setSelectedAugmentOption(optionMap[toggleOption] || `Augment: ${toggleOption}`);
     }
@@ -673,7 +691,7 @@ const Page = () => {
     setActiveTab('response');
     setBannerVisible(false);
     setConversationHistory([]);
-    setHideHistory(agentName === 'Safety' || agentName === 'Asset');
+    setHideHistory(agentName === 'Safety' || agentName === 'Asset' || agentName === 'Lease');
     setAssistantStepsDone(false);
     setAssistantStepsExpanded(false);
     setAssistantStepsDelayComplete(false);
@@ -2009,6 +2027,58 @@ const Page = () => {
   }, [assistantStepsDelayComplete, toggleOption, files]);
 
   useEffect(() => {
+    if (assistantStepsDelayComplete && toggleOption === 'Lease' && files.length > 0 && !leaseResults && !isProcessingLease) {
+      const file = files[0];
+      console.log('🚀 Progress bar complete - triggering Lease API call');
+      console.log('📤 File:', file.name, file.type);
+
+      setIsProcessingLease(true);
+
+      (async () => {
+        try {
+          console.log('📤 ====== CALLING augmentAiApi.uploadLease ======');
+          const result = await augmentAiApi.uploadLease(file);
+
+          console.log('📥 ====== Lease API RESPONSE RECEIVED ======');
+          console.log('📥 Full API Response:', JSON.stringify(result, null, 2));
+
+          if (result.results && result.results.length > 0) {
+            const extractedData = result.results[0].extracted_data;
+            const fileName = result.results[0].filename;
+            const resultImagePath = result.results[0].result_image_path;
+
+            console.log('✅ Setting lease results:', extractedData);
+            console.log('✅ Setting filename:', fileName);
+            console.log('✅ Setting result_image_path:', resultImagePath);
+
+            setLeaseResults(extractedData);
+            setLeaseFilename(fileName);
+
+            const processedImage = resultImagePath.split(/[\\/]/).pop() || '';
+            const baseUrl = augmentAiApi.getBaseUrl();
+            const imagePath = `/UI/static/results/${processedImage}`;
+            const fullImageUrl = `${baseUrl}${imagePath}`;
+            console.log('✅ Setting analyzed image URL:', fullImageUrl);
+            setLeaseAnalyzedImage(fullImageUrl);
+
+            const reader = new FileReader();
+            reader.onload = e => {
+              setLeaseImagePreview(e.target?.result as string);
+            };
+            reader.readAsDataURL(file);
+          } else {
+            console.warn('⚠️ No results in Lease API response');
+          }
+        } catch (err: any) {
+          console.error('❌ Lease API Error:', err);
+        } finally {
+          setIsProcessingLease(false);
+        }
+      })();
+    }
+  }, [assistantStepsDelayComplete, toggleOption, files]);
+
+  useEffect(() => {
     const handleNewChat = () => {
       // Clear all state completely
       setViewMode('prompt');
@@ -2572,7 +2642,7 @@ const Page = () => {
 
   const handleFileDrop = (acceptedFiles: File[]) => {
     setFiles(acceptedFiles);
-    if ((toggleOption === 'Safety' || toggleOption === 'Asset') && acceptedFiles.length > 0) {
+    if ((toggleOption === 'Safety' || toggleOption === 'Asset' || toggleOption === 'Lease') && acceptedFiles.length > 0) {
       if (submittedQuery && fullResponse) {
         const newId = `conv-${Date.now()}-${Math.random()}`;
         setConversationHistory(prev => [
@@ -2616,6 +2686,14 @@ const Page = () => {
         setIsProcessingAsset(false);
       }
 
+      if (toggleOption === 'Lease') {
+        setLeaseResults(null);
+        setLeaseImagePreview(null);
+        setLeaseAnalyzedImage(null);
+        setLeaseFilename('');
+        setIsProcessingLease(false);
+      }
+
       setTimeout(() => {
         setSelectedAugmentOption(toggleOption);
         const query =
@@ -2623,7 +2701,9 @@ const Page = () => {
             ? 'Safety Equipment Detection'
             : toggleOption === 'Asset'
               ? 'Intelligent Asset Analysis'
-              : `File upload: ${acceptedFiles.map(f => f.name).join(', ')}`;
+              : toggleOption === 'Lease'
+                ? 'Intelligent Analyzer'
+                : `File upload: ${acceptedFiles.map(f => f.name).join(', ')}`;
         console.log('🔍 Setting submittedQuery:', query);
         assistantCompletedRef.current = false; // Reset when new question is asked
         setSubmittedQuery(query);
@@ -2867,6 +2947,34 @@ const Page = () => {
                           }}
                         >
                           Asset
+                        </Typography>
+                      </Stack>
+                    </MenuItem>
+
+                    <MenuItem
+                      onClick={() => handleAugmentMenuItemClick('Lease')}
+                      sx={{
+                        px: 2,
+                        py: 1.5,
+                      }}
+                    >
+                      <Stack direction='row' spacing={1.5} alignItems='center'>
+                        <SvgIcon
+                          sx={{
+                            fontSize: '18px',
+                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                          }}
+                        >
+                          <FontAwesomeIcon icon={faFileContract} />
+                        </SvgIcon>
+                        <Typography
+                          variant='body2'
+                          sx={{
+                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            fontSize: '16px',
+                          }}
+                        >
+                          Lease
                         </Typography>
                       </Stack>
                     </MenuItem>
@@ -4041,7 +4149,9 @@ const Page = () => {
                           ? 'Safety Equipment Detection'
                           : toggleOption === 'Asset'
                             ? 'Intelligent Asset Analysis'
-                            : `File upload: ${uploadedFiles.map(f => f.name).join(', ')}`;
+                            : toggleOption === 'Lease'
+                              ? 'Intelligent Analyzer'
+                              : `File upload: ${uploadedFiles.map(f => f.name).join(', ')}`;
 
                       assistantCompletedRef.current = false;
                       setSubmittedQuery(query);
@@ -4397,11 +4507,11 @@ const Page = () => {
                               </Box>
                             ) : (
                               <>
-                                {/* For Safety/Asset: Show response directly when file is uploaded */}
+                                {/* For Safety/Asset/Lease: Show response directly when file is uploaded */}
                                 {(() => {
                                   return null;
                                 })()}
-                                {toggleOption === 'Safety' || toggleOption === 'Asset' ? (
+                                {toggleOption === 'Safety' || toggleOption === 'Asset' || toggleOption === 'Lease' ? (
                                   <>
                                     {(() => {
                                       return null;
@@ -4422,6 +4532,12 @@ const Page = () => {
                                         analyzedImage={assetAnalyzedImage}
                                         filename={assetFilename}
                                         isProcessing={isProcessingAsset}
+                                      />
+                                    )}
+                                    {toggleOption === 'Lease' && (
+                                      <LeaseResponse
+                                        extractedData={leaseResults}
+                                        isProcessing={isProcessingLease}
                                       />
                                     )}
                                   </>
@@ -4654,7 +4770,7 @@ const Page = () => {
                         backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '#f5f5f5',
                       }}
                     >
-                      {toggleOption === 'Safety' || toggleOption === 'Asset' ? (
+                      {toggleOption === 'Safety' || toggleOption === 'Asset' || toggleOption === 'Lease' ? (
                         <Box
                           sx={{
                             fontSize: '16px',
@@ -4676,7 +4792,11 @@ const Page = () => {
                             maxFiles={10}
                             width='100%'
                             uploaderText={
-                              toggleOption === 'Safety' ? 'Drag Image or Upload Image to Detect Safety' : 'Drag Image or Upload Image to Detect Assets'
+                              toggleOption === 'Safety' 
+                                ? 'Drag Image or Upload Image to Detect Safety' 
+                                : toggleOption === 'Asset'
+                                ? 'Drag Image or Upload Image to Detect Assets'
+                                : 'Drag image or upload image to analyze with Augment'
                             }
                             noClick={false}
                           />
@@ -5125,7 +5245,7 @@ const Page = () => {
         </Stack>
       </Box>
 
-      {toggleOption !== 'Safety' && toggleOption !== 'Asset' && (
+      {toggleOption !== 'Safety' && toggleOption !== 'Asset' && toggleOption !== 'Lease' && (
         <SearchChatsDialog
           open={searchDialogOpen}
           onClose={() => setSearchDialogOpen(false)}
