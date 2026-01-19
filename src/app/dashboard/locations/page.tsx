@@ -147,6 +147,7 @@ import {
   useGridFieldNameConversion,
   createClearFiltersHandler,
 } from '@/lib/utils/grid-state-persistence-helpers';
+import { createAsyncSearchFilterOperators } from '@/lib/utils/async-filter-operators';
 
 // Custom debounce hook for filter operations
 const useDebouncedCallback = (callback: Function, delay: number) => {
@@ -429,7 +430,7 @@ const Page = () => {
   // Server-side filtering and sorting handlers
   const onFilterChange = createFilterChangeHandler({
     handleFilterModelChange,
-    gridFilterModel: filterModel,
+    gridFilterModel: gridFilterModel,
     debouncedFilterChange,
   });
 
@@ -449,6 +450,27 @@ const Page = () => {
   const getFilterOptions = useCallback((fieldName: string) => {
     return getFilterOptionsUtil(gridFilterOptions, fieldName);
   }, [gridFilterOptions]);
+
+  // Function to get column config and create async filter operators if supported
+  const getColumnConfig = useCallback(
+    (fieldName: string) => {
+      return gridFilterOptions?.columns?.find(col => col.field?.toLowerCase() === fieldName.toLowerCase());
+    },
+    [gridFilterOptions]
+  );
+
+  // Function to get filter operators for a column (async search if supported, default otherwise)
+  const getFilterOperators = useCallback(
+    (fieldName: string) => {
+      const columnConfig = getColumnConfig(fieldName);
+      return createAsyncSearchFilterOperators({
+        columnConfig,
+        entity: 'locations',
+        staticOptions: columnConfig?.filterOptions,
+      });
+    },
+    [getColumnConfig]
+  );
 
   const handleDeleteLocation = async (locationId: string) => {
     try {
@@ -1310,6 +1332,7 @@ const Page = () => {
       display: 'flex',
       type: 'singleSelect',
       valueOptions: getFilterOptions('locationTypeName'),
+      filterOperators: getFilterOperators('locationTypeName'),
       renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
@@ -1355,6 +1378,7 @@ const Page = () => {
       display: 'flex',
       type: 'singleSelect',
       valueOptions: getFilterOptions('cityName'),
+      filterOperators: getFilterOperators('cityName'),
       renderHeader: () => {
         return (
           <>
@@ -1378,6 +1402,7 @@ const Page = () => {
       display: 'flex',
       type: 'singleSelect',
       valueOptions: getFilterOptions('stateName'),
+      filterOperators: getFilterOperators('stateName'),
       renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
@@ -1401,6 +1426,7 @@ const Page = () => {
       display: 'flex',
       type: 'singleSelect',
       valueOptions: getFilterOptions('regionName'),
+      filterOperators: getFilterOperators('regionName'),
       renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
@@ -1469,6 +1495,7 @@ const Page = () => {
       display: 'flex',
       type: 'singleSelect',
       valueOptions: getFilterOptions('managerName'),
+      filterOperators: getFilterOperators('managerName'),
       renderCell: (params: any) => (
         <>
           {isLoadingLocations ? (
@@ -1521,6 +1548,7 @@ const Page = () => {
       display: 'flex',
       type: 'singleSelect',
       valueOptions: getFilterOptions('statusName'),
+      filterOperators: getFilterOperators('statusName'),
       renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
