@@ -22,12 +22,13 @@ import { useEffect, useState, useRef } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { GetUserDetailsResponse, UpdateUserRequest, Workspace, WorkspaceChange } from '@/types/user';
-import { userApi } from '@/app/api/Users';
 import { useUI } from '@/lib/hooks/use-ui';
 import { storageApi } from '@/app/api/storage';
 import { useRouter } from 'next/navigation';
 import Autocomplete from '@mui/material/Autocomplete';
 import { useAuthStore } from '@/lib/stores/auth-store';
+import { useUpdateUserDetails, useDeleteUser } from '@/lib/hooks/use-user-details';
+import { USER_DETAILS_MESSAGES } from '@/lib/constants/profile-messages';
 
 // Module-level cache to persist across component remounts
 const downloadedProfilePictures = new Map<string, string>();
@@ -38,7 +39,6 @@ interface UserGeneralSettingsProps {
   user?: GetUserDetailsResponse | null;
   workspaces?: Workspace[];
   loading?: boolean;
-  onUserUpdate?: (userId: string) => Promise<GetUserDetailsResponse>;
   isEdit?: boolean;
   onEditChange?: (isEdit: boolean) => void;
   profilePicture?: string | null;
@@ -53,7 +53,6 @@ export const UserGeneralSettings = ({
   user,
   workspaces = [],
   loading = false,
-  onUserUpdate,
   isEdit = false,
   onEditChange,
   profilePicture: propProfilePicture = null,
@@ -71,6 +70,10 @@ export const UserGeneralSettings = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { showSnackbar } = useUI();
+
+  // Mutation hooks
+  const updateUserMutation = useUpdateUserDetails();
+  const deleteUserMutation = useDeleteUser();
 
   // Get current user's system admin status
   const currentUser = useAuthStore(state => state.user);
@@ -104,7 +107,6 @@ export const UserGeneralSettings = ({
   const downloadProfilePicture = async (profilePath: string) => {
     // Check module-level cache to prevent duplicate downloads across remounts
     if (downloadedProfilePictures.has(profilePath)) {
-      console.log('Using cached profile picture for:', profilePath);
       const cachedUrl = downloadedProfilePictures.get(profilePath)!;
       onProfilePictureChange?.(cachedUrl);
       return;
@@ -112,14 +114,12 @@ export const UserGeneralSettings = ({
 
     // Check if download is already in progress
     if (ongoingDownloads.has(profilePath)) {
-      console.log('Waiting for ongoing download:', profilePath);
       const profilePictureDataUrl = await ongoingDownloads.get(profilePath)!;
       onProfilePictureChange?.(profilePictureDataUrl);
       return;
     }
 
     // Start new download
-    console.log('Downloading profile picture:', profilePath);
     const downloadPromise = storageApi.downloadFile(profilePath);
     ongoingDownloads.set(profilePath, downloadPromise);
 
@@ -132,7 +132,6 @@ export const UserGeneralSettings = ({
 
       onProfilePictureChange?.(profilePictureDataUrl);
     } catch (error) {
-      console.error('Error downloading profile picture:', error);
       ongoingDownloads.delete(profilePath);
       throw error;
     }
@@ -148,7 +147,7 @@ export const UserGeneralSettings = ({
 
   const handleSave = async () => {
     if (!user?.id) {
-      showSnackbar('error', 'User ID not found');
+      showSnackbar('error', USER_DETAILS_MESSAGES.USER_ID_NOT_FOUND);
       return;
     }
 
@@ -157,7 +156,6 @@ export const UserGeneralSettings = ({
 
       // Calculate workspace changes (only if current user is system admin)
       const workspaceChanges = isCurrentUserSystemAdmin ? getWorkspaceChanges() : [];
-      console.log('Workspace changes:', workspaceChanges);
 
       // Prepare update data - exclude workspaces and isSystemAdmin from formData if not system admin
       const { workspaces, isSystemAdmin, ...otherFormData } = formData;
@@ -171,17 +169,13 @@ export const UserGeneralSettings = ({
         ...(isCurrentUserSystemAdmin && { isSystemAdmin }),
       };
 
-      const response = await userApi.updateUser(user.id, updateData);
-      showSnackbar('success', 'User updated successfully');
+      // Use mutation hook - cache is automatically updated via onSuccess
+      await updateUserMutation.mutateAsync({ userId: user.id, data: updateData });
+      showSnackbar('success', USER_DETAILS_MESSAGES.UPDATE_SUCCESS);
 
       // Clear cache for this profile picture so the updated one can be downloaded
       if (user.profilePicture) {
         downloadedProfilePictures.delete(user.profilePicture);
-      }
-
-      // Refetch user details to get the updated data
-      if (onUserUpdate) {
-        await onUserUpdate(user.id);
       }
 
       // Reset file selection flag so the new profile picture from server will be displayed
@@ -189,9 +183,8 @@ export const UserGeneralSettings = ({
 
       onEditChange?.(false);
       handleClose();
-    } catch (error) {
-      console.error('Error updating user:', error);
-      showSnackbar('error', error?.error?.error);
+    } catch (error: any) {
+      showSnackbar('error', error?.error?.error || USER_DETAILS_MESSAGES.UPDATE_ERROR);
     } finally {
       setIsSaving(false);
     }
@@ -235,7 +228,6 @@ export const UserGeneralSettings = ({
   };
 
   const handleWorkspaceChange = (selectedWorkspaces: number[]) => {
-    console.log('Workspace selection changed:', selectedWorkspaces);
     onFormDataChange?.({
       ...formData,
       workspaces: selectedWorkspaces,
@@ -287,15 +279,13 @@ export const UserGeneralSettings = ({
           ...formData,
           profilePicture: uploadResponse.objectName,
         };
-        console.log('Updated form data with new profile picture:', updated);
         onFormDataChange?.(updated);
 
         // Keep the preview image displayed (don't reset hasNewFileSelected)
         // The preview will remain until the user saves or cancels
-        showSnackbar('success', 'Profile picture uploaded successfully');
+        showSnackbar('success', USER_DETAILS_MESSAGES.UPLOAD_SUCCESS);
       } catch (error) {
-        console.error('Error uploading profile picture:', error);
-        showSnackbar('error', 'Failed to upload profile picture');
+        showSnackbar('error', USER_DETAILS_MESSAGES.UPLOAD_ERROR);
         // Revert to original profile picture on error
         if (user?.profilePicture) {
           downloadProfilePicture(user.profilePicture);
@@ -323,20 +313,19 @@ export const UserGeneralSettings = ({
 
   const handleDeleteConfirm = async () => {
     if (!user?.id) {
-      showSnackbar('error', 'User ID not found');
+      showSnackbar('error', USER_DETAILS_MESSAGES.USER_ID_NOT_FOUND);
       return;
     }
 
     try {
       setIsDeleting(true);
-      await userApi.DeleteUserIndividual(user.id);
-      showSnackbar('success', 'User deleted successfully');
+      await deleteUserMutation.mutateAsync(user.id);
+      showSnackbar('success', USER_DETAILS_MESSAGES.DELETE_SUCCESS);
 
       // Navigate to user list page
       router.push(paths.dashboard.users.index);
     } catch (error) {
-      console.error('Error deleting user:', error);
-      showSnackbar('error', 'Failed to delete user');
+      showSnackbar('error', USER_DETAILS_MESSAGES.DELETE_ERROR);
     } finally {
       setIsDeleting(false);
       setIsDeleteModalOpen(false);

@@ -36,7 +36,10 @@ class UserApi {
     return handleApiCall<UserStatsWidgetDTO>(() =>
       axios.get(apiURL, {
         timeout: parseInt(environmentTimeout),
-        headers: getHeaders(),
+        headers: {
+          ...getHeaders(),
+          'Cache-Control': 'no-cache',
+        },
       })
     );
   }
