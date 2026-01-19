@@ -5,17 +5,15 @@ import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import {
-  Box, useMediaQuery,
-
+  Box,
+  useMediaQuery,
   Typography,
   Stack,
   OutlinedInput,
-
   Button,
   IconButton,
   Paper,
   Avatar,
-
   Divider,
   Tooltip,
   TextField,
@@ -39,7 +37,6 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowUp,
-
   faCopy,
   faPencil,
   faComment,
@@ -47,10 +44,8 @@ import {
   faPenToSquare,
   faGear,
   faStar,
-
   faArrowUpRightFromSquare,
   faCalendarDay,
-
   faDatabase,
   faBrain,
   faHardHat,
@@ -64,12 +59,10 @@ import {
   faLocationDot,
   faFile,
   faFilter,
-
   faChevronDown,
   faCircleNodes,
   faAnglesUpDown,
   faBookmark,
-
   faBoxOpen,
   faRefresh,
   faArrowDown,
@@ -133,7 +126,14 @@ const Page = () => {
   const shouldShowAIAgents = user?.email && allowedEmails.includes(user.email);
 
   const isModuleWithAPI = (option: string): boolean => {
-    return option === 'Hub' || option === 'Insight' || option === 'Portfolio Compass' || option === 'Resource Intelligence' || option === 'Market Pulse';
+    return (
+      option === 'Hub' ||
+      option === 'Insight' ||
+      option === 'Portfolio Compass' ||
+      option === 'Resource Intelligence' ||
+      option === 'Market Pulse' ||
+      option === 'Mesec - CDD'
+    );
   };
   const [searchInput, setSearchInput] = useState<string>('');
   const [showSuggestions, setShowSuggestions] = useState<boolean>(false);
@@ -172,6 +172,13 @@ const Page = () => {
       avatar: '/assets/ai-images/agent-3.png',
       iconColor: theme.palette.mode === 'dark' ? '#ffffff' : '#1a1a1a',
       iconBgColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5',
+    },
+    {
+      name: 'Mesec - CDD',
+      icon: faDatabase,
+      avatar: '/assets/ai-images/agent-4.png',
+      iconColor: '#10b981',
+      iconBgColor: theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)',
     },
   ];
   const [viewMode, setViewMode] = useState<'prompt' | 'results'>('prompt');
@@ -244,7 +251,9 @@ const Page = () => {
   const [dashboardState, setDashboardState] = useState<any>(null);
   const [isLoadingDashboardState, setIsLoadingDashboardState] = useState<boolean>(false);
   const [dashboardUpdatedAt, setDashboardUpdatedAt] = useState<string | null>(null);
-  const [dashboards, setDashboards] = useState<Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }>>([]);
+  const [dashboards, setDashboards] = useState<
+    Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }>
+  >([]);
   const [isLoadingDashboards, setIsLoadingDashboards] = useState<boolean>(false);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
@@ -272,9 +281,11 @@ const Page = () => {
 
     // Dispatch event to filter by category in side nav
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('augmentAiFilterCategory', {
-        detail: { category: category }
-      }));
+      window.dispatchEvent(
+        new CustomEvent('augmentAiFilterCategory', {
+          detail: { category: category },
+        })
+      );
     }
   };
 
@@ -311,32 +322,29 @@ const Page = () => {
   const [currentVisualsStructure, setCurrentVisualsStructure] = useState<{ kpis: any[]; charts: any[] } | null>(null);
 
   // Derived list of unique dashboard categories (matches side nav logic)
-  const categoryMenuItems = useMemo(
-    () => {
-      const categories = Array.from(
-        new Set(
-          dashboards.map(d => {
-            const apiCategory = d.category;
-            return (apiCategory && apiCategory.trim() !== '') ? apiCategory : 'General';
-          })
-        )
-      ).sort((a, b) => {
-        if (a === 'General') return -1;
-        if (b === 'General') return 1;
-        return a.localeCompare(b);
-      });
+  const categoryMenuItems = useMemo(() => {
+    const categories = Array.from(
+      new Set(
+        dashboards.map(d => {
+          const apiCategory = d.category;
+          return apiCategory && apiCategory.trim() !== '' ? apiCategory : 'General';
+        })
+      )
+    ).sort((a, b) => {
+      if (a === 'General') return -1;
+      if (b === 'General') return 1;
+      return a.localeCompare(b);
+    });
 
-      return categories.map(category => ({
-        title: category,
-        onClick: () => {
-          setIsNewCategoryMode(false);
-          setSelectedCategory(category);
-          setCategoryName('');
-        },
-      }));
-    },
-    [dashboards],
-  );
+    return categories.map(category => ({
+      title: category,
+      onClick: () => {
+        setIsNewCategoryMode(false);
+        setSelectedCategory(category);
+        setCategoryName('');
+      },
+    }));
+  }, [dashboards]);
 
   useEffect(() => {
     const handleApiCallStarted = () => {
@@ -435,6 +443,7 @@ const Page = () => {
       'Portfolio Compass': 'Portfolio Compass',
       'Resource Intelligence': 'Resource Intelligence',
       'Market Pulse': 'Market Pulse',
+      'Mesec - CDD': 'Mesec - CDD',
     };
     setSelectedAugmentOption(optionMap[newOption] || `Augment: ${newOption}`);
 
@@ -491,7 +500,9 @@ const Page = () => {
               ? 'Resource Intelligence'
               : toggleOption === 'Market Pulse'
                 ? 'Market Pulse'
-                : 'Athenahub');
+                : toggleOption === 'Mesec - CDD'
+                  ? 'Mesec - CDD'
+                  : 'Athenahub');
       console.log(`📋 Search dialog: Fetching chat history for model: ${modelToUse}`);
 
       const response = await augmentAiApi.getChatHistory({
@@ -528,7 +539,9 @@ const Page = () => {
               ? 'Resource Intelligence'
               : model === 'Market Pulse'
                 ? 'Market Pulse'
-                : 'Hub';
+                : model === 'Mesec - CDD'
+                  ? 'Mesec - CDD'
+                  : 'Hub';
 
       if (expectedToggleOption === toggleOption) {
         fetchChatHistoryForSearch(model);
@@ -628,14 +641,14 @@ const Page = () => {
   const groupedChatHistory = groupChatsByPeriod(chatHistory);
   const filteredChatHistory = searchQuery.trim()
     ? groupedChatHistory
-      .map(section => {
-        const filteredChats = section.chats.filter(chat => chat.title.toLowerCase().includes(searchQuery.toLowerCase()));
-        return {
-          ...section,
-          chats: filteredChats,
-        };
-      })
-      .filter(section => section.chats.length > 0)
+        .map(section => {
+          const filteredChats = section.chats.filter(chat => chat.title.toLowerCase().includes(searchQuery.toLowerCase()));
+          return {
+            ...section,
+            chats: filteredChats,
+          };
+        })
+        .filter(section => section.chats.length > 0)
     : groupedChatHistory;
 
   const handleNewChatClick = () => {
@@ -938,7 +951,6 @@ const Page = () => {
             const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
             setDashboardState(visualsData);
             setDashboardUpdatedAt(state?.state?.updated_at || null);
-
           } catch (error) {
             console.error('❌ Error reloading dashboard state:', error);
           }
@@ -963,8 +975,8 @@ const Page = () => {
       const markerRegex = /\n\s*# ---- NEXT QUERY ----\s*\n/g;
       const parts = editQueriesText
         .split(markerRegex)
-        .map((p) => p.trim())
-        .filter((p) => p.length > 0);
+        .map(p => p.trim())
+        .filter(p => p.length > 0);
 
       const response = await augmentAiApi.updateDashboardQueries({
         dashboard_id: selectedDashboard.dashboard_id,
@@ -977,12 +989,10 @@ const Page = () => {
 
       // Reload dashboard state to show updated data
       if (response && response.success) {
-
         setIsLoadingDashboardState(true);
 
         try {
           const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
-
 
           const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
           setDashboardState(visualsData);
@@ -1150,8 +1160,8 @@ const Page = () => {
             dashboards.map(d => {
               const apiCategory = d.category;
               return apiCategory && apiCategory.trim() !== '' ? apiCategory : 'General';
-            }),
-          ),
+            })
+          )
         );
 
         if (categories.includes('General')) {
@@ -1209,9 +1219,7 @@ const Page = () => {
 
       // Determine the category to use
       // If in new category mode, use the categoryName value; otherwise use selectedCategory
-      const finalCategory = isNewCategoryMode 
-        ? categoryName.trim() 
-        : (selectedCategory || categoryName.trim());
+      const finalCategory = isNewCategoryMode ? categoryName.trim() : selectedCategory || categoryName.trim();
 
       const response = await augmentAiApi.saveDashboard({
         dashboard_name: dashboardName,
@@ -1238,7 +1246,8 @@ const Page = () => {
           const fetchDashboards = async () => {
             try {
               const dashResponse = await augmentAiApi.listDashboards();
-              let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }> = [];
+              let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }> =
+                [];
 
               if (Array.isArray(dashResponse)) {
                 dashboardArray = dashResponse;
@@ -1246,7 +1255,7 @@ const Page = () => {
                 dashboardArray = (dashResponse as any).dashboards || (dashResponse as any).data || [];
               }
 
-              dashboardArray = dashboardArray.map((dashboard) => {
+              dashboardArray = dashboardArray.map(dashboard => {
                 // Only use category from API, default to "General" if not provided
                 return {
                   ...dashboard,
@@ -1294,7 +1303,9 @@ const Page = () => {
                   ? 'Resource Intelligence'
                   : toggleOption === 'Market Pulse'
                     ? 'Market Pulse'
-                    : 'Athenahub';
+                    : toggleOption === 'Mesec - CDD'
+                      ? 'Mesec - CDD'
+                      : 'Athenahub';
           console.log(`📋 Bookmark dialog: Fetching pinned chat history for model: ${model}`);
 
           const response = await augmentAiApi.getChatHistory({
@@ -1368,59 +1379,65 @@ const Page = () => {
     return scrollElement;
   };
 
-  const allSuggestions = useMemo(
-    () => {
-      if (toggleOption === 'Hub') {
-        return [
-          'How do I configure asset categories within the platform?',
-          'How do I add part definitions to asset records?',
-          'What are the steps to manage and configure asset statuses, including transitions and access permissions?',
-          'How can I create and assign tasks in the Task Management system?',
-          'How do I track task statuses, approvals, and manage task details and comments?',
-          'What are the steps to create a new work order in the Work Order Listing Page?',
-        ];
-      } else if (toggleOption === 'Resource Intelligence') {
-        return [
-          "What are INA's main business segments and their performance?",
-          'How is INA addressing environmental challenges in its operations?',
-          "How did INA's E&P, Refining & Marketing, and Retail segments perform from 2022–2024, and which is most vulnerable to margin erosion vs best positioned for EBITDA growth in the next two years?",
-          "Which of INA's major CAPEX projects (Rijeka upgrade, solar, geothermal, hydrogen, biomethane) are likely to become cash-positive within five years, and which are strategic but lower-return?",
-          'How have EU regulations (windfall tax, carbon costs, CSRD, fuel caps) affected INA since 2022, and which risk-mitigation strategies would best protect profitability under different regulatory scenarios?',
-        ];
-      } else if (toggleOption === 'Market Pulse') {
-        return [
-          'What are our major credit and market risk exposures?',
-          'How effective have our hedging strategies been in mitigating financial risks?',
-          'What market share trends can we observe from our financial data?',
-          'How has our net income margin evolved over the past three years?',
-          'Which Podravka segment has led profitability in the past 2–3 years, and which offers the most margin-upside ahead?',
-          "Which packaging and raw materials have driven Podravka's gross-margin pressure over the last eight quarters, and how can costs be stabilized next year?",
-        ];
-      } else if (toggleOption === 'Portfolio Compass') {
-        return [
-          'How sustainable is the dividend policy of €1.20 per share given the financial performance?',
-          'How concerning is the increase in net debt from €150.7 million to €193.4 million?',
-          "How does the current ratio decline from 1.4 to 1.2 impact the company's liquidity position?",
-          'How have rising coffee and cocoa prices affected our gross margins and which product lines were hit hardest over the past two years?',
-          'What strategies (hedging, reformulation, pricing) could best offset rising coffee and cocoa costs based on our financial data?',
-          'How does our exposure to coffee and cocoa price volatility compare with industry peers, and what do our financials reveal about relative impact?',
-          'If coffee and cocoa prices rise another 15% next year, how would this affect profitability and which business units need contingency plans?',
-        ];
-      } else {
-        // Default to Insight questions
-        return [
-          'Which assets are likely to fail in the next six months?',
-          'Generate a comprehensive performance report for each installation vendor by year.',
-          'Provide comprehensive report on assets for year 2022-2023.',
-          'Which teams have installed assets with the highest installer experience across all regions?',
-          'Which assets require our attention based on their status and fault date?',
-          'Identify installers with the highest number of asset failures',
-          'How many assets are currently marked as Inventory, Faulty, RMA, In Transit, Scrap, Consumable?',
-        ];
-      }
-    },
-    [toggleOption]
-  );
+  const allSuggestions = useMemo(() => {
+    if (toggleOption === 'Hub') {
+      return [
+        'How do I configure asset categories within the platform?',
+        'How do I add part definitions to asset records?',
+        'What are the steps to manage and configure asset statuses, including transitions and access permissions?',
+        'How can I create and assign tasks in the Task Management system?',
+        'How do I track task statuses, approvals, and manage task details and comments?',
+        'What are the steps to create a new work order in the Work Order Listing Page?',
+      ];
+    } else if (toggleOption === 'Resource Intelligence') {
+      return [
+        "What are INA's main business segments and their performance?",
+        'How is INA addressing environmental challenges in its operations?',
+        "How did INA's E&P, Refining & Marketing, and Retail segments perform from 2022–2024, and which is most vulnerable to margin erosion vs best positioned for EBITDA growth in the next two years?",
+        "Which of INA's major CAPEX projects (Rijeka upgrade, solar, geothermal, hydrogen, biomethane) are likely to become cash-positive within five years, and which are strategic but lower-return?",
+        'How have EU regulations (windfall tax, carbon costs, CSRD, fuel caps) affected INA since 2022, and which risk-mitigation strategies would best protect profitability under different regulatory scenarios?',
+      ];
+    } else if (toggleOption === 'Market Pulse') {
+      return [
+        'What are our major credit and market risk exposures?',
+        'How effective have our hedging strategies been in mitigating financial risks?',
+        'What market share trends can we observe from our financial data?',
+        'How has our net income margin evolved over the past three years?',
+        'Which Podravka segment has led profitability in the past 2–3 years, and which offers the most margin-upside ahead?',
+        "Which packaging and raw materials have driven Podravka's gross-margin pressure over the last eight quarters, and how can costs be stabilized next year?",
+      ];
+    } else if (toggleOption === 'Mesec - CDD') {
+      return [
+        'What are the key compliance requirements for customer due diligence?',
+        'How can we improve our KYC processes?',
+        'What are the latest regulatory updates affecting our CDD procedures?',
+        'Which customer segments require enhanced due diligence?',
+        'What are the common red flags in customer transactions?',
+        'How can we streamline our customer onboarding while maintaining compliance?',
+      ];
+    } else if (toggleOption === 'Portfolio Compass') {
+      return [
+        'How sustainable is the dividend policy of €1.20 per share given the financial performance?',
+        'How concerning is the increase in net debt from €150.7 million to €193.4 million?',
+        "How does the current ratio decline from 1.4 to 1.2 impact the company's liquidity position?",
+        'How have rising coffee and cocoa prices affected our gross margins and which product lines were hit hardest over the past two years?',
+        'What strategies (hedging, reformulation, pricing) could best offset rising coffee and cocoa costs based on our financial data?',
+        'How does our exposure to coffee and cocoa price volatility compare with industry peers, and what do our financials reveal about relative impact?',
+        'If coffee and cocoa prices rise another 15% next year, how would this affect profitability and which business units need contingency plans?',
+      ];
+    } else {
+      // Default to Insight questions
+      return [
+        'Which assets are likely to fail in the next six months?',
+        'Generate a comprehensive performance report for each installation vendor by year.',
+        'Provide comprehensive report on assets for year 2022-2023.',
+        'Which teams have installed assets with the highest installer experience across all regions?',
+        'Which assets require our attention based on their status and fault date?',
+        'Identify installers with the highest number of asset failures',
+        'How many assets are currently marked as Inventory, Faulty, RMA, In Transit, Scrap, Consumable?',
+      ];
+    }
+  }, [toggleOption]);
 
   const filteredSuggestions = useMemo(() => {
     if (!searchInput.trim()) {
@@ -1466,7 +1483,7 @@ const Page = () => {
         try {
           sessionData = await augmentAiApi.checkSession();
           console.log('📊 Session data received:', sessionData);
-        } catch (sessionError) { }
+        } catch (sessionError) {}
 
         if (!sessionData || !sessionData.authenticated) {
           if (!jwtToken) {
@@ -1844,9 +1861,9 @@ const Page = () => {
             prev.map(prevItem =>
               prevItem.id === item.id
                 ? {
-                  ...prevItem,
-                  showQuestionMore: needsTruncation && !(prevItem.questionExpanded ?? false),
-                }
+                    ...prevItem,
+                    showQuestionMore: needsTruncation && !(prevItem.questionExpanded ?? false),
+                  }
                 : prevItem
             )
           );
@@ -2199,12 +2216,12 @@ const Page = () => {
           }
 
           // Assign categories to dashboards - only use API category, default to "General" if not provided or null
-          dashboardArray = dashboardArray.map((dashboard) => {
+          dashboardArray = dashboardArray.map(dashboard => {
             // Use category from API if available and not null/empty, otherwise default to "General"
             const apiCategory = dashboard.category;
             return {
               ...dashboard,
-              category: (apiCategory && apiCategory.trim() !== '') ? apiCategory : 'General', // Only use API category if valid, default to "General"
+              category: apiCategory && apiCategory.trim() !== '' ? apiCategory : 'General', // Only use API category if valid, default to "General"
             };
           });
 
@@ -2262,12 +2279,11 @@ const Page = () => {
           model,
         });
 
-
-
         const isInsight = model === 'Athena Insight';
         const isPortfolioCompass = model === 'Portfolio Compass';
         const isResourceIntelligence = model === 'Resource Intelligence';
         const isMarketPulse = model === 'Market Pulse';
+        const isMesecCDD = model === 'Mesec - CDD';
         setCurrentChatId(chat_id);
 
         let newToggleOption = 'Hub';
@@ -2279,12 +2295,13 @@ const Page = () => {
           newToggleOption = 'Resource Intelligence';
         } else if (isMarketPulse) {
           newToggleOption = 'Market Pulse';
+        } else if (isMesecCDD) {
+          newToggleOption = 'Mesec - CDD';
         }
 
         setToggleOption(newToggleOption);
         if (typeof window !== 'undefined') {
           localStorage.setItem('augmentAiToggleOption', newToggleOption);
-
         }
 
         const optionMap: { [key: string]: string } = {
@@ -2295,9 +2312,9 @@ const Page = () => {
           'Portfolio Compass': 'Portfolio Compass',
           'Resource Intelligence': 'Resource Intelligence',
           'Market Pulse': 'Market Pulse',
+          'Mesec - CDD': 'Mesec - CDD',
         };
         setSelectedAugmentOption(optionMap[newToggleOption] || `Augment: ${newToggleOption}`);
-
 
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
@@ -2318,7 +2335,9 @@ const Page = () => {
                 ? 'Resource Intelligence'
                 : newToggleOption === 'Market Pulse'
                   ? 'Market Pulse'
-                  : 'Athenahub';
+                  : newToggleOption === 'Mesec - CDD'
+                    ? 'Mesec - CDD'
+                    : 'Athenahub';
         const newUrl = `${paths.dashboard.augmentAi.index}?chat_id=${encodeURIComponent(chat_id)}&module=${encodeURIComponent(moduleParam)}`;
         router.replace(newUrl, { scroll: false });
 
@@ -2375,13 +2394,11 @@ const Page = () => {
 
           setConversationHistory(parsedHistory);
 
-
           const contextMessages = parsedHistory.flatMap((item: any) => [
             { role: 'user', content: item.query },
             { role: 'assistant', content: item.response },
           ]);
           setConversationContext(contextMessages);
-
         }
       } catch (error: any) {
         // console.error('❌ Error loading chat details:', error);
@@ -2468,6 +2485,7 @@ const Page = () => {
       'Portfolio Compass': 'Portfolio Compass',
       'Resource Intelligence': 'Resource Intelligence',
       'Market Pulse': 'Market Pulse',
+      'Mesec - CDD': 'Mesec - CDD',
     };
     const model = modelMap[moduleParam] || moduleParam;
 
@@ -2521,7 +2539,6 @@ const Page = () => {
   };
 
   const handleAugmentMenuClose = () => {
-
     setAugmentMenuAnchorEl(null);
   };
 
@@ -2540,11 +2557,12 @@ const Page = () => {
       'Portfolio Compass': 'Portfolio Compass',
       'Resource Intelligence': 'Resource Intelligence',
       'Market Pulse': 'Market Pulse',
+      'Mesec - CDD': 'Mesec - CDD',
     };
     const toggleValue = menuToToggleMap[option] || option.replace('Augment: ', '');
     handleToggleOptionChange(toggleValue);
 
-    const moduleOptions = ['Augment: Hub', 'Augment: Insight', 'Safety', 'Asset', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse'];
+    const moduleOptions = ['Augment: Hub', 'Augment: Insight', 'Safety', 'Asset', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD'];
     if (viewMode === 'results' && moduleOptions.includes(option)) {
       setViewMode('prompt');
     }
@@ -2553,7 +2571,6 @@ const Page = () => {
   };
 
   const handleFileDrop = (acceptedFiles: File[]) => {
-
     setFiles(acceptedFiles);
     if ((toggleOption === 'Safety' || toggleOption === 'Asset') && acceptedFiles.length > 0) {
       if (submittedQuery && fullResponse) {
@@ -2584,7 +2601,6 @@ const Page = () => {
       progressBarStartTimeRef.current = null;
 
       if (toggleOption === 'Safety') {
-
         setSafetyResults(null);
         setSafetyImagePreview(null);
         setSafetyAnalyzedImage(null);
@@ -2593,7 +2609,6 @@ const Page = () => {
       }
 
       if (toggleOption === 'Asset') {
-
         setAssetResults(null);
         setAssetImagePreview(null);
         setAssetAnalyzedImage(null);
@@ -2602,7 +2617,6 @@ const Page = () => {
       }
 
       setTimeout(() => {
-
         setSelectedAugmentOption(toggleOption);
         const query =
           toggleOption === 'Safety'
@@ -2615,7 +2629,6 @@ const Page = () => {
         setSubmittedQuery(query);
         setViewMode('results');
         setActiveTab('response');
-
 
         setTimeout(() => {
           const scrollElement = getScrollableElement();
@@ -2858,16 +2871,17 @@ const Page = () => {
                       </Stack>
                     </MenuItem>
 
-                    {shouldShowAIAgents && (
-                      <>
+                    {shouldShowAIAgents && [
                         <Divider
+                          key="agents-divider"
                           sx={{
                             borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
                           }}
-                        />
+                        />,
 
-                        {/* AUGMENT Agents Separator - Only visible for allowed emails */}
+                        /* AUGMENT Agents Separator - Only visible for allowed emails */
                         <Box
+                          key="agents-header"
                           sx={{
                             px: 2,
                             py: 1,
@@ -2885,10 +2899,10 @@ const Page = () => {
                           >
                             Agents
                           </Typography>
-                        </Box>
+                        </Box>,
 
-                        {/* AI Agents Menu Items */}
-                        {aiAgents.map((agent, index) => (
+                        /* AI Agents Menu Items */
+                        ...aiAgents.map((agent) => (
                           <MenuItem
                             key={agent.name}
                             onClick={() => handleAugmentMenuItemClick(agent.name)}
@@ -2919,9 +2933,8 @@ const Page = () => {
                               </Typography>
                             </Stack>
                           </MenuItem>
-                        ))}
-                      </>
-                    )}
+                        )),
+                    ]}
                   </Menu>
                 </>
               )}
@@ -3000,7 +3013,6 @@ const Page = () => {
     bookmarkDialogOpen,
   ]);
 
-
   if (isAuthenticating) {
     return (
       <Box
@@ -3039,7 +3051,6 @@ const Page = () => {
       </Box>
     );
   }
-
 
   if (authError) {
     return (
@@ -3248,10 +3259,7 @@ const Page = () => {
                           </Typography>
                         )}
                         {/* Action Buttons */}
-                        <Stack
-                          direction='row'
-                          gap={1}
-                        >
+                        <Stack direction='row' gap={1}>
                           <Button
                             variant='contained'
                             size='small'
@@ -3364,7 +3372,6 @@ const Page = () => {
                       </Box>
                     </Box>
                   ) : (
-
                     <Stack
                       direction='column'
                       justifyContent='center'
@@ -3731,14 +3738,17 @@ const Page = () => {
                               <>
                                 {(() => {
                                   // Group dashboards by category - dashboards without category go to "General"
-                                  const groupedDashboards = dashboards.reduce((acc, dashboard) => {
-                                    const category = dashboard.category || 'General';
-                                    if (!acc[category]) {
-                                      acc[category] = [];
-                                    }
-                                    acc[category].push(dashboard);
-                                    return acc;
-                                  }, {} as Record<string, typeof dashboards>);
+                                  const groupedDashboards = dashboards.reduce(
+                                    (acc, dashboard) => {
+                                      const category = dashboard.category || 'General';
+                                      if (!acc[category]) {
+                                        acc[category] = [];
+                                      }
+                                      acc[category].push(dashboard);
+                                      return acc;
+                                    },
+                                    {} as Record<string, typeof dashboards>
+                                  );
 
                                   // Filter categories if a category filter is selected
                                   const categoriesToShow = selectedCategoryFilter
@@ -3760,9 +3770,7 @@ const Page = () => {
                                         const hasMoreThan8 = categoryDashboards.length > 8;
 
                                         // Show first 8 dashboards if not expanded, all if expanded
-                                        const visibleDashboards = isExpanded
-                                          ? categoryDashboards
-                                          : categoryDashboards.slice(0, 8);
+                                        const visibleDashboards = isExpanded ? categoryDashboards : categoryDashboards.slice(0, 8);
 
                                         return (
                                           <Box key={category} sx={{ width: '100%', mt: categoryIndex === 0 ? 2 : 4 }}>
@@ -3782,7 +3790,7 @@ const Page = () => {
 
                                             {/* Dashboard Cards Grid */}
                                             <Grid container spacing={2}>
-                                              {visibleDashboards.map((dashboard) => {
+                                              {visibleDashboards.map(dashboard => {
                                                 const isSelected = selectedDashboard?.dashboard_id === dashboard.dashboard_id;
                                                 return (
                                                   <Grid item xs={12} sm={6} md={3} key={dashboard.dashboard_id}>
@@ -3790,12 +3798,14 @@ const Page = () => {
                                                       elevation={0}
                                                       onClick={() => {
                                                         if (typeof window !== 'undefined') {
-                                                          window.dispatchEvent(new CustomEvent('augmentAiLoadDashboard', {
-                                                            detail: {
-                                                              dashboard_id: dashboard.dashboard_id,
-                                                              dashboard_name: dashboard.dashboard_name,
-                                                            },
-                                                          }));
+                                                          window.dispatchEvent(
+                                                            new CustomEvent('augmentAiLoadDashboard', {
+                                                              detail: {
+                                                                dashboard_id: dashboard.dashboard_id,
+                                                                dashboard_name: dashboard.dashboard_name,
+                                                              },
+                                                            })
+                                                          );
                                                         }
                                                       }}
                                                       sx={{
@@ -3803,7 +3813,11 @@ const Page = () => {
                                                         py: 1.5,
                                                         borderRadius: '20px',
                                                         border: isSelected ? '2px solid' : '1px solid',
-                                                        borderColor: isSelected ? theme.palette.primary.main : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                                        borderColor: isSelected
+                                                          ? theme.palette.primary.main
+                                                          : theme.palette.mode === 'dark'
+                                                            ? 'rgba(255, 255, 255, 0.1)'
+                                                            : '#e0e0e0',
                                                         backgroundColor: isSelected
                                                           ? theme.palette.mode === 'dark'
                                                             ? theme.palette.common.white
@@ -3855,7 +3869,11 @@ const Page = () => {
                                                         sx={{
                                                           fontWeight: 500,
                                                           fontSize: '16px',
-                                                          color: isSelected ? theme.palette.primary.main : theme.palette.mode === 'dark' ? theme.palette.text.primary : '#1a1a1a',
+                                                          color: isSelected
+                                                            ? theme.palette.primary.main
+                                                            : theme.palette.mode === 'dark'
+                                                              ? theme.palette.text.primary
+                                                              : '#1a1a1a',
                                                           overflow: 'hidden',
                                                           textOverflow: 'ellipsis',
                                                           whiteSpace: 'nowrap',
@@ -4044,7 +4062,6 @@ const Page = () => {
                   inputContainerRef={inputContainerRef}
                 />
               )}
-
 
               {shouldShowAIAgents && !isDashboardMode && (
                 <Stack
@@ -4423,7 +4440,9 @@ const Page = () => {
                                       </Box>
                                     )}
                                     <Response
-                                      moduleType={toggleOption as 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse'}
+                                      moduleType={
+                                        toggleOption as 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse' | 'Mesec - CDD'
+                                      }
                                       submittedQuery={submittedQuery}
                                       currentChatId={currentChatId}
                                       conversationHistory={conversationHistory}
@@ -4452,9 +4471,7 @@ const Page = () => {
                                           setTimeout(async () => {
                                             try {
                                               const structure = extractVisualsStructure(visualData);
-                                              const dashboardName = submittedQuery.length > 50
-                                                ? submittedQuery.substring(0, 50) + '...'
-                                                : submittedQuery;
+                                              const dashboardName = submittedQuery.length > 50 ? submittedQuery.substring(0, 50) + '...' : submittedQuery;
 
                                               const response = await augmentAiApi.saveDashboard({
                                                 dashboard_name: dashboardName,
@@ -4475,7 +4492,13 @@ const Page = () => {
                                                   const fetchDashboards = async () => {
                                                     try {
                                                       const dashResponse = await augmentAiApi.listDashboards();
-                                                      let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }> = [];
+                                                      let dashboardArray: Array<{
+                                                        dashboard_id: string;
+                                                        dashboard_name: string;
+                                                        original_question: string;
+                                                        created_at: string;
+                                                        category?: string;
+                                                      }> = [];
 
                                                       if (Array.isArray(dashResponse)) {
                                                         dashboardArray = dashResponse;
@@ -4483,7 +4506,7 @@ const Page = () => {
                                                         dashboardArray = (dashResponse as any).dashboards || (dashResponse as any).data || [];
                                                       }
 
-                                                      dashboardArray = dashboardArray.map((dashboard) => {
+                                                      dashboardArray = dashboardArray.map(dashboard => {
                                                         // Only use category from API, default to "General" if not provided
                                                         return {
                                                           ...dashboard,
@@ -4557,7 +4580,13 @@ const Page = () => {
                                       onStopHandlerReady={handler => {
                                         stopHandlerRef.current = handler;
                                       }}
-                                      showSaveDashboard={toggleOption === 'Insight' && !!hubInsightVisualData?.charts && hubInsightVisualData.charts.length > 0 && !isStreaming && !!hubInsightResponse}
+                                      showSaveDashboard={
+                                        toggleOption === 'Insight' &&
+                                        !!hubInsightVisualData?.charts &&
+                                        hubInsightVisualData.charts.length > 0 &&
+                                        !isStreaming &&
+                                        !!hubInsightResponse
+                                      }
                                       onSaveDashboard={handleSaveDashboard}
                                     />
                                   </>
@@ -4640,7 +4669,7 @@ const Page = () => {
                           <FileDropzone
                             onDrop={handleFileDrop}
                             files={files}
-                            onUpload={() => { }}
+                            onUpload={() => {}}
                             onRemove={file => {
                               setFiles(files.filter(f => f !== file));
                             }}
@@ -4709,11 +4738,11 @@ const Page = () => {
                                       prev.map(prevItem =>
                                         prevItem.id === editingQuestionId
                                           ? {
-                                            ...prevItem,
-                                            query: q,
-                                            response: fullDemoResponse,
-                                            shouldStart: true,
-                                          }
+                                              ...prevItem,
+                                              query: q,
+                                              response: fullDemoResponse,
+                                              shouldStart: true,
+                                            }
                                           : prevItem
                                       )
                                     );
@@ -4761,7 +4790,7 @@ const Page = () => {
                                   setAssistantStepsDone(true);
                                   setAssistantStepsExpanded(false);
 
-                                  if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+                                  if (isModuleWithAPI(toggleOption)) {
                                     setAssistantStepsDelayComplete(false);
                                     setLoadingProgress(0);
                                   }
@@ -4913,11 +4942,11 @@ const Page = () => {
                                   prev.map(prevItem =>
                                     prevItem.id === editingQuestionId
                                       ? {
-                                        ...prevItem,
-                                        query: q,
-                                        response: fullDemoResponse,
-                                        shouldStart: true,
-                                      }
+                                          ...prevItem,
+                                          query: q,
+                                          response: fullDemoResponse,
+                                          shouldStart: true,
+                                        }
                                       : prevItem
                                   )
                                 );
@@ -4965,7 +4994,7 @@ const Page = () => {
                               setAssistantStepsDone(true);
                               setAssistantStepsExpanded(false);
 
-                              if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+                              if (isModuleWithAPI(toggleOption)) {
                                 setAssistantStepsDelayComplete(false);
                                 setLoadingProgress(0);
                               }
@@ -4977,7 +5006,7 @@ const Page = () => {
                               setShouldStartStreaming(false);
 
                               setTimeout(() => {
-                                if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+                                if (isModuleWithAPI(toggleOption)) {
                                   setPendingHubQuestion(q);
                                 }
                               }, 0);
@@ -5136,8 +5165,6 @@ const Page = () => {
         isRestoring={isRestoringDashboard}
         hasSelectedDashboard={!!selectedDashboard?.dashboard_id}
       />
-
-      {/* OLD COMMENT FOR REFERENCE - Edit Queries Modal */}
 
       {/* Edit Mappings Modal */}
       <EditMappingsModal

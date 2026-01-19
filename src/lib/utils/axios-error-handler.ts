@@ -95,22 +95,28 @@ export const handleApiError = (
  * @returns Promise that resolves with the response data or rejects with standardized error
  */
 export const handleApiCall = async <T>(axiosCall: () => Promise<any>, customErrorMessages?: { [key: number]: string }): Promise<T> => {
-  const response = await axiosCall();
+  try {
+    const response = await axiosCall();
 
-  // Check if response status is success
-  if (
-    response.status === HttpStatusCode.Ok ||
-    response.status === HttpStatusCode.Accepted ||
-    response.status === HttpStatusCode.Created ||
-    response.status === HttpStatusCode.NoContent
-  ) {
-    return response.data;
-  } else {
-    // Handle unexpected success status codes
-    throw {
-      error: 'Unexpected response status',
-      status: response.status,
-      data: response.data,
-    };
+    // Check if response status is success
+    if (
+      response.status === HttpStatusCode.Ok ||
+      response.status === HttpStatusCode.Accepted ||
+      response.status === HttpStatusCode.Created ||
+      response.status === HttpStatusCode.NoContent
+    ) {
+      return response.data;
+    } else {
+      // Handle unexpected success status codes
+      throw {
+        error: 'Unexpected response status',
+        status: response.status,
+        data: response.data,
+      };
+    }
+  } catch (error) {
+    // Transform the error using handleApiError for consistency
+    const apiError = handleApiError(error, customErrorMessages);
+    throw apiError;
   }
 };

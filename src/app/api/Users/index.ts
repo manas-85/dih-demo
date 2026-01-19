@@ -12,52 +12,36 @@ class UserApi {
    * @returns {Promise<FilterResponseDTO>}
    */
   async GetFilterOptions(): Promise<FilterResponseDTO> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Getting filter options...');
+    const environmentPassing = env.api().baseUrl;
+    const environmentTimeout = env.config().timeout;
+    const apiVersion = env.config().apiVersion;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+    const apiURL = createMultiOptionAPIString(environmentPassing, 'users/grid', 'filter-options', apiVersion);
 
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'users/grid', 'filter-options', apiVersion);
-
-        const data = await handleApiCall<FilterResponseDTO>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<FilterResponseDTO>(() =>
+      axios.get(apiURL, {
+        timeout: parseInt(environmentTimeout),
+        headers: getHeaders(),
+      })
+    );
   }
 
-  async GetUserCount(): Promise<any> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+  async GetUserCount(): Promise<UserStatsWidgetDTO> {
+    const environmentPassing = env.api().baseUrl;
+    const environmentTimeout = env.config().timeout;
+    const apiVersion = env.config().apiVersion;
 
-        const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'users/counts', apiVersion);
+    const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'users/counts', apiVersion);
 
-        const data = await handleApiCall<UserStatsWidgetDTO>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<UserStatsWidgetDTO>(() =>
+      axios.get(apiURL, {
+        timeout: parseInt(environmentTimeout),
+        headers: {
+          ...getHeaders(),
+          'Cache-Control': 'no-cache',
+        },
+      })
+    );
   }
 
   /**
@@ -65,75 +49,54 @@ class UserApi {
    * @param {any} incomingParams
    * @returns {Promise<UserGridResponseDTO>}
    */
-  async GetUserGridData(incomingParams?: any) {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Getting user grid data...');
+  async GetUserGridData(incomingParams?: any): Promise<UserGridResponseDTO> {
+    const environmentPassing = env.api().baseUrl;
+    const environmentTimeout = env.config().timeout;
+    const apiVersion = env.config().apiVersion;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+    const searchParams = {
+      page: incomingParams?.page + 1 || 1,
+      pageSize: incomingParams?.pageSize || 100,
+      sortModel: incomingParams?.sortModel || [
+        {
+          field: 'createdAt',
+          sort: 'desc',
+        },
+      ],
+      filterModel: incomingParams?.filterModel || incomingParams?.filterQuery || {},
+      globalSearch: incomingParams?.searchQuery || '',
+    };
 
-        const searchParams = {
-          page: incomingParams?.page + 1 || 1,
-          pageSize: incomingParams?.pageSize || 100,
-          sortModel: incomingParams?.sortModel || [
-            {
-              field: 'createdAt',
-              sort: 'desc',
-            },
-          ],
-          filterModel: incomingParams?.filterModel || incomingParams.filterQuery || {},
-          globalSearch: incomingParams?.searchQuery || '',
-        };
+    const apiURL = createMultiOptionAPIString(environmentPassing, 'users', 'grid', apiVersion);
 
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'users', 'grid', apiVersion);
-
-        const data = await handleApiCall<UserGridResponseDTO>(() =>
-          axios.post(apiURL, searchParams, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<UserGridResponseDTO>(() =>
+      axios.post(apiURL, searchParams, {
+        timeout: parseInt(environmentTimeout),
+        headers: getHeaders(),
+      })
+    );
   }
 
   /**
    * Create users queue
    * @param {CreateUsersQueueRequest} userData
-   * @returns {Promise<any>}
+   * @returns {Promise<{ data: any; status: number }>}
    */
-  async CreateUsersQueue(userData: CreateUsersQueueRequest) {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Creating user in queue...');
+  async CreateUsersQueue(userData: CreateUsersQueueRequest): Promise<{ data: any; status: number }> {
+    const environmentPassing = env.api().baseUrl;
+    const environmentTimeout = env.config().timeout;
+    const apiVersion = env.config().apiVersion;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+    const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'users', apiVersion, 'POST');
 
-        const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'users', apiVersion, 'POST');
+    const data = await handleApiCall<any>(() =>
+      axios.post(apiURL, userData, {
+        timeout: parseInt(environmentTimeout),
+        headers: getHeaders(),
+      })
+    );
 
-        const data = await handleApiCall<any>(() =>
-          axios.post(apiURL, userData, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve({
-          data: data,
-          status: 200,
-        });
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return { data, status: 200 };
   }
 
   /**
@@ -142,34 +105,20 @@ class UserApi {
    * @returns {Promise<CreateUserResponse>}
    */
   async createUser(request: CreateUserRequest): Promise<CreateUserResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Creating user...');
+    const environmentPassing = env.api().baseUrl;
+    const environmentTimeout = env.config().timeout;
+    const apiVersion = env.config().apiVersion;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+    const apiURL = `${environmentPassing}/api/${apiVersion}/users`;
 
-        const apiURL = `${environmentPassing}/api/${apiVersion}/users`;
+    const data = await handleApiCall<CreateUserResponse>(() =>
+      axios.post(apiURL, request, {
+        timeout: parseInt(environmentTimeout),
+        headers: getHeaders(),
+      })
+    );
 
-        const data = await handleApiCall<any>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve({
-          id: data?.id,
-          name: data?.name,
-          email: data?.email,
-          role: data?.role,
-          createdAt: data?.createdAt,
-        });
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return data;
   }
 
   /**
@@ -179,39 +128,24 @@ class UserApi {
    * @returns {Promise<UpdateUserResponse>}
    */
   async updateUser(userId: string, request: UpdateUserRequest): Promise<UpdateUserResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Updating user...');
+    const environmentPassing = env.api().baseUrl;
+    const environmentTimeout = env.config().timeout;
+    const apiVersion = env.config().apiVersion;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+    const apiURL = createAPIString(environmentPassing, 'users', userId, true, apiVersion);
 
-        const apiURL = createAPIString(environmentPassing, 'users', userId, true, apiVersion);
+    const data = await handleApiCall<UpdateUserResponse>(() =>
+      axios.patch(apiURL, request, {
+        timeout: parseInt(environmentTimeout),
+        headers: getHeaders(),
+      })
+    );
 
-        const data = await handleApiCall<any>(() =>
-          axios.patch(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve({
-          id: data?.id,
-          firstName: data?.firstName,
-          lastName: data?.lastName,
-          profilePicture: data?.profilePicture,
-          jobTitle: data?.jobTitle,
-          team: data?.team,
-          phoneNo: data?.phoneNo,
-          workspaces: data?.workspaces || [],
-          isSystemAdmin: data?.isSystemAdmin || false,
-          updatedAt: data?.updatedAt,
-        });
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return {
+      ...data,
+      workspaces: data?.workspaces || [],
+      isSystemAdmin: data?.isSystemAdmin || false,
+    };
   }
 
   /**
@@ -220,75 +154,46 @@ class UserApi {
    * @returns {Promise<GetUserDetailsResponse>}
    */
   async getUserDetails(userId: string): Promise<GetUserDetailsResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Getting user details...');
+    const environmentPassing = env.api().baseUrl;
+    const environmentTimeout = env.config().timeout;
+    const apiVersion = env.config().apiVersion;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+    const apiURL = createAPIString(environmentPassing, 'users', userId, true, apiVersion);
 
-        const apiURL = createAPIString(environmentPassing, 'users', userId, true, apiVersion);
+    const data = await handleApiCall<GetUserDetailsResponse>(() =>
+      axios.get(apiURL, {
+        timeout: parseInt(environmentTimeout),
+        headers: getHeaders(),
+      })
+    );
 
-        const data = await handleApiCall<any>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve({
-          id: data?.id,
-          firstName: data?.firstName,
-          lastName: data?.lastName,
-          fullName: data?.fullName,
-          email: data?.email,
-          profilePicture: data?.profilePicture,
-          jobTitle: data?.jobTitle,
-          team: data?.team,
-          phoneNo: data?.phoneNo,
-          workspaces: data?.workspaces || [],
-          isSystemAdmin: data?.isSystemAdmin || false,
-          createdAt: data?.createdAt,
-          updatedAt: data?.updatedAt,
-        });
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return {
+      ...data,
+      workspaces: data?.workspaces || [],
+      isSystemAdmin: data?.isSystemAdmin || false,
+    };
   }
 
   /**
    * Delete user individual
    * @param {string} userId
-   * @returns {Promise<any>}
+   * @returns {Promise<{ data: unknown; status: number }>}
    */
-  async DeleteUserIndividual(userId: string): Promise<any> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Deleting user...');
+  async DeleteUserIndividual(userId: string): Promise<{ data: unknown; status: number }> {
+    const environmentPassing = env.api().baseUrl;
+    const environmentTimeout = env.config().timeout;
+    const apiVersion = env.config().apiVersion;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+    const apiURL = createAPIString(environmentPassing, 'users', userId, false, apiVersion);
 
-        const apiURL = createAPIString(environmentPassing, 'users', userId, false, apiVersion);
+    const data = await handleApiCall<unknown>(() =>
+      axios.delete(apiURL, {
+        timeout: parseInt(environmentTimeout),
+        headers: getHeaders(),
+      })
+    );
 
-        const data = await handleApiCall<any>(() =>
-          axios.delete(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve({
-          data: data,
-          status: 200,
-        });
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return { data, status: 200 };
   }
 
   /**
@@ -297,173 +202,123 @@ class UserApi {
    * @returns {Promise<{ message: string; timestamp: string }>}
    */
   async logUserExport(exportFormat: string): Promise<{ message: string; timestamp: string }> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Logging user export audit...');
+    const environmentPassing = env.api().baseUrl;
+    const environmentTimeout = env.config().timeout;
+    const apiVersion = env.config().apiVersion;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+    const apiURL = `${environmentPassing}/api/${apiVersion}/users/export/audit`;
 
-        // Create the API URL for the export audit endpoint
-        const apiURL = `${environmentPassing}/api/${apiVersion}/users/export/audit`;
+    const requestBody = {
+      exportFormat: exportFormat,
+    };
 
-        // Request body with exportFormat
-        const requestBody = {
-          exportFormat: exportFormat,
-        };
+    const data = await handleApiCall<{ message?: string; timestamp?: string }>(() =>
+      axios.post(apiURL, requestBody, {
+        timeout: parseInt(environmentTimeout),
+        headers: getHeaders(),
+      })
+    );
 
-        const data = await handleApiCall<any>(() =>
-          axios.post(apiURL, requestBody, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve({
-          message: data?.message || 'Export audit logged successfully',
-          timestamp: data?.timestamp || new Date().toISOString(),
-        });
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return {
+      message: data?.message || 'Export audit logged successfully',
+      timestamp: data?.timestamp || new Date().toISOString(),
+    };
   }
 
   /**
    * Resend activation email
    * @param {string} userId
-   * @returns {Promise<any>}
+   * @returns {Promise<unknown>}
    */
-  async resendActivationEmail(userId: string): Promise<any> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Resending activation email...');
+  async resendActivationEmail(userId: string): Promise<unknown> {
+    const environmentPassing = env.api().baseUrl;
+    const environmentTimeout = env.config().timeout;
+    const apiVersion = env.config().apiVersion;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+    const apiURL = createMultiOptionAPIString(environmentPassing, 'users', `${userId}/resend-activation`, apiVersion);
 
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'users', `${userId}/resend-activation`, apiVersion);
-
-        const data = await handleApiCall<any>(() =>
-          axios.post(
-            apiURL,
-            {},
-            {
-              timeout: parseInt(environmentTimeout),
-              headers: getHeaders(),
-            }
-          )
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<unknown>(() =>
+      axios.post(
+        apiURL,
+        {},
+        {
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+        }
+      )
+    );
   }
 
   /**
    * Deactivate user
    * @param {string} userId
-   * @returns {Promise<any>}
+   * @returns {Promise<unknown>}
    */
-  async deactivateUser(userId: string): Promise<any> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Deactivating user...');
+  async deactivateUser(userId: string): Promise<unknown> {
+    const environmentPassing = env.api().baseUrl;
+    const environmentTimeout = env.config().timeout;
+    const apiVersion = env.config().apiVersion;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+    const apiURL = createMultiOptionAPIString(environmentPassing, 'users', `${userId}/deactivate`, apiVersion);
 
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'users', `${userId}/deactivate`, apiVersion);
-
-        const data = await handleApiCall<any>(() =>
-          axios.post(
-            apiURL,
-            {},
-            {
-              timeout: parseInt(environmentTimeout),
-              headers: getHeaders(),
-            }
-          )
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<unknown>(() =>
+      axios.post(
+        apiURL,
+        {},
+        {
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+        }
+      )
+    );
   }
 
   /**
    * Reactivate user
    * @param {string} userId
-   * @returns {Promise<any>}
+   * @returns {Promise<unknown>}
    */
-  async reactivateUser(userId: string): Promise<any> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Reactivating user...');
+  async reactivateUser(userId: string): Promise<unknown> {
+    const environmentPassing = env.api().baseUrl;
+    const environmentTimeout = env.config().timeout;
+    const apiVersion = env.config().apiVersion;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+    const apiURL = createMultiOptionAPIString(environmentPassing, 'users', `${userId}/activate`, apiVersion);
 
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'users', `${userId}/activate`, apiVersion);
-
-        const data = await handleApiCall<any>(() =>
-          axios.post(
-            apiURL,
-            {},
-            {
-              timeout: parseInt(environmentTimeout),
-              headers: getHeaders(),
-            }
-          )
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<unknown>(() =>
+      axios.post(
+        apiURL,
+        {},
+        {
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+        }
+      )
+    );
   }
 
   /**
    * Unlock user
    * @param {string} userId
-   * @returns {Promise<any>}
+   * @returns {Promise<unknown>}
    */
-  async unlockUser(userId: string): Promise<any> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Unlocking user...');
+  async unlockUser(userId: string): Promise<unknown> {
+    const environmentPassing = env.api().baseUrl;
+    const environmentTimeout = env.config().timeout;
+    const apiVersion = env.config().apiVersion;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+    const apiURL = createMultiOptionAPIString(environmentPassing, 'users', 'unlock-account', apiVersion);
 
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'users', 'unlock-account', apiVersion);
-
-        const data = await handleApiCall<any>(() =>
-          axios.post(
-            apiURL,
-            { userId },
-            {
-              timeout: parseInt(environmentTimeout),
-              headers: getHeaders(),
-            }
-          )
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<unknown>(() =>
+      axios.post(
+        apiURL,
+        { userId },
+        {
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+        }
+      )
+    );
   }
 }
 

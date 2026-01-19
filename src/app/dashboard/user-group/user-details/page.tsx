@@ -15,27 +15,21 @@ import { paths } from 'src/paths';
 import type { ChangeEvent } from 'react';
 import { AdminPermissionGuard } from 'src/components/guards/admin-permission-guard';
 import { useSearchParams } from 'next/navigation';
-import { userApi } from '@/app/api/Users';
-import { authApi } from '@/app/api/auth';
-import { WorkspacesApiInstance } from '@/app/api/workspaces';
-import { GetUserDetailsResponse, Workspace, UpdateUserRequest } from '@/types/user';
+import { useUserDetails, useResetPassword } from '@/lib/hooks/use-user-details';
+import { useWorkspaces } from '@/lib/hooks/use-workspaces';
+import { UpdateUserRequest } from '@/types/user';
 import { useAuthStore } from '@/lib/stores/auth-store';
 
 const tabs = [
   { label: 'General', value: 'general' },
-  // { label: 'License', value: 'license' },
   { label: 'Security', value: 'security' },
-  // { label: 'Activity log', value: 'activity' },
 ];
 
 const Page = () => {
   const searchParams = useSearchParams();
   const userId = searchParams.get('userId');
   const tabParam = searchParams.get('tab');
-  const [user, setUser] = useState<GetUserDetailsResponse | null>(null);
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [currentTab, setCurrentTab] = useState<string>(tabParam || 'general');
-  const [loading, setLoading] = useState<boolean>(true);
   const [isEdit, setIsEdit] = useState<boolean>(false);
   const [profilePicture, setProfilePicture] = useState<string | null>(null);
   const [hasNewFileSelected, setHasNewFileSelected] = useState<boolean>(false);
@@ -50,8 +44,10 @@ const Page = () => {
     isSystemAdmin: false,
   });
 
-  // Refs to track if data has been fetched
-  const hasFetchedData = React.useRef(false);
+  // TanStack Query hooks
+  const { data: user, isLoading: loading } = useUserDetails(userId);
+  const { data: workspaces = [] } = useWorkspaces();
+  const resetPasswordMutation = useResetPassword();
 
   // Get current user from auth store
   const currentUser = useAuthStore(state => state.user);
@@ -66,69 +62,10 @@ const Page = () => {
     setCurrentTab(value);
   }, []);
 
-  // API functions
-  const getUserDetails = async (userId: string) => {
-    try {
-      const response = await userApi.getUserDetails(userId);
-      setUser(response);
-      return response;
-    } catch (error) {
-      console.error('Error fetching user details:', error);
-      throw error;
-    }
+  // Reset password handler for security tab
+  const handleResetPassword = async (email: string, tenantId: string) => {
+    await resetPasswordMutation.mutateAsync({ email, tenantId });
   };
-
-  const getWorkspaces = async () => {
-    try {
-      const workspacesResponse = await WorkspacesApiInstance.getWorkspaces();
-      setWorkspaces(workspacesResponse.workspaces);
-    } catch (error) {
-      console.error('Error fetching workspaces:', error);
-      // Don't throw error for workspaces, just log it
-    }
-  };
-
-  const deleteUser = async (userId: string) => {
-    try {
-      await userApi.DeleteUserIndividual(userId);
-    } catch (error) {
-      console.error('Error deleting user:', error);
-      throw error;
-    }
-  };
-
-  const resetPassword = async (email: string, tenantId: string) => {
-    try {
-      await authApi.forgetPassword(email, tenantId);
-    } catch (error) {
-      console.error('Error resetting password:', error);
-      throw error;
-    }
-  };
-
-  // Fetch user details and workspaces on component mount
-  useEffect(() => {
-    const fetchData = async () => {
-      if (!userId || hasFetchedData.current) {
-        if (!userId) setLoading(false);
-        return;
-      }
-
-      hasFetchedData.current = true;
-
-      try {
-        // Fetch both user details and workspaces in parallel
-        await Promise.all([getUserDetails(userId), getWorkspaces()]);
-      } catch (error) {
-        console.error('Error fetching data:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
 
   // Initialize form data when user changes
   useEffect(() => {
@@ -218,10 +155,9 @@ const Page = () => {
       <Stack px={3} pt={2} sx={{ marginTop: '0 !important' }}>
         {currentTab === 'general' && (
           <UserGeneralSettings
-            user={user}
+            user={user ?? null}
             workspaces={workspaces}
             loading={loading}
-            onUserUpdate={getUserDetails}
             isEdit={isEdit}
             onEditChange={setIsEdit}
             profilePicture={profilePicture}
@@ -232,16 +168,14 @@ const Page = () => {
             onFormDataChange={setFormData}
           />
         )}
-        {/* {currentTab === 'license' && <UserLicenseSettings user={user} loading={loading} />} */}
         {currentTab === 'security' && (
           <UserSecuritySettings
-            user={user}
+            user={user ?? null}
             loading={loading}
-            onResetPassword={resetPassword}
+            onResetPassword={handleResetPassword}
             highlightPassword={searchParams.get('highlight') === 'password'}
           />
         )}
-        {/* {currentTab === 'activity' && <UserActivitySettings user={user} loading={loading} />} */}
       </Stack>
     </Stack>
   );
