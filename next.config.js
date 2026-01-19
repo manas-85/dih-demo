@@ -105,6 +105,31 @@ const nextConfig = {
   serverExternalPackages: [],
   experimental: {
     turbopackFileSystemCacheForDev: true,
+    // Optimize barrel file imports - transforms imports at build time
+    // This prevents loading entire libraries when only using a few components
+    // Impact: 15-70% faster dev boot, 28% faster builds, 40% faster cold starts
+    // Reference: https://vercel.com/blog/how-we-optimized-package-imports-in-next-js
+    optimizePackageImports: [
+      // MUI packages (2,225+ modules each)
+      '@mui/material',
+      '@mui/icons-material',
+      '@mui/x-data-grid',
+      '@mui/x-data-grid-pro',
+      '@mui/x-data-grid-premium',
+      '@mui/x-date-pickers',
+      '@mui/x-date-pickers-pro',
+      '@mui/x-charts',
+      '@mui/lab',
+      // FontAwesome packages (1,500+ icons each)
+      '@fortawesome/pro-light-svg-icons',
+      '@fortawesome/pro-regular-svg-icons',
+      '@fortawesome/pro-solid-svg-icons',
+      '@fortawesome/free-solid-svg-icons',
+      '@fortawesome/free-regular-svg-icons',
+      // Other common barrel file packages
+      'lodash',
+      'date-fns',
+    ],
   },
   typescript: {
     // !! WARN !!

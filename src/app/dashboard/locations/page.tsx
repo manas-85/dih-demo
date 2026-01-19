@@ -105,7 +105,14 @@ import { locationRowsV2 } from 'src/app/dashboard/locations/table-data/locations
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 //import { LocationsMapBox } from 'src/sections/dashboard/logistics/locations-mapBox';
-import { LocationsGoogleMap } from 'src/sections/dashboard/logistics/locations-googleMap';
+// Dynamic import for Google Maps - loads only when Map View is active (~300KB saved on initial load)
+// Reference: AGENTS.md Section 2.4 - Dynamic Imports for Heavy Components
+import dynamic from 'next/dynamic';
+
+const LocationsGoogleMap = dynamic(
+  () => import('src/sections/dashboard/logistics/locations-googleMap').then(m => m.LocationsGoogleMap),
+  { ssr: false }
+);
 import useMediaQuery from '@mui/material/useMediaQuery';
 //import mapboxgl from 'mapbox-gl';
 import AdvancedFiltersPanel, {
