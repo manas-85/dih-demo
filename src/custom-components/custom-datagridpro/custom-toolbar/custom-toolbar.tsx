@@ -1,4 +1,4 @@
-import React, { ElementRef, useEffect, useRef, useState } from 'react';
+import React, { ElementRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Stack, styled } from '@mui/system';
 import {
   GridToolbarColumnsButton,
@@ -53,6 +53,53 @@ import Badge from '@mui/material/Badge'; // Importing Badge from Material-UI
 import useMediaQuery from '@mui/material/useMediaQuery';
 
 //import PropTypes from 'prop-types';
+
+// ============= STATIC STYLES (outside component for referential stability) =============
+const ICON_BUTTON_SX = { width: '34px' } as const;
+
+const MENU_ITEM_TEXT_SX = {
+  fontWeight: 500,
+  fontSize: { xs: 14, lg: 16 },
+} as const;
+
+const TOOLBAR_CONTAINER_BASE_SX = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  borderTopLeftRadius: '20px',
+  borderTopRightRadius: '20px',
+  p: 0,
+  pb: 0,
+  gap: 0,
+} as const;
+
+const BUTTON_START_ICON_SX = {
+  '& .MuiButton-startIcon': {
+    '& .svg-inline--fa': {
+      fontSize: '18px !important',
+    },
+  },
+} as const;
+
+const EXPORT_BUTTON_SX = {
+  fontSize: '0px',
+  minWidth: 40,
+  '& .MuiButton-startIcon': {
+    mr: 0,
+  },
+} as const;
+
+const DENSITY_BUTTON_SX = {
+  fontSize: '0px',
+  minWidth: 40,
+  '& .MuiButton-startIcon': {
+    mr: 0,
+  },
+} as const;
+
+const FILTER_BUTTON_SX = { fontSize: '14px', fontWeight: 500 } as const;
+
+const COLUMNS_BUTTON_SX = { fontSize: '14px' } as const;
 
 interface MenuItemInfo {
   text?: string;
@@ -206,7 +253,7 @@ export interface CustomToolbarProps extends GridToolbarProps {
   // =========================boolean=================================================================-- Drawer Toolbar Ad-ons
 }
 
-export const CustomToolbar: React.FC<CustomToolbarProps> = ({
+const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   loadingState = true,
   showApproveButton = false, // The first toolbar button
   approveButtonText, // Button Text for the First toolbar button
@@ -349,7 +396,11 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
   const theme = useTheme();
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
-  const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
+  // SSR-safe localStorage access
+  const [isFeatureEnabled] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('openDrawer') === 'true';
+  });
 
   // Sync internal state with controlled value
   useEffect(() => {
@@ -400,33 +451,95 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
       onSearchSubmit(''); // Trigger search with empty value to clear results
     }
   };
-  // Sync controlled searchValue prop with internal state
-  useEffect(() => {
-    if (controlledSearchValue !== undefined) {
-      setSearchValue(controlledSearchValue);
-    }
-  }, [controlledSearchValue]);
 
-  useEffect(() => {
-    console.log('RowSelectionModel', RowSelectionModel);
-    console.log('onAllRowSelection', onAllRowSelection);
-  }, [RowSelectionModel, onAllRowSelection]);
+  // ============= MEMOIZED CALLBACKS =============
+  const handleToggleOptions = useCallback(() => {
+    setOpenOptions(x => !x);
+  }, []);
+
+  const handleCloseOptions = useCallback(() => {
+    setOpenOptions(false);
+  }, []);
+
+  const handleFilterButtonClick = useCallback(() => {
+    setFilterActive?.(true);
+  }, [setFilterActive]);
+
+  const handleColumnsButtonClick = useCallback(() => {
+    setFilterActive?.(false);
+  }, [setFilterActive]);
+
+  const handleOpenNestedOptions = useCallback(() => {
+    setOpenNestedOptions(true);
+  }, []);
+
+  const handleEllipsisClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (onEllipsisButtonClick) {
+        onEllipsisButtonClick(event);
+      } else {
+        setOpenOptions(x => !x);
+      }
+    },
+    [onEllipsisButtonClick]
+  );
+
+  // Memoize the menu item click handler factory
+  const createMenuItemHandler = useCallback(
+    (itemOnClick: () => void) => {
+      return () => {
+        itemOnClick();
+        setOpenOptions(false);
+      };
+    },
+    []
+  );
+
+  // ============= MEMOIZED STYLES =============
+  const toolbarContainerSx = useMemo(
+    () => ({
+      ...TOOLBAR_CONTAINER_BASE_SX,
+      height: tabletSize ? 'auto' : '70px',
+      backgroundColor: drawerViewToolbarColor,
+      borderBottom: `1px solid ${theme.palette.divider}`,
+    }),
+    [tabletSize, drawerViewToolbarColor, theme.palette.divider]
+  );
+
+  const allRowSelectionSx = useMemo(
+    () => ({
+      backgroundColor: theme.palette.mode === 'dark' ? 'neutral.700' : 'primary.lightest',
+      padding: 2,
+      width: '100%',
+    }),
+    [theme.palette.mode]
+  );
+
+  const iconButtonDarkModeSx = useMemo(
+    () => ({
+      color: theme.palette.mode === 'dark' ? 'common.white' : 'common.black',
+    }),
+    [theme.palette.mode]
+  );
+
+  const ellipsisIconButtonSx = useMemo(
+    () => ({
+      ...ICON_BUTTON_SX,
+      color: theme.palette.mode === 'dark' ? 'common.white' : 'common.black',
+    }),
+    [theme.palette.mode]
+  );
+
+  const exportIconButtonSx = useMemo(
+    () => ({
+      ...EXPORT_BUTTON_SX,
+      color: theme.palette.mode === 'dark' ? 'common.white' : 'common.black',
+    }),
+    [theme.palette.mode]
+  );
+
   return (
-    <GridToolbarContainer
-      sx={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        height: tabletSize ? 'auto' : '70px',
-        backgroundColor: drawerViewToolbarColor,
-        borderTopLeftRadius: '20px',
-        borderTopRightRadius: '20px',
-        p: 0,
-        pb: 0,
-        gap: 0,
-        borderBottom: `1px solid ${theme.palette.divider}`,
-      }}
-    >
+    <GridToolbarContainer sx={toolbarContainerSx}>
       <Grid container spacing={0} alignItems={'center'} padding={drawerViewToolbarPadding ? 0 : 2} direction='row' sx={{ width: '100%' }}>
         <Grid
           xs={tabletSize ? 12 : 9}
@@ -452,13 +565,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                   <Skeleton animation='wave' variant='rounded' width={108} height={40} />
                 ) : (
                   <Button
-                    sx={{
-                      '& .MuiButton-startIcon': {
-                        '& .svg-inline--fa': {
-                          fontSize: '18px !important',
-                        },
-                      },
-                    }}
+                    sx={BUTTON_START_ICON_SX}
                     disabled={!RowSelectionModel}
                     variant='contained'
                     color={approveButtonColor}
@@ -476,13 +583,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                   <Skeleton animation='wave' variant='rounded' width={108} height={40} />
                 ) : (
                   <Button
-                    sx={{
-                      '& .MuiButton-startIcon': {
-                        '& .svg-inline--fa': {
-                          fontSize: '18px !important',
-                        },
-                      },
-                    }}
+                    sx={BUTTON_START_ICON_SX}
                     disabled={!RowSelectionModel}
                     variant='contained'
                     color={rejectButtonColor}
@@ -504,13 +605,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                   <Tooltip title={createButtonDisabled && createButtonTooltip ? createButtonTooltip : ''}>
                     <span>
                       <Button
-                        sx={{
-                          '& .MuiButton-startIcon': {
-                            '& .svg-inline--fa': {
-                              fontSize: '18px !important',
-                            },
-                          },
-                        }}
+                        sx={BUTTON_START_ICON_SX}
                         variant='contained'
                         startIcon={<FontAwesomeIcon icon={singleButtonIcon} />}
                         onClick={onCreateButtonClick}
@@ -653,12 +748,10 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                       ref={setFilterButtonEl}
                       slotProps={{
                         button: {
-                          sx: { fontSize: '14px', fontWeight: 500 },
+                          sx: FILTER_BUTTON_SX,
                           className: 'toolbar-filter-button',
                           startIcon: <FontAwesomeIcon icon={faBarsFilter} />,
-                          onClick: () => {
-                            setFilterActive(true);
-                          },
+                          onClick: handleFilterButtonClick,
                         },
                       }}
                     />
@@ -731,9 +824,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                     <Button
                       aria-controls='simple-menu'
                       aria-haspopup='true'
-                      onClick={() => {
-                        setOpenOptions(x => !x);
-                      }}
+                      onClick={handleToggleOptions}
                       variant='outlined'
                       sx={{ position: 'relative' }}
                       endIcon={
@@ -746,16 +837,10 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                       Action
                     </Button>
                   )}
-                  <Menu anchorEl={anchorOptions.current} open={openOptions} onClose={() => setOpenOptions(false)}>
+                  <Menu anchorEl={anchorOptions.current} open={openOptions} onClose={handleCloseOptions}>
                     {menuItems.map(item => (
-                      <MenuItem
-                        key={item.text}
-                        onClick={event => {
-                          item.onClick();
-                          setOpenOptions(false);
-                        }}
-                      >
-                        <Typography variant='body2' sx={{ fontWeight: 500, fontSize: { xs: 14, lg: 16 } }}>
+                      <MenuItem key={item.text} onClick={createMenuItemHandler(item.onClick)}>
+                        <Typography variant='body2' sx={MENU_ITEM_TEXT_SX}>
                           {item.text}
                         </Typography>
                       </MenuItem>
@@ -836,23 +921,15 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                         color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                       }}
                       ref={anchorOptions}
-                      onClick={() => {
-                        setOpenOptions(x => !x);
-                      }}
+                      onClick={handleToggleOptions}
                     >
                       <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
                     </IconButton>
                   )}
-                  <Menu anchorEl={anchorOptions.current} open={openOptions} onClose={() => setOpenOptions(false)}>
+                  <Menu anchorEl={anchorOptions.current} open={openOptions} onClose={handleCloseOptions}>
                     {menuItemsNoCheck.map(item => (
-                      <MenuItem
-                        key={item.text}
-                        onClick={event => {
-                          item.onClick();
-                          setOpenOptions(false);
-                        }}
-                      >
-                        <Typography variant='body2' sx={{ fontWeight: 500, fontSize: { xs: 14, lg: 16 } }}>
+                      <MenuItem key={item.text} onClick={createMenuItemHandler(item.onClick)}>
+                        <Typography variant='body2' sx={MENU_ITEM_TEXT_SX}>
                           {item.text}
                         </Typography>
                       </MenuItem>
@@ -902,13 +979,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                           <Skeleton animation='wave' variant='rounded' width={40} height={40} />
                         ) : (
                           <Tooltip title='Delete'>
-                            <IconButton
-                              className='toolbar-icon-buttons'
-                              sx={{
-                                color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
-                              }}
-                              onClick={onTrashButtonClick}
-                            >
+                            <IconButton className='toolbar-icon-buttons' sx={iconButtonDarkModeSx} onClick={onTrashButtonClick}>
                               <FontAwesomeIcon icon={faTrash} fontSize='18px' />
                             </IconButton>
                           </Tooltip>
@@ -922,13 +993,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                           <Skeleton animation='wave' variant='rounded' width={40} height={40} />
                         ) : (
                           <Tooltip title={customButtonText}>
-                            <IconButton
-                              className='toolbar-icon-buttons'
-                              sx={{
-                                color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
-                              }}
-                              onClick={onCustomButtonClick}
-                            >
+                            <IconButton className='toolbar-icon-buttons' sx={iconButtonDarkModeSx} onClick={onCustomButtonClick}>
                               <FontAwesomeIcon icon={customButtonIcon} fontSize='18px' />
                             </IconButton>
                           </Tooltip>
@@ -941,13 +1006,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                           <Skeleton animation='wave' variant='rounded' width={40} height={40} />
                         ) : (
                           <Tooltip title={customButtonText1}>
-                            <IconButton
-                              className='toolbar-icon-buttons'
-                              sx={{
-                                color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
-                              }}
-                              onClick={onCustomButtonClick1}
-                            >
+                            <IconButton className='toolbar-icon-buttons' sx={iconButtonDarkModeSx} onClick={onCustomButtonClick1}>
                               <FontAwesomeIcon icon={customButtonIcon1} fontSize='18px' />
                             </IconButton>
                           </Tooltip>
@@ -959,13 +1018,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                         {loadingState ? (
                           <Skeleton animation='wave' variant='rounded' width={40} height={40} />
                         ) : (
-                          <IconButton
-                            className='toolbar-icon-buttons'
-                            sx={{
-                              color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
-                            }}
-                            onClick={onDownloadButtonClick}
-                          >
+                          <IconButton className='toolbar-icon-buttons' sx={iconButtonDarkModeSx} onClick={onDownloadButtonClick}>
                             <FontAwesomeIcon icon={faArrowDownToLine} fontSize='18px' />
                           </IconButton>
                         )}
@@ -983,27 +1036,16 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                               width: '34px',
                               color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                             }}
-                            onClick={
-                              onEllipsisButtonClick ||
-                              (() => {
-                                setOpenOptions(x => !x);
-                              })
-                            }
+                            onClick={handleEllipsisClick}
                           >
                             <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
                           </IconButton>
                         )}
                         {!onEllipsisButtonClick && (
-                          <Menu anchorEl={anchorOptions.current} open={openOptions} onClose={() => setOpenOptions(false)}>
+                          <Menu anchorEl={anchorOptions.current} open={openOptions} onClose={handleCloseOptions}>
                             {menuItems.map(item => (
-                              <MenuItem
-                                key={item.text}
-                                onClick={event => {
-                                  item.onClick();
-                                  setOpenOptions(false);
-                                }}
-                              >
-                                <Typography variant='body2' sx={{ fontWeight: 500, fontSize: { xs: 14, lg: 16 } }}>
+                              <MenuItem key={item.text} onClick={createMenuItemHandler(item.onClick)}>
+                                <Typography variant='body2' sx={MENU_ITEM_TEXT_SX}>
                                   {item.text}
                                 </Typography>
                               </MenuItem>
@@ -1025,14 +1067,12 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                               color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                             }}
                             ref={anchorOptions}
-                            onClick={() => {
-                              setOpenOptions(x => !x);
-                            }}
+                            onClick={handleToggleOptions}
                           >
                             <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
                           </IconButton>
                         )}
-                        <Menu anchorEl={anchorOptions.current} open={openOptions} onClose={() => setOpenOptions(false)}>
+                        <Menu anchorEl={anchorOptions.current} open={openOptions} onClose={handleCloseOptions}>
                           <MenuItem
                             // onClick={() => {
                             //   setOpenOptions(false);
@@ -1053,9 +1093,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                           </MenuItem>
                           <MenuItem
                             sx={{ justifyContent: 'space-between', alignItems: 'center' }}
-                            onMouseEnter={() => {
-                              setOpenNestedOptions(true);
-                            }}
+                            onMouseEnter={handleOpenNestedOptions}
                           >
                             <Stack
                               direction='row'
@@ -1221,13 +1259,9 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                         button: {
                           className: 'toolbar-column-button',
                           startIcon: <FontAwesomeIcon icon={faTableColumns} />,
-                          onClick: () => {
-                            setFilterActive(false);
-                          },
+                          onClick: handleColumnsButtonClick,
                           //onClick: onColumnsButtonClick,
-                          sx: {
-                            fontSize: '14px',
-                          },
+                          sx: COLUMNS_BUTTON_SX,
                         },
                         tooltip: { title: 'Columns' },
                       }}
@@ -1246,13 +1280,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                           className: 'toolbar-density-button',
                           startIcon: <FontAwesomeIcon icon={faBars} />,
                           onClick: onDensitySelectorClick,
-                          sx: {
-                            fontSize: '0px',
-                            minWidth: 40,
-                            '& .MuiButton-startIcon': {
-                              mr: 0,
-                            },
-                          },
+                          sx: DENSITY_BUTTON_SX,
                         },
                         tooltip: { title: 'Density' },
                       }}
@@ -1266,18 +1294,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                     <Skeleton animation='wave' variant='rounded' width={40} height={40} />
                   ) : exportMenuItems.length > 0 ? (
                     // Custom export menu with passed menu items
-                    <IconButton
-                      className='toolbar-export-button'
-                      sx={{
-                        fontSize: '0px',
-                        minWidth: 40,
-                        color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
-                        '& .MuiButton-startIcon': {
-                          mr: 0,
-                        },
-                      }}
-                      onClick={onExportButtonClick}
-                    >
+                    <IconButton className='toolbar-export-button' sx={exportIconButtonSx} onClick={onExportButtonClick}>
                       <FontAwesomeIcon icon={faFileArrowUp} fontSize='18px' />
                     </IconButton>
                   ) : (
@@ -1290,13 +1307,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                         button: {
                           className: 'toolbar-export-button',
                           startIcon: <FontAwesomeIcon icon={faFileArrowUp} />,
-                          sx: {
-                            fontSize: '0px',
-                            minWidth: 40,
-                            '& .MuiButton-startIcon': {
-                              mr: 0,
-                            },
-                          },
+                          sx: EXPORT_BUTTON_SX,
                         },
                         tooltip: { title: 'Export' },
                       }}
@@ -1311,17 +1322,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
         </Grid>
       </Grid>
       {onAllRowSelection && (
-        <Stack
-          sx={{
-            backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.700' : 'primary.lightest'),
-            padding: 2,
-            width: '100%',
-          }}
-          flexDirection='row'
-          alignItems='center'
-          justifyContent='center'
-          gap={2}
-        >
+        <Stack sx={allRowSelectionSx} flexDirection='row' alignItems='center' justifyContent='center' gap={2}>
           <Typography variant='body1'>{allRowSelectionText}</Typography>
           <Button onClick={allRowSelectionButtonClick} variant={allRowSelectionButtonVarint}>
             {allRowSelectionButtonText}
@@ -1331,3 +1332,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
     </GridToolbarContainer>
   );
 };
+
+// Export with React.memo for performance optimization
+export const CustomToolbar = React.memo(CustomToolbarComponent);
+CustomToolbar.displayName = 'CustomToolbar';
