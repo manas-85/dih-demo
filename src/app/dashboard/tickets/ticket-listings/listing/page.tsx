@@ -1469,7 +1469,8 @@ const Page = () => {
       headerName: 'Assignee',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type: 'string',
+      type: 'singleSelect',
+      filterOperators: getFilterOperators('assignees'),
       display: 'flex',
       renderCell: (params: any) => {
         const items = (() => {
