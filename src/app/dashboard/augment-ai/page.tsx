@@ -115,6 +115,9 @@ const Page = () => {
   const theme = useTheme();
   const user = useAuthStore(state => state.user);
 
+  // Detect if running on DIH domain
+  const isDihDomain = typeof window !== 'undefined' && window.location.hostname === 'dih.augmentgroup.ai';
+
   // Allowed emails for AI Agents section
   const allowedEmails = [
     'shaukat@getfieldforce.com',
@@ -153,7 +156,8 @@ const Page = () => {
   const carouselTexts = ['intelligence', 'advantage', 'enterprise'];
   const dashboardCarouselTexts = ['dashboards', 'insights', 'analytics', 'decisions'];
 
-  const aiAgents = [
+  // All AI Agents
+  const allAiAgents = [
     {
       name: 'Portfolio Compass',
       icon: faGear,
@@ -183,6 +187,11 @@ const Page = () => {
       iconBgColor: theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)',
     },
   ];
+
+  // Filter AI Agents based on domain
+  const aiAgents = isDihDomain
+    ? allAiAgents.filter(agent => agent.name === 'Mesec - CDD')
+    : allAiAgents;
   const [viewMode, setViewMode] = useState<'prompt' | 'results'>('prompt');
   const [activeTab, setActiveTab] = useState<'response' | 'sources' | 'steps'>('response');
   const [submittedQuery, setSubmittedQuery] = useState<string>('');
@@ -371,8 +380,16 @@ const Page = () => {
 
   const [toggleOption, setToggleOption] = useState<string>(() => {
     if (typeof window !== 'undefined') {
+      const isDih = window.location.hostname === 'dih.augmentgroup.ai';
       const savedToggleOption = localStorage.getItem('augmentAiToggleOption');
-      return savedToggleOption || 'Insight';
+      const option = savedToggleOption || 'Insight';
+      
+      // If on DIH domain, ensure module is one of the allowed ones
+      if (isDih && !['Insight', 'Asset', 'Lease'].includes(option)) {
+        return 'Insight';
+      }
+      
+      return option;
     }
     return 'Insight';
   });
@@ -4049,6 +4066,7 @@ const Page = () => {
                   selectedModule={toggleOption}
                   onModuleChange={handleToggleOptionChange}
                   isMobileScreen={isMobileScreen}
+                  isDihDomain={isDihDomain}
                 />
               )}
 
