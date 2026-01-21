@@ -2854,34 +2854,36 @@ const Page = () => {
                       </Stack>
                     </MenuItem>
 
-                    {/* Hub Menu Item */}
-                    <MenuItem
-                      onClick={() => handleAugmentMenuItemClick('Augment: Hub')}
-                      sx={{
-                        px: 2,
-                        py: 1.5,
-                      }}
-                    >
-                      <Stack direction='row' spacing={1.5} alignItems='center'>
-                        <SvgIcon
-                          sx={{
-                            fontSize: '18px',
-                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                          }}
-                        >
-                          <FontAwesomeIcon icon={faBrain} />
-                        </SvgIcon>
-                        <Typography
-                          variant='body2'
-                          sx={{
-                            fontSize: '16px',
-                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                          }}
-                        >
-                          Hub
-                        </Typography>
-                      </Stack>
-                    </MenuItem>
+                    {/* Hub Menu Item - Hide on DIH domain */}
+                    {!isDihDomain && (
+                      <MenuItem
+                        onClick={() => handleAugmentMenuItemClick('Augment: Hub')}
+                        sx={{
+                          px: 2,
+                          py: 1.5,
+                        }}
+                      >
+                        <Stack direction='row' spacing={1.5} alignItems='center'>
+                          <SvgIcon
+                            sx={{
+                              fontSize: '18px',
+                              color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            }}
+                          >
+                            <FontAwesomeIcon icon={faBrain} />
+                          </SvgIcon>
+                          <Typography
+                            variant='body2'
+                            sx={{
+                              fontSize: '16px',
+                              color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            }}
+                          >
+                            Hub
+                          </Typography>
+                        </Stack>
+                      </MenuItem>
+                    )}
 
                     <Divider
                       sx={{
@@ -2910,34 +2912,36 @@ const Page = () => {
                       </Typography>
                     </Box>
 
-                    {/* Safety Detection Menu Item */}
-                    <MenuItem
-                      onClick={() => handleAugmentMenuItemClick('Safety')}
-                      sx={{
-                        px: 2,
-                        py: 1.5,
-                      }}
-                    >
-                      <Stack direction='row' spacing={1.5} alignItems='center'>
-                        <SvgIcon
-                          sx={{
-                            fontSize: '18px',
-                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                          }}
-                        >
-                          <FontAwesomeIcon icon={faHardHat} />
-                        </SvgIcon>
-                        <Typography
-                          variant='body2'
-                          sx={{
-                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                            fontSize: '16px',
-                          }}
-                        >
-                          Safety
-                        </Typography>
-                      </Stack>
-                    </MenuItem>
+                    {/* Safety Detection Menu Item - Hide on DIH domain */}
+                    {!isDihDomain && (
+                      <MenuItem
+                        onClick={() => handleAugmentMenuItemClick('Safety')}
+                        sx={{
+                          px: 2,
+                          py: 1.5,
+                        }}
+                      >
+                        <Stack direction='row' spacing={1.5} alignItems='center'>
+                          <SvgIcon
+                            sx={{
+                              fontSize: '18px',
+                              color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            }}
+                          >
+                            <FontAwesomeIcon icon={faHardHat} />
+                          </SvgIcon>
+                          <Typography
+                            variant='body2'
+                            sx={{
+                              color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                              fontSize: '16px',
+                            }}
+                          >
+                            Safety
+                          </Typography>
+                        </Stack>
+                      </MenuItem>
+                    )}
 
                     {/* Asset Detection Menu Item */}
                     <MenuItem
