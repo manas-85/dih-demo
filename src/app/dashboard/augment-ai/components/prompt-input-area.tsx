@@ -130,7 +130,7 @@ export default function PromptInputArea({
                   ? 'Upload an Image to Detect Safety with Augment' 
                   : toggleOption === 'Asset'
                   ? 'Upload an Image to Detect Assets with Augment'
-                  : 'Upload an image to analyze with Augment'
+                  : 'Upload a document to analyze with Augment'
               }
               accept={{
                 'image/*': [],
