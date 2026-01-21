@@ -195,8 +195,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         }
       } else {
         console.log(`📋 Side nav: Skipping chat history fetch for: ${newToggleOption}`);
-        // Clear chat history for Safety/Asset Detection
-        if (newToggleOption === 'Safety' || newToggleOption === 'Asset') {
+        // Clear chat history for Safety/Asset/Lease Detection
+        if (newToggleOption === 'Safety' || newToggleOption === 'Asset' || newToggleOption === 'Lease') {
           setCurrentToggleOption(newToggleOption);
           setChatHistory([]);
         }
