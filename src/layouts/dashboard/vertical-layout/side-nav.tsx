@@ -370,7 +370,7 @@ export const SideNav: FC<SideNavProps> = props => {
             <Box
               sx={{
                 display: 'inline-flex',
-                width: 98,
+                width: isDihDomain ? 140 : 100,
               }}
             >
               <img 
