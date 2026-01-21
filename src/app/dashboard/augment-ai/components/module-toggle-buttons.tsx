@@ -10,22 +10,30 @@ interface ModuleToggleButtonsProps {
   selectedModule: string;
   onModuleChange: (module: string) => void;
   isMobileScreen: boolean;
+  isDihDomain?: boolean;
 }
 
 export default function ModuleToggleButtons({
   selectedModule,
   onModuleChange,
   isMobileScreen,
+  isDihDomain = false,
 }: ModuleToggleButtonsProps) {
   const theme = useTheme();
 
-  const modules = [
+  // All available modules
+  const allModules = [
     { name: 'Insight', icon: faDatabase, label: 'insight' },
     { name: 'Hub', icon: faBrain, label: 'hub' },
     { name: 'Safety', icon: faHardHat, label: 'safety detection' },
     { name: 'Asset', icon: faBoxOpen, label: 'asset detection' },
     { name: 'Lease', icon: faFileContract, label: 'lease' },
   ];
+
+  // Filter modules based on domain
+  const modules = isDihDomain
+    ? allModules.filter(m => ['Insight', 'Asset', 'Lease'].includes(m.name))
+    : allModules;
 
   const getButtonStyles = (moduleName: string) => ({
     minWidth: isMobileScreen ? '140px' : 'auto',
