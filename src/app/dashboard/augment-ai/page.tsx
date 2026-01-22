@@ -33,6 +33,8 @@ import {
   FormControl,
   InputLabel,
   Link,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -54,6 +56,8 @@ import {
   faSave,
   faPlus,
   faFileContract,
+  faTableCells,
+  faList,
 } from '@fortawesome/pro-regular-svg-icons';
 import {
   faListCheck,
@@ -68,6 +72,9 @@ import {
   faRefresh,
   faArrowDown,
   faChevronUp,
+  faChevronLeft,
+  faChevronRight,
+  faPlay,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
@@ -277,6 +284,15 @@ const Page = () => {
   const [newDashboardCategoryName, setNewDashboardCategoryName] = useState<string>('');
   const [autoSaveCategory, setAutoSaveCategory] = useState<string | null>(null);
 
+  // Dashboard search and filter states
+  const [dashboardSearchQuery, setDashboardSearchQuery] = useState<string>('');
+  const [dashboardSortFilter, setDashboardSortFilter] = useState<'recent' | 'frequent' | 'recommended'>('recent');
+  const [dashboardViewMode, setDashboardViewMode] = useState<'grid' | 'list'>('grid');
+  const dashboardSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const [categoryCarouselIndices, setCategoryCarouselIndices] = useState<Record<string, number>>({});
+  const [categoryViewAllMode, setCategoryViewAllMode] = useState<Record<string, boolean>>({});
+  const [categoryAnimationDirection, setCategoryAnimationDirection] = useState<Record<string, 'left' | 'right' | null>>({});
+
   // Handler for confirming new dashboard category
   const handleConfirmNewDashboardCategory = () => {
     if (!newDashboardCategoryName.trim()) {
@@ -373,6 +389,26 @@ const Page = () => {
       window.removeEventListener('augmentAiApiCallStarted', handleApiCallStarted);
     };
   }, []);
+
+  // Keyboard shortcut for dashboard search (⌘K or Ctrl+K)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Check for Cmd+K (Mac) or Ctrl+K (Windows/Linux)
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        // Only focus if in dashboard mode and no dashboard is selected
+        if (isDashboardMode && !selectedDashboard && dashboardSearchInputRef.current) {
+          dashboardSearchInputRef.current.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isDashboardMode, selectedDashboard]);
+
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
   const dashboardCarouselTrackRef = useRef<HTMLDivElement | null>(null);
@@ -383,12 +419,12 @@ const Page = () => {
       const isDih = window.location.hostname === 'dih.augmentgroup.ai';
       const savedToggleOption = localStorage.getItem('augmentAiToggleOption');
       const option = savedToggleOption || 'Insight';
-      
+
       // If on DIH domain, ensure module is one of the allowed ones
       if (isDih && !['Insight', 'Asset', 'Lease'].includes(option)) {
         return 'Insight';
       }
-      
+
       return option;
     }
     return 'Insight';
@@ -676,14 +712,14 @@ const Page = () => {
   const groupedChatHistory = groupChatsByPeriod(chatHistory);
   const filteredChatHistory = searchQuery.trim()
     ? groupedChatHistory
-        .map(section => {
-          const filteredChats = section.chats.filter(chat => chat.title.toLowerCase().includes(searchQuery.toLowerCase()));
-          return {
-            ...section,
-            chats: filteredChats,
-          };
-        })
-        .filter(section => section.chats.length > 0)
+      .map(section => {
+        const filteredChats = section.chats.filter(chat => chat.title.toLowerCase().includes(searchQuery.toLowerCase()));
+        return {
+          ...section,
+          chats: filteredChats,
+        };
+      })
+      .filter(section => section.chats.length > 0)
     : groupedChatHistory;
 
   const handleNewChatClick = () => {
@@ -1518,7 +1554,7 @@ const Page = () => {
         try {
           sessionData = await augmentAiApi.checkSession();
           console.log('📊 Session data received:', sessionData);
-        } catch (sessionError) {}
+        } catch (sessionError) { }
 
         if (!sessionData || !sessionData.authenticated) {
           if (!jwtToken) {
@@ -1896,9 +1932,9 @@ const Page = () => {
             prev.map(prevItem =>
               prevItem.id === item.id
                 ? {
-                    ...prevItem,
-                    showQuestionMore: needsTruncation && !(prevItem.questionExpanded ?? false),
-                  }
+                  ...prevItem,
+                  showQuestionMore: needsTruncation && !(prevItem.questionExpanded ?? false),
+                }
                 : prevItem
             )
           );
@@ -3001,68 +3037,68 @@ const Page = () => {
                     </MenuItem>
 
                     {shouldShowAIAgents && [
-                        <Divider
-                          key="agents-divider"
-                          sx={{
-                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                          }}
-                        />,
+                      <Divider
+                        key="agents-divider"
+                        sx={{
+                          borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                        }}
+                      />,
 
-                        /* AUGMENT Agents Separator - Only visible for allowed emails */
-                        <Box
-                          key="agents-header"
+                      /* AUGMENT Agents Separator - Only visible for allowed emails */
+                      <Box
+                        key="agents-header"
+                        sx={{
+                          px: 2,
+                          py: 1,
+                        }}
+                      >
+                        <Typography
+                          variant='caption'
                           sx={{
-                            px: 2,
-                            py: 1,
+                            color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0, 0, 0, 0.6)',
+                            fontWeight: 500,
+                            fontSize: '14px',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px',
                           }}
                         >
-                          <Typography
-                            variant='caption'
-                            sx={{
-                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0, 0, 0, 0.6)',
-                              fontWeight: 500,
-                              fontSize: '14px',
-                              textTransform: 'uppercase',
-                              letterSpacing: '0.5px',
-                            }}
-                          >
-                            Agents
-                          </Typography>
-                        </Box>,
+                          Agents
+                        </Typography>
+                      </Box>,
 
-                        /* AI Agents Menu Items */
-                        ...aiAgents.map((agent) => (
-                          <MenuItem
-                            key={agent.name}
-                            onClick={() => handleAugmentMenuItemClick(agent.name)}
-                            sx={{
-                              px: 2,
-                              py: 1.5,
-                            }}
-                          >
-                            <Stack direction='row' spacing={1.5} alignItems='center'>
-                              <Avatar
-                                sx={{
-                                  width: 20,
-                                  height: 20,
-                                  minHeight: 'auto',
-                                  minWidth: 'auto',
-                                }}
-                                src={agent.avatar}
-                                alt={agent.name}
-                              />
-                              <Typography
-                                variant='body2'
-                                sx={{
-                                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                                  fontSize: '16px',
-                                }}
-                              >
-                                {agent.name}
-                              </Typography>
-                            </Stack>
-                          </MenuItem>
-                        )),
+                      /* AI Agents Menu Items */
+                      ...aiAgents.map((agent) => (
+                        <MenuItem
+                          key={agent.name}
+                          onClick={() => handleAugmentMenuItemClick(agent.name)}
+                          sx={{
+                            px: 2,
+                            py: 1.5,
+                          }}
+                        >
+                          <Stack direction='row' spacing={1.5} alignItems='center'>
+                            <Avatar
+                              sx={{
+                                width: 20,
+                                height: 20,
+                                minHeight: 'auto',
+                                minWidth: 'auto',
+                              }}
+                              src={agent.avatar}
+                              alt={agent.name}
+                            />
+                            <Typography
+                              variant='body2'
+                              sx={{
+                                color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                                fontSize: '16px',
+                              }}
+                            >
+                              {agent.name}
+                            </Typography>
+                          </Stack>
+                        </MenuItem>
+                      )),
                     ]}
                   </Menu>
                 </>
@@ -3505,11 +3541,10 @@ const Page = () => {
                       direction='column'
                       justifyContent='center'
                       alignItems='center'
-                      gap={0}
+                      gap={3}
                       sx={{
                         width: '100%',
                         minHeight: '500px',
-                        px: 2,
                         maxWidth: '1200px',
                         mx: 'auto',
                       }}
@@ -3587,9 +3622,475 @@ const Page = () => {
                           </Box>
                         </Box>
                       </Stack>
+
+                      {/* AI Dashboard Creator Promo Card */}
+                      <Box
+                        sx={{
+                          width: '65%',
+                          mx: 'auto',
+                          px: isMobileScreen ? 2 : 0,
+                        }}
+                      >
+                        <Paper
+                          elevation={0}
+                          sx={{
+                            borderRadius: '16px',
+                            border: '1px solid',
+                            borderColor: 'primary.dark',
+                            backgroundColor: 'transparent',
+                            p: 2,
+                            display: 'flex',
+                            flexDirection: isMobileScreen ? 'column' : 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 1,
+                            overflow: 'hidden',
+                            position: 'relative',
+                          }}
+                        >
+                          {/* Left Side - Content */}
+                          <Stack direction='column' gap={0} sx={{ flex: 1, zIndex: 1 }}>
+                            {/* New Badge */}
+                            <Stack direction='row' gap={1} alignItems='center'>
+                              <Box
+                                sx={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  px: 1.5,
+                                  py: 0.5,
+                                  borderRadius: '6px',
+                                  border: '1px solid',
+                                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#e0e0e0',
+                                  backgroundColor: 'transparent',
+                                  width: 'fit-content',
+                                }}
+                              >
+                                <Typography
+                                  variant='caption'
+                                  sx={{
+                                    fontSize: '12px',
+                                    fontWeight: 600,
+                                    color: theme.palette.text.primary,
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.5px',
+                                  }}
+                                >
+                                  New
+                                </Typography>
+                              </Box>
+                              <Stack direction='column' gap={0} sx={{ flex: 1, zIndex: 1 }}>
+                                {/* Title */}
+                                <Typography
+                                  variant='h6'
+                                  sx={{
+                                    fontSize: '16px',
+                                    fontWeight: 600,
+                                    color: theme.palette.primary.dark,
+                                  }}
+                                >
+                                  Generate AI-powered dashboards using conversational inputs.
+                                </Typography>
+                                <Typography
+                                  variant='body2'
+                                  sx={{
+                                    fontSize: '14px',
+                                    color: theme.palette.text.secondary,
+                                  }}
+                                >
+                                  Script Bot Creator orchestrates the required bots precisely.
+                                </Typography>
+                              </Stack>
+                            </Stack>
+
+
+                            {/* Description */}
+
+
+                            {/* Action Buttons */}
+                            <Stack direction='row' gap={2} sx={{ mt: 2 }}>
+                              <Button
+                                size='small'
+                                variant='contained'
+                                onClick={handleNewChatClick}
+                              >
+                                Create
+                              </Button>
+                              <Button
+                                size='small'
+                                variant='outlined'
+                                sx={{
+                                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#e0e0e0',
+                                  color: theme.palette.text.primary,
+                                  backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : 'common.white',
+                                  '&:hover': {
+                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : '#bdbdbd',
+                                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                  },
+                                }}
+                              >
+                                Browse examples
+                              </Button>
+                            </Stack>
+                          </Stack>
+
+                          {/* Right Side - Thumbnail */}
+                          <Box
+                            sx={{
+                              border: '1px solid',
+                              borderColor: theme.palette.primary.dark,
+                              position: 'relative',
+                              width: isMobileScreen ? '100%' : '120px',
+                              height: isMobileScreen ? '120px' : '94px',
+                              borderRadius: '12px',
+                              overflow: 'hidden',
+                              flexShrink: 0,
+                              backgroundImage: 'url(/assets/ai-images/thumbnail.jpg)',
+                              backgroundSize: 'cover',
+                              backgroundPosition: 'center',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            {/* Play button overlay */}
+                            <Box
+                              sx={{
+                                width: '40px',
+                                height: '40px',
+                                borderRadius: '50%',
+                                backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                                transition: 'all 0.3s ease',
+                                backdropFilter: 'blur(4px)',
+                                '&:hover': {
+                                  transform: 'scale(1.1)',
+                                  backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                                },
+                              }}
+                            >
+                              <FontAwesomeIcon
+                                icon={faPlay}
+                                style={{
+                                  fontSize: '28px',
+                                  color: '#ffffff',
+                                }}
+                              />
+                            </Box>
+                          </Box>
+                        </Paper>
+                      </Box>
+
+                      {/* Dashboard Search and Filters */}
+                      <Stack direction='column' gap={2} sx={{
+                        width: '100%', maxWidth: '1200px', mx: 'auto'
+                      }}>
+                        <Typography
+                          variant='h6'
+                          sx={{
+                            fontWeight: 600,
+                            fontSize: '18px',
+                            color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
+                          }}
+                        >
+                          Dashboards List
+                        </Typography>
+                        <Box
+                          sx={{
+                            width: '100%',
+                            px: isMobileScreen ? 2 : 0,
+                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                            borderRadius: '12px',
+                            boxShadow: theme.palette.mode === 'dark'
+                              ? '0px 2px 8px rgba(0, 0, 0, 0.3)'
+                              : '0px 2px 8px rgba(0, 0, 0, 0.08)',
+                          }}
+                        >
+                          <Stack
+                            p={1}
+                            direction='row'
+                            alignItems='center'
+                            justifyContent='space-between'
+                            gap={2}
+                            sx={{
+                              flexWrap: isMobileScreen ? 'wrap' : 'nowrap',
+                            }}
+                          >
+                            {/* Left Side - Search Input */}
+                            <Box
+                              sx={{
+                                position: 'relative',
+                                flex: isMobileScreen ? '1 1 100%' : '0 1 300px',
+                                minWidth: isMobileScreen ? '100%' : '250px',
+                              }}
+                            >
+                              <OutlinedInput
+                                inputRef={dashboardSearchInputRef}
+                                placeholder='Search'
+                                value={dashboardSearchQuery}
+                                onChange={(e) => setDashboardSearchQuery(e.target.value)}
+                                startAdornment={
+                                  <FontAwesomeIcon
+                                    icon={faMagnifyingGlass}
+                                    style={{
+                                      fontSize: '16px',
+                                      color: theme.palette.text.secondary,
+                                      marginRight: '8px',
+                                    }}
+                                  />
+                                }
+                                endAdornment={
+                                  <Typography
+                                    variant='caption'
+                                    sx={{
+                                      fontSize: '12px',
+                                      color: theme.palette.text.secondary,
+                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                                      px: 0.75,
+                                      py: 0.25,
+                                      borderRadius: '4px',
+                                      fontWeight: 500,
+                                    }}
+                                  >
+                                    ⌘K
+                                  </Typography>
+                                }
+                                sx={{
+                                  height: '40px',
+                                  fontSize: '14px',
+                                  backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
+                                  borderRadius: '8px',
+                                  '& .MuiOutlinedInput-notchedOutline': {
+                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                  },
+                                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#bdbdbd',
+                                  },
+                                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                    borderColor: theme.palette.primary.main,
+                                    borderWidth: '1px',
+                                  },
+                                }}
+                              />
+                            </Box>
+
+                            {/* Right Side - Filter Buttons and View Toggle */}
+                            <Stack
+                              direction='row'
+                              alignItems='center'
+                              gap={1.5}
+                              sx={{
+                                flex: isMobileScreen ? '1 1 100%' : '1 1 auto',
+                                justifyContent: isMobileScreen ? 'space-between' : 'flex-end',
+                              }}
+                            >
+                              {/* Filter Toggle Buttons */}
+                              <ToggleButtonGroup
+                                value={dashboardSortFilter}
+                                exclusive
+                                onChange={(e, newValue) => {
+                                  if (newValue !== null) {
+                                    setDashboardSortFilter(newValue);
+                                  }
+                                }}
+                                sx={{
+                                  '& .MuiToggleButtonGroup-grouped': {
+                                    border: '1px solid',
+                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                    '&:not(:first-of-type)': {
+                                      borderLeft: '1px solid',
+                                      borderLeftColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                      marginLeft: '-1px',
+                                    },
+                                    '&:first-of-type': {
+                                      borderTopLeftRadius: '8px',
+                                      borderBottomLeftRadius: '8px',
+                                    },
+                                    '&:last-of-type': {
+                                      borderTopRightRadius: '8px',
+                                      borderBottomRightRadius: '8px',
+                                    },
+                                  },
+                                }}
+                              >
+                                <ToggleButton
+                                  value='recent'
+                                  sx={{
+                                    height: '40px',
+                                    px: 2,
+                                    fontSize: '14px',
+                                    fontWeight: 500,
+                                    textTransform: 'none',
+                                    color: theme.palette.mode === 'dark' ? 'text.primary' : '#666666',
+                                    '&.Mui-selected': {
+                                      color: '#ffffff',
+                                      backgroundColor: theme.palette.primary.main,
+                                      '&:hover': {
+                                        backgroundColor: theme.palette.primary.dark,
+                                      },
+                                    },
+                                    '&:hover': {
+                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                    },
+                                  }}
+                                >
+                                  Recent
+                                </ToggleButton>
+                                <ToggleButton
+                                  value='frequent'
+                                  sx={{
+                                    height: '40px',
+                                    px: 2,
+                                    fontSize: '14px',
+                                    fontWeight: 500,
+                                    textTransform: 'none',
+                                    color: theme.palette.mode === 'dark' ? 'text.primary' : '#666666',
+                                    '&.Mui-selected': {
+                                      color: '#ffffff',
+                                      backgroundColor: theme.palette.primary.main,
+                                      '&:hover': {
+                                        backgroundColor: theme.palette.primary.dark,
+                                      },
+                                    },
+                                    '&:hover': {
+                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                    },
+                                  }}
+                                >
+                                  <FontAwesomeIcon
+                                    icon={faStar}
+                                    style={{
+                                      fontSize: '14px',
+                                      marginRight: '6px',
+                                    }}
+                                  />
+                                  Most Frequently
+                                </ToggleButton>
+                                <ToggleButton
+                                  value='recommended'
+                                  sx={{
+                                    height: '40px',
+                                    px: 2,
+                                    fontSize: '14px',
+                                    fontWeight: 500,
+                                    textTransform: 'none',
+                                    color: theme.palette.mode === 'dark' ? 'text.primary' : '#666666',
+                                    '&.Mui-selected': {
+                                      color: '#ffffff',
+                                      backgroundColor: theme.palette.primary.main,
+                                      '&:hover': {
+                                        backgroundColor: theme.palette.primary.dark,
+                                      },
+                                    },
+                                    '&:hover': {
+                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                    },
+                                  }}
+                                >
+                                  <FontAwesomeIcon
+                                    icon={faStar}
+                                    style={{
+                                      fontSize: '14px',
+                                      marginRight: '6px',
+                                    }}
+                                  />
+                                  Recommended
+                                </ToggleButton>
+                              </ToggleButtonGroup>
+
+                              {/* View Toggle Buttons */}
+                              <ToggleButtonGroup
+                                value={dashboardViewMode}
+                                exclusive
+                                onChange={(e, newValue) => {
+                                  if (newValue !== null) {
+                                    setDashboardViewMode(newValue);
+                                  }
+                                }}
+                                sx={{
+                                  '& .MuiToggleButtonGroup-grouped': {
+                                    border: '1px solid',
+                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                    '&:not(:first-of-type)': {
+                                      borderLeft: '1px solid',
+                                      borderLeftColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                      marginLeft: '-1px',
+                                    },
+                                    '&:first-of-type': {
+                                      borderTopLeftRadius: '8px',
+                                      borderBottomLeftRadius: '8px',
+                                    },
+                                    '&:last-of-type': {
+                                      borderTopRightRadius: '8px',
+                                      borderBottomRightRadius: '8px',
+                                    },
+                                  },
+                                }}
+                              >
+                                <ToggleButton
+                                  value='grid'
+                                  sx={{
+                                    width: '40px',
+                                    height: '40px',
+                                    padding: 0,
+                                    color: theme.palette.text.secondary,
+                                    '&.Mui-selected': {
+                                      color: '#ffffff',
+                                      backgroundColor: theme.palette.primary.main,
+                                      '&:hover': {
+                                        backgroundColor: theme.palette.primary.dark,
+                                      },
+                                    },
+                                    '&:hover': {
+                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                    },
+                                  }}
+                                >
+                                  <FontAwesomeIcon
+                                    icon={faTableCells}
+                                    style={{
+                                      fontSize: '16px',
+                                    }}
+                                  />
+                                </ToggleButton>
+                                <ToggleButton
+                                  value='list'
+                                  sx={{
+                                    width: '40px',
+                                    height: '40px',
+                                    padding: 0,
+                                    color: theme.palette.text.secondary,
+                                    '&.Mui-selected': {
+                                      color: '#ffffff',
+                                      backgroundColor: theme.palette.primary.main,
+                                      '&:hover': {
+                                        backgroundColor: theme.palette.primary.dark,
+                                      },
+                                    },
+                                    '&:hover': {
+                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                    },
+                                  }}
+                                >
+                                  <FontAwesomeIcon
+                                    icon={faList}
+                                    style={{
+                                      fontSize: '16px',
+                                    }}
+                                  />
+                                </ToggleButton>
+                              </ToggleButtonGroup>
+                            </Stack>
+                          </Stack>
+                        </Box>
+                      </Stack>
+
                       <Scrollbar
                         sx={{
-                          height: 'calc(100vh - 350px)',
+                          height: 'calc(100vh - 500px)',
                           overflowX: 'hidden',
                           width: '100%',
                           '& .simplebar-scrollbar:before': {
@@ -3825,27 +4326,13 @@ const Page = () => {
                             direction='column'
                             gap={0}
                             sx={{
-                              mt: isMobileScreen ? 1 : 4,
-                              mb: 4,
+                              mt: isMobileScreen ? 1 : 2,
+                              mb: 2,
                               width: '100%',
                               maxWidth: '1200px',
                               mx: 'auto',
                             }}
                           >
-                            {/* Subtitle */}
-                            {/* <Stack direction='column' alignItems='center' gap={1}>
-                            <Typography
-                              variant='body1'
-                              sx={{
-                                color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
-                                textAlign: 'center',
-                                fontSize: '16px',
-                                maxWidth: '600px',
-                              }}
-                            >
-                              Select a dashboard to view your analytics and insights.
-                            </Typography>
-                          </Stack> */}
 
                             {/* Dashboard Cards */}
                             {isLoadingDashboards ? (
@@ -3866,8 +4353,35 @@ const Page = () => {
                             ) : (
                               <>
                                 {(() => {
+                                  // Filter dashboards based on search query
+                                  let filteredDashboards = dashboards;
+
+                                  if (dashboardSearchQuery.trim()) {
+                                    const searchLower = dashboardSearchQuery.toLowerCase().trim();
+                                    filteredDashboards = dashboards.filter(dashboard =>
+                                      dashboard.dashboard_name.toLowerCase().includes(searchLower) ||
+                                      dashboard.original_question?.toLowerCase().includes(searchLower) ||
+                                      dashboard.category?.toLowerCase().includes(searchLower)
+                                    );
+                                  }
+
+                                  // Sort dashboards based on selected filter
+                                  const sortedDashboards = [...filteredDashboards].sort((a, b) => {
+                                    if (dashboardSortFilter === 'recent') {
+                                      // Sort by created_at date (most recent first)
+                                      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+                                    } else if (dashboardSortFilter === 'frequent') {
+                                      // For now, sort by name alphabetically (can be enhanced with usage data later)
+                                      return a.dashboard_name.localeCompare(b.dashboard_name);
+                                    } else if (dashboardSortFilter === 'recommended') {
+                                      // For now, sort by name alphabetically (can be enhanced with recommendation algorithm later)
+                                      return a.dashboard_name.localeCompare(b.dashboard_name);
+                                    }
+                                    return 0;
+                                  });
+
                                   // Group dashboards by category - dashboards without category go to "General"
-                                  const groupedDashboards = dashboards.reduce(
+                                  const groupedDashboards = sortedDashboards.reduce(
                                     (acc, dashboard) => {
                                       const category = dashboard.category || 'General';
                                       if (!acc[category]) {
@@ -3891,163 +4405,357 @@ const Page = () => {
                                     return a.localeCompare(b);
                                   });
 
+                                  // Check if no results after filtering
+                                  if (sortedCategories.length === 0) {
+                                    return (
+                                      <Typography
+                                        variant='body2'
+                                        sx={{
+                                          color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
+                                          textAlign: 'center',
+                                          py: 4,
+                                        }}
+                                      >
+                                        No dashboards found matching "{dashboardSearchQuery}". Try a different search term.
+                                      </Typography>
+                                    );
+                                  }
+
                                   return (
                                     <>
                                       {sortedCategories.map((category, categoryIndex) => {
                                         const categoryDashboards = groupedDashboards[category];
-                                        const isExpanded = expandedCategories[category] ?? false;
-                                        const hasMoreThan8 = categoryDashboards.length > 8;
+                                        const totalCount = categoryDashboards.length;
+                                        const isViewAllMode = categoryViewAllMode[category] || false;
+                                        const carouselIndex = categoryCarouselIndices[category] || 0;
+                                        const animationDirection = categoryAnimationDirection[category] || null;
+                                        const dashboardsPerPage = 4;
+                                        const totalPages = Math.ceil(totalCount / dashboardsPerPage);
+                                        const canGoPrev = carouselIndex > 0;
+                                        const canGoNext = carouselIndex < totalPages - 1;
+                                        const hasMoreThanFour = totalCount > 4;
 
-                                        // Show first 8 dashboards if not expanded, all if expanded
-                                        const visibleDashboards = isExpanded ? categoryDashboards : categoryDashboards.slice(0, 8);
+                                        // Show all dashboards if in view all mode, otherwise show 4 at a time based on carousel index
+                                        let visibleDashboards;
+                                        if (isViewAllMode) {
+                                          visibleDashboards = categoryDashboards;
+                                        } else {
+                                          const startIndex = carouselIndex * dashboardsPerPage;
+                                          const endIndex = startIndex + dashboardsPerPage;
+                                          visibleDashboards = categoryDashboards.slice(startIndex, endIndex);
+                                        }
+
+                                        const handlePrevious = () => {
+                                          if (canGoPrev) {
+                                            setCategoryAnimationDirection(prev => ({
+                                              ...prev,
+                                              [category]: 'right',
+                                            }));
+                                            setCategoryCarouselIndices(prev => ({
+                                              ...prev,
+                                              [category]: carouselIndex - 1,
+                                            }));
+                                            // Clear animation direction after animation completes
+                                            setTimeout(() => {
+                                              setCategoryAnimationDirection(prev => ({
+                                                ...prev,
+                                                [category]: null,
+                                              }));
+                                            }, 600);
+                                          }
+                                        };
+
+                                        const handleNext = () => {
+                                          if (canGoNext) {
+                                            setCategoryAnimationDirection(prev => ({
+                                              ...prev,
+                                              [category]: 'left',
+                                            }));
+                                            setCategoryCarouselIndices(prev => ({
+                                              ...prev,
+                                              [category]: carouselIndex + 1,
+                                            }));
+                                            // Clear animation direction after animation completes
+                                            setTimeout(() => {
+                                              setCategoryAnimationDirection(prev => ({
+                                                ...prev,
+                                                [category]: null,
+                                              }));
+                                            }, 600);
+                                          }
+                                        };
+
+                                        const handleViewAll = () => {
+                                          // Toggle view all mode
+                                          setCategoryViewAllMode(prev => ({
+                                            ...prev,
+                                            [category]: !prev[category],
+                                          }));
+                                          // Reset carousel index when toggling
+                                          if (isViewAllMode) {
+                                            setCategoryCarouselIndices(prev => ({
+                                              ...prev,
+                                              [category]: 0,
+                                            }));
+                                          }
+                                        };
 
                                         return (
-                                          <Box key={category} sx={{ width: '100%', mt: categoryIndex === 0 ? 2 : 4 }}>
+                                          <Box key={category} sx={{ width: '100%', mt: categoryIndex === 0 ? 2 : 5 }}>
                                             {/* Category Heading */}
-                                            <Typography
-                                              variant='body2'
-                                              sx={{
-                                                fontWeight: 600,
-                                                fontSize: '16px',
-                                                color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
-                                                textAlign: 'left',
-                                                mb: 2,
-                                              }}
+                                            <Stack
+                                              px={2}
+                                              direction='row'
+                                              alignItems='center'
+                                              justifyContent='space-between'
+                                              sx={{ mb: 2 }}
                                             >
-                                              {category} category : Your Saved {category} Dashboards
-                                            </Typography>
+                                              <Stack direction='column' gap={0}>
+                                                <Typography
+                                                  variant='body1'
+                                                  sx={{
+                                                    fontWeight: 600,
+                                                    fontSize: '18px',
+                                                    color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
+                                                    textAlign: 'left',
+                                                  }}
+                                                >
+                                                  {category}
+                                                </Typography>
+                                                <Typography
+                                                  variant='caption'
+                                                  sx={{
+                                                    fontWeight: 400,
+                                                    fontSize: '12px',
+                                                    color: theme.palette.text.secondary,
+                                                    textAlign: 'left',
+                                                  }}
+                                                >
+                                                  Insights into work order volume, status, and execution performance.
+                                                </Typography>
+                                              </Stack>
 
-                                            {/* Dashboard Cards Grid */}
-                                            <Grid container spacing={2}>
-                                              {visibleDashboards.map(dashboard => {
-                                                const isSelected = selectedDashboard?.dashboard_id === dashboard.dashboard_id;
-                                                return (
-                                                  <Grid item xs={12} sm={6} md={3} key={dashboard.dashboard_id}>
-                                                    <Paper
-                                                      elevation={0}
-                                                      onClick={() => {
-                                                        if (typeof window !== 'undefined') {
-                                                          window.dispatchEvent(
-                                                            new CustomEvent('augmentAiLoadDashboard', {
-                                                              detail: {
-                                                                dashboard_id: dashboard.dashboard_id,
-                                                                dashboard_name: dashboard.dashboard_name,
-                                                              },
-                                                            })
-                                                          );
-                                                        }
-                                                      }}
-                                                      sx={{
-                                                        px: 2,
-                                                        py: 1.5,
-                                                        borderRadius: '20px',
-                                                        border: isSelected ? '2px solid' : '1px solid',
-                                                        borderColor: isSelected
-                                                          ? theme.palette.primary.main
-                                                          : theme.palette.mode === 'dark'
-                                                            ? 'rgba(255, 255, 255, 0.1)'
-                                                            : '#e0e0e0',
-                                                        backgroundColor: isSelected
-                                                          ? theme.palette.mode === 'dark'
-                                                            ? theme.palette.common.white
-                                                            : theme.palette.common.white
-                                                          : theme.palette.mode === 'dark'
-                                                            ? 'rgba(255, 255, 255, 0.05)'
-                                                            : '#ffffff',
-                                                        display: 'flex',
-                                                        flexDirection: 'row',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'flex-start',
-                                                        gap: 2,
-                                                        cursor: 'pointer',
-                                                        transition: 'all 0.2s ease',
-                                                        boxShadow: isSelected ? theme.shadows[4] : 'none',
-                                                        '&:hover': {
-                                                          boxShadow: theme.shadows[4],
-                                                          transform: 'translateY(-2px)',
-                                                          borderColor: theme.palette.primary.main,
-                                                          backgroundColor: theme.palette.mode === 'dark' ? theme.palette.common.white : '#ffffff',
-                                                          '& .MuiTypography-root': {
-                                                            color: theme.palette.primary.main,
-                                                          },
-                                                        },
-                                                      }}
-                                                    >
-                                                      <Box
+                                              {/* Show View All/Less and navigation if more than 4 dashboards */}
+                                              {hasMoreThanFour && (
+                                                <Stack direction='row' alignItems='center' gap={2}>
+                                                  {/* View All/Less Link */}
+                                                  <Link
+                                                    component='button'
+                                                    type='button'
+                                                    onClick={handleViewAll}
+                                                    sx={{
+                                                      textTransform: 'none',
+                                                      fontSize: '14px',
+                                                      fontWeight: 500,
+                                                      color: theme.palette.text.primary,
+                                                      textDecoration: 'none',
+                                                      cursor: 'pointer',
+                                                      '&:hover': {
+                                                        color: theme.palette.primary.main,
+                                                        textDecoration: 'underline',
+                                                      },
+                                                    }}
+                                                  >
+                                                    {isViewAllMode ? 'View Less' : `View All (${totalCount})`}
+                                                  </Link>
+
+                                                  {/* Navigation Buttons - only show when not in view all mode */}
+                                                  {!isViewAllMode && (
+                                                    <Stack direction='row' gap={1}>
+                                                      <IconButton
+                                                        onClick={handlePrevious}
+                                                        disabled={!canGoPrev}
                                                         sx={{
-                                                          width: '34px',
-                                                          height: '34px',
+                                                          width: '32px',
+                                                          height: '32px',
+                                                          border: '1px solid',
+                                                          borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                                          backgroundColor: 'transparent',
                                                           borderRadius: '50%',
-                                                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
-                                                          display: 'flex',
-                                                          alignItems: 'center',
-                                                          justifyContent: 'center',
-                                                          flexShrink: 0,
+                                                          '&:hover': {
+                                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                                          },
+                                                          '&.Mui-disabled': {
+                                                            opacity: 0.3,
+                                                            cursor: 'not-allowed',
+                                                          },
                                                         }}
                                                       >
                                                         <FontAwesomeIcon
-                                                          icon={faChartLine}
+                                                          icon={faChevronLeft}
                                                           style={{
-                                                            fontSize: '18px',
-                                                            color: theme.palette.primary.main,
+                                                            fontSize: '14px',
+                                                            color: theme.palette.text.secondary,
                                                           }}
                                                         />
-                                                      </Box>
-                                                      <Typography
-                                                        variant='body1'
+                                                      </IconButton>
+                                                      <IconButton
+                                                        onClick={handleNext}
+                                                        disabled={!canGoNext}
                                                         sx={{
-                                                          fontWeight: 500,
-                                                          fontSize: '16px',
-                                                          color: isSelected
-                                                            ? theme.palette.primary.main
-                                                            : theme.palette.mode === 'dark'
-                                                              ? theme.palette.text.primary
-                                                              : '#1a1a1a',
-                                                          overflow: 'hidden',
-                                                          textOverflow: 'ellipsis',
-                                                          whiteSpace: 'nowrap',
-                                                          flex: 1,
+                                                          width: '32px',
+                                                          height: '32px',
+                                                          border: '1px solid',
+                                                          borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                                          backgroundColor: 'transparent',
+                                                          borderRadius: '50%',
+                                                          '&:hover': {
+                                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                                          },
+                                                          '&.Mui-disabled': {
+                                                            opacity: 0.3,
+                                                            cursor: 'not-allowed',
+                                                          },
                                                         }}
                                                       >
-                                                        {dashboard.dashboard_name}
-                                                      </Typography>
-                                                    </Paper>
-                                                  </Grid>
-                                                );
-                                              })}
-                                            </Grid>
+                                                        <FontAwesomeIcon
+                                                          icon={faChevronRight}
+                                                          style={{
+                                                            fontSize: '14px',
+                                                            color: theme.palette.text.secondary,
+                                                          }}
+                                                        />
+                                                      </IconButton>
+                                                    </Stack>
+                                                  )}
+                                                </Stack>
+                                              )}
+                                            </Stack>
 
-                                            {/* See More / Show Less link for this category */}
-                                            {hasMoreThan8 && (
-                                              <Stack direction='row' justifyContent='flex-start' sx={{ mt: 1.5 }}>
-                                                <Link
-                                                  component='button'
-                                                  type='button'
-                                                  onClick={() => {
-                                                    setExpandedCategories(prev => ({
-                                                      ...prev,
-                                                      [category]: !prev[category],
-                                                    }));
-                                                  }}
-                                                  sx={{
-                                                    textTransform: 'none',
-                                                    fontSize: '16px',
-                                                    fontWeight: 600,
-                                                    color: theme.palette.primary.main,
-                                                    textDecoration: 'none',
-
-                                                    cursor: 'pointer',
-                                                    '&:hover': {
-                                                      textDecoration: 'underline',
+                                            {/* Dashboard Cards Grid */}
+                                            <Box
+                                              sx={{
+                                                overflow: 'hidden',
+                                                position: 'relative',
+                                                width: '100%',
+                                              }}
+                                            >
+                                              <Grid
+                                                container
+                                                spacing={2}
+                                                py={0.5}
+                                                sx={{
+                                                  transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+                                                  animation: animationDirection
+                                                    ? animationDirection === 'left'
+                                                      ? 'slideLeft 0.6s cubic-bezier(0.4, 0, 0.2, 1)'
+                                                      : 'slideRight 0.6s cubic-bezier(0.4, 0, 0.2, 1)'
+                                                    : 'none',
+                                                  '@keyframes slideLeft': {
+                                                    '0%': {
+                                                      transform: 'translateX(100%)',
                                                     },
-                                                    px: 1,
-                                                    py: 0,
-                                                  }}
-                                                >
-                                                  {isExpanded ? 'Show Less' : 'See More'}
-                                                </Link>
-                                              </Stack>
-                                            )}
+                                                    '100%': {
+                                                      transform: 'translateX(0)',
+                                                    },
+                                                  },
+                                                  '@keyframes slideRight': {
+                                                    '0%': {
+                                                      transform: 'translateX(-100%)',
+                                                    },
+                                                    '100%': {
+                                                      transform: 'translateX(0)',
+                                                    },
+                                                  },
+                                                }}
+                                              >
+                                                {visibleDashboards.map(dashboard => {
+                                                  const isSelected = selectedDashboard?.dashboard_id === dashboard.dashboard_id;
+                                                  return (
+                                                    <Grid item xs={12} sm={6} md={3} key={dashboard.dashboard_id}>
+                                                      <Paper
+                                                        elevation={0}
+                                                        onClick={() => {
+                                                          if (typeof window !== 'undefined') {
+                                                            window.dispatchEvent(
+                                                              new CustomEvent('augmentAiLoadDashboard', {
+                                                                detail: {
+                                                                  dashboard_id: dashboard.dashboard_id,
+                                                                  dashboard_name: dashboard.dashboard_name,
+                                                                },
+                                                              })
+                                                            );
+                                                          }
+                                                        }}
+                                                        sx={{
+                                                          p: 2,
+                                                          borderRadius: '16px',
+                                                          border: isSelected ? '2px solid' : '1px solid',
+                                                          borderColor: isSelected
+                                                            ? theme.palette.primary.main
+                                                            : theme.palette.mode === 'dark'
+                                                              ? 'rgba(255, 255, 255, 0.1)'
+                                                              : '#e0e0e0',
+                                                          backgroundColor: isSelected
+                                                            ? theme.palette.mode === 'dark'
+                                                              ? theme.palette.common.white
+                                                              : theme.palette.common.white
+                                                            : theme.palette.mode === 'dark'
+                                                              ? 'rgba(255, 255, 255, 0.05)'
+                                                              : '#ffffff',
+                                                          display: 'flex',
+                                                          flexDirection: 'row',
+                                                          alignItems: 'center',
+                                                          justifyContent: 'flex-start',
+                                                          gap: 2,
+                                                          cursor: 'pointer',
+                                                          transition: 'all 0.2s ease',
+                                                          boxShadow: isSelected ? theme.shadows[4] : 'none',
+                                                          '&:hover': {
+                                                            boxShadow: theme.shadows[4],
+                                                            transform: 'translateY(-2px)',
+                                                            borderColor: theme.palette.primary.main,
+                                                            backgroundColor: theme.palette.mode === 'dark' ? theme.palette.common.white : '#ffffff',
+                                                            '& .MuiTypography-root': {
+                                                              color: theme.palette.primary.main,
+                                                            },
+                                                          },
+                                                        }}
+                                                      >
+                                                        <Box
+                                                          sx={{
+                                                            width: '34px',
+                                                            height: '34px',
+                                                            borderRadius: '50%',
+                                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'center',
+                                                            flexShrink: 0,
+                                                          }}
+                                                        >
+                                                          <FontAwesomeIcon
+                                                            icon={faChartLine}
+                                                            style={{
+                                                              fontSize: '18px',
+                                                              color: theme.palette.primary.main,
+                                                            }}
+                                                          />
+                                                        </Box>
+                                                        <Typography
+                                                          variant='body1'
+                                                          sx={{
+                                                            fontWeight: 500,
+                                                            fontSize: '16px',
+                                                            color: isSelected
+                                                              ? theme.palette.primary.main
+                                                              : theme.palette.mode === 'dark'
+                                                                ? theme.palette.text.primary
+                                                                : '#1a1a1a',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            whiteSpace: 'nowrap',
+                                                            flex: 1,
+                                                          }}
+                                                        >
+                                                          {dashboard.dashboard_name}
+                                                        </Typography>
+                                                      </Paper>
+                                                    </Grid>
+                                                  );
+                                                })}
+                                              </Grid>
+                                            </Box>
                                           </Box>
                                         );
                                       })}
@@ -4333,7 +5041,7 @@ const Page = () => {
                     maxWidth: '100%',
                     px: 2,
                   }}
-                >                  
+                >
                   <Box
                     sx={{
                       px: 4,
@@ -4807,18 +5515,18 @@ const Page = () => {
                           <FileDropzone
                             onDrop={handleFileDrop}
                             files={files}
-                            onUpload={() => {}}
+                            onUpload={() => { }}
                             onRemove={file => {
                               setFiles(files.filter(f => f !== file));
                             }}
                             maxFiles={10}
                             width='100%'
                             uploaderText={
-                              toggleOption === 'Safety' 
-                                ? 'Drag Image or Upload Image to Detect Safety' 
+                              toggleOption === 'Safety'
+                                ? 'Drag Image or Upload Image to Detect Safety'
                                 : toggleOption === 'Asset'
-                                ? 'Drag Image or Upload Image to Detect Assets'
-                                : 'Drag image or upload image to analyze with Augment'
+                                  ? 'Drag Image or Upload Image to Detect Assets'
+                                  : 'Drag image or upload image to analyze with Augment'
                             }
                             noClick={false}
                           />
@@ -4880,11 +5588,11 @@ const Page = () => {
                                       prev.map(prevItem =>
                                         prevItem.id === editingQuestionId
                                           ? {
-                                              ...prevItem,
-                                              query: q,
-                                              response: fullDemoResponse,
-                                              shouldStart: true,
-                                            }
+                                            ...prevItem,
+                                            query: q,
+                                            response: fullDemoResponse,
+                                            shouldStart: true,
+                                          }
                                           : prevItem
                                       )
                                     );
@@ -5084,11 +5792,11 @@ const Page = () => {
                                   prev.map(prevItem =>
                                     prevItem.id === editingQuestionId
                                       ? {
-                                          ...prevItem,
-                                          query: q,
-                                          response: fullDemoResponse,
-                                          shouldStart: true,
-                                        }
+                                        ...prevItem,
+                                        query: q,
+                                        response: fullDemoResponse,
+                                        shouldStart: true,
+                                      }
                                       : prevItem
                                   )
                                 );
@@ -5276,7 +5984,7 @@ const Page = () => {
           isLoading={isLoadingChatHistory}
           filteredChatHistory={filteredChatHistory}
           onNewChat={handleNewChatClick}
-          onChatClick={() => {}}
+          onChatClick={() => { }}
           formatDate={formatDate}
           toggleOption={toggleOption}
         />
@@ -5289,7 +5997,7 @@ const Page = () => {
         setSearchQuery={setBookmarkSearchQuery}
         isLoading={isLoadingBookmarkHistory}
         filteredBookmarkChatHistory={filteredBookmarkChatHistory}
-        onChatClick={() => {}}
+        onChatClick={() => { }}
         formatDate={formatDate}
         toggleOption={toggleOption}
       />
