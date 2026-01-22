@@ -1869,9 +1869,25 @@ const Page = () => {
   };
 
   // Handler to close the asset creation drawer
-  const handleAssetCreationDrawerClose = () => {
+  const handleAssetCreationDrawerClose = useCallback(() => {
     setAssetCreationDrawerOpen(false);
-  };
+  }, []);
+
+  // Memoized callback for CreationEditPage onDrawerClose to prevent unnecessary re-renders
+  const handleCreationEditDrawerClose = useCallback(() => {
+    setAssetCreationDrawerOpen(false);
+    setSelectedAssetIdForEdit(null);
+  }, []);
+
+  // Memoized callback for CreationEditPage onAssetCreated
+  const handleAssetCreated = useCallback(() => {
+    refreshAssetList();
+  }, []);
+
+  // Memoized callback for CreationEditPage onAssetUpdated
+  const handleAssetUpdated = useCallback(() => {
+    refreshAssetList();
+  }, []);
 
   const [files, setFiles] = useState<File[]>([]);
   const [partNameFiles, setPartNameFiles] = useState<File[]>([]);
@@ -4531,17 +4547,10 @@ const Page = () => {
       {/* Asset Creation Drawer */}
       <CreationEditPage
         isDrawerOpen={isAssetCreationDrawerOpen}
-        onDrawerClose={() => {
-          handleAssetCreationDrawerClose();
-          setSelectedAssetIdForEdit(null);
-        }}
+        onDrawerClose={handleCreationEditDrawerClose}
         assetId={selectedAssetIdForEdit || undefined}
-        onAssetCreated={assetId => {
-          refreshAssetList();
-        }}
-        onAssetUpdated={assetId => {
-          refreshAssetList();
-        }}
+        onAssetCreated={handleAssetCreated}
+        onAssetUpdated={handleAssetUpdated}
       />
 
       {/* Light Gallery for Asset Images */}
