@@ -1570,7 +1570,6 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
             }}
           >
             <CircularProgress size={24} />
-            <Typography>Loading drilldown data...</Typography>
           </Box>
         </Box>
       )}
