@@ -146,6 +146,7 @@ import {
   getApiValue as getApiValueUtil,
   getFilterOptions as getFilterOptionsUtil,
   convertGridFilterToApiFilter as convertGridFilterToApiFilterUtil,
+  createSeparatedFilterModels,
   createFilterChangeHandler,
   extractTypeFilterIds,
   createTypeFilterIdsKey,
@@ -371,17 +372,23 @@ const Page = () => {
   // Search query state
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  // Build query params for TanStack Query
+  // Build query params for TanStack Query with separated filter models
   const queryParams = useMemo(() => {
-    // Get combined filter model (includes regular filters + type filters)
-    const combinedFilterModel = getCombinedFilterModel();
-
-    // Transform filter items to the API format
-    const filterItems = combinedFilterModel.items
+    // Transform column filter items (from grid)
+    const columnFilterItems = gridFilterModel.items
       .filter((item: any) => item.value !== undefined && item.value !== '')
       .map((item: any) => ({
         field: getApiFieldName(item.field),
         operator: item.operator || 'contains',
+        value: item.value,
+      }));
+
+    // Transform global filter items (type filter selection)
+    const globalFilterItems = (typeFilterSelection || [])
+      .filter((item: any) => item.value !== undefined && item.value !== '')
+      .map((item: any) => ({
+        field: getApiFieldName(item.field),
+        operator: item.operator || 'isAnyOf',
         value: item.value,
       }));
 
@@ -392,14 +399,22 @@ const Page = () => {
       sortModel: sortModel.length > 0
         ? sortModel.map(s => ({ field: s.field, sort: s.sort as 'asc' | 'desc' }))
         : [{ field: 'createdAt', sort: 'desc' as const }],
-      filterQuery: filterItems.length > 0
+      // Column filters with AND logic
+      filterQuery: columnFilterItems.length > 0
         ? {
-            items: filterItems,
-            logicOperator: (combinedFilterModel.logicOperator || GridLogicOperator.Or) === GridLogicOperator.And ? 'and' as const : 'or' as const,
+            items: columnFilterItems,
+            logicOperator: 'and' as const,
+          }
+        : undefined,
+      // Global filters (type selection) with OR logic
+      globalFilterQuery: globalFilterItems.length > 0
+        ? {
+            items: globalFilterItems,
+            logicOperator: 'or' as const,
           }
         : undefined,
     };
-  }, [currentPage, pageSize, searchQuery, sortModel, getCombinedFilterModel, getApiFieldName]);
+  }, [currentPage, pageSize, searchQuery, sortModel, gridFilterModel, typeFilterSelection, getApiFieldName]);
 
   // TanStack Query - Grid data (enabled only when state is loaded and filter options are available)
   const {

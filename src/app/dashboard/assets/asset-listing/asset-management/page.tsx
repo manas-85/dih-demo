@@ -151,6 +151,7 @@ import {
   getApiValue as getApiValueUtil,
   getFilterOptions as getFilterOptionsUtil,
   convertGridFilterToApiFilter as convertGridFilterToApiFilterUtil,
+  createSeparatedFilterModels,
   createFilterChangeHandler,
   extractTypeFilterIds,
   createTypeFilterIdsKey,
@@ -1119,13 +1120,19 @@ const Page = () => {
       setDeleteAsset(false);
       setSelectedAssetIdForDelete(null);
 
-      // Refresh the grid data
-      const combinedFilterModel = getCombinedFilterModel();
+      // Refresh the grid data with separated filter models
+      const { filterModel, globalFilterModel } = createSeparatedFilterModels(
+        gridFilterModel,
+        typeFilterSelection,
+        getApiFieldName,
+        getApiValue
+      );
       await fetchAssetsData({
         page: currentPage,
         pageSize: pageSize,
         sortModel: convertSortModelToApi(sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }]),
-        filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+        filterModel,
+        globalFilterModel,
       });
     } catch (error) {
       console.error('Error deleting asset(s):', error);
@@ -1205,12 +1212,16 @@ const Page = () => {
           })
           .filter(Boolean); // Remove any undefined/null fields
 
-        // Prepare filterModel with selected rows if any
-        const combinedFilterModel = getCombinedFilterModel();
-        const baseFilterModel = convertGridFilterToApiFilter(combinedFilterModel);
+        // Prepare separated filter models (column filters + global filters)
+        const { filterModel: baseFilterModel, globalFilterModel } = createSeparatedFilterModels(
+          gridFilterModel,
+          typeFilterSelection,
+          getApiFieldName,
+          getApiValue
+        );
         let finalFilterModel: any = {
           items: [...(baseFilterModel.items || [])],
-          LinkOperator: baseFilterModel.linkOperator || 'And',
+          linkOperator: baseFilterModel.linkOperator || 'And',
         };
 
         // Add selected row IDs filter if any rows are selected
@@ -1234,6 +1245,7 @@ const Page = () => {
                   }))
                 : [{ field: 'createdAt', sort: 'desc' }],
             filterModel: finalFilterModel,
+            globalFilterModel: globalFilterModel,
             globalSearch: searchQuery || undefined, // Add global search query from search bar
           },
           options: {
@@ -2016,14 +2028,20 @@ const Page = () => {
    * - Reduces API calls when user is actively changing filters
    */
   const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
-    // Trigger API call with the new filter model combined with type filters
-    const combinedFilterModel = getCombinedFilterModel();
-    
+    // Create separated filter models: column filters (AND) and global filters (OR)
+    const { filterModel, globalFilterModel } = createSeparatedFilterModels(
+      newFilterModel,
+      typeFilterSelection,
+      getApiFieldName,
+      getApiValue
+    );
+
     await fetchAssetsData({
       page: 1, // Reset to first page when filters change
       pageSize: pageSize,
       sortModel: convertSortModelToApi(sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }]),
-      filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+      filterModel,
+      globalFilterModel,
     });
   }, 500);
 
@@ -3318,15 +3336,20 @@ const Page = () => {
     }
 
     try {
-      // Get combined filterModel (includes both regular filters and type filters)
-      // Call getCombinedFilterModel inside the function to avoid dependency issues
-      const combinedFilterModel = getCombinedFilterModel();
-      
+      // Create separated filter models: column filters (AND) and global filters (OR)
+      const { filterModel, globalFilterModel } = createSeparatedFilterModels(
+        gridFilterModel,
+        typeFilterSelection,
+        getApiFieldName,
+        getApiValue
+      );
+
       await fetchAssetsData({
         page: currentPage,
         pageSize: pageSize,
         sortModel: convertSortModelToApi(sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }]),
-        filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+        filterModel,
+        globalFilterModel,
       });
     } catch (error) {
       console.error('Error initializing data:', error);
@@ -3434,13 +3457,19 @@ const Page = () => {
 
   async function refreshAssetList() {
     // throw new Error('Function not implemented.');
-    // Refresh the grid data
-    const combinedFilterModel = getCombinedFilterModel();
+    // Refresh the grid data with separated filter models
+    const { filterModel, globalFilterModel } = createSeparatedFilterModels(
+      gridFilterModel,
+      typeFilterSelection,
+      getApiFieldName,
+      getApiValue
+    );
     await fetchAssetsData({
       page: currentPage,
       pageSize: pageSize,
       sortModel: convertSortModelToApi(sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }]),
-      filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+      filterModel,
+      globalFilterModel,
     });
   }
 

@@ -223,8 +223,12 @@ export interface FilterModel {
  * Request for fetching assets grid data
  */
 export interface GetAssetsGridRequest {
-  sortModel: SortModel[];
-  filterModel: FilterModel;
+  sortModel?: SortModel[];
+  filterModel?: FilterModel;
+  globalFilterModel?: FilterModel;
+  page?: number;
+  pageSize?: number;
+  globalSearch?: string;
 }
 
 /**

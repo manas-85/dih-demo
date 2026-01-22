@@ -118,6 +118,44 @@ export const convertGridFilterToApiFilter = (
   };
 };
 
+/**
+ * Creates separated filter models for column filters and global filters
+ * Column filters use AND logic, global filters use OR logic
+ * @param columnFilterModel - The column-level filter model from the data grid
+ * @param globalFilterItems - The global filter items (e.g., type filter selection)
+ * @param getApiFieldNameFn - Function to convert grid field names to API field names
+ * @param getApiValueFn - Function to get API values from grid filter options
+ * @returns Object containing separated filterModel and globalFilterModel
+ */
+export const createSeparatedFilterModels = (
+  columnFilterModel: GridFilterModel,
+  globalFilterItems: Array<{ field: string; operator: string; value: any }> | null | undefined,
+  getApiFieldNameFn: (columnField: string) => string,
+  getApiValueFn: (columnField: string, itemValue: any) => any
+): { filterModel: FilterModel; globalFilterModel: FilterModel } => {
+  // Column filters with AND logic
+  const filterModel: FilterModel = {
+    items: columnFilterModel.items.map(item => ({
+      field: getApiFieldNameFn(item.field),
+      operator: item.operator,
+      value: getApiValueFn(item.field, item.value),
+    })),
+    linkOperator: 'And',
+  };
+
+  // Global filters with OR logic
+  const globalFilterModel: FilterModel = {
+    items: (globalFilterItems || []).map(item => ({
+      field: getApiFieldNameFn(item.field),
+      operator: item.operator,
+      value: getApiValueFn(item.field, item.value),
+    })),
+    linkOperator: 'Or',
+  };
+
+  return { filterModel, globalFilterModel };
+};
+
 // ============================================================================
 // Section 3: Filter Validation Utilities
 // ============================================================================
