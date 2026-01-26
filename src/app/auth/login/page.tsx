@@ -452,6 +452,7 @@ const Page = () => {
               <Stack spacing={2} sx={{ width: '100%' }} role='group' aria-label='Password form fields'>
                 <TextField
                   variant='outlined'
+                  autoFocus
                   error={!!(formik.touched.password && formik.errors.password)}
                   fullWidth
                   label='Password'
