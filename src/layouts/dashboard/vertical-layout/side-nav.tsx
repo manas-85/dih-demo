@@ -261,6 +261,7 @@ export const SideNav: FC<SideNavProps> = props => {
   const pathname = usePathname();
   const theme = useTheme();
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
+  const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1450));
   const user = useAuthStore(state => state.user);
   const uiMode = user?.uiMode;
   const isAIModeOnly = uiMode?.toLowerCase() === 'ai';
@@ -370,7 +371,7 @@ export const SideNav: FC<SideNavProps> = props => {
             <Box
               sx={{
                 display: 'inline-flex',
-                width: isDihDomain ? 140 : 100,
+                width: macDown ? '120px' : (isDihDomain ? '140px' : '100px')
               }}
             >
               <img 

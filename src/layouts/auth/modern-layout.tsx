@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FC, type ReactNode } from 'react';
+import { useState, useEffect, type FC, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Stack from '@mui/material/Stack';
@@ -74,6 +74,15 @@ export const Layout: FC<LayoutProps> = (props) => {
   const mobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(500));
   const SmallMobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(400));
 
+  // Detect if running on DIH domain
+  const [isDihDomain, setIsDihDomain] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setIsDihDomain(window.location.hostname === 'dih.augmentgroup.ai');
+    }
+  }, []);
+
   const handleOpenCookieSettings = (e?: React.MouseEvent) => {
     e?.preventDefault();
     setCookieSettingsOpen(true);
@@ -98,12 +107,12 @@ export const Layout: FC<LayoutProps> = (props) => {
           // Register/Verify Page Layout (Typeform style)
           <>
             <Stack
-            direction="row"
-            sx={{ height: '100%', width: '100%' }}
-          >
+              direction="row"
+              sx={{ height: '100%', width: '100%' }}
+            >
 
-            {/* Right Panel - Form Section */}
-            <Box
+              {/* Right Panel - Form Section */}
+              <Box
                 sx={{
                   width: mobileSize ? '100%' : '576px',
                   margin: '0 auto',
@@ -130,17 +139,17 @@ export const Layout: FC<LayoutProps> = (props) => {
                 >
                   <Box sx={{ textAlign: 'center' }}>
                     <img
-                      src="/assets/augment-logo/augment-logo.svg"
+                      src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
                       style={{ width: macDown ? '120px' : '175px' }}
-                      alt="Augment Logo"
+                      alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
                     />
                   </Box>
                   {children}
                 </Stack>
               </Box>
             </Stack>
-            
-              <Typography
+
+            <Typography
               variant="caption"
               sx={{
                 position: 'fixed',
@@ -182,7 +191,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                 position: 'relative',
               }}
             >
-              {/* Logo at top-left */}              
+              {/* Logo at top-left */}
               <Stack
                 sx={{
                   width: '100%',
@@ -191,9 +200,9 @@ export const Layout: FC<LayoutProps> = (props) => {
               >
                 <Box mb={4}>
                   <img
-                    src="/assets/augment-logo/augment-logo.svg"
-                    style={{ width: macDown ? '120px' : '160px' }}
-                    alt="Augment Logo"
+                    src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
+                    style={{ width: macDown ? '120px' : '175px' }}
+                    alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
                   />
                 </Box>
                 {children}
@@ -202,7 +211,8 @@ export const Layout: FC<LayoutProps> = (props) => {
               {TabletSize && (
                 <>
                   {!isRegisterPage && !isVerifyPage && !isCreatePasswordPage && !isProfileSetupPage && (
-                    <Stack sx={{ position: 'fixed',
+                    <Stack sx={{
+                      position: 'fixed',
                       bottom: 0,
                       backgroundColor: 'common.white',
                       py: 3.75,
@@ -211,23 +221,23 @@ export const Layout: FC<LayoutProps> = (props) => {
                       left: '50%',
                       transform: 'translateX(-50%)',
                       zIndex: 10,
-                      }}>
+                    }}>
                       <Typography
                         variant="caption"
-                        sx={{                      
+                        sx={{
                           color: (theme) => theme.palette.text.secondary,
                           fontSize: '14px',
-                          textAlign: 'center',                   
+                          textAlign: 'center',
                         }}
                       >
-                          © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved. <Link href="#" sx={{ color: (theme) => theme.palette.primary.main, }}>Privacy Policy</Link>  |  <Link href="#" onClick={handleOpenCookieSettings} sx={{ color: (theme) => theme.palette.primary.main, cursor: 'pointer' }}>Cookie settings</Link>
-                        </Typography>
-                  </Stack>
+                        © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved. <Link href="#" sx={{ color: (theme) => theme.palette.primary.main, }}>Privacy Policy</Link>  |  <Link href="#" onClick={handleOpenCookieSettings} sx={{ color: (theme) => theme.palette.primary.main, cursor: 'pointer' }}>Cookie settings</Link>
+                      </Typography>
+                    </Stack>
                   )}
                 </>
               )}
 
-              
+
             </Box>
 
             {/* Right Panel - Branded Section */}
@@ -244,128 +254,129 @@ export const Layout: FC<LayoutProps> = (props) => {
               }}
             >
               <Box
-                    sx={{
-                      width: '60%',
-                      height: 'calc(100vh - 80px)',
-                      display: 'flex',
-                      margin: '0 auto',
-                      flexDirection: 'column',
-                      justifyContent: 'center',
+                sx={{
+                  width: '60%',
+                  height: 'calc(100vh - 80px)',
+                  display: 'flex',
+                  margin: '0 auto',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
 
-                      '& .slick-slide img' : {
-                        margin: '0 auto',
-                        maxWidth: '100%',
-                      },
+                  '& .slick-slide img': {
+                    margin: '0 auto',
+                    maxWidth: '100%',
+                  },
 
-                      '& .arrow-next': {
-                        position: 'absolute',
-                        right: "34%",
-                        bottom: '-42px',
-                        zIndex: 2,
-                        cursor: 'pointer',
-                      },
-                      
-                      '& .arrow-prev': {
-                        position: 'absolute',
-                        left: '34%',
-                        bottom: '-42px',
-                        zIndex: 2,
-                        cursor: 'pointer',
-                      },
+                  '& .arrow-next': {
+                    position: 'absolute',
+                    right: "34%",
+                    bottom: '-42px',
+                    zIndex: 2,
+                    cursor: 'pointer',
+                  },
+
+                  '& .arrow-prev': {
+                    position: 'absolute',
+                    left: '34%',
+                    bottom: '-42px',
+                    zIndex: 2,
+                    cursor: 'pointer',
+                  },
 
 
-                       /* '& .slick-list': {
-                        borderRadius: 2,
-                        boxShadow: 12,
-                      }, */
-                     '& .slick-dots': {
-                        bottom: '-40px',
-                      },
-                      '& .slick-dots li button': {
-                        '&:before': {
-                          fontSize: 10,
-                          color: 'common.white',
-                        },
-                      },
-                      '& .slick-dots li.slick-active button': {
-                        '&:before': {
-                          color: 'common.white',
-                        },
-                      },
-                    }}
-                  >
-                    <Slider {...sliderSettings}>
-                      <Stack>
-                          <img
-                            src="/assets/login-images/login-slider-1.png"
-                          />
-                          <Stack sx={{ maxWidth: '580px', margin: '0 auto', textAlign: 'center', color: 'common.white' }}>
-                            <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}>
-                              Introducing AutoReports 2.0®
-                            </Typography>
-                            <Typography variant="body1">
-                              Powerful, self-serve product and growth analytics to help you convert, engage, and retain more users.
-                            </Typography>
-                          </Stack>
-                      </Stack>
-                      <Stack>
-                          <img
-                            src="/assets/login-images/login-slider-1.png"
-                          />
-                          <Stack sx={{ width: '580px', margin: '0 auto', textAlign: 'center', color: 'common.white' }}>
-                          <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}>
-                              Introducing AutoReports 2.0®
-                            </Typography>
-                            <Typography variant="body1">
-                              Powerful, self-serve product and growth analytics to help you convert, engage, and retain more users.
-                            </Typography>
-                          </Stack>
-                      </Stack>
-                      
-                      <Stack>
-                          <img
-                            src="/assets/login-images/login-slider-1.png"
-                          />
-                          <Stack sx={{ width: '580px', margin: '0 auto', textAlign: 'center', color: 'common.white' }}>
-                          <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3 , marginBottom: 1 }}>
-                              Introducing AutoReports 2.0®
-                            </Typography>
-                            <Typography variant="body1">
-                              Powerful, self-serve product and growth analytics to help you convert, engage, and retain more users.
-                            </Typography>
-                          </Stack>
-                      </Stack>
-                    </Slider>
+                  /* '& .slick-list': {
+                   borderRadius: 2,
+                   boxShadow: 12,
+                 }, */
+                  '& .slick-dots': {
+                    bottom: '-40px',
+                  },
+                  '& .slick-dots li button': {
+                    '&:before': {
+                      fontSize: 10,
+                      color: 'common.white',
+                    },
+                  },
+                  '& .slick-dots li.slick-active button': {
+                    '&:before': {
+                      color: 'common.white',
+                    },
+                  },
+                }}
+              >
+                {/* <Slider {...sliderSettings}>
+                  <Stack>
+                    <img
+                      src="/assets/login-images/login-slider-1.png"
+                    />
+                    <Stack sx={{ maxWidth: '580px', margin: '0 auto', textAlign: 'center', color: 'common.white' }}>
+                      <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}>
+                        Introducing AutoReports 2.0®
+                      </Typography>
+                      <Typography variant="body1">
+                        Powerful, self-serve product and growth analytics to help you convert, engage, and retain more users.
+                      </Typography>
+                    </Stack>
+                  </Stack>
+                  <Stack>
+                    <img
+                      src="/assets/login-images/login-slider-1.png"
+                    />
+                    <Stack sx={{ width: '580px', margin: '0 auto', textAlign: 'center', color: 'common.white' }}>
+                      <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}>
+                        Introducing AutoReports 2.0®
+                      </Typography>
+                      <Typography variant="body1">
+                        Powerful, self-serve product and growth analytics to help you convert, engage, and retain more users.
+                      </Typography>
+                    </Stack>
+                  </Stack>
+
+                  <Stack>
+                    <img
+                      src="/assets/login-images/login-slider-1.png"
+                    />
+                    <Stack sx={{ width: '580px', margin: '0 auto', textAlign: 'center', color: 'common.white' }}>
+                      <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}>
+                        Introducing AutoReports 2.0®
+                      </Typography>
+                      <Typography variant="body1">
+                        Powerful, self-serve product and growth analytics to help you convert, engage, and retain more users.
+                      </Typography>
+                    </Stack>
+                  </Stack>
+                </Slider> */}
               </Box>
 
               {/* Copyright at bottom center of entire screen */}
               {!isRegisterPage && !isVerifyPage && !isCreatePasswordPage && !isProfileSetupPage && (
-                <Stack sx={{ position: 'absolute',
+                <Stack sx={{
+                  position: 'absolute',
                   bottom: 30,
                   width: 'calc(100% - 40px)',
                   left: '50%',
                   transform: 'translateX(-50%)',
                   zIndex: 10,
-                   }}>
+                }}>
                   <Typography
                     variant="caption"
-                    sx={{                      
+                    sx={{
                       color: (theme) => theme.palette.common.white,
                       fontSize: '14px',
                       textAlign: 'center',
-                      fontWeight: 400,                      
+                      fontWeight: 400,
                     }}
                   >
-                      © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved. <Link href="#" sx={{ color: (theme) => theme.palette.common.white, }}>Privacy Policy</Link>  |  <Link href="#" sx={{ color: (theme) => theme.palette.common.white, }}>Manage Cookies</Link>
-                    </Typography>
-              </Stack>
+                    © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved. <Link href="#" sx={{ color: (theme) => theme.palette.common.white, }}>Privacy Policy</Link>  |  <Link href="#" sx={{ color: (theme) => theme.palette.common.white, }}>Manage Cookies</Link>
+                  </Typography>
+                </Stack>
               )}
 
             </Box>
           </Stack>
         )}
 
-        
+
       </Stack>
 
       {/* Cookie Consent Banner */}
