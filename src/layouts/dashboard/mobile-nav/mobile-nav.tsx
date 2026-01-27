@@ -175,12 +175,12 @@ export const MobileNav: FC<MobileNavProps> = (props) => {
         direction="row"
         spacing={2}
         sx={{ p: 2.5 }}
-        minHeight="74px"
+        // minHeight="74px"
       >
         <Box
           sx={{
             display: 'inline-flex',
-            width: '100px',
+            width: '100px !important',
           }}
         >
           <img
