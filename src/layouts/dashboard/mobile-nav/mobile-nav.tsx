@@ -180,7 +180,7 @@ export const MobileNav: FC<MobileNavProps> = (props) => {
         <Box
           sx={{
             display: 'inline-flex',
-            width: isDihDomain ? 90 : 98,
+            width: 64,
           }}
         >
           <img
