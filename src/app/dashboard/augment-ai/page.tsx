@@ -112,6 +112,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { augmentAiApi } from 'src/app/api/augment-ai';
 import StaticGraphData from './Static-GraphData.json';
 import { useAuthStore } from 'src/lib/stores/auth-store';
+import DashboardCardIcon from './components/dashboard-card-icon';
 
 const Page = () => {
   const router = useRouter();
@@ -4712,26 +4713,10 @@ const Page = () => {
                                                           },
                                                         }}
                                                       >
-                                                        <Box
-                                                          sx={{
-                                                            width: '34px',
-                                                            height: '34px',
-                                                            borderRadius: '50%',
-                                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            flexShrink: 0,
-                                                          }}
-                                                        >
-                                                          <FontAwesomeIcon
-                                                            icon={faChartLine}
-                                                            style={{
-                                                              fontSize: '18px',
-                                                              color: theme.palette.primary.main,
-                                                            }}
-                                                          />
-                                                        </Box>
+                                                        <DashboardCardIcon
+                                                          dashboardId={dashboard.dashboard_id}
+                                                          size={34}
+                                                        />
                                                         <Typography
                                                           variant='body1'
                                                           sx={{
