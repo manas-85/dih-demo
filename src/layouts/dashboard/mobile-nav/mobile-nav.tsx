@@ -181,11 +181,21 @@ export const MobileNav: FC<MobileNavProps> = (props) => {
           sx={{
             display: 'inline-flex',
             width: '100px !important',
+            height: 'auto',
+            overflow: 'hidden',
           }}
         >
           <img
             src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
             alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
+            style={{
+              width: '100%',
+              height: 'auto',
+              maxWidth: '100px',
+              maxHeight: '40px',
+              objectFit: 'contain',
+              display: 'block',
+            }}
           />
         </Box>
       </Stack>
