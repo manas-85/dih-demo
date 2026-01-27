@@ -75,6 +75,7 @@ import {
   faChevronLeft,
   faChevronRight,
   faPlay,
+  faBolt,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
@@ -4013,7 +4014,7 @@ const Page = () => {
                                   }}
                                 >
                                   <FontAwesomeIcon
-                                    icon={faStar}
+                                    icon={faBolt}
                                     style={{
                                       fontSize: '14px',
                                       marginRight: '6px',
@@ -4024,7 +4025,7 @@ const Page = () => {
                               </ToggleButtonGroup>
 
                               {/* View Toggle Buttons */}
-                              <ToggleButtonGroup
+                              {/* <ToggleButtonGroup
                                 value={dashboardViewMode}
                                 exclusive
                                 onChange={(e, newValue) => {
@@ -4104,7 +4105,7 @@ const Page = () => {
                                     }}
                                   />
                                 </ToggleButton>
-                              </ToggleButtonGroup>
+                              </ToggleButtonGroup> */}
                             </Stack>
                           </Stack>
                         </Box>
