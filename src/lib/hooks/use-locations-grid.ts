@@ -1,0 +1,170 @@
+import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { locationsApi } from '@/app/api/locations';
+import { LocationGridResponse, GridFilterOptionsResponse } from '@/types/location-types';
+
+/**
+ * Parameters for locations grid query
+ */
+export interface LocationsGridParams {
+  page: number;
+  pageSize: number;
+  searchQuery?: string;
+  sortModel?: Array<{ field: string; sort: 'asc' | 'desc' }>;
+  filterQuery?: {
+    items?: Array<{
+      field: string;
+      operator: string;
+      value: string | string[];
+    }>;
+    logicOperator?: 'and' | 'or';
+  };
+}
+
+/**
+ * Query key factory for locations grid related queries
+ * Provides consistent, hierarchical keys for cache management
+ */
+export const locationsGridKeys = {
+  all: ['locations-grid'] as const,
+  list: (params: LocationsGridParams) => [...locationsGridKeys.all, 'list', params] as const,
+  filterOptions: () => [...locationsGridKeys.all, 'filter-options'] as const,
+};
+
+/**
+ * Transform filter params - maps field names to API filterField names
+ */
+function transformFilterParams(params: LocationsGridParams, filterOptions?: GridFilterOptionsResponse): LocationsGridParams {
+  if (!params.filterQuery?.items || !filterOptions?.columns) {
+    return params;
+  }
+
+  const transformedParams = { ...params };
+  if (transformedParams.filterQuery) {
+    transformedParams.filterQuery = {
+      ...transformedParams.filterQuery,
+      items: transformedParams.filterQuery.items?.map(filterItem => {
+        const filterItemName = filterItem.field?.trim();
+        const column = filterOptions.columns?.find(x => x.field?.toLowerCase() === filterItemName?.toLowerCase());
+        const filterField = column?.filterField || filterItemName;
+
+        return {
+          ...filterItem,
+          field: filterField,
+          value: filterItem.value ?? '',
+        };
+      }),
+    };
+  }
+
+  return transformedParams;
+}
+
+/**
+ * Hook for fetching paginated locations grid data with search, sort, and filter support
+ *
+ * @param params - Grid parameters including page, pageSize, search, sort, and filter
+ * @param filterOptions - Filter options for field name transformation
+ * @param options - Additional query options
+ * @returns TanStack Query result with locations grid data
+ *
+ * @example
+ * const { data, isLoading } = useLocationsGrid({
+ *   page: 1,
+ *   pageSize: 100,
+ *   searchQuery: 'warehouse',
+ *   sortModel: [{ field: 'createdAt', sort: 'desc' }]
+ * }, filterOptions);
+ */
+export function useLocationsGrid(
+  params: LocationsGridParams,
+  filterOptions?: GridFilterOptionsResponse | null,
+  options?: { enabled?: boolean }
+) {
+  const queryKey = [...locationsGridKeys.list(params), filterOptions ? 'with-options' : 'no-options'];
+
+  return useQuery({
+    queryKey,
+    queryFn: async (): Promise<LocationGridResponse> => {
+      const transformedParams = transformFilterParams(params, filterOptions || undefined);
+
+      // Map our params to the API expected structure (SearchQuerySkeleton)
+      const apiParams: any = {
+        page: transformedParams.page,
+        pageSize: transformedParams.pageSize,
+        sortModel: transformedParams.sortModel,
+        // API expects globalSearch, not searchQuery
+        globalSearch: transformedParams.searchQuery,
+      };
+
+      // API expects filterModel with linkOperator, not filterQuery with logicOperator
+      if (transformedParams.filterQuery?.items && transformedParams.filterQuery.items.length > 0) {
+        apiParams.filterModel = {
+          items: transformedParams.filterQuery.items,
+          linkOperator: transformedParams.filterQuery.logicOperator === 'and' ? 'And' : 'Or',
+        };
+      }
+
+      const response = await locationsApi.getLocationsGrid(apiParams);
+      return response;
+    },
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    enabled: options?.enabled !== false,
+    placeholderData: keepPreviousData, // Keep showing old data while fetching new page
+  });
+}
+
+/**
+ * Hook for fetching filter options for the locations grid
+ * Returns column definitions and available filter operators
+ *
+ * @returns TanStack Query result with filter configuration
+ *
+ * @example
+ * const { data: filterOptions } = useLocationsFilterOptions();
+ * // filterOptions.columns contains field definitions with filter operators
+ */
+export function useLocationsFilterOptions() {
+  return useQuery({
+    queryKey: locationsGridKeys.filterOptions(),
+    queryFn: (): Promise<GridFilterOptionsResponse> => locationsApi.getGridFilterOptions(),
+    staleTime: 10 * 60 * 1000, // 10 minutes - filter options rarely change
+  });
+}
+
+/**
+ * Hook to get the query client for manual cache operations
+ * Useful for invalidating or updating cache after mutations
+ *
+ * @example
+ * const { invalidateLocationsGrid } = useLocationsGridCache();
+ * // After deleting locations:
+ * invalidateLocationsGrid();
+ */
+export function useLocationsGridCache() {
+  const queryClient = useQueryClient();
+
+  return {
+    /**
+     * Invalidate all locations grid queries (list, filter options)
+     * Use after any mutation that affects location data
+     */
+    invalidateLocationsGrid: () => {
+      queryClient.invalidateQueries({ queryKey: locationsGridKeys.all });
+    },
+
+    /**
+     * Invalidate only the list queries (keeps filter options cached)
+     */
+    invalidateLocationsList: () => {
+      queryClient.invalidateQueries({ queryKey: [...locationsGridKeys.all, 'list'] });
+    },
+
+    /**
+     * Refetch all locations grid queries
+     * Use when you need to force a fresh fetch
+     */
+    refetchLocationsGrid: () => {
+      queryClient.refetchQueries({ queryKey: locationsGridKeys.all });
+    },
+  };
+}

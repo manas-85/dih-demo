@@ -537,8 +537,6 @@ const Page = () => {
 
   const handleCreate = async () => {
     if (hasEmptyFields) {
-      console.log('Some required fields are still empty.');
-
       // Mark empty fields as touched to show validation errors
       setAllFieldsTouched(systemDefinedFields, formikSystemDefined);
       setAllFieldsTouched(userDefinedFields, formikUserDefined);
@@ -643,8 +641,6 @@ const Page = () => {
 
       payload.locationMedia = allFieldsMedia;
 
-      console.log('Mapped payload:', JSON.stringify(payload, null, 2));
-
       const locationCreationResponse = (await locationsApi.createLocation(payload)) as CreateLocationResponse;
       setNewLocationId(locationCreationResponse.id ?? '');
       setNewLocationCode(locationCreationResponse.locationCode ?? '');
@@ -664,12 +660,10 @@ const Page = () => {
       setIsFormSaved(true); // Mark form as saved to permanently lock fields
       setDialogOpen(true);
     } catch (error) {
-      console.info(error);
       const statusCode = error?.status;
       const errorMessage = extractErrorMessage(error);
 
       if (statusCode == HttpStatusCode.BadRequest) {
-        console.log(error);
         showSnackbar('error', errorMessage);
       } else {
         showSnackbar('warning', errorMessage);
@@ -677,8 +671,6 @@ const Page = () => {
     } finally {
       setIsLoadingCreation(false);
     }
-
-    console.log('All required fields are filled. Proceeding to save.');
   };
 
   const onSubmit = async (values: any, helpers: FormikHelpers<any>) => {
@@ -708,8 +700,7 @@ const Page = () => {
       if (!validationPatternCache.has(pattern)) {
         try {
           validationPatternCache.set(pattern, new RegExp(pattern));
-        } catch (error) {
-          console.warn('Invalid regex pattern:', pattern);
+        } catch {
           return null;
         }
       }
@@ -1225,8 +1216,6 @@ const Page = () => {
 
     // Add new fields to userDefinedFields
     setUserDefinedFields(prev => [...prev, ...newInstanceFields]);
-
-    console.log(`Created instance ${newInstanceNumber} for section ${section.displayName}`);
   };
 
   // Fetch location types on page load
