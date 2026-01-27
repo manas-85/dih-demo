@@ -4128,7 +4128,7 @@ const Page = () => {
                                       marginRight: isMobileScreen ? '3px' : '6px',
                                     }}
                                   />
-                                  {isMobileScreen ? 'Frequent' : 'Most Frequently'}
+                                  {isMobileScreen ? 'Frequent' : 'Most Frequent'}
                                 </ToggleButton>
                                 <ToggleButton
                                   value='recommended'
