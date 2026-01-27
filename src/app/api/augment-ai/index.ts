@@ -2023,6 +2023,8 @@ class AugmentAiApi {
   async saveDashboard(request: {
     dashboard_name: string;
     category?: string | null;
+    category_description?: string | null;
+    selected_icon?: string | null;
     chat_id: string;
     original_question: string;
     structure: {
@@ -2076,6 +2078,8 @@ class AugmentAiApi {
           body: JSON.stringify({
             dashboard_name: request.dashboard_name,
             category: request.category || null,
+            category_description: request.category_description || null,
+            selected_icon: request.selected_icon || null,
             chat_id: request.chat_id,
             original_question: request.original_question,
             structure: request.structure,
@@ -2104,6 +2108,8 @@ class AugmentAiApi {
                 body: JSON.stringify({
                   dashboard_name: request.dashboard_name,
                   category: request.category || null,
+                  category_description: request.category_description || null,
+                  selected_icon: request.selected_icon || null,
                   chat_id: request.chat_id,
                   original_question: request.original_question,
                   structure: request.structure,
