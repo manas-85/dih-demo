@@ -349,10 +349,21 @@ const Page = () => {
   const [showSaveDashboardModal, setShowSaveDashboardModal] = useState<boolean>(false);
   const [dashboardName, setDashboardName] = useState<string>('');
   const [categoryName, setCategoryName] = useState<string>('');
+  const [categoryDescription, setCategoryDescription] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>('General');
+  const [selectedIcon, setSelectedIcon] = useState<string>('Logomark.svg');
   const [isNewCategoryMode, setIsNewCategoryMode] = useState<boolean>(false);
   const [isSavingDashboard, setIsSavingDashboard] = useState<boolean>(false);
   const [currentVisualsStructure, setCurrentVisualsStructure] = useState<{ kpis: any[]; charts: any[] } | null>(null);
+  
+  // Category descriptions mapping (until backend supports category descriptions)
+  const [categoryDescriptions, setCategoryDescriptions] = useState<Record<string, string>>({
+    'General': 'General insights and analytics for your business operations.',
+    'Work Orders': 'Insights into work order volume, status, and execution performance.',
+    'Assets': 'Asset performance, maintenance schedules, and utilization metrics.',
+    'Financial': 'Financial performance, cost analysis, and budget tracking.',
+    'Operations': 'Operational efficiency, productivity, and performance metrics.',
+  });
 
   // Derived list of unique dashboard categories (matches side nav logic)
   const categoryMenuItems = useMemo(() => {
@@ -1293,6 +1304,14 @@ const Page = () => {
       // If in new category mode, use the categoryName value; otherwise use selectedCategory
       const finalCategory = isNewCategoryMode ? categoryName.trim() : selectedCategory || categoryName.trim();
 
+      // Save category description if it's a new category
+      if (isNewCategoryMode && categoryDescription.trim() && finalCategory) {
+        setCategoryDescriptions(prev => ({
+          ...prev,
+          [finalCategory]: categoryDescription.trim(),
+        }));
+      }
+
       const response = await augmentAiApi.saveDashboard({
         dashboard_name: dashboardName,
         category: finalCategory || null,
@@ -1309,7 +1328,9 @@ const Page = () => {
         // Reset form back to default state
         setDashboardName('');
         setCategoryName('');
+        setCategoryDescription('');
         setSelectedCategory(null);
+        setSelectedIcon('Logomark.svg');
         setIsNewCategoryMode(false);
         setCurrentVisualsStructure(null);
 
@@ -4532,7 +4553,7 @@ const Page = () => {
                                                     textAlign: 'left',
                                                   }}
                                                 >
-                                                  Insights into work order volume, status, and execution performance.
+                                                  {categoryDescriptions[category] || 'Insights and analytics for your business operations.'}
                                                 </Typography>
                                               </Stack>
 
@@ -6058,7 +6079,9 @@ const Page = () => {
           setShowSaveDashboardModal(false);
           setDashboardName('');
           setCategoryName('');
+          setCategoryDescription('');
           setSelectedCategory(null);
+          setSelectedIcon('Logomark.svg');
           setIsNewCategoryMode(false);
           setCurrentVisualsStructure(null);
         }}
@@ -6066,8 +6089,12 @@ const Page = () => {
         setDashboardName={setDashboardName}
         categoryName={categoryName}
         setCategoryName={setCategoryName}
+        categoryDescription={categoryDescription}
+        setCategoryDescription={setCategoryDescription}
         selectedCategory={selectedCategory}
         setSelectedCategory={setSelectedCategory}
+        selectedIcon={selectedIcon}
+        setSelectedIcon={setSelectedIcon}
         isNewCategoryMode={isNewCategoryMode}
         setIsNewCategoryMode={setIsNewCategoryMode}
         isSavingDashboard={isSavingDashboard}
