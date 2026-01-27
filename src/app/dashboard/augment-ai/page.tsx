@@ -75,6 +75,7 @@ import {
   faChevronLeft,
   faChevronRight,
   faPlay,
+  faBolt,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
@@ -112,6 +113,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { augmentAiApi } from 'src/app/api/augment-ai';
 import StaticGraphData from './Static-GraphData.json';
 import { useAuthStore } from 'src/lib/stores/auth-store';
+import DashboardCardIcon from './components/dashboard-card-icon';
 
 const Page = () => {
   const router = useRouter();
@@ -348,10 +350,21 @@ const Page = () => {
   const [showSaveDashboardModal, setShowSaveDashboardModal] = useState<boolean>(false);
   const [dashboardName, setDashboardName] = useState<string>('');
   const [categoryName, setCategoryName] = useState<string>('');
+  const [categoryDescription, setCategoryDescription] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>('General');
+  const [selectedIcon, setSelectedIcon] = useState<string>('Logomark.svg');
   const [isNewCategoryMode, setIsNewCategoryMode] = useState<boolean>(false);
   const [isSavingDashboard, setIsSavingDashboard] = useState<boolean>(false);
   const [currentVisualsStructure, setCurrentVisualsStructure] = useState<{ kpis: any[]; charts: any[] } | null>(null);
+  
+  // Category descriptions mapping (until backend supports category descriptions)
+  const [categoryDescriptions, setCategoryDescriptions] = useState<Record<string, string>>({
+    'General': 'General insights and analytics for your business operations.',
+    'Work Orders': 'Insights into work order volume, status, and execution performance.',
+    'Assets': 'Asset performance, maintenance schedules, and utilization metrics.',
+    'Financial': 'Financial performance, cost analysis, and budget tracking.',
+    'Operations': 'Operational efficiency, productivity, and performance metrics.',
+  });
 
   // Derived list of unique dashboard categories (matches side nav logic)
   const categoryMenuItems = useMemo(() => {
@@ -1292,6 +1305,14 @@ const Page = () => {
       // If in new category mode, use the categoryName value; otherwise use selectedCategory
       const finalCategory = isNewCategoryMode ? categoryName.trim() : selectedCategory || categoryName.trim();
 
+      // Save category description if it's a new category
+      if (isNewCategoryMode && categoryDescription.trim() && finalCategory) {
+        setCategoryDescriptions(prev => ({
+          ...prev,
+          [finalCategory]: categoryDescription.trim(),
+        }));
+      }
+
       const response = await augmentAiApi.saveDashboard({
         dashboard_name: dashboardName,
         category: finalCategory || null,
@@ -1308,7 +1329,9 @@ const Page = () => {
         // Reset form back to default state
         setDashboardName('');
         setCategoryName('');
+        setCategoryDescription('');
         setSelectedCategory(null);
+        setSelectedIcon('Logomark.svg');
         setIsNewCategoryMode(false);
         setCurrentVisualsStructure(null);
 
@@ -3991,7 +4014,7 @@ const Page = () => {
                                   }}
                                 >
                                   <FontAwesomeIcon
-                                    icon={faStar}
+                                    icon={faBolt}
                                     style={{
                                       fontSize: '14px',
                                       marginRight: '6px',
@@ -4002,7 +4025,7 @@ const Page = () => {
                               </ToggleButtonGroup>
 
                               {/* View Toggle Buttons */}
-                              <ToggleButtonGroup
+                              {/* <ToggleButtonGroup
                                 value={dashboardViewMode}
                                 exclusive
                                 onChange={(e, newValue) => {
@@ -4082,7 +4105,7 @@ const Page = () => {
                                     }}
                                   />
                                 </ToggleButton>
-                              </ToggleButtonGroup>
+                              </ToggleButtonGroup> */}
                             </Stack>
                           </Stack>
                         </Box>
@@ -4531,7 +4554,7 @@ const Page = () => {
                                                     textAlign: 'left',
                                                   }}
                                                 >
-                                                  Insights into work order volume, status, and execution performance.
+                                                  {categoryDescriptions[category] || 'Insights and analytics for your business operations.'}
                                                 </Typography>
                                               </Stack>
 
@@ -4712,26 +4735,10 @@ const Page = () => {
                                                           },
                                                         }}
                                                       >
-                                                        <Box
-                                                          sx={{
-                                                            width: '34px',
-                                                            height: '34px',
-                                                            borderRadius: '50%',
-                                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            flexShrink: 0,
-                                                          }}
-                                                        >
-                                                          <FontAwesomeIcon
-                                                            icon={faChartLine}
-                                                            style={{
-                                                              fontSize: '18px',
-                                                              color: theme.palette.primary.main,
-                                                            }}
-                                                          />
-                                                        </Box>
+                                                        <DashboardCardIcon
+                                                          dashboardId={dashboard.dashboard_id}
+                                                          size={34}
+                                                        />
                                                         <Typography
                                                           variant='body1'
                                                           sx={{
@@ -6073,7 +6080,9 @@ const Page = () => {
           setShowSaveDashboardModal(false);
           setDashboardName('');
           setCategoryName('');
+          setCategoryDescription('');
           setSelectedCategory(null);
+          setSelectedIcon('Logomark.svg');
           setIsNewCategoryMode(false);
           setCurrentVisualsStructure(null);
         }}
@@ -6081,8 +6090,12 @@ const Page = () => {
         setDashboardName={setDashboardName}
         categoryName={categoryName}
         setCategoryName={setCategoryName}
+        categoryDescription={categoryDescription}
+        setCategoryDescription={setCategoryDescription}
         selectedCategory={selectedCategory}
         setSelectedCategory={setSelectedCategory}
+        selectedIcon={selectedIcon}
+        setSelectedIcon={setSelectedIcon}
         isNewCategoryMode={isNewCategoryMode}
         setIsNewCategoryMode={setIsNewCategoryMode}
         isSavingDashboard={isSavingDashboard}

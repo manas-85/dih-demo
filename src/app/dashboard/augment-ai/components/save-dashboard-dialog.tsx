@@ -1,10 +1,10 @@
 'use client';
 
-import React from 'react';
-import { Box, Typography, Stack, TextField, Button, IconButton, SvgIcon } from '@mui/material';
+import React, { useState, useRef } from 'react';
+import { Box, Typography, Stack, TextField, Button, IconButton, SvgIcon, Grid, Popover } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faPlus } from '@fortawesome/pro-regular-svg-icons';
+import { faXmark, faPlus, faImage } from '@fortawesome/pro-regular-svg-icons';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 
 interface SaveDashboardDialogProps {
@@ -14,12 +14,16 @@ interface SaveDashboardDialogProps {
   setDashboardName: (name: string) => void;
   categoryName: string;
   setCategoryName: (name: string) => void;
+  categoryDescription?: string;
+  setCategoryDescription?: (description: string) => void;
   selectedCategory: string | null;
   setSelectedCategory: (category: string | null) => void;
   isNewCategoryMode: boolean;
   setIsNewCategoryMode: (mode: boolean) => void;
   isSavingDashboard: boolean;
   categoryMenuItems: Array<{ title: string; onClick: () => void }>;
+  selectedIcon?: string;
+  setSelectedIcon?: (icon: string) => void;
   onConfirm: () => void;
 }
 
@@ -30,15 +34,28 @@ export default function SaveDashboardDialog({
   setDashboardName,
   categoryName,
   setCategoryName,
+  categoryDescription,
+  setCategoryDescription,
   selectedCategory,
   setSelectedCategory,
   isNewCategoryMode,
   setIsNewCategoryMode,
   isSavingDashboard,
   categoryMenuItems,
+  selectedIcon,
+  setSelectedIcon,
   onConfirm,
 }: SaveDashboardDialogProps) {
   const theme = useTheme();
+  const [iconPopoverOpen, setIconPopoverOpen] = useState(false);
+  const [showAllIcons, setShowAllIcons] = useState(false);
+  const iconButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Generate array of available icons
+  const availableIcons = Array.from({ length: 89 }, (_, i) => {
+    if (i === 0) return 'Logomark.svg';
+    return `Logomark-${i}.svg`;
+  });
 
   if (!open) return null;
 
@@ -160,8 +177,158 @@ export default function SaveDashboardDialog({
             />
           </Stack>
 
+          {/* Icon Selection */}
+          <Stack direction='column' gap={1} sx={{ width: '100%' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+              <Button
+                ref={iconButtonRef}
+                variant='outlined'
+                onClick={() => setIconPopoverOpen(true)}
+                disabled={isSavingDashboard}
+                startIcon={
+                  selectedIcon ? (
+                    <Box
+                      component='img'
+                      src={`/assets/ai-suites-dashboard-card-avatar-icons/${selectedIcon}`}
+                      alt='Selected icon'
+                      sx={{ width: 20, height: 20 }}
+                    />
+                  ) : (
+                    <SvgIcon sx={{ fontSize: '20px' }}>
+                      <FontAwesomeIcon icon={faImage} />
+                    </SvgIcon>
+                  )
+                }
+                sx={{
+                  width: '100%',
+                  textTransform: 'none',
+                  borderRadius: '8px',
+                  padding: '8px',
+                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
+                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                  '&:hover': {
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                  },
+                }}
+              >
+                {selectedIcon ? 'Change Icon' : 'Select Icon for Avatar'}
+              </Button>
+            </Box>
+
+            {/* Icon Selector Popover */}
+            <Popover
+              open={iconPopoverOpen}
+              anchorEl={iconButtonRef.current}
+              onClose={() => {
+                setIconPopoverOpen(false);
+                setShowAllIcons(false);
+              }}
+              anchorOrigin={{
+                vertical: 'bottom',
+                horizontal: 'left',
+              }}
+              transformOrigin={{
+                vertical: 'top',
+                horizontal: 'left',
+              }}
+              sx={{
+                width: '100%',
+                '& .MuiPopover-paper': {
+                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
+                  borderRadius: '8px',
+                  boxShadow: theme.shadows[8],
+                  border: `1px solid ${theme.palette.divider}`,
+                  maxWidth: '450px',
+                  maxHeight: '500px',
+                  overflow: 'hidden',
+                },
+              }}
+            >
+              <Box sx={{ p: 2 }}>
+                <Typography
+                  variant='subtitle2'
+                  sx={{
+                    fontSize: '14px',
+                    fontWeight: 600,
+                    color: 'text.primary',
+                    mb: 2,
+                  }}
+                >
+                  Choose an Avatar Icon
+                </Typography>
+                
+                <Grid container spacing={1} sx={{ maxHeight: showAllIcons ? '400px' : '200px', overflow: 'auto' }}>
+                  {(showAllIcons ? availableIcons : availableIcons.slice(0, 18)).map((icon, index) => (
+                    <Grid item xs={2} key={icon}>
+                      <Box
+                        component='button'
+                        onClick={() => {
+                          setSelectedIcon?.(icon);
+                          setIconPopoverOpen(false);
+                          setShowAllIcons(false);
+                        }}
+                        sx={{
+                          width: '100%',
+                          height: '48px',
+                          border: selectedIcon === icon 
+                            ? `2px solid ${theme.palette.primary.main}` 
+                            : `1px solid ${theme.palette.divider}`,
+                          borderRadius: '6px',
+                          backgroundColor: selectedIcon === icon 
+                            ? theme.palette.mode === 'dark' ? 'rgba(25, 118, 210, 0.1)' : 'rgba(25, 118, 210, 0.05)'
+                            : 'transparent',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          transition: 'all 0.2s ease',
+                          '&:hover': {
+                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                            borderColor: theme.palette.primary.main,
+                          },
+                        }}
+                      >
+                        <Box
+                          component='img'
+                          src={`/assets/ai-suites-dashboard-card-avatar-icons/${icon}`}
+                          alt={`Icon ${index + 1}`}
+                          sx={{ 
+                            width: 32, 
+                            height: 32,
+                            objectFit: 'contain',
+                          }}
+                        />
+                      </Box>
+                    </Grid>
+                  ))}
+                </Grid>
+
+                {!showAllIcons && availableIcons.length > 18 && (
+                  <Box sx={{ mt: 2, textAlign: 'center' }}>
+                    <Button
+                      variant='text'
+                      onClick={() => setShowAllIcons(true)}
+                      sx={{
+                        textTransform: 'none',
+                        fontSize: '14px',
+                        color: theme.palette.primary.main,
+                        '&:hover': {
+                          backgroundColor: 'transparent',
+                          textDecoration: 'underline',
+                        },
+                      }}
+                    >
+                      See All Icons
+                    </Button>
+                  </Box>
+                )}
+              </Box>
+            </Popover>
+          </Stack>
+
           {/* Category selection / creation */}
-          <Stack direction='column' gap={1} sx={{ mt: 2 }}>
+          <Stack direction='column' gap={1}>
             <Typography
               variant='body2'
               sx={{
@@ -205,6 +372,7 @@ export default function SaveDashboardDialog({
 
             {/* When "New Category" is selected, show a text field to enter the category name */}
             {isNewCategoryMode && (
+              <Stack direction='column' gap={1}>
               <TextField
                 fullWidth
                 value={categoryName}
@@ -228,6 +396,30 @@ export default function SaveDashboardDialog({
                   },
                 }}
               />
+              <TextField
+                fullWidth
+                value={categoryDescription || ''}
+                onChange={e => setCategoryDescription?.(e.target.value)}
+                placeholder='Category description'
+                label='Category description'
+                variant='outlined'
+                disabled={isSavingDashboard}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && !isSavingDashboard && (categoryDescription?.trim() || '')) {
+                    const dashboardInput = document.querySelector('input[placeholder="Dashboard name"]') as HTMLInputElement;
+                    if (dashboardInput) {
+                      dashboardInput.focus();
+                    }
+                  }
+                }}
+                sx={{
+                  marginTop: '8px',
+                  '& .MuiInputBase-root': {
+                    fontSize: '16px',
+                  },
+                }}
+              />
+              </Stack>
             )}
           </Stack>
         </Box>
