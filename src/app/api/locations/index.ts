@@ -49,8 +49,6 @@ class LocationsApi {
   async getAllLocationTypes(): Promise<LocationType[]> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting all location types...');
-
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
@@ -80,7 +78,6 @@ class LocationsApi {
   async createLocationType(request: CreateLocationTypeRequest): Promise<CreateLocationTypeResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Creating location type...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -112,7 +109,6 @@ class LocationsApi {
   async updateLocationType(id: string, request: UpdateLocationTypeRequest): Promise<void> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Updating location type...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -143,7 +139,6 @@ class LocationsApi {
   async getLocationTypeById(id: string): Promise<LocationType> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting location type by ID...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -174,7 +169,6 @@ class LocationsApi {
   async deleteLocationType(id: string): Promise<void> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Deleting location type...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -206,7 +200,6 @@ class LocationsApi {
   async addCategoryToLocationType(locationTypeId: string, request: AddCategoryRequest): Promise<AddCategoryResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Adding category to location type...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -238,7 +231,6 @@ class LocationsApi {
   async updateLocationCategory(categoryId: string, request: UpdateCategoryRequest): Promise<void> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Updating location category...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -269,7 +261,6 @@ class LocationsApi {
   async deleteLocationCategory(categoryId: string): Promise<void> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Deleting location category...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -302,7 +293,6 @@ class LocationsApi {
   async getLocationsGrid(request: LocationGridRequest, signal?: AbortSignal): Promise<LocationGridResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting locations grid...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -341,7 +331,6 @@ class LocationsApi {
   async getGridFilterOptions(): Promise<GridFilterOptionsResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting grid filter options...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -372,7 +361,6 @@ class LocationsApi {
   async createLocation(request: CreateLocationRequest): Promise<CreateLocationResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Creating location...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -403,7 +391,6 @@ class LocationsApi {
   async getLocationById(id: string): Promise<LocationDetailResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting location by ID...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -434,7 +421,6 @@ class LocationsApi {
   async getLocationSummary(id: string): Promise<LocationSummaryResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting location summary...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -465,7 +451,6 @@ class LocationsApi {
   async getLocationByCode(code: string): Promise<LocationDetailResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting location by code...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -497,7 +482,6 @@ class LocationsApi {
   async updateLocation(id: string, request: UpdateLocationRequest): Promise<void> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Updating location...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -528,7 +512,6 @@ class LocationsApi {
   async deleteLocation(id: string): Promise<void> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Deleting location...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -561,7 +544,6 @@ class LocationsApi {
   async addSectionInstance(locationId: string, sectionResponseId: string, request: AddSectionInstanceRequest): Promise<AddSectionInstanceResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Adding section instance...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -594,7 +576,6 @@ class LocationsApi {
   async removeSectionInstance(locationId: string, sectionResponseId: string, instanceId: string): Promise<void> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Removing section instance...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -631,7 +612,6 @@ class LocationsApi {
   async uploadMedia(locationId: string, request: UploadMediaRequest): Promise<UploadMediaResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Uploading media file...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -676,7 +656,6 @@ class LocationsApi {
   async deleteMedia(locationId: string, mediaFileId: string): Promise<void> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Deleting media file...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -708,7 +687,6 @@ class LocationsApi {
   async getLocationActivityHistory(id: string, request: LocationActivityHistoryRequest = {}): Promise<LocationActivityHistoryResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting location activity history...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -752,7 +730,6 @@ class LocationsApi {
   async exportLocationActivityHistoryToExcel(id: string, request: LocationActivityHistoryExportRequest = {}): Promise<Blob> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Exporting location activity history to Excel...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -790,7 +767,6 @@ class LocationsApi {
   async fetchLocationDetails(incomingLocationId?: string): Promise<LocationDetailsDTO> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Fetching location details...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -821,7 +797,6 @@ class LocationsApi {
   async exportLocationsToExcel(request: ExportLocationsRequest): Promise<ExportLocationsResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Exporting locations to Excel...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -852,7 +827,6 @@ class LocationsApi {
   async getExportJobStatus(jobId: string): Promise<ExportJobStatusResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting export job status...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -883,7 +857,6 @@ class LocationsApi {
   async downloadExportFile(jobId: string): Promise<Blob> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Downloading export file...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -1168,7 +1141,6 @@ class LocationsApi {
   async getMediaGridFilterOptions({ locationId }: { locationId }): Promise<GridFilterOptionsResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting grid filter options...');
         // {locationId}/media/grid/filter-options
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -1200,7 +1172,6 @@ class LocationsApi {
   async LocationMediaDownload(incomingMediaIds?: string, incomingFolderIds?: string, incomingLocationId?: string): Promise<LocationMediaDownloadResponseDTO> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Downloading location media...');
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;

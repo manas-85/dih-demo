@@ -119,6 +119,9 @@ import { useAuth } from '@/lib/stores/auth-store';
 import { DataGridId } from '@/types/dataGridState';
 import { usePersistentDataGridState } from '@/lib/hooks/use-persistent-data-grid-state';
 import { locationsApi } from '@/app/api/locations';
+import { useLocationsGrid, useLocationsFilterOptions, useLocationsGridCache } from '@/lib/hooks/use-locations-grid';
+import { useDeleteLocations } from '@/lib/hooks/use-locations-mutations';
+import { LOCATION_MESSAGES } from '@/lib/constants/location-messages';
 import { downloadFileFromBase64, downloadFileFromBlob, createDownloadProgressTracker } from '@/lib/utils/helpers';
 import {
   LocationGridRequest,
@@ -295,26 +298,18 @@ const Page = () => {
   const [isDocktToLeft, setIsDocktToLeft] = useState(false);
   const apiRef = useGridApiRef();
 
-  // API State Management
-  const [locationsData, setLocationsData] = useState<LocationGridItem[]>([]);
-  const [gridFilterOptions, setGridFilterOptions] = useState<GridFilterOptionsResponse | null>(null);
-  // Start with loading true - will be set to false after first data fetch completes
-  const [isLoadingLocations, setIsLoadingLocations] = useState(true);
-  const [locationsError, setLocationsError] = useState<string | null>(null);
-  // Track if initial data has been loaded
-  const [hasInitialDataLoaded, setHasInitialDataLoaded] = useState(false);
-  const [totalCount, setTotalCount] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
+  // TanStack Query - Filter Options (must be first for usePersistentDataGridState)
+  const { data: gridFilterOptions } = useLocationsFilterOptions();
+
+  // Pagination state (API uses 1-based pages)
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(100);
+
   // Note: filterModel is now managed by the persistent grid state hook (gridFilterModel)
   // Keeping local filterModel for backward compatibility with existing code
   const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
   const [pendingFilters, setPendingFilters] = useState<GridFilterModel>({ items: [] });
-
-  // AbortController ref for cancelling pending requests
-  const abortControllerRef = useRef<AbortController | null>(null);
 
   // Function to get the correct API field name from gridFilterOptions
   // This must be defined before the hook call since it's used as a converter
@@ -359,77 +354,76 @@ const Page = () => {
   // Location Type quick filter (AUG-363 - multi-select support) - use generic typeFilterSelection from hook
   // typeFilterSelection stores filter items, extract IDs for use
   const selectedLocationTypeIds = extractTypeFilterIds(typeFilterSelection);
-  
+
   // Create a stable string representation for dependency tracking
   const selectedLocationTypeIdsKey = useMemo(() => {
     return createTypeFilterIdsKey(selectedLocationTypeIds);
   }, [selectedLocationTypeIds]);
 
-  // API Functions
-  const fetchLocationsData = async (request: LocationGridRequest) => {
-    // Cancel any pending request
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
+  // Search query state
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
-    // Create new AbortController for this request
-    const currentController = new AbortController();
-    abortControllerRef.current = currentController;
+  // Build query params for TanStack Query
+  const queryParams = useMemo(() => {
+    // Get combined filter model (includes regular filters + type filters)
+    const combinedFilterModel = getCombinedFilterModel();
 
-    try {
-      setIsLoadingLocations(true);
-      setLocationsError(null);
+    // Transform filter items to the API format
+    const filterItems = combinedFilterModel.items
+      .filter((item: any) => item.value !== undefined && item.value !== '')
+      .map((item: any) => ({
+        field: getApiFieldName(item.field),
+        operator: item.operator || 'contains',
+        value: item.value,
+      }));
 
-      const response = await locationsApi.getLocationsGrid(request, currentController.signal);
+    return {
+      page: currentPage,
+      pageSize: pageSize,
+      searchQuery: searchQuery || undefined,
+      sortModel: sortModel.length > 0
+        ? sortModel.map(s => ({ field: s.field, sort: s.sort as 'asc' | 'desc' }))
+        : [{ field: 'createdAt', sort: 'desc' as const }],
+      filterQuery: filterItems.length > 0
+        ? {
+            items: filterItems,
+            logicOperator: (combinedFilterModel.logicOperator || GridLogicOperator.Or) === GridLogicOperator.And ? 'and' as const : 'or' as const,
+          }
+        : undefined,
+    };
+  }, [currentPage, pageSize, searchQuery, sortModel, getCombinedFilterModel, getApiFieldName]);
 
-      // Only update state if this request wasn't cancelled
-      if (!currentController.signal.aborted) {
-        setLocationsData(response.data);
-        setTotalCount(response.totalCount);
-        setTotalPages(response.totalPages);
-        setCurrentPage(response.page);
-        setPageSize(response.pageSize);
-        setIsLoadingLocations(false);
-        setHasInitialDataLoaded(true); // Mark initial data as loaded
-      }
-    } catch (error: any) {
-      // Don't show error or update loading state if request was cancelled
-      if (error?.isCancelled || error?.status === 0 || error?.message === 'Request was cancelled') {
-        return;
-      }
+  // TanStack Query - Grid data (enabled only when state is loaded and filter options are available)
+  const {
+    data: locationsQueryData,
+    isLoading: isLocationsQueryLoading,
+    isFetching: isLocationsFetching,
+    error: locationsQueryError,
+  } = useLocationsGrid(queryParams, gridFilterOptions, {
+    enabled: isStateLoaded && !!gridFilterOptions,
+  });
 
-      // Only update error state if this request wasn't cancelled
-      if (!currentController.signal.aborted) {
-        console.error('Error fetching locations:', error);
-        setLocationsError('Failed to fetch locations data');
-        showSnackbar('error', 'Failed to load locations data');
-        setIsLoadingLocations(false);
-        setHasInitialDataLoaded(true); // Mark as loaded even on error so grid doesn't stay in loading forever
-      }
-    }
-  };
+  // Derive state from TanStack Query
+  const locationsData = locationsQueryData?.data ?? [];
+  const totalCount = locationsQueryData?.totalCount ?? 0;
+  const totalPages = locationsQueryData?.totalPages ?? 0;
+  // Show loading state during initial load or when enabled but no data yet
+  const isLoadingLocations = isLocationsQueryLoading || (!isStateLoaded && !locationsQueryData);
+  const hasInitialDataLoaded = !isLocationsQueryLoading && !!locationsQueryData;
 
-  // Debounced filter change handler - triggers API call when filters are actually applied
-  const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
+  // Cache management hook
+  const { invalidateLocationsGrid } = useLocationsGridCache();
+
+  // Delete mutations
+  const deleteLocationMutation = useDeleteLocations();
+
+  // Debounced filter change handler - updates filter state (TanStack Query auto-refetches)
+  const debouncedFilterChange = useDebouncedCallback((newFilterModel: GridFilterModel) => {
     setFilterModel(newFilterModel);
     // Track the filters that were just applied
     setPendingFilters(newFilterModel);
-    
-    // Trigger API call with the new filter model combined with type filters
-    const typeFilters = typeFilterSelection || [];
-    const combinedFilterModel: GridFilterModel = {
-      ...newFilterModel,
-      items: [...newFilterModel.items, ...typeFilters],
-      logicOperator: newFilterModel.logicOperator || GridLogicOperator.Or,
-    };
-    
-    await fetchLocationsData({
-      page: 1, // Reset to first page when filters change
-      pageSize: pageSize,
-      globalSearch: searchQuery,
-      sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-      filterModel: convertGridFilterToApiFilter(combinedFilterModel),
-    });
+    // Reset to first page when filters change
+    setCurrentPage(1);
   }, 500); // 0.5 second delay to batch filter changes
 
   // Server-side filtering and sorting handlers
@@ -451,15 +445,6 @@ const Page = () => {
     return convertGridFilterToApiFilterUtil(gridFilter, getApiFieldName, getApiValue);
   }, [getApiFieldName, getApiValue]);
 
-  const fetchGridFilterOptions = async () => {
-    try {
-      const response = await locationsApi.getGridFilterOptions();
-      setGridFilterOptions(response);
-    } catch (error) {
-      console.error('Error fetching filter options:', error);
-    }
-  };
-
   // Function to get filterOptions for a column by matching field name
   const getFilterOptions = useCallback((fieldName: string) => {
     return getFilterOptionsUtil(gridFilterOptions, fieldName);
@@ -467,92 +452,60 @@ const Page = () => {
 
   const handleDeleteLocation = async (locationId: string) => {
     try {
-      setIsLoadingLocations(true);
-      await locationsApi.deleteLocation(locationId);
-      showSnackbar('success', 'Location deleted successfully');
-
-      // Clear selection and refresh data
+      await deleteLocationMutation.mutateAsync({
+        locationIds: [locationId],
+      });
+      showSnackbar('success', LOCATION_MESSAGES.DELETE_SUCCESS_SINGLE);
+      // Clear selection - TanStack Query will auto-refresh via invalidateQueries
       setSelectedRows([]);
       setRowSelectionModel(false);
-
-      // Refresh the data with current filters and pagination
-      await fetchLocationsData({
-        page: currentPage,
-        pageSize: pageSize,
-        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-        filterModel: convertGridFilterToApiFilter(filterModel),
-      });
     } catch (error) {
-      console.error('Error deleting location:', error);
-      showSnackbar('error', 'Failed to delete location');
-    } finally {
-      setIsLoadingLocations(false);
+      showSnackbar('error', LOCATION_MESSAGES.DELETE_ERROR);
     }
   };
 
   const handleBatchDeleteLocations = async (locationIds: string[]) => {
     if (locationIds.length === 0) {
-      showSnackbar('error', 'No locations selected for deletion');
+      showSnackbar('error', LOCATION_MESSAGES.DELETE_NO_SELECTION);
       return;
     }
 
     try {
-      setIsLoadingLocations(true);
       setOpenSnackbar(true);
       setDeleteProgress(0);
-      setProgressMessage('Deleting...');
+      setProgressMessage(LOCATION_MESSAGES.PROGRESS_DELETING);
 
-      let successCount = 0;
-      let errorCount = 0;
-      const errors: string[] = [];
-      const totalLocations = locationIds.length;
-
-      // Delete each location individually with progress tracking
-      for (let i = 0; i < locationIds.length; i++) {
-        const locationId = locationIds[i];
-        try {
-          await locationsApi.deleteLocation(locationId);
-          successCount++;
-        } catch (error: any) {
-          errorCount++;
-          const errorMessage = error?.message || error?.error || 'Unknown error occurred';
-          errors.push(`Location ID ${locationId}: ${errorMessage}`);
-          console.error(`Failed to delete location ${locationId}:`, error);
-        }
-
-        // Update progress
-        const progress = ((i + 1) / totalLocations) * 100;
-        setDeleteProgress(progress);
-        setProgressMessage(`Deleting... ${i + 1}/${totalLocations}`);
-      }
+      const result = await deleteLocationMutation.mutateAsync({
+        locationIds,
+        onProgress: (progress) => {
+          setDeleteProgress(progress.percent);
+          setProgressMessage(LOCATION_MESSAGES.PROGRESS_DELETING_COUNT(progress.current, progress.total));
+        },
+      });
 
       // Close progress snackbar
       setOpenSnackbar(false);
 
       // Show appropriate snackbar based on results
-      if (successCount > 0 && errorCount === 0) {
-        showSnackbar('success', successCount === 1 ? 'Location deleted successfully' : `${successCount} locations deleted successfully`);
-      } else if (successCount > 0 && errorCount > 0) {
-        showSnackbar('warning', `${successCount} locations deleted successfully, ${errorCount} failed. Check console for details.`);
+      if (result.successCount > 0 && result.errorCount === 0) {
+        showSnackbar(
+          'success',
+          result.successCount === 1
+            ? LOCATION_MESSAGES.DELETE_SUCCESS_SINGLE
+            : LOCATION_MESSAGES.DELETE_SUCCESS_MULTIPLE(result.successCount)
+        );
+      } else if (result.successCount > 0 && result.errorCount > 0) {
+        showSnackbar('warning', LOCATION_MESSAGES.DELETE_PARTIAL(result.successCount, result.errorCount));
       } else {
-        showSnackbar('error', 'Failed to delete locations. Check console for details.');
+        showSnackbar('error', LOCATION_MESSAGES.DELETE_ERROR);
       }
 
-      // Clear selection and refresh grid data
+      // Clear selection - TanStack Query will auto-refresh via invalidateQueries
       setSelectedRows([]);
       setRowSelectionModel(false);
-      await fetchLocationsData({
-        page: currentPage,
-        pageSize: pageSize,
-        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-        filterModel: convertGridFilterToApiFilter(filterModel),
-      });
     } catch (error) {
-      console.error('Error during bulk delete operation:', error);
       setOpenSnackbar(false);
-      showSnackbar('error', 'An unexpected error occurred during deletion');
-    } finally {
-      setIsLoadingLocations(false);
+      showSnackbar('error', LOCATION_MESSAGES.UNEXPECTED_ERROR);
     }
   };
 
@@ -1201,7 +1154,6 @@ const Page = () => {
   const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(`Select all ${totalCount} rows`);
 
   const [clearAllRowSelection, setClearAllRowSelection] = React.useState(false);
-  const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Check if any filters are active
   const hasActiveFilters = useMemo(() => {
@@ -1274,55 +1226,14 @@ const Page = () => {
     }
   }, [isMounted, setComponent]);
 
-  const initializeData = useCallback(async () => {
-    // Don't fetch data until persistent state is loaded
-    if (!isStateLoaded) {
-      return;
-    }
-
-    try {
-      // Get combined filterModel (includes both regular filters and type filters)
-      // Call getCombinedFilterModel inside the function to avoid dependency issues
-      const combinedFilterModel = getCombinedFilterModel();
-      
-      await fetchLocationsData({
-        page: currentPage,
-        pageSize: pageSize,
-        globalSearch: searchQuery,
-        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-        filterModel: convertGridFilterToApiFilter(combinedFilterModel),
-      });
-    } catch (error) {
-      console.error('Error initializing data:', error);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, pageSize, searchQuery, sortModel, isStateLoaded, selectedLocationTypeIdsKey]); // Include selectedLocationTypeIdsKey to re-fetch when type filter changes
-
   const fetchLocationTypes = async () => {
     const data = await locationsApi.getAllLocationTypes();
     setLocationTypes(data);
   };
 
-  // Initialize data on component mount and when dependencies change
-  // Only fetch data after persistent state is loaded
-  useEffect(() => {
-    if (!isStateLoaded) {
-      return;
-    }
-
-    initializeData();
-
-    // Cleanup: abort any pending requests when dependencies change or component unmounts
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
-  }, [initializeData, isStateLoaded]); // Wait for isStateLoaded before initializing data
-
+  // Fetch location types on mount (for location type quick filter)
   useEffect(() => {
     fetchLocationTypes();
-    fetchGridFilterOptions();
   }, []);
 
   // Re-apply field name conversion when gridFilterOptions loads
