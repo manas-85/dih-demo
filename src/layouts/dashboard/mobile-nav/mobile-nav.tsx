@@ -184,8 +184,8 @@ export const MobileNav: FC<MobileNavProps> = (props) => {
           }}
         >
           <img
-            src={!isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
-            alt={!isDihDomain ? 'DIH Logo' : 'Augment Logo'}
+            src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
+            alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
           />
         </Box>
       </Stack>
