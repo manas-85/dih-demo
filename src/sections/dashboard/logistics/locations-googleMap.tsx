@@ -1,17 +1,5 @@
 import React, { FC, useCallback, useEffect, useRef, useState } from 'react';
-import {
-  //Drawer,
-  List,
-  ListItem,
-  ListItemText,
-  IconButton,
-  Box,
-  Fab,
-  Tooltip,
-  Typography,
-  Stack,
-} from '@mui/material';
-import MenuIcon from '@mui/icons-material/Menu';
+import { Box, IconButton, Typography, Paper } from '@mui/material';
 import { googleMapConfig, mapboxConfig } from 'src/config';
 import { GoogleMap, LoadScript, Marker, useLoadScript, InfoWindow } from '@react-google-maps/api';
 import { Cluster, MarkerClusterer, SuperClusterAlgorithm } from '@googlemaps/markerclusterer';
@@ -19,8 +7,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus } from '@fortawesome/pro-solid-svg-icons';
 import { paths } from 'src/paths';
 import { useRouter } from 'src/lib/hooks/use-router';
-import styled from 'styled-components';
-import { faChevronLeft, faTimes, faChevronDown, faChevronUp } from '@fortawesome/pro-solid-svg-icons';
+import { faChevronLeft, faTimes, faChevronDown, faChevronUp, faLocationDot, faBuilding, faMapPin, faUser, faCircleInfo } from '@fortawesome/pro-solid-svg-icons';
 import { GPSCluster, GPSCoordinatesRequestDTO, GPSCoordinatesResponseDTO } from '@/types/global-positioning-system';
 import { GPSRequestInterface } from '@/app/api/global-positioning-system';
 import { HttpStatusCode } from 'axios';
@@ -28,39 +15,275 @@ import { useUI } from '@/hooks/use-ui';
 import { PlacesAutocomplete } from '@/sections/dashboard/logistics/places-Autocomplete-location-maps';
 import { faXmark } from '@fortawesome/pro-light-svg-icons';
 
-interface StyledSelectWrapperProps {
-  show: boolean;
-}
-
-const MarkerDetailDrawer = styled.div.withConfig({
-  shouldForwardProp: prop => prop !== 'show',
-})<{ show: boolean }>`
-  position: absolute;
-  top: 0;
-  right: 0;
-  height: 100%;
-  width: 330px;
-  background-color: white;
-  border-left: 1px solid #ccc;
-  z-index: 3;
-  padding: 16px;
-  overflow-y: auto; // camelCase
-  border-top-left-radius: 20px;
-  border-bottom-left-radius: 20px;
-  display: ${({ show }) => (show ? 'block' : 'none')};
-`;
-const BackArrow = styled.a`
-  margin-right: 1rem;
-  cursor: pointer;
-`;
-
-const infoWindowStyle = {
-  maxWidth: '200px',
-  fontFamily: 'Arial, sans-serif',
-  fontSize: '13px',
-  lineHeight: '1.4',
+// MUI sx styles for drawer components
+const drawerStyles = {
+  container: (show: boolean) => ({
+    position: 'absolute',
+    top: '8px',
+    right: '8px',
+    height: 'calc(100% - 16px)',
+    width: '380px',
+    bgcolor: '#fff',
+    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05)',
+    borderRadius: '12px',
+    zIndex: 3,
+    overflow: 'hidden',
+    transform: show ? 'translateX(0)' : 'translateX(420px)',
+    opacity: show ? 1 : 0,
+    transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease',
+    display: 'flex',
+    flexDirection: 'column',
+    '&::-webkit-scrollbar': { width: '6px' },
+    '&::-webkit-scrollbar-track': { background: 'transparent' },
+    '&::-webkit-scrollbar-thumb': { background: 'rgba(0, 0, 0, 0.2)', borderRadius: '3px' },
+    '&::-webkit-scrollbar-thumb:hover': { background: 'rgba(0, 0, 0, 0.3)' },
+  }),
+  heroSection: {
+    position: 'relative',
+    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+    p: '20px',
+    minHeight: '120px',
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'flex-end',
+  },
+  closeButton: {
+    position: 'absolute',
+    top: '12px',
+    right: '12px',
+    width: '36px',
+    height: '36px',
+    bgcolor: 'rgba(255, 255, 255, 0.9)',
+    backdropFilter: 'blur(4px)',
+    color: '#333',
+    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+    '&:hover': {
+      bgcolor: '#fff',
+      transform: 'scale(1.05)',
+      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.2)',
+    },
+    '&:active': { transform: 'scale(0.95)' },
+  },
+  title: {
+    color: '#fff',
+    fontSize: '20px',
+    fontWeight: 600,
+    textShadow: '0 1px 2px rgba(0, 0, 0, 0.1)',
+    letterSpacing: '-0.3px',
+  },
+  subtitle: {
+    color: 'rgba(255, 255, 255, 0.85)',
+    fontSize: '13px',
+    mt: '4px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+  },
+  content: {
+    flex: 1,
+    overflowY: 'auto',
+    p: 0,
+  },
+  section: {
+    p: '16px 20px',
+    borderBottom: '1px solid #f0f0f0',
+    transition: 'background-color 0.15s ease',
+    '&:last-child': { borderBottom: 'none' },
+    '&:hover': { bgcolor: '#fafafa' },
+  },
+  sectionTitle: {
+    fontSize: '11px',
+    fontWeight: 600,
+    color: '#1a73e8',
+    textTransform: 'uppercase',
+    letterSpacing: '0.8px',
+    mb: '12px',
+  },
+  infoRow: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: '14px',
+    py: '8px',
+    px: '8px',
+    mx: '-8px',
+    cursor: 'pointer',
+    borderRadius: '8px',
+    transition: 'background-color 0.15s ease',
+    '&:hover': { bgcolor: 'rgba(26, 115, 232, 0.04)' },
+  },
+  infoIcon: {
+    width: '36px',
+    height: '36px',
+    borderRadius: '10px',
+    background: 'linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    color: '#5f6368',
+    fontSize: '14px',
+  },
+  infoContent: {
+    flex: 1,
+    minWidth: 0,
+  },
+  infoLabel: {
+    fontSize: '11px',
+    fontWeight: 500,
+    color: '#80868b',
+    textTransform: 'uppercase',
+    letterSpacing: '0.3px',
+    mb: '3px',
+  },
+  infoText: {
+    fontSize: '14px',
+    color: '#202124',
+    lineHeight: 1.4,
+    fontWeight: 450,
+  },
+  typeBadge: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    bgcolor: 'rgba(255, 255, 255, 0.2)',
+    backdropFilter: 'blur(4px)',
+    color: '#fff',
+    borderRadius: '20px',
+    px: '12px',
+    py: '4px',
+    fontSize: '11px',
+    fontWeight: 600,
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px',
+    mb: '12px',
+    width: 'fit-content',
+  },
 };
 
+// Enhanced Google Maps-like InfoWindow styles
+const infoWindowStyle: React.CSSProperties = {
+  minWidth: '240px',
+  maxWidth: '300px',
+  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif',
+  fontSize: '14px',
+  lineHeight: '1.5',
+  padding: '4px 2px',
+};
+
+const infoWindowHeader: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '10px',
+  marginBottom: '12px',
+  paddingBottom: '12px',
+  borderBottom: '1px solid #e8eaed',
+};
+
+const infoWindowTitle: React.CSSProperties = {
+  fontSize: '16px',
+  fontWeight: 600,
+  color: '#202124',
+  letterSpacing: '-0.2px',
+};
+
+const infoWindowIconWrapper: React.CSSProperties = {
+  width: '32px',
+  height: '32px',
+  borderRadius: '8px',
+  background: 'linear-gradient(135deg, #ea4335 0%, #d33426 100%)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  color: '#fff',
+  fontSize: '14px',
+  boxShadow: '0 2px 6px rgba(234, 67, 53, 0.3)',
+};
+
+const infoWindowRow: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '12px',
+  padding: '8px 0',
+  color: '#5f6368',
+  fontSize: '13px',
+  borderRadius: '6px',
+  margin: '0 -6px',
+  paddingLeft: '6px',
+  paddingRight: '6px',
+};
+
+const infoWindowIconSmall: React.CSSProperties = {
+  width: '28px',
+  height: '28px',
+  borderRadius: '6px',
+  background: '#f1f3f4',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: 0,
+  color: '#1a73e8',
+  fontSize: '12px',
+};
+
+const infoWindowValue: React.CSSProperties = {
+  color: '#202124',
+  fontWeight: 450,
+  flex: 1,
+};
+
+const infoWindowHint: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: '6px',
+  fontSize: '13px',
+  fontWeight: 600,
+  color: '#1a73e8',
+  marginTop: '12px',
+  padding: '10px 16px',
+  background: 'linear-gradient(135deg, #e8f0fe 0%, #d2e3fc 100%)',
+  borderRadius: '8px',
+  cursor: 'pointer',
+  transition: 'all 0.2s ease',
+};
+
+const clusterHeaderStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '10px',
+  marginBottom: '12px',
+  paddingBottom: '12px',
+  borderBottom: '1px solid #e8eaed',
+};
+
+const clusterIconWrapper: React.CSSProperties = {
+  width: '36px',
+  height: '36px',
+  borderRadius: '10px',
+  background: 'linear-gradient(135deg, #FF6B35 0%, #f54d00 100%)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  color: '#fff',
+  fontSize: '14px',
+  fontWeight: 700,
+  boxShadow: '0 2px 8px rgba(255, 107, 53, 0.35)',
+};
+
+const clusterBadge: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  background: 'linear-gradient(135deg, #1a73e8 0%, #1557b0 100%)',
+  color: '#fff',
+  borderRadius: '20px',
+  padding: '4px 12px',
+  fontSize: '12px',
+  fontWeight: 600,
+  marginLeft: '8px',
+  boxShadow: '0 2px 6px rgba(26, 115, 232, 0.3)',
+};
+
+// Legacy styles (kept for compatibility)
 const paragraphStyle = {
   margin: '4px 0',
 };
@@ -574,133 +797,281 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
 
         {selectedLocation && selectedLocation.id && (
           <InfoWindow
-           
             anchor={markers[selectedLocation.id]}
             position={{ lat: selectedLocation.latitude, lng: selectedLocation.longitude }}
             onCloseClick={handleInfoWindowClose}
           >
             <div style={infoWindowStyle}>
-              <p style={paragraphStyle}>
-                <span title={selectedLocation.id} style={boldTextStyle}>ID:</span> {selectedLocation.id}
-              </p>
-              {/*<p style={paragraphStyle}>*/}
-              {/*  <span style={boldTextStyle}>Type:</span> {selectedLocation.locationType}*/}
-              {/*</p>*/}
-              <p style={paragraphStyle}>
-                <span
-                  style={boldTextStyle}>Lat/Long:</span> {selectedLocation.latitude?.toFixed(4)}, {selectedLocation.longitude?.toFixed(4)}
-              </p>
-              {/*<p style={paragraphStyle}>*/}
-              {/*  <span*/}
-              {/*    style={boldTextStyle}>Address:</span> {selectedLocation.address}*/}
-              {/*</p>*/}
+              {/* Location Header with Icon */}
+              <div style={infoWindowHeader}>
+                <div style={infoWindowIconWrapper}>
+                  <FontAwesomeIcon icon={faLocationDot} />
+                </div>
+                <div>
+                  <div style={infoWindowTitle} title={selectedLocation.id}>
+                    {selectedLocation.id}
+                  </div>
+                  {selectedLocation.locationType && selectedLocation.locationType !== '-' && (
+                    <div style={{ fontSize: '12px', color: '#5f6368', marginTop: '2px' }}>
+                      {selectedLocation.locationType}
+                    </div>
+                  )}
+                </div>
+              </div>
 
-              {/*<p style={paragraphStyle}>*/}
-              {/*  <span style={boldTextStyle}>City:</span> {selectedLocation.city}*/}
-              {/*</p>*/}
+              {/* Coordinates */}
+              <div style={infoWindowRow}>
+                <div style={infoWindowIconSmall}>
+                  <FontAwesomeIcon icon={faMapPin} />
+                </div>
+                <span style={infoWindowValue}>
+                  {selectedLocation.latitude?.toFixed(4)}, {selectedLocation.longitude?.toFixed(4)}
+                </span>
+              </div>
 
-              {/*<p style={paragraphStyle}>*/}
-              {/*  <span style={boldTextStyle}>State:</span> {selectedLocation.state}*/}
-              {/*</p>*/}
+              {/* Address (if available) */}
+              {selectedLocation.address && selectedLocation.address !== '-' && (
+                <div style={infoWindowRow}>
+                  <div style={infoWindowIconSmall}>
+                    <FontAwesomeIcon icon={faBuilding} />
+                  </div>
+                  <span style={infoWindowValue}>
+                    {selectedLocation.address}
+                    {selectedLocation.city && selectedLocation.city !== '-' && `, ${selectedLocation.city}`}
+                    {selectedLocation.state && selectedLocation.state !== '-' && `, ${selectedLocation.state}`}
+                  </span>
+                </div>
+              )}
 
-
-              {/*<p style={paragraphStyle}>*/}
-              {/*  <span style={boldTextStyle}>Region:</span> {selectedLocation.region}*/}
-              {/*</p>*/}
-
-              {/*<p style={paragraphStyle}>*/}
-              {/*  <span style={boldTextStyle}>Manager:</span> {selectedLocation.manager}*/}
-              {/*</p>*/}
-
-
-              {/*<p style={paragraphStyle}>*/}
-              {/*  <span style={boldTextStyle}>Status:</span> {selectedLocation.siteStatus}*/}
-              {/*</p>*/}
-
-
+              {/* Click hint button */}
+              <div style={infoWindowHint} onClick={() => handleMarkerClick(selectedLocation)}>
+                <span>View full details</span>
+                <span style={{ fontSize: '16px' }}>→</span>
+              </div>
             </div>
           </InfoWindow>
         )}
 
         {/* Cluster InfoWindow */}
         {selectedCluster && selectedCluster.latitude && selectedCluster.longitude && (
-          <InfoWindow position={{ lat: selectedCluster.latitude, lng: selectedCluster.longitude }}
-                      onCloseClick={handleClusterInfoWindowClose}>
+          <InfoWindow
+            position={{ lat: selectedCluster.latitude, lng: selectedCluster.longitude }}
+            onCloseClick={handleClusterInfoWindowClose}
+          >
             <div style={infoWindowStyle}>
-              <p style={paragraphStyle}>
-                <span style={boldTextStyle}>Cluster</span>
-              </p>
-              <p style={paragraphStyle}>
-                <span style={boldTextStyle}>Locations:</span> {selectedCluster.count}
-              </p>
+              {/* Cluster Header with Icon */}
+              <div style={clusterHeaderStyle}>
+                <div style={clusterIconWrapper}>
+                  {selectedCluster.count}
+                </div>
+                <div>
+                  <div style={infoWindowTitle}>Location Cluster</div>
+                  <div style={{ fontSize: '12px', color: '#5f6368', marginTop: '2px' }}>
+                    {selectedCluster.count} locations grouped
+                  </div>
+                </div>
+              </div>
+
+              {/* Primary Type */}
               {selectedCluster.primaryType && (
-                <p style={paragraphStyle}>
-                  <span style={boldTextStyle}>Primary Type:</span> {selectedCluster.primaryType}
-                </p>
+                <div style={infoWindowRow}>
+                  <div style={infoWindowIconSmall}>
+                    <FontAwesomeIcon icon={faBuilding} />
+                  </div>
+                  <span style={infoWindowValue}>Primarily {selectedCluster.primaryType}</span>
+                </div>
               )}
-              <p style={paragraphStyle}>
-                <span
-                  style={boldTextStyle}>Coordinates:</span> {selectedCluster.latitude?.toFixed(6)}, {selectedCluster.longitude?.toFixed(6)}
-              </p>
-              <p style={{ ...paragraphStyle, fontSize: '11px', color: '#666', marginTop: '8px' }}>Click to zoom in</p>
+
+              {/* Coordinates */}
+              <div style={infoWindowRow}>
+                <div style={infoWindowIconSmall}>
+                  <FontAwesomeIcon icon={faMapPin} />
+                </div>
+                <span style={infoWindowValue}>
+                  {selectedCluster.latitude?.toFixed(5)}, {selectedCluster.longitude?.toFixed(5)}
+                </span>
+              </div>
+
+              {/* Zoom hint button */}
+              <div
+                style={{
+                  ...infoWindowHint,
+                  background: 'linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%)',
+                  color: '#e65100',
+                }}
+                onClick={() => handleClusterClick(selectedCluster)}
+              >
+                <span>Click to zoom in</span>
+                <span style={{ fontSize: '16px' }}>↗</span>
+              </div>
             </div>
           </InfoWindow>
         )}
-        <MarkerDetailDrawer show={isMarkerDetailDrawerOpen}>
+        {/* Location Detail Drawer - Using MUI Components */}
+        <Box sx={drawerStyles.container(isMarkerDetailDrawerOpen)}>
           {MarkerDetaildrawerContent && (
             <>
-              <BackArrow onClick={handleMarkerDetailDrawerClose}>
-                <FontAwesomeIcon icon={faXmark} />
-              </BackArrow>
-              <Stack spacing={1} mt={2}>
-                <Typography sx={{ mb: '16px !important' }} variant="h6">
-                  Location Details
-                </Typography>
-                <Typography>
-                  <strong>Name:</strong> {MarkerDetaildrawerContent.id}
-                </Typography>
+              {/* Hero Section with gradient background */}
+              <Box sx={drawerStyles.heroSection}>
+                <IconButton onClick={handleMarkerDetailDrawerClose} sx={drawerStyles.closeButton}>
+                  <FontAwesomeIcon icon={faXmark} />
+                </IconButton>
 
+                {/* Location Type Badge */}
+                {MarkerDetaildrawerContent.locationType && MarkerDetaildrawerContent.locationType !== '-' && (
+                  <Box sx={drawerStyles.typeBadge}>
+                    <FontAwesomeIcon icon={faBuilding} style={{ marginRight: '6px', fontSize: '10px' }} />
+                    {MarkerDetaildrawerContent.locationType}
+                  </Box>
+                )}
 
-                <Typography>
-                  <strong>Type:</strong> {MarkerDetaildrawerContent.locationType}
-                </Typography>
+                <Typography sx={drawerStyles.title}>{MarkerDetaildrawerContent.id}</Typography>
+                <Box sx={drawerStyles.subtitle}>
+                  <FontAwesomeIcon icon={faMapPin} style={{ fontSize: '11px' }} />
+                  {MarkerDetaildrawerContent.latitude.toFixed(4)}, {MarkerDetaildrawerContent.longitude.toFixed(4)}
+                </Box>
+              </Box>
 
-                <Typography>
-                  <strong>Lat/Long:</strong> {MarkerDetaildrawerContent.latitude.toFixed(4)},{MarkerDetaildrawerContent.longitude.toFixed(4)}
-                </Typography>
+              <Box sx={drawerStyles.content}>
+                {/* Location Details Section */}
+                <Box sx={drawerStyles.section}>
+                  <Typography sx={drawerStyles.sectionTitle}>Location Details</Typography>
 
+                  <Box sx={drawerStyles.infoRow}>
+                    <Box sx={drawerStyles.infoIcon}>
+                      <FontAwesomeIcon icon={faLocationDot} style={{ color: '#ea4335' }} />
+                    </Box>
+                    <Box sx={drawerStyles.infoContent}>
+                      <Typography sx={drawerStyles.infoLabel}>Address</Typography>
+                      <Typography sx={drawerStyles.infoText}>
+                        {MarkerDetaildrawerContent.address && MarkerDetaildrawerContent.address !== '-'
+                          ? MarkerDetaildrawerContent.address
+                          : 'Not available'}
+                      </Typography>
+                    </Box>
+                  </Box>
 
-                <Typography>
-                  <strong>Address:</strong> {MarkerDetaildrawerContent.address}
-                </Typography>
+                  {((MarkerDetaildrawerContent.city && MarkerDetaildrawerContent.city !== '-') ||
+                    (MarkerDetaildrawerContent.state && MarkerDetaildrawerContent.state !== '-')) && (
+                    <Box sx={drawerStyles.infoRow}>
+                      <Box sx={drawerStyles.infoIcon}>
+                        <FontAwesomeIcon icon={faBuilding} style={{ color: '#5f6368' }} />
+                      </Box>
+                      <Box sx={drawerStyles.infoContent}>
+                        <Typography sx={drawerStyles.infoLabel}>City, State</Typography>
+                        <Typography sx={drawerStyles.infoText}>
+                          {[MarkerDetaildrawerContent.city, MarkerDetaildrawerContent.state]
+                            .filter(v => v && v !== '-')
+                            .join(', ') || 'Not available'}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  )}
 
-                <Typography>
-                  <strong>City:</strong> {MarkerDetaildrawerContent.city}
-                </Typography>
+                  {MarkerDetaildrawerContent.region && MarkerDetaildrawerContent.region !== '-' && (
+                    <Box sx={drawerStyles.infoRow}>
+                      <Box sx={drawerStyles.infoIcon}>
+                        <FontAwesomeIcon icon={faMapPin} style={{ color: '#1a73e8' }} />
+                      </Box>
+                      <Box sx={drawerStyles.infoContent}>
+                        <Typography sx={drawerStyles.infoLabel}>Region</Typography>
+                        <Typography sx={drawerStyles.infoText}>{MarkerDetaildrawerContent.region}</Typography>
+                      </Box>
+                    </Box>
+                  )}
+                </Box>
 
-                <Typography>
-                  <strong>State:</strong> {MarkerDetaildrawerContent.state}
-                </Typography>
+                {/* Coordinates Section */}
+                <Box sx={drawerStyles.section}>
+                  <Typography sx={drawerStyles.sectionTitle}>Coordinates</Typography>
+                  <Box sx={drawerStyles.infoRow}>
+                    <Box sx={drawerStyles.infoIcon}>
+                      <FontAwesomeIcon icon={faMapPin} style={{ color: '#34a853' }} />
+                    </Box>
+                    <Box sx={drawerStyles.infoContent}>
+                      <Typography sx={drawerStyles.infoLabel}>Latitude / Longitude</Typography>
+                      <Typography sx={drawerStyles.infoText}>
+                        {MarkerDetaildrawerContent.latitude.toFixed(6)}, {MarkerDetaildrawerContent.longitude.toFixed(6)}
+                      </Typography>
+                    </Box>
+                  </Box>
+                </Box>
 
-                <Typography>
-                  <strong>Region:</strong> {MarkerDetaildrawerContent.region}
-                </Typography>
+                {/* Management Section */}
+                {((MarkerDetaildrawerContent.manager && MarkerDetaildrawerContent.manager !== '-') ||
+                  (MarkerDetaildrawerContent.siteStatus && MarkerDetaildrawerContent.siteStatus !== '-')) && (
+                  <Box sx={drawerStyles.section}>
+                    <Typography sx={drawerStyles.sectionTitle}>Management</Typography>
 
+                    {MarkerDetaildrawerContent.manager && MarkerDetaildrawerContent.manager !== '-' && (
+                      <Box sx={drawerStyles.infoRow}>
+                        <Box sx={drawerStyles.infoIcon}>
+                          <FontAwesomeIcon icon={faUser} style={{ color: '#5f6368' }} />
+                        </Box>
+                        <Box sx={drawerStyles.infoContent}>
+                          <Typography sx={drawerStyles.infoLabel}>Site Manager</Typography>
+                          <Typography sx={drawerStyles.infoText}>{MarkerDetaildrawerContent.manager}</Typography>
+                        </Box>
+                      </Box>
+                    )}
 
-                <Typography>
-                  <strong>Manager:</strong> {MarkerDetaildrawerContent.manager}
-                </Typography>
-
-
-                <Typography>
-                  <strong>Status:</strong> {MarkerDetaildrawerContent.siteStatus}
-                </Typography>
-
-
-              </Stack>
+                    {MarkerDetaildrawerContent.siteStatus && MarkerDetaildrawerContent.siteStatus !== '-' && (
+                      <Box sx={drawerStyles.infoRow}>
+                        <Box sx={drawerStyles.infoIcon}>
+                          <FontAwesomeIcon icon={faCircleInfo} style={{ color: '#5f6368' }} />
+                        </Box>
+                        <Box sx={drawerStyles.infoContent}>
+                          <Typography sx={drawerStyles.infoLabel}>Site Status</Typography>
+                          <Box
+                            component="span"
+                            sx={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              background:
+                                MarkerDetaildrawerContent.siteStatus?.toLowerCase() === 'active'
+                                  ? 'linear-gradient(135deg, #e6f4ea 0%, #ceead6 100%)'
+                                  : MarkerDetaildrawerContent.siteStatus?.toLowerCase() === 'inactive'
+                                    ? 'linear-gradient(135deg, #fce8e6 0%, #f8d7da 100%)'
+                                    : 'linear-gradient(135deg, #f1f3f4 0%, #e8eaed 100%)',
+                              color:
+                                MarkerDetaildrawerContent.siteStatus?.toLowerCase() === 'active'
+                                  ? '#137333'
+                                  : MarkerDetaildrawerContent.siteStatus?.toLowerCase() === 'inactive'
+                                    ? '#c5221f'
+                                    : '#5f6368',
+                              borderRadius: '6px',
+                              px: '12px',
+                              py: '6px',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                            }}
+                          >
+                            <Box
+                              component="span"
+                              sx={{
+                                width: '8px',
+                                height: '8px',
+                                borderRadius: '50%',
+                                bgcolor:
+                                  MarkerDetaildrawerContent.siteStatus?.toLowerCase() === 'active'
+                                    ? '#34a853'
+                                    : MarkerDetaildrawerContent.siteStatus?.toLowerCase() === 'inactive'
+                                      ? '#ea4335'
+                                      : '#9aa0a6',
+                              }}
+                            />
+                            {MarkerDetaildrawerContent.siteStatus}
+                          </Box>
+                        </Box>
+                      </Box>
+                    )}
+                  </Box>
+                )}
+              </Box>
             </>
           )}
-        </MarkerDetailDrawer>
+        </Box>
       </GoogleMap>
     </>
   );

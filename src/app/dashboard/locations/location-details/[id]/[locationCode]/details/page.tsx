@@ -41,6 +41,8 @@ import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { CustomEditableInputFields } from 'src/custom-components/custom-input-fields/custom-editable-input-fields';
 import { useParams } from 'next/navigation';
 import { locationsApi } from '@/app/api/locations';
+import { useDeleteLocations } from '@/lib/hooks/use-locations-mutations';
+import { useLocationsGridCache } from '@/lib/hooks/use-locations-grid';
 import { HttpStatusCode } from 'axios';
 import { googleMapConfig } from '@/config';
 import {
@@ -71,6 +73,8 @@ const Page = () => {
   const { showSnackbar } = useUI();
   const loading = useLoadingDelay();
   const router = useRouter();
+  const deleteLocationMutation = useDeleteLocations();
+  const { invalidateLocationsGrid } = useLocationsGridCache();
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -673,7 +677,10 @@ const Page = () => {
 
     try {
       const responseUpdateLocation = await locationsApi.updateLocation(currentLocationId, payload);
-      console.info(responseUpdateLocation);
+
+      // Invalidate grid cache so updated data shows when navigating back
+      invalidateLocationsGrid();
+
       showSnackbar('success', 'The location has been updated successfully.');
       // localStorage.setItem('isEdit', JSON.stringify(false));
       handleEdit();
@@ -930,7 +937,7 @@ const Page = () => {
   ]);
 
   /**
-   *
+   * Delete locations using TanStack Query mutation (auto-invalidates cache)
    * @param locationIds
    */
   const handleBatchDeleteLocations = async (locationIds: string[]) => {
@@ -939,42 +946,19 @@ const Page = () => {
       return;
     }
 
-    // Delete each location individually with progress tracking
-    for (let i = 0; i < locationIds.length; i++) {
-      const locationId = locationIds[i];
-      try {
-        await locationsApi.deleteLocation(locationId);
+    try {
+      const result = await deleteLocationMutation.mutateAsync({
+        locationIds,
+      });
+
+      if (result.successCount > 0 && result.errorCount === 0) {
         showSnackbar('info', 'The location has been removed from the system.');
-      } catch (error: any) {
-        const errorMessage = error?.message || error?.error || 'Unknown error occurred';
-        console.error(`Failed to delete location ${locationId}:`, error);
-
-        console.error('❌ Error fetching location details:', error);
-        // Handle error appropriately
-
-        const statusCode = error?.status;
-        let errorData = error?.error || error?.message;
-
-        if (statusCode == HttpStatusCode.BadRequest) {
-          console.log(error);
-          let errorMessage = 'Bad Request - Invalid data provided';
-
-          if (errorData?.errors && Array.isArray(errorData.errors)) {
-            errorMessage = errorData.errors.join(', ');
-          } else if (errorData?.message) {
-            errorMessage = errorData.message;
-          } else if (typeof errorData === 'string') {
-            errorMessage = errorData;
-          } else if (typeof errorData?.error === 'string') {
-            errorMessage = errorData.error;
-          }
-
-          showSnackbar('error', errorMessage);
-        } else {
-          const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
-          showSnackbar('warning', errorMessage);
-        }
+      } else if (result.errorCount > 0) {
+        showSnackbar('warning', `Failed to delete ${result.errorCount} location(s).`);
       }
+    } catch (error: any) {
+      const errorMessage = error?.message || 'Failed to delete location';
+      showSnackbar('error', errorMessage);
     }
   };
 

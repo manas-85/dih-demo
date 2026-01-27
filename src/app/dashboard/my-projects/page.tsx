@@ -656,7 +656,7 @@ const Page = () => {
                 >
                   {params.value.map((user: any, index: number) => {
                     return (
-                      <>
+                      <div key={index}>
                         <Tooltip title={user}>
                           <Avatar
                             className={'Class-' + index}
@@ -671,14 +671,14 @@ const Page = () => {
                             {...stringAvatar(user)}
                           />
                         </Tooltip>
-                      </>
+                      </div>
                     );
                   })}
                 </AvatarGroup>
               ) : (
                 params.value.map((user: any, index: number) => {
                   return (
-                    <>
+                    <div key={index}>
                       <Box>
                         <Stack
                           direction="row"
@@ -699,7 +699,7 @@ const Page = () => {
                           {user}
                         </Stack>
                       </Box>
-                    </>
+                    </div>
                   );
                 })
               )}

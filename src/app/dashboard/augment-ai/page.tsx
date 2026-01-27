@@ -58,6 +58,8 @@ import {
   faFileContract,
   faTableCells,
   faList,
+  faMinus,
+  faMaximize,
 } from '@fortawesome/pro-regular-svg-icons';
 import {
   faListCheck,
@@ -75,6 +77,7 @@ import {
   faChevronLeft,
   faChevronRight,
   faPlay,
+  faBolt,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
@@ -112,6 +115,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { augmentAiApi } from 'src/app/api/augment-ai';
 import StaticGraphData from './Static-GraphData.json';
 import { useAuthStore } from 'src/lib/stores/auth-store';
+import DashboardCardIcon from './components/dashboard-card-icon';
 
 const Page = () => {
   const router = useRouter();
@@ -348,10 +352,24 @@ const Page = () => {
   const [showSaveDashboardModal, setShowSaveDashboardModal] = useState<boolean>(false);
   const [dashboardName, setDashboardName] = useState<string>('');
   const [categoryName, setCategoryName] = useState<string>('');
+  const [categoryDescription, setCategoryDescription] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>('General');
+  const [selectedIcon, setSelectedIcon] = useState<string>('Logomark.svg');
   const [isNewCategoryMode, setIsNewCategoryMode] = useState<boolean>(false);
   const [isSavingDashboard, setIsSavingDashboard] = useState<boolean>(false);
   const [currentVisualsStructure, setCurrentVisualsStructure] = useState<{ kpis: any[]; charts: any[] } | null>(null);
+
+  // Promo card minimize state
+  const [isPromoCardMinimized, setIsPromoCardMinimized] = useState<boolean>(false);
+
+  // Category descriptions mapping (until backend supports category descriptions)
+  const [categoryDescriptions, setCategoryDescriptions] = useState<Record<string, string>>({
+    'General': 'General insights and analytics for your business operations.',
+    'Work Orders': 'Insights into work order volume, status, and execution performance.',
+    'Assets': 'Asset performance, maintenance schedules, and utilization metrics.',
+    'Financial': 'Financial performance, cost analysis, and budget tracking.',
+    'Operations': 'Operational efficiency, productivity, and performance metrics.',
+  });
 
   // Derived list of unique dashboard categories (matches side nav logic)
   const categoryMenuItems = useMemo(() => {
@@ -408,6 +426,7 @@ const Page = () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isDashboardMode, selectedDashboard]);
+
 
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
@@ -1292,9 +1311,19 @@ const Page = () => {
       // If in new category mode, use the categoryName value; otherwise use selectedCategory
       const finalCategory = isNewCategoryMode ? categoryName.trim() : selectedCategory || categoryName.trim();
 
+      // Save category description if it's a new category
+      if (isNewCategoryMode && categoryDescription.trim() && finalCategory) {
+        setCategoryDescriptions(prev => ({
+          ...prev,
+          [finalCategory]: categoryDescription.trim(),
+        }));
+      }
+
       const response = await augmentAiApi.saveDashboard({
         dashboard_name: dashboardName,
         category: finalCategory || null,
+        category_description: categoryDescription?.trim() || null,
+        selected_icon: selectedIcon || null,
         chat_id: currentChatId,
         original_question: submittedQuery || 'Dashboard',
         structure: structure,
@@ -1308,7 +1337,9 @@ const Page = () => {
         // Reset form back to default state
         setDashboardName('');
         setCategoryName('');
+        setCategoryDescription('');
         setSelectedCategory(null);
+        setSelectedIcon('Logomark.svg');
         setIsNewCategoryMode(false);
         setCurrentVisualsStructure(null);
 
@@ -1353,6 +1384,14 @@ const Page = () => {
   };
 
   const isMobileScreen = useMediaQuery('(max-width: 600px)');
+
+  // Reset minimize state when switching from mobile to desktop
+  useEffect(() => {
+    if (!isMobileScreen && isPromoCardMinimized) {
+      setIsPromoCardMinimized(false);
+    }
+  }, [isMobileScreen, isPromoCardMinimized]);
+
   const [bookmarkDialogOpen, setBookmarkDialogOpen] = useState<boolean>(false);
   const [bookmarkSearchQuery, setBookmarkSearchQuery] = useState<string>('');
   const [bookmarkChatHistory, setBookmarkChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: boolean | string | null }>>(
@@ -3550,7 +3589,15 @@ const Page = () => {
                       }}
                     >
                       {/* Logo + Carousel Text */}
-                      <Stack direction='row' justifyContent='center' alignItems='center' gap={1}>
+                      <Stack 
+                        direction='row' 
+                        justifyContent='center' 
+                        alignItems='center' 
+                        gap={1}
+                        sx={{ 
+                          pt: isMobileScreen ? 3 : 0 
+                        }}
+                      >
                         <Box>
                           <img
                             src='/assets/augment-logo/Vector-black.svg'
@@ -3626,7 +3673,7 @@ const Page = () => {
                       {/* AI Dashboard Creator Promo Card */}
                       <Box
                         sx={{
-                          width: '65%',
+                          width: isMobileScreen ? '100%' : '65%',
                           mx: 'auto',
                           px: isMobileScreen ? 2 : 0,
                         }}
@@ -3638,20 +3685,90 @@ const Page = () => {
                             border: '1px solid',
                             borderColor: 'primary.dark',
                             backgroundColor: 'transparent',
-                            p: 2,
+                            p: isMobileScreen ? 2 : 2,
                             display: 'flex',
                             flexDirection: isMobileScreen ? 'column' : 'row',
                             alignItems: 'center',
                             justifyContent: 'space-between',
-                            gap: 1,
+                            gap: isMobileScreen ? 2 : 1,
                             overflow: 'hidden',
                             position: 'relative',
+                            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                            height: (isMobileScreen && isPromoCardMinimized) ? '60px' : 'auto',
+                            minHeight: (isMobileScreen && isPromoCardMinimized) ? '60px' : 'auto',
                           }}
                         >
-                          {/* Left Side - Content */}
-                          <Stack direction='column' gap={0} sx={{ flex: 1, zIndex: 1 }}>
-                            {/* New Badge */}
-                            <Stack direction='row' gap={1} alignItems='center'>
+                          {/* Minimize/Maximize Button - Mobile Only */}
+                          {isMobileScreen && (
+                            <IconButton
+                              onClick={() => setIsPromoCardMinimized(!isPromoCardMinimized)}
+                              sx={{
+                                position: 'absolute',
+                                top: isPromoCardMinimized ? '50%' : 8,
+                                right: 8,
+                                transform: isPromoCardMinimized ? 'translateY(-50%)' : 'none',
+                                width: '32px',
+                                height: '32px',
+                                // backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)',
+                                // border: '1px solid',
+                                // borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.1)',
+                                zIndex: 20, // Higher than overlay
+                                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                '&:hover': {
+                                  backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.08)',
+                                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.2)',
+                                },
+                              }}
+                            >
+                              <SvgIcon sx={{ fontSize: '16px', color: theme.palette.text.secondary }}>
+                                <FontAwesomeIcon icon={isPromoCardMinimized ? faMaximize : faMinus} />
+                              </SvgIcon>
+                            </IconButton>
+                          )}
+
+                          {/* Minimized State Title - Mobile Only */}
+                          {isMobileScreen && isPromoCardMinimized && (
+                            <Typography
+                              variant='body2'
+                              sx={{
+                                position: 'absolute',
+                                top: '50%',
+                                left: 2,
+                                right: 52, // Leave space for the button (32px + 8px padding + 12px margin)
+                                transform: 'translateY(-50%)',
+                                fontSize: '14px',
+                                fontWeight: 600,
+                                color: theme.palette.primary.dark,
+                                zIndex: 5,
+                                opacity: 1,
+                                transition: 'opacity 0.3s ease 0.1s', // Slight delay for smooth appearance
+                                textAlign: 'center',
+                                px: 2, // Add horizontal padding
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              AI Dashboard Creator
+                            </Typography>
+                          )}
+
+                          {/* Content - Hidden when minimized on mobile */}
+                          <Stack 
+                            direction='column' 
+                            gap={1} 
+                            sx={{ 
+                              flex: 1, 
+                              zIndex: 1,
+                              opacity: (isMobileScreen && isPromoCardMinimized) ? 0 : 1,
+                              transform: (isMobileScreen && isPromoCardMinimized) ? 'translateY(-10px)' : 'translateY(0)',
+                              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                              pointerEvents: (isMobileScreen && isPromoCardMinimized) ? 'none' : 'auto',
+                              visibility: (isMobileScreen && isPromoCardMinimized) ? 'hidden' : 'visible',
+                            }}
+                          >
+                            {/* New Badge and Title */}
+                            <Stack direction='row' gap={1} alignItems='flex-start' sx={{ width: '100%' }}>
                               <Box
                                 sx={{
                                   display: 'inline-flex',
@@ -3664,6 +3781,7 @@ const Page = () => {
                                   borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#e0e0e0',
                                   backgroundColor: 'transparent',
                                   width: 'fit-content',
+                                  flexShrink: 0,
                                 }}
                               >
                                 <Typography
@@ -3679,14 +3797,15 @@ const Page = () => {
                                   New
                                 </Typography>
                               </Box>
-                              <Stack direction='column' gap={0} sx={{ flex: 1, zIndex: 1 }}>
+                              <Stack direction='column' gap={0.5} sx={{ flex: 1 }}>
                                 {/* Title */}
                                 <Typography
                                   variant='h6'
                                   sx={{
-                                    fontSize: '16px',
+                                    fontSize: isMobileScreen ? '14px' : '16px',
                                     fontWeight: 600,
                                     color: theme.palette.primary.dark,
+                                    lineHeight: 1.3,
                                   }}
                                 >
                                   Generate AI-powered dashboards using conversational inputs.
@@ -3694,32 +3813,49 @@ const Page = () => {
                                 <Typography
                                   variant='body2'
                                   sx={{
-                                    fontSize: '14px',
+                                    fontSize: isMobileScreen ? '12px' : '14px',
                                     color: theme.palette.text.secondary,
+                                    lineHeight: 1.4,
                                   }}
                                 >
-                                  Script Bot Creator orchestrates the required bots precisely.
+                                  Script Bot Creator orchestrates the required bots seamlessly.
                                 </Typography>
                               </Stack>
                             </Stack>
 
-
-                            {/* Description */}
-
-
                             {/* Action Buttons */}
-                            <Stack direction='row' gap={2} sx={{ mt: 2 }}>
+                            <Stack
+                              direction={isMobileScreen ? 'column' : 'row'}
+                              gap={isMobileScreen ? 1.5 : 2}
+                              sx={{ mt: 1.5, width: isMobileScreen ? '100%' : 'auto' }}
+                            >
                               <Button
-                                size='small'
+                                size='medium'
                                 variant='contained'
                                 onClick={handleNewChatClick}
+                                sx={{
+                                  width: isMobileScreen ? '100%' : 'auto',
+                                  py: isMobileScreen ? 1.5 : 1.2,
+                                  px: isMobileScreen ? 3 : 2.5,
+                                  fontSize: isMobileScreen ? '16px' : '14px',
+                                  fontWeight: 600,
+                                  borderRadius: '8px',
+                                  textTransform: 'none',
+                                }}
                               >
                                 Create
                               </Button>
                               <Button
-                                size='small'
+                                size='medium'
                                 variant='outlined'
                                 sx={{
+                                  width: isMobileScreen ? '100%' : 'auto',
+                                  py: isMobileScreen ? 1.5 : 1.2,
+                                  px: isMobileScreen ? 3 : 2.5,
+                                  fontSize: isMobileScreen ? '16px' : '14px',
+                                  fontWeight: 500,
+                                  borderRadius: '8px',
+                                  textTransform: 'none',
                                   borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#e0e0e0',
                                   color: theme.palette.text.primary,
                                   backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : 'common.white',
@@ -3734,14 +3870,14 @@ const Page = () => {
                             </Stack>
                           </Stack>
 
-                          {/* Right Side - Thumbnail */}
+                          {/* Thumbnail - Desktop: Right Side, Mobile: Below buttons */}
                           <Box
                             sx={{
                               border: '1px solid',
                               borderColor: theme.palette.primary.dark,
                               position: 'relative',
                               width: isMobileScreen ? '100%' : '120px',
-                              height: isMobileScreen ? '120px' : '94px',
+                              height: isMobileScreen ? '140px' : '94px',
                               borderRadius: '12px',
                               overflow: 'hidden',
                               flexShrink: 0,
@@ -3751,13 +3887,18 @@ const Page = () => {
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
+                              opacity: (isMobileScreen && isPromoCardMinimized) ? 0 : 1,
+                              transform: (isMobileScreen && isPromoCardMinimized) ? 'scale(0.8)' : 'scale(1)',
+                              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                              pointerEvents: (isMobileScreen && isPromoCardMinimized) ? 'none' : 'auto',
+                              visibility: (isMobileScreen && isPromoCardMinimized) ? 'hidden' : 'visible',
                             }}
                           >
                             {/* Play button overlay */}
                             <Box
                               sx={{
-                                width: '40px',
-                                height: '40px',
+                                width: isMobileScreen ? '50px' : '40px',
+                                height: isMobileScreen ? '50px' : '40px',
                                 borderRadius: '50%',
                                 backgroundColor: 'rgba(0, 0, 0, 0.6)',
                                 display: 'flex',
@@ -3775,8 +3916,9 @@ const Page = () => {
                               <FontAwesomeIcon
                                 icon={faPlay}
                                 style={{
-                                  fontSize: '28px',
+                                  fontSize: isMobileScreen ? '20px' : '16px',
                                   color: '#ffffff',
+                                  marginLeft: '2px', // Slight offset for play icon centering
                                 }}
                               />
                             </Box>
@@ -3794,6 +3936,7 @@ const Page = () => {
                             fontWeight: 600,
                             fontSize: '18px',
                             color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
+                            px: isMobileScreen ? 2 : 2,
                           }}
                         >
                           Dashboards List
@@ -3801,30 +3944,36 @@ const Page = () => {
                         <Box
                           sx={{
                             width: '100%',
-                            px: isMobileScreen ? 2 : 0,
-                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
-                            borderRadius: '12px',
-                            boxShadow: theme.palette.mode === 'dark'
-                              ? '0px 2px 8px rgba(0, 0, 0, 0.3)'
-                              : '0px 2px 8px rgba(0, 0, 0, 0.08)',
+                            px: isMobileScreen ? 0 : 0,
+                            backgroundColor: isMobileScreen
+                              ? 'transparent'
+                              : theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                            borderRadius: isMobileScreen ? '0px' : '12px',
+                            boxShadow: isMobileScreen
+                              ? 'none'
+                              : theme.palette.mode === 'dark'
+                                ? '0px 2px 8px rgba(0, 0, 0, 0.3)'
+                                : '0px 2px 8px rgba(0, 0, 0, 0.08)',
                           }}
                         >
                           <Stack
-                            p={1}
-                            direction='row'
-                            alignItems='center'
+                            p={isMobileScreen ? 0 : 1}
+                            direction={isMobileScreen ? 'column' : 'row'}
+                            alignItems={isMobileScreen ? 'stretch' : 'center'}
                             justifyContent='space-between'
-                            gap={2}
+                            gap={isMobileScreen ? 2 : 2}
                             sx={{
-                              flexWrap: isMobileScreen ? 'wrap' : 'nowrap',
+                              flexWrap: isMobileScreen ? 'nowrap' : 'nowrap',
                             }}
                           >
-                            {/* Left Side - Search Input */}
+                            {/* Search Input */}
                             <Box
                               sx={{
                                 position: 'relative',
-                                flex: isMobileScreen ? '1 1 100%' : '0 1 300px',
+                                width: isMobileScreen ? '100%' : 'auto',
                                 minWidth: isMobileScreen ? '100%' : '250px',
+                                order: isMobileScreen ? 1 : 1,
+                                px: isMobileScreen ? 2 : 0,
                               }}
                             >
                               <OutlinedInput
@@ -3843,22 +3992,25 @@ const Page = () => {
                                   />
                                 }
                                 endAdornment={
-                                  <Typography
-                                    variant='caption'
-                                    sx={{
-                                      fontSize: '12px',
-                                      color: theme.palette.text.secondary,
-                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
-                                      px: 0.75,
-                                      py: 0.25,
-                                      borderRadius: '4px',
-                                      fontWeight: 500,
-                                    }}
-                                  >
-                                    ⌘K
-                                  </Typography>
+                                  !isMobileScreen && (
+                                    <Typography
+                                      variant='caption'
+                                      sx={{
+                                        fontSize: '12px',
+                                        color: theme.palette.text.secondary,
+                                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                                        px: 0.75,
+                                        py: 0.25,
+                                        borderRadius: '4px',
+                                        fontWeight: 500,
+                                      }}
+                                    >
+                                      ⌘K
+                                    </Typography>
+                                  )
                                 }
                                 sx={{
+                                  width: isMobileScreen ? '100%' : 'auto',
                                   height: '40px',
                                   fontSize: '14px',
                                   backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
@@ -3877,14 +4029,17 @@ const Page = () => {
                               />
                             </Box>
 
-                            {/* Right Side - Filter Buttons and View Toggle */}
+                            {/* Filter Buttons */}
                             <Stack
                               direction='row'
                               alignItems='center'
                               gap={1.5}
                               sx={{
-                                flex: isMobileScreen ? '1 1 100%' : '1 1 auto',
-                                justifyContent: isMobileScreen ? 'space-between' : 'flex-end',
+                                flex: isMobileScreen ? 'none' : '1 1 auto',
+                                width: isMobileScreen ? '100%' : 'auto',
+                                justifyContent: isMobileScreen ? 'center' : 'flex-end',
+                                order: isMobileScreen ? 2 : 2,
+                                px: isMobileScreen ? 2 : 0,
                               }}
                             >
                               {/* Filter Toggle Buttons */}
@@ -3897,9 +4052,11 @@ const Page = () => {
                                   }
                                 }}
                                 sx={{
+                                  width: isMobileScreen ? '100%' : 'auto',
                                   '& .MuiToggleButtonGroup-grouped': {
                                     border: '1px solid',
                                     borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                    flex: isMobileScreen ? 1 : 'none',
                                     '&:not(:first-of-type)': {
                                       borderLeft: '1px solid',
                                       borderLeftColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
@@ -3920,10 +4077,12 @@ const Page = () => {
                                   value='recent'
                                   sx={{
                                     height: '40px',
-                                    px: 2,
-                                    fontSize: '14px',
+                                    px: isMobileScreen ? 0.5 : 2,
+                                    fontSize: isMobileScreen ? '11px' : '14px',
                                     fontWeight: 500,
                                     textTransform: 'none',
+                                    whiteSpace: 'nowrap',
+                                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'common.white',
                                     color: theme.palette.mode === 'dark' ? 'text.primary' : '#666666',
                                     '&.Mui-selected': {
                                       color: '#ffffff',
@@ -3943,10 +4102,12 @@ const Page = () => {
                                   value='frequent'
                                   sx={{
                                     height: '40px',
-                                    px: 2,
-                                    fontSize: '14px',
+                                    px: isMobileScreen ? 0.5 : 2,
+                                    fontSize: isMobileScreen ? '11px' : '14px',
                                     fontWeight: 500,
                                     textTransform: 'none',
+                                    whiteSpace: 'nowrap',
+                                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'common.white',
                                     color: theme.palette.mode === 'dark' ? 'text.primary' : '#666666',
                                     '&.Mui-selected': {
                                       color: '#ffffff',
@@ -3963,20 +4124,22 @@ const Page = () => {
                                   <FontAwesomeIcon
                                     icon={faStar}
                                     style={{
-                                      fontSize: '14px',
-                                      marginRight: '6px',
+                                      fontSize: isMobileScreen ? '10px' : '14px',
+                                      marginRight: isMobileScreen ? '3px' : '6px',
                                     }}
                                   />
-                                  Most Frequently
+                                  {isMobileScreen ? 'Frequent' : 'Most Frequently'}
                                 </ToggleButton>
                                 <ToggleButton
                                   value='recommended'
                                   sx={{
                                     height: '40px',
-                                    px: 2,
-                                    fontSize: '14px',
+                                    px: isMobileScreen ? 0.5 : 2,
+                                    fontSize: isMobileScreen ? '11px' : '14px',
                                     fontWeight: 500,
                                     textTransform: 'none',
+                                    whiteSpace: 'nowrap',
+                                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'common.white',
                                     color: theme.palette.mode === 'dark' ? 'text.primary' : '#666666',
                                     '&.Mui-selected': {
                                       color: '#ffffff',
@@ -3991,10 +4154,10 @@ const Page = () => {
                                   }}
                                 >
                                   <FontAwesomeIcon
-                                    icon={faStar}
+                                    icon={faBolt}
                                     style={{
-                                      fontSize: '14px',
-                                      marginRight: '6px',
+                                      fontSize: isMobileScreen ? '10px' : '14px',
+                                      marginRight: isMobileScreen ? '3px' : '6px',
                                     }}
                                   />
                                   Recommended
@@ -4002,7 +4165,7 @@ const Page = () => {
                               </ToggleButtonGroup>
 
                               {/* View Toggle Buttons */}
-                              <ToggleButtonGroup
+                              {/* <ToggleButtonGroup
                                 value={dashboardViewMode}
                                 exclusive
                                 onChange={(e, newValue) => {
@@ -4082,7 +4245,7 @@ const Page = () => {
                                     }}
                                   />
                                 </ToggleButton>
-                              </ToggleButtonGroup>
+                              </ToggleButtonGroup> */}
                             </Stack>
                           </Stack>
                         </Box>
@@ -4090,7 +4253,7 @@ const Page = () => {
 
                       <Scrollbar
                         sx={{
-                          height: 'calc(100vh - 500px)',
+                          height: isPromoCardMinimized ? 'calc(100vh - 400px)' : 'calc(100vh - 500px)',
                           overflowX: 'hidden',
                           width: '100%',
                           '& .simplebar-scrollbar:before': {
@@ -4322,7 +4485,7 @@ const Page = () => {
                         {/* Saved Dashboards Section */}
                         {isDashboardMode && !selectedDashboard && (
                           <Stack
-                            px={isMobileScreen ? 2 : 0}
+                            px={0}
                             direction='column'
                             gap={0}
                             sx={{
@@ -4503,124 +4666,253 @@ const Page = () => {
                                         return (
                                           <Box key={category} sx={{ width: '100%', mt: categoryIndex === 0 ? 2 : 5 }}>
                                             {/* Category Heading */}
-                                            <Stack
-                                              px={2}
-                                              direction='row'
-                                              alignItems='center'
-                                              justifyContent='space-between'
-                                              sx={{ mb: 2 }}
-                                            >
-                                              <Stack direction='column' gap={0}>
+                                            {isMobileScreen ? (
+                                              // Mobile Layout - Vertical stacking
+                                              <Stack
+                                                px={2}
+                                                direction='column'
+                                                gap={1}
+                                                sx={{ mb: 2 }}
+                                              >
+                                                {/* Category Title */}
                                                 <Typography
                                                   variant='body1'
                                                   sx={{
                                                     fontWeight: 600,
-                                                    fontSize: '18px',
+                                                    fontSize: '16px',
                                                     color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
                                                     textAlign: 'left',
                                                   }}
                                                 >
                                                   {category}
                                                 </Typography>
+
+                                                {/* Category Description */}
                                                 <Typography
                                                   variant='caption'
                                                   sx={{
                                                     fontWeight: 400,
-                                                    fontSize: '12px',
+                                                    fontSize: '11px',
                                                     color: theme.palette.text.secondary,
                                                     textAlign: 'left',
+                                                    lineHeight: 1.3,
                                                   }}
                                                 >
-                                                  Insights into work order volume, status, and execution performance.
+                                                  {categoryDescriptions[category] || 'Insights and analytics for your business operations.'}
                                                 </Typography>
-                                              </Stack>
 
-                                              {/* Show View All/Less and navigation if more than 4 dashboards */}
-                                              {hasMoreThanFour && (
-                                                <Stack direction='row' alignItems='center' gap={2}>
-                                                  {/* View All/Less Link */}
-                                                  <Link
-                                                    component='button'
-                                                    type='button'
-                                                    onClick={handleViewAll}
+                                                {/* Controls - View All and Navigation */}
+                                                {hasMoreThanFour && (
+                                                  <Stack
+                                                    direction='row'
+                                                    alignItems='center'
+                                                    justifyContent='space-between'
+                                                    sx={{ mt: 0.5 }}
+                                                  >
+                                                    {/* View All/Less Link */}
+                                                    <Link
+                                                      component='button'
+                                                      type='button'
+                                                      onClick={handleViewAll}
+                                                      sx={{
+                                                        textTransform: 'none',
+                                                        fontSize: '12px',
+                                                        fontWeight: 500,
+                                                        color: theme.palette.text.primary,
+                                                        textDecoration: 'none',
+                                                        cursor: 'pointer',
+                                                        '&:hover': {
+                                                          color: theme.palette.primary.main,
+                                                          textDecoration: 'underline',
+                                                        },
+                                                      }}
+                                                    >
+                                                      {isViewAllMode ? 'View Less' : `View All (${totalCount})`}
+                                                    </Link>
+
+                                                    {/* Navigation Buttons - only show when not in view all mode */}
+                                                    {!isViewAllMode && (
+                                                      <Stack direction='row' gap={0.5}>
+                                                        <IconButton
+                                                          onClick={handlePrevious}
+                                                          disabled={!canGoPrev}
+                                                          sx={{
+                                                            width: '28px',
+                                                            height: '28px',
+                                                            border: '1px solid',
+                                                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                                            backgroundColor: 'transparent',
+                                                            borderRadius: '50%',
+                                                            '&:hover': {
+                                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                                            },
+                                                            '&.Mui-disabled': {
+                                                              opacity: 0.3,
+                                                              cursor: 'not-allowed',
+                                                            },
+                                                          }}
+                                                        >
+                                                          <FontAwesomeIcon
+                                                            icon={faChevronLeft}
+                                                            style={{
+                                                              fontSize: '12px',
+                                                              color: theme.palette.text.secondary,
+                                                            }}
+                                                          />
+                                                        </IconButton>
+                                                        <IconButton
+                                                          onClick={handleNext}
+                                                          disabled={!canGoNext}
+                                                          sx={{
+                                                            width: '28px',
+                                                            height: '28px',
+                                                            border: '1px solid',
+                                                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                                            backgroundColor: 'transparent',
+                                                            borderRadius: '50%',
+                                                            '&:hover': {
+                                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                                            },
+                                                            '&.Mui-disabled': {
+                                                              opacity: 0.3,
+                                                              cursor: 'not-allowed',
+                                                            },
+                                                          }}
+                                                        >
+                                                          <FontAwesomeIcon
+                                                            icon={faChevronRight}
+                                                            style={{
+                                                              fontSize: '12px',
+                                                              color: theme.palette.text.secondary,
+                                                            }}
+                                                          />
+                                                        </IconButton>
+                                                      </Stack>
+                                                    )}
+                                                  </Stack>
+                                                )}
+                                              </Stack>
+                                            ) : (
+                                              // Desktop Layout - Original horizontal layout
+                                              <Stack
+                                                px={2}
+                                                direction='row'
+                                                alignItems='center'
+                                                justifyContent='space-between'
+                                                sx={{ mb: 2 }}
+                                              >
+                                                <Stack direction='column' gap={0}>
+                                                  <Typography
+                                                    variant='body1'
                                                     sx={{
-                                                      textTransform: 'none',
-                                                      fontSize: '14px',
-                                                      fontWeight: 500,
-                                                      color: theme.palette.text.primary,
-                                                      textDecoration: 'none',
-                                                      cursor: 'pointer',
-                                                      '&:hover': {
-                                                        color: theme.palette.primary.main,
-                                                        textDecoration: 'underline',
-                                                      },
+                                                      fontWeight: 600,
+                                                      fontSize: '18px',
+                                                      color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
+                                                      textAlign: 'left',
                                                     }}
                                                   >
-                                                    {isViewAllMode ? 'View Less' : `View All (${totalCount})`}
-                                                  </Link>
-
-                                                  {/* Navigation Buttons - only show when not in view all mode */}
-                                                  {!isViewAllMode && (
-                                                    <Stack direction='row' gap={1}>
-                                                      <IconButton
-                                                        onClick={handlePrevious}
-                                                        disabled={!canGoPrev}
-                                                        sx={{
-                                                          width: '32px',
-                                                          height: '32px',
-                                                          border: '1px solid',
-                                                          borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
-                                                          backgroundColor: 'transparent',
-                                                          borderRadius: '50%',
-                                                          '&:hover': {
-                                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
-                                                          },
-                                                          '&.Mui-disabled': {
-                                                            opacity: 0.3,
-                                                            cursor: 'not-allowed',
-                                                          },
-                                                        }}
-                                                      >
-                                                        <FontAwesomeIcon
-                                                          icon={faChevronLeft}
-                                                          style={{
-                                                            fontSize: '14px',
-                                                            color: theme.palette.text.secondary,
-                                                          }}
-                                                        />
-                                                      </IconButton>
-                                                      <IconButton
-                                                        onClick={handleNext}
-                                                        disabled={!canGoNext}
-                                                        sx={{
-                                                          width: '32px',
-                                                          height: '32px',
-                                                          border: '1px solid',
-                                                          borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
-                                                          backgroundColor: 'transparent',
-                                                          borderRadius: '50%',
-                                                          '&:hover': {
-                                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
-                                                          },
-                                                          '&.Mui-disabled': {
-                                                            opacity: 0.3,
-                                                            cursor: 'not-allowed',
-                                                          },
-                                                        }}
-                                                      >
-                                                        <FontAwesomeIcon
-                                                          icon={faChevronRight}
-                                                          style={{
-                                                            fontSize: '14px',
-                                                            color: theme.palette.text.secondary,
-                                                          }}
-                                                        />
-                                                      </IconButton>
-                                                    </Stack>
-                                                  )}
+                                                    {category}
+                                                  </Typography>
+                                                  <Typography
+                                                    variant='caption'
+                                                    sx={{
+                                                      fontWeight: 400,
+                                                      fontSize: '12px',
+                                                      color: theme.palette.text.secondary,
+                                                      textAlign: 'left',
+                                                    }}
+                                                  >
+                                                    {categoryDescriptions[category] || 'Insights and analytics for your business operations.'}
+                                                  </Typography>
                                                 </Stack>
-                                              )}
-                                            </Stack>
+
+                                                {/* Show View All/Less and navigation if more than 4 dashboards */}
+                                                {hasMoreThanFour && (
+                                                  <Stack direction='row' alignItems='center' gap={2}>
+                                                    {/* View All/Less Link */}
+                                                    <Link
+                                                      component='button'
+                                                      type='button'
+                                                      onClick={handleViewAll}
+                                                      sx={{
+                                                        textTransform: 'none',
+                                                        fontSize: '14px',
+                                                        fontWeight: 500,
+                                                        color: theme.palette.text.primary,
+                                                        textDecoration: 'none',
+                                                        cursor: 'pointer',
+                                                        '&:hover': {
+                                                          color: theme.palette.primary.main,
+                                                          textDecoration: 'underline',
+                                                        },
+                                                      }}
+                                                    >
+                                                      {isViewAllMode ? 'View Less' : `View All (${totalCount})`}
+                                                    </Link>
+
+                                                    {/* Navigation Buttons - only show when not in view all mode */}
+                                                    {!isViewAllMode && (
+                                                      <Stack direction='row' gap={1}>
+                                                        <IconButton
+                                                          onClick={handlePrevious}
+                                                          disabled={!canGoPrev}
+                                                          sx={{
+                                                            width: '32px',
+                                                            height: '32px',
+                                                            border: '1px solid',
+                                                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                                            backgroundColor: 'transparent',
+                                                            borderRadius: '50%',
+                                                            '&:hover': {
+                                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                                            },
+                                                            '&.Mui-disabled': {
+                                                              opacity: 0.3,
+                                                              cursor: 'not-allowed',
+                                                            },
+                                                          }}
+                                                        >
+                                                          <FontAwesomeIcon
+                                                            icon={faChevronLeft}
+                                                            style={{
+                                                              fontSize: '14px',
+                                                              color: theme.palette.text.secondary,
+                                                            }}
+                                                          />
+                                                        </IconButton>
+                                                        <IconButton
+                                                          onClick={handleNext}
+                                                          disabled={!canGoNext}
+                                                          sx={{
+                                                            width: '32px',
+                                                            height: '32px',
+                                                            border: '1px solid',
+                                                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                                            backgroundColor: 'transparent',
+                                                            borderRadius: '50%',
+                                                            '&:hover': {
+                                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                                            },
+                                                            '&.Mui-disabled': {
+                                                              opacity: 0.3,
+                                                              cursor: 'not-allowed',
+                                                            },
+                                                          }}
+                                                        >
+                                                          <FontAwesomeIcon
+                                                            icon={faChevronRight}
+                                                            style={{
+                                                              fontSize: '14px',
+                                                              color: theme.palette.text.secondary,
+                                                            }}
+                                                          />
+                                                        </IconButton>
+                                                      </Stack>
+                                                    )}
+                                                  </Stack>
+                                                )}
+                                              </Stack>
+                                            )}
 
                                             {/* Dashboard Cards Grid */}
                                             <Box
@@ -4634,6 +4926,7 @@ const Page = () => {
                                                 container
                                                 spacing={2}
                                                 py={0.5}
+                                                px={isMobileScreen ? 2 : 0}
                                                 sx={{
                                                   transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
                                                   animation: animationDirection
@@ -4662,7 +4955,7 @@ const Page = () => {
                                                 {visibleDashboards.map(dashboard => {
                                                   const isSelected = selectedDashboard?.dashboard_id === dashboard.dashboard_id;
                                                   return (
-                                                    <Grid item xs={12} sm={6} md={3} key={dashboard.dashboard_id}>
+                                                    <Grid item xs={12} sm={6} md={isMobileScreen ? 6 : 3} key={dashboard.dashboard_id}>
                                                       <Paper
                                                         elevation={0}
                                                         onClick={() => {
@@ -4678,7 +4971,7 @@ const Page = () => {
                                                           }
                                                         }}
                                                         sx={{
-                                                          p: 2,
+                                                          p: isMobileScreen ? 1.5 : 2,
                                                           borderRadius: '16px',
                                                           border: isSelected ? '2px solid' : '1px solid',
                                                           borderColor: isSelected
@@ -4697,10 +4990,11 @@ const Page = () => {
                                                           flexDirection: 'row',
                                                           alignItems: 'center',
                                                           justifyContent: 'flex-start',
-                                                          gap: 2,
+                                                          gap: isMobileScreen ? 1.5 : 2,
                                                           cursor: 'pointer',
                                                           transition: 'all 0.2s ease',
                                                           boxShadow: isSelected ? theme.shadows[4] : 'none',
+                                                          minHeight: isMobileScreen ? '80px' : 'auto',
                                                           '&:hover': {
                                                             boxShadow: theme.shadows[4],
                                                             transform: 'translateY(-2px)',
@@ -4712,31 +5006,15 @@ const Page = () => {
                                                           },
                                                         }}
                                                       >
-                                                        <Box
-                                                          sx={{
-                                                            width: '34px',
-                                                            height: '34px',
-                                                            borderRadius: '50%',
-                                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            flexShrink: 0,
-                                                          }}
-                                                        >
-                                                          <FontAwesomeIcon
-                                                            icon={faChartLine}
-                                                            style={{
-                                                              fontSize: '18px',
-                                                              color: theme.palette.primary.main,
-                                                            }}
-                                                          />
-                                                        </Box>
+                                                        <DashboardCardIcon
+                                                          dashboardId={dashboard.dashboard_id}
+                                                          size={isMobileScreen ? 28 : 34}
+                                                        />
                                                         <Typography
                                                           variant='body1'
                                                           sx={{
                                                             fontWeight: 500,
-                                                            fontSize: '16px',
+                                                            fontSize: isMobileScreen ? '14px' : '16px',
                                                             color: isSelected
                                                               ? theme.palette.primary.main
                                                               : theme.palette.mode === 'dark'
@@ -4744,8 +5022,10 @@ const Page = () => {
                                                                 : '#1a1a1a',
                                                             overflow: 'hidden',
                                                             textOverflow: 'ellipsis',
-                                                            whiteSpace: 'nowrap',
+                                                            whiteSpace: isMobileScreen ? 'normal' : 'nowrap',
+                                                            textAlign: 'left',
                                                             flex: 1,
+                                                            lineHeight: isMobileScreen ? 1.3 : 1,
                                                           }}
                                                         >
                                                           {dashboard.dashboard_name}
@@ -5322,6 +5602,8 @@ const Page = () => {
                                               const response = await augmentAiApi.saveDashboard({
                                                 dashboard_name: dashboardName,
                                                 category: autoSaveCategory || null,
+                                                category_description: null, // Auto-save doesn't have category description
+                                                selected_icon: null, // Auto-save uses default icon
                                                 chat_id: currentChatId,
                                                 original_question: submittedQuery,
                                                 structure: structure,
@@ -6073,7 +6355,9 @@ const Page = () => {
           setShowSaveDashboardModal(false);
           setDashboardName('');
           setCategoryName('');
+          setCategoryDescription('');
           setSelectedCategory(null);
+          setSelectedIcon('Logomark.svg');
           setIsNewCategoryMode(false);
           setCurrentVisualsStructure(null);
         }}
@@ -6081,8 +6365,12 @@ const Page = () => {
         setDashboardName={setDashboardName}
         categoryName={categoryName}
         setCategoryName={setCategoryName}
+        categoryDescription={categoryDescription}
+        setCategoryDescription={setCategoryDescription}
         selectedCategory={selectedCategory}
         setSelectedCategory={setSelectedCategory}
+        selectedIcon={selectedIcon}
+        setSelectedIcon={setSelectedIcon}
         isNewCategoryMode={isNewCategoryMode}
         setIsNewCategoryMode={setIsNewCategoryMode}
         isSavingDashboard={isSavingDashboard}
