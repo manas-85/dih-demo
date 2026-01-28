@@ -47,6 +47,7 @@ import { useAuth } from 'src/lib/hooks/use-auth';
 import { Roles } from 'src/providers/auth/jwt/auth-context';
 import { useSectionsAdmin } from 'src/layouts/dashboard/config-admin';
 import { SideNavSection } from 'src/layouts/dashboard/vertical-layout/side-nav-section';
+import { useSystemScale } from 'src/lib/hooks/use-system-scale';
 
 const SIDE_NAV_WIDTH = 280;
 const SIDE_NAV_COLLAPSED_WIDTH = 0;
@@ -276,6 +277,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const adminSections = useSectionsAdmin();
   const pathname = usePathname();
   const cssVars = useCssVars('blend-in'); // Use 'evident' theme to match the main sidebar
+  const systemScale = useSystemScale();
 
   // Check if we're on the Augment AI page
   const isAugmentAiPage = pathname === '/dashboard/augment-ai';
@@ -1124,7 +1126,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           <Scrollbar
             sx={{
               flex: 1,
-              maxHeight: { lg: 'calc(100vh - 330px)', xs: 'calc(100vh - 390px)' },
+              maxHeight:
+                systemScale >= 125 ? 'calc(100vh - 340px)' : 'calc(100vh - 340px)',
               overflowY: 'auto',
               overflowX: 'hidden',
             }}

@@ -12,6 +12,8 @@ import {
   ListItemIcon,
   CircularProgress,
   Tooltip,
+  useMediaQuery,
+  Theme,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -59,6 +61,7 @@ export default function BookmarkedChatsDialog({
 }: BookmarkedChatsDialogProps) {
   const theme = useTheme();
   const systemScale = useSystemScale();
+  const smallLaptop = useMediaQuery((theme: Theme) => theme.breakpoints.down(1370));
 
   const handleChatClick = (chat: BookmarkedChat) => {
     if (typeof window !== 'undefined') {
@@ -172,10 +175,8 @@ export default function BookmarkedChatsDialog({
               backgroundColor: 'background.paper',
               borderRadius: 2,
               boxShadow: 1,
-              height: { 
-                lg: systemScale >= 125 ? 'calc(100vh - 240px)' : 'calc(100vh - 460px)', 
-                xl: systemScale >= 125 ? 'calc(100vh - 240px)' : 'calc(100vh - 460px)' 
-              },
+              height:
+                systemScale >= 125 ? 'calc(100vh - 240px)' : smallLaptop ? 'calc(100vh - 312px)' : 'calc(100vh - 460px)',
               overflow: 'auto',
             }}
           >
