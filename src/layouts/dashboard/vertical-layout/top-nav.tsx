@@ -12,6 +12,7 @@ import { AccountButton } from '../account-button';
 import { ContactsButton } from '../contacts-button';
 import { NotificationsButton } from '../notifications-button';
 import { useUI } from 'src/lib/hooks/use-ui';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 
 const TOP_NAV_HEIGHT = 64;
 const SIDE_NAV_WIDTH = 280;
@@ -26,6 +27,9 @@ export const TopNav: FC<TopNavProps> = (props) => {
   const { onMobileNavOpen, open, changeMenuColor, ...other } = props;
   const lgUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('lg'));
   const { openDrawer, toggleDrawer } = useUI();
+  const user = useAuthStore(state => state.user);
+  const uiMode = user?.uiMode;
+  const isAIModeOnly = uiMode?.toLowerCase() === 'ai';
 
   return (
     <Box
@@ -36,11 +40,11 @@ export const TopNav: FC<TopNavProps> = (props) => {
         position: 'sticky',
         transition: 'all 195ms cubic-bezier(0.4, 0, 0.6, 1) 0ms',
         left: {
-          lg: openDrawer ? `${SIDE_NAV_WIDTH}px` : 64,
+          lg: isAIModeOnly ? 0 : (openDrawer ? `${SIDE_NAV_WIDTH}px` : 64),
         },
         top: 0,
         width: {
-          lg: openDrawer ? `calc(100% - ${SIDE_NAV_WIDTH}px)` : `calc(100% - 64px)`,
+          lg: isAIModeOnly ? '100%' : (openDrawer ? `calc(100% - ${SIDE_NAV_WIDTH}px)` : `calc(100% - 64px)`),
         },
         zIndex: (theme) => theme.zIndex.appBar,
       }}

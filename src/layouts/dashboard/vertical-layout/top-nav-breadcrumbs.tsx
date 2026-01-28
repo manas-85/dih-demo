@@ -222,16 +222,26 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
         position: 'sticky',
         top: enableNotification ? 60 : 0,
         left: {
-          lg: isAipage ? 0 : isAugmentAi ? `${systemSidebarWidth + augmentAiSidebarWidth}px` : open ? `${systemSidebarWidth}px` : 64,
+          lg: isAipage
+            ? 0
+            : uiMode?.toLowerCase() === 'ai'
+              ? (isAugmentAi ? `${augmentAiSidebarWidth}px` : 0)
+              : isAugmentAi
+                ? `${systemSidebarWidth + augmentAiSidebarWidth}px`
+                : open
+                  ? `${systemSidebarWidth}px`
+                  : 64,
         },
         width: {
           lg: isAipage
             ? '100%'
-            : isAugmentAi
-              ? `calc(100% - ${systemSidebarWidth}px - ${augmentAiSidebarWidth}px)`
-              : open
-                ? `calc(100% - ${SIDE_NAV_WIDTH}px)`
-                : `calc(100% - 64px)`,
+            : uiMode?.toLowerCase() === 'ai'
+              ? (isAugmentAi ? `calc(100% - ${augmentAiSidebarWidth}px)` : '100%')
+              : isAugmentAi
+                ? `calc(100% - ${systemSidebarWidth}px - ${augmentAiSidebarWidth}px)`
+                : open
+                  ? `calc(100% - ${SIDE_NAV_WIDTH}px)`
+                  : `calc(100% - 64px)`,
         },
         zIndex: theme => theme.zIndex.appBar,
         pt: isSmallScreen ? 1 : 2,
@@ -249,7 +259,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
                 <Menu01Icon />
               </SvgIcon>
             </IconButton>
-            {isAugmentAi && isSmallScreen && (
+            {(uiMode?.toLowerCase() === 'ai' || isAugmentAi) && isSmallScreen && (
               <IconButton
                 onClick={() => {
                   if (typeof window !== 'undefined') {

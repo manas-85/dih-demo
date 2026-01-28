@@ -1,5 +1,6 @@
-import { FC, useState, useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { FC, useState, useEffect, useRef, useMemo } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
+import type { NavColor } from 'src/types/settings';
 import { augmentAiApi } from 'src/app/api/augment-ai';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -17,7 +18,9 @@ import {
   faTrash,
   faChartLine,
   faCopy,
+  faGear,
 } from '@fortawesome/pro-regular-svg-icons';
+import { faArrowLeft } from '@fortawesome/pro-light-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
 import {
   IconButton,
@@ -32,12 +35,18 @@ import {
   Snackbar,
   Alert,
   Collapse,
+  useMediaQuery,
 } from '@mui/material';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { faMessageLines, faChevronDown, faChevronUp } from '@fortawesome/pro-light-svg-icons';
 import { paths } from 'src/paths';
 import { LiMessageCircleDashed } from 'src/icons/li-icons';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
+import { useAuthStore } from 'src/lib/stores/auth-store';
+import { useAuth } from 'src/lib/hooks/use-auth';
+import { Roles } from 'src/providers/auth/jwt/auth-context';
+import { useSectionsAdmin } from 'src/layouts/dashboard/config-admin';
+import { SideNavSection } from 'src/layouts/dashboard/vertical-layout/side-nav-section';
 
 const SIDE_NAV_WIDTH = 280;
 const SIDE_NAV_COLLAPSED_WIDTH = 0;
@@ -60,6 +69,140 @@ const closedMixin = (theme: Theme): CSSObject => ({
   width: SIDE_NAV_COLLAPSED_WIDTH,
 });
 
+const useCssVars = (color: NavColor): Record<string, string> => {
+  const theme = useTheme();
+
+  return useMemo((): Record<string, string> => {
+    switch (color) {
+      case 'blend-in':
+        if (theme.palette.mode === 'dark') {
+          return {
+            '--nav-bg': theme.palette.background.default,
+            '--nav-color': theme.palette.neutral[100],
+            '--nav-border-color': theme.palette.neutral[700],
+            '--nav-logo-border': theme.palette.neutral[700],
+            '--nav-section-title-color': theme.palette.neutral[400],
+            '--nav-item-color': theme.palette.neutral[400],
+            '--nav-item-hover-bg': 'rgba(255, 255, 255, 0.04)',
+            '--nav-item-active-bg': 'rgba(255, 255, 255, 0.04)',
+            '--nav-item-active-color': theme.palette.common.white,
+            '--nav-item-disabled-color': theme.palette.neutral[600],
+            '--nav-item-icon-color': theme.palette.neutral[500],
+            '--nav-item-icon-active-color': theme.palette.primary.main,
+            '--nav-item-icon-disabled-color': theme.palette.neutral[700],
+            '--nav-item-chevron-color': theme.palette.neutral[200],
+            '--nav-scrollbar-color': theme.palette.neutral[400],
+            '--nav-logo-color': 'brightness(100)',
+          };
+        } else {
+          return {
+            '--nav-bg': theme.palette.common.white,
+            '--nav-color': theme.palette.text.primary,
+            '--nav-border-color': theme.palette.neutral[100],
+            '--nav-logo-border': theme.palette.neutral[100],
+            '--nav-section-title-color': theme.palette.neutral[400],
+            '--nav-item-color': theme.palette.text.secondary,
+            '--nav-item-hover-bg': theme.palette.action.hover,
+            '--nav-item-active-bg': theme.palette.action.selected,
+            '--nav-item-active-color': theme.palette.text.primary,
+            '--nav-item-disabled-color': theme.palette.neutral[400],
+            '--nav-item-icon-color': theme.palette.neutral[400],
+            '--nav-item-icon-active-color': theme.palette.primary.main,
+            '--nav-item-icon-disabled-color': theme.palette.neutral[400],
+            '--nav-item-chevron-color': theme.palette.neutral[400],
+            '--nav-scrollbar-color': theme.palette.neutral[900],
+            '--nav-logo-color': 'brightness(0)',
+          };
+        }
+
+      case 'discrete':
+        if (theme.palette.mode === 'dark') {
+          return {
+            '--nav-bg': theme.palette.neutral[900],
+            '--nav-color': theme.palette.neutral[100],
+            '--nav-border-color': theme.palette.neutral[700],
+            '--nav-logo-border': theme.palette.neutral[700],
+            '--nav-section-title-color': theme.palette.neutral[400],
+            '--nav-item-color': theme.palette.neutral[400],
+            '--nav-item-hover-bg': 'rgba(255, 255, 255, 0.04)',
+            '--nav-item-active-bg': 'rgba(255, 255, 255, 0.04)',
+            '--nav-item-active-color': theme.palette.common.white,
+            '--nav-item-disabled-color': theme.palette.neutral[600],
+            '--nav-item-icon-color': theme.palette.neutral[500],
+            '--nav-item-icon-active-color': theme.palette.primary.main,
+            '--nav-item-icon-disabled-color': theme.palette.neutral[700],
+            '--nav-item-chevron-color': theme.palette.neutral[200],
+            '--nav-scrollbar-color': theme.palette.neutral[400],
+            '--nav-logo-color': 'brightness(100)',
+          };
+        } else {
+          return {
+            '--nav-bg': theme.palette.neutral[50],
+            '--nav-color': theme.palette.text.primary,
+            '--nav-border-color': theme.palette.divider,
+            '--nav-logo-border': theme.palette.neutral[200],
+            '--nav-section-title-color': theme.palette.neutral[500],
+            '--nav-item-color': theme.palette.neutral[500],
+            '--nav-item-hover-bg': theme.palette.action.hover,
+            '--nav-item-active-bg': theme.palette.action.selected,
+            '--nav-item-active-color': theme.palette.text.primary,
+            '--nav-item-disabled-color': theme.palette.neutral[400],
+            '--nav-item-icon-color': theme.palette.neutral[400],
+            '--nav-item-icon-active-color': theme.palette.primary.main,
+            '--nav-item-icon-disabled-color': theme.palette.neutral[400],
+            '--nav-item-chevron-color': theme.palette.neutral[400],
+            '--nav-scrollbar-color': theme.palette.neutral[900],
+            '--nav-logo-color': 'brightness(0)',
+          };
+        }
+
+      case 'evident':
+        if (theme.palette.mode === 'dark') {
+          return {
+            '--nav-bg': theme.palette.neutral[800],
+            '--nav-color': theme.palette.common.white,
+            '--nav-border-color': 'transparent',
+            '--nav-logo-border': theme.palette.neutral[700],
+            '--nav-section-title-color': theme.palette.neutral[400],
+            '--nav-item-color': theme.palette.neutral[400],
+            '--nav-item-hover-bg': 'rgba(255, 255, 255, 0.04)',
+            '--nav-item-active-bg': 'rgba(255, 255, 255, 0.04)',
+            '--nav-item-active-color': theme.palette.common.white,
+            '--nav-item-disabled-color': theme.palette.neutral[500],
+            '--nav-item-icon-color': theme.palette.neutral[400],
+            '--nav-item-icon-active-color': theme.palette.primary.main,
+            '--nav-item-icon-disabled-color': theme.palette.neutral[500],
+            '--nav-item-chevron-color': theme.palette.neutral[200],
+            '--nav-scrollbar-color': theme.palette.neutral[400],
+            '--nav-logo-color': 'brightness(100)',
+          };
+        } else {
+          return {
+            '--nav-bg': theme.palette.neutral[800],
+            '--nav-color': theme.palette.common.white,
+            '--nav-border-color': 'transparent',
+            '--nav-logo-border': theme.palette.neutral[700],
+            '--nav-section-title-color': theme.palette.neutral[400],
+            '--nav-item-color': theme.palette.neutral[400],
+            '--nav-item-hover-bg': 'rgba(255, 255, 255, 0.04)',
+            '--nav-item-active-bg': 'rgba(255, 255, 255, 0.04)',
+            '--nav-item-active-color': theme.palette.common.white,
+            '--nav-item-disabled-color': theme.palette.neutral[500],
+            '--nav-item-icon-color': theme.palette.neutral[400],
+            '--nav-item-icon-active-color': theme.palette.primary.main,
+            '--nav-item-icon-disabled-color': theme.palette.neutral[500],
+            '--nav-item-chevron-color': theme.palette.neutral[200],
+            '--nav-scrollbar-color': theme.palette.neutral[400],
+            '--nav-logo-color': 'brightness(100)',
+          };
+        }
+
+      default:
+        return {};
+    }
+  }, [color, theme]);
+};
+
 interface AugmentAiSideNavProps {
   open: boolean;
   systemNavHovered?: boolean;
@@ -70,15 +213,16 @@ interface AugmentAiSideNavProps {
 // Separate styled components for mobile and desktop
 const DesktopDrawer = styled(MuiDrawer, {
   shouldForwardProp: (prop) =>
-    prop !== 'open' && prop !== 'systemNavOpen' && prop !== 'systemNavHovered',
-})<{ open: boolean; systemNavOpen?: boolean; systemNavHovered?: boolean }>(({
+    prop !== 'open' && prop !== 'systemNavOpen' && prop !== 'systemNavHovered' && prop !== 'isAIModeOnly',
+})<{ open: boolean; systemNavOpen?: boolean; systemNavHovered?: boolean; isAIModeOnly?: boolean }>(({
   theme,
   open,
   systemNavOpen,
   systemNavHovered,
+  isAIModeOnly,
 }) => {
-  // System nav is effectively open if openDrawer is true OR hovered is true
-  const systemNavEffectiveOpen = systemNavOpen || systemNavHovered;
+  // System nav is effectively open if openDrawer is true OR hovered is true, but not in AI mode only
+  const systemNavEffectiveOpen = isAIModeOnly ? false : (systemNavOpen || systemNavHovered);
 
   // Desktop behavior
   return {
@@ -86,18 +230,29 @@ const DesktopDrawer = styled(MuiDrawer, {
     flexShrink: 0,
     whiteSpace: 'nowrap',
     boxSizing: 'border-box',
-    position: 'absolute',
-    left: systemNavEffectiveOpen ? '280px' : '0px',
+    position: 'fixed',
+    left: isAIModeOnly ? '0px' : (systemNavEffectiveOpen ? '280px' : '64px'),
     top: 0,
     height: '100vh',
-    transition: 'left 0.3s ease-in-out',
+    zIndex: 1200,
+    transition: 'left 0.3s ease-in-out, width 0.3s ease-in-out',
     ...(open && {
       ...openedMixin(theme),
-      '& .MuiDrawer-paper': openedMixin(theme),
+      '& .MuiDrawer-paper': {
+        ...openedMixin(theme),
+        position: 'fixed',
+        height: '100vh',
+        overflow: 'hidden',
+      },
     }),
     ...(!open && {
       ...closedMixin(theme),
-      '& .MuiDrawer-paper': closedMixin(theme),
+      '& .MuiDrawer-paper': {
+        ...closedMixin(theme),
+        position: 'fixed',
+        height: '100vh',
+        overflow: 'hidden',
+      },
     }),
   };
 });
@@ -110,8 +265,27 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
 }) => {
   const theme = useTheme();
   const router = useRouter();
-  const { openDrawer } = useUI(); // System side-nav state
-  const systemNavEffectiveOpen = openDrawer || systemNavHovered;
+  const { openDrawer, changeMenu, toggleMenu } = useUI(); // System side-nav state
+  const user = useAuthStore(state => state.user);
+  const uiMode = user?.uiMode;
+  const isAIModeOnly = uiMode?.toLowerCase() === 'ai';
+  const systemNavEffectiveOpen = isAIModeOnly ? false : (openDrawer || systemNavHovered);
+  const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1450));
+  const { role } = useAuth();
+  const userSystemAdmin = user?.isSystemAdmin;
+  const adminSections = useSectionsAdmin();
+  const pathname = usePathname();
+  const cssVars = useCssVars('blend-in'); // Use 'evident' theme to match the main sidebar
+  
+  // Check if we're on the Augment AI page
+  const isAugmentAiPage = pathname === '/dashboard/augment-ai';
+  
+  // Add hover state for the sidebar
+  const [hovered, setHovered] = useState(false);
+  
+  // Determine if sidebar should be open based on page and hover state
+  const shouldBeOpen = isAugmentAiPage ? open : (open || hovered);
+  
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [menuItemIndex, setMenuItemIndex] = useState<number | null>(null);
@@ -144,11 +318,33 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const dashboardsRef = useRef<Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }>>([]);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
+  const [navMenu, setNavMenu] = useState<Boolean>(true);
+
+  // Detect if running on DIH domain
+  const [isDihDomain, setIsDihDomain] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setIsDihDomain(window.location.hostname === 'dih.augmentgroup.ai');
+    }
+  }, []);
 
   // Keep ref in sync with state
   useEffect(() => {
     dashboardsRef.current = dashboards;
   }, [dashboards]);
+
+  // Admin console localStorage function
+  const setLocalStorage = () => {
+    localStorage.setItem('changeMenu', JSON.stringify(!navMenu));
+    setNavMenu(!navMenu);
+  };
+
+  // Initialize navMenu from localStorage
+  useEffect(() => {
+    const storedValue = localStorage.getItem('changeMenu');
+    setNavMenu(storedValue ? JSON.parse(storedValue) : true);
+  }, []);
 
   // Fetch chat history function
   const fetchChatHistory = async (modelName: string) => {
@@ -664,11 +860,108 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        p: 2,
+        p: 2
       }}
     >
-      {/* New Chat Button */}
-      {open && (
+      {/* Logo Section - Only show in AI mode */}
+      {shouldBeOpen && isAIModeOnly && (
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'flex-start',
+            alignItems: 'center',
+            mb: 2,
+            mt: { xs: 0.5, sm: 1 },
+            pl: { xs: 0.5, sm: 1 },
+          }}
+        >
+          <Box
+            sx={{
+              display: 'inline-flex',
+              width: isDihDomain ? '170px !important' : '120px !important',
+              height: 'auto',
+              overflow: 'hidden',
+            }}
+          >
+            <img
+              src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
+              alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
+              style={{
+                width: '100%',
+                height: 'auto',
+                maxWidth: isDihDomain ? '170px' : '120px',
+                maxHeight: isDihDomain ? '40px' : '40px',
+                objectFit: 'contain',
+                display: 'block',
+                filter: theme.palette.mode === 'dark' && !isDihDomain ? 'brightness(0) invert(1)' : 'none'
+              }}
+            />
+          </Box>
+        </Box>
+      )}
+
+      {/* Admin Console Header - Only show when in admin mode */}
+      {shouldBeOpen && isAIModeOnly && changeMenu && (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            mb: { xs: 2, sm: 2 },
+            mt: { xs: 0.5, sm: 1 },
+            pl: { xs: 0.5, sm: 1 },
+          }}
+        >
+          <IconButton
+            onClick={() => {
+              toggleMenu();
+              setLocalStorage();
+              // Navigate to Augment AI page if not already there
+              if (!isAugmentAiPage) {
+                router.push('/dashboard/augment-ai');
+              }
+            }}
+            sx={{
+              color: 'text.secondary',
+              mr: 1,
+              p: 0.5,
+            }}
+          >
+            <FontAwesomeIcon fontSize={18} icon={faArrowLeft} />
+          </IconButton>
+          <Typography variant='h6' color='text.secondary' display='inline-flex'>
+            Admin Console
+          </Typography>
+        </Box>
+      )}
+
+      {/* Admin Console Navigation - Only show when in admin mode */}
+      {shouldBeOpen && isAIModeOnly && changeMenu && (
+        <Stack
+          component='nav'
+          spacing={1}
+          sx={{
+            flexGrow: 1,
+            px: { xs: 0.5, sm: 0.5 },
+            mb: 2,
+            color: 'text.secondary',
+          }}
+        >
+          {adminSections.map((section, index) => (
+            <SideNavSection
+              items={section.items}
+              key={index}
+              pathname={pathname}
+              subheader={(section as any).subheader}
+              drawerOpen={shouldBeOpen}
+              hovered={false}
+              handleHoverToggle={() => { }}
+            />
+          ))}
+        </Stack>
+      )}
+
+      {/* New Chat Button - Only show when NOT in admin mode */}
+      {shouldBeOpen && !changeMenu && (
         <Button
           variant="text"
           color="inherit"
@@ -713,8 +1006,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         </Button>
       )}
 
-      {/* Search Bar */}
-      {open && (
+      {/* Search Bar and Default Content - Only show when NOT in admin mode */}
+      {shouldBeOpen && !changeMenu && (
         <>
           <Button
             variant="text"
@@ -802,8 +1095,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         </>
       )}
 
-      {/* Recent Section and Chat History - Hide for Safety and Asset Detection */}
-      {open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD'].includes(currentToggleOption) && !isDashboardMode && (
+      {/* Recent Section and Chat History - Hide for Safety and Asset Detection, and hide when Admin Console is active */}
+      {shouldBeOpen && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD'].includes(currentToggleOption) && !isDashboardMode && !changeMenu && (
         <>
           <Typography
             variant="subtitle2"
@@ -823,7 +1116,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           <Scrollbar
             sx={{
               flex: 1,
-              maxHeight: 'calc(100vh - 284px)',
+              maxHeight: 'calc(100vh - 390px)',
               overflowY: 'auto',
               overflowX: 'hidden',
             }}
@@ -943,8 +1236,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         </>
       )}
 
-      {/* Dashboard List - Show when dashboard mode is active */}
-      {open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD'].includes(currentToggleOption) && isDashboardMode && (
+      {/* Dashboard List - Show when dashboard mode is active, hide when Admin Console is active */}
+      {shouldBeOpen && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD'].includes(currentToggleOption) && isDashboardMode && !changeMenu && (
         <>
           <Scrollbar
             sx={{
@@ -1178,6 +1471,27 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           </Scrollbar>
         </>
       )}
+
+      {/* Admin Console Button - Only show for system admins in AI mode */}
+      {shouldBeOpen && isAIModeOnly && !changeMenu && userSystemAdmin && (
+        <Box sx={{ mt: 'auto', pt: 2 }}>
+          <Button
+            onClick={() => {
+              toggleMenu();
+              setLocalStorage();
+            }}
+            fullWidth
+            startIcon={<FontAwesomeIcon icon={faGear} />}
+            variant='outlined'
+            sx={{
+              textTransform: 'none',
+              fontSize: { xs: '14px', sm: '16px' },
+            }}
+          >
+            Admin Console
+          </Button>
+        </Box>
+      )}
     </Stack>
   );
 
@@ -1187,17 +1501,18 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       <>
         <MuiDrawer
           variant="temporary"
-          open={open}
+          open={shouldBeOpen}
           onClose={onToggle}
           ModalProps={{
             keepMounted: true,
           }}
           PaperProps={{
             sx: {
+              ...cssVars,
               width: SIDE_NAV_WIDTH,
-              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
-              borderRight: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.2)'
-                }`,
+              backgroundColor: 'var(--nav-bg)',
+              borderRight: `1px solid var(--nav-border-color)`,
+              color: 'var(--nav-color)',
               overflow: 'hidden',
               margin: 0,
               padding: 0,
@@ -1388,20 +1703,23 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
 
   return (
     <DesktopDrawer
-      open={open}
+      open={shouldBeOpen}
       systemNavOpen={openDrawer}
       systemNavHovered={systemNavHovered}
+      isAIModeOnly={isAIModeOnly}
       variant="permanent"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       PaperProps={{
         sx: {
-          left: systemNavEffectiveOpen ? '280px' : '64px',
+          ...cssVars,
+          left: isAIModeOnly ? '0px' : (systemNavEffectiveOpen ? '280px' : '64px'),
           top: 0,
           transition: 'left 0.3s ease-in-out',
-          backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
-          borderRight: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.2)'
-            }`,
-          borderLeft: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.1)'
-            }`,
+          backgroundColor: 'var(--nav-bg)',
+          borderRight: `1px solid var(--nav-border-color)`,
+          borderLeft: `1px solid var(--nav-border-color)`,
+          color: 'var(--nav-color)',
           overflow: 'hidden',
           margin: 0,
           padding: 0,
