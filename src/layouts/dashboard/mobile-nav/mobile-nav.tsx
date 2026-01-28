@@ -180,19 +180,19 @@ export const MobileNav: FC<MobileNavProps> = (props) => {
         <Box
           sx={{
             display: 'inline-flex',
-            width: isDihDomain ? '140px !important' : '100px !important',
+            width: isDihDomain ? '170px !important' : '120px !important',
             height: 'auto',
             overflow: 'hidden',
           }}
         >
           <img
-            src={!isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
-            alt={!isDihDomain ? 'DIH Logo' : 'Augment Logo'}
+            src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
+            alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
             style={{
               width: '100%',
               height: 'auto',
-              maxWidth: isDihDomain ? '140px' : '100px',
-              maxHeight: isDihDomain ? '50px' : '40px',
+              maxWidth: isDihDomain ? '170px' : '120px',
+              maxHeight: isDihDomain ? '40px' : '40px',
               objectFit: 'contain',
               display: 'block',
             }}
