@@ -19,6 +19,7 @@ import { Button, Typography } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBellOn } from '@fortawesome/pro-light-svg-icons';
 import useEnableNotification from 'src/lib/hooks/use-enable-notification';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 
 const SIDE_NAV_WIDTH = 280;
 const SIDE_NAV_COLLAPSED_WIDTH = 64;
@@ -29,13 +30,14 @@ type VerticalLayoutRootProps = {
   isAipage?: boolean;
   isAugmentAi?: boolean;
   augmentAiSidebarExpanded?: boolean;
+  isAIModeOnly?: boolean;
 };
 
-const VerticalLayoutRoot = styled('div')<VerticalLayoutRootProps>(({ theme, open, isAipage, isAugmentAi, augmentAiSidebarExpanded }) => {
+const VerticalLayoutRoot = styled('div')<VerticalLayoutRootProps>(({ theme, open, isAipage, isAugmentAi, augmentAiSidebarExpanded, isAIModeOnly }) => {
   // Calculate total left offset
-  // System sidebar: 280px (open) or 64px (collapsed)
+  // System sidebar: 280px (open) or 64px (collapsed) - but 0 if AI mode only
   // Augment AI sidebar: 300px (open) or 0px (closed)
-  const systemSidebarWidth = open ? SIDE_NAV_WIDTH : SIDE_NAV_COLLAPSED_WIDTH;
+  const systemSidebarWidth = isAIModeOnly ? 0 : (open ? SIDE_NAV_WIDTH : SIDE_NAV_COLLAPSED_WIDTH);
   const augmentAiSidebarWidth = isAugmentAi && augmentAiSidebarExpanded ? AUGMENT_AI_SIDE_NAV_WIDTH : 0;
   const totalLeftOffset = systemSidebarWidth + augmentAiSidebarWidth;
 
@@ -45,7 +47,7 @@ const VerticalLayoutRoot = styled('div')<VerticalLayoutRootProps>(({ theme, open
     maxWidth: '100%',
     transition: 'padding-left 0.3s ease-in-out',
     [theme.breakpoints.up('lg')]: {
-      paddingLeft: isAipage ? 0 : totalLeftOffset,
+      paddingLeft: isAipage ? 0 : (isAIModeOnly ? 0 : totalLeftOffset),
     },
   };
 });
@@ -79,6 +81,11 @@ export const VerticalLayout: FC<VerticalLayoutProps> = props => {
     paths === `${pathSchema.dashboard.augmentAi.index}/` ||
     paths.startsWith(`${pathSchema.dashboard.augmentAi.index}/`);
 
+  // Get user's UI mode to determine if side nav should be hidden
+  const user = useAuthStore(state => state.user);
+  const uiMode = user?.uiMode;
+  const isAIModeOnly = uiMode?.toLowerCase() === 'ai';
+
   // Augment AI sidebar state
   const [augmentAiSidebarExpanded, setAugmentAiSidebarExpanded] = React.useState(false);
 
@@ -99,8 +106,11 @@ export const VerticalLayout: FC<VerticalLayoutProps> = props => {
       } else {
         setAugmentAiSidebarExpanded(false); // Always start closed on mobile
       }
+    } else if (isAIModeOnly) {
+      // When in AI mode but not on Augment AI page, start collapsed
+      setAugmentAiSidebarExpanded(false);
     }
-  }, [isAugmentAi, lgUp]);
+  }, [isAugmentAi, lgUp, isAIModeOnly]);
 
   // Reset the ref when navigating to augment-ai page (wasn't on it before)
   React.useEffect(() => {
@@ -128,14 +138,14 @@ export const VerticalLayout: FC<VerticalLayoutProps> = props => {
     localStorage.setItem('enableNotification', enableNotification ? 'true' : 'false');
   }, [enableNotification]);
 
-  // Auto-close system side nav once when first navigating to augment-ai page
+  // Auto-close system side nav once when first navigating to augment-ai page (but not in AI mode only)
   useEffect(() => {
-    if (isAugmentAi && openDrawer && !hasClosedDrawerRef.current) {
+    if (isAugmentAi && openDrawer && !hasClosedDrawerRef.current && !isAIModeOnly) {
       toggleDrawer();
       localStorage.setItem('openDrawer', JSON.stringify(false));
       hasClosedDrawerRef.current = true;
     }
-  }, [isAugmentAi, openDrawer, toggleDrawer]);
+  }, [isAugmentAi, openDrawer, toggleDrawer, isAIModeOnly]);
 
   const handleDrawerToggle = () => {
     setHovered(false);
@@ -236,7 +246,7 @@ export const VerticalLayout: FC<VerticalLayoutProps> = props => {
         open={openDrawer}
         // enableNotification={enableNotification}
       />
-      {lgUp && !isAipage && (
+      {lgUp && !isAipage && !isAIModeOnly && (
         <SideNav
           open={openDrawer}
           hovered={hovered}
@@ -249,7 +259,7 @@ export const VerticalLayout: FC<VerticalLayoutProps> = props => {
           userSystemAdmin={userSystemAdmin}
         />
       )}
-      {isAugmentAi && (
+      {(isAIModeOnly || isAugmentAi) && (
         <AugmentAiSideNav
           open={augmentAiSidebarExpanded}
           systemNavHovered={hovered}
@@ -268,8 +278,8 @@ export const VerticalLayout: FC<VerticalLayoutProps> = props => {
           }}
         />
       )}
-      {!lgUp && <MobileNav color={navColor} onClose={mobileNav.handleClose} open={mobileNav.open} sections={sections} userSystemAdmin={userSystemAdmin} />}
-      <VerticalLayoutRoot open={openDrawer} isAipage={isAipage} isAugmentAi={isAugmentAi} augmentAiSidebarExpanded={augmentAiSidebarExpanded}>
+      {!lgUp && !isAIModeOnly && <MobileNav color={navColor} onClose={mobileNav.handleClose} open={mobileNav.open} sections={sections} userSystemAdmin={userSystemAdmin} />}
+      <VerticalLayoutRoot open={openDrawer} isAipage={isAipage} isAugmentAi={isAugmentAi} augmentAiSidebarExpanded={augmentAiSidebarExpanded} isAIModeOnly={isAIModeOnly}>
         <VerticalLayoutContainer>{children}</VerticalLayoutContainer>
       </VerticalLayoutRoot>
     </>

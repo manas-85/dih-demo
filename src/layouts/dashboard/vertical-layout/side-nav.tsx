@@ -162,8 +162,8 @@ const useCssVars = (color: NavColor): Record<string, string> => {
   }, [theme, color]);
 };
 
-const openedMixin = (theme: Theme): CSSObject => ({
-  width: SIDE_NAV_WIDTH,
+const openedMixin = (theme: Theme, width: number = SIDE_NAV_WIDTH): CSSObject => ({
+  width: width,
   transition: theme.transitions.create('width', {
     easing: theme.transitions.easing.sharp,
     duration: theme.transitions.duration.enteringScreen,
@@ -171,15 +171,15 @@ const openedMixin = (theme: Theme): CSSObject => ({
   overflowX: 'hidden',
 });
 
-const closedMixin = (theme: Theme): CSSObject => ({
+const closedMixin = (theme: Theme, width: number = 0): CSSObject => ({
   transition: theme.transitions.create('width', {
     easing: theme.transitions.easing.sharp,
     duration: theme.transitions.duration.leavingScreen,
   }),
   overflowX: 'hidden',
-  width: `calc(${theme.spacing(7)} + 1px)`,
+  width: width === 0 ? 0 : `calc(${theme.spacing(7)} + 1px)`,
   [theme.breakpoints.up('sm')]: {
-    width: `calc(${theme.spacing(8)} + 1px)`,
+    width: width === 0 ? 0 : `calc(${theme.spacing(8)} + 1px)`,
   },
 });
 
@@ -195,18 +195,20 @@ interface SideNavProps {
   onMouseLeave: () => void;
 }
 
-const Drawer = styled(MuiDrawer, { shouldForwardProp: prop => prop !== 'open' })(({ theme, open }) => ({
-  width: SIDE_NAV_WIDTH,
+const Drawer = styled(MuiDrawer, { 
+  shouldForwardProp: prop => prop !== 'open' && prop !== 'dynamicWidth' 
+})<{ open: boolean; dynamicWidth?: number }>(({ theme, open, dynamicWidth = SIDE_NAV_WIDTH }) => ({
+  width: dynamicWidth,
   flexShrink: 0,
   whiteSpace: 'nowrap',
   boxSizing: 'border-box',
   ...(open && {
-    ...openedMixin(theme),
-    '& .MuiDrawer-paper': openedMixin(theme),
+    ...openedMixin(theme, dynamicWidth),
+    '& .MuiDrawer-paper': openedMixin(theme, dynamicWidth),
   }),
   ...(!open && {
-    ...closedMixin(theme),
-    '& .MuiDrawer-paper': closedMixin(theme),
+    ...closedMixin(theme, dynamicWidth),
+    '& .MuiDrawer-paper': closedMixin(theme, dynamicWidth),
   }),
 }));
 
@@ -266,6 +268,9 @@ export const SideNav: FC<SideNavProps> = props => {
   const uiMode = user?.uiMode;
   const isAIModeOnly = uiMode?.toLowerCase() === 'ai';
   console.log('isAIModeOnly in side-nav', isAIModeOnly);
+  
+  // Dynamic width based on UI mode
+  const dynamicSideNavWidth = isAIModeOnly ? 0 : SIDE_NAV_WIDTH;
   const cssVars = useCssVars(color);
   const { changeMenu, toggleMenu } = useUI();
   const [navMenu, setNavMenu] = useState<Boolean>(true);
@@ -321,10 +326,17 @@ export const SideNav: FC<SideNavProps> = props => {
 
   // filter locationListItems based on locationsaecrh
   const locationFilteredItems = locationListItems.filter(item => item.toLowerCase().includes(locationSearch.toLowerCase()));
+  
+  // Hide side nav completely when in AI mode only
+  if (isAIModeOnly) {
+    return null;
+  }
+  
   return (
     <Drawer
-      open={openDrawer || hovered}
+      open={isAIModeOnly ? false : (openDrawer || hovered)}
       anchor='left'
+      dynamicWidth={dynamicSideNavWidth}
       PaperProps={{
         sx: {
           ...cssVars,
@@ -333,7 +345,7 @@ export const SideNav: FC<SideNavProps> = props => {
           borderRightStyle: 'solid',
           borderRightWidth: 1,
           color: 'var(--nav-color)',
-          width: SIDE_NAV_WIDTH,
+          width: dynamicSideNavWidth,
           nav: {
             paddingLeft: theme => (openDrawer || hovered ? theme.spacing(2) : theme.spacing(1)),
             paddingRight: theme => (openDrawer || hovered ? theme.spacing(2) : theme.spacing(1)),

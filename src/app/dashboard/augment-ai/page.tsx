@@ -125,6 +125,8 @@ const Page = () => {
   const { setComponent, clearComponent, showSnackbar } = useUI<UiContextType>();
   const theme = useTheme();
   const user = useAuthStore(state => state.user);
+  const uiMode = user?.uiMode;
+  const isAIModeOnly = uiMode?.toLowerCase() === 'ai';
 
   // Detect if running on DIH domain
   const isDihDomain = typeof window !== 'undefined' && window.location.hostname === 'dih.augmentgroup.ai';
@@ -3311,6 +3313,15 @@ const Page = () => {
           backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '',
           overflow: 'auto',
           minWidth: 0,
+          marginLeft: {
+            xs: 0, // No margin on mobile
+            lg: isAIModeOnly && sidebarExpanded ? '280px' : '0px'
+          },
+          width: {
+            xs: '100%', // Full width on mobile
+            lg: isAIModeOnly && sidebarExpanded ? 'calc(100% - 280px)' : '100%'
+          },
+          transition: 'margin-left 0.3s ease-in-out, width 0.3s ease-in-out',
         }}
       >
         {/* Main Content */}
@@ -3324,7 +3335,9 @@ const Page = () => {
             alignItems: 'center',
             justifyContent: viewMode === 'results' ? 'flex-start' : 'center',
             gap: 3,
-            px: 0,
+            px: isAIModeOnly 
+              ? (sidebarExpanded ? { xs: 2, sm: 3, md: 4 } : { xs: 2, sm: 3, md: 4 })
+              : { xs: 2, sm: 0, md: 2, lg: 4 },
             py: 0,
           }}
           {...getRootProps()}
