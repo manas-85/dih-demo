@@ -281,6 +281,7 @@ const selectColumns = [
 const Page = () => {
   const router = useRouter();
   const { showSnackbar } = useUI();
+  const { user } = useAuth(); // Get user at component level for Excel export
   const isMounted = useMounted();
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
@@ -494,6 +495,11 @@ const Page = () => {
     [getColumnConfig]
   );
 
+  // Memoized callback for toolbar trash button (performance optimization)
+  const handleTrashButtonClick = useCallback(() => {
+    setDeleteDialogOpen(true);
+  }, []);
+
   const handleDeleteLocation = async (locationId: string) => {
     try {
       await deleteLocationMutation.mutateAsync({
@@ -681,9 +687,10 @@ const Page = () => {
     poll();
   };
 
-  const handleExportButtonClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+  // Memoized callback for export button (performance optimization)
+  const handleExportButtonClick = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
     setExportAnchorEl(event.currentTarget);
-  };
+  }, []);
 
   // Handle export menu close
   const handleExportMenuClose = () => {
@@ -1053,13 +1060,14 @@ const Page = () => {
     }
   };
 
-  const handleClose = () => {
+  // Memoized close handler for menus (performance optimization)
+  const handleClose = useCallback(() => {
     setAnchorProjectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
     hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
-  };
+  }, []);
 
   const formatDateForInput = (date: any) => {
     const year = date.getFullYear();
@@ -1097,10 +1105,11 @@ const Page = () => {
     return count;
   }, [appliedFilters]);
 
-  const onCustomFilterButtonClick = () => {
+  // Memoized callback for custom filter button (performance optimization)
+  const onCustomFilterButtonClick = useCallback(() => {
     // setOnFilterClick(true);
     setOpenAdvanceFilters(true); // Open the advanced filters panel
-  };
+  }, []);
 
   const handleCloseAdvanceFilters = () => {
     //setOnFilterClick(false);
@@ -1179,13 +1188,13 @@ const Page = () => {
     pageSize: 100,
   });
 
-  // Clear all filters
-  const clearFilters = createClearFiltersHandler({
+  // Clear all filters - memoized to prevent recreation on every render (performance optimization)
+  const clearFilters = useMemo(() => createClearFiltersHandler({
     setTypeFilterSelection,
     typeFilterFieldName: 'LocationTypeId',
     handleFilterModelChange,
     setPaginationModel,
-  });
+  }), [setTypeFilterSelection, handleFilterModelChange, setPaginationModel]);
 
   // Update pagination model when currentPage or pageSize changes
   useEffect(() => {
@@ -1673,21 +1682,27 @@ const Page = () => {
 
   //   -----------------------------------------------------------------------------------------------------------------
 
-  const allRowSelectionButtonClick = () => {
+  // Memoized callbacks for row selection (performance optimization)
+  const allRowSelectionButtonClick = useCallback(() => {
     //  setCheckboxSelectionVisibleOnly(false);
     setSelectedRows(locationsData.map(row => row.id));
     setAllRowSelectionButtonText('Undo Selection');
     setClearAllRowSelection(true);
-  };
+  }, [locationsData]);
 
-  const clearAllRowSelectionButton = () => {
+  const clearAllRowSelectionButton = useCallback(() => {
     // setCheckboxSelectionVisibleOnly(false);
     setSelectedRows([]);
     setAllRowSelectionButtonText(`Select all ${totalCount} rows`);
     setAllRowSelectionModels(false);
     setClearAllRowSelection(false);
     setRowSelectionModel(false);
-  };
+  }, [totalCount]);
+
+  // Memoized combined handler for toolbar (performance optimization)
+  const handleAllRowSelectionButtonClick = useCallback(() => {
+    clearAllRowSelection ? clearAllRowSelectionButton() : allRowSelectionButtonClick();
+  }, [clearAllRowSelection, clearAllRowSelectionButton, allRowSelectionButtonClick]);
 
   useEffect(() => {
     if (showPagination && checkboxSelectionVisibleOnly && selectedRows?.length >= paginationModel.pageSize) {
@@ -1709,14 +1724,16 @@ const Page = () => {
       reader.readAsDataURL(blob);
     });
   };
-  const getLocalDateTime = () => {
+  // Memoized helper to get local date/time for Excel export (performance optimization)
+  const getLocalDateTime = useCallback(() => {
     const now = new Date();
     const localDate = now.toLocaleDateString(); // Local date in format: MM/DD/YYYY
     const localTime = now.toLocaleTimeString(); // Local time in format: HH:MM:SS AM/PM
-
     return `${localDate} ${localTime}`;
-  };
-  const exceljsPreProcess = ({ workbook, worksheet }: GridExceljsProcessInput) => {
+  }, []);
+
+  // Memoized Excel pre-process callback (performance optimization)
+  const exceljsPreProcess = useCallback(({ workbook, worksheet }: GridExceljsProcessInput) => {
     // Set document meta data
     workbook.creator = 'MUI-X team';
     workbook.created = new Date();
@@ -1725,13 +1742,11 @@ const Page = () => {
     worksheet.properties.defaultRowHeight = 20;
 
     // Add footer with the current UTC date and time
-    const { user } = useAuth();
-    const currentUser = user;
+    // Note: user is from component-level useAuth() call, not inside this callback
     const localDateTime = getLocalDateTime();
-    const headerText = `Downloaded by: ${currentUser.name} | ${localDateTime}`;
+    const headerText = `Downloaded by: ${user?.name || 'Unknown'} | ${localDateTime}`;
 
     // Create a custom file header
-
     worksheet.mergeCells('A1:H2');
     worksheet.getCell('A1').value = headerText;
 
@@ -1746,7 +1761,6 @@ const Page = () => {
     };
 
     worksheet.getCell('A1').alignment = {
-      //vertical: 'top',
       horizontal: 'center',
       wrapText: true,
     };
@@ -1756,8 +1770,10 @@ const Page = () => {
       pattern: 'solid',
       fgColor: { argb: 'FF0077C0' }, // Fill color blue
     };
-  };
-  const exceljsPostProcess = ({ workbook, worksheet }: GridExceljsProcessInput) => {
+  }, [user, getLocalDateTime]);
+
+  // Memoized Excel post-process callback (performance optimization)
+  const exceljsPostProcess = useCallback(({ workbook, worksheet }: GridExceljsProcessInput) => {
     // Get the header row
     const headerRow = worksheet.getRow(3);
 
@@ -1785,7 +1801,6 @@ const Page = () => {
     const firstHeaderCell = headerRow.getCell(1).address; // e.g., 'A3'
     const lastHeaderCell = headerRow.getCell(lastHeaderColumn).address; // Correct last header cell address (e.g,, 'G3')
     // Enable autofilter on the header row
-    // const numberOfColumns = headerRow.cellCount;
     worksheet.autoFilter = `${firstHeaderCell}:${lastHeaderCell}`;
 
     // Add the image if it's loaded
@@ -1794,59 +1809,128 @@ const Page = () => {
         base64: base64Image.split(',')[1],
         extension: 'png',
       });
-      // worksheet.addImage(imageId2, 'A1:B1');
       worksheet.addImage(imageId2, {
         tl: { col: 0.85, row: 0.85 },
         ext: { width: 200, height: 30 }, // width and height of the image in points
       });
     }
+  }, [base64Image]);
 
-    // Freeze the first column
-    // worksheet.views = [
-    //   {
-    //     state: 'frozen',
-    //     xSplit: 1, // Number of columns to freeze
-    //   },
-    // ];
-  };
-
-  const excelOptions = {
+  // Memoized excel options (performance optimization)
+  const excelOptions = useMemo(() => ({
     exceljsPreProcess: exceljsPreProcess,
     exceljsPostProcess: exceljsPostProcess,
-  };
+  }), [exceljsPreProcess, exceljsPostProcess]);
 
+  // Memoized CSV options (performance optimization)
+  const csvOptions = useMemo(() => ({
+    fileName: 'Locations Export',
+    delimiter: ',',
+    utf8WithBom: true,
+  }), []);
+
+  // Memoized print options (performance optimization)
+  const printOptions = useMemo(() => ({
+    allColumns: false,
+    fields: [
+      'locationCode',
+      'latitude',
+      'longitude',
+      'address',
+      'stateName',
+      'cityName',
+      'regionName',
+      'ownerName',
+      'locationTypeName',
+      'statusName',
+    ],
+  }), []);
 
   // Search functionality state
-  // Enhanced search handler with debouncing
-  const handleSearchSubmitDebounced = (searchValue: string) => {
+  // Memoized search handler (performance optimization)
+  const handleSearchSubmitDebounced = useCallback((searchValue: string) => {
     setSearchQuery(searchValue);
     setCurrentPage(1); // reset to default
     // debouncedSearchChange(searchValue);
-  };
+  }, []);
 
   // AUG-363: Multi-select logic for Location Type quick filter
   const ALL_LOCATION_TYPES_VALUE = 'All';
 
-  const applyLocationTypeFilters = (typeIds: string[]) => {
+  // Memoized filter application callback (performance optimization)
+  const applyLocationTypeFilters = useCallback((typeIds: string[]) => {
     // Update type dropdown selection (this will trigger saveState)
     // Type filters are saved separately from gridFilterModel
     // They're combined with gridFilterModel when making API calls via getCombinedFilterModel
     setTypeFilterSelection(typeIds, 'LocationTypeId');
-  };
+  }, [setTypeFilterSelection]);
 
   // Helper to determine if all location types are selected (for "All" checkbox visual state)
   const isAllLocationTypesSelected = useMemo(() => {
     return isAllTypesSelected(locationTypes, selectedLocationTypeIds);
   }, [locationTypes, selectedLocationTypeIds]);
 
-  const handleLocationTypeFilter = createTypeFilterHandler({
+  // Memoized type filter handler - prevents recreation on every render (performance optimization)
+  const handleLocationTypeFilter = useMemo(() => createTypeFilterHandler({
     setTypeFilterSelection: applyLocationTypeFilters,
     typeFilterFieldName: 'LocationTypeId',
     allTypes: locationTypes,
     selectedTypeIds: selectedLocationTypeIds,
     setCurrentPage,
     allTypesValue: ALL_LOCATION_TYPES_VALUE,
-  });
+  }), [applyLocationTypeFilters, locationTypes, selectedLocationTypeIds, setCurrentPage]);
+
+  // Memoized callback for Create button click (performance optimization)
+  const handleCreateButtonClick = useCallback(() => {
+    router.push(paths.dashboard.locations.createLoc);
+    handleClose();
+  }, [router, handleClose]);
+
+  // Memoized customGroupButtonProps (performance optimization)
+  const customGroupButtonProps = useMemo(() => ({
+    buttonText: 'Create',
+    startIcon: faPlus,
+    buttonVariant: 'contained' as const,
+    onButtonClick: handleCreateButtonClick,
+    menuItems: [
+      {
+        icon: faLocationPlus,
+        title: 'Single Location',
+        onClick: handleCreateButtonClick,
+      },
+      {
+        icon: faMapLocationDot,
+        title: 'Bulk Locations',
+        onClick: handleClose,
+      },
+    ],
+  }), [handleCreateButtonClick, handleClose]);
+
+  // Memoized customChecklistButtonProps (performance optimization)
+  const customChecklistButtonProps = useMemo(() => ({
+    buttonText: 'Location Type',
+    endIcon: faAngleDown,
+    buttonColor: 'inherit' as const,
+    buttonVariant: 'text' as const,
+    // AUG-363: Multi-select dropdown state
+    // Display names but use IDs for values
+    multiSelectSelectedValues: selectedLocationTypeNames,
+    allSelected: isAllLocationTypesSelected,
+    menuItems: [
+      {
+        title: 'All',
+        value: ALL_LOCATION_TYPES_VALUE,
+        onClick: () => {
+          handleLocationTypeFilter(ALL_LOCATION_TYPES_VALUE);
+        },
+      },
+      ...locationTypes.map(type => ({
+        title: type.name,
+        value: type.name, // Display name for UI
+        onClick: () => handleLocationTypeFilter(type.id), // Use ID for persistence
+      })),
+    ],
+  }), [selectedLocationTypeNames, isAllLocationTypesSelected, locationTypes, handleLocationTypeFilter]);
 
   return (
     <>
@@ -1963,57 +2047,11 @@ const Page = () => {
                   onSearchSubmit: handleSearchSubmitDebounced,
 
                   showCustomGroupButton: true,
-                  customGroupButtonProps: {
-                    buttonText: 'Create',
-                    startIcon: faPlus,
-                    buttonVariant: 'contained',
-                    onButtonClick: () => {
-                      router.push(paths.dashboard.locations.createLoc);
-                      handleClose();
-                    },
-                    menuItems: [
-                      {
-                        icon: faLocationPlus,
-                        title: 'Single Location',
-                        onClick: () => {
-                          router.push(paths.dashboard.locations.createLoc);
-                          handleClose();
-                        },
-                      },
-                      {
-                        icon: faMapLocationDot,
-                        title: 'Bulk Locations',
-                        onClick: handleClose,
-                      },
-                    ],
-                  },
+                  customGroupButtonProps: customGroupButtonProps,
 
                   resetFilters: clearFilters,
                   showCustomChecklistButton: true,
-                  customChecklistButtonProps: {
-                    buttonText: 'Location Type',
-                    endIcon: faAngleDown,
-                    buttonColor: 'inherit',
-                    buttonVariant: 'text',
-                    // AUG-363: Multi-select dropdown state
-                    // Display names but use IDs for values
-                    multiSelectSelectedValues: selectedLocationTypeNames,
-                    allSelected: isAllLocationTypesSelected,
-                    menuItems: [
-                      {
-                        title: 'All',
-                        value: ALL_LOCATION_TYPES_VALUE,
-                        onClick: () => {
-                          handleLocationTypeFilter(ALL_LOCATION_TYPES_VALUE);
-                        },
-                      },
-                      ...locationTypes.map(type => ({
-                        title: type.name,
-                        value: type.name, // Display name for UI
-                        onClick: () => handleLocationTypeFilter(type.id), // Use ID for persistence
-                      })),
-                    ],
-                  },
+                  customChecklistButtonProps: customChecklistButtonProps,
 
                   onAllRowSelection: allRowSelectionModels,
                   allRowSelectionText: (
@@ -2023,12 +2061,8 @@ const Page = () => {
                   ),
                   allRowSelectionButtonText: allRowSelectionButtonText,
                   allRowSelectionButtonVarint: 'text',
-                  allRowSelectionButtonClick: () => {
-                    clearAllRowSelection ? clearAllRowSelectionButton() : allRowSelectionButtonClick();
-                  },
-                  onTrashButtonClick: () => {
-                    setDeleteDialogOpen(true);
-                  },
+                  allRowSelectionButtonClick: handleAllRowSelectionButtonClick,
+                  onTrashButtonClick: handleTrashButtonClick,
                   showExportButton: true,
                   onExportButtonClick: handleExportButtonClick,
                   exportButtonText: 'Export',
@@ -2037,26 +2071,8 @@ const Page = () => {
                   setExportAnchorEl: setExportAnchorEl,
                   openExportMenu: openExportMenu,
                   handleExportMenuClose: handleExportMenuClose,
-                  csvOptions: {
-                    fileName: 'Locations Export',
-                    delimiter: ',',
-                    utf8WithBom: true,
-                  },
-                  printOptions: {
-                    allColumns: false,
-                    fields: [
-                      'locationCode',
-                      'latitude',
-                      'longitude',
-                      'address',
-                      'stateName',
-                      'cityName',
-                      'regionName',
-                      'ownerName',
-                      'locationTypeName',
-                      'statusName',
-                    ],
-                  },
+                  csvOptions: csvOptions,
+                  printOptions: printOptions,
                   exportMenuItems: [
                     {
                       label: 'Export',

@@ -23,6 +23,7 @@ import { paths } from 'src/paths';
 import { useAuthActions } from 'src/lib/stores/auth-store';
 import SelectInput, { SelectChangeEvent } from '@mui/material/Select/SelectInput';
 import LoadingButton from '@mui/lab/LoadingButton';
+import toast from 'react-hot-toast';
 import {
   FormControl,
   InputLabel,
@@ -133,6 +134,7 @@ const Page = () => {
       console.log('Client list response:', response);
 
       if (response && response.clientInfoList.length == 0) {
+        toast.error("Invalid email address")
         helpers.setFieldError('email', 'Invalid email address');
         setButtonLoading(false);
       } else {
@@ -267,6 +269,7 @@ const Page = () => {
                 helpers.setFieldValue('password', '');
               } else {
                 helpers.setStatus({ success: false });
+                toast.error("Wrong password")
                 helpers.setErrors({ password: 'Wrong password' });
                 helpers.setSubmitting(false);
               }
@@ -452,6 +455,7 @@ const Page = () => {
               <Stack spacing={2} sx={{ width: '100%' }} role='group' aria-label='Password form fields'>
                 <TextField
                   variant='outlined'
+                  autoFocus
                   error={!!(formik.touched.password && formik.errors.password)}
                   fullWidth
                   label='Password'
