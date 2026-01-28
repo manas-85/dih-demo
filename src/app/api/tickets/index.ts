@@ -2,6 +2,7 @@ import { createAPIString, createMultiOptionAPIString, getHeaders } from '@/lib/u
 import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
+import { FilterValuesResponse } from '@/types/common';
 import {
   GetTicketsGridRequest,
   GetTicketsGridResponse,
@@ -82,6 +83,37 @@ class TicketsApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Search for filter values for a specific field
+   * @param {string} field - The field name to search filter values for
+   * @param {string} search - The search term
+   * @param {number} limit - Maximum number of results to return (default: 50)
+   * @returns {Promise<FilterValuesResponse>}
+   */
+  async searchFilterValues(field: string, search: string, limit: number = 50): Promise<FilterValuesResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'tickets', `grid/filter-values/${field}`, apiVersion);
+
+        const data = await handleApiCall<FilterValuesResponse>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+            params: { search, limit },
           })
         );
 

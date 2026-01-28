@@ -3,6 +3,18 @@ import { locationsApi } from '@/app/api/locations';
 import { LocationGridResponse, GridFilterOptionsResponse } from '@/types/location-types';
 
 /**
+ * Filter query structure for grid filtering
+ */
+interface FilterQuery {
+  items?: Array<{
+    field: string;
+    operator: string;
+    value: string | string[];
+  }>;
+  logicOperator?: 'and' | 'or';
+}
+
+/**
  * Parameters for locations grid query
  */
 export interface LocationsGridParams {
@@ -10,14 +22,8 @@ export interface LocationsGridParams {
   pageSize: number;
   searchQuery?: string;
   sortModel?: Array<{ field: string; sort: 'asc' | 'desc' }>;
-  filterQuery?: {
-    items?: Array<{
-      field: string;
-      operator: string;
-      value: string | string[];
-    }>;
-    logicOperator?: 'and' | 'or';
-  };
+  filterQuery?: FilterQuery;
+  globalFilterQuery?: FilterQuery;
 }
 
 /**
@@ -31,29 +37,43 @@ export const locationsGridKeys = {
 };
 
 /**
- * Transform filter params - maps field names to API filterField names
+ * Transform a single filter query - maps field names to API filterField names
  */
-function transformFilterParams(params: LocationsGridParams, filterOptions?: GridFilterOptionsResponse): LocationsGridParams {
-  if (!params.filterQuery?.items || !filterOptions?.columns) {
-    return params;
+function transformFilterQuery(filterQuery: FilterQuery | undefined, filterOptions?: GridFilterOptionsResponse): FilterQuery | undefined {
+  if (!filterQuery?.items || !filterOptions?.columns) {
+    return filterQuery;
   }
 
-  const transformedParams = { ...params };
-  if (transformedParams.filterQuery) {
-    transformedParams.filterQuery = {
-      ...transformedParams.filterQuery,
-      items: transformedParams.filterQuery.items?.map(filterItem => {
-        const filterItemName = filterItem.field?.trim();
-        const column = filterOptions.columns?.find(x => x.field?.toLowerCase() === filterItemName?.toLowerCase());
-        const filterField = column?.filterField || filterItemName;
+  return {
+    ...filterQuery,
+    items: filterQuery.items?.map(filterItem => {
+      const filterItemName = filterItem.field?.trim();
+      const column = filterOptions.columns?.find(x => x.field?.toLowerCase() === filterItemName?.toLowerCase());
+      const filterField = column?.filterField || filterItemName;
 
-        return {
-          ...filterItem,
-          field: filterField,
-          value: filterItem.value ?? '',
-        };
-      }),
-    };
+      return {
+        ...filterItem,
+        field: filterField,
+        value: filterItem.value ?? '',
+      };
+    }),
+  };
+}
+
+/**
+ * Transform filter params - maps field names to API filterField names for both filterQuery and globalFilterQuery
+ */
+function transformFilterParams(params: LocationsGridParams, filterOptions?: GridFilterOptionsResponse): LocationsGridParams {
+  const transformedParams = { ...params };
+
+  // Transform regular filter query (column filters)
+  if (transformedParams.filterQuery) {
+    transformedParams.filterQuery = transformFilterQuery(transformedParams.filterQuery, filterOptions);
+  }
+
+  // Transform global filter query (type filters)
+  if (transformedParams.globalFilterQuery) {
+    transformedParams.globalFilterQuery = transformFilterQuery(transformedParams.globalFilterQuery, filterOptions);
   }
 
   return transformedParams;
@@ -96,11 +116,19 @@ export function useLocationsGrid(
         globalSearch: transformedParams.searchQuery,
       };
 
-      // API expects filterModel with linkOperator, not filterQuery with logicOperator
+      // Column filters with AND logic
       if (transformedParams.filterQuery?.items && transformedParams.filterQuery.items.length > 0) {
         apiParams.filterModel = {
           items: transformedParams.filterQuery.items,
-          linkOperator: transformedParams.filterQuery.logicOperator === 'and' ? 'And' : 'Or',
+          linkOperator: 'And',
+        };
+      }
+
+      // Global filters (type filters) with OR logic
+      if (transformedParams.globalFilterQuery?.items && transformedParams.globalFilterQuery.items.length > 0) {
+        apiParams.globalFilterModel = {
+          items: transformedParams.globalFilterQuery.items,
+          linkOperator: 'Or',
         };
       }
 

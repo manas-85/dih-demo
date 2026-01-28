@@ -150,6 +150,7 @@ import {
   getApiValue as getApiValueUtil,
   getFilterOptions as getFilterOptionsUtil,
   convertGridFilterToApiFilter as convertGridFilterToApiFilterUtil,
+  createSeparatedFilterModels,
   createFilterChangeHandler,
   extractTypeFilterIds,
   createTypeFilterIdsKey,
@@ -158,6 +159,7 @@ import {
   useGridFieldNameConversion,
   createClearFiltersHandler,
 } from '@/lib/utils/grid-state-persistence-helpers';
+import { createAsyncSearchFilterOperators } from '@/lib/utils/async-filter-operators';
 
 
 
@@ -667,6 +669,27 @@ const Page = () => {
     return getFilterOptionsUtil(gridFilterOptions, fieldName);
   }, [gridFilterOptions]);
 
+  // Function to get column config for async filter operators
+  const getColumnConfig = useCallback(
+    (fieldName: string) => {
+      return gridFilterOptions?.columns?.find(col => col.field?.toLowerCase() === fieldName.toLowerCase());
+    },
+    [gridFilterOptions]
+  );
+
+  // Function to get filter operators for a column (async search if supported, default otherwise)
+  const getFilterOperators = useCallback(
+    (fieldName: string) => {
+      const columnConfig = getColumnConfig(fieldName);
+      return createAsyncSearchFilterOperators({
+        columnConfig,
+        entity: 'tickets',
+        staticOptions: columnConfig?.filterOptions,
+      });
+    },
+    [getColumnConfig]
+  );
+
   // Fetch all ticket types to check if any exist
   const fetchTicketTypes = async () => {
     try {
@@ -798,20 +821,21 @@ const Page = () => {
 
   // Debounced filter change handler - triggers API call when filters are actually applied
   const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
-    // Trigger API call with the new filter model combined with type filters
-    const typeFilters = typeFilterSelection || [];
-    const combinedFilterModel: GridFilterModel = {
-      ...newFilterModel,
-      items: [...newFilterModel.items, ...typeFilters],
-      logicOperator: newFilterModel.logicOperator || GridLogicOperator.Or,
-    };
-    
+    // Create separated filter models: column filters (AND) and global filters (OR)
+    const { filterModel, globalFilterModel } = createSeparatedFilterModels(
+      newFilterModel,
+      typeFilterSelection,
+      getApiFieldName,
+      getApiValue
+    );
+
     await fetchTicketsData({
       page: 1, // Reset to first page when filters change
       pageSize: pageSize,
       globalSearch: searchQuery,
       sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-      filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+      filterModel,
+      globalFilterModel,
     });
   }, 500); // 0.5 second delay to batch filter changes
 
@@ -912,13 +936,19 @@ const Page = () => {
         setDeleteDialogOpen(false);
         setTicketsToDelete([]);
 
-        // Refetch the grid data
-        const combinedFilterModel = getCombinedFilterModel();
+        // Refetch the grid data with separated filter models
+        const { filterModel, globalFilterModel } = createSeparatedFilterModels(
+          gridFilterModel,
+          typeFilterSelection,
+          getApiFieldName,
+          getApiValue
+        );
         await fetchTicketsData({
           page: currentPage,
           pageSize: pageSize,
           sortModel: sortModel,
-          filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+          filterModel,
+          globalFilterModel,
           globalSearch: searchQuery,
         });
       } else {
@@ -969,12 +999,16 @@ const Page = () => {
           .map(col => col.field)
           .filter(Boolean); // Remove any undefined/null fields
 
-        // Prepare filterModel with selected rows if any
-        const combinedFilterModel = getCombinedFilterModel();
-        const baseFilterModel = convertGridFilterToApiFilter(combinedFilterModel);
+        // Prepare separated filter models (column filters + global filters)
+        const { filterModel: baseFilterModel, globalFilterModel } = createSeparatedFilterModels(
+          gridFilterModel,
+          typeFilterSelection,
+          getApiFieldName,
+          getApiValue
+        );
         let finalFilterModel: any = {
           items: [...(baseFilterModel.items || [])],
-          LinkOperator: baseFilterModel.linkOperator || 'And',
+          linkOperator: baseFilterModel.linkOperator || 'And',
         };
 
         // Add selected row IDs filter if any rows are selected
@@ -998,6 +1032,7 @@ const Page = () => {
                   }))
                 : [{ field: 'createdAt', sort: 'desc' }],
             filterModel: finalFilterModel,
+            globalFilterModel: globalFilterModel,
             globalSearch: searchQuery || undefined, // Add global search query from search bar
           },
           options: {
@@ -1269,8 +1304,9 @@ const Page = () => {
       headerName: 'Location',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type: 'string',
-
+      type: 'singleSelect',
+      valueOptions: getFilterOptions('locations'),
+      filterOperators: getFilterOperators('locations'),
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1446,7 +1482,8 @@ const Page = () => {
       headerName: 'Assignee',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type: 'string',
+      type: 'singleSelect',
+      filterOperators: getFilterOperators('assignees'),
       display: 'flex',
       renderCell: (params: any) => {
         const items = (() => {
@@ -2970,15 +3007,21 @@ const Page = () => {
     }
 
     try {
-      // Get combined filterModel (includes both regular filters and type filters)
-      const combinedFilterModel = getCombinedFilterModel();
-      
+      // Create separated filter models: column filters (AND) and global filters (OR)
+      const { filterModel, globalFilterModel } = createSeparatedFilterModels(
+        gridFilterModel,
+        typeFilterSelection,
+        getApiFieldName,
+        getApiValue
+      );
+
       await fetchTicketsData({
         page: currentPage,
         pageSize: pageSize,
         globalSearch: searchQuery,
         sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-        filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+        filterModel,
+        globalFilterModel,
       });
     } catch (error) {
       console.error('Error initializing tickets data:', error);
@@ -3701,13 +3744,19 @@ const Page = () => {
           onCloseByMistake={createDrawerCloseByMistake}
           onSuccess={() => {
             setCreateDrawer(false);
-            // Refresh the tickets data
-            const combinedFilterModel = getCombinedFilterModel();
+            // Refresh the tickets data with separated filter models
+            const { filterModel, globalFilterModel } = createSeparatedFilterModels(
+              gridFilterModel,
+              typeFilterSelection,
+              getApiFieldName,
+              getApiValue
+            );
             fetchTicketsData({
               page: paginationModel.page + 1,
               pageSize: paginationModel.pageSize,
               sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-              filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+              filterModel,
+              globalFilterModel,
               globalSearch: searchQuery,
             });
           }}
@@ -4176,12 +4225,18 @@ const Page = () => {
             setEditingTicketNumber(null);
           }}
           onSuccess={() => {
-            // Refresh tickets data after successful update
-            const combinedFilterModel = getCombinedFilterModel();
+            // Refresh tickets data after successful update with separated filter models
+            const { filterModel, globalFilterModel } = createSeparatedFilterModels(
+              gridFilterModel,
+              typeFilterSelection,
+              getApiFieldName,
+              getApiValue
+            );
             const request = {
               page: currentPage,
               pageSize: pageSize,
-              filterModel: convertGridFilterToApiFilter(combinedFilterModel),
+              filterModel,
+              globalFilterModel,
               sortModel: sortModel,
               globalSearch: searchQuery,
             };
