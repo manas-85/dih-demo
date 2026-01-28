@@ -134,7 +134,7 @@ const Page = () => {
       console.log('Client list response:', response);
 
       if (response && response.clientInfoList.length == 0) {
-        toast.error("Invalid email address")
+        showSnackbar("error", "Invalid email address")
         helpers.setFieldError('email', 'Invalid email address');
         setButtonLoading(false);
       } else {
@@ -269,7 +269,7 @@ const Page = () => {
                 helpers.setFieldValue('password', '');
               } else {
                 helpers.setStatus({ success: false });
-                toast.error("Wrong password")
+                showSnackbar('error', 'Wrong password');
                 helpers.setErrors({ password: 'Wrong password' });
                 helpers.setSubmitting(false);
               }
