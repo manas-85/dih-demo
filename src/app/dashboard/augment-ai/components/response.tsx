@@ -97,6 +97,10 @@ const Response: React.FC<ResponseProps> = ({
   const [categories, setCategories] = useState<string[]>([]);
   const fetchControllerRef = useRef<AbortController | null>(null);
   const stopHandlerRef = useRef<(() => void) | null>(null);
+  // Timer only: cumulative thinking seconds across phases; refs for stream closure
+  const accumulatedThinkingMsRef = useRef(0);
+  const thinkingStartTimeRef = useRef<number | null>(null);
+  const thinkingCompleteRef = useRef(false);
 
   // Simple stop handler - aborts fetch and preserves partial response
   const handleStop = () => {
@@ -113,6 +117,13 @@ const Response: React.FC<ResponseProps> = ({
       // Don't set to null yet - keep reference so we know it was aborted
       // This prevents onStreamingComplete from being called
     }
+    if (thinkingStartTimeRef.current !== null) {
+      const phaseMs = Date.now() - thinkingStartTimeRef.current;
+      accumulatedThinkingMsRef.current += phaseMs;
+      thinkingStartTimeRef.current = null;
+    }
+    setThinkingTimeSeconds(Math.floor(accumulatedThinkingMsRef.current / 1000));
+    thinkingCompleteRef.current = true;
     setIsLoading(false);
     setIsThinkingStreaming(false);
     setThinkingComplete(true);
@@ -352,22 +363,29 @@ const Response: React.FC<ResponseProps> = ({
               setIsThinkingStreaming(true);
               setThinkingContent('');
               setThinkingComplete(false);
-              // Set thinking start time
+              thinkingCompleteRef.current = false;
+              const now = Date.now();
               if (!thinkingStartTime) {
-                setThinkingStartTime(Date.now());
+                setThinkingStartTime(now);
+                thinkingStartTimeRef.current = now;
               }
 
               if (onThinkingStart) {
                 onThinkingStart();
               }
             } else if (eventType === 'thinking_block_delta' && eventData) {
-              // Set thinking start time if not already set
-              if (!thinkingStartTime) {
-                setThinkingStartTime(Date.now());
-
-                if (onThinkingStart) {
-                  onThinkingStart();
-                }
+              if (thinkingCompleteRef.current) {
+                setThinkingComplete(false);
+                thinkingCompleteRef.current = false;
+                const now = Date.now();
+                setThinkingStartTime(now);
+                thinkingStartTimeRef.current = now;
+                if (onThinkingStart) onThinkingStart();
+              } else if (thinkingStartTimeRef.current === null) {
+                const now = Date.now();
+                setThinkingStartTime(now);
+                thinkingStartTimeRef.current = now;
+                if (onThinkingStart) onThinkingStart();
               }
 
               try {
@@ -379,6 +397,13 @@ const Response: React.FC<ResponseProps> = ({
                     const updated = prev + text;
 
                     if (text.includes('</pre></div></div>')) {
+                      if (thinkingStartTimeRef.current !== null) {
+                        const phaseMs = Date.now() - thinkingStartTimeRef.current;
+                        accumulatedThinkingMsRef.current += phaseMs;
+                        thinkingStartTimeRef.current = null;
+                      }
+                      setThinkingTimeSeconds(Math.floor(accumulatedThinkingMsRef.current / 1000));
+                      thinkingCompleteRef.current = true;
                       setIsThinkingStreaming(false);
                       setThinkingComplete(true);
 
@@ -414,11 +439,23 @@ const Response: React.FC<ResponseProps> = ({
                 console.error('Error parsing content event data:', error);
               }
             } else if (eventType === 'content_block_stop') {
-
+              if (thinkingStartTimeRef.current !== null) {
+                const phaseMs = Date.now() - thinkingStartTimeRef.current;
+                accumulatedThinkingMsRef.current += phaseMs;
+                thinkingStartTimeRef.current = null;
+              }
+              setThinkingTimeSeconds(Math.floor(accumulatedThinkingMsRef.current / 1000));
+              thinkingCompleteRef.current = true;
               setThinkingComplete(true);
               setIsThinkingStreaming(false);
             } else if (eventType === 'message_stop') {
-              // Message completed
+              if (thinkingStartTimeRef.current !== null) {
+                const phaseMs = Date.now() - thinkingStartTimeRef.current;
+                accumulatedThinkingMsRef.current += phaseMs;
+                thinkingStartTimeRef.current = null;
+              }
+              setThinkingTimeSeconds(Math.floor(accumulatedThinkingMsRef.current / 1000));
+              thinkingCompleteRef.current = true;
               setThinkingComplete(true);
               setIsThinkingStreaming(false);
             }
@@ -623,9 +660,11 @@ const Response: React.FC<ResponseProps> = ({
             setIsThinkingStreaming(true);
             setThinkingContent('');
             setThinkingComplete(false);
-            // Set thinking start time
+            thinkingCompleteRef.current = false;
+            const now = Date.now();
             if (!thinkingStartTime) {
-              setThinkingStartTime(Date.now());
+              setThinkingStartTime(now);
+              thinkingStartTimeRef.current = now;
             }
 
             if (onThinkingStart) {
@@ -633,12 +672,18 @@ const Response: React.FC<ResponseProps> = ({
             }
           } else if (eventType === 'thinking_block_delta' && eventData) {
 
-            if (!thinkingStartTime) {
-              setThinkingStartTime(Date.now());
-
-              if (onThinkingStart) {
-                onThinkingStart();
-              }
+            if (thinkingCompleteRef.current) {
+              setThinkingComplete(false);
+              thinkingCompleteRef.current = false;
+              const now = Date.now();
+              setThinkingStartTime(now);
+              thinkingStartTimeRef.current = now;
+              if (onThinkingStart) onThinkingStart();
+            } else if (thinkingStartTimeRef.current === null) {
+              const now = Date.now();
+              setThinkingStartTime(now);
+              thinkingStartTimeRef.current = now;
+              if (onThinkingStart) onThinkingStart();
             }
 
             try {
@@ -650,6 +695,13 @@ const Response: React.FC<ResponseProps> = ({
                   const updated = prev + text;
 
                   if (text.includes('</pre></div></div>')) {
+                    if (thinkingStartTimeRef.current !== null) {
+                      const phaseMs = Date.now() - thinkingStartTimeRef.current;
+                      accumulatedThinkingMsRef.current += phaseMs;
+                      thinkingStartTimeRef.current = null;
+                    }
+                    setThinkingTimeSeconds(Math.floor(accumulatedThinkingMsRef.current / 1000));
+                    thinkingCompleteRef.current = true;
                     setIsThinkingStreaming(false);
                     setThinkingComplete(true);
 
@@ -664,9 +716,6 @@ const Response: React.FC<ResponseProps> = ({
                     if (!contentOnly || contentOnly.length < 5 ||
                       contentOnly === 'Final' ||
                       contentOnly.match(/^Final\s*$/i)) {
-                      setIsThinkingStreaming(false);
-                      setThinkingComplete(true);
-
                       if (onAssistantComplete) {
                         onAssistantComplete();
                       }
@@ -731,14 +780,26 @@ const Response: React.FC<ResponseProps> = ({
               console.error('Error parsing content event data:', error);
             }
           } else if (eventType === 'content_block_stop') {
-            // Content block stopped
+            if (thinkingStartTimeRef.current !== null) {
+              const phaseMs = Date.now() - thinkingStartTimeRef.current;
+              accumulatedThinkingMsRef.current += phaseMs;
+              thinkingStartTimeRef.current = null;
+            }
+            setThinkingTimeSeconds(Math.floor(accumulatedThinkingMsRef.current / 1000));
+            thinkingCompleteRef.current = true;
             setThinkingComplete(true);
             setIsThinkingStreaming(false);
             if (onAssistantComplete) {
               onAssistantComplete();
             }
           } else if (eventType === 'message_stop') {
-            // Message completed
+            if (thinkingStartTimeRef.current !== null) {
+              const phaseMs = Date.now() - thinkingStartTimeRef.current;
+              accumulatedThinkingMsRef.current += phaseMs;
+              thinkingStartTimeRef.current = null;
+            }
+            setThinkingTimeSeconds(Math.floor(accumulatedThinkingMsRef.current / 1000));
+            thinkingCompleteRef.current = true;
             setThinkingComplete(true);
             setIsThinkingStreaming(false);
             if (onAssistantComplete) {
@@ -828,6 +889,9 @@ const Response: React.FC<ResponseProps> = ({
 
   useEffect(() => {
     if (pendingQuestion) {
+      accumulatedThinkingMsRef.current = 0;
+      thinkingStartTimeRef.current = null;
+      thinkingCompleteRef.current = false;
       setThinkingStartTime(null);
       setThinkingTimeSeconds(0);
       setThinkingContent('');
@@ -838,11 +902,14 @@ const Response: React.FC<ResponseProps> = ({
 
 
   useEffect(() => {
-    if (!thinkingStartTime || thinkingComplete) return;
+    if (!thinkingStartTimeRef.current || thinkingComplete) return;
 
     const interval = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - thinkingStartTime) / 1000);
-      setThinkingTimeSeconds(elapsed);
+      const start = thinkingStartTimeRef.current;
+      const totalMs = start !== null
+        ? accumulatedThinkingMsRef.current + (Date.now() - start)
+        : accumulatedThinkingMsRef.current;
+      setThinkingTimeSeconds(Math.floor(totalMs / 1000));
     }, 1000);
 
     return () => clearInterval(interval);
