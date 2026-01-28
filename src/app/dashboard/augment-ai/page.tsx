@@ -281,7 +281,15 @@ const Page = () => {
   const [isLoadingDashboardState, setIsLoadingDashboardState] = useState<boolean>(false);
   const [dashboardUpdatedAt, setDashboardUpdatedAt] = useState<string | null>(null);
   const [dashboards, setDashboards] = useState<
-    Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }>
+    Array<{
+      dashboard_id: string;
+      dashboard_name: string;
+      original_question: string;
+      created_at: string;
+      category?: string;
+      category_description?: string | null;
+      selected_icon?: string | null;
+    }>
   >([]);
   const [isLoadingDashboards, setIsLoadingDashboards] = useState<boolean>(false);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
@@ -1209,13 +1217,7 @@ const Page = () => {
       try {
         const response = await augmentAiApi.listDashboards();
 
-        let dashboardArray: Array<{
-          dashboard_id: string;
-          dashboard_name: string;
-          original_question: string;
-          created_at: string;
-          category?: string;
-        }> = [];
+        let dashboardArray: typeof dashboards = [];
 
         if (Array.isArray(response)) {
           dashboardArray = response;
@@ -1350,8 +1352,7 @@ const Page = () => {
           const fetchDashboards = async () => {
             try {
               const dashResponse = await augmentAiApi.listDashboards();
-              let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }> =
-                [];
+              let dashboardArray: typeof dashboards = [];
 
               if (Array.isArray(dashResponse)) {
                 dashboardArray = dashResponse;
@@ -1359,13 +1360,11 @@ const Page = () => {
                 dashboardArray = (dashResponse as any).dashboards || (dashResponse as any).data || [];
               }
 
-              dashboardArray = dashboardArray.map(dashboard => {
+              dashboardArray = dashboardArray.map(dashboard => ({
+                ...dashboard,
                 // Only use category from API, default to "General" if not provided
-                return {
-                  ...dashboard,
-                  category: dashboard.category || 'General', // Only use API category, default to "General" if not provided
-                };
-              });
+                category: dashboard.category && dashboard.category.trim() !== '' ? dashboard.category : 'General',
+              }));
 
               setDashboards(dashboardArray);
             } catch (error) {
@@ -2371,7 +2370,7 @@ const Page = () => {
           setIsLoadingDashboards(true);
           const response = await augmentAiApi.listDashboards();
 
-          let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }> = [];
+          let dashboardArray: typeof dashboards = [];
 
           if (Array.isArray(response)) {
             dashboardArray = response;
@@ -2385,7 +2384,7 @@ const Page = () => {
             const apiCategory = dashboard.category;
             return {
               ...dashboard,
-              category: apiCategory && apiCategory.trim() !== '' ? apiCategory : 'General', // Only use API category if valid, default to "General"
+              category: apiCategory && apiCategory.trim() !== '' ? apiCategory : 'General',
             };
           });
 
@@ -4711,7 +4710,7 @@ const Page = () => {
                                                     lineHeight: 1.3,
                                                   }}
                                                 >
-                                                  {categoryDescriptions[category] || 'Insights and analytics for your business operations.'}
+                                                  {(categoryDashboards?.[0]?.category_description?.trim()) || categoryDescriptions[category] || 'Insights and analytics for your business operations.'}
                                                 </Typography>
 
                                                 {/* Controls - View All and Navigation */}
@@ -4835,7 +4834,7 @@ const Page = () => {
                                                       textAlign: 'left',
                                                     }}
                                                   >
-                                                    {categoryDescriptions[category] || 'Insights and analytics for your business operations.'}
+                                                    {(categoryDashboards?.[0]?.category_description?.trim()) || categoryDescriptions[category] || 'Insights and analytics for your business operations.'}
                                                   </Typography>
                                                 </Stack>
 
@@ -5021,6 +5020,7 @@ const Page = () => {
                                                       >
                                                         <DashboardCardIcon
                                                           dashboardId={dashboard.dashboard_id}
+                                                          iconFileName={dashboard.selected_icon || undefined}
                                                           size={isMobileScreen ? 28 : 34}
                                                         />
                                                         <Typography
@@ -5041,7 +5041,7 @@ const Page = () => {
                                                             lineHeight: isMobileScreen ? 1.3 : 1,
                                                           }}
                                                         >
-                                                          {dashboard.dashboard_name}
+                                                {dashboard.dashboard_name}
                                                         </Typography>
                                                       </Paper>
                                                     </Grid>
