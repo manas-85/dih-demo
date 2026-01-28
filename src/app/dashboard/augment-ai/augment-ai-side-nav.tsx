@@ -276,16 +276,16 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const adminSections = useSectionsAdmin();
   const pathname = usePathname();
   const cssVars = useCssVars('blend-in'); // Use 'evident' theme to match the main sidebar
-  
+
   // Check if we're on the Augment AI page
   const isAugmentAiPage = pathname === '/dashboard/augment-ai';
-  
+
   // Add hover state for the sidebar
   const [hovered, setHovered] = useState(false);
-  
+
   // Determine if sidebar should be open based on page and hover state
   const shouldBeOpen = isAugmentAiPage ? open : (open || hovered);
-  
+
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [menuItemIndex, setMenuItemIndex] = useState<number | null>(null);
@@ -879,20 +879,28 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
             sx={{
               display: 'inline-flex',
               width: isDihDomain ? '170px !important' : '120px !important',
-              height: 'auto',
+              height: isDihDomain ? '40px !important' : '40px !important',
+              maxWidth: isDihDomain ? '170px !important' : '120px !important',
+              maxHeight: isDihDomain ? '40px !important' : '40px !important',
               overflow: 'hidden',
+              flexShrink: 0,
             }}
           >
             <img
               src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
               alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
               style={{
-                width: '100%',
-                height: 'auto',
+                width: isDihDomain ? '170px' : '120px',
+                height: '40px',
                 maxWidth: isDihDomain ? '170px' : '120px',
-                maxHeight: isDihDomain ? '40px' : '40px',
+                maxHeight: '40px',
+                minWidth: isDihDomain ? '170px' : '120px',
+                minHeight: isDihDomain ? '40px' : '40px',
                 objectFit: 'contain',
+                objectPosition: 'left center',
                 display: 'block',
+                flexShrink: 0,
+                imageRendering: 'crisp-edges',
                 filter: theme.palette.mode === 'dark' && !isDihDomain ? 'brightness(0) invert(1)' : 'none'
               }}
             />
@@ -1116,7 +1124,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           <Scrollbar
             sx={{
               flex: 1,
-              maxHeight: 'calc(100vh - 390px)',
+              maxHeight: { lg: 'calc(100vh - 330px)', xs: 'calc(100vh - 390px)' },
               overflowY: 'auto',
               overflowX: 'hidden',
             }}
@@ -1242,7 +1250,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           <Scrollbar
             sx={{
               flex: 1,
-              maxHeight: 'calc(100vh - 238px)',
+              maxHeight: { lg: 'calc(100vh - 280px)', xs: 'calc(100vh - 390px)' },
               overflowY: 'auto',
               overflowX: 'hidden',
             }}
@@ -1473,7 +1481,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       )}
 
       {/* Admin Console Button - Only show for system admins in AI mode */}
-      {shouldBeOpen && isAIModeOnly && !changeMenu && userSystemAdmin && (
+      {/* {shouldBeOpen && isAIModeOnly && !changeMenu && userSystemAdmin && (
         <Box sx={{ mt: 'auto', pt: 2 }}>
           <Button
             onClick={() => {
@@ -1491,7 +1499,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
             Admin Console
           </Button>
         </Box>
-      )}
+      )} */}
     </Stack>
   );
 
