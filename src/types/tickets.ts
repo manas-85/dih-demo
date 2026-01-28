@@ -253,6 +253,7 @@ export interface TicketCreationFormState {
 export interface GetTicketsGridRequest {
   sortModel?: SortModel[];
   filterModel?: FilterModel;
+  globalFilterModel?: FilterModel;
   globalSearch?: string;
   page?: number;
   pageSize?: number;

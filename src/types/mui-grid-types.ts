@@ -3,6 +3,7 @@
   pageSize?:     number;
   sortModel?:    SortModel[];
   filterModel?:  FilterModel;
+  globalFilterModel?: FilterModel;
   globalSearch?: any;
 }
 

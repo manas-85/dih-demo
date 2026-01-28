@@ -335,11 +335,12 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             setSelectedAssetTypeId(assetData.assetTypeId);
             setSelectedCategory(assetData.assetTypeName);
 
-            // Fetch part definitions for the asset type and store for immediate use
-            const loadedPartDefinitions = await fetchPartDefinitions(assetData.assetTypeId);
+            // Fetch part definitions and form configuration in parallel for better performance
+            const [loadedPartDefinitions, config] = await Promise.all([
+              fetchPartDefinitions(assetData.assetTypeId),
+              assetsCreationAPI.getAssetTypeFormConfiguration(assetData.assetTypeId),
+            ]);
 
-            // Fetch form configuration to get configuredFields with initialOptions
-            const config = await assetsCreationAPI.getAssetTypeFormConfiguration(assetData.assetTypeId);
             config.sectionSet = prepareSectionSet(config.configuredFields);
             setFormConfiguration(config);
             console.log('📋 Form configuration loaded:', config);
@@ -3327,7 +3328,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   );
 };
 
-export default CreationEditPage;
+// Memoize the component to prevent unnecessary re-renders when parent state changes
+export default React.memo(CreationEditPage);
 
 /**
  * Prepares a unique set of sections from configured fields
