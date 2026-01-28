@@ -17,6 +17,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark, faPenToSquare, faComment } from '@fortawesome/pro-regular-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
+import { useSystemScale } from 'src/lib/hooks/use-system-scale';
 import { TruncatedTypography } from './truncated-typography';
 import { TruncatedListItemText } from './truncated-list-item-text';
 
@@ -57,6 +58,7 @@ export default function SearchChatsDialog({
   toggleOption,
 }: SearchChatsDialogProps) {
   const theme = useTheme();
+  const systemScale = useSystemScale();
 
   const handleChatClick = (chat: Chat) => {
     if (typeof window !== 'undefined') {
@@ -100,7 +102,6 @@ export default function SearchChatsDialog({
       content={
         <>
           <Stack
-            spacing={1}
             direction='row'
             justifyContent='center'
             alignItems='center'
@@ -112,6 +113,7 @@ export default function SearchChatsDialog({
           >
             <TextField
               fullWidth
+              autoFocus
               placeholder='Search Chats...'
               onChange={e => setSearchQuery(e.target.value)}
               value={searchQuery}
@@ -161,7 +163,10 @@ export default function SearchChatsDialog({
               backgroundColor: 'background.paper',
               borderRadius: 2,
               boxShadow: 1,
-              height: '60vh',
+              height: { 
+                lg: systemScale >= 125 ? 'calc(100vh - 240px)' : 'calc(100vh - 460px)', 
+                xl: systemScale >= 125 ? 'calc(100vh - 240px)' : 'calc(100vh - 460px)' 
+              },
               overflow: 'auto',
             }}
           >

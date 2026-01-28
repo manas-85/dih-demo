@@ -18,6 +18,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark, faArrowUpRightFromSquare, faCalendarDay } from '@fortawesome/pro-regular-svg-icons';
 import { faBookmark } from '@fortawesome/pro-light-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
+import { useSystemScale } from 'src/lib/hooks/use-system-scale';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { TruncatedTypography } from './truncated-typography';
 import { paths } from 'src/paths';
@@ -57,6 +58,7 @@ export default function BookmarkedChatsDialog({
   toggleOption,
 }: BookmarkedChatsDialogProps) {
   const theme = useTheme();
+  const systemScale = useSystemScale();
 
   const handleChatClick = (chat: BookmarkedChat) => {
     if (typeof window !== 'undefined') {
@@ -120,6 +122,7 @@ export default function BookmarkedChatsDialog({
           >
             <TextField
               fullWidth
+              autoFocus
               placeholder='Search Bookmarks...'
               onChange={e => setSearchQuery(e.target.value)}
               value={searchQuery}
@@ -169,7 +172,10 @@ export default function BookmarkedChatsDialog({
               backgroundColor: 'background.paper',
               borderRadius: 2,
               boxShadow: 1,
-              height: '60vh',
+              height: { 
+                lg: systemScale >= 125 ? 'calc(100vh - 240px)' : 'calc(100vh - 460px)', 
+                xl: systemScale >= 125 ? 'calc(100vh - 240px)' : 'calc(100vh - 460px)' 
+              },
               overflow: 'auto',
             }}
           >
