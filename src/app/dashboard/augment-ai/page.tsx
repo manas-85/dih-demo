@@ -33,6 +33,8 @@ import {
   FormControl,
   InputLabel,
   Link,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -53,6 +55,11 @@ import {
   faChartLine,
   faSave,
   faPlus,
+  faFileContract,
+  faTableCells,
+  faList,
+  faMinus,
+  faMaximize,
 } from '@fortawesome/pro-regular-svg-icons';
 import {
   faListCheck,
@@ -67,6 +74,10 @@ import {
   faRefresh,
   faArrowDown,
   faChevronUp,
+  faChevronLeft,
+  faChevronRight,
+  faPlay,
+  faBolt,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
@@ -78,9 +89,25 @@ import Assistant from './components/assistant';
 import Response from './components/response';
 import AssetsResponse from './components/asset-response';
 import SafetyResponse from './components/safety-response';
+import LeaseResponse from './components/lease-response';
 import DynamicGraphs from './components/dynamic-graphs';
 import { Scrollbar } from 'src/components/scrollbar';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
+import SaveDashboardDialog from './components/save-dashboard-dialog';
+import NewDashboardCategoryDialog from './components/new-dashboard-category-dialog';
+import { TruncatedTypography } from './components/truncated-typography';
+import { TruncatedListItemText } from './components/truncated-list-item-text';
+import EditQueriesDialog from './components/edit-queries-dialog';
+import ViewJsonDialog from './components/view-json-dialog';
+import RestoreConfirmationDialog from './components/restore-confirmation-dialog';
+import SearchChatsDialog from './components/search-chats-dialog';
+import BookmarkedChatsDialog from './components/bookmarked-chats-dialog';
+import ModuleToggleButtons from './components/module-toggle-buttons';
+import PromptInputArea from './components/prompt-input-area';
+import AssistantStepsSection from './components/assistant-steps-section';
+import EditMappingsModal from './components/edit-mappings-modal';
+import QuestionHeader from './components/question-header';
+import ConversationHistoryItem from './components/conversation-history-item';
 import { LiPanelLeft } from 'src/icons/li-icons';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { paths } from 'src/paths';
@@ -88,138 +115,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { augmentAiApi } from 'src/app/api/augment-ai';
 import StaticGraphData from './Static-GraphData.json';
 import { useAuthStore } from 'src/lib/stores/auth-store';
-const TruncatedTypography = ({ text, sx, ...props }: { text: string; sx?: any; [key: string]: any }) => {
-  const [isTruncated, setIsTruncated] = useState(false);
-  const textRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const checkTruncation = () => {
-      if (textRef.current) {
-        const element = textRef.current;
-        setIsTruncated(element.scrollHeight > element.clientHeight);
-      }
-    };
-
-    const timeoutId = setTimeout(checkTruncation, 0);
-
-    window.addEventListener('resize', checkTruncation);
-    return () => {
-      clearTimeout(timeoutId);
-      window.removeEventListener('resize', checkTruncation);
-    };
-  }, [text]);
-
-  const typography = (
-    <Typography
-      ref={textRef}
-      {...props}
-      sx={{
-        ...sx,
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        display: '-webkit-box',
-        WebkitLineClamp: 2,
-        WebkitBoxOrient: 'vertical',
-        lineHeight: '1.4',
-      }}
-    >
-      {text}
-    </Typography>
-  );
-
-  if (isTruncated) {
-    return (
-      <Tooltip
-        title={text}
-        placement='right'
-        arrow
-        componentsProps={{
-          tooltip: {
-            sx: {
-              maxWidth: '400px',
-              fontSize: '14px',
-            },
-          },
-        }}
-      >
-        <Box component='span' sx={{ display: 'inline-block', width: '100%' }}>
-          {typography}
-        </Box>
-      </Tooltip>
-    );
-  }
-
-  return typography;
-};
-
-const TruncatedListItemText = ({ text, primaryTypographyProps, ...props }: { text: string; primaryTypographyProps?: any; [key: string]: any }) => {
-  const [isTruncated, setIsTruncated] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const checkTruncation = () => {
-      if (containerRef.current) {
-        const typographyElement = containerRef.current.querySelector('.MuiTypography-root') as HTMLElement;
-        if (typographyElement) {
-          setIsTruncated(typographyElement.scrollHeight > typographyElement.clientHeight);
-        }
-      }
-    };
-
-    const timeoutId = setTimeout(checkTruncation, 0);
-
-    window.addEventListener('resize', checkTruncation);
-    return () => {
-      clearTimeout(timeoutId);
-      window.removeEventListener('resize', checkTruncation);
-    };
-  }, [text]);
-
-  const listItemText = (
-    <Box ref={containerRef} sx={{ width: '100%' }}>
-      <ListItemText
-        {...props}
-        primary={text}
-        primaryTypographyProps={{
-          ...primaryTypographyProps,
-          sx: {
-            ...primaryTypographyProps?.sx,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            lineHeight: '1.4',
-          },
-        }}
-      />
-    </Box>
-  );
-
-  if (isTruncated) {
-    return (
-      <Tooltip
-        title={text}
-        placement='right'
-        arrow
-        componentsProps={{
-          tooltip: {
-            sx: {
-              maxWidth: '400px',
-              fontSize: '14px',
-            },
-          },
-        }}
-      >
-        <Box component='span' sx={{ display: 'block', width: '100%' }}>
-          {listItemText}
-        </Box>
-      </Tooltip>
-    );
-  }
-
-  return listItemText;
-};
+import DashboardCardIcon from './components/dashboard-card-icon';
 
 const Page = () => {
   const router = useRouter();
@@ -229,6 +125,9 @@ const Page = () => {
   const { setComponent, clearComponent, showSnackbar } = useUI<UiContextType>();
   const theme = useTheme();
   const user = useAuthStore(state => state.user);
+
+  // Detect if running on DIH domain
+  const isDihDomain = typeof window !== 'undefined' && window.location.hostname === 'dih.augmentgroup.ai';
 
   // Allowed emails for AI Agents section
   const allowedEmails = [
@@ -268,7 +167,8 @@ const Page = () => {
   const carouselTexts = ['intelligence', 'advantage', 'enterprise'];
   const dashboardCarouselTexts = ['dashboards', 'insights', 'analytics', 'decisions'];
 
-  const aiAgents = [
+  // All AI Agents
+  const allAiAgents = [
     {
       name: 'Portfolio Compass',
       icon: faGear,
@@ -298,6 +198,11 @@ const Page = () => {
       iconBgColor: theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)',
     },
   ];
+
+  // Filter AI Agents based on domain
+  const aiAgents = isDihDomain
+    ? allAiAgents.filter(agent => agent.name === 'Mesec - CDD')
+    : allAiAgents;
   const [viewMode, setViewMode] = useState<'prompt' | 'results'>('prompt');
   const [activeTab, setActiveTab] = useState<'response' | 'sources' | 'steps'>('response');
   const [submittedQuery, setSubmittedQuery] = useState<string>('');
@@ -360,6 +265,11 @@ const Page = () => {
   const [assetAnalyzedImage, setAssetAnalyzedImage] = useState<string | null>(null); // Asset analyzed image
   const [assetFilename, setAssetFilename] = useState<string>(''); // Asset filename from API
   const [isProcessingAsset, setIsProcessingAsset] = useState<boolean>(false); // Asset processing state
+  const [leaseResults, setLeaseResults] = useState<any>(null); // Lease Analysis API results (extracted_data)
+  const [leaseImagePreview, setLeaseImagePreview] = useState<string | null>(null); // Lease uploaded image preview
+  const [leaseAnalyzedImage, setLeaseAnalyzedImage] = useState<string | null>(null); // Lease analyzed image
+  const [leaseFilename, setLeaseFilename] = useState<string>(''); // Lease filename from API
+  const [isProcessingLease, setIsProcessingLease] = useState<boolean>(false); // Lease processing state
   const [isStreaming, setIsStreaming] = useState<boolean>(false); // Track streaming state for stop button
   const stopHandlerRef = useRef<(() => void) | null>(null); // Ref to stop handler from Response component
   const questionTextRef = useRef<HTMLDivElement | null>(null);
@@ -377,6 +287,15 @@ const Page = () => {
   const [showNewDashboardCategoryDialog, setShowNewDashboardCategoryDialog] = useState<boolean>(false);
   const [newDashboardCategoryName, setNewDashboardCategoryName] = useState<string>('');
   const [autoSaveCategory, setAutoSaveCategory] = useState<string | null>(null);
+
+  // Dashboard search and filter states
+  const [dashboardSearchQuery, setDashboardSearchQuery] = useState<string>('');
+  const [dashboardSortFilter, setDashboardSortFilter] = useState<'recent' | 'frequent' | 'recommended'>('recent');
+  const [dashboardViewMode, setDashboardViewMode] = useState<'grid' | 'list'>('grid');
+  const dashboardSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const [categoryCarouselIndices, setCategoryCarouselIndices] = useState<Record<string, number>>({});
+  const [categoryViewAllMode, setCategoryViewAllMode] = useState<Record<string, boolean>>({});
+  const [categoryAnimationDirection, setCategoryAnimationDirection] = useState<Record<string, 'left' | 'right' | null>>({});
 
   // Handler for confirming new dashboard category
   const handleConfirmNewDashboardCategory = () => {
@@ -433,10 +352,24 @@ const Page = () => {
   const [showSaveDashboardModal, setShowSaveDashboardModal] = useState<boolean>(false);
   const [dashboardName, setDashboardName] = useState<string>('');
   const [categoryName, setCategoryName] = useState<string>('');
+  const [categoryDescription, setCategoryDescription] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>('General');
+  const [selectedIcon, setSelectedIcon] = useState<string>('Logomark.svg');
   const [isNewCategoryMode, setIsNewCategoryMode] = useState<boolean>(false);
   const [isSavingDashboard, setIsSavingDashboard] = useState<boolean>(false);
   const [currentVisualsStructure, setCurrentVisualsStructure] = useState<{ kpis: any[]; charts: any[] } | null>(null);
+
+  // Promo card minimize state
+  const [isPromoCardMinimized, setIsPromoCardMinimized] = useState<boolean>(false);
+
+  // Category descriptions mapping (until backend supports category descriptions)
+  const [categoryDescriptions, setCategoryDescriptions] = useState<Record<string, string>>({
+    'General': 'General insights and analytics for your business operations.',
+    'Work Orders': 'Insights into work order volume, status, and execution performance.',
+    'Assets': 'Asset performance, maintenance schedules, and utilization metrics.',
+    'Financial': 'Financial performance, cost analysis, and budget tracking.',
+    'Operations': 'Operational efficiency, productivity, and performance metrics.',
+  });
 
   // Derived list of unique dashboard categories (matches side nav logic)
   const categoryMenuItems = useMemo(() => {
@@ -474,6 +407,27 @@ const Page = () => {
       window.removeEventListener('augmentAiApiCallStarted', handleApiCallStarted);
     };
   }, []);
+
+  // Keyboard shortcut for dashboard search (⌘K or Ctrl+K)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Check for Cmd+K (Mac) or Ctrl+K (Windows/Linux)
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        // Only focus if in dashboard mode and no dashboard is selected
+        if (isDashboardMode && !selectedDashboard && dashboardSearchInputRef.current) {
+          dashboardSearchInputRef.current.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isDashboardMode, selectedDashboard]);
+
+
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
   const dashboardCarouselTrackRef = useRef<HTMLDivElement | null>(null);
@@ -481,8 +435,16 @@ const Page = () => {
 
   const [toggleOption, setToggleOption] = useState<string>(() => {
     if (typeof window !== 'undefined') {
+      const isDih = window.location.hostname === 'dih.augmentgroup.ai';
       const savedToggleOption = localStorage.getItem('augmentAiToggleOption');
-      return savedToggleOption || 'Insight';
+      const option = savedToggleOption || 'Insight';
+
+      // If on DIH domain, ensure module is one of the allowed ones
+      if (isDih && !['Insight', 'Asset', 'Lease'].includes(option)) {
+        return 'Insight';
+      }
+
+      return option;
     }
     return 'Insight';
   });
@@ -508,6 +470,15 @@ const Page = () => {
       setIsProcessingAsset(false);
     }
 
+    if (toggleOption === 'Lease' && newOption !== 'Lease') {
+      console.log('🧹 Clearing Lease data');
+      setLeaseResults(null);
+      setLeaseImagePreview(null);
+      setLeaseAnalyzedImage(null);
+      setLeaseFilename('');
+      setIsProcessingLease(false);
+    }
+
     console.log('🧹 Clearing conversation data for module switch');
     setSubmittedQuery('');
     setFullResponse('');
@@ -526,7 +497,7 @@ const Page = () => {
     setDashboardState(null);
     setIsLoadingDashboardState(false);
 
-    if (newOption !== 'Safety' && newOption !== 'Asset') {
+    if (newOption !== 'Safety' && newOption !== 'Asset' && newOption !== 'Lease') {
       setViewMode('prompt');
     }
 
@@ -543,7 +514,7 @@ const Page = () => {
       setShowSuggestions(false);
     }
 
-    setHideHistory(newOption === 'Safety' || newOption === 'Asset');
+    setHideHistory(newOption === 'Safety' || newOption === 'Asset' || newOption === 'Lease');
 
     setAssistantStepsDone(false);
     setAssistantStepsExpanded(false);
@@ -557,6 +528,7 @@ const Page = () => {
       Hub: 'Augment: Hub',
       Safety: 'Safety',
       Asset: 'Assets',
+      Lease: 'Lease',
       'Portfolio Compass': 'Portfolio Compass',
       'Resource Intelligence': 'Resource Intelligence',
       'Market Pulse': 'Market Pulse',
@@ -588,6 +560,7 @@ const Page = () => {
         Hub: 'Augment: Hub',
         Safety: 'Safety',
         Asset: 'Assets',
+        Lease: 'Lease',
       };
       setSelectedAugmentOption(optionMap[toggleOption] || `Augment: ${toggleOption}`);
     }
@@ -758,14 +731,14 @@ const Page = () => {
   const groupedChatHistory = groupChatsByPeriod(chatHistory);
   const filteredChatHistory = searchQuery.trim()
     ? groupedChatHistory
-        .map(section => {
-          const filteredChats = section.chats.filter(chat => chat.title.toLowerCase().includes(searchQuery.toLowerCase()));
-          return {
-            ...section,
-            chats: filteredChats,
-          };
-        })
-        .filter(section => section.chats.length > 0)
+      .map(section => {
+        const filteredChats = section.chats.filter(chat => chat.title.toLowerCase().includes(searchQuery.toLowerCase()));
+        return {
+          ...section,
+          chats: filteredChats,
+        };
+      })
+      .filter(section => section.chats.length > 0)
     : groupedChatHistory;
 
   const handleNewChatClick = () => {
@@ -790,7 +763,7 @@ const Page = () => {
     setActiveTab('response');
     setBannerVisible(false);
     setConversationHistory([]);
-    setHideHistory(agentName === 'Safety' || agentName === 'Asset');
+    setHideHistory(agentName === 'Safety' || agentName === 'Asset' || agentName === 'Lease');
     setAssistantStepsDone(false);
     setAssistantStepsExpanded(false);
     setAssistantStepsDelayComplete(false);
@@ -1338,9 +1311,19 @@ const Page = () => {
       // If in new category mode, use the categoryName value; otherwise use selectedCategory
       const finalCategory = isNewCategoryMode ? categoryName.trim() : selectedCategory || categoryName.trim();
 
+      // Save category description if it's a new category
+      if (isNewCategoryMode && categoryDescription.trim() && finalCategory) {
+        setCategoryDescriptions(prev => ({
+          ...prev,
+          [finalCategory]: categoryDescription.trim(),
+        }));
+      }
+
       const response = await augmentAiApi.saveDashboard({
         dashboard_name: dashboardName,
         category: finalCategory || null,
+        category_description: categoryDescription?.trim() || null,
+        selected_icon: selectedIcon || null,
         chat_id: currentChatId,
         original_question: submittedQuery || 'Dashboard',
         structure: structure,
@@ -1354,7 +1337,9 @@ const Page = () => {
         // Reset form back to default state
         setDashboardName('');
         setCategoryName('');
+        setCategoryDescription('');
         setSelectedCategory(null);
+        setSelectedIcon('Logomark.svg');
         setIsNewCategoryMode(false);
         setCurrentVisualsStructure(null);
 
@@ -1399,6 +1384,14 @@ const Page = () => {
   };
 
   const isMobileScreen = useMediaQuery('(max-width: 600px)');
+
+  // Reset minimize state when switching from mobile to desktop
+  useEffect(() => {
+    if (!isMobileScreen && isPromoCardMinimized) {
+      setIsPromoCardMinimized(false);
+    }
+  }, [isMobileScreen, isPromoCardMinimized]);
+
   const [bookmarkDialogOpen, setBookmarkDialogOpen] = useState<boolean>(false);
   const [bookmarkSearchQuery, setBookmarkSearchQuery] = useState<string>('');
   const [bookmarkChatHistory, setBookmarkChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: boolean | string | null }>>(
@@ -1600,7 +1593,7 @@ const Page = () => {
         try {
           sessionData = await augmentAiApi.checkSession();
           console.log('📊 Session data received:', sessionData);
-        } catch (sessionError) {}
+        } catch (sessionError) { }
 
         if (!sessionData || !sessionData.authenticated) {
           if (!jwtToken) {
@@ -1978,9 +1971,9 @@ const Page = () => {
             prev.map(prevItem =>
               prevItem.id === item.id
                 ? {
-                    ...prevItem,
-                    showQuestionMore: needsTruncation && !(prevItem.questionExpanded ?? false),
-                  }
+                  ...prevItem,
+                  showQuestionMore: needsTruncation && !(prevItem.questionExpanded ?? false),
+                }
                 : prevItem
             )
           );
@@ -2120,6 +2113,58 @@ const Page = () => {
           console.error('❌ Asset API Error:', err);
         } finally {
           setIsProcessingAsset(false);
+        }
+      })();
+    }
+  }, [assistantStepsDelayComplete, toggleOption, files]);
+
+  useEffect(() => {
+    if (assistantStepsDelayComplete && toggleOption === 'Lease' && files.length > 0 && !leaseResults && !isProcessingLease) {
+      const file = files[0];
+      console.log('🚀 Progress bar complete - triggering Lease API call');
+      console.log('📤 File:', file.name, file.type);
+
+      setIsProcessingLease(true);
+
+      (async () => {
+        try {
+          console.log('📤 ====== CALLING augmentAiApi.uploadLease ======');
+          const result = await augmentAiApi.uploadLease(file);
+
+          console.log('📥 ====== Lease API RESPONSE RECEIVED ======');
+          console.log('📥 Full API Response:', JSON.stringify(result, null, 2));
+
+          if (result.results && result.results.length > 0) {
+            const extractedData = result.results[0].extracted_data;
+            const fileName = result.results[0].filename;
+            const resultImagePath = result.results[0].result_image_path;
+
+            console.log('✅ Setting lease results:', extractedData);
+            console.log('✅ Setting filename:', fileName);
+            console.log('✅ Setting result_image_path:', resultImagePath);
+
+            setLeaseResults(extractedData);
+            setLeaseFilename(fileName);
+
+            const processedImage = resultImagePath.split(/[\\/]/).pop() || '';
+            const baseUrl = augmentAiApi.getBaseUrl();
+            const imagePath = `/UI/static/results/${processedImage}`;
+            const fullImageUrl = `${baseUrl}${imagePath}`;
+            console.log('✅ Setting analyzed image URL:', fullImageUrl);
+            setLeaseAnalyzedImage(fullImageUrl);
+
+            const reader = new FileReader();
+            reader.onload = e => {
+              setLeaseImagePreview(e.target?.result as string);
+            };
+            reader.readAsDataURL(file);
+          } else {
+            console.warn('⚠️ No results in Lease API response');
+          }
+        } catch (err: any) {
+          console.error('❌ Lease API Error:', err);
+        } finally {
+          setIsProcessingLease(false);
         }
       })();
     }
@@ -2689,7 +2734,7 @@ const Page = () => {
 
   const handleFileDrop = (acceptedFiles: File[]) => {
     setFiles(acceptedFiles);
-    if ((toggleOption === 'Safety' || toggleOption === 'Asset') && acceptedFiles.length > 0) {
+    if ((toggleOption === 'Safety' || toggleOption === 'Asset' || toggleOption === 'Lease') && acceptedFiles.length > 0) {
       if (submittedQuery && fullResponse) {
         const newId = `conv-${Date.now()}-${Math.random()}`;
         setConversationHistory(prev => [
@@ -2733,6 +2778,14 @@ const Page = () => {
         setIsProcessingAsset(false);
       }
 
+      if (toggleOption === 'Lease') {
+        setLeaseResults(null);
+        setLeaseImagePreview(null);
+        setLeaseAnalyzedImage(null);
+        setLeaseFilename('');
+        setIsProcessingLease(false);
+      }
+
       setTimeout(() => {
         setSelectedAugmentOption(toggleOption);
         const query =
@@ -2740,7 +2793,9 @@ const Page = () => {
             ? 'Safety Equipment Detection'
             : toggleOption === 'Asset'
               ? 'Intelligent Asset Analysis'
-              : `File upload: ${acceptedFiles.map(f => f.name).join(', ')}`;
+              : toggleOption === 'Lease'
+                ? 'Intelligent Analyzer'
+                : `File upload: ${acceptedFiles.map(f => f.name).join(', ')}`;
         console.log('🔍 Setting submittedQuery:', query);
         assistantCompletedRef.current = false; // Reset when new question is asked
         setSubmittedQuery(query);
@@ -2874,34 +2929,36 @@ const Page = () => {
                       </Stack>
                     </MenuItem>
 
-                    {/* Hub Menu Item */}
-                    <MenuItem
-                      onClick={() => handleAugmentMenuItemClick('Augment: Hub')}
-                      sx={{
-                        px: 2,
-                        py: 1.5,
-                      }}
-                    >
-                      <Stack direction='row' spacing={1.5} alignItems='center'>
-                        <SvgIcon
-                          sx={{
-                            fontSize: '18px',
-                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                          }}
-                        >
-                          <FontAwesomeIcon icon={faBrain} />
-                        </SvgIcon>
-                        <Typography
-                          variant='body2'
-                          sx={{
-                            fontSize: '16px',
-                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                          }}
-                        >
-                          Hub
-                        </Typography>
-                      </Stack>
-                    </MenuItem>
+                    {/* Hub Menu Item - Hide on DIH domain */}
+                    {!isDihDomain && (
+                      <MenuItem
+                        onClick={() => handleAugmentMenuItemClick('Augment: Hub')}
+                        sx={{
+                          px: 2,
+                          py: 1.5,
+                        }}
+                      >
+                        <Stack direction='row' spacing={1.5} alignItems='center'>
+                          <SvgIcon
+                            sx={{
+                              fontSize: '18px',
+                              color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            }}
+                          >
+                            <FontAwesomeIcon icon={faBrain} />
+                          </SvgIcon>
+                          <Typography
+                            variant='body2'
+                            sx={{
+                              fontSize: '16px',
+                              color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            }}
+                          >
+                            Hub
+                          </Typography>
+                        </Stack>
+                      </MenuItem>
+                    )}
 
                     <Divider
                       sx={{
@@ -2930,34 +2987,36 @@ const Page = () => {
                       </Typography>
                     </Box>
 
-                    {/* Safety Detection Menu Item */}
-                    <MenuItem
-                      onClick={() => handleAugmentMenuItemClick('Safety')}
-                      sx={{
-                        px: 2,
-                        py: 1.5,
-                      }}
-                    >
-                      <Stack direction='row' spacing={1.5} alignItems='center'>
-                        <SvgIcon
-                          sx={{
-                            fontSize: '18px',
-                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                          }}
-                        >
-                          <FontAwesomeIcon icon={faHardHat} />
-                        </SvgIcon>
-                        <Typography
-                          variant='body2'
-                          sx={{
-                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                            fontSize: '16px',
-                          }}
-                        >
-                          Safety
-                        </Typography>
-                      </Stack>
-                    </MenuItem>
+                    {/* Safety Detection Menu Item - Hide on DIH domain */}
+                    {!isDihDomain && (
+                      <MenuItem
+                        onClick={() => handleAugmentMenuItemClick('Safety')}
+                        sx={{
+                          px: 2,
+                          py: 1.5,
+                        }}
+                      >
+                        <Stack direction='row' spacing={1.5} alignItems='center'>
+                          <SvgIcon
+                            sx={{
+                              fontSize: '18px',
+                              color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            }}
+                          >
+                            <FontAwesomeIcon icon={faHardHat} />
+                          </SvgIcon>
+                          <Typography
+                            variant='body2'
+                            sx={{
+                              color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                              fontSize: '16px',
+                            }}
+                          >
+                            Safety
+                          </Typography>
+                        </Stack>
+                      </MenuItem>
+                    )}
 
                     {/* Asset Detection Menu Item */}
                     <MenuItem
@@ -2988,69 +3047,97 @@ const Page = () => {
                       </Stack>
                     </MenuItem>
 
-                    {shouldShowAIAgents && [
-                        <Divider
-                          key="agents-divider"
+                    <MenuItem
+                      onClick={() => handleAugmentMenuItemClick('Lease')}
+                      sx={{
+                        px: 2,
+                        py: 1.5,
+                      }}
+                    >
+                      <Stack direction='row' spacing={1.5} alignItems='center'>
+                        <SvgIcon
                           sx={{
-                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                          }}
-                        />,
-
-                        /* AUGMENT Agents Separator - Only visible for allowed emails */
-                        <Box
-                          key="agents-header"
-                          sx={{
-                            px: 2,
-                            py: 1,
+                            fontSize: '18px',
+                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
                           }}
                         >
-                          <Typography
-                            variant='caption'
-                            sx={{
-                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0, 0, 0, 0.6)',
-                              fontWeight: 500,
-                              fontSize: '14px',
-                              textTransform: 'uppercase',
-                              letterSpacing: '0.5px',
-                            }}
-                          >
-                            Agents
-                          </Typography>
-                        </Box>,
+                          <FontAwesomeIcon icon={faFileContract} />
+                        </SvgIcon>
+                        <Typography
+                          variant='body2'
+                          sx={{
+                            color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                            fontSize: '16px',
+                          }}
+                        >
+                          Lease
+                        </Typography>
+                      </Stack>
+                    </MenuItem>
 
-                        /* AI Agents Menu Items */
-                        ...aiAgents.map((agent) => (
-                          <MenuItem
-                            key={agent.name}
-                            onClick={() => handleAugmentMenuItemClick(agent.name)}
-                            sx={{
-                              px: 2,
-                              py: 1.5,
-                            }}
-                          >
-                            <Stack direction='row' spacing={1.5} alignItems='center'>
-                              <Avatar
-                                sx={{
-                                  width: 20,
-                                  height: 20,
-                                  minHeight: 'auto',
-                                  minWidth: 'auto',
-                                }}
-                                src={agent.avatar}
-                                alt={agent.name}
-                              />
-                              <Typography
-                                variant='body2'
-                                sx={{
-                                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                                  fontSize: '16px',
-                                }}
-                              >
-                                {agent.name}
-                              </Typography>
-                            </Stack>
-                          </MenuItem>
-                        )),
+                    {shouldShowAIAgents && [
+                      <Divider
+                        key="agents-divider"
+                        sx={{
+                          borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                        }}
+                      />,
+
+                      /* AUGMENT Agents Separator - Only visible for allowed emails */
+                      <Box
+                        key="agents-header"
+                        sx={{
+                          px: 2,
+                          py: 1,
+                        }}
+                      >
+                        <Typography
+                          variant='caption'
+                          sx={{
+                            color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0, 0, 0, 0.6)',
+                            fontWeight: 500,
+                            fontSize: '14px',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px',
+                          }}
+                        >
+                          Agents
+                        </Typography>
+                      </Box>,
+
+                      /* AI Agents Menu Items */
+                      ...aiAgents.map((agent) => (
+                        <MenuItem
+                          key={agent.name}
+                          onClick={() => handleAugmentMenuItemClick(agent.name)}
+                          sx={{
+                            px: 2,
+                            py: 1.5,
+                          }}
+                        >
+                          <Stack direction='row' spacing={1.5} alignItems='center'>
+                            <Avatar
+                              sx={{
+                                width: 20,
+                                height: 20,
+                                minHeight: 'auto',
+                                minWidth: 'auto',
+                              }}
+                              src={agent.avatar}
+                              alt={agent.name}
+                            />
+                            <Typography
+                              variant='body2'
+                              sx={{
+                                color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                                fontSize: '16px',
+                              }}
+                            >
+                              {agent.name}
+                            </Typography>
+                          </Stack>
+                        </MenuItem>
+                      )),
                     ]}
                   </Menu>
                 </>
@@ -3493,17 +3580,24 @@ const Page = () => {
                       direction='column'
                       justifyContent='center'
                       alignItems='center'
-                      gap={0}
+                      gap={3}
                       sx={{
                         width: '100%',
                         minHeight: '500px',
-                        px: 2,
                         maxWidth: '1200px',
                         mx: 'auto',
                       }}
                     >
                       {/* Logo + Carousel Text */}
-                      <Stack direction='row' justifyContent='center' alignItems='center' gap={1}>
+                      <Stack 
+                        direction='row' 
+                        justifyContent='center' 
+                        alignItems='center' 
+                        gap={1}
+                        sx={{ 
+                          pt: isMobileScreen ? 3 : 0 
+                        }}
+                      >
                         <Box>
                           <img
                             src='/assets/augment-logo/Vector-black.svg'
@@ -3575,9 +3669,591 @@ const Page = () => {
                           </Box>
                         </Box>
                       </Stack>
+
+                      {/* AI Dashboard Creator Promo Card */}
+                      <Box
+                        sx={{
+                          width: isMobileScreen ? '100%' : '65%',
+                          mx: 'auto',
+                          px: isMobileScreen ? 2 : 0,
+                        }}
+                      >
+                        <Paper
+                          elevation={0}
+                          sx={{
+                            borderRadius: '16px',
+                            border: '1px solid',
+                            borderColor: 'primary.dark',
+                            backgroundColor: 'transparent',
+                            p: isMobileScreen ? 2 : 2,
+                            display: 'flex',
+                            flexDirection: isMobileScreen ? 'column' : 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: isMobileScreen ? 2 : 1,
+                            overflow: 'hidden',
+                            position: 'relative',
+                            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                            height: (isMobileScreen && isPromoCardMinimized) ? '60px' : 'auto',
+                            minHeight: (isMobileScreen && isPromoCardMinimized) ? '60px' : 'auto',
+                          }}
+                        >
+                          {/* Minimize/Maximize Button - Mobile Only */}
+                          {isMobileScreen && (
+                            <IconButton
+                              onClick={() => setIsPromoCardMinimized(!isPromoCardMinimized)}
+                              sx={{
+                                position: 'absolute',
+                                top: isPromoCardMinimized ? '50%' : 8,
+                                right: 8,
+                                transform: isPromoCardMinimized ? 'translateY(-50%)' : 'none',
+                                width: '32px',
+                                height: '32px',
+                                // backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)',
+                                // border: '1px solid',
+                                // borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.1)',
+                                zIndex: 20, // Higher than overlay
+                                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                '&:hover': {
+                                  backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.08)',
+                                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.2)',
+                                },
+                              }}
+                            >
+                              <SvgIcon sx={{ fontSize: '16px', color: theme.palette.text.secondary }}>
+                                <FontAwesomeIcon icon={isPromoCardMinimized ? faMaximize : faMinus} />
+                              </SvgIcon>
+                            </IconButton>
+                          )}
+
+                          {/* Minimized State Title - Mobile Only */}
+                          {isMobileScreen && isPromoCardMinimized && (
+                            <Typography
+                              variant='body2'
+                              sx={{
+                                position: 'absolute',
+                                top: '50%',
+                                left: 2,
+                                right: 52, // Leave space for the button (32px + 8px padding + 12px margin)
+                                transform: 'translateY(-50%)',
+                                fontSize: '14px',
+                                fontWeight: 600,
+                                color: theme.palette.primary.dark,
+                                zIndex: 5,
+                                opacity: 1,
+                                transition: 'opacity 0.3s ease 0.1s', // Slight delay for smooth appearance
+                                textAlign: 'center',
+                                px: 2, // Add horizontal padding
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              AI Dashboard Creator
+                            </Typography>
+                          )}
+
+                          {/* Content - Hidden when minimized on mobile */}
+                          <Stack 
+                            direction='column' 
+                            gap={1} 
+                            sx={{ 
+                              flex: 1, 
+                              zIndex: 1,
+                              opacity: (isMobileScreen && isPromoCardMinimized) ? 0 : 1,
+                              transform: (isMobileScreen && isPromoCardMinimized) ? 'translateY(-10px)' : 'translateY(0)',
+                              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                              pointerEvents: (isMobileScreen && isPromoCardMinimized) ? 'none' : 'auto',
+                              visibility: (isMobileScreen && isPromoCardMinimized) ? 'hidden' : 'visible',
+                            }}
+                          >
+                            {/* New Badge and Title */}
+                            <Stack direction='row' gap={1} alignItems='flex-start' sx={{ width: '100%' }}>
+                              <Box
+                                sx={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  px: 1.5,
+                                  py: 0.5,
+                                  borderRadius: '6px',
+                                  border: '1px solid',
+                                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#e0e0e0',
+                                  backgroundColor: 'transparent',
+                                  width: 'fit-content',
+                                  flexShrink: 0,
+                                }}
+                              >
+                                <Typography
+                                  variant='caption'
+                                  sx={{
+                                    fontSize: '12px',
+                                    fontWeight: 600,
+                                    color: theme.palette.text.primary,
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.5px',
+                                  }}
+                                >
+                                  New
+                                </Typography>
+                              </Box>
+                              <Stack direction='column' gap={0.5} sx={{ flex: 1 }}>
+                                {/* Title */}
+                                <Typography
+                                  variant='h6'
+                                  sx={{
+                                    fontSize: isMobileScreen ? '14px' : '16px',
+                                    fontWeight: 600,
+                                    color: theme.palette.primary.dark,
+                                    lineHeight: 1.3,
+                                  }}
+                                >
+                                  Generate AI-powered dashboards using conversational inputs.
+                                </Typography>
+                                <Typography
+                                  variant='body2'
+                                  sx={{
+                                    fontSize: isMobileScreen ? '12px' : '14px',
+                                    color: theme.palette.text.secondary,
+                                    lineHeight: 1.4,
+                                  }}
+                                >
+                                  Script Bot Creator orchestrates the required bots seamlessly.
+                                </Typography>
+                              </Stack>
+                            </Stack>
+
+                            {/* Action Buttons */}
+                            <Stack
+                              direction={isMobileScreen ? 'column' : 'row'}
+                              gap={isMobileScreen ? 1.5 : 2}
+                              sx={{ mt: 1.5, width: isMobileScreen ? '100%' : 'auto' }}
+                            >
+                              <Button
+                                size='medium'
+                                variant='contained'
+                                onClick={handleNewChatClick}
+                                sx={{
+                                  width: isMobileScreen ? '100%' : 'auto',
+                                  py: isMobileScreen ? 1.5 : 1.2,
+                                  px: isMobileScreen ? 3 : 2.5,
+                                  fontSize: isMobileScreen ? '16px' : '14px',
+                                  fontWeight: 600,
+                                  borderRadius: '8px',
+                                  textTransform: 'none',
+                                }}
+                              >
+                                Create
+                              </Button>
+                              <Button
+                                size='medium'
+                                variant='outlined'
+                                sx={{
+                                  width: isMobileScreen ? '100%' : 'auto',
+                                  py: isMobileScreen ? 1.5 : 1.2,
+                                  px: isMobileScreen ? 3 : 2.5,
+                                  fontSize: isMobileScreen ? '16px' : '14px',
+                                  fontWeight: 500,
+                                  borderRadius: '8px',
+                                  textTransform: 'none',
+                                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#e0e0e0',
+                                  color: theme.palette.text.primary,
+                                  backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : 'common.white',
+                                  '&:hover': {
+                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : '#bdbdbd',
+                                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                  },
+                                }}
+                              >
+                                Browse examples
+                              </Button>
+                            </Stack>
+                          </Stack>
+
+                          {/* Thumbnail - Desktop: Right Side, Mobile: Below buttons */}
+                          <Box
+                            sx={{
+                              border: '1px solid',
+                              borderColor: theme.palette.primary.dark,
+                              position: 'relative',
+                              width: isMobileScreen ? '100%' : '120px',
+                              height: isMobileScreen ? '140px' : '94px',
+                              borderRadius: '12px',
+                              overflow: 'hidden',
+                              flexShrink: 0,
+                              backgroundImage: 'url(/assets/ai-images/thumbnail.jpg)',
+                              backgroundSize: 'cover',
+                              backgroundPosition: 'center',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              opacity: (isMobileScreen && isPromoCardMinimized) ? 0 : 1,
+                              transform: (isMobileScreen && isPromoCardMinimized) ? 'scale(0.8)' : 'scale(1)',
+                              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                              pointerEvents: (isMobileScreen && isPromoCardMinimized) ? 'none' : 'auto',
+                              visibility: (isMobileScreen && isPromoCardMinimized) ? 'hidden' : 'visible',
+                            }}
+                          >
+                            {/* Play button overlay */}
+                            <Box
+                              sx={{
+                                width: isMobileScreen ? '50px' : '40px',
+                                height: isMobileScreen ? '50px' : '40px',
+                                borderRadius: '50%',
+                                backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                                transition: 'all 0.3s ease',
+                                backdropFilter: 'blur(4px)',
+                                '&:hover': {
+                                  transform: 'scale(1.1)',
+                                  backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                                },
+                              }}
+                            >
+                              <FontAwesomeIcon
+                                icon={faPlay}
+                                style={{
+                                  fontSize: isMobileScreen ? '20px' : '16px',
+                                  color: '#ffffff',
+                                  marginLeft: '2px', // Slight offset for play icon centering
+                                }}
+                              />
+                            </Box>
+                          </Box>
+                        </Paper>
+                      </Box>
+
+                      {/* Dashboard Search and Filters */}
+                      <Stack direction='column' gap={2} sx={{
+                        width: '100%', maxWidth: '1200px', mx: 'auto'
+                      }}>
+                        <Typography
+                          variant='h6'
+                          sx={{
+                            fontWeight: 600,
+                            fontSize: '18px',
+                            color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
+                            px: isMobileScreen ? 2 : 2,
+                          }}
+                        >
+                          Dashboards List
+                        </Typography>
+                        <Box
+                          sx={{
+                            width: '100%',
+                            px: isMobileScreen ? 0 : 0,
+                            backgroundColor: isMobileScreen
+                              ? 'transparent'
+                              : theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                            borderRadius: isMobileScreen ? '0px' : '12px',
+                            boxShadow: isMobileScreen
+                              ? 'none'
+                              : theme.palette.mode === 'dark'
+                                ? '0px 2px 8px rgba(0, 0, 0, 0.3)'
+                                : '0px 2px 8px rgba(0, 0, 0, 0.08)',
+                          }}
+                        >
+                          <Stack
+                            p={isMobileScreen ? 0 : 1}
+                            direction={isMobileScreen ? 'column' : 'row'}
+                            alignItems={isMobileScreen ? 'stretch' : 'center'}
+                            justifyContent='space-between'
+                            gap={isMobileScreen ? 2 : 2}
+                            sx={{
+                              flexWrap: isMobileScreen ? 'nowrap' : 'nowrap',
+                            }}
+                          >
+                            {/* Search Input */}
+                            <Box
+                              sx={{
+                                position: 'relative',
+                                width: isMobileScreen ? '100%' : 'auto',
+                                minWidth: isMobileScreen ? '100%' : '250px',
+                                order: isMobileScreen ? 1 : 1,
+                                px: isMobileScreen ? 2 : 0,
+                              }}
+                            >
+                              <OutlinedInput
+                                inputRef={dashboardSearchInputRef}
+                                placeholder='Search'
+                                value={dashboardSearchQuery}
+                                onChange={(e) => setDashboardSearchQuery(e.target.value)}
+                                startAdornment={
+                                  <FontAwesomeIcon
+                                    icon={faMagnifyingGlass}
+                                    style={{
+                                      fontSize: '16px',
+                                      color: theme.palette.text.secondary,
+                                      marginRight: '8px',
+                                    }}
+                                  />
+                                }
+                                endAdornment={
+                                  !isMobileScreen && (
+                                    <Typography
+                                      variant='caption'
+                                      sx={{
+                                        fontSize: '12px',
+                                        color: theme.palette.text.secondary,
+                                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                                        px: 0.75,
+                                        py: 0.25,
+                                        borderRadius: '4px',
+                                        fontWeight: 500,
+                                      }}
+                                    >
+                                      ⌘K
+                                    </Typography>
+                                  )
+                                }
+                                sx={{
+                                  width: isMobileScreen ? '100%' : 'auto',
+                                  height: '40px',
+                                  fontSize: '14px',
+                                  backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
+                                  borderRadius: '8px',
+                                  '& .MuiOutlinedInput-notchedOutline': {
+                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                  },
+                                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#bdbdbd',
+                                  },
+                                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                    borderColor: theme.palette.primary.main,
+                                    borderWidth: '1px',
+                                  },
+                                }}
+                              />
+                            </Box>
+
+                            {/* Filter Buttons */}
+                            <Stack
+                              direction='row'
+                              alignItems='center'
+                              gap={1.5}
+                              sx={{
+                                flex: isMobileScreen ? 'none' : '1 1 auto',
+                                width: isMobileScreen ? '100%' : 'auto',
+                                justifyContent: isMobileScreen ? 'center' : 'flex-end',
+                                order: isMobileScreen ? 2 : 2,
+                                px: isMobileScreen ? 2 : 0,
+                              }}
+                            >
+                              {/* Filter Toggle Buttons */}
+                              <ToggleButtonGroup
+                                value={dashboardSortFilter}
+                                exclusive
+                                onChange={(e, newValue) => {
+                                  if (newValue !== null) {
+                                    setDashboardSortFilter(newValue);
+                                  }
+                                }}
+                                sx={{
+                                  width: isMobileScreen ? '100%' : 'auto',
+                                  '& .MuiToggleButtonGroup-grouped': {
+                                    border: '1px solid',
+                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                    flex: isMobileScreen ? 1 : 'none',
+                                    '&:not(:first-of-type)': {
+                                      borderLeft: '1px solid',
+                                      borderLeftColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                      marginLeft: '-1px',
+                                    },
+                                    '&:first-of-type': {
+                                      borderTopLeftRadius: '8px',
+                                      borderBottomLeftRadius: '8px',
+                                    },
+                                    '&:last-of-type': {
+                                      borderTopRightRadius: '8px',
+                                      borderBottomRightRadius: '8px',
+                                    },
+                                  },
+                                }}
+                              >
+                                <ToggleButton
+                                  value='recent'
+                                  sx={{
+                                    height: '40px',
+                                    px: isMobileScreen ? 0.5 : 2,
+                                    fontSize: isMobileScreen ? '11px' : '14px',
+                                    fontWeight: 500,
+                                    textTransform: 'none',
+                                    whiteSpace: 'nowrap',
+                                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'common.white',
+                                    color: theme.palette.mode === 'dark' ? 'text.primary' : '#666666',
+                                    '&.Mui-selected': {
+                                      color: '#ffffff',
+                                      backgroundColor: theme.palette.primary.main,
+                                      '&:hover': {
+                                        backgroundColor: theme.palette.primary.dark,
+                                      },
+                                    },
+                                    '&:hover': {
+                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                    },
+                                  }}
+                                >
+                                  Recent
+                                </ToggleButton>
+                                <ToggleButton
+                                  value='frequent'
+                                  sx={{
+                                    height: '40px',
+                                    px: isMobileScreen ? 0.5 : 2,
+                                    fontSize: isMobileScreen ? '11px' : '14px',
+                                    fontWeight: 500,
+                                    textTransform: 'none',
+                                    whiteSpace: 'nowrap',
+                                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'common.white',
+                                    color: theme.palette.mode === 'dark' ? 'text.primary' : '#666666',
+                                    '&.Mui-selected': {
+                                      color: '#ffffff',
+                                      backgroundColor: theme.palette.primary.main,
+                                      '&:hover': {
+                                        backgroundColor: theme.palette.primary.dark,
+                                      },
+                                    },
+                                    '&:hover': {
+                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                    },
+                                  }}
+                                >
+                                  <FontAwesomeIcon
+                                    icon={faStar}
+                                    style={{
+                                      fontSize: isMobileScreen ? '10px' : '14px',
+                                      marginRight: isMobileScreen ? '3px' : '6px',
+                                    }}
+                                  />
+                                  {isMobileScreen ? 'Frequent' : 'Most Frequent'}
+                                </ToggleButton>
+                                <ToggleButton
+                                  value='recommended'
+                                  sx={{
+                                    height: '40px',
+                                    px: isMobileScreen ? 0.5 : 2,
+                                    fontSize: isMobileScreen ? '11px' : '14px',
+                                    fontWeight: 500,
+                                    textTransform: 'none',
+                                    whiteSpace: 'nowrap',
+                                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'common.white',
+                                    color: theme.palette.mode === 'dark' ? 'text.primary' : '#666666',
+                                    '&.Mui-selected': {
+                                      color: '#ffffff',
+                                      backgroundColor: theme.palette.primary.main,
+                                      '&:hover': {
+                                        backgroundColor: theme.palette.primary.dark,
+                                      },
+                                    },
+                                    '&:hover': {
+                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                    },
+                                  }}
+                                >
+                                  <FontAwesomeIcon
+                                    icon={faBolt}
+                                    style={{
+                                      fontSize: isMobileScreen ? '10px' : '14px',
+                                      marginRight: isMobileScreen ? '3px' : '6px',
+                                    }}
+                                  />
+                                  Recommended
+                                </ToggleButton>
+                              </ToggleButtonGroup>
+
+                              {/* View Toggle Buttons */}
+                              {/* <ToggleButtonGroup
+                                value={dashboardViewMode}
+                                exclusive
+                                onChange={(e, newValue) => {
+                                  if (newValue !== null) {
+                                    setDashboardViewMode(newValue);
+                                  }
+                                }}
+                                sx={{
+                                  '& .MuiToggleButtonGroup-grouped': {
+                                    border: '1px solid',
+                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                    '&:not(:first-of-type)': {
+                                      borderLeft: '1px solid',
+                                      borderLeftColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                      marginLeft: '-1px',
+                                    },
+                                    '&:first-of-type': {
+                                      borderTopLeftRadius: '8px',
+                                      borderBottomLeftRadius: '8px',
+                                    },
+                                    '&:last-of-type': {
+                                      borderTopRightRadius: '8px',
+                                      borderBottomRightRadius: '8px',
+                                    },
+                                  },
+                                }}
+                              >
+                                <ToggleButton
+                                  value='grid'
+                                  sx={{
+                                    width: '40px',
+                                    height: '40px',
+                                    padding: 0,
+                                    color: theme.palette.text.secondary,
+                                    '&.Mui-selected': {
+                                      color: '#ffffff',
+                                      backgroundColor: theme.palette.primary.main,
+                                      '&:hover': {
+                                        backgroundColor: theme.palette.primary.dark,
+                                      },
+                                    },
+                                    '&:hover': {
+                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                    },
+                                  }}
+                                >
+                                  <FontAwesomeIcon
+                                    icon={faTableCells}
+                                    style={{
+                                      fontSize: '16px',
+                                    }}
+                                  />
+                                </ToggleButton>
+                                <ToggleButton
+                                  value='list'
+                                  sx={{
+                                    width: '40px',
+                                    height: '40px',
+                                    padding: 0,
+                                    color: theme.palette.text.secondary,
+                                    '&.Mui-selected': {
+                                      color: '#ffffff',
+                                      backgroundColor: theme.palette.primary.main,
+                                      '&:hover': {
+                                        backgroundColor: theme.palette.primary.dark,
+                                      },
+                                    },
+                                    '&:hover': {
+                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                    },
+                                  }}
+                                >
+                                  <FontAwesomeIcon
+                                    icon={faList}
+                                    style={{
+                                      fontSize: '16px',
+                                    }}
+                                  />
+                                </ToggleButton>
+                              </ToggleButtonGroup> */}
+                            </Stack>
+                          </Stack>
+                        </Box>
+                      </Stack>
+
                       <Scrollbar
                         sx={{
-                          height: 'calc(100vh - 350px)',
+                          height: isPromoCardMinimized ? 'calc(100vh - 400px)' : 'calc(100vh - 500px)',
                           overflowX: 'hidden',
                           width: '100%',
                           '& .simplebar-scrollbar:before': {
@@ -3809,31 +4485,17 @@ const Page = () => {
                         {/* Saved Dashboards Section */}
                         {isDashboardMode && !selectedDashboard && (
                           <Stack
-                            px={isMobileScreen ? 2 : 0}
+                            px={0}
                             direction='column'
                             gap={0}
                             sx={{
-                              mt: isMobileScreen ? 1 : 4,
-                              mb: 4,
+                              mt: isMobileScreen ? 1 : 2,
+                              mb: 2,
                               width: '100%',
                               maxWidth: '1200px',
                               mx: 'auto',
                             }}
                           >
-                            {/* Subtitle */}
-                            {/* <Stack direction='column' alignItems='center' gap={1}>
-                            <Typography
-                              variant='body1'
-                              sx={{
-                                color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
-                                textAlign: 'center',
-                                fontSize: '16px',
-                                maxWidth: '600px',
-                              }}
-                            >
-                              Select a dashboard to view your analytics and insights.
-                            </Typography>
-                          </Stack> */}
 
                             {/* Dashboard Cards */}
                             {isLoadingDashboards ? (
@@ -3854,8 +4516,35 @@ const Page = () => {
                             ) : (
                               <>
                                 {(() => {
+                                  // Filter dashboards based on search query
+                                  let filteredDashboards = dashboards;
+
+                                  if (dashboardSearchQuery.trim()) {
+                                    const searchLower = dashboardSearchQuery.toLowerCase().trim();
+                                    filteredDashboards = dashboards.filter(dashboard =>
+                                      dashboard.dashboard_name.toLowerCase().includes(searchLower) ||
+                                      dashboard.original_question?.toLowerCase().includes(searchLower) ||
+                                      dashboard.category?.toLowerCase().includes(searchLower)
+                                    );
+                                  }
+
+                                  // Sort dashboards based on selected filter
+                                  const sortedDashboards = [...filteredDashboards].sort((a, b) => {
+                                    if (dashboardSortFilter === 'recent') {
+                                      // Sort by created_at date (most recent first)
+                                      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+                                    } else if (dashboardSortFilter === 'frequent') {
+                                      // For now, sort by name alphabetically (can be enhanced with usage data later)
+                                      return a.dashboard_name.localeCompare(b.dashboard_name);
+                                    } else if (dashboardSortFilter === 'recommended') {
+                                      // For now, sort by name alphabetically (can be enhanced with recommendation algorithm later)
+                                      return a.dashboard_name.localeCompare(b.dashboard_name);
+                                    }
+                                    return 0;
+                                  });
+
                                   // Group dashboards by category - dashboards without category go to "General"
-                                  const groupedDashboards = dashboards.reduce(
+                                  const groupedDashboards = sortedDashboards.reduce(
                                     (acc, dashboard) => {
                                       const category = dashboard.category || 'General';
                                       if (!acc[category]) {
@@ -3879,163 +4568,474 @@ const Page = () => {
                                     return a.localeCompare(b);
                                   });
 
+                                  // Check if no results after filtering
+                                  if (sortedCategories.length === 0) {
+                                    return (
+                                      <Typography
+                                        variant='body2'
+                                        sx={{
+                                          color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
+                                          textAlign: 'center',
+                                          py: 4,
+                                        }}
+                                      >
+                                        No dashboards found matching "{dashboardSearchQuery}". Try a different search term.
+                                      </Typography>
+                                    );
+                                  }
+
                                   return (
                                     <>
                                       {sortedCategories.map((category, categoryIndex) => {
                                         const categoryDashboards = groupedDashboards[category];
-                                        const isExpanded = expandedCategories[category] ?? false;
-                                        const hasMoreThan8 = categoryDashboards.length > 8;
+                                        const totalCount = categoryDashboards.length;
+                                        const isViewAllMode = categoryViewAllMode[category] || false;
+                                        const carouselIndex = categoryCarouselIndices[category] || 0;
+                                        const animationDirection = categoryAnimationDirection[category] || null;
+                                        const dashboardsPerPage = 4;
+                                        const totalPages = Math.ceil(totalCount / dashboardsPerPage);
+                                        const canGoPrev = carouselIndex > 0;
+                                        const canGoNext = carouselIndex < totalPages - 1;
+                                        const hasMoreThanFour = totalCount > 4;
 
-                                        // Show first 8 dashboards if not expanded, all if expanded
-                                        const visibleDashboards = isExpanded ? categoryDashboards : categoryDashboards.slice(0, 8);
+                                        // Show all dashboards if in view all mode, otherwise show 4 at a time based on carousel index
+                                        let visibleDashboards;
+                                        if (isViewAllMode) {
+                                          visibleDashboards = categoryDashboards;
+                                        } else {
+                                          const startIndex = carouselIndex * dashboardsPerPage;
+                                          const endIndex = startIndex + dashboardsPerPage;
+                                          visibleDashboards = categoryDashboards.slice(startIndex, endIndex);
+                                        }
+
+                                        const handlePrevious = () => {
+                                          if (canGoPrev) {
+                                            setCategoryAnimationDirection(prev => ({
+                                              ...prev,
+                                              [category]: 'right',
+                                            }));
+                                            setCategoryCarouselIndices(prev => ({
+                                              ...prev,
+                                              [category]: carouselIndex - 1,
+                                            }));
+                                            // Clear animation direction after animation completes
+                                            setTimeout(() => {
+                                              setCategoryAnimationDirection(prev => ({
+                                                ...prev,
+                                                [category]: null,
+                                              }));
+                                            }, 600);
+                                          }
+                                        };
+
+                                        const handleNext = () => {
+                                          if (canGoNext) {
+                                            setCategoryAnimationDirection(prev => ({
+                                              ...prev,
+                                              [category]: 'left',
+                                            }));
+                                            setCategoryCarouselIndices(prev => ({
+                                              ...prev,
+                                              [category]: carouselIndex + 1,
+                                            }));
+                                            // Clear animation direction after animation completes
+                                            setTimeout(() => {
+                                              setCategoryAnimationDirection(prev => ({
+                                                ...prev,
+                                                [category]: null,
+                                              }));
+                                            }, 600);
+                                          }
+                                        };
+
+                                        const handleViewAll = () => {
+                                          // Toggle view all mode
+                                          setCategoryViewAllMode(prev => ({
+                                            ...prev,
+                                            [category]: !prev[category],
+                                          }));
+                                          // Reset carousel index when toggling
+                                          if (isViewAllMode) {
+                                            setCategoryCarouselIndices(prev => ({
+                                              ...prev,
+                                              [category]: 0,
+                                            }));
+                                          }
+                                        };
 
                                         return (
-                                          <Box key={category} sx={{ width: '100%', mt: categoryIndex === 0 ? 2 : 4 }}>
+                                          <Box key={category} sx={{ width: '100%', mt: categoryIndex === 0 ? 2 : 5 }}>
                                             {/* Category Heading */}
-                                            <Typography
-                                              variant='body2'
-                                              sx={{
-                                                fontWeight: 600,
-                                                fontSize: '16px',
-                                                color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
-                                                textAlign: 'left',
-                                                mb: 2,
-                                              }}
-                                            >
-                                              {category} category : Your Saved {category} Dashboards
-                                            </Typography>
+                                            {isMobileScreen ? (
+                                              // Mobile Layout - Vertical stacking
+                                              <Stack
+                                                px={2}
+                                                direction='column'
+                                                gap={1}
+                                                sx={{ mb: 2 }}
+                                              >
+                                                {/* Category Title */}
+                                                <Typography
+                                                  variant='body1'
+                                                  sx={{
+                                                    fontWeight: 600,
+                                                    fontSize: '16px',
+                                                    color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
+                                                    textAlign: 'left',
+                                                  }}
+                                                >
+                                                  {category}
+                                                </Typography>
 
-                                            {/* Dashboard Cards Grid */}
-                                            <Grid container spacing={2}>
-                                              {visibleDashboards.map(dashboard => {
-                                                const isSelected = selectedDashboard?.dashboard_id === dashboard.dashboard_id;
-                                                return (
-                                                  <Grid item xs={12} sm={6} md={3} key={dashboard.dashboard_id}>
-                                                    <Paper
-                                                      elevation={0}
-                                                      onClick={() => {
-                                                        if (typeof window !== 'undefined') {
-                                                          window.dispatchEvent(
-                                                            new CustomEvent('augmentAiLoadDashboard', {
-                                                              detail: {
-                                                                dashboard_id: dashboard.dashboard_id,
-                                                                dashboard_name: dashboard.dashboard_name,
-                                                              },
-                                                            })
-                                                          );
-                                                        }
-                                                      }}
+                                                {/* Category Description */}
+                                                <Typography
+                                                  variant='caption'
+                                                  sx={{
+                                                    fontWeight: 400,
+                                                    fontSize: '11px',
+                                                    color: theme.palette.text.secondary,
+                                                    textAlign: 'left',
+                                                    lineHeight: 1.3,
+                                                  }}
+                                                >
+                                                  {categoryDescriptions[category] || 'Insights and analytics for your business operations.'}
+                                                </Typography>
+
+                                                {/* Controls - View All and Navigation */}
+                                                {hasMoreThanFour && (
+                                                  <Stack
+                                                    direction='row'
+                                                    alignItems='center'
+                                                    justifyContent='space-between'
+                                                    sx={{ mt: 0.5 }}
+                                                  >
+                                                    {/* View All/Less Link */}
+                                                    <Link
+                                                      component='button'
+                                                      type='button'
+                                                      onClick={handleViewAll}
                                                       sx={{
-                                                        px: 2,
-                                                        py: 1.5,
-                                                        borderRadius: '20px',
-                                                        border: isSelected ? '2px solid' : '1px solid',
-                                                        borderColor: isSelected
-                                                          ? theme.palette.primary.main
-                                                          : theme.palette.mode === 'dark'
-                                                            ? 'rgba(255, 255, 255, 0.1)'
-                                                            : '#e0e0e0',
-                                                        backgroundColor: isSelected
-                                                          ? theme.palette.mode === 'dark'
-                                                            ? theme.palette.common.white
-                                                            : theme.palette.common.white
-                                                          : theme.palette.mode === 'dark'
-                                                            ? 'rgba(255, 255, 255, 0.05)'
-                                                            : '#ffffff',
-                                                        display: 'flex',
-                                                        flexDirection: 'row',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'flex-start',
-                                                        gap: 2,
+                                                        textTransform: 'none',
+                                                        fontSize: '12px',
+                                                        fontWeight: 500,
+                                                        color: theme.palette.text.primary,
+                                                        textDecoration: 'none',
                                                         cursor: 'pointer',
-                                                        transition: 'all 0.2s ease',
-                                                        boxShadow: isSelected ? theme.shadows[4] : 'none',
                                                         '&:hover': {
-                                                          boxShadow: theme.shadows[4],
-                                                          transform: 'translateY(-2px)',
-                                                          borderColor: theme.palette.primary.main,
-                                                          backgroundColor: theme.palette.mode === 'dark' ? theme.palette.common.white : '#ffffff',
-                                                          '& .MuiTypography-root': {
-                                                            color: theme.palette.primary.main,
-                                                          },
+                                                          color: theme.palette.primary.main,
+                                                          textDecoration: 'underline',
                                                         },
                                                       }}
                                                     >
-                                                      <Box
-                                                        sx={{
-                                                          width: '34px',
-                                                          height: '34px',
-                                                          borderRadius: '50%',
-                                                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
-                                                          display: 'flex',
-                                                          alignItems: 'center',
-                                                          justifyContent: 'center',
-                                                          flexShrink: 0,
-                                                        }}
-                                                      >
-                                                        <FontAwesomeIcon
-                                                          icon={faChartLine}
-                                                          style={{
-                                                            fontSize: '18px',
-                                                            color: theme.palette.primary.main,
+                                                      {isViewAllMode ? 'View Less' : `View All (${totalCount})`}
+                                                    </Link>
+
+                                                    {/* Navigation Buttons - only show when not in view all mode */}
+                                                    {!isViewAllMode && (
+                                                      <Stack direction='row' gap={0.5}>
+                                                        <IconButton
+                                                          onClick={handlePrevious}
+                                                          disabled={!canGoPrev}
+                                                          sx={{
+                                                            width: '28px',
+                                                            height: '28px',
+                                                            border: '1px solid',
+                                                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                                            backgroundColor: 'transparent',
+                                                            borderRadius: '50%',
+                                                            '&:hover': {
+                                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                                            },
+                                                            '&.Mui-disabled': {
+                                                              opacity: 0.3,
+                                                              cursor: 'not-allowed',
+                                                            },
                                                           }}
-                                                        />
-                                                      </Box>
-                                                      <Typography
-                                                        variant='body1'
-                                                        sx={{
-                                                          fontWeight: 500,
-                                                          fontSize: '16px',
-                                                          color: isSelected
-                                                            ? theme.palette.primary.main
-                                                            : theme.palette.mode === 'dark'
-                                                              ? theme.palette.text.primary
-                                                              : '#1a1a1a',
-                                                          overflow: 'hidden',
-                                                          textOverflow: 'ellipsis',
-                                                          whiteSpace: 'nowrap',
-                                                          flex: 1,
-                                                        }}
-                                                      >
-                                                        {dashboard.dashboard_name}
-                                                      </Typography>
-                                                    </Paper>
-                                                  </Grid>
-                                                );
-                                              })}
-                                            </Grid>
+                                                        >
+                                                          <FontAwesomeIcon
+                                                            icon={faChevronLeft}
+                                                            style={{
+                                                              fontSize: '12px',
+                                                              color: theme.palette.text.secondary,
+                                                            }}
+                                                          />
+                                                        </IconButton>
+                                                        <IconButton
+                                                          onClick={handleNext}
+                                                          disabled={!canGoNext}
+                                                          sx={{
+                                                            width: '28px',
+                                                            height: '28px',
+                                                            border: '1px solid',
+                                                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                                            backgroundColor: 'transparent',
+                                                            borderRadius: '50%',
+                                                            '&:hover': {
+                                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                                            },
+                                                            '&.Mui-disabled': {
+                                                              opacity: 0.3,
+                                                              cursor: 'not-allowed',
+                                                            },
+                                                          }}
+                                                        >
+                                                          <FontAwesomeIcon
+                                                            icon={faChevronRight}
+                                                            style={{
+                                                              fontSize: '12px',
+                                                              color: theme.palette.text.secondary,
+                                                            }}
+                                                          />
+                                                        </IconButton>
+                                                      </Stack>
+                                                    )}
+                                                  </Stack>
+                                                )}
+                                              </Stack>
+                                            ) : (
+                                              // Desktop Layout - Original horizontal layout
+                                              <Stack
+                                                px={2}
+                                                direction='row'
+                                                alignItems='center'
+                                                justifyContent='space-between'
+                                                sx={{ mb: 2 }}
+                                              >
+                                                <Stack direction='column' gap={0}>
+                                                  <Typography
+                                                    variant='body1'
+                                                    sx={{
+                                                      fontWeight: 600,
+                                                      fontSize: '18px',
+                                                      color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
+                                                      textAlign: 'left',
+                                                    }}
+                                                  >
+                                                    {category}
+                                                  </Typography>
+                                                  <Typography
+                                                    variant='caption'
+                                                    sx={{
+                                                      fontWeight: 400,
+                                                      fontSize: '12px',
+                                                      color: theme.palette.text.secondary,
+                                                      textAlign: 'left',
+                                                    }}
+                                                  >
+                                                    {categoryDescriptions[category] || 'Insights and analytics for your business operations.'}
+                                                  </Typography>
+                                                </Stack>
 
-                                            {/* See More / Show Less link for this category */}
-                                            {hasMoreThan8 && (
-                                              <Stack direction='row' justifyContent='flex-start' sx={{ mt: 1.5 }}>
-                                                <Link
-                                                  component='button'
-                                                  type='button'
-                                                  onClick={() => {
-                                                    setExpandedCategories(prev => ({
-                                                      ...prev,
-                                                      [category]: !prev[category],
-                                                    }));
-                                                  }}
-                                                  sx={{
-                                                    textTransform: 'none',
-                                                    fontSize: '16px',
-                                                    fontWeight: 600,
-                                                    color: theme.palette.primary.main,
-                                                    textDecoration: 'none',
+                                                {/* Show View All/Less and navigation if more than 4 dashboards */}
+                                                {hasMoreThanFour && (
+                                                  <Stack direction='row' alignItems='center' gap={2}>
+                                                    {/* View All/Less Link */}
+                                                    <Link
+                                                      component='button'
+                                                      type='button'
+                                                      onClick={handleViewAll}
+                                                      sx={{
+                                                        textTransform: 'none',
+                                                        fontSize: '14px',
+                                                        fontWeight: 500,
+                                                        color: theme.palette.text.primary,
+                                                        textDecoration: 'none',
+                                                        cursor: 'pointer',
+                                                        '&:hover': {
+                                                          color: theme.palette.primary.main,
+                                                          textDecoration: 'underline',
+                                                        },
+                                                      }}
+                                                    >
+                                                      {isViewAllMode ? 'View Less' : `View All (${totalCount})`}
+                                                    </Link>
 
-                                                    cursor: 'pointer',
-                                                    '&:hover': {
-                                                      textDecoration: 'underline',
-                                                    },
-                                                    px: 1,
-                                                    py: 0,
-                                                  }}
-                                                >
-                                                  {isExpanded ? 'Show Less' : 'See More'}
-                                                </Link>
+                                                    {/* Navigation Buttons - only show when not in view all mode */}
+                                                    {!isViewAllMode && (
+                                                      <Stack direction='row' gap={1}>
+                                                        <IconButton
+                                                          onClick={handlePrevious}
+                                                          disabled={!canGoPrev}
+                                                          sx={{
+                                                            width: '32px',
+                                                            height: '32px',
+                                                            border: '1px solid',
+                                                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                                            backgroundColor: 'transparent',
+                                                            borderRadius: '50%',
+                                                            '&:hover': {
+                                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                                            },
+                                                            '&.Mui-disabled': {
+                                                              opacity: 0.3,
+                                                              cursor: 'not-allowed',
+                                                            },
+                                                          }}
+                                                        >
+                                                          <FontAwesomeIcon
+                                                            icon={faChevronLeft}
+                                                            style={{
+                                                              fontSize: '14px',
+                                                              color: theme.palette.text.secondary,
+                                                            }}
+                                                          />
+                                                        </IconButton>
+                                                        <IconButton
+                                                          onClick={handleNext}
+                                                          disabled={!canGoNext}
+                                                          sx={{
+                                                            width: '32px',
+                                                            height: '32px',
+                                                            border: '1px solid',
+                                                            borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                                            backgroundColor: 'transparent',
+                                                            borderRadius: '50%',
+                                                            '&:hover': {
+                                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                                            },
+                                                            '&.Mui-disabled': {
+                                                              opacity: 0.3,
+                                                              cursor: 'not-allowed',
+                                                            },
+                                                          }}
+                                                        >
+                                                          <FontAwesomeIcon
+                                                            icon={faChevronRight}
+                                                            style={{
+                                                              fontSize: '14px',
+                                                              color: theme.palette.text.secondary,
+                                                            }}
+                                                          />
+                                                        </IconButton>
+                                                      </Stack>
+                                                    )}
+                                                  </Stack>
+                                                )}
                                               </Stack>
                                             )}
+
+                                            {/* Dashboard Cards Grid */}
+                                            <Box
+                                              sx={{
+                                                overflow: 'hidden',
+                                                position: 'relative',
+                                                width: '100%',
+                                              }}
+                                            >
+                                              <Grid
+                                                container
+                                                spacing={2}
+                                                py={0.5}
+                                                px={isMobileScreen ? 2 : 0}
+                                                sx={{
+                                                  transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+                                                  animation: animationDirection
+                                                    ? animationDirection === 'left'
+                                                      ? 'slideLeft 0.6s cubic-bezier(0.4, 0, 0.2, 1)'
+                                                      : 'slideRight 0.6s cubic-bezier(0.4, 0, 0.2, 1)'
+                                                    : 'none',
+                                                  '@keyframes slideLeft': {
+                                                    '0%': {
+                                                      transform: 'translateX(100%)',
+                                                    },
+                                                    '100%': {
+                                                      transform: 'translateX(0)',
+                                                    },
+                                                  },
+                                                  '@keyframes slideRight': {
+                                                    '0%': {
+                                                      transform: 'translateX(-100%)',
+                                                    },
+                                                    '100%': {
+                                                      transform: 'translateX(0)',
+                                                    },
+                                                  },
+                                                }}
+                                              >
+                                                {visibleDashboards.map(dashboard => {
+                                                  const isSelected = selectedDashboard?.dashboard_id === dashboard.dashboard_id;
+                                                  return (
+                                                    <Grid item xs={12} sm={6} md={isMobileScreen ? 6 : 3} key={dashboard.dashboard_id}>
+                                                      <Paper
+                                                        elevation={0}
+                                                        onClick={() => {
+                                                          if (typeof window !== 'undefined') {
+                                                            window.dispatchEvent(
+                                                              new CustomEvent('augmentAiLoadDashboard', {
+                                                                detail: {
+                                                                  dashboard_id: dashboard.dashboard_id,
+                                                                  dashboard_name: dashboard.dashboard_name,
+                                                                },
+                                                              })
+                                                            );
+                                                          }
+                                                        }}
+                                                        sx={{
+                                                          p: isMobileScreen ? 1.5 : 2,
+                                                          borderRadius: '16px',
+                                                          border: isSelected ? '2px solid' : '1px solid',
+                                                          borderColor: isSelected
+                                                            ? theme.palette.primary.main
+                                                            : theme.palette.mode === 'dark'
+                                                              ? 'rgba(255, 255, 255, 0.1)'
+                                                              : '#e0e0e0',
+                                                          backgroundColor: isSelected
+                                                            ? theme.palette.mode === 'dark'
+                                                              ? theme.palette.common.white
+                                                              : theme.palette.common.white
+                                                            : theme.palette.mode === 'dark'
+                                                              ? 'rgba(255, 255, 255, 0.05)'
+                                                              : '#ffffff',
+                                                          display: 'flex',
+                                                          flexDirection: 'row',
+                                                          alignItems: 'center',
+                                                          justifyContent: 'flex-start',
+                                                          gap: isMobileScreen ? 1.5 : 2,
+                                                          cursor: 'pointer',
+                                                          transition: 'all 0.2s ease',
+                                                          boxShadow: isSelected ? theme.shadows[4] : 'none',
+                                                          minHeight: isMobileScreen ? '80px' : 'auto',
+                                                          '&:hover': {
+                                                            boxShadow: theme.shadows[4],
+                                                            transform: 'translateY(-2px)',
+                                                            borderColor: theme.palette.primary.main,
+                                                            backgroundColor: theme.palette.mode === 'dark' ? theme.palette.common.white : '#ffffff',
+                                                            '& .MuiTypography-root': {
+                                                              color: theme.palette.primary.main,
+                                                            },
+                                                          },
+                                                        }}
+                                                      >
+                                                        <DashboardCardIcon
+                                                          dashboardId={dashboard.dashboard_id}
+                                                          size={isMobileScreen ? 28 : 34}
+                                                        />
+                                                        <Typography
+                                                          variant='body1'
+                                                          sx={{
+                                                            fontWeight: 500,
+                                                            fontSize: isMobileScreen ? '14px' : '16px',
+                                                            color: isSelected
+                                                              ? theme.palette.primary.main
+                                                              : theme.palette.mode === 'dark'
+                                                                ? theme.palette.text.primary
+                                                                : '#1a1a1a',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            whiteSpace: isMobileScreen ? 'normal' : 'nowrap',
+                                                            textAlign: 'left',
+                                                            flex: 1,
+                                                            lineHeight: isMobileScreen ? 1.3 : 1,
+                                                          }}
+                                                        >
+                                                          {dashboard.dashboard_name}
+                                                        </Typography>
+                                                      </Paper>
+                                                    </Grid>
+                                                  );
+                                                })}
+                                              </Grid>
+                                            </Box>
                                           </Box>
                                         );
                                       })}
@@ -4054,556 +5054,133 @@ const Page = () => {
 
               {/* Toggle Buttons - Hide when dashboard mode */}
               {!isDashboardMode && (
-                <Box
-                  sx={{
-                    width: '100%',
-                    mx: 'auto',
-                    px: isMobileScreen ? 2 : 0,
-                    display: 'flex',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Stack
-                    direction='row'
-                    justifyContent={isMobileScreen ? 'flex-start' : 'center'}
-                    alignItems='center'
-                    gap={2}
-                    sx={{
-                      flexWrap: isMobileScreen ? 'nowrap' : 'wrap',
-                      overflowX: isMobileScreen ? 'auto' : 'visible',
-                      overflowY: 'hidden',
-                      width: '100%',
-                      '&::-webkit-scrollbar': { display: 'none' },
-                      msOverflowStyle: 'none',
-                      scrollbarWidth: 'none',
-                    }}
-                  >
-                    <Button
-                      onClick={() => handleToggleOptionChange('Insight')}
-                      aria-label='insight'
-                      startIcon={<FontAwesomeIcon icon={faDatabase} />}
-                      sx={{
-                        minWidth: isMobileScreen ? '140px' : 'auto',
-                        fontSize: '16px',
-                        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-                        border: '1px solid',
-                        borderColor: toggleOption === 'Insight' ? '#ec4899' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.23)' : '#e0e0e0',
-                        borderRadius: '10px',
-                        px: 3,
-                        textTransform: 'none',
-                        fontWeight: 500,
-                        backgroundColor: toggleOption === 'Insight' ? 'primary.main' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
-                        color: toggleOption === 'Insight' ? '#ffffff' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : '#666666',
-                        '&:hover': {
-                          backgroundColor: toggleOption === 'Insight' ? 'primary.main' : theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
-                          borderColor: toggleOption === 'Insight' ? 'transparent' : 'primary.main',
-                          color: toggleOption === 'Insight' ? '#ffffff' : 'primary.main',
-                        },
-                      }}
-                    >
-                      Insight
-                    </Button>
-                    <Button
-                      onClick={() => handleToggleOptionChange('Hub')}
-                      aria-label='hub'
-                      startIcon={<FontAwesomeIcon icon={faBrain} />}
-                      sx={{
-                        minWidth: isMobileScreen ? '140px' : 'auto',
-                        fontSize: '16px',
-                        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-                        border: '1px solid',
-                        borderRadius: '10px',
-                        borderColor: toggleOption === 'Hub' ? '#ec4899' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.23)' : '#e0e0e0',
-                        px: 3,
-                        textTransform: 'none',
-                        fontWeight: 500,
-                        backgroundColor: toggleOption === 'Hub' ? 'primary.main' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
-                        color: toggleOption === 'Hub' ? '#ffffff' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : '#666666',
-                        '&:hover': {
-                          backgroundColor: toggleOption === 'Hub' ? 'primary.main' : theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
-                          borderColor: toggleOption === 'Hub' ? 'transparent' : 'primary.main',
-                          color: toggleOption === 'Hub' ? '#ffffff' : 'primary.main',
-                        },
-                      }}
-                    >
-                      Hub
-                    </Button>
-                    <Button
-                      onClick={() => handleToggleOptionChange('Safety')}
-                      aria-label='safety detection'
-                      startIcon={<FontAwesomeIcon icon={faHardHat} />}
-                      sx={{
-                        minWidth: isMobileScreen ? '140px' : 'auto',
-                        fontSize: '16px',
-                        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-                        border: '1px solid',
-                        borderColor: toggleOption === 'Safety' ? '#ec4899' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.23)' : '#e0e0e0',
-                        borderRadius: '10px',
-                        px: 3,
-                        py: 1,
-                        textTransform: 'none',
-                        fontWeight: 500,
-                        backgroundColor: toggleOption === 'Safety' ? 'primary.main' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
-                        color: toggleOption === 'Safety' ? '#ffffff' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : '#666666',
-                        '&:hover': {
-                          backgroundColor: toggleOption === 'Safety' ? 'primary.main' : theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
-                          borderColor: toggleOption === 'Safety' ? 'transparent' : 'primary.main',
-                          color: toggleOption === 'Safety' ? '#ffffff' : 'primary.main',
-                        },
-                      }}
-                    >
-                      Safety
-                    </Button>
-                    <Button
-                      onClick={() => handleToggleOptionChange('Asset')}
-                      aria-label='asset detection'
-                      startIcon={<FontAwesomeIcon icon={faBoxOpen} />}
-                      sx={{
-                        minWidth: isMobileScreen ? '140px' : 'auto',
-                        fontSize: '16px',
-                        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-                        border: '1px solid',
-                        borderColor: toggleOption === 'Asset' ? '#ec4899' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.23)' : '#e0e0e0',
-                        borderRadius: '10px',
-                        px: 3,
-                        py: 1,
-                        textTransform: 'none',
-                        fontWeight: 500,
-                        backgroundColor: toggleOption === 'Asset' ? 'primary.main' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
-                        color: toggleOption === 'Asset' ? '#ffffff' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : '#666666',
-                        '&:hover': {
-                          backgroundColor: toggleOption === 'Asset' ? 'primary.main' : theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
-                          borderColor: toggleOption === 'Asset' ? 'transparent' : 'primary.main',
-                          color: toggleOption === 'Asset' ? '#ffffff' : 'primary.main',
-                        },
-                      }}
-                    >
-                      Asset
-                    </Button>
-                  </Stack>
-                </Box>
+                <ModuleToggleButtons
+                  selectedModule={toggleOption}
+                  onModuleChange={handleToggleOptionChange}
+                  isMobileScreen={isMobileScreen}
+                  isDihDomain={isDihDomain}
+                />
               )}
 
               {/* Large Input Box - Hide when dashboard mode */}
               {!isDashboardMode && (
-                <Box
-                  ref={inputContainerRef}
-                  sx={{
-                    width: '100%',
-                    maxWidth: '800px',
-                    position: 'relative',
-                    px: isMobileScreen ? 2 : 0,
+                <PromptInputArea
+                  toggleOption={toggleOption}
+                  isMobileScreen={isMobileScreen}
+                  searchInput={searchInput}
+                  setSearchInput={setSearchInput}
+                  showSuggestions={showSuggestions}
+                  setShowSuggestions={setShowSuggestions}
+                  allSuggestions={allSuggestions}
+                  suggestions={suggestions}
+                  filteredSuggestions={filteredSuggestions}
+                  files={files}
+                  setFiles={setFiles}
+                  onSubmit={(query) => {
+                    // Text input submission
+                    if (submittedQuery && fullResponse) {
+                      const newId = `conv-${Date.now()}-${Math.random()}`;
+                      setConversationHistory(prev => [
+                        ...prev,
+                        {
+                          id: newId,
+                          query: submittedQuery,
+                          response: fullResponse,
+                          activeTab: activeTab,
+                          shouldStart: false,
+                          assistantStepsExpanded: false,
+                        },
+                      ]);
+                    }
+
+                    setHideHistory(true);
+                    setShouldStartStreaming(false);
+                    setFullResponse('');
+                    setAssistantStepsDone(false);
+                    setAssistantStepsExpanded(true);
+                    setAssistantStepsDelayComplete(false);
+                    setLoadingProgress(0);
+                    setQuestionExpanded(false);
+                    setIsViewingLoadedHistory(false);
+                    assistantCompletedRef.current = false;
+
+                    setTimeout(() => {
+                      setSubmittedQuery(query);
+                      setViewMode('results');
+                      setActiveTab('response');
+                      setPendingHubQuestion(query);
+
+                      setTimeout(() => {
+                        const scrollElement = getScrollableElement();
+                        if (scrollElement) {
+                          scrollElement.scrollTo({
+                            top: 0,
+                            behavior: 'smooth',
+                          });
+                        }
+                      }, 50);
+                    }, 50);
                   }}
-                >
-                  <Box
-                    sx={{
-                      zIndex: 1001,
-                      width: '100%',
-                      backgroundColor:
-                        theme.palette.mode === 'dark' ? (toggleOption === 'Safety' || toggleOption === 'Asset' ? 'neutral.900' : 'neutral.800') : 'neutral.100',
-                      borderRadius: toggleOption === 'Safety' || toggleOption === 'Asset' ? '18px' : showSuggestions ? '18px 18px 0px 0px' : '18px',
-                      border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0'}`,
-                      overflow: toggleOption === 'Safety' || toggleOption === 'Asset' ? 'hidden' : showSuggestions ? 'visible' : 'hidden',
-                      position: 'relative',
-                      minHeight: searchInput.trim() ? 'auto' : 'auto',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: searchInput.trim() ? 'flex-start' : 'space-between',
-                      boxShadow: theme.shadows[2],
-                    }}
-                  >
-                    {/* FileDropzone - only for Safety and Asset */}
-                    {(toggleOption === 'Safety' || toggleOption === 'Asset') && (
-                      <Box
-                        sx={{
-                          minHeight:
-                            isMobileScreen && (toggleOption === 'Safety' || toggleOption === 'Asset')
-                              ? '140px'
-                              : toggleOption === 'Safety' || toggleOption === 'Asset'
-                                ? '120px'
-                                : 'auto',
-                          width: '100%',
-                          display: 'flex',
-                          alignItems: 'center',
-                          backgroundColor:
-                            toggleOption === 'Safety' || toggleOption === 'Asset'
-                              ? theme.palette.mode === 'dark'
-                                ? 'neutral.900'
-                                : 'common.white'
-                              : 'transparent',
-                          '& > *': {
-                            width: '100%',
-                          },
-                        }}
-                      >
-                        <FileDropzone
-                          files={files}
-                          onDrop={(accepted: File[]) => {
-                            setFiles(accepted);
+                  onFileUpload={(uploadedFiles) => {
+                    // File upload submission
+                    if (submittedQuery && fullResponse) {
+                      const newId = `conv-${Date.now()}-${Math.random()}`;
+                      setConversationHistory(prev => [
+                        {
+                          id: newId,
+                          query: submittedQuery,
+                          response: fullResponse,
+                          activeTab: activeTab,
+                          shouldStart: false,
+                          assistantStepsExpanded: false,
+                          questionExpanded: false,
+                          showQuestionMore: false,
+                        },
+                        ...prev,
+                      ]);
+                    }
 
-                            if ((toggleOption === 'Safety' || toggleOption === 'Asset') && accepted.length > 0) {
-                              if (submittedQuery && fullResponse) {
-                                const newId = `conv-${Date.now()}-${Math.random()}`;
-                                setConversationHistory(prev => [
-                                  {
-                                    id: newId,
-                                    query: submittedQuery,
-                                    response: fullResponse,
-                                    activeTab: activeTab,
-                                    shouldStart: false,
-                                    assistantStepsExpanded: false,
-                                    questionExpanded: false,
-                                    showQuestionMore: false,
-                                  },
-                                  ...prev,
-                                ]);
-                              }
+                    setHideHistory(true);
+                    setShouldStartStreaming(false);
+                    setFullResponse('');
+                    setAssistantStepsDone(false);
+                    setAssistantStepsExpanded(true);
+                    setAssistantStepsDelayComplete(false);
+                    setLoadingProgress(0);
+                    setQuestionExpanded(false);
+                    progressBarStartTimeRef.current = null;
+                    assistantCompletedRef.current = false;
 
-                              setHideHistory(true);
-                              setShouldStartStreaming(false);
-                              setFullResponse('');
-                              setAssistantStepsDone(false);
-                              setAssistantStepsExpanded(true);
-                              setAssistantStepsDelayComplete(false);
-                              setLoadingProgress(0);
-                              setQuestionExpanded(false);
-                              progressBarStartTimeRef.current = null;
-                              assistantCompletedRef.current = false; // Reset when new question is asked
+                    setTimeout(() => {
+                      console.log('🔍 File uploaded - toggleOption:', toggleOption);
+                      setSelectedAugmentOption(toggleOption);
+                      const query =
+                        toggleOption === 'Safety'
+                          ? 'Safety Equipment Detection'
+                          : toggleOption === 'Asset'
+                            ? 'Intelligent Asset Analysis'
+                            : toggleOption === 'Lease'
+                              ? 'Intelligent Analyzer'
+                              : `File upload: ${uploadedFiles.map(f => f.name).join(', ')}`;
 
-                              setTimeout(() => {
-                                console.log('🔍 File uploaded - toggleOption:', toggleOption);
-                                setSelectedAugmentOption(toggleOption);
-                                const query =
-                                  toggleOption === 'Safety'
-                                    ? 'Safety Equipment Detection'
-                                    : toggleOption === 'Asset'
-                                      ? 'Intelligent Asset Analysis'
-                                      : `File upload: ${accepted.map(f => f.name).join(', ')}`;
+                      assistantCompletedRef.current = false;
+                      setSubmittedQuery(query);
+                      setViewMode('results');
+                      setActiveTab('response');
 
-                                assistantCompletedRef.current = false; // Reset when new question is asked
-                                setSubmittedQuery(query);
-                                setViewMode('results');
-                                setActiveTab('response');
-
-                                setTimeout(() => {
-                                  const scrollElement = getScrollableElement();
-                                  if (scrollElement) {
-                                    scrollElement.scrollTo({
-                                      top: 0,
-                                      behavior: 'smooth',
-                                    });
-                                  }
-                                }, 50);
-                              }, 50);
-                            }
-                          }}
-                          onRemove={fileToRemove => {
-                            setFiles(prevFiles => {
-                              // Use a more reliable comparison method
-                              return prevFiles.filter(file => {
-                                // Compare by path if available, otherwise by name + size + lastModified
-                                if (file.path && fileToRemove.path) {
-                                  return file.path !== fileToRemove.path;
-                                }
-                                return file.name !== fileToRemove.name || file.size !== fileToRemove.size || file.lastModified !== fileToRemove.lastModified;
-                              });
-                            });
-                          }}
-                          maxFiles={toggleOption === 'Safety' || toggleOption === 'Asset' ? 1 : 10}
-                          width='100%'
-                          uploaderText={
-                            toggleOption === 'Safety' ? 'Upload an Image to Detect Safety with Augment' : 'Upload an Image to Detect Assets with Augment'
-                          }
-                          accept={{
-                            'image/*': [],
-                            'application/pdf': ['.pdf'],
-                          }}
-                        />
-                      </Box>
-                    )}
-
-                    {/* <Button variant='contained' color='primary' onClick={() => setShowSaveDashboardModal(true)}>Testing Button</Button> */}
-
-                    {toggleOption !== 'Safety' && toggleOption !== 'Asset' && (
-                      <Box
-                        sx={{
-                          position: 'relative',
-                          width: '100%',
-                          minHeight: isMobileScreen ? '140px' : '120px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
-                          borderRadius: '18px 18px 0 0',
-                        }}
-                      >
-                        <OutlinedInput
-                          autoFocus
-                          placeholder='Ask anything'
-                          value={searchInput}
-                          onChange={e => {
-                            const value = e.target.value;
-                            setSearchInput(value);
-
-                            const query = value.toLowerCase().trim();
-                            const hasMatches = query.length > 0 && allSuggestions.some(suggestion => suggestion.toLowerCase().includes(query));
-                            setShowSuggestions(hasMatches);
-                          }}
-                          onFocus={() => {
-                            const query = searchInput.toLowerCase().trim();
-                            const hasMatches = query.length > 0 && allSuggestions.some(suggestion => suggestion.toLowerCase().includes(query));
-                            setShowSuggestions(hasMatches);
-                          }}
-                          onKeyDown={e => {
-                            if (e.key === 'Enter' && !e.shiftKey) {
-                              e.preventDefault();
-                              const q = searchInput.trim();
-                              if (!q) return;
-
-                              if (submittedQuery && fullResponse) {
-                                const newId = `conv-${Date.now()}-${Math.random()}`;
-                                setConversationHistory(prev => [
-                                  ...prev,
-                                  {
-                                    id: newId,
-                                    query: submittedQuery,
-                                    response: fullResponse,
-                                    activeTab: activeTab,
-                                    shouldStart: false,
-                                    assistantStepsExpanded: false,
-                                  },
-                                ]);
-                              }
-
-                              setHideHistory(true);
-                              setShouldStartStreaming(false);
-                              setFullResponse('');
-                              setAssistantStepsDone(false);
-                              setAssistantStepsExpanded(true);
-                              setAssistantStepsDelayComplete(false);
-                              setLoadingProgress(0);
-                              setQuestionExpanded(false);
-                              setIsViewingLoadedHistory(false);
-                              assistantCompletedRef.current = false; // Reset when new question is asked
-
-                              setTimeout(() => {
-                                setSubmittedQuery(q);
-                                setViewMode('results');
-                                setActiveTab('response');
-
-                                setPendingHubQuestion(q);
-
-                                setTimeout(() => {
-                                  const scrollElement = getScrollableElement();
-                                  if (scrollElement) {
-                                    scrollElement.scrollTo({
-                                      top: 0,
-                                      behavior: 'smooth',
-                                    });
-                                  }
-                                }, 50);
-                              }, 50);
-                            }
-                          }}
-                          fullWidth
-                          multiline
-                          minRows={1}
-                          maxRows={9}
-                          sx={{
-                            fontSize: '16px',
-                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
-                            borderRadius: '18px 18px 0 0',
-                            py: 2,
-                            pb: 8,
-                            px: 3,
-                            pr: searchInput.trim() ? '50px' : '50px',
-                            alignItems: 'flex-start',
-                            '& .MuiOutlinedInput-input': {
-                              padding: 0,
-                              alignSelf: 'flex-start',
-                              fontSize: '16px',
-                            },
-                            '& .MuiOutlinedInput-notchedOutline': {
-                              border: 'none',
-                            },
-                            '&:hover': {
-                              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
-                            },
-                            '&.Mui-focused': {
-                              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
-                            },
-                            '&:hover .MuiOutlinedInput-notchedOutline': {
-                              border: 'none',
-                            },
-                            '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                              border: 'none',
-                            },
-                          }}
-                        />
-                        {searchInput.trim() && (
-                          <IconButton
-                            size='small'
-                            onClick={() => {
-                              const q = searchInput.trim();
-                              if (!q) return;
-
-                              if (submittedQuery && fullResponse) {
-                                const newId = `conv-${Date.now()}-${Math.random()}`;
-                                setConversationHistory(prev => [
-                                  ...prev,
-                                  {
-                                    id: newId,
-                                    query: submittedQuery,
-                                    response: fullResponse,
-                                    activeTab: activeTab,
-                                    shouldStart: false,
-                                  },
-                                ]);
-                              }
-
-                              setHideHistory(true);
-                              setShouldStartStreaming(false);
-                              setFullResponse('');
-                              setIsViewingLoadedHistory(false);
-
-                              setTimeout(() => {
-                                assistantCompletedRef.current = false; // Reset when new question is asked
-                                setSubmittedQuery(q);
-                                setViewMode('results');
-                                setActiveTab('response');
-
-                                setPendingHubQuestion(q);
-
-                                setTimeout(() => {
-                                  const scrollElement = getScrollableElement();
-                                  if (scrollElement) {
-                                    scrollElement.scrollTo({
-                                      top: 0,
-                                      behavior: 'smooth',
-                                    });
-                                  }
-                                }, 50);
-                              }, 50);
-                            }}
-                            sx={{
-                              position: 'absolute',
-                              bottom: 16,
-                              right: 16,
-                              backgroundColor: theme.palette.primary.main,
-                              color: theme.palette.common.white,
-                              borderRadius: '8px',
-                              width: 36,
-                              height: 36,
-                              '&:hover': {
-                                backgroundColor: theme.palette.primary.dark,
-                              },
-                            }}
-                          >
-                            <FontAwesomeIcon
-                              icon={faArrowUp}
-                              style={{
-                                fontSize: '16px',
-                              }}
-                            />
-                          </IconButton>
-                        )}
-                      </Box>
-                    )}
-
-                    {toggleOption !== 'Safety' && toggleOption !== 'Asset' && (
-                      <Box
-                        sx={{
-                          position: 'absolute',
-                          top: '100%',
-                          left: -1,
-                          right: -1,
-                          width: 'calc(100% + 2px)',
-                          zIndex: 1002,
-                          overflow: 'hidden',
-                        }}
-                      >
-                        <Collapse in={showSuggestions && filteredSuggestions.length > 0} timeout={300}>
-                          <Box
-                            sx={{
-                              fontSize: '16px',
-                              width: '100%',
-                              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
-                              borderRadius: '0 0 18px 18px',
-                              border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0'}`,
-                              borderTop: 'none',
-                              boxShadow: theme.shadows[2],
-                              overflow: 'hidden',
-                              transform: showSuggestions ? 'translateY(0)' : 'translateY(-10px)',
-                              opacity: showSuggestions ? 1 : 0,
-                              transition: 'transform 300ms cubic-bezier(0.4, 0, 0.2, 1), opacity 300ms cubic-bezier(0.4, 0, 0.2, 1)',
-                            }}
-                          >
-                            {/* Divider */}
-                            <Divider
-                              sx={{
-                                borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0',
-                              }}
-                            />
-
-                            {/* Suggestions */}
-                            <Box
-                              sx={{
-                                px: 1,
-                                py: 1,
-                                backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
-                                maxHeight: '200px',
-                                overflowY: 'auto',
-                                overflowX: 'hidden',
-                              }}
-                            >
-                              <Stack spacing={1}>
-                                {suggestions.map((suggestion, index) => (
-                                  <Box
-                                    key={index}
-                                    onClick={() => {
-                                      setSearchInput(suggestion);
-                                      setShowSuggestions(false);
-                                    }}
-                                    sx={{
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      gap: 1,
-                                      p: 1,
-                                      cursor: 'pointer',
-                                      backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
-                                      '&:hover': {
-                                        backgroundColor: theme.palette.mode === 'dark' ? 'neutral.700' : 'grey.200',
-                                      },
-                                    }}
-                                  >
-                                    <FontAwesomeIcon
-                                      icon={faMagnifyingGlass}
-                                      style={{
-                                        fontSize: '18px',
-                                        color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : '#9E9E9E',
-                                      }}
-                                    />
-
-                                    <Typography
-                                      variant='body1'
-                                      sx={{
-                                        color: theme.palette.mode === 'dark' ? 'text.primary' : '#333',
-                                        fontSize: '16px',
-                                        flex: 1,
-                                        lineHeight: 1,
-                                      }}
-                                    >
-                                      {suggestion}
-                                    </Typography>
-                                  </Box>
-                                ))}
-                              </Stack>
-                            </Box>
-                          </Box>
-                        </Collapse>
-                      </Box>
-                    )}
-                  </Box>
-                </Box>
+                      setTimeout(() => {
+                        const scrollElement = getScrollableElement();
+                        if (scrollElement) {
+                          scrollElement.scrollTo({
+                            top: 0,
+                            behavior: 'smooth',
+                          });
+                        }
+                      }, 50);
+                    }, 50);
+                  }}
+                  inputContainerRef={inputContainerRef}
+                />
               )}
 
               {shouldShowAIAgents && !isDashboardMode && (
@@ -4745,236 +5322,6 @@ const Page = () => {
                     px: 2,
                   }}
                 >
-                  {/* Heading */}
-                  {/* <Stack
-                    direction="row"
-                    display="flex"
-                    alignItems="center"
-                    gap={2}
-                  // mb={1}
-                  >
-                    <Typography
-                      ref={(el) => {
-                        questionHeadingRefs.current['first'] = el as HTMLDivElement | null;
-                      }}
-                      variant="h5"
-                      sx={{
-                        fontWeight: 600,
-                        color: theme.palette.text.primary,
-                        borderLeft:
-                          activeQuestionId === 'first'
-                            ? `3px solid ${theme.palette.primary.main}`
-                            : '3px solid transparent',
-                        pl: activeQuestionId === 'first' ? 2 : 0,
-                        transition: 'all 0.2s ease',
-                      }}
-                    >
-                      {getActiveQuestionText()}
-                    </Typography>
-                    <Box
-                      sx={{
-                        display: 'flex',
-                        borderRadius: '8px',
-                        border: `1px solid ${theme.palette.mode === 'dark'
-                            ? 'rgba(255, 255, 255, 0.1)'
-                            : 'rgba(0, 0, 0, 0.1)'
-                          }`,
-                        backgroundColor:
-                          theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      <IconButton
-                        onClick={() => {
-                          // Copy functionality
-                          const textToCopy = getActiveQuestionText();
-                          navigator.clipboard.writeText(textToCopy);
-                        }}
-                        size="small"
-                        sx={{
-                          borderRadius: 0,
-                          borderRight: `1px solid ${theme.palette.mode === 'dark'
-                              ? 'rgba(255, 255, 255, 0.1)'
-                              : 'rgba(0, 0, 0, 0.1)'
-                            }`,
-                          backgroundColor: 'transparent',
-                          color: theme.palette.text.secondary,
-                          '&:hover': {
-                            backgroundColor:
-                              theme.palette.mode === 'dark' ? 'neutral.700' : 'grey.200',
-                          },
-                          px: 1.5,
-                          py: 1,
-                        }}
-                      >
-                        <FontAwesomeIcon
-                          icon={faCopy}
-                          style={{ fontSize: '14px' }}
-                        />
-                      </IconButton>
-                      <IconButton
-                        onClick={() => {
-                          // Edit functionality
-                          // TODO: Implement edit functionality
-                          console.log('Edit clicked');
-                        }}
-                        size="small"
-                        sx={{
-                          borderRadius: 0,
-                          backgroundColor: 'transparent',
-                          color: theme.palette.text.secondary,
-                          '&:hover': {
-                            backgroundColor:
-                              theme.palette.mode === 'dark' ? 'neutral.700' : 'grey.200',
-                          },
-                          px: 1.5,
-                          py: 1,
-                        }}
-                      >
-                        <FontAwesomeIcon
-                          icon={faPencil}
-                          style={{ fontSize: '14px' }}
-                        />
-                      </IconButton>
-                    </Box>
-                  </Stack> */}
-
-                  {/* Tabs */}
-                  {/* <Tabs
-                    value={(() => {
-                      // Show the active question's tab state
-                      if (activeQuestionId === 'first') {
-                        return activeTab;
-                      }
-                      const activeItem = conversationHistory.find(
-                        (item) => item.id === activeQuestionId
-                      );
-                      return activeItem?.activeTab || activeTab;
-                    })()}
-                    onChange={(_, newValue) => {
-                      const newTab = newValue as 'response' | 'sources' | 'steps';
-                      // Only update the active question's tab
-                      if (activeQuestionId === 'first') {
-                        setActiveTab(newTab);
-                      } else if (activeQuestionId) {
-                        setConversationHistory((prev) =>
-                          prev.map((item) =>
-                            item.id === activeQuestionId ? { ...item, activeTab: newTab } : item
-                          )
-                        );
-                      }
-                    }}
-                    sx={{
-                      mb: 2,
-                      borderBottom: '1px solid #e6e6e6',
-                      '& .MuiTabs-indicator': {
-                        backgroundColor: theme.palette.primary.main,
-                        height: 2,
-                      },
-                    }}
-                  >
-                    <Tab
-                      label="Response"
-                      value="response"
-                      sx={{
-                        textTransform: 'none',
-                        fontWeight: (() => {
-                          const currentTab =
-                            activeQuestionId === 'first'
-                              ? activeTab
-                              : conversationHistory.find((item) => item.id === activeQuestionId)
-                                ?.activeTab || activeTab;
-                          return currentTab === 'response' ? 600 : 400;
-                        })(),
-                        color: (() => {
-                          const currentTab =
-                            activeQuestionId === 'first'
-                              ? activeTab
-                              : conversationHistory.find((item) => item.id === activeQuestionId)
-                                ?.activeTab || activeTab;
-                          return currentTab === 'response'
-                            ? theme.palette.text.primary
-                            : theme.palette.text.secondary;
-                        })(),
-                        minWidth: 'auto',
-                      }}
-                    />
-                    <Tab
-                      label={
-                        <Stack
-                          direction="row"
-                          alignItems="center"
-                          spacing={1}
-                        >
-                          <Typography component="span">Sources</Typography>
-                          <Chip
-                            label="10"
-                            size="small"
-                            sx={{
-                              height: '20px',
-                              fontSize: '11px',
-                              fontWeight: 500,
-                              backgroundColor: theme.palette.info.main,
-                              color: theme.palette.common.white,
-                            }}
-                          />
-                        </Stack>
-                      }
-                      value="sources"
-                      sx={{
-                        mx: 3,
-                        px: 1,
-                        textTransform: 'none',
-                        fontWeight: (() => {
-                          const currentTab =
-                            activeQuestionId === 'first'
-                              ? activeTab
-                              : conversationHistory.find((item) => item.id === activeQuestionId)
-                                ?.activeTab || activeTab;
-                          return currentTab === 'sources' ? 600 : 400;
-                        })(),
-                        color: (() => {
-                          const currentTab =
-                            activeQuestionId === 'first'
-                              ? activeTab
-                              : conversationHistory.find((item) => item.id === activeQuestionId)
-                                ?.activeTab || activeTab;
-                          return currentTab === 'sources'
-                            ? theme.palette.text.primary
-                            : theme.palette.text.secondary;
-                        })(),
-                        minWidth: 'auto',
-                      }}
-                    />
-                    <Tab
-                      label="Assistant steps"
-                      value="steps"
-                      sx={{
-                        textTransform: 'none',
-                        fontWeight: (() => {
-                          const currentTab =
-                            activeQuestionId === 'first'
-                              ? activeTab
-                              : conversationHistory.find((item) => item.id === activeQuestionId)
-                                ?.activeTab || activeTab;
-                          return currentTab === 'steps' ? 600 : 400;
-                        })(),
-                        color: (() => {
-                          const currentTab =
-                            activeQuestionId === 'first'
-                              ? activeTab
-                              : conversationHistory.find((item) => item.id === activeQuestionId)
-                                ?.activeTab || activeTab;
-                          return currentTab === 'steps'
-                            ? theme.palette.text.primary
-                            : theme.palette.text.secondary;
-                        })(),
-                        minWidth: 'auto',
-                      }}
-                    />
-                  </Tabs> */}
-
-                  {/* Tab Content */}
                   <Box
                     sx={{
                       px: 4,
@@ -5001,465 +5348,111 @@ const Page = () => {
                     {!isLoadingChatDetails &&
                       !hideHistory &&
                       conversationHistory.map(item => (
-                        <Box
+                        <ConversationHistoryItem
                           key={item.id}
-                          ref={el => {
+                          item={item}
+                          toggleOption={toggleOption}
+                          isViewingLoadedHistory={isViewingLoadedHistory}
+                          submittedQuery={submittedQuery}
+                          fullResponse={fullResponse}
+                          activeTab={activeTab}
+                          safetyResults={safetyResults}
+                          safetyImagePreview={safetyImagePreview}
+                          safetyAnalyzedImage={safetyAnalyzedImage}
+                          safetyFilename={safetyFilename}
+                          isProcessingSafety={isProcessingSafety}
+                          assetResults={assetResults}
+                          assetImagePreview={assetImagePreview}
+                          assetAnalyzedImage={assetAnalyzedImage}
+                          assetFilename={assetFilename}
+                          isProcessingAsset={isProcessingAsset}
+                          onHistoryItemUpdate={setConversationHistory}
+                          onEditQuestion={(id, query) => {
+                            setEditingQuestionId(id);
+                            setBottomInput(query);
+                            setTimeout(() => {
+                              if (bottomInputRef.current) {
+                                bottomInputRef.current.focus();
+                              }
+                            }, 100);
+                          }}
+                          onRelatedClick={query => {
+                            // Move current question to history if it exists
+                            if (submittedQuery && fullResponse) {
+                              const newId = `conv-${Date.now()}-${Math.random()}`;
+                              setConversationHistory(prev => [
+                                ...prev,
+                                {
+                                  id: newId,
+                                  query: submittedQuery,
+                                  response: fullResponse,
+                                  activeTab: activeTab,
+                                  shouldStart: false,
+                                },
+                              ]);
+                            }
+                            // Hide history and reset streaming state
+                            setHideHistory(true);
+                            setShouldStartStreaming(false);
+                            setFullResponse('');
+                            setAssistantStepsDone(false);
+                            setAssistantStepsExpanded(true);
+                            setAssistantStepsDelayComplete(false);
+                            setLoadingProgress(0);
+                            setQuestionExpanded(false);
+                            assistantCompletedRef.current = false; // Reset when new question is asked
+                            // Reset state first, then set new question
+                            setTimeout(() => {
+                              assistantCompletedRef.current = false; // Reset when new question is asked
+                              setSubmittedQuery(query);
+                              // Store question for Hub API call after assistant steps
+                              if (toggleOption === 'Hub') {
+                                setPendingHubQuestion(query);
+                              } else {
+                                // For Insight, you can add API call here or leave empty
+                                setFullResponse(''); // Clear for now
+                              }
+                              setActiveTab('response');
+                              // Scroll to top
+                              setTimeout(() => {
+                                const scrollElement = getScrollableElement();
+                                if (scrollElement) {
+                                  scrollElement.scrollTo({
+                                    top: 0,
+                                    behavior: 'smooth',
+                                  });
+                                }
+                              }, 50);
+                            }, 50);
+                          }}
+                          onStreamingComplete={() => {
+                            setHideHistory(false);
+                          }}
+                          onStreamingStopped={wasInAssistantSteps => {
+                            setHideHistory(false);
+
+                            if (wasInAssistantSteps) {
+                              console.log('🛑 Stopped during assistant steps - clearing question');
+                              setSubmittedQuery('');
+                              setFullResponse('');
+                              setHubInsightResponse('');
+                              setHubInsightThinking('');
+                              setHubInsightVisualData(null);
+                              setAssistantStepsDone(false);
+                              setAssistantStepsExpanded(false);
+                              setAssistantStepsDelayComplete(false);
+                              setLoadingProgress(0);
+                            }
+                          }}
+                          getCleanThinkingText={getCleanThinkingText}
+                          theme={theme}
+                          conversationRef={el => {
                             conversationRefs.current[item.id] = el as HTMLDivElement | null;
                           }}
-                          sx={{ mb: 4 }}
-                        >
-                          {/* <Divider sx={{ mb: 4, borderColor: 'neutral.300' }} /> */}
-
-                          {/* Heading */}
-                          <Box
-                            sx={{
-                              pt: 1,
-                              '&:hover .action-buttons': {
-                                opacity: 1,
-                              },
-                            }}
-                          >
-                            <Stack direction='row' display='flex' alignItems='center' gap={2}>
-                              <Box sx={{ width: '93%' }}>
-                                <Typography
-                                  ref={el => {
-                                    historyQuestionTextRefs.current[item.id] = el as HTMLDivElement | null;
-                                  }}
-                                  variant='h5'
-                                  sx={{
-                                    fontWeight: 600,
-                                    color: theme.palette.text.primary,
-                                    display: '-webkit-box',
-                                    WebkitLineClamp: item.questionExpanded ? 'unset' : 2,
-                                    WebkitBoxOrient: 'vertical',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                  }}
-                                >
-                                  {item.query}
-                                </Typography>
-                                {(item.showQuestionMore || (item.query && item.query.length > 100)) && (
-                                  <Typography
-                                    onClick={() => {
-                                      setConversationHistory(prev =>
-                                        prev.map(prevItem =>
-                                          prevItem.id === item.id ? { ...prevItem, questionExpanded: !(prevItem.questionExpanded ?? false) } : prevItem
-                                        )
-                                      );
-                                    }}
-                                    sx={{
-                                      mt: 0.5,
-                                      cursor: 'pointer',
-                                      color: theme.palette.primary.main,
-                                      fontSize: '0.875rem',
-                                      fontWeight: 500,
-                                      '&:hover': {
-                                        textDecoration: 'underline',
-                                      },
-                                    }}
-                                  >
-                                    {item.questionExpanded ? 'Show less' : 'Show more'}
-                                  </Typography>
-                                )}
-                              </Box>
-                              <Box
-                                className='action-buttons'
-                                sx={{
-                                  display: 'flex',
-                                  borderRadius: '8px',
-                                  border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
-                                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
-                                  overflow: 'hidden',
-                                  opacity: 0,
-                                  transition: 'opacity 0.2s ease',
-                                }}
-                              >
-                                <Tooltip title='Edit' arrow>
-                                  <IconButton
-                                    onClick={() => {
-                                      setEditingQuestionId(item.id);
-                                      setBottomInput(item.query);
-                                      // Focus the bottom input after state update
-                                      setTimeout(() => {
-                                        if (bottomInputRef.current) {
-                                          bottomInputRef.current.focus();
-                                        }
-                                      }, 100);
-                                    }}
-                                    size='small'
-                                    sx={{
-                                      borderRadius: 0,
-                                      backgroundColor: 'transparent',
-                                      color: theme.palette.text.secondary,
-                                      '&:hover': {
-                                        backgroundColor: theme.palette.mode === 'dark' ? 'neutral.700' : 'grey.200',
-                                      },
-                                      px: 1.5,
-                                      py: 1,
-                                    }}
-                                  >
-                                    <FontAwesomeIcon icon={faPencil} style={{ fontSize: '14px' }} />
-                                  </IconButton>
-                                </Tooltip>
-                                <Tooltip title='Copy' arrow>
-                                  <IconButton
-                                    onClick={() => {
-                                      navigator.clipboard.writeText(item.query);
-                                    }}
-                                    size='small'
-                                    sx={{
-                                      borderRadius: 0,
-                                      borderRight: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
-                                      backgroundColor: 'transparent',
-                                      color: theme.palette.text.secondary,
-                                      '&:hover': {
-                                        backgroundColor: theme.palette.mode === 'dark' ? 'neutral.700' : 'grey.200',
-                                      },
-                                      px: 1.5,
-                                      py: 1,
-                                    }}
-                                  >
-                                    <FontAwesomeIcon icon={faCopy} style={{ fontSize: '14px' }} />
-                                  </IconButton>
-                                </Tooltip>
-                              </Box>
-                            </Stack>
-                          </Box>
-
-                          {/* Tabs - Commented out to render all questions the same way */}
-                          {/* <Tabs
-                              value={item.activeTab}
-                              onChange={(_, newValue) => {
-                                setConversationHistory((prev) =>
-                                  prev.map((prevItem) =>
-                                    prevItem.id === item.id
-                                      ? {
-                                          ...prevItem,
-                                          activeTab: newValue as 'response' | 'sources' | 'steps',
-                                        }
-                                      : prevItem
-                                  )
-                                );
-                              }}
-                              sx={{
-                                mb: 2,
-                                borderBottom: '1px solid #e6e6e6',
-                                '& .MuiTabs-indicator': {
-                                  backgroundColor: theme.palette.primary.main,
-                                  height: 2,
-                                },
-                              }}
-                            >
-                              <Tab
-                                label="Response"
-                                value="response"
-                                sx={{
-                                  textTransform: 'none',
-                                  fontWeight: item.activeTab === 'response' ? 600 : 400,
-                                  color:
-                                    item.activeTab === 'response'
-                                      ? theme.palette.text.primary
-                                      : theme.palette.text.secondary,
-                                  minWidth: 'auto',
-                                }}
-                              />
-                              <Tab
-                                label={
-                                  <Stack
-                                    direction="row"
-                                    alignItems="center"
-                                    spacing={1}
-                                  >
-                                    <Typography component="span">Sources</Typography>
-                                    <Chip
-                                      label="10"
-                                      size="small"
-                                      sx={{
-                                        height: '20px',
-                                        fontSize: '11px',
-                                        fontWeight: 500,
-                                        backgroundColor: theme.palette.info.main,
-                                        color: theme.palette.common.white,
-                                      }}
-                                    />
-                                  </Stack>
-                                }
-                                value="sources"
-                                sx={{
-                                  mx: 3,
-                                  px: 1,
-                                  textTransform: 'none',
-                                  fontWeight: item.activeTab === 'sources' ? 600 : 400,
-                                  color:
-                                    item.activeTab === 'sources'
-                                      ? theme.palette.text.primary
-                                      : theme.palette.text.secondary,
-                                  minWidth: 'auto',
-                                }}
-                              />
-                              <Tab
-                                label="Assistant steps"
-                                value="steps"
-                                sx={{
-                                  textTransform: 'none',
-                                  fontWeight: item.activeTab === 'steps' ? 600 : 400,
-                                  color:
-                                    item.activeTab === 'steps'
-                                      ? theme.palette.text.primary
-                                      : theme.palette.text.secondary,
-                                  minWidth: 'auto',
-                                }}
-                              />
-                            </Tabs> */}
-
-                          {/* Render response directly like first question */}
-                          <Divider sx={{ pb: 1, mb: 1, borderColor: theme.palette.grey[300] }} />
-                          {/* Show Assistant Steps button for history items - Hide when viewing loaded history */}
-                          {!isViewingLoadedHistory && (
-                            <>
-                              <Box
-                                onClick={() => {
-                                  // Toggle assistant steps for this history item
-                                  setConversationHistory(prev =>
-                                    prev.map(prevItem =>
-                                      prevItem.id === item.id
-                                        ? {
-                                            ...prevItem,
-                                            assistantStepsExpanded: !(prevItem.assistantStepsExpanded ?? false),
-                                          }
-                                        : prevItem
-                                    )
-                                  );
-                                }}
-                                sx={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  cursor: 'pointer',
-                                  my: 1,
-                                  '&:hover': {
-                                    opacity: 0.8,
-                                    '& .assistant-steps-text': {
-                                      textDecoration: 'underline',
-                                    },
-                                  },
-                                }}
-                              >
-                                <Typography
-                                  variant='body1'
-                                  className='assistant-steps-text'
-                                  sx={{
-                                    fontSize: '16px',
-                                    fontWeight: 500,
-                                    color: theme.palette.text.secondary,
-                                    mr: 1,
-                                  }}
-                                >
-                                  Assistant steps
-                                </Typography>
-                                <FontAwesomeIcon
-                                  icon={faChevronDown}
-                                  style={{
-                                    fontSize: '16px',
-                                    transform: (item.assistantStepsExpanded ?? false) ? 'rotate(180deg)' : 'rotate(0deg)',
-                                    transition: 'transform 0.2s ease',
-                                  }}
-                                />
-                              </Box>
-                              <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
-                            </>
-                          )}
-                          {(item.assistantStepsExpanded ?? false) && (
-                            <Box sx={{ mb: 2 }}>
-                              {/* Show stored thinking content for Hub/Insight, otherwise static Assistant */}
-                              {item.thinkingContent ? (
-                                (() => {
-                                  // Clean thinking content - same as Response component
-                                  const cleanText = getCleanThinkingText(item.thinkingContent);
-
-                                  console.log('📝 History: Checking thinking content for item', {
-                                    itemId: item.id,
-                                    hasThinkingContent: !!item.thinkingContent,
-                                    thinkingLength: item.thinkingContent?.length || 0,
-                                    cleanTextLength: cleanText?.length || 0,
-                                    cleanText: cleanText?.substring(0, 100),
-                                  });
-
-                                  if (!cleanText || cleanText.length < 5) {
-                                    console.log('⚠️ History: Thinking content too short or empty, showing static Assistant');
-                                    return null;
-                                  }
-
-                                  return (
-                                    <Stack sx={{ pl: 2.5, py: 0.5, borderLeft: '1px solid #9AA4B2' }} spacing={2}>
-                                      <Typography
-                                        variant='body2'
-                                        color='text.secondary'
-                                        sx={{
-                                          whiteSpace: 'pre-wrap',
-                                          lineHeight: 1.7,
-                                        }}
-                                      >
-                                        {cleanText}
-                                      </Typography>
-                                    </Stack>
-                                  );
-                                })()
-                              ) : (
-                                <Assistant skipAnimation={true} />
-                              )}
-                            </Box>
-                          )}
-                          {toggleOption !== 'Safety' && toggleOption !== 'Asset' && (
-                            <Response
-                              fullResponse={item.response}
-                              shouldStart={item.shouldStart}
-                              title={item.query}
-                              onRelatedClick={query => {
-                                // Move current question to history if it exists
-                                if (submittedQuery && fullResponse) {
-                                  const newId = `conv-${Date.now()}-${Math.random()}`;
-                                  setConversationHistory(prev => [
-                                    ...prev,
-                                    {
-                                      id: newId,
-                                      query: submittedQuery,
-                                      response: fullResponse,
-                                      activeTab: activeTab,
-                                      shouldStart: false,
-                                    },
-                                  ]);
-                                }
-                                // Hide history and reset streaming state
-                                setHideHistory(true);
-                                setShouldStartStreaming(false);
-                                setFullResponse('');
-                                setAssistantStepsDone(false);
-                                setAssistantStepsExpanded(true);
-                                setAssistantStepsDelayComplete(false);
-                                setLoadingProgress(0);
-                                setQuestionExpanded(false);
-                                assistantCompletedRef.current = false; // Reset when new question is asked
-                                // Reset state first, then set new question
-                                setTimeout(() => {
-                                  assistantCompletedRef.current = false; // Reset when new question is asked
-                                  setSubmittedQuery(query);
-                                  // Store question for API call after assistant steps (Hub, Insight, and AI Agents)
-                                  if (isModuleWithAPI(toggleOption)) {
-                                    setPendingHubQuestion(query);
-                                  } else {
-                                    // For non-API modules, clear response
-                                    setFullResponse(''); // Clear for now
-                                  }
-                                  setActiveTab('response');
-                                  // Scroll to top
-                                  setTimeout(() => {
-                                    const scrollElement = getScrollableElement();
-                                    if (scrollElement) {
-                                      scrollElement.scrollTo({
-                                        top: 0,
-                                        behavior: 'smooth',
-                                      });
-                                    }
-                                  }, 50);
-                                }, 50);
-                              }}
-                              onStreamingComplete={() => {
-                                setHideHistory(false);
-                              }}
-                              onStreamingStopped={wasInAssistantSteps => {
-                                setHideHistory(false);
-
-                                if (wasInAssistantSteps) {
-                                  console.log('🛑 Stopped during assistant steps - clearing question');
-                                  setSubmittedQuery('');
-                                  setFullResponse('');
-                                  setHubInsightResponse('');
-                                  setHubInsightThinking('');
-                                  setHubInsightVisualData(null);
-                                  setAssistantStepsDone(false);
-                                  setAssistantStepsExpanded(false);
-                                  setAssistantStepsDelayComplete(false);
-                                  setLoadingProgress(0);
-                                }
-                              }}
-                            />
-                          )}
-                          {toggleOption === 'Safety' && (
-                            <SafetyResponse
-                              results={safetyResults}
-                              imagePreview={safetyImagePreview}
-                              analyzedImage={safetyAnalyzedImage}
-                              filename={safetyFilename}
-                              isProcessing={isProcessingSafety}
-                            />
-                          )}
-                          {toggleOption === 'Asset' && (
-                            <AssetsResponse
-                              extractedData={assetResults}
-                              imagePreview={assetImagePreview}
-                              analyzedImage={assetAnalyzedImage}
-                              filename={assetFilename}
-                              isProcessing={isProcessingAsset}
-                            />
-                          )}
-
-                          {/* Graph Things Start */}
-                          {/* Display visual data for Insight history items */}
-                          {item.visualData && toggleOption === 'Insight' && (
-                            <Box sx={{ mt: 3, width: '100%' }}>
-                              <DynamicGraphs visualData={item.visualData} />
-                            </Box>
-                          )}
-                          {/* <DynamicGraphs visualData={StaticGraphData} /> */}
-                          {/* Tab Content - Commented out */}
-                          {/* {item.activeTab === 'response' && (
-                              <Response
-                                fullResponse={item.response}
-                                shouldStart={item.shouldStart}
-                                title={item.query}
-                                onRelatedClick={(query) => {
-                                  // Move current question to history if it exists
-                                  if (submittedQuery && fullResponse) {
-                                    const newId = `conv-${Date.now()}-${Math.random()}`;
-                                    setConversationHistory((prev) => [
-                                      ...prev,
-                                      {
-                                        id: newId,
-                                        query: submittedQuery,
-                                        response: fullResponse,
-                                        activeTab: activeTab,
-                                        shouldStart: false,
-                                      },
-                                    ]);
-                                  }
-                                  // Hide history and reset streaming state
-                                  setHideHistory(true);
-                                  setShouldStartStreaming(false);
-                                  setFullResponse('');
-                                  // Reset state first, then set new question
-                                  setTimeout(() => {
-                                    assistantCompletedRef.current = false; // Reset when new question is asked
-                                    setSubmittedQuery(query);
-                                  // Store question for API call after assistant steps
-                                  setPendingHubQuestion(query);
-                                    setActiveTab('response');
-                                    // Scroll to top
-                                    setTimeout(() => {
-                                      const scrollElement = getScrollableElement();
-                                      if (scrollElement) {
-                                        scrollElement.scrollTo({
-                                          top: 0,
-                                          behavior: 'smooth',
-                                        });
-                                      }
-                                    }, 50);
-                                  }, 50);
-                                }}
-                              />
-                            )}
-                            {item.activeTab === 'sources' && <Source />}
-                            {item.activeTab === 'steps' && <Assistant />} */}
-                        </Box>
+                          historyQuestionTextRef={el => {
+                            historyQuestionTextRefs.current[item.id] = el as HTMLDivElement | null;
+                          }}
+                        />
                       ))}
 
                     {/* First response - has its own heading and tabs */}
@@ -5473,118 +5466,27 @@ const Page = () => {
                           return null;
                         })()}
                         {/* Heading */}
-                        <Box
-                          sx={{
-                            pt: 1,
-                            position: 'relative',
-                            '&:hover .action-buttons': {
-                              opacity: 1,
-                            },
+                        <QuestionHeader
+                          query={submittedQuery}
+                          isExpanded={questionExpanded}
+                          showExpandButton={showQuestionMore || (submittedQuery && submittedQuery.length > 100)}
+                          onToggleExpand={() => setQuestionExpanded(!questionExpanded)}
+                          onEdit={() => {
+                            setEditingQuestionId('first');
+                            setBottomInput(submittedQuery);
+                            setTimeout(() => {
+                              if (bottomInputRef.current) {
+                                bottomInputRef.current.focus();
+                              }
+                            }, 100);
                           }}
-                        >
-                          <Stack direction='row' display='flex' alignItems='center' gap={2}>
-                            <Box sx={{ width: '93%' }}>
-                              <Typography
-                                ref={questionTextRef}
-                                variant='h5'
-                                sx={{
-                                  fontWeight: 600,
-                                  color: theme.palette.text.primary,
-                                  display: '-webkit-box',
-                                  WebkitLineClamp: questionExpanded ? 'unset' : 2,
-                                  WebkitBoxOrient: 'vertical',
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis',
-                                }}
-                              >
-                                {submittedQuery}
-                              </Typography>
-                              {(showQuestionMore || (submittedQuery && submittedQuery.length > 100)) && (
-                                <Typography
-                                  onClick={() => setQuestionExpanded(!questionExpanded)}
-                                  sx={{
-                                    mt: 0.5,
-                                    cursor: 'pointer',
-                                    color: theme.palette.primary.main,
-                                    fontSize: '0.875rem',
-                                    fontWeight: 500,
-                                    '&:hover': {
-                                      textDecoration: 'underline',
-                                    },
-                                  }}
-                                >
-                                  {questionExpanded ? 'Show less' : 'Show more'}
-                                </Typography>
-                              )}
-                            </Box>
-                            <Box
-                              className='action-buttons'
-                              sx={{
-                                ...(questionHasMultipleLines && {
-                                  position: 'absolute',
-                                  right: 0,
-                                  top: 0,
-                                }),
-                                display: 'flex',
-                                borderRadius: '8px',
-                                border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
-                                backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
-                                overflow: 'hidden',
-                                opacity: 0,
-                                transition: 'opacity 0.2s ease',
-                              }}
-                            >
-                              <Tooltip title='Edit' arrow>
-                                <IconButton
-                                  onClick={() => {
-                                    setEditingQuestionId('first');
-                                    setBottomInput(submittedQuery);
-                                    // Focus the bottom input after state update
-                                    setTimeout(() => {
-                                      if (bottomInputRef.current) {
-                                        bottomInputRef.current.focus();
-                                      }
-                                    }, 100);
-                                  }}
-                                  size='small'
-                                  sx={{
-                                    borderRadius: 0,
-                                    backgroundColor: 'transparent',
-                                    color: theme.palette.text.secondary,
-                                    '&:hover': {
-                                      backgroundColor: theme.palette.mode === 'dark' ? 'neutral.700' : 'grey.200',
-                                    },
-                                    px: 1.5,
-                                    py: 1,
-                                  }}
-                                >
-                                  <FontAwesomeIcon icon={faPencil} style={{ fontSize: '14px' }} />
-                                </IconButton>
-                              </Tooltip>
-                              <Tooltip title='Copy' arrow>
-                                <IconButton
-                                  onClick={() => {
-                                    navigator.clipboard.writeText(submittedQuery);
-                                  }}
-                                  size='small'
-                                  sx={{
-                                    borderRadius: 0,
-                                    borderRight: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
-                                    backgroundColor: 'transparent',
-                                    color: theme.palette.text.secondary,
-                                    '&:hover': {
-                                      backgroundColor: theme.palette.mode === 'dark' ? 'neutral.700' : 'grey.200',
-                                    },
-                                    px: 1.5,
-                                    py: 1,
-                                  }}
-                                >
-                                  <FontAwesomeIcon icon={faCopy} style={{ fontSize: '14px' }} />
-                                </IconButton>
-                              </Tooltip>
-                            </Box>
-                          </Stack>
-                        </Box>
+                          onCopy={() => {
+                            navigator.clipboard.writeText(submittedQuery);
+                          }}
+                          theme={theme}
+                          textRef={questionTextRef}
+                          hasMultipleLines={questionHasMultipleLines}
+                        />
 
                         {/* Show divider and assistant steps for all questions - Hide when loading chat details */}
                         {!isLoadingChatDetails && (
@@ -5615,11 +5517,11 @@ const Page = () => {
                               </Box>
                             ) : (
                               <>
-                                {/* For Safety/Asset: Show response directly when file is uploaded */}
+                                {/* For Safety/Asset/Lease: Show response directly when file is uploaded */}
                                 {(() => {
                                   return null;
                                 })()}
-                                {toggleOption === 'Safety' || toggleOption === 'Asset' ? (
+                                {toggleOption === 'Safety' || toggleOption === 'Asset' || toggleOption === 'Lease' ? (
                                   <>
                                     {(() => {
                                       return null;
@@ -5642,51 +5544,26 @@ const Page = () => {
                                         isProcessing={isProcessingAsset}
                                       />
                                     )}
+                                    {toggleOption === 'Lease' && (
+                                      <LeaseResponse
+                                        extractedData={leaseResults}
+                                        isProcessing={isProcessingLease}
+                                      />
+                                    )}
                                   </>
                                 ) : isModuleWithAPI(toggleOption) ? (
                                   // For Hub, Insight, and Agents: Thinking comes from API, no static Assistant needed
                                   <>
                                     {/* Assistant steps with arrow - collapsible - Hide when viewing loaded history */}
                                     {!isViewingLoadedHistory && (
-                                      <>
-                                        <Box
-                                          onClick={() => setAssistantStepsExpanded(!assistantStepsExpanded)}
-                                          sx={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            cursor: 'pointer',
-                                            my: 1,
-                                            '&:hover': {
-                                              opacity: 0.8,
-                                              '& .assistant-steps-text': {
-                                                textDecoration: 'underline',
-                                              },
-                                            },
-                                          }}
-                                        >
-                                          <Typography
-                                            variant='body1'
-                                            className='assistant-steps-text'
-                                            sx={{
-                                              fontSize: '16px',
-                                              fontWeight: 500,
-                                              color: theme.palette.text.secondary,
-                                              mr: 1,
-                                            }}
-                                          >
-                                            Assistant steps
-                                          </Typography>
-                                          <FontAwesomeIcon
-                                            icon={faChevronDown}
-                                            style={{
-                                              fontSize: '16px',
-                                              transform: assistantStepsExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                                              transition: 'transform 0.2s ease',
-                                            }}
-                                          />
-                                        </Box>
-                                        <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
-                                      </>
+                                      <Box sx={{ mb: 2 }}>
+                                        <AssistantStepsSection
+                                          isExpanded={assistantStepsExpanded}
+                                          onToggle={() => setAssistantStepsExpanded(!assistantStepsExpanded)}
+                                          theme={theme}
+                                          showDivider={true}
+                                        />
+                                      </Box>
                                     )}
                                     <Response
                                       moduleType={
@@ -5725,6 +5602,8 @@ const Page = () => {
                                               const response = await augmentAiApi.saveDashboard({
                                                 dashboard_name: dashboardName,
                                                 category: autoSaveCategory || null,
+                                                category_description: null, // Auto-save doesn't have category description
+                                                selected_icon: null, // Auto-save uses default icon
                                                 chat_id: currentChatId,
                                                 original_question: submittedQuery,
                                                 structure: structure,
@@ -5854,48 +5733,13 @@ const Page = () => {
                                     ) : (
                                       // After assistant steps are done, show button before response
                                       <>
-                                        <Box
-                                          onClick={() => setAssistantStepsExpanded(!assistantStepsExpanded)}
-                                          sx={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            cursor: 'pointer',
-                                            my: 1,
-                                            '&:hover': {
-                                              opacity: 0.8,
-                                              '& .assistant-steps-text': {
-                                                textDecoration: 'underline',
-                                              },
-                                            },
-                                          }}
+                                        <AssistantStepsSection
+                                          isExpanded={assistantStepsExpanded}
+                                          onToggle={() => setAssistantStepsExpanded(!assistantStepsExpanded)}
+                                          theme={theme}
                                         >
-                                          <Typography
-                                            variant='body1'
-                                            className='assistant-steps-text'
-                                            sx={{
-                                              fontSize: '16px',
-                                              fontWeight: 500,
-                                              color: theme.palette.text.secondary,
-                                              mr: 1,
-                                            }}
-                                          >
-                                            Assistant steps
-                                          </Typography>
-                                          <FontAwesomeIcon
-                                            icon={faChevronDown}
-                                            style={{
-                                              fontSize: '16px',
-                                              transform: assistantStepsExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                                              transition: 'transform 0.2s ease',
-                                            }}
-                                          />
-                                        </Box>
-                                        <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
-                                        {assistantStepsExpanded && (
-                                          <Box sx={{ mb: 2 }}>
-                                            <Assistant skipAnimation={true} />
-                                          </Box>
-                                        )}
+                                          <Assistant skipAnimation={true} />
+                                        </AssistantStepsSection>
 
                                         <Response
                                           fullResponse={fullResponse}
@@ -5938,7 +5782,7 @@ const Page = () => {
                         backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '#f5f5f5',
                       }}
                     >
-                      {toggleOption === 'Safety' || toggleOption === 'Asset' ? (
+                      {toggleOption === 'Safety' || toggleOption === 'Asset' || toggleOption === 'Lease' ? (
                         <Box
                           sx={{
                             fontSize: '16px',
@@ -5953,14 +5797,18 @@ const Page = () => {
                           <FileDropzone
                             onDrop={handleFileDrop}
                             files={files}
-                            onUpload={() => {}}
+                            onUpload={() => { }}
                             onRemove={file => {
                               setFiles(files.filter(f => f !== file));
                             }}
                             maxFiles={10}
                             width='100%'
                             uploaderText={
-                              toggleOption === 'Safety' ? 'Drag Image or Upload Image to Detect Safety' : 'Drag Image or Upload Image to Detect Assets'
+                              toggleOption === 'Safety'
+                                ? 'Drag Image or Upload Image to Detect Safety'
+                                : toggleOption === 'Asset'
+                                  ? 'Drag Image or Upload Image to Detect Assets'
+                                  : 'Drag image or upload image to analyze with Augment'
                             }
                             noClick={false}
                           />
@@ -6022,11 +5870,11 @@ const Page = () => {
                                       prev.map(prevItem =>
                                         prevItem.id === editingQuestionId
                                           ? {
-                                              ...prevItem,
-                                              query: q,
-                                              response: fullDemoResponse,
-                                              shouldStart: true,
-                                            }
+                                            ...prevItem,
+                                            query: q,
+                                            response: fullDemoResponse,
+                                            shouldStart: true,
+                                          }
                                           : prevItem
                                       )
                                     );
@@ -6226,11 +6074,11 @@ const Page = () => {
                                   prev.map(prevItem =>
                                     prevItem.id === editingQuestionId
                                       ? {
-                                          ...prevItem,
-                                          query: q,
-                                          response: fullDemoResponse,
-                                          shouldStart: true,
-                                        }
+                                        ...prevItem,
+                                        query: q,
+                                        response: fullDemoResponse,
+                                        shouldStart: true,
+                                      }
                                       : prevItem
                                   )
                                 );
@@ -6409,2346 +6257,138 @@ const Page = () => {
         </Stack>
       </Box>
 
-      {toggleOption !== 'Safety' && toggleOption !== 'Asset' && (
-        <CustomDialog
-          isOpen={searchDialogOpen}
+      {toggleOption !== 'Safety' && toggleOption !== 'Asset' && toggleOption !== 'Lease' && (
+        <SearchChatsDialog
+          open={searchDialogOpen}
           onClose={() => setSearchDialogOpen(false)}
-          isAISearchDialog={true}
-          title='Search Chats'
-          content={
-            <>
-              <Stack
-                spacing={1}
-                direction='row'
-                justifyContent='center'
-                alignItems='center'
-                gap={2}
-                sx={{
-                  borderBottom: `1px solid ${theme.palette.grey[300]}`,
-                  width: '100%',
-                }}
-              >
-                <TextField
-                  fullWidth
-                  placeholder='Search Chats...'
-                  onChange={e => setSearchQuery(e.target.value)}
-                  value={searchQuery}
-                  sx={{
-                    width: 'calc(100% - 90px)',
-                    '& .MuiInputBase-root': {
-                      borderRadius: '0',
-                      border: 'none',
-                      '&:hover': {
-                        border: 'none',
-                        backgroundColor: 'transparent',
-                      },
-                      '&:focus': {
-                        border: 'none',
-                        boxShadow: 'none',
-                      },
-                      '&:active': {
-                        border: 'none',
-                      },
-                      '&:focus-within': {
-                        border: 'none',
-                        boxShadow: 'none',
-                      },
-                    },
-                    '& .MuiInputBase-input': {
-                      pt: '30px',
-                      pb: '24px',
-                    },
-                  }}
-                />
-                <IconButton
-                  onClick={() => {
-                    if (searchQuery.trim()) {
-                      setSearchQuery('');
-                    } else {
-                      setSearchDialogOpen(false);
-                    }
-                  }}
-                >
-                  <SvgIcon sx={{ fontSize: '18px', color: 'text.secondary' }}>
-                    <FontAwesomeIcon icon={faXmark} />
-                  </SvgIcon>
-                </IconButton>
-              </Stack>
-              <Box
-                sx={{
-                  backgroundColor: 'background.paper',
-                  borderRadius: 2,
-                  boxShadow: 1,
-                  height: '60vh',
-                  overflow: 'auto',
-                }}
-              >
-                <Stack direction='column' justifyContent='center' alignItems='center' gap={2} sx={{ p: 2, pb: 0 }}>
-                  <ListItem
-                    button
-                    onClick={() => {
-                      handleNewChatClick();
-                      setSearchDialogOpen(false);
-                    }}
-                    sx={{
-                      px: 1,
-                      py: 0.5,
-                      borderRadius: 1,
-                      '&:hover': {
-                        backgroundColor: 'action.hover',
-                      },
-                    }}
-                  >
-                    <ListItemIcon sx={{ mr: 1 }}>
-                      <SvgIcon sx={{ fontSize: '18px' }}>
-                        <FontAwesomeIcon icon={faPenToSquare} />
-                      </SvgIcon>
-                    </ListItemIcon>
-                    <ListItemText
-                      primary='New chat'
-                      primaryTypographyProps={{
-                        variant: 'body1',
-                        sx: {
-                          color: 'text.primary',
-                          fontWeight: 400,
-                        },
-                      }}
-                    />
-                  </ListItem>
-                </Stack>
-                <Scrollbar>
-                  <Stack spacing={1} sx={{ p: 2 }}>
-                    {isLoadingChatHistory ? (
-                      <Stack justifyContent='center' alignItems='center' sx={{ height: 'calc(60vh - 150px)' }}>
-                        <Typography
-                          variant='body2'
-                          sx={{
-                            color: 'text.secondary',
-                            textAlign: 'center',
-                            py: 4,
-                          }}
-                        >
-                          Loading...
-                        </Typography>
-                      </Stack>
-                    ) : filteredChatHistory.length === 0 ? (
-                      <Stack justifyContent='center' alignItems='center' sx={{ height: 'calc(60vh - 150px)' }}>
-                        <Typography
-                          variant='h6'
-                          sx={{
-                            color: 'text.secondary',
-                            textAlign: 'center',
-                            py: 4,
-                            fontWeight: 500,
-                            fontSize: '22px',
-                          }}
-                        >
-                          {searchQuery ? 'No result found' : 'No chat history'}
-                        </Typography>
-                      </Stack>
-                    ) : (
-                      filteredChatHistory.map((section, sectionIndex) => (
-                        <Box key={sectionIndex} sx={{ mb: '16px !important', mt: '0 !important' }}>
-                          <Typography
-                            variant='caption'
-                            sx={{
-                              color: 'text.secondary',
-                              fontSize: '14px',
-                              fontWeight: 500,
-                              mb: 1,
-                              display: 'block',
-                            }}
-                          >
-                            {section.period}
-                          </Typography>
-                          {section.chats.map((chat, chatIndex) => (
-                            <ListItem
-                              key={chat.chat_id}
-                              button
-                              onClick={() => {
-                                if (typeof window !== 'undefined') {
-                                  const model =
-                                    toggleOption === 'Insight'
-                                      ? 'Athena Insight'
-                                      : toggleOption === 'Portfolio Compass'
-                                        ? 'Portfolio Compass'
-                                        : toggleOption === 'Resource Intelligence'
-                                          ? 'Resource Intelligence'
-                                          : toggleOption === 'Market Pulse'
-                                            ? 'Market Pulse'
-                                            : toggleOption === 'Mesec - CDD'
-                                              ? 'Mesec - CDD'
-                                              : 'Athenahub';
-                                  window.dispatchEvent(
-                                    new CustomEvent('augmentAiLoadChatDetails', {
-                                      detail: {
-                                        chat_id: chat.chat_id,
-                                        model: model,
-                                        title: chat.title,
-                                      },
-                                    })
-                                  );
-
-                                  setSearchDialogOpen(false);
-                                }
-                              }}
-                              sx={{
-                                px: 1,
-                                py: searchQuery.trim() ? 1.5 : 0.5,
-                                borderRadius: 1,
-                                mb: 0.5,
-                                cursor: 'pointer',
-                                '&:hover': {
-                                  backgroundColor: 'action.hover',
-                                },
-                              }}
-                            >
-                              <ListItemIcon sx={{ mr: 1, minWidth: 'auto' }}>
-                                <SvgIcon sx={{ fontSize: '18px' }}>
-                                  <FontAwesomeIcon icon={faComment} />
-                                </SvgIcon>
-                              </ListItemIcon>
-                              {searchQuery.trim() ? (
-                                <>
-                                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                                    <TruncatedTypography
-                                      text={chat.title}
-                                      variant='body1'
-                                      sx={{
-                                        color: 'text.primary',
-                                        fontWeight: 600,
-                                        mb: 0.5,
-                                        fontSize: '14px',
-                                      }}
-                                    />
-                                  </Box>
-                                  <Typography
-                                    variant='caption'
-                                    sx={{
-                                      color: 'text.secondary',
-                                      fontSize: '14px',
-                                      ml: 1,
-                                      whiteSpace: 'nowrap',
-                                      flexShrink: 0,
-                                    }}
-                                  >
-                                    {formatDate(chat.timestamp)}
-                                  </Typography>
-                                </>
-                              ) : (
-                                <TruncatedListItemText
-                                  text={chat.title}
-                                  primaryTypographyProps={{
-                                    variant: 'body1',
-                                    sx: {
-                                      color: 'text.primary',
-                                      fontWeight: 400,
-                                    },
-                                  }}
-                                />
-                              )}
-                            </ListItem>
-                          ))}
-                        </Box>
-                      ))
-                    )}
-                  </Stack>
-                </Scrollbar>
-              </Box>
-            </>
-          }
-          button1Text='Close'
-          button2Text='Search'
-          Button1={() => setSearchDialogOpen(false)}
-          Button2={() => console.log('Search')}
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
+          isLoading={isLoadingChatHistory}
+          filteredChatHistory={filteredChatHistory}
+          onNewChat={handleNewChatClick}
+          onChatClick={() => { }}
+          formatDate={formatDate}
+          toggleOption={toggleOption}
         />
       )}
 
-      <CustomDialog
-        isOpen={bookmarkDialogOpen}
+      <BookmarkedChatsDialog
+        open={bookmarkDialogOpen}
         onClose={() => setBookmarkDialogOpen(false)}
-        isAISearchDialog={true}
-        title='Bookmarked Chats'
-        content={
-          <>
-            <Stack
-              spacing={1}
-              direction='row'
-              justifyContent='center'
-              alignItems='center'
-              gap={2}
-              sx={{
-                borderBottom: `1px solid ${theme.palette.grey[300]}`,
-                width: '100%',
-              }}
-            >
-              <TextField
-                fullWidth
-                placeholder='Search Bookmarks...'
-                onChange={e => setBookmarkSearchQuery(e.target.value)}
-                value={bookmarkSearchQuery}
-                sx={{
-                  width: 'calc(100% - 90px)',
-                  '& .MuiInputBase-root': {
-                    borderRadius: '0',
-                    border: 'none',
-                    '&:hover': {
-                      border: 'none',
-                      backgroundColor: 'transparent',
-                    },
-                    '&:focus': {
-                      border: 'none',
-                      boxShadow: 'none',
-                    },
-                    '&:active': {
-                      border: 'none',
-                    },
-                    '&:focus-within': {
-                      border: 'none',
-                      boxShadow: 'none',
-                    },
-                  },
-                  '& .MuiInputBase-input': {
-                    pt: '30px',
-                    pb: '24px',
-                  },
-                }}
-              />
-              <IconButton
-                onClick={() => {
-                  if (bookmarkSearchQuery.trim()) {
-                    setBookmarkSearchQuery('');
-                  } else {
-                    setBookmarkDialogOpen(false);
-                  }
-                }}
-              >
-                <SvgIcon sx={{ fontSize: '18px', color: 'text.secondary' }}>
-                  <FontAwesomeIcon icon={faXmark} />
-                </SvgIcon>
-              </IconButton>
-            </Stack>
-            <Box
-              sx={{
-                backgroundColor: 'background.paper',
-                borderRadius: 2,
-                boxShadow: 1,
-                height: '60vh',
-                overflow: 'auto',
-              }}
-            >
-              <Scrollbar>
-                <Stack spacing={1} sx={{ p: 2 }}>
-                  {isLoadingBookmarkHistory ? (
-                    <Stack justifyContent='center' alignItems='center' sx={{ height: 'calc(60vh - 150px)' }}>
-                      <CircularProgress />
-                    </Stack>
-                  ) : filteredBookmarkChatHistory.length === 0 ? (
-                    <Stack justifyContent='center' alignItems='center' sx={{ height: 'calc(60vh - 150px)' }}>
-                      <Typography
-                        variant='h6'
-                        sx={{
-                          color: 'text.secondary',
-                          textAlign: 'center',
-                          py: 4,
-                          fontWeight: 500,
-                          fontSize: '22px',
-                        }}
-                      >
-                        No pinned chats found
-                      </Typography>
-                    </Stack>
-                  ) : (
-                    filteredBookmarkChatHistory.map((section, sectionIndex) => (
-                      <Box key={sectionIndex} sx={{ mb: '16px !important', mt: '0 !important' }}>
-                        <Typography
-                          variant='caption'
-                          sx={{
-                            color: 'text.secondary',
-                            fontSize: '14px',
-                            fontWeight: 500,
-                            mb: 1,
-                            display: 'block',
-                          }}
-                        >
-                          {section.period}
-                        </Typography>
-                        {section.chats.map((chat, chatIndex: number) => (
-                          <ListItem
-                            key={chat.chat_id || chatIndex}
-                            button
-                            onClick={() => {
-                              if (typeof window !== 'undefined') {
-                                const model = toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
-                                window.dispatchEvent(
-                                  new CustomEvent('augmentAiLoadChatDetails', {
-                                    detail: {
-                                      chat_id: chat.chat_id,
-                                      model: model,
-                                      title: chat.title,
-                                    },
-                                  })
-                                );
-
-                                setBookmarkDialogOpen(false);
-                              }
-                            }}
-                            sx={{
-                              px: 1,
-                              py: 1.5,
-                              borderRadius: 1,
-                              mb: 0.5,
-                              cursor: 'pointer',
-                              '&:hover': {
-                                backgroundColor: 'action.hover',
-                              },
-                            }}
-                          >
-                            <ListItemIcon sx={{ mr: 1.5, ml: 0.5, minWidth: 'auto' }}>
-                              <SvgIcon sx={{ fontSize: '18px' }}>
-                                <FontAwesomeIcon icon={faBookmark} />
-                              </SvgIcon>
-                            </ListItemIcon>
-                            <Box sx={{ flex: 1, minWidth: 0 }}>
-                              <TruncatedTypography
-                                text={chat.title}
-                                variant='body1'
-                                sx={{
-                                  color: 'text.primary',
-                                  fontWeight: 600,
-                                  fontSize: '14px',
-                                }}
-                              />
-                            </Box>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <Typography
-                                variant='caption'
-                                sx={{
-                                  color: 'text.secondary',
-                                  fontSize: '14px',
-                                  ml: 1,
-                                  whiteSpace: 'nowrap',
-                                  flexShrink: 0,
-                                }}
-                              >
-                                <SvgIcon
-                                  sx={{
-                                    fontSize: '14px',
-                                    marginRight: '4px',
-                                    verticalAlign: 'text-top',
-                                    marginTop: '2px',
-                                  }}
-                                >
-                                  <FontAwesomeIcon icon={faCalendarDay} />
-                                </SvgIcon>
-                                {formatDate(chat.timestamp)}
-                              </Typography>
-                              <Tooltip title='Open in new tab'>
-                                <IconButton
-                                  onClick={event => {
-                                    event.stopPropagation();
-                                    event.preventDefault();
-
-                                    if (typeof window !== 'undefined' && chat.chat_id) {
-                                      const moduleParam =
-                                        toggleOption === 'Insight'
-                                          ? 'Athena Insight'
-                                          : toggleOption === 'Portfolio Compass'
-                                            ? 'Portfolio Compass'
-                                            : toggleOption === 'Resource Intelligence'
-                                              ? 'Resource Intelligence'
-                                              : toggleOption === 'Market Pulse'
-                                                ? 'Market Pulse'
-                                                : toggleOption === 'Mesec - CDD'
-                                                  ? 'Mesec - CDD'
-                                                  : 'Athenahub';
-
-                                      const baseUrl = `${window.location.origin}${paths.dashboard.augmentAi.index}`;
-                                      const url = `${baseUrl}?chat_id=${encodeURIComponent(chat.chat_id)}&module=${encodeURIComponent(moduleParam)}`;
-
-                                      window.open(url, '_blank', 'noopener,noreferrer');
-                                    }
-                                  }}
-                                >
-                                  <SvgIcon sx={{ fontSize: '16px' }}>
-                                    <FontAwesomeIcon icon={faArrowUpRightFromSquare} />
-                                  </SvgIcon>
-                                </IconButton>
-                              </Tooltip>
-                            </Box>
-                          </ListItem>
-                        ))}
-                      </Box>
-                    ))
-                  )}
-                </Stack>
-              </Scrollbar>
-            </Box>
-          </>
-        }
-        button1Text='Close'
-        button2Text='Bookmark'
-        Button1={() => setBookmarkDialogOpen(false)}
-        Button2={() => console.log('Bookmark')}
+        searchQuery={bookmarkSearchQuery}
+        setSearchQuery={setBookmarkSearchQuery}
+        isLoading={isLoadingBookmarkHistory}
+        filteredBookmarkChatHistory={filteredBookmarkChatHistory}
+        onChatClick={() => { }}
+        formatDate={formatDate}
+        toggleOption={toggleOption}
       />
 
       {/* Edit Queries Modal */}
-      {showEditQueriesModal && (
-        <Box
-          onClick={() => {
-            if (!isSavingQueries) {
-              setShowEditQueriesModal(false);
-            }
-          }}
-          sx={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            zIndex: 1300,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Box
-            onClick={e => e.stopPropagation()}
-            sx={{
-              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
-              borderRadius: '8px',
-              boxShadow: theme.shadows[24],
-              width: '90%',
-              maxWidth: '600px',
-              maxHeight: '90vh',
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            {/* Header */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '20px 24px',
-                borderBottom: `1px solid ${theme.palette.divider}`,
-                flexShrink: 0,
-              }}
-            >
-              <Typography
-                variant='h6'
-                sx={{
-                  fontSize: '18px',
-                  fontWeight: 600,
-                  color: 'text.primary',
-                }}
-              >
-                Edit Dashboard Queries
-              </Typography>
-              <IconButton
-                onClick={() => {
-                  if (!isSavingQueries) {
-                    setShowEditQueriesModal(false);
-                  }
-                }}
-                disabled={isSavingQueries}
-                size='small'
-                sx={{
-                  color: 'text.secondary',
-                  '&:hover': {
-                    backgroundColor: 'action.hover',
-                  },
-                  '&:disabled': {
-                    opacity: 0.5,
-                  },
-                }}
-              >
-                <SvgIcon sx={{ fontSize: '20px' }}>
-                  <FontAwesomeIcon icon={faXmark} />
-                </SvgIcon>
-              </IconButton>
-            </Box>
-
-            {/* Body */}
-            <Box
-              sx={{
-                padding: '20px 24px',
-                overflow: 'hidden',
-                flex: 1,
-                display: 'flex',
-                flexDirection: 'column',
-                minHeight: 0,
-              }}
-            >
-              {isLoadingQueries ? (
-                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '200px' }}>
-                  <CircularProgress />
-                </Box>
-              ) : (
-                <Stack spacing={2} sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-                  <Typography
-                    variant='body2'
-                    sx={{
-                      fontSize: '13px',
-                      color: 'text.secondary',
-                      marginBottom: '8px',
-                      flexShrink: 0,
-                    }}
-                  >
-                    These are the Python queries that are executed when refreshing this dashboard. You can edit them and save; future refreshes will use the
-                    updated queries.
-                  </Typography>
-                  <Typography
-                    variant='caption'
-                    sx={{
-                      fontSize: '11px',
-                      color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.6)' : '#9ca3af',
-                      marginBottom: '8px',
-                      flexShrink: 0,
-                    }}
-                  >
-                    If you have multiple queries, separate them with a line containing:{' '}
-                    <code
-                      style={{
-                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
-                        padding: '2px 4px',
-                        borderRadius: '4px',
-                        fontFamily: 'monospace',
-                        fontSize: '11px',
-                      }}
-                    >
-                      # ---- NEXT QUERY ----
-                    </code>
-                  </Typography>
-                  <TextField
-                    multiline
-                    fullWidth
-                    value={editQueriesText}
-                    onChange={e => setEditQueriesText(e.target.value)}
-                    sx={{
-                      flex: 1,
-                      '& .MuiInputBase-root': {
-                        fontFamily: 'monospace',
-                        fontSize: '12px',
-                        height: '100%',
-                        alignItems: 'flex-start',
-                      },
-                      '& .MuiInputBase-input': {
-                        padding: '8px',
-                        lineHeight: '1.5',
-                        overflowY: 'auto !important',
-                        height: '100% !important',
-                        minHeight: '260px',
-                        maxHeight: 'calc(90vh - 300px)',
-                      },
-                    }}
-                    placeholder='Enter Python queries here...'
-                    variant='outlined'
-                  />
-                </Stack>
-              )}
-            </Box>
-
-            {/* Footer */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 2,
-                padding: '16px 24px',
-                borderTop: `1px solid ${theme.palette.divider}`,
-                flexShrink: 0,
-              }}
-            >
-              <Button
-                variant='outlined'
-                onClick={handleRestoreClick}
-                disabled={isSavingQueries || isRestoringDashboard || !selectedDashboard?.dashboard_id}
-                startIcon={
-                  <SvgIcon sx={{ fontSize: '14px' }}>
-                    <FontAwesomeIcon icon={faRefresh} />
-                  </SvgIcon>
-                }
-                sx={{
-                  textTransform: 'none',
-                  borderRadius: '6px',
-                  padding: '6px 16px',
-                  borderColor: '#dc2626',
-                  color: '#dc2626',
-                  '&:hover': {
-                    borderColor: '#b91c1c',
-                    backgroundColor: 'rgba(220, 38, 38, 0.1)',
-                  },
-                  '&:disabled': {
-                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                    color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
-                  },
-                }}
-                title='Restore to original (ground truth) state'
-              >
-                {isRestoringDashboard ? 'Restoring...' : 'Restore'}
-              </Button>
-              <Stack direction='row' gap={2}>
-                <Button
-                  variant='outlined'
-                  onClick={() => setShowEditQueriesModal(false)}
-                  disabled={isSavingQueries || isRestoringDashboard}
-                  sx={{
-                    textTransform: 'none',
-                    borderRadius: '6px',
-                    padding: '6px 16px',
-                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
-                    color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                    '&:hover': {
-                      borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
-                    },
-                    '&:disabled': {
-                      borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                      color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
-                    },
-                  }}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  variant='contained'
-                  onClick={saveEditedQueries}
-                  disabled={isSavingQueries || isRestoringDashboard}
-                  sx={{
-                    textTransform: 'none',
-                    borderRadius: '6px',
-                    padding: '6px 16px',
-                    backgroundColor: theme.palette.primary.main,
-                    color: '#ffffff',
-                    '&:hover': {
-                      backgroundColor: theme.palette.primary.main,
-                    },
-                    '&:disabled': {
-                      backgroundColor: theme.palette.primary.main,
-                      opacity: 0.6,
-                      color: '#ffffff',
-                    },
-                  }}
-                >
-                  {isSavingQueries ? 'Saving...' : 'Save Queries'}
-                </Button>
-              </Stack>
-            </Box>
-          </Box>
-        </Box>
-      )}
+      <EditQueriesDialog
+        open={showEditQueriesModal}
+        onClose={() => setShowEditQueriesModal(false)}
+        queriesText={editQueriesText}
+        setQueriesText={setEditQueriesText}
+        onSave={saveEditedQueries}
+        onRestore={handleRestoreClick}
+        isLoading={isLoadingQueries}
+        isSaving={isSavingQueries}
+        isRestoring={isRestoringDashboard}
+        hasSelectedDashboard={!!selectedDashboard?.dashboard_id}
+      />
 
       {/* Edit Mappings Modal */}
-      {showEditMappingsModal && (
-        <Box
-          onClick={() => {
-            if (!isSavingMappings) {
-              setShowEditMappingsModal(false);
-            }
-          }}
-          sx={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            zIndex: 1300,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Box
-            onClick={e => e.stopPropagation()}
-            sx={{
-              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
-              borderRadius: '8px',
-              boxShadow: theme.shadows[24],
-              width: '95%',
-              maxWidth: '1200px',
-              maxHeight: '90vh',
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            {/* Header */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '20px 24px',
-                borderBottom: `1px solid ${theme.palette.divider}`,
-                flexShrink: 0,
-              }}
-            >
-              <Typography
-                variant='h6'
-                sx={{
-                  fontSize: '18px',
-                  fontWeight: 600,
-                  color: 'text.primary',
-                }}
-              >
-                Edit Dashboard Mappings
-              </Typography>
-              <Stack direction='row' gap={1}>
-                <Button
-                  variant='outlined'
-                  size='small'
-                  onClick={() => setShowViewJsonModal(true)}
-                  disabled={isSavingMappings}
-                  sx={{
-                    textTransform: 'none',
-                    fontSize: '12px',
-                    padding: '4px 12px',
-                  }}
-                >
-                  View JSON
-                </Button>
-                <IconButton
-                  onClick={() => {
-                    if (!isSavingMappings) {
-                      setShowEditMappingsModal(false);
-                    }
-                  }}
-                  disabled={isSavingMappings}
-                  size='small'
-                  sx={{
-                    color: 'text.secondary',
-                    '&:hover': {
-                      backgroundColor: 'action.hover',
-                    },
-                    '&:disabled': {
-                      opacity: 0.5,
-                    },
-                  }}
-                >
-                  <SvgIcon sx={{ fontSize: '20px' }}>
-                    <FontAwesomeIcon icon={faXmark} />
-                  </SvgIcon>
-                </IconButton>
-              </Stack>
-            </Box>
-
-            {/* Body */}
-            <Box
-              sx={{
-                padding: '20px 24px',
-                overflowY: 'auto',
-                overflowX: 'hidden',
-                flex: 1,
-                display: 'flex',
-                flexDirection: 'column',
-                minHeight: 0,
-              }}
-            >
-              {isLoadingMappings ? (
-                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '200px' }}>
-                  <CircularProgress />
-                </Box>
-              ) : (
-                <>
-                  <Typography
-                    variant='body2'
-                    sx={{
-                      fontSize: '13px',
-                      color: 'text.secondary',
-                      marginBottom: '8px',
-                      flexShrink: 0,
-                    }}
-                  >
-                    Edit query mappings for KPIs and charts. Each element maps to a query and dataframe.
-                  </Typography>
-
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {/* KPIs Section */}
-                    {editMappingsStructure.kpis && editMappingsStructure.kpis.length > 0 && (
-                      <Box sx={{ flexShrink: 0 }}>
-                        <Typography variant='subtitle2' sx={{ fontSize: '14px', fontWeight: 600, mb: 1 }}>
-                          KPIs
-                        </Typography>
-                        <Box sx={{ overflowX: 'auto', position: 'relative' }}>
-                          <Box
-                            component='table'
-                            sx={{
-                              width: '100%',
-                              minWidth: '550px',
-                              tableLayout: 'fixed',
-                              borderCollapse: 'collapse',
-                              fontSize: '12px',
-                              '& th, & td': {
-                                padding: '8px',
-                                border: `1px solid ${theme.palette.divider}`,
-                                textAlign: 'left',
-                                verticalAlign: 'middle',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                              },
-                              '& th': {
-                                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(18, 18, 18, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-                                fontWeight: 600,
-                                position: 'sticky',
-                                top: 0,
-                                zIndex: 10,
-                                boxShadow: theme.palette.mode === 'dark' ? '0 2px 4px rgba(0, 0, 0, 0.3)' : '0 2px 4px rgba(0, 0, 0, 0.1)',
-                              },
-                              '& th:nth-of-type(1)': { width: '20%' }, // Title
-                              '& th:nth-of-type(2)': { width: '10%' }, // Query Index
-                              '& th:nth-of-type(3)': { width: '18%' }, // Source DF
-                              '& th:nth-of-type(4)': { width: '20%' }, // Result Key
-                              '& th:nth-of-type(5)': { width: '18%' }, // Dimension Column
-                              '& th:nth-of-type(6)': { width: '14%' }, // Actions
-                              '& tr': {
-                                borderBottom: `1px solid ${theme.palette.divider}`,
-                              },
-                              '& td': {
-                                wordBreak: 'break-word',
-                              },
-                            }}
-                          >
-                            <thead>
-                              <tr>
-                                <th>Title</th>
-                                <th>Query Index</th>
-                                <th>Source DF</th>
-                                <th>Result Key</th>
-                                <th>Dimension Column</th>
-                                <th>Actions</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {editMappingsStructure.kpis.map((kpi: any, idx: number) => (
-                                <tr key={idx}>
-                                  <td style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{kpi.title || `KPI ${idx + 1}`}</td>
-                                  <td>
-                                    <TextField
-                                      type='number'
-                                      value={kpi.query_index ?? ''}
-                                      onChange={e => {
-                                        const newStructure = { ...editMappingsStructure };
-                                        newStructure.kpis[idx] = {
-                                          ...newStructure.kpis[idx],
-                                          query_index: e.target.value ? parseInt(e.target.value) : null,
-                                        };
-                                        updateMappingsStructure(newStructure);
-                                      }}
-                                      size='small'
-                                      fullWidth
-                                      placeholder='0'
-                                    />
-                                  </td>
-                                  <td>
-                                    <TextField
-                                      type='text'
-                                      value={kpi.source_df_name || ''}
-                                      onChange={e => {
-                                        const newStructure = { ...editMappingsStructure };
-                                        newStructure.kpis[idx] = {
-                                          ...newStructure.kpis[idx],
-                                          source_df_name: e.target.value || null,
-                                        };
-                                        updateMappingsStructure(newStructure);
-                                      }}
-                                      size='small'
-                                      fullWidth
-                                      placeholder='df1, dashboard_results...'
-                                    />
-                                  </td>
-                                  <td>
-                                    <TextField
-                                      type='text'
-                                      value={kpi.result_key || ''}
-                                      onChange={e => {
-                                        const newStructure = { ...editMappingsStructure };
-                                        newStructure.kpis[idx] = {
-                                          ...newStructure.kpis[idx],
-                                          result_key: e.target.value || null,
-                                        };
-                                        updateMappingsStructure(newStructure);
-                                      }}
-                                      size='small'
-                                      fullWidth
-                                      placeholder='total_sites, chart1_regional_sites...'
-                                    />
-                                  </td>
-                                  <td>
-                                    <TextField
-                                      type='text'
-                                      value={kpi.dimension_column || ''}
-                                      onChange={e => {
-                                        const newStructure = { ...editMappingsStructure };
-                                        newStructure.kpis[idx] = {
-                                          ...newStructure.kpis[idx],
-                                          dimension_column: e.target.value || null,
-                                        };
-                                        updateMappingsStructure(newStructure);
-                                      }}
-                                      size='small'
-                                      fullWidth
-                                      placeholder='Region, Commercial Category...'
-                                    />
-                                  </td>
-                                  <td>
-                                    <Stack direction='row' gap={0.5} justifyContent='center'>
-                                      <Tooltip title='Move up' arrow>
-                                        <IconButton
-                                          size='small'
-                                          onClick={() => swapKpiUp(idx)}
-                                          disabled={idx === 0 || isSavingMappings}
-                                          sx={{
-                                            padding: '6px',
-                                            border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
-                                            borderRadius: '6px',
-                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
-                                            color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                                            '&:hover': {
-                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
-                                              borderColor: '#820263',
-                                              color: '#820263',
-                                              transform: 'translateY(-2px)',
-                                            },
-                                            '&:disabled': {
-                                              opacity: 0.4,
-                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
-                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
-                                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)',
-                                              cursor: 'not-allowed',
-                                            },
-                                            transition: 'all 0.2s ease-in-out',
-                                          }}
-                                        >
-                                          <SvgIcon sx={{ fontSize: '14px' }}>
-                                            <FontAwesomeIcon icon={faChevronUp} />
-                                          </SvgIcon>
-                                        </IconButton>
-                                      </Tooltip>
-                                      <Tooltip title='Move down' arrow>
-                                        <IconButton
-                                          size='small'
-                                          onClick={() => swapKpiDown(idx)}
-                                          disabled={idx >= editMappingsStructure.kpis.length - 1 || isSavingMappings}
-                                          sx={{
-                                            padding: '6px',
-                                            border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
-                                            borderRadius: '6px',
-                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
-                                            color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                                            '&:hover': {
-                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
-                                              borderColor: '#820263',
-                                              color: '#820263',
-                                              transform: 'translateY(2px)',
-                                            },
-                                            '&:disabled': {
-                                              opacity: 0.4,
-                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
-                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
-                                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)',
-                                              cursor: 'not-allowed',
-                                            },
-                                            transition: 'all 0.2s ease-in-out',
-                                          }}
-                                        >
-                                          <SvgIcon sx={{ fontSize: '14px' }}>
-                                            <FontAwesomeIcon icon={faChevronDown} />
-                                          </SvgIcon>
-                                        </IconButton>
-                                      </Tooltip>
-                                    </Stack>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </Box>
-                        </Box>
-                      </Box>
-                    )}
-
-                    {/* Charts Section */}
-                    {editMappingsStructure.charts && editMappingsStructure.charts.length > 0 && (
-                      <Box sx={{ flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-                        <Typography variant='subtitle2' sx={{ fontSize: '14px', fontWeight: 600, mb: 1 }}>
-                          Charts
-                        </Typography>
-                        <Box
-                          sx={{
-                            overflowX: 'auto',
-                            position: 'relative',
-                          }}
-                        >
-                          <Box
-                            component='table'
-                            sx={{
-                              width: '100%',
-                              minWidth: '550px',
-                              tableLayout: 'fixed',
-                              borderCollapse: 'collapse',
-                              fontSize: '12px',
-                              '& th, & td': {
-                                padding: '8px',
-                                border: `1px solid ${theme.palette.divider}`,
-                                textAlign: 'left',
-                                verticalAlign: 'middle',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                              },
-                              '& th': {
-                                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(18, 18, 18, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-                                fontWeight: 600,
-                                position: 'sticky',
-                                top: 0,
-                                zIndex: 10,
-                                boxShadow: theme.palette.mode === 'dark' ? '0 2px 4px rgba(0, 0, 0, 0.3)' : '0 2px 4px rgba(0, 0, 0, 0.1)',
-                              },
-                              '& th:nth-of-type(1)': { width: '20%' }, // Title
-                              '& th:nth-of-type(2)': { width: '10%' }, // Query Index
-                              '& th:nth-of-type(3)': { width: '18%' }, // Source DF
-                              '& th:nth-of-type(4)': { width: '20%' }, // Result Key
-                              '& th:nth-of-type(5)': { width: '18%' }, // Dimension Column
-                              '& th:nth-of-type(6)': { width: '14%' }, // Actions
-                              '& tr': {
-                                borderBottom: `1px solid ${theme.palette.divider}`,
-                              },
-                              '& td': {
-                                wordBreak: 'break-word',
-                              },
-                            }}
-                          >
-                            <thead>
-                              <tr>
-                                <th>Title</th>
-                                <th>Query Index</th>
-                                <th>Source DF</th>
-                                <th>Result Key</th>
-                                <th>Dimension Column</th>
-                                <th>Actions</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {editMappingsStructure.charts.map((chart: any, idx: number) => (
-                                <tr key={idx}>
-                                  <td style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{chart.title || `Chart ${idx + 1}`}</td>
-                                  <td>
-                                    <TextField
-                                      type='number'
-                                      value={chart.query_index ?? ''}
-                                      onChange={e => {
-                                        const newStructure = { ...editMappingsStructure };
-                                        newStructure.charts[idx] = {
-                                          ...newStructure.charts[idx],
-                                          query_index: e.target.value ? parseInt(e.target.value) : null,
-                                        };
-                                        updateMappingsStructure(newStructure);
-                                      }}
-                                      size='small'
-                                      fullWidth
-                                      placeholder='0'
-                                    />
-                                  </td>
-                                  <td>
-                                    <TextField
-                                      type='text'
-                                      value={chart.source_df_name || ''}
-                                      onChange={e => {
-                                        const newStructure = { ...editMappingsStructure };
-                                        newStructure.charts[idx] = {
-                                          ...newStructure.charts[idx],
-                                          source_df_name: e.target.value || null,
-                                        };
-                                        updateMappingsStructure(newStructure);
-                                      }}
-                                      size='small'
-                                      fullWidth
-                                      placeholder='df_region, dashboard_results...'
-                                    />
-                                  </td>
-                                  <td>
-                                    <TextField
-                                      type='text'
-                                      value={chart.result_key || ''}
-                                      onChange={e => {
-                                        const newStructure = { ...editMappingsStructure };
-                                        newStructure.charts[idx] = {
-                                          ...newStructure.charts[idx],
-                                          result_key: e.target.value || null,
-                                        };
-                                        updateMappingsStructure(newStructure);
-                                      }}
-                                      size='small'
-                                      fullWidth
-                                      placeholder='chart1_regional_sites...'
-                                    />
-                                  </td>
-                                  <td>
-                                    <TextField
-                                      type='text'
-                                      value={chart.dimension_column || ''}
-                                      onChange={e => {
-                                        const newStructure = { ...editMappingsStructure };
-                                        newStructure.charts[idx] = {
-                                          ...newStructure.charts[idx],
-                                          dimension_column: e.target.value || null,
-                                        };
-                                        updateMappingsStructure(newStructure);
-                                      }}
-                                      size='small'
-                                      fullWidth
-                                      placeholder='Region, City...'
-                                    />
-                                  </td>
-                                  <td>
-                                    <Stack direction='row' gap={0.5} justifyContent='center'>
-                                      <Tooltip title='Move up' arrow>
-                                        <IconButton
-                                          size='small'
-                                          onClick={() => swapChartUp(idx)}
-                                          disabled={idx === 0 || isSavingMappings}
-                                          sx={{
-                                            padding: '6px',
-                                            border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
-                                            borderRadius: '6px',
-                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
-                                            color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                                            '&:hover': {
-                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
-                                              borderColor: '#820263',
-                                              color: '#820263',
-                                              transform: 'translateY(-2px)',
-                                            },
-                                            '&:disabled': {
-                                              opacity: 0.4,
-                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
-                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
-                                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)',
-                                              cursor: 'not-allowed',
-                                            },
-                                            transition: 'all 0.2s ease-in-out',
-                                          }}
-                                        >
-                                          <SvgIcon sx={{ fontSize: '14px' }}>
-                                            <FontAwesomeIcon icon={faChevronUp} />
-                                          </SvgIcon>
-                                        </IconButton>
-                                      </Tooltip>
-                                      <Tooltip title='Move down' arrow>
-                                        <IconButton
-                                          size='small'
-                                          onClick={() => swapChartDown(idx)}
-                                          disabled={idx >= editMappingsStructure.charts.length - 1 || isSavingMappings}
-                                          sx={{
-                                            padding: '6px',
-                                            border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
-                                            borderRadius: '6px',
-                                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
-                                            color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                                            '&:hover': {
-                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
-                                              borderColor: '#820263',
-                                              color: '#820263',
-                                              transform: 'translateY(2px)',
-                                            },
-                                            '&:disabled': {
-                                              opacity: 0.4,
-                                              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
-                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
-                                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)',
-                                              cursor: 'not-allowed',
-                                            },
-                                            transition: 'all 0.2s ease-in-out',
-                                          }}
-                                        >
-                                          <SvgIcon sx={{ fontSize: '14px' }}>
-                                            <FontAwesomeIcon icon={faChevronDown} />
-                                          </SvgIcon>
-                                        </IconButton>
-                                      </Tooltip>
-                                    </Stack>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </Box>
-                        </Box>
-                      </Box>
-                    )}
-
-                    {/* Column Mappings Section */}
-                    <Box sx={{ flexShrink: 0 }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1, flexShrink: 0 }}>
-                        <Typography variant='subtitle2' sx={{ fontSize: '14px', fontWeight: 600 }}>
-                          Column Mappings (for Drilldown Pattern Matching)
-                        </Typography>
-                        <IconButton size='small' onClick={() => setColumnMappingsExpanded(!columnMappingsExpanded)} sx={{ padding: '4px' }}>
-                          <SvgIcon sx={{ fontSize: '14px' }}>
-                            <FontAwesomeIcon icon={columnMappingsExpanded ? faChevronDown : faChevronUp} />
-                          </SvgIcon>
-                        </IconButton>
-                      </Box>
-                      <Collapse in={columnMappingsExpanded}>
-                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          <Typography
-                            variant='caption'
-                            sx={{
-                              fontSize: '12px',
-                              color: 'text.secondary',
-                              mb: 1,
-                              display: 'block',
-                            }}
-                          >
-                            Configure custom patterns to map dimension_column values to DataFrame column names during drilldowns. These mappings are
-                            dashboard-specific and user-specific.
-                          </Typography>
-                          <Box>
-                            <Typography variant='caption' sx={{ fontSize: '12px', color: 'text.secondary', mb: 0.5, display: 'block' }}>
-                              Suffixes to Remove (JSON array format)
-                            </Typography>
-                            <TextField
-                              multiline
-                              fullWidth
-                              value={JSON.stringify(columnMappings.suffixes || [], null, 2)}
-                              onChange={e => {
-                                try {
-                                  const parsed = JSON.parse(e.target.value || '[]');
-                                  setColumnMappings({ ...columnMappings, suffixes: Array.isArray(parsed) ? parsed : [] });
-                                  const newStructure = {
-                                    ...editMappingsStructure,
-                                    column_mappings: { ...columnMappings, suffixes: Array.isArray(parsed) ? parsed : [] },
-                                  };
-                                  updateMappingsStructure(newStructure);
-                                } catch (e) {
-                                  // Invalid JSON, ignore
-                                }
-                              }}
-                              size='small'
-                              rows={3}
-                              sx={{
-                                '& .MuiInputBase-root': {
-                                  fontFamily: 'monospace',
-                                  fontSize: '11px',
-                                },
-                                '& .MuiInputBase-input': {
-                                  resize: 'vertical',
-                                  minHeight: '60px',
-                                },
-                              }}
-                              placeholder='["_distribution", "_status", ...]'
-                              variant='outlined'
-                            />
-                            <Typography
-                              variant='caption'
-                              sx={{
-                                fontSize: '11px',
-                                color: 'text.secondary',
-                                mt: 0.5,
-                                display: 'block',
-                                fontStyle: 'italic',
-                              }}
-                            >
-                              JSON array of suffixes to remove from dimension_column before matching (e.g., "region_distribution" → "region")
-                            </Typography>
-                          </Box>
-                          <Box>
-                            <Typography variant='caption' sx={{ fontSize: '12px', color: 'text.secondary', mb: 0.5, display: 'block' }}>
-                              Prefixes to Remove (JSON array format)
-                            </Typography>
-                            <TextField
-                              multiline
-                              fullWidth
-                              value={JSON.stringify(columnMappings.prefixes || [], null, 2)}
-                              onChange={e => {
-                                try {
-                                  const parsed = JSON.parse(e.target.value || '[]');
-                                  setColumnMappings({ ...columnMappings, prefixes: Array.isArray(parsed) ? parsed : [] });
-                                  const newStructure = {
-                                    ...editMappingsStructure,
-                                    column_mappings: { ...columnMappings, prefixes: Array.isArray(parsed) ? parsed : [] },
-                                  };
-                                  updateMappingsStructure(newStructure);
-                                } catch (e) {
-                                  // Invalid JSON, ignore
-                                }
-                              }}
-                              size='small'
-                              rows={3}
-                              sx={{
-                                '& .MuiInputBase-root': {
-                                  fontFamily: 'monospace',
-                                  fontSize: '11px',
-                                },
-                                '& .MuiInputBase-input': {
-                                  resize: 'vertical',
-                                  minHeight: '60px',
-                                },
-                              }}
-                              placeholder='["top_20_", ...]'
-                              variant='outlined'
-                            />
-                            <Typography
-                              variant='caption'
-                              sx={{
-                                fontSize: '11px',
-                                color: 'text.secondary',
-                                mt: 0.5,
-                                display: 'block',
-                                fontStyle: 'italic',
-                              }}
-                            >
-                              JSON array of prefixes to remove from dimension_column before matching (e.g., "top_20_region" → "region")
-                            </Typography>
-                          </Box>
-                          <Box>
-                            <Typography variant='caption' sx={{ fontSize: '12px', color: 'text.secondary', mb: 0.5, display: 'block' }}>
-                              Keyword Mappings (JSON format)
-                            </Typography>
-                            <TextField
-                              multiline
-                              fullWidth
-                              value={JSON.stringify(columnMappings.keyword_mappings || {}, null, 2)}
-                              onChange={e => {
-                                try {
-                                  const parsed = JSON.parse(e.target.value || '{}');
-                                  setColumnMappings({
-                                    ...columnMappings,
-                                    keyword_mappings: typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {},
-                                  });
-                                  const newStructure = {
-                                    ...editMappingsStructure,
-                                    column_mappings: {
-                                      ...columnMappings,
-                                      keyword_mappings: typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {},
-                                    },
-                                  };
-                                  updateMappingsStructure(newStructure);
-                                } catch (e) {
-                                  // Invalid JSON, ignore
-                                }
-                              }}
-                              size='small'
-                              rows={4}
-                              sx={{
-                                '& .MuiInputBase-root': {
-                                  fontFamily: 'monospace',
-                                  fontSize: '11px',
-                                },
-                                '& .MuiInputBase-input': {
-                                  resize: 'vertical',
-                                  minHeight: '80px',
-                                },
-                              }}
-                              placeholder='{"region": ["Region"], "province": ["Province"], ...}'
-                              variant='outlined'
-                            />
-                            <Typography
-                              variant='caption'
-                              sx={{
-                                fontSize: '11px',
-                                color: 'text.secondary',
-                                mt: 0.5,
-                                display: 'block',
-                                fontStyle: 'italic',
-                              }}
-                            >
-                              JSON object mapping keywords to possible DataFrame column name variations (e.g.,{' '}
-                              {`{"region": ["Region"], "province": ["Province"]}`})
-                            </Typography>
-                          </Box>
-                        </Box>
-                      </Collapse>
-                    </Box>
-
-                    {/* JSON Editor (Collapsible) */}
-                    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1, flexShrink: 0 }}>
-                        <Typography variant='caption' sx={{ fontSize: '12px', color: 'text.secondary' }}>
-                          Advanced: Edit Raw JSON
-                        </Typography>
-                        <IconButton size='small' onClick={() => setJsonEditorExpanded(!jsonEditorExpanded)} sx={{ padding: '4px' }}>
-                          <SvgIcon sx={{ fontSize: '14px' }}>
-                            <FontAwesomeIcon icon={jsonEditorExpanded ? faChevronDown : faChevronUp} />
-                          </SvgIcon>
-                        </IconButton>
-                      </Box>
-                      <Collapse in={jsonEditorExpanded}>
-                        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-                          <TextField
-                            multiline
-                            fullWidth
-                            value={editMappingsText}
-                            onChange={e => {
-                              setEditMappingsText(e.target.value);
-                              try {
-                                const parsed = JSON.parse(e.target.value);
-                                const normalizedParsed = {
-                                  kpis: (parsed.kpis || []).map((kpi: any) => ({
-                                    ...kpi,
-                                    result_key: kpi.result_key || null,
-                                    dimension_column: kpi.dimension_column || null,
-                                  })),
-                                  charts: (parsed.charts || []).map((chart: any) => ({
-                                    ...chart,
-                                    result_key: chart.result_key || null,
-                                    dimension_column: chart.dimension_column || null,
-                                  })),
-                                };
-                                setEditMappingsStructure(normalizedParsed);
-                              } catch (e) {
-                                // Invalid JSON, ignore
-                              }
-                            }}
-                            rows={5}
-                            sx={{
-                              '& .MuiInputBase-root': {
-                                fontFamily: 'monospace',
-                                fontSize: '11px',
-                              },
-                              '& .MuiInputBase-input': {
-                                padding: '8px',
-                                lineHeight: '1.5',
-                                resize: 'vertical',
-                                minHeight: '50px',
-                                overflow: 'hidden',
-                              },
-                            }}
-                            placeholder='Enter JSON structure here...'
-                            variant='outlined'
-                          />
-                        </Box>
-                      </Collapse>
-                    </Box>
-                  </Box>
-                </>
-              )}
-            </Box>
-
-            {/* Footer */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'flex-end',
-                gap: 2,
-                padding: '16px 24px',
-                borderTop: `1px solid ${theme.palette.divider}`,
-                flexShrink: 0,
-              }}
-            >
-              <Button
-                variant='outlined'
-                onClick={() => setShowEditMappingsModal(false)}
-                disabled={isSavingMappings}
-                sx={{
-                  textTransform: 'none',
-                  borderRadius: '6px',
-                  padding: '6px 16px',
-                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
-                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                  '&:hover': {
-                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
-                  },
-                  '&:disabled': {
-                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                    color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
-                  },
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant='contained'
-                onClick={saveEditedMappings}
-                disabled={isSavingMappings}
-                sx={{
-                  textTransform: 'none',
-                  borderRadius: '6px',
-                  padding: '6px 16px',
-                  backgroundColor: theme.palette.primary.main,
-                  color: '#ffffff',
-                  '&:hover': {
-                    backgroundColor: theme.palette.primary.main,
-                  },
-                  '&:disabled': {
-                    backgroundColor: theme.palette.primary.main,
-                    opacity: 0.6,
-                    color: '#ffffff',
-                  },
-                }}
-              >
-                {isSavingMappings ? 'Saving...' : 'Save Mappings'}
-              </Button>
-            </Box>
-          </Box>
-        </Box>
-      )}
+      <EditMappingsModal
+        open={showEditMappingsModal}
+        onClose={() => setShowEditMappingsModal(false)}
+        isLoadingMappings={isLoadingMappings}
+        isSavingMappings={isSavingMappings}
+        editMappingsStructure={editMappingsStructure}
+        editMappingsText={editMappingsText}
+        setEditMappingsText={setEditMappingsText}
+        updateMappingsStructure={updateMappingsStructure}
+        setEditMappingsStructure={setEditMappingsStructure}
+        columnMappings={columnMappings}
+        setColumnMappings={setColumnMappings}
+        columnMappingsExpanded={columnMappingsExpanded}
+        setColumnMappingsExpanded={setColumnMappingsExpanded}
+        jsonEditorExpanded={jsonEditorExpanded}
+        setJsonEditorExpanded={setJsonEditorExpanded}
+        swapKpiUp={swapKpiUp}
+        swapKpiDown={swapKpiDown}
+        swapChartUp={swapChartUp}
+        swapChartDown={swapChartDown}
+        onSave={saveEditedMappings}
+        onViewJson={() => setShowViewJsonModal(true)}
+        theme={theme}
+      />
 
       {/* View JSON Modal */}
-      {showViewJsonModal && (
-        <Box
-          onClick={() => setShowViewJsonModal(false)}
-          sx={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            zIndex: 1400,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Box
-            onClick={e => e.stopPropagation()}
-            sx={{
-              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
-              borderRadius: '8px',
-              boxShadow: theme.shadows[24],
-              width: '90%',
-              maxWidth: '800px',
-              maxHeight: '90vh',
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            {/* Header */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '20px 24px',
-                borderBottom: `1px solid ${theme.palette.divider}`,
-                flexShrink: 0,
-              }}
-            >
-              <Typography
-                variant='h6'
-                sx={{
-                  fontSize: '18px',
-                  fontWeight: 600,
-                  color: 'text.primary',
-                }}
-              >
-                View JSON
-              </Typography>
-              <Stack direction='row' gap={1} alignItems='center'>
-                <Tooltip title='Copy' arrow>
-                  <IconButton
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(editMappingsText);
-                        showSnackbar('success', 'JSON copied to clipboard!');
-                      } catch (err) {
-                        console.error('Failed to copy:', err);
-                        showSnackbar('error', 'Failed to copy to clipboard');
-                      }
-                    }}
-                    size='small'
-                    sx={{
-                      color: 'text.secondary',
-                      border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
-                      borderRadius: '6px',
-                      padding: '6px',
-                      '&:hover': {
-                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(130, 2, 99, 0.2)' : 'rgba(130, 2, 99, 0.1)',
-                        borderColor: '#820263',
-                        color: '#820263',
-                      },
-                      transition: 'all 0.2s ease-in-out',
-                    }}
-                  >
-                    <SvgIcon sx={{ fontSize: '16px' }}>
-                      <FontAwesomeIcon icon={faCopy} />
-                    </SvgIcon>
-                  </IconButton>
-                </Tooltip>
-                <IconButton
-                  onClick={() => setShowViewJsonModal(false)}
-                  size='small'
-                  sx={{
-                    color: 'text.secondary',
-                    '&:hover': {
-                      backgroundColor: 'action.hover',
-                    },
-                  }}
-                >
-                  <SvgIcon sx={{ fontSize: '20px' }}>
-                    <FontAwesomeIcon icon={faXmark} />
-                  </SvgIcon>
-                </IconButton>
-              </Stack>
-            </Box>
-
-            {/* Body */}
-            <Box
-              sx={{
-                padding: '20px 24px',
-                overflow: 'auto',
-                flex: 1,
-                minHeight: 0,
-              }}
-            >
-              <TextField
-                multiline
-                fullWidth
-                value={editMappingsText}
-                disabled
-                sx={{
-                  '& .MuiInputBase-root': {
-                    fontFamily: 'monospace',
-                    fontSize: '12px',
-                  },
-                  '& .MuiInputBase-input': {
-                    padding: '12px',
-                    lineHeight: '1.5',
-                  },
-                }}
-                variant='outlined'
-              />
-            </Box>
-
-            {/* Footer */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'flex-end',
-                gap: 2,
-                padding: '16px 24px',
-                borderTop: `1px solid ${theme.palette.divider}`,
-                flexShrink: 0,
-              }}
-            >
-              <Button
-                variant='contained'
-                onClick={() => setShowViewJsonModal(false)}
-                sx={{
-                  textTransform: 'none',
-                  borderRadius: '6px',
-                  padding: '6px 16px',
-                  backgroundColor: theme.palette.primary.main,
-                  color: '#ffffff',
-                  '&:hover': {
-                    backgroundColor: theme.palette.primary.main,
-                  },
-                }}
-              >
-                Close
-              </Button>
-            </Box>
-          </Box>
-        </Box>
-      )}
+      <ViewJsonDialog
+        open={showViewJsonModal}
+        onClose={() => setShowViewJsonModal(false)}
+        jsonText={editMappingsText}
+        onCopy={async () => {
+          try {
+            await navigator.clipboard.writeText(editMappingsText);
+            showSnackbar('success', 'JSON copied to clipboard!');
+          } catch (err) {
+            console.error('Failed to copy:', err);
+            showSnackbar('error', 'Failed to copy to clipboard');
+          }
+        }}
+      />
 
       {/* Restore Confirmation Modal */}
-      {showRestoreConfirmModal && (
-        <Box
-          onClick={() => {
-            if (!isRestoringDashboard) {
-              setShowRestoreConfirmModal(false);
-            }
-          }}
-          sx={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            zIndex: 1400,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Box
-            onClick={e => e.stopPropagation()}
-            sx={{
-              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
-              borderRadius: '8px',
-              boxShadow: theme.shadows[24],
-              width: '90%',
-              maxWidth: '500px',
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            {/* Header */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '20px 24px',
-                borderBottom: `1px solid ${theme.palette.divider}`,
-                flexShrink: 0,
-              }}
-            >
-              <Typography
-                variant='h6'
-                sx={{
-                  fontSize: '18px',
-                  fontWeight: 600,
-                  color: 'text.primary',
-                }}
-              >
-                Confirm Restore
-              </Typography>
-              <IconButton
-                onClick={() => {
-                  if (!isRestoringDashboard) {
-                    setShowRestoreConfirmModal(false);
-                  }
-                }}
-                disabled={isRestoringDashboard}
-                size='small'
-                sx={{
-                  color: 'text.secondary',
-                  '&:hover': {
-                    backgroundColor: 'action.hover',
-                  },
-                  '&:disabled': {
-                    opacity: 0.5,
-                  },
-                }}
-              >
-                <SvgIcon sx={{ fontSize: '20px' }}>
-                  <FontAwesomeIcon icon={faXmark} />
-                </SvgIcon>
-              </IconButton>
-            </Box>
-
-            {/* Body */}
-            <Box
-              sx={{
-                padding: '20px 24px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 2,
-              }}
-            >
-              <Typography
-                variant='body2'
-                sx={{
-                  fontSize: '14px',
-                  color: 'text.secondary',
-                }}
-              >
-                Are you sure you want to restore this dashboard to its original (ground truth) state? This will overwrite any changes made after the dashboard
-                was first saved.
-              </Typography>
-            </Box>
-
-            {/* Footer */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'flex-end',
-                gap: 2,
-                padding: '16px 24px',
-                borderTop: `1px solid ${theme.palette.divider}`,
-                flexShrink: 0,
-              }}
-            >
-              <Button
-                variant='outlined'
-                onClick={() => setShowRestoreConfirmModal(false)}
-                disabled={isRestoringDashboard}
-                sx={{
-                  textTransform: 'none',
-                  borderRadius: '6px',
-                  padding: '6px 16px',
-                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
-                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                  '&:hover': {
-                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
-                  },
-                  '&:disabled': {
-                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                    color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
-                  },
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant='contained'
-                onClick={restoreDashboard}
-                disabled={isRestoringDashboard}
-                sx={{
-                  textTransform: 'none',
-                  borderRadius: '6px',
-                  padding: '6px 16px',
-                  backgroundColor: '#dc2626',
-                  color: '#ffffff',
-                  '&:hover': {
-                    backgroundColor: '#b91c1c',
-                  },
-                  '&:disabled': {
-                    backgroundColor: '#dc2626',
-                    opacity: 0.6,
-                    color: '#ffffff',
-                  },
-                }}
-              >
-                {isRestoringDashboard ? 'Restoring...' : 'Restore'}
-              </Button>
-            </Box>
-          </Box>
-        </Box>
-      )}
+      <RestoreConfirmationDialog
+        open={showRestoreConfirmModal}
+        onClose={() => setShowRestoreConfirmModal(false)}
+        onConfirm={restoreDashboard}
+        isRestoring={isRestoringDashboard}
+      />
 
       {/* Save Dashboard Modal */}
-      {showSaveDashboardModal && (
-        <Box
-          onClick={() => {
-            if (!isSavingDashboard) {
-              setShowSaveDashboardModal(false);
-              setDashboardName('');
-              setCategoryName('');
-              setSelectedCategory(null);
-              setCurrentVisualsStructure(null);
-            }
-          }}
-          sx={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            zIndex: 1300,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Box
-            onClick={e => e.stopPropagation()}
-            sx={{
-              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
-              borderRadius: '8px',
-              boxShadow: theme.shadows[24],
-              width: '90%',
-              maxWidth: '500px',
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            {/* Header */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '20px 24px',
-                borderBottom: `1px solid ${theme.palette.divider}`,
-                flexShrink: 0,
-              }}
-            >
-              <Typography
-                variant='h6'
-                sx={{
-                  fontSize: '18px',
-                  fontWeight: 600,
-                  color: 'text.primary',
-                }}
-              >
-                Save Dashboard
-              </Typography>
-              <IconButton
-                onClick={() => {
-                  if (!isSavingDashboard) {
-                    setShowSaveDashboardModal(false);
-                    setDashboardName('');
-                    setCategoryName('');
-                    setSelectedCategory(null);
-                    setCurrentVisualsStructure(null);
-                  }
-                }}
-                disabled={isSavingDashboard}
-                size='small'
-                sx={{
-                  color: 'text.secondary',
-                  '&:hover': {
-                    backgroundColor: 'action.hover',
-                  },
-                  '&:disabled': {
-                    opacity: 0.5,
-                  },
-                }}
-              >
-                <SvgIcon sx={{ fontSize: '20px' }}>
-                  <FontAwesomeIcon icon={faXmark} />
-                </SvgIcon>
-              </IconButton>
-            </Box>
-
-            {/* Body */}
-            <Box
-              sx={{
-                padding: '20px 24px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 2,
-              }}
-            >
-              {/* Dashboard name */}
-              <Stack direction='column' gap={1}>
-                <Typography
-                  variant='body2'
-                  sx={{
-                    fontSize: '14px',
-                    color: 'text.primary',
-                    fontWeight: 600,
-                  }}
-                >
-                  Enter a name for this dashboard:
-                </Typography>
-                <TextField
-                  fullWidth
-                  value={dashboardName}
-                  onChange={e => setDashboardName(e.target.value)}
-                  placeholder='Dashboard name'
-                  label='Dashboard name'
-                  variant='outlined'
-                  disabled={isSavingDashboard}
-                  autoFocus={!!selectedCategory}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter' && !isSavingDashboard && dashboardName.trim() && (selectedCategory || categoryName.trim())) {
-                      confirmSaveDashboard();
-                    }
-                  }}
-                  sx={{
-                    '& .MuiInputBase-root': {
-                      fontSize: '16px',
-                    },
-                  }}
-                />
-              </Stack>
-
-              {/* Category selection / creation */}
-              <Stack direction='column' gap={1} sx={{ mt: 2 }}>
-                <Typography
-                  variant='body2'
-                  sx={{
-                    fontSize: '14px',
-                    color: 'text.primary',
-                    fontWeight: 600,
-                  }}
-                >
-                  Move Dashboard to category:
-                </Typography>
-
-                {/* Category menu using CustomMenuButton (pattern from response.tsx, adapted for page state) */}
-                <Box sx={{ width: '100%', '& button': { width: '100%', justifyContent: 'space-between' } }}>
-                  <CustomMenuButton
-                    isIconButton={false}
-                    buttonText={selectedCategory}
-                    buttonVariant='outlined'
-                    buttonColor='inherit'
-                    menuItems={[
-                      {
-                        title: 'New Category',
-                        icon: faPlus,
-                        onClick: () => {
-                          // Switch to new category mode and set button text to "New Category"
-                          setIsNewCategoryMode(true);
-                          setSelectedCategory('New Category'); // Set button text to "New Category"
-                          setCategoryName('');
-                        },
-                      },
-                      ...(categoryMenuItems.length
-                        ? [
-                            {
-                              title: 'divider',
-                              onClick: () => {},
-                            },
-                            ...categoryMenuItems,
-                          ]
-                        : []),
-                    ]}
-                  />
-                </Box>
-
-                {/* When "New Category" is selected, show a text field to enter the category name */}
-                {isNewCategoryMode && (
-                  <TextField
-                    fullWidth
-                    value={categoryName}
-                    onChange={e => setCategoryName(e.target.value)}
-                    placeholder='Category name'
-                    label='Category name'
-                    variant='outlined'
-                    disabled={isSavingDashboard}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter' && !isSavingDashboard && categoryName.trim()) {
-                        // Move focus to dashboard name field
-                        const dashboardInput = document.querySelector('input[placeholder="Dashboard name"]') as HTMLInputElement;
-                        if (dashboardInput) {
-                          dashboardInput.focus();
-                        }
-                      }
-                    }}
-                    sx={{
-                      marginTop: '8px',
-                      '& .MuiInputBase-root': {
-                        fontSize: '16px',
-                      },
-                    }}
-                  />
-                )}
-              </Stack>
-            </Box>
-
-            {/* Footer */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'flex-end',
-                gap: 2,
-                padding: '16px 24px',
-                borderTop: `1px solid ${theme.palette.divider}`,
-                flexShrink: 0,
-              }}
-            >
-              <Button
-                variant='outlined'
-                onClick={() => {
-                  if (!isSavingDashboard) {
-                    setShowSaveDashboardModal(false);
-                    // Reset form back to default state
-                    setDashboardName('');
-                    setCategoryName('');
-                    setSelectedCategory(null);
-                    setIsNewCategoryMode(false);
-                    setCurrentVisualsStructure(null);
-                  }
-                }}
-                disabled={isSavingDashboard}
-                sx={{
-                  textTransform: 'none',
-                  borderRadius: '6px',
-                  padding: '6px 16px',
-                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
-                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                  '&:hover': {
-                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
-                  },
-                  '&:disabled': {
-                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                    color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
-                  },
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant='contained'
-                onClick={confirmSaveDashboard}
-                disabled={isSavingDashboard || !dashboardName.trim() || (!selectedCategory && !categoryName.trim())}
-                sx={{
-                  textTransform: 'none',
-                  borderRadius: '6px',
-                  padding: '6px 16px',
-                  backgroundColor: theme.palette.primary.main,
-                  color: '#ffffff',
-                  '&:hover': {
-                    backgroundColor: theme.palette.primary.main,
-                  },
-                  '&:disabled': {
-                    backgroundColor: theme.palette.primary.main,
-                    opacity: 0.6,
-                    color: '#ffffff',
-                  },
-                }}
-              >
-                {isSavingDashboard ? 'Saving...' : 'Save'}
-              </Button>
-            </Box>
-          </Box>
-        </Box>
-      )}
+      <SaveDashboardDialog
+        open={showSaveDashboardModal}
+        onClose={() => {
+          setShowSaveDashboardModal(false);
+          setDashboardName('');
+          setCategoryName('');
+          setCategoryDescription('');
+          setSelectedCategory(null);
+          setSelectedIcon('Logomark.svg');
+          setIsNewCategoryMode(false);
+          setCurrentVisualsStructure(null);
+        }}
+        dashboardName={dashboardName}
+        setDashboardName={setDashboardName}
+        categoryName={categoryName}
+        setCategoryName={setCategoryName}
+        categoryDescription={categoryDescription}
+        setCategoryDescription={setCategoryDescription}
+        selectedCategory={selectedCategory}
+        setSelectedCategory={setSelectedCategory}
+        selectedIcon={selectedIcon}
+        setSelectedIcon={setSelectedIcon}
+        isNewCategoryMode={isNewCategoryMode}
+        setIsNewCategoryMode={setIsNewCategoryMode}
+        isSavingDashboard={isSavingDashboard}
+        categoryMenuItems={categoryMenuItems}
+        onConfirm={confirmSaveDashboard}
+      />
 
       {/* New Dashboard Category Dialog */}
-      {showNewDashboardCategoryDialog && (
-        <Box
-          onClick={() => {
-            setShowNewDashboardCategoryDialog(false);
-            setNewDashboardCategoryName('');
-          }}
-          sx={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            zIndex: 1300,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Box
-            onClick={e => e.stopPropagation()}
-            sx={{
-              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
-              borderRadius: '8px',
-              boxShadow: theme.shadows[24],
-              width: '90%',
-              maxWidth: '400px',
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            {/* Header */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '20px 24px',
-                borderBottom: `1px solid ${theme.palette.divider}`,
-                flexShrink: 0,
-              }}
-            >
-              <Typography
-                variant='h6'
-                sx={{
-                  fontSize: '18px',
-                  fontWeight: 600,
-                  color: 'text.primary',
-                }}
-              >
-                New Dashboard Category
-              </Typography>
-              <IconButton
-                onClick={() => {
-                  setShowNewDashboardCategoryDialog(false);
-                  setNewDashboardCategoryName('');
-                }}
-                size='small'
-                sx={{
-                  color: 'text.secondary',
-                  '&:hover': {
-                    backgroundColor: 'action.hover',
-                  },
-                }}
-              >
-                <SvgIcon sx={{ fontSize: '20px' }}>
-                  <FontAwesomeIcon icon={faXmark} />
-                </SvgIcon>
-              </IconButton>
-            </Box>
-
-            {/* Body */}
-            <Box
-              sx={{
-                padding: '20px 24px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 2,
-              }}
-            >
-              <Typography
-                variant='body2'
-                sx={{
-                  fontSize: '14px',
-                  color: 'text.secondary',
-                }}
-              >
-                Enter a category name for your new dashboard:
-              </Typography>
-              <TextField
-                fullWidth
-                value={newDashboardCategoryName}
-                onChange={e => setNewDashboardCategoryName(e.target.value)}
-                placeholder='Category name'
-                variant='outlined'
-                autoFocus
-                onKeyDown={e => {
-                  if (e.key === 'Enter' && newDashboardCategoryName.trim()) {
-                    handleConfirmNewDashboardCategory();
-                  }
-                }}
-                sx={{
-                  '& .MuiInputBase-root': {
-                    fontSize: '14px',
-                  },
-                }}
-              />
-            </Box>
-
-            {/* Footer */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'flex-end',
-                gap: 2,
-                padding: '16px 24px',
-                borderTop: `1px solid ${theme.palette.divider}`,
-                flexShrink: 0,
-              }}
-            >
-              <Button
-                variant='outlined'
-                onClick={() => {
-                  setShowNewDashboardCategoryDialog(false);
-                  setNewDashboardCategoryName('');
-                }}
-                sx={{
-                  textTransform: 'none',
-                  borderRadius: '6px',
-                  padding: '6px 16px',
-                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)',
-                  color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
-                  '&:hover': {
-                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
-                  },
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant='contained'
-                onClick={handleConfirmNewDashboardCategory}
-                disabled={!newDashboardCategoryName.trim()}
-                sx={{
-                  textTransform: 'none',
-                  borderRadius: '6px',
-                  padding: '6px 16px',
-                  backgroundColor: theme.palette.primary.main,
-                  color: '#ffffff',
-                  '&:hover': {
-                    backgroundColor: theme.palette.primary.main,
-                  },
-                  '&:disabled': {
-                    backgroundColor: theme.palette.primary.main,
-                    opacity: 0.6,
-                    color: '#ffffff',
-                  },
-                }}
-              >
-                Continue
-              </Button>
-            </Box>
-          </Box>
-        </Box>
-      )}
+      <NewDashboardCategoryDialog
+        open={showNewDashboardCategoryDialog}
+        onClose={() => {
+          setShowNewDashboardCategoryDialog(false);
+          setNewDashboardCategoryName('');
+        }}
+        categoryName={newDashboardCategoryName}
+        setCategoryName={setNewDashboardCategoryName}
+        onConfirm={handleConfirmNewDashboardCategory}
+      />
     </>
   );
 };

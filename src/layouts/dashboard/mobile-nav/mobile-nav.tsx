@@ -136,6 +136,15 @@ export const MobileNav: FC<MobileNavProps> = (props) => {
   const [navMenu, setNavMenu] = useState<Boolean>(false);
   const [toggleButton, setToggleButton] = useState(true);
 
+  // Detect if running on DIH domain
+  const [isDihDomain, setIsDihDomain] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setIsDihDomain(window.location.hostname === 'dih.augmentgroup.ai');
+    }
+  }, []);
+
   const setLocalStorage = () => {
     localStorage.setItem('changeMenu', JSON.stringify(!navMenu));
     setNavMenu(!navMenu);
@@ -166,15 +175,28 @@ export const MobileNav: FC<MobileNavProps> = (props) => {
         direction="row"
         spacing={2}
         sx={{ p: 2.5 }}
-        minHeight="74px"
+        // minHeight="74px"
       >
         <Box
           sx={{
             display: 'inline-flex',
-            width: 98,
+            width: isDihDomain ? '140px !important' : '100px !important',
+            height: 'auto',
+            overflow: 'hidden',
           }}
         >
-          <img src="/assets/augment-logo/augment-logo.svg" alt="Augment Logo"/>
+          <img
+            src={!isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
+            alt={!isDihDomain ? 'DIH Logo' : 'Augment Logo'}
+            style={{
+              width: '100%',
+              height: 'auto',
+              maxWidth: isDihDomain ? '140px' : '100px',
+              maxHeight: isDihDomain ? '50px' : '40px',
+              objectFit: 'contain',
+              display: 'block',
+            }}
+          />
         </Box>
       </Stack>
       <Scrollbar

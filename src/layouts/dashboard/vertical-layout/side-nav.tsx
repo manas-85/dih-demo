@@ -261,6 +261,7 @@ export const SideNav: FC<SideNavProps> = props => {
   const pathname = usePathname();
   const theme = useTheme();
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
+  const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1450));
   const user = useAuthStore(state => state.user);
   const uiMode = user?.uiMode;
   const isAIModeOnly = uiMode?.toLowerCase() === 'ai';
@@ -274,6 +275,15 @@ export const SideNav: FC<SideNavProps> = props => {
   const [locationSearch, setLocationSearch] = useState('');
   const { role } = useAuth();
   const isManager = useMemo(() => role === Roles.MANAGER, [role]);
+  
+  // Detect if running on DIH domain
+  const [isDihDomain, setIsDihDomain] = useState(false);
+  
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setIsDihDomain(window.location.hostname === 'dih.augmentgroup.ai');
+    }
+  }, []);
 
   useEffect(() => {
     const storedValue = localStorage.getItem('changeMenu');
@@ -361,10 +371,13 @@ export const SideNav: FC<SideNavProps> = props => {
             <Box
               sx={{
                 display: 'inline-flex',
-                width: 98,
+                width: macDown ? '120px' : (isDihDomain ? '140px' : '100px')
               }}
             >
-              <img src='/assets/augment-logo/augment-logo.svg' alt='Augment Logo' />
+              <img 
+                src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'} 
+                alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'} 
+              />
             </Box>
             <ToggleNavButton
               disabled={macSize}
