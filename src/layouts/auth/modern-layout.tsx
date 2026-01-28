@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, type FC, type ReactNode } from 'react';
+import { useState, useEffect, useRef, type FC, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Stack from '@mui/material/Stack';
@@ -53,6 +53,11 @@ const sliderSettings = {
   speed: 500,
   slidesToShow: 1,
   slidesToScroll: 1,
+  autoplay: true,
+  autoplaySpeed: 4000,
+  pauseOnHover: true,
+  pauseOnFocus: true,
+  pauseOnDotsHover: false,
   nextArrow: <NextArrow onClick={undefined} />,
   prevArrow: <PrevArrow onClick={undefined} />
 };
@@ -61,6 +66,7 @@ export const Layout: FC<LayoutProps> = (props) => {
   const { children } = props;
   const pathname = usePathname();
   const [cookieSettingsOpen, setCookieSettingsOpen] = useState(false);
+  const sliderRef = useRef<Slider>(null);
   const isForgotPasswordPage = pathname?.includes('/forgot-password');
   const isRegisterPage = pathname?.includes('/register');
   const isVerifyPage = pathname?.includes('/verify');
@@ -81,6 +87,17 @@ export const Layout: FC<LayoutProps> = (props) => {
     if (typeof window !== 'undefined') {
       setIsDihDomain(window.location.hostname === 'dih.augmentgroup.ai');
     }
+  }, []);
+
+  // Force autoplay to start after component mounts
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (sliderRef.current) {
+        sliderRef.current.slickPlay();
+      }
+    }, 1000); // Start autoplay after 1 second
+
+    return () => clearTimeout(timer);
   }, []);
 
   const handleOpenCookieSettings = (e?: React.MouseEvent) => {
@@ -246,6 +263,239 @@ export const Layout: FC<LayoutProps> = (props) => {
                 width: '68%',
                 display: TabletSize ? 'none' : 'flex',
                 height: '100vh',
+                /* backgroundImage: 'url(/assets/login-images/login-bg.png)',
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                backgroundRepeat: 'no-repeat', */
+                backgroundColor: 'common.black',
+                position: 'relative',
+              }}
+            >
+              <Box sx={{ position: 'absolute', width: '100%', height: '100%', opacity: 0.5 }}>
+                <video
+                  src="assets/login-images/augment-loop.mp4"
+                  loop
+                  preload="auto"
+                  muted
+                  playsInline={true}
+                  style={{
+                    cursor: 'auto',
+                    width: '100%',
+                    height: '100%',
+                    borderRadius: '0px',
+                    display: 'block',
+                    objectFit: 'fill',
+                    backgroundColor: 'rgba(0, 0, 0, 0)',
+                    objectPosition: '50% 50%',
+                  }}
+                  autoPlay={true}
+                ></video>
+              </Box>
+              <Box
+                sx={{
+                  width: '60%',
+                  height: 'calc(100vh - 80px)',
+                  display: 'flex',
+                  margin: '0 auto',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
+
+                  '& .slick-slide img': {
+                    margin: '0 auto',
+                    maxWidth: '100%',
+                  },
+
+                  '& .arrow-next': {
+                    position: 'absolute',
+                    right: '34%',
+                    bottom: '-42px',
+                    zIndex: 2,
+                    cursor: 'pointer',
+                  },
+
+                  '& .arrow-prev': {
+                    position: 'absolute',
+                    left: '34%',
+                    bottom: '-42px',
+                    zIndex: 2,
+                    cursor: 'pointer',
+                  },
+
+                  /* '& .slick-list': {
+                        borderRadius: 2,
+                        boxShadow: 12,
+                      }, */
+                  '& .slick-dots': {
+                    bottom: '-40px',
+                  },
+                  '& .slick-dots li button': {
+                    '&:before': {
+                      fontSize: 10,
+                      color: 'common.white',
+                    },
+                  },
+                  '& .slick-dots li.slick-active button': {
+                    '&:before': {
+                      color: 'common.white',
+                    },
+                  },
+                }}
+              >
+                <Slider ref={sliderRef} {...sliderSettings}>
+                  <Stack>
+                    {/* <img
+                            src="/assets/login-images/login-slider-1.png"
+                          /> */}
+                    <Stack
+                      sx={{
+                        maxWidth: '580px',
+                        margin: '0 auto',
+                        textAlign: 'center',
+                        color: 'common.white',
+                        '& .MuiTypography-body1': {
+                          maxWidth: '80%',
+                          margin: '0 auto',
+                        },
+                      }}
+                    >
+                      <Typography
+                        variant="h5"
+                        sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}
+                      >
+                        Amplify Human Intelligence with AI
+                      </Typography>
+                      <Typography variant="body1">
+                        The Augment AI Suite becomes your teams’ insight engine — faster decisions,
+                        clearer focus, stronger performance
+                      </Typography>
+                    </Stack>
+                  </Stack>
+                  <Stack>
+                    {/* <img
+                            src="/assets/login-images/login-slider-1.png"
+                          /> */}
+                    <Stack
+                      sx={{
+                        width: '580px',
+                        margin: '0 auto',
+                        textAlign: 'center',
+                        color: 'common.white',
+                        '& .MuiTypography-body1': {
+                          maxWidth: '80%',
+                          margin: '0 auto',
+                        },
+                      }}
+                    >
+                      <Typography
+                        variant="h5"
+                        sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}
+                      >
+                        A Unified View of Your Organizational Data
+                      </Typography>
+                      <Typography variant="body1">
+                        Provide your teams with one clear place to access the information they need
+                      </Typography>
+                    </Stack>
+                  </Stack>
+
+                  <Stack>
+                    {/* <img
+                            src="/assets/login-images/login-slider-1.png"
+                          /> */}
+                    <Stack
+                      sx={{
+                        width: '580px',
+                        margin: '0 auto',
+                        textAlign: 'center',
+                        color: 'common.white',
+                        '& .MuiTypography-body1': {
+                          maxWidth: '80%',
+                          margin: '0 auto',
+                        },
+                      }}
+                    >
+                      <Typography
+                        variant="h5"
+                        sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}
+                      >
+                        Workflows that Enable Team Productivity
+                      </Typography>
+                      <Typography variant="body1">
+                        Automated processes and timely alerts that help teams stay focused and
+                        efficient
+                      </Typography>
+                    </Stack>
+                  </Stack>
+
+                  <Stack>
+                    <Stack
+                      sx={{
+                        width: '580px',
+                        margin: '0 auto',
+                        textAlign: 'center',
+                        color: 'common.white',
+                        '& .MuiTypography-body1': {
+                          maxWidth: '80%',
+                          margin: '0 auto',
+                        },
+                      }}
+                    >
+                      <Typography
+                        variant="h5"
+                        sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}
+                      >
+                        Timely insights, driven by real-time data
+                      </Typography>
+                      <Typography variant="body1">
+                        Real-Time Analytics That Keep Up With Your Business
+                      </Typography>
+                    </Stack>
+                  </Stack>
+                </Slider>
+              </Box>
+
+              {/* Copyright at bottom center of entire screen */}
+              <Stack
+                sx={{
+                  position: 'absolute',
+                  bottom: 30,
+                  width: 'calc(100% - 40px)',
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  zIndex: 10,
+                }}
+              >
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: (theme) => theme.palette.common.white,
+                    fontSize: '14px',
+                    textAlign: 'center',
+                    fontWeight: 400,
+                  }}
+                >
+                  © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved.{' '}
+                  <Link
+                    href="#"
+                    sx={{ color: (theme) => theme.palette.common.white }}
+                  >
+                    Privacy Policy
+                  </Link>{' '}
+                  |{' '}
+                  <Link
+                    href="#"
+                    sx={{ color: (theme) => theme.palette.common.white }}
+                  >
+                    Manage Cookies
+                  </Link>
+                </Typography>
+              </Stack>
+            </Box>
+            {/* <Box
+              sx={{
+                width: '68%',
+                display: TabletSize ? 'none' : 'flex',
+                height: '100vh',
                 backgroundImage: 'url(/assets/login-images/login-bg.png)',
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
@@ -284,10 +534,10 @@ export const Layout: FC<LayoutProps> = (props) => {
                   },
 
 
-                  /* '& .slick-list': {
-                   borderRadius: 2,
+                 '& .slick-list': {
+                    borderRadius: 2,
                    boxShadow: 12,
-                 }, */
+                 }, 
                   '& .slick-dots': {
                     bottom: '-40px',
                   },
@@ -304,7 +554,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                   },
                 }}
               >
-                {/* <Slider {...sliderSettings}>
+                <Slider {...sliderSettings}>
                   <Stack>
                     <img
                       src="/assets/login-images/login-slider-1.png"
@@ -345,10 +595,9 @@ export const Layout: FC<LayoutProps> = (props) => {
                       </Typography>
                     </Stack>
                   </Stack>
-                </Slider> */}
+                </Slider>
               </Box>
 
-              {/* Copyright at bottom center of entire screen */}
               {!isRegisterPage && !isVerifyPage && !isCreatePasswordPage && !isProfileSetupPage && (
                 <Stack sx={{
                   position: 'absolute',
@@ -372,7 +621,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                 </Stack>
               )}
 
-            </Box>
+            </Box> */}
           </Stack>
         )}
 
