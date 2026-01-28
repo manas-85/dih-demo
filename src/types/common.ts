@@ -60,6 +60,21 @@ export interface FilterOption {
 }
 
 /**
+ * Response from filter values search endpoint
+ * GET /api/v1/{entity}/grid/filter-values/{field}?search=term&limit=50
+ */
+export interface FilterValuesResponse {
+  /** The field name this response is for */
+  field: string;
+  /** Array of matching filter options */
+  values: FilterOption[];
+  /** Total number of matching values (may be more than returned) */
+  totalCount: number;
+  /** Whether there are more results beyond the limit */
+  hasMore: boolean;
+}
+
+/**
  * User information - basic user details
  */
 export interface UserInfo {

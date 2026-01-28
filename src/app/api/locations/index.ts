@@ -39,6 +39,7 @@ import {
   UploadMediaResponse,
 } from '@/types/location-types';
 import { SearchQuerySkeletonRequest } from '@/types/mui-grid-types';
+import { FilterValuesResponse } from '@/types/common';
 
 class LocationsApi {
   /**
@@ -342,6 +343,38 @@ class LocationsApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Search filter values for a specific field
+   * GET /api/v1/locations/grid/filter-values/{field}
+   * @param {string} field - The field name to search filter values for
+   * @param {string} search - Search term
+   * @param {number} limit - Maximum results (default: 50)
+   * @returns {Promise<FilterValuesResponse>}
+   */
+  async searchFilterValues(field: string, search: string, limit: number = 50): Promise<FilterValuesResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `grid/filter-values/${field}`, apiVersion);
+
+        const data = await handleApiCall<FilterValuesResponse>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+            params: { search, limit },
           })
         );
 

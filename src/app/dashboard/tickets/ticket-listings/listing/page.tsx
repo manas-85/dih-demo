@@ -158,6 +158,7 @@ import {
   useGridFieldNameConversion,
   createClearFiltersHandler,
 } from '@/lib/utils/grid-state-persistence-helpers';
+import { createAsyncSearchFilterOperators } from '@/lib/utils/async-filter-operators';
 
 
 
@@ -666,6 +667,27 @@ const Page = () => {
   const getFilterOptions = useCallback((fieldName: string) => {
     return getFilterOptionsUtil(gridFilterOptions, fieldName);
   }, [gridFilterOptions]);
+
+  // Function to get column config for async filter operators
+  const getColumnConfig = useCallback(
+    (fieldName: string) => {
+      return gridFilterOptions?.columns?.find(col => col.field?.toLowerCase() === fieldName.toLowerCase());
+    },
+    [gridFilterOptions]
+  );
+
+  // Function to get filter operators for a column (async search if supported, default otherwise)
+  const getFilterOperators = useCallback(
+    (fieldName: string) => {
+      const columnConfig = getColumnConfig(fieldName);
+      return createAsyncSearchFilterOperators({
+        columnConfig,
+        entity: 'tickets',
+        staticOptions: columnConfig?.filterOptions,
+      });
+    },
+    [getColumnConfig]
+  );
 
   // Fetch all ticket types to check if any exist
   const fetchTicketTypes = async () => {
@@ -1269,8 +1291,9 @@ const Page = () => {
       headerName: 'Location',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type: 'string',
-
+      type: 'singleSelect',
+      valueOptions: getFilterOptions('locations'),
+      filterOperators: getFilterOperators('locations'),
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1446,7 +1469,8 @@ const Page = () => {
       headerName: 'Assignee',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type: 'string',
+      type: 'singleSelect',
+      filterOperators: getFilterOperators('assignees'),
       display: 'flex',
       renderCell: (params: any) => {
         const items = (() => {

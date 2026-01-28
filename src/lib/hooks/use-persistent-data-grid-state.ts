@@ -9,6 +9,10 @@ import { GridLogicOperator } from '@mui/x-data-grid-premium';
 import { dataGridStateApi, DataGridId } from '@/app/api/data-grid-state';
 import type { DataGridStatePayload } from '@/types/dataGridState';
 
+// Helper to generate unique filter item IDs
+let filterIdCounter = 0;
+const generateFilterId = () => `filter-${Date.now()}-${++filterIdCounter}`;
+
 export interface UsePersistentDataGridStateOptions {
   /**
    * Enable generic "type dropdown" selection persistence.
@@ -277,6 +281,7 @@ export const usePersistentDataGridState = (
     }
     if (response.filterModel) {
       // Convert API field names back to grid column field names for UI display
+      // Also add unique IDs since they were stripped when saving
       let filterModelForGrid = response.filterModel;
       if (fieldNameReverseConverterRef.current) {
         filterModelForGrid = {
@@ -285,9 +290,19 @@ export const usePersistentDataGridState = (
             const convertedField = fieldNameReverseConverterRef.current!(item.field);
             return {
               ...item,
+              id: generateFilterId(),
               field: convertedField,
             };
           }),
+        };
+      } else {
+        // Add IDs even without field name conversion
+        filterModelForGrid = {
+          ...response.filterModel,
+          items: response.filterModel.items.map((item: any) => ({
+            ...item,
+            id: generateFilterId(),
+          })),
         };
       }
       setFilterModel(filterModelForGrid as any);
@@ -301,15 +316,23 @@ export const usePersistentDataGridState = (
     // Restore type dropdown selection from separate field
     if (options.enableTypeFilterPersistence && response.typeDropdownSelection) {
       // Convert API field names back to grid field names for type filters too
+      // Also add unique IDs since they were stripped when saving
       let typeDropdownForGrid = response.typeDropdownSelection;
       if (fieldNameReverseConverterRef.current) {
         typeDropdownForGrid = response.typeDropdownSelection.map((item: any) => {
           const convertedField = fieldNameReverseConverterRef.current!(item.field);
           return {
             ...item,
+            id: generateFilterId(),
             field: convertedField,
           };
         });
+      } else {
+        // Add IDs even without field name conversion
+        typeDropdownForGrid = response.typeDropdownSelection.map((item: any) => ({
+          ...item,
+          id: generateFilterId(),
+        }));
       }
       setTypeFilterSelectionState(typeDropdownForGrid);
     }
@@ -508,13 +531,14 @@ export const usePersistentDataGridState = (
 
   const setTypeFilterSelection = useCallback(
     (selection: string[], fieldName: string) => {
-      // Convert string array to filter items format
+      // Convert string array to filter items format with unique IDs
       const filterItems = selection.map(value => ({
+        id: generateFilterId(),
         field: fieldName,
         operator: 'is',
         value: value,
       }));
-      
+
       // Update typeFilterSelection state for UI (kept separate from filterModel)
       setTypeFilterSelectionState(filterItems);
       
