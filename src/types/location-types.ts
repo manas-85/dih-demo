@@ -350,6 +350,12 @@ export interface GridColumn {
   filterOperators: FilterOperator[];
   filterOptions?: FilterOption[];
   filterField?: string;
+  /** Whether this column supports async search for filter values */
+  supportsSearch?: boolean;
+  /** API endpoint for searching filter values (e.g., "grid/filter-values/fieldName") */
+  searchEndpoint?: string;
+  /** Source of filter options: "Static" | "Search" */
+  optionsSource?: string;
 }
 
 export interface CreateLocationRequest {
