@@ -76,6 +76,8 @@ const ConversationHistoryItem: React.FC<ConversationHistoryItemProps> = ({
   conversationRef,
   historyQuestionTextRef,
 }) => {
+  const isAssistantStepsExpanded = Boolean(item?.assistantStepsExpanded);
+
   return (
     <Box
       ref={conversationRef}
@@ -108,7 +110,7 @@ const ConversationHistoryItem: React.FC<ConversationHistoryItemProps> = ({
       {/* Show Assistant Steps button for history items - Hide when viewing loaded history */}
       {!isViewingLoadedHistory && (
         <AssistantStepsSection
-          isExpanded={item.assistantStepsExpanded ?? false}
+          isExpanded={isAssistantStepsExpanded}
           onToggle={() => {
             // Toggle assistant steps for this history item
             onHistoryItemUpdate(prev =>
@@ -116,7 +118,7 @@ const ConversationHistoryItem: React.FC<ConversationHistoryItemProps> = ({
                 prevItem.id === item.id
                   ? {
                     ...prevItem,
-                    assistantStepsExpanded: !(prevItem.assistantStepsExpanded ?? false),
+                    assistantStepsExpanded: !(prevItem?.assistantStepsExpanded ?? false),
                   }
                   : prevItem
               )
