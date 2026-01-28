@@ -12,16 +12,16 @@ interface CustomDialogProps {
   onClose: () => void;
   icon?: IconProp;
   iconBackgroundColor?:
-    | 'disabled.main'
-    | 'action.main'
-    | 'inherit.main'
-    | 'primary.main'
-    | 'secondary.main'
-    | 'error.main'
-    | 'info.main'
-    | 'success.main'
-    | 'warning.main'
-    | string;
+  | 'disabled.main'
+  | 'action.main'
+  | 'inherit.main'
+  | 'primary.main'
+  | 'secondary.main'
+  | 'error.main'
+  | 'info.main'
+  | 'success.main'
+  | 'warning.main'
+  | string;
   title: string;
   id?: string;
   content: string | React.ReactNode;
@@ -69,8 +69,8 @@ const CustomDialog: FC<CustomDialogProps> = ({
             ...(isAISearchDialog && {
               width: '100%',
               height: '100%',
-              maxHeight: { xs: '85vh', sm: '700px' },
-              maxWidth: { xs: '100vw', sm: '600px' },
+              maxHeight: { xs: '85vh', sm: '700px', lg: '550px' },
+              maxWidth: { xs: '100vw', sm: '600px', lg: '500px' },
               mx: { xs: 1, sm: 'auto' },
             }),
           },
@@ -78,78 +78,78 @@ const CustomDialog: FC<CustomDialogProps> = ({
       >
         {!isAISearchDialog ? (
           <Stack alignItems='center' gap={2} justifyContent='space-between' sx={{ margin: 'auto', padding: 3, width: '100%' }}>
-          {icon && iconBackgroundColor && (
-            <Stack className='iconBg' sx={{ backgroundColor: iconBackgroundColor }}>
-              <SvgIcon sx={{ color: 'white', fontSize: '55px', margin: 'auto' }}>
-                <FontAwesomeIcon icon={icon} />
-              </SvgIcon>
-            </Stack>
-          )}
-          <DialogContent sx={{ textAlign: 'center', width: '100%' }}>
-            <Stack
-              spacing={1}
-              sx={{
-                maxWidth: '500px',
-                justifyContent: 'center',
-              }}
-            >
-              <Typography variant='h5'>{title}</Typography>
-              {typeof content === 'string' ? (
-                <Typography variant='body2' fontWeight={500}>
-                  {content}
-                </Typography>
-              ) : (
-                <Box sx={{ textAlign: 'left' }}>
-                  <Scrollbar sx={{ maxHeight: '40vh' }}>{content}</Scrollbar>
-                </Box>
-              )}
-            </Stack>
-          </DialogContent>
-          <DialogActions>
-            <Stack direction='row' spacing={2}>
-              <Button
-                onClick={() => {
-                  onClose();
-                  Button1();
+            {icon && iconBackgroundColor && (
+              <Stack className='iconBg' sx={{ backgroundColor: iconBackgroundColor }}>
+                <SvgIcon sx={{ color: 'white', fontSize: '55px', margin: 'auto' }}>
+                  <FontAwesomeIcon icon={icon} />
+                </SvgIcon>
+              </Stack>
+            )}
+            <DialogContent sx={{ textAlign: 'center', width: '100%' }}>
+              <Stack
+                spacing={1}
+                sx={{
+                  maxWidth: '500px',
+                  justifyContent: 'center',
                 }}
-                color='inherit'
-                disabled={button1Disabled}
               >
-                {button1Text}
-              </Button>
-              {button2Text && Button2 && (
+                <Typography variant='h5'>{title}</Typography>
+                {typeof content === 'string' ? (
+                  <Typography variant='body2' fontWeight={500}>
+                    {content}
+                  </Typography>
+                ) : (
+                  <Box sx={{ textAlign: 'left' }}>
+                    <Scrollbar sx={{ maxHeight: '40vh' }}>{content}</Scrollbar>
+                  </Box>
+                )}
+              </Stack>
+            </DialogContent>
+            <DialogActions>
+              <Stack direction='row' spacing={2}>
                 <Button
                   onClick={() => {
-                    Button2();
+                    onClose();
+                    Button1();
                   }}
-                  variant='outlined'
-                  disabled={button2Disabled}
+                  color='inherit'
+                  disabled={button1Disabled}
                 >
-                  {button2Text}
+                  {button1Text}
                 </Button>
-              )}
-              {button3Text && Button3 && (
-                <Button
-                  component='a'
-                  autoFocus
-                  onClick={() => {
-                    Button3();
-                  }}
-                  variant='contained'
-                  disabled={button3Disabled}
-                >
-                  {button3Text}
-                </Button>
-              )}
-            </Stack>
-          </DialogActions>
-        </Stack>
+                {button2Text && Button2 && (
+                  <Button
+                    onClick={() => {
+                      Button2();
+                    }}
+                    variant='outlined'
+                    disabled={button2Disabled}
+                  >
+                    {button2Text}
+                  </Button>
+                )}
+                {button3Text && Button3 && (
+                  <Button
+                    component='a'
+                    autoFocus
+                    onClick={() => {
+                      Button3();
+                    }}
+                    variant='contained'
+                    disabled={button3Disabled}
+                  >
+                    {button3Text}
+                  </Button>
+                )}
+              </Stack>
+            </DialogActions>
+          </Stack>
         ) : (
           <Stack padding={0}>
             <DialogContent sx={{ width: '100%', padding: 0 }}>{content}</DialogContent>
           </Stack>
         )}
-        
+
       </Dialog>
     </>
   );

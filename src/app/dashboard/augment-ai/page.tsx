@@ -3335,7 +3335,7 @@ const Page = () => {
             alignItems: 'center',
             justifyContent: viewMode === 'results' ? 'flex-start' : 'center',
             gap: 3,
-            px: isAIModeOnly 
+            px: isAIModeOnly
               ? (sidebarExpanded ? { xs: 2, sm: 3, md: 4 } : { xs: 2, sm: 3, md: 4 })
               : { xs: 2, sm: 0, md: 2, lg: 4 },
             py: 0,
@@ -3602,13 +3602,13 @@ const Page = () => {
                       }}
                     >
                       {/* Logo + Carousel Text */}
-                      <Stack 
-                        direction='row' 
-                        justifyContent='center' 
-                        alignItems='center' 
+                      <Stack
+                        direction='row'
+                        justifyContent='center'
+                        alignItems='center'
                         gap={1}
-                        sx={{ 
-                          pt: isMobileScreen ? 3 : 0 
+                        sx={{
+                          pt: isMobileScreen ? 3 : 0
                         }}
                       >
                         <Box>
@@ -3683,590 +3683,9 @@ const Page = () => {
                         </Box>
                       </Stack>
 
-                      {/* AI Dashboard Creator Promo Card */}
-                      <Box
-                        sx={{
-                          width: isMobileScreen ? '100%' : '65%',
-                          mx: 'auto',
-                          px: isMobileScreen ? 2 : 0,
-                        }}
-                      >
-                        <Paper
-                          elevation={0}
-                          sx={{
-                            borderRadius: '16px',
-                            border: '1px solid',
-                            borderColor: 'primary.dark',
-                            backgroundColor: 'transparent',
-                            p: isMobileScreen ? 2 : 2,
-                            display: 'flex',
-                            flexDirection: isMobileScreen ? 'column' : 'row',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: isMobileScreen ? 2 : 1,
-                            overflow: 'hidden',
-                            position: 'relative',
-                            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                            height: (isMobileScreen && isPromoCardMinimized) ? '60px' : 'auto',
-                            minHeight: (isMobileScreen && isPromoCardMinimized) ? '60px' : 'auto',
-                          }}
-                        >
-                          {/* Minimize/Maximize Button - Mobile Only */}
-                          {isMobileScreen && (
-                            <IconButton
-                              onClick={() => setIsPromoCardMinimized(!isPromoCardMinimized)}
-                              sx={{
-                                position: 'absolute',
-                                top: isPromoCardMinimized ? '50%' : 8,
-                                right: 8,
-                                transform: isPromoCardMinimized ? 'translateY(-50%)' : 'none',
-                                width: '32px',
-                                height: '32px',
-                                // backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)',
-                                // border: '1px solid',
-                                // borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.1)',
-                                zIndex: 20, // Higher than overlay
-                                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                                '&:hover': {
-                                  backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.08)',
-                                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.2)',
-                                },
-                              }}
-                            >
-                              <SvgIcon sx={{ fontSize: '16px', color: theme.palette.text.secondary }}>
-                                <FontAwesomeIcon icon={isPromoCardMinimized ? faMaximize : faMinus} />
-                              </SvgIcon>
-                            </IconButton>
-                          )}
-
-                          {/* Minimized State Title - Mobile Only */}
-                          {isMobileScreen && isPromoCardMinimized && (
-                            <Typography
-                              variant='body2'
-                              sx={{
-                                position: 'absolute',
-                                top: '50%',
-                                left: 2,
-                                right: 52, // Leave space for the button (32px + 8px padding + 12px margin)
-                                transform: 'translateY(-50%)',
-                                fontSize: '14px',
-                                fontWeight: 600,
-                                color: theme.palette.primary.dark,
-                                zIndex: 5,
-                                opacity: 1,
-                                transition: 'opacity 0.3s ease 0.1s', // Slight delay for smooth appearance
-                                textAlign: 'center',
-                                px: 2, // Add horizontal padding
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                              }}
-                            >
-                              AI Dashboard Creator
-                            </Typography>
-                          )}
-
-                          {/* Content - Hidden when minimized on mobile */}
-                          <Stack 
-                            direction='column' 
-                            gap={1} 
-                            sx={{ 
-                              flex: 1, 
-                              zIndex: 1,
-                              opacity: (isMobileScreen && isPromoCardMinimized) ? 0 : 1,
-                              transform: (isMobileScreen && isPromoCardMinimized) ? 'translateY(-10px)' : 'translateY(0)',
-                              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                              pointerEvents: (isMobileScreen && isPromoCardMinimized) ? 'none' : 'auto',
-                              visibility: (isMobileScreen && isPromoCardMinimized) ? 'hidden' : 'visible',
-                            }}
-                          >
-                            {/* New Badge and Title */}
-                            <Stack direction='row' gap={1} alignItems='flex-start' sx={{ width: '100%' }}>
-                              <Box
-                                sx={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  px: 1.5,
-                                  py: 0.5,
-                                  borderRadius: '6px',
-                                  border: '1px solid',
-                                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#e0e0e0',
-                                  backgroundColor: 'transparent',
-                                  width: 'fit-content',
-                                  flexShrink: 0,
-                                }}
-                              >
-                                <Typography
-                                  variant='caption'
-                                  sx={{
-                                    fontSize: '12px',
-                                    fontWeight: 600,
-                                    color: theme.palette.text.primary,
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.5px',
-                                  }}
-                                >
-                                  New
-                                </Typography>
-                              </Box>
-                              <Stack direction='column' gap={0.5} sx={{ flex: 1 }}>
-                                {/* Title */}
-                                <Typography
-                                  variant='h6'
-                                  sx={{
-                                    fontSize: isMobileScreen ? '14px' : '16px',
-                                    fontWeight: 600,
-                                    color: theme.palette.primary.dark,
-                                    lineHeight: 1.3,
-                                  }}
-                                >
-                                  Generate AI-powered dashboards using conversational inputs.
-                                </Typography>
-                                <Typography
-                                  variant='body2'
-                                  sx={{
-                                    fontSize: isMobileScreen ? '12px' : '14px',
-                                    color: theme.palette.text.secondary,
-                                    lineHeight: 1.4,
-                                  }}
-                                >
-                                  Script Bot Creator orchestrates the required bots seamlessly.
-                                </Typography>
-                              </Stack>
-                            </Stack>
-
-                            {/* Action Buttons */}
-                            <Stack
-                              direction={isMobileScreen ? 'column' : 'row'}
-                              gap={isMobileScreen ? 1.5 : 2}
-                              sx={{ mt: 1.5, width: isMobileScreen ? '100%' : 'auto' }}
-                            >
-                              <Button
-                                size='medium'
-                                variant='contained'
-                                onClick={handleNewChatClick}
-                                sx={{
-                                  width: isMobileScreen ? '100%' : 'auto',
-                                  py: isMobileScreen ? 1.5 : 1.2,
-                                  px: isMobileScreen ? 3 : 2.5,
-                                  fontSize: isMobileScreen ? '16px' : '14px',
-                                  fontWeight: 600,
-                                  borderRadius: '8px',
-                                  textTransform: 'none',
-                                }}
-                              >
-                                Create
-                              </Button>
-                              <Button
-                                size='medium'
-                                variant='outlined'
-                                sx={{
-                                  width: isMobileScreen ? '100%' : 'auto',
-                                  py: isMobileScreen ? 1.5 : 1.2,
-                                  px: isMobileScreen ? 3 : 2.5,
-                                  fontSize: isMobileScreen ? '16px' : '14px',
-                                  fontWeight: 500,
-                                  borderRadius: '8px',
-                                  textTransform: 'none',
-                                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#e0e0e0',
-                                  color: theme.palette.text.primary,
-                                  backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : 'common.white',
-                                  '&:hover': {
-                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : '#bdbdbd',
-                                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
-                                  },
-                                }}
-                              >
-                                Browse examples
-                              </Button>
-                            </Stack>
-                          </Stack>
-
-                          {/* Thumbnail - Desktop: Right Side, Mobile: Below buttons */}
-                          <Box
-                            sx={{
-                              border: '1px solid',
-                              borderColor: theme.palette.primary.dark,
-                              position: 'relative',
-                              width: isMobileScreen ? '100%' : '120px',
-                              height: isMobileScreen ? '140px' : '94px',
-                              borderRadius: '12px',
-                              overflow: 'hidden',
-                              flexShrink: 0,
-                              backgroundImage: 'url(/assets/ai-images/thumbnail.jpg)',
-                              backgroundSize: 'cover',
-                              backgroundPosition: 'center',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              opacity: (isMobileScreen && isPromoCardMinimized) ? 0 : 1,
-                              transform: (isMobileScreen && isPromoCardMinimized) ? 'scale(0.8)' : 'scale(1)',
-                              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                              pointerEvents: (isMobileScreen && isPromoCardMinimized) ? 'none' : 'auto',
-                              visibility: (isMobileScreen && isPromoCardMinimized) ? 'hidden' : 'visible',
-                            }}
-                          >
-                            {/* Play button overlay */}
-                            <Box
-                              sx={{
-                                width: isMobileScreen ? '50px' : '40px',
-                                height: isMobileScreen ? '50px' : '40px',
-                                borderRadius: '50%',
-                                backgroundColor: 'rgba(0, 0, 0, 0.6)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                                transition: 'all 0.3s ease',
-                                backdropFilter: 'blur(4px)',
-                                '&:hover': {
-                                  transform: 'scale(1.1)',
-                                  backgroundColor: 'rgba(0, 0, 0, 0.8)',
-                                },
-                              }}
-                            >
-                              <FontAwesomeIcon
-                                icon={faPlay}
-                                style={{
-                                  fontSize: isMobileScreen ? '20px' : '16px',
-                                  color: '#ffffff',
-                                  marginLeft: '2px', // Slight offset for play icon centering
-                                }}
-                              />
-                            </Box>
-                          </Box>
-                        </Paper>
-                      </Box>
-
-                      {/* Dashboard Search and Filters */}
-                      <Stack direction='column' gap={2} sx={{
-                        width: '100%', maxWidth: '1200px', mx: 'auto'
-                      }}>
-                        <Typography
-                          variant='h6'
-                          sx={{
-                            fontWeight: 600,
-                            fontSize: '18px',
-                            color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
-                            px: isMobileScreen ? 2 : 2,
-                          }}
-                        >
-                          Dashboards List
-                        </Typography>
-                        <Box
-                          sx={{
-                            width: '100%',
-                            px: isMobileScreen ? 0 : 0,
-                            backgroundColor: isMobileScreen
-                              ? 'transparent'
-                              : theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
-                            borderRadius: isMobileScreen ? '0px' : '12px',
-                            boxShadow: isMobileScreen
-                              ? 'none'
-                              : theme.palette.mode === 'dark'
-                                ? '0px 2px 8px rgba(0, 0, 0, 0.3)'
-                                : '0px 2px 8px rgba(0, 0, 0, 0.08)',
-                          }}
-                        >
-                          <Stack
-                            p={isMobileScreen ? 0 : 1}
-                            direction={isMobileScreen ? 'column' : 'row'}
-                            alignItems={isMobileScreen ? 'stretch' : 'center'}
-                            justifyContent='space-between'
-                            gap={isMobileScreen ? 2 : 2}
-                            sx={{
-                              flexWrap: isMobileScreen ? 'nowrap' : 'nowrap',
-                            }}
-                          >
-                            {/* Search Input */}
-                            <Box
-                              sx={{
-                                position: 'relative',
-                                width: isMobileScreen ? '100%' : 'auto',
-                                minWidth: isMobileScreen ? '100%' : '250px',
-                                order: isMobileScreen ? 1 : 1,
-                                px: isMobileScreen ? 2 : 0,
-                              }}
-                            >
-                              <OutlinedInput
-                                inputRef={dashboardSearchInputRef}
-                                placeholder='Search'
-                                value={dashboardSearchQuery}
-                                onChange={(e) => setDashboardSearchQuery(e.target.value)}
-                                startAdornment={
-                                  <FontAwesomeIcon
-                                    icon={faMagnifyingGlass}
-                                    style={{
-                                      fontSize: '16px',
-                                      color: theme.palette.text.secondary,
-                                      marginRight: '8px',
-                                    }}
-                                  />
-                                }
-                                endAdornment={
-                                  !isMobileScreen && (
-                                    <Typography
-                                      variant='caption'
-                                      sx={{
-                                        fontSize: '12px',
-                                        color: theme.palette.text.secondary,
-                                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
-                                        px: 0.75,
-                                        py: 0.25,
-                                        borderRadius: '4px',
-                                        fontWeight: 500,
-                                      }}
-                                    >
-                                      ⌘K
-                                    </Typography>
-                                  )
-                                }
-                                sx={{
-                                  width: isMobileScreen ? '100%' : 'auto',
-                                  height: '40px',
-                                  fontSize: '14px',
-                                  backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
-                                  borderRadius: '8px',
-                                  '& .MuiOutlinedInput-notchedOutline': {
-                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
-                                  },
-                                  '&:hover .MuiOutlinedInput-notchedOutline': {
-                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#bdbdbd',
-                                  },
-                                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                                    borderColor: theme.palette.primary.main,
-                                    borderWidth: '1px',
-                                  },
-                                }}
-                              />
-                            </Box>
-
-                            {/* Filter Buttons */}
-                            <Stack
-                              direction='row'
-                              alignItems='center'
-                              gap={1.5}
-                              sx={{
-                                flex: isMobileScreen ? 'none' : '1 1 auto',
-                                width: isMobileScreen ? '100%' : 'auto',
-                                justifyContent: isMobileScreen ? 'center' : 'flex-end',
-                                order: isMobileScreen ? 2 : 2,
-                                px: isMobileScreen ? 2 : 0,
-                              }}
-                            >
-                              {/* Filter Toggle Buttons */}
-                              <ToggleButtonGroup
-                                value={dashboardSortFilter}
-                                exclusive
-                                onChange={(e, newValue) => {
-                                  if (newValue !== null) {
-                                    setDashboardSortFilter(newValue);
-                                  }
-                                }}
-                                sx={{
-                                  width: isMobileScreen ? '100%' : 'auto',
-                                  '& .MuiToggleButtonGroup-grouped': {
-                                    border: '1px solid',
-                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
-                                    flex: isMobileScreen ? 1 : 'none',
-                                    '&:not(:first-of-type)': {
-                                      borderLeft: '1px solid',
-                                      borderLeftColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
-                                      marginLeft: '-1px',
-                                    },
-                                    '&:first-of-type': {
-                                      borderTopLeftRadius: '8px',
-                                      borderBottomLeftRadius: '8px',
-                                    },
-                                    '&:last-of-type': {
-                                      borderTopRightRadius: '8px',
-                                      borderBottomRightRadius: '8px',
-                                    },
-                                  },
-                                }}
-                              >
-                                <ToggleButton
-                                  value='recent'
-                                  sx={{
-                                    height: '40px',
-                                    px: isMobileScreen ? 0.5 : 2,
-                                    fontSize: isMobileScreen ? '11px' : '14px',
-                                    fontWeight: 500,
-                                    textTransform: 'none',
-                                    whiteSpace: 'nowrap',
-                                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'common.white',
-                                    color: theme.palette.mode === 'dark' ? 'text.primary' : '#666666',
-                                    '&.Mui-selected': {
-                                      color: '#ffffff',
-                                      backgroundColor: theme.palette.primary.main,
-                                      '&:hover': {
-                                        backgroundColor: theme.palette.primary.dark,
-                                      },
-                                    },
-                                    '&:hover': {
-                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
-                                    },
-                                  }}
-                                >
-                                  Recent
-                                </ToggleButton>
-                                <ToggleButton
-                                  value='frequent'
-                                  sx={{
-                                    height: '40px',
-                                    px: isMobileScreen ? 0.5 : 2,
-                                    fontSize: isMobileScreen ? '11px' : '14px',
-                                    fontWeight: 500,
-                                    textTransform: 'none',
-                                    whiteSpace: 'nowrap',
-                                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'common.white',
-                                    color: theme.palette.mode === 'dark' ? 'text.primary' : '#666666',
-                                    '&.Mui-selected': {
-                                      color: '#ffffff',
-                                      backgroundColor: theme.palette.primary.main,
-                                      '&:hover': {
-                                        backgroundColor: theme.palette.primary.dark,
-                                      },
-                                    },
-                                    '&:hover': {
-                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
-                                    },
-                                  }}
-                                >
-                                  <FontAwesomeIcon
-                                    icon={faStar}
-                                    style={{
-                                      fontSize: isMobileScreen ? '10px' : '14px',
-                                      marginRight: isMobileScreen ? '3px' : '6px',
-                                    }}
-                                  />
-                                  {isMobileScreen ? 'Frequent' : 'Most Frequent'}
-                                </ToggleButton>
-                                <ToggleButton
-                                  value='recommended'
-                                  sx={{
-                                    height: '40px',
-                                    px: isMobileScreen ? 0.5 : 2,
-                                    fontSize: isMobileScreen ? '11px' : '14px',
-                                    fontWeight: 500,
-                                    textTransform: 'none',
-                                    whiteSpace: 'nowrap',
-                                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'common.white',
-                                    color: theme.palette.mode === 'dark' ? 'text.primary' : '#666666',
-                                    '&.Mui-selected': {
-                                      color: '#ffffff',
-                                      backgroundColor: theme.palette.primary.main,
-                                      '&:hover': {
-                                        backgroundColor: theme.palette.primary.dark,
-                                      },
-                                    },
-                                    '&:hover': {
-                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
-                                    },
-                                  }}
-                                >
-                                  <FontAwesomeIcon
-                                    icon={faBolt}
-                                    style={{
-                                      fontSize: isMobileScreen ? '10px' : '14px',
-                                      marginRight: isMobileScreen ? '3px' : '6px',
-                                    }}
-                                  />
-                                  Recommended
-                                </ToggleButton>
-                              </ToggleButtonGroup>
-
-                              {/* View Toggle Buttons */}
-                              {/* <ToggleButtonGroup
-                                value={dashboardViewMode}
-                                exclusive
-                                onChange={(e, newValue) => {
-                                  if (newValue !== null) {
-                                    setDashboardViewMode(newValue);
-                                  }
-                                }}
-                                sx={{
-                                  '& .MuiToggleButtonGroup-grouped': {
-                                    border: '1px solid',
-                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
-                                    '&:not(:first-of-type)': {
-                                      borderLeft: '1px solid',
-                                      borderLeftColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
-                                      marginLeft: '-1px',
-                                    },
-                                    '&:first-of-type': {
-                                      borderTopLeftRadius: '8px',
-                                      borderBottomLeftRadius: '8px',
-                                    },
-                                    '&:last-of-type': {
-                                      borderTopRightRadius: '8px',
-                                      borderBottomRightRadius: '8px',
-                                    },
-                                  },
-                                }}
-                              >
-                                <ToggleButton
-                                  value='grid'
-                                  sx={{
-                                    width: '40px',
-                                    height: '40px',
-                                    padding: 0,
-                                    color: theme.palette.text.secondary,
-                                    '&.Mui-selected': {
-                                      color: '#ffffff',
-                                      backgroundColor: theme.palette.primary.main,
-                                      '&:hover': {
-                                        backgroundColor: theme.palette.primary.dark,
-                                      },
-                                    },
-                                    '&:hover': {
-                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
-                                    },
-                                  }}
-                                >
-                                  <FontAwesomeIcon
-                                    icon={faTableCells}
-                                    style={{
-                                      fontSize: '16px',
-                                    }}
-                                  />
-                                </ToggleButton>
-                                <ToggleButton
-                                  value='list'
-                                  sx={{
-                                    width: '40px',
-                                    height: '40px',
-                                    padding: 0,
-                                    color: theme.palette.text.secondary,
-                                    '&.Mui-selected': {
-                                      color: '#ffffff',
-                                      backgroundColor: theme.palette.primary.main,
-                                      '&:hover': {
-                                        backgroundColor: theme.palette.primary.dark,
-                                      },
-                                    },
-                                    '&:hover': {
-                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
-                                    },
-                                  }}
-                                >
-                                  <FontAwesomeIcon
-                                    icon={faList}
-                                    style={{
-                                      fontSize: '16px',
-                                    }}
-                                  />
-                                </ToggleButton>
-                              </ToggleButtonGroup> */}
-                            </Stack>
-                          </Stack>
-                        </Box>
-                      </Stack>
-
                       <Scrollbar
                         sx={{
-                          height: isPromoCardMinimized ? 'calc(100vh - 400px)' : 'calc(100vh - 500px)',
+                          height: isPromoCardMinimized ? 'calc(100vh - 400px)' : {lg: 'calc(100vh - 240px)', xs: 'calc(100vh - 390px)'},
                           overflowX: 'hidden',
                           width: '100%',
                           '& .simplebar-scrollbar:before': {
@@ -4274,6 +3693,513 @@ const Page = () => {
                           },
                         }}
                       >
+                        {/* AI Dashboard Creator Promo Card */}
+                        <Box
+                          sx={{
+                            width: isMobileScreen ? '100%' : '65%',
+                            mx: 'auto',
+                            px: isMobileScreen ? 2 : 0,
+                          }}
+                        >
+                          <Paper
+                            elevation={0}
+                            sx={{
+                              borderRadius: '16px',
+                              border: '1px solid',
+                              borderColor: 'primary.dark',
+                              backgroundColor: 'transparent',
+                              p: isMobileScreen ? 2 : 2,
+                              display: 'flex',
+                              flexDirection: isMobileScreen ? 'column' : 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: isMobileScreen ? 2 : 1,
+                              overflow: 'hidden',
+                              position: 'relative',
+                              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                              height: (isMobileScreen && isPromoCardMinimized) ? '60px' : 'auto',
+                              minHeight: (isMobileScreen && isPromoCardMinimized) ? '60px' : 'auto',
+                            }}
+                          >
+                            {/* Minimize/Maximize Button - Mobile Only */}
+                            {isMobileScreen && (
+                              <IconButton
+                                onClick={() => setIsPromoCardMinimized(!isPromoCardMinimized)}
+                                sx={{
+                                  position: 'absolute',
+                                  top: isPromoCardMinimized ? '50%' : 8,
+                                  right: 8,
+                                  transform: isPromoCardMinimized ? 'translateY(-50%)' : 'none',
+                                  width: '32px',
+                                  height: '32px',
+                                  // backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)',
+                                  // border: '1px solid',
+                                  // borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.1)',
+                                  zIndex: 20, // Higher than overlay
+                                  transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                  '&:hover': {
+                                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.08)',
+                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.2)',
+                                  },
+                                }}
+                              >
+                                <SvgIcon sx={{ fontSize: '16px', color: theme.palette.text.secondary }}>
+                                  <FontAwesomeIcon icon={isPromoCardMinimized ? faMaximize : faMinus} />
+                                </SvgIcon>
+                              </IconButton>
+                            )}
+
+                            {/* Minimized State Title - Mobile Only */}
+                            {isMobileScreen && isPromoCardMinimized && (
+                              <Typography
+                                variant='body2'
+                                sx={{
+                                  position: 'absolute',
+                                  top: '50%',
+                                  left: 2,
+                                  right: 52, // Leave space for the button (32px + 8px padding + 12px margin)
+                                  transform: 'translateY(-50%)',
+                                  fontSize: '14px',
+                                  fontWeight: 600,
+                                  color: theme.palette.primary.dark,
+                                  zIndex: 5,
+                                  opacity: 1,
+                                  transition: 'opacity 0.3s ease 0.1s', // Slight delay for smooth appearance
+                                  textAlign: 'center',
+                                  px: 2, // Add horizontal padding
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                AI Dashboard Creator
+                              </Typography>
+                            )}
+
+                            {/* Content - Hidden when minimized on mobile */}
+                            <Stack
+                              direction='column'
+                              gap={1}
+                              sx={{
+                                flex: 1,
+                                zIndex: 1,
+                                opacity: (isMobileScreen && isPromoCardMinimized) ? 0 : 1,
+                                transform: (isMobileScreen && isPromoCardMinimized) ? 'translateY(-10px)' : 'translateY(0)',
+                                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                pointerEvents: (isMobileScreen && isPromoCardMinimized) ? 'none' : 'auto',
+                                visibility: (isMobileScreen && isPromoCardMinimized) ? 'hidden' : 'visible',
+                              }}
+                            >
+                              {/* New Badge and Title */}
+                              <Stack direction='row' gap={1} alignItems='flex-start' sx={{ width: '100%' }}>
+                                <Box
+                                  sx={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    px: 1.5,
+                                    py: 0.5,
+                                    borderRadius: '6px',
+                                    border: '1px solid',
+                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#e0e0e0',
+                                    backgroundColor: 'transparent',
+                                    width: 'fit-content',
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  <Typography
+                                    variant='caption'
+                                    sx={{
+                                      fontSize: '12px',
+                                      fontWeight: 600,
+                                      color: theme.palette.text.primary,
+                                      textTransform: 'uppercase',
+                                      letterSpacing: '0.5px',
+                                    }}
+                                  >
+                                    New
+                                  </Typography>
+                                </Box>
+                                <Stack direction='column' gap={0.5} sx={{ flex: 1 }}>
+                                  {/* Title */}
+                                  <Typography
+                                    variant='h6'
+                                    sx={{
+                                      fontSize: isMobileScreen ? '14px' : '16px',
+                                      fontWeight: 600,
+                                      color: theme.palette.primary.dark,
+                                      lineHeight: 1.3,
+                                    }}
+                                  >
+                                    Generate AI-powered dashboards using conversational inputs.
+                                  </Typography>
+                                  <Typography
+                                    variant='body2'
+                                    sx={{
+                                      fontSize: isMobileScreen ? '12px' : '14px',
+                                      color: theme.palette.text.secondary,
+                                      lineHeight: 1.4,
+                                    }}
+                                  >
+                                    Script Bot Creator orchestrates the required bots seamlessly.
+                                  </Typography>
+                                </Stack>
+                              </Stack>
+
+                              {/* Action Buttons */}
+                              <Stack
+                                direction={isMobileScreen ? 'column' : 'row'}
+                                gap={isMobileScreen ? 1.5 : 2}
+                                sx={{ mt: 1.5, width: isMobileScreen ? '100%' : 'auto' }}
+                              >
+                                <Button
+                                  size='medium'
+                                  variant='contained'
+                                  onClick={handleNewChatClick}
+                                  sx={{
+                                    width: isMobileScreen ? '100%' : 'auto',
+                                    py: isMobileScreen ? 1.5 : 1.2,
+                                    px: isMobileScreen ? 3 : 2.5,
+                                    fontSize: isMobileScreen ? '16px' : '14px',
+                                    fontWeight: 600,
+                                    borderRadius: '8px',
+                                    textTransform: 'none',
+                                  }}
+                                >
+                                  Create
+                                </Button>
+                                <Button
+                                  size='medium'
+                                  variant='outlined'
+                                  sx={{
+                                    width: isMobileScreen ? '100%' : 'auto',
+                                    py: isMobileScreen ? 1.5 : 1.2,
+                                    px: isMobileScreen ? 3 : 2.5,
+                                    fontSize: isMobileScreen ? '16px' : '14px',
+                                    fontWeight: 500,
+                                    borderRadius: '8px',
+                                    textTransform: 'none',
+                                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#e0e0e0',
+                                    color: theme.palette.text.primary,
+                                    backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : 'common.white',
+                                    '&:hover': {
+                                      borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : '#bdbdbd',
+                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                    },
+                                  }}
+                                >
+                                  Browse examples
+                                </Button>
+                              </Stack>
+                            </Stack>
+
+                            {/* Thumbnail - Desktop: Right Side, Mobile: Below buttons */}
+                            <Box
+                              sx={{
+                                border: '1px solid',
+                                borderColor: theme.palette.primary.dark,
+                                position: 'relative',
+                                width: isMobileScreen ? '100%' : '120px',
+                                height: isMobileScreen ? '140px' : '94px',
+                                borderRadius: '12px',
+                                overflow: 'hidden',
+                                flexShrink: 0,
+                                backgroundImage: 'url(/assets/ai-images/thumbnail.jpg)',
+                                backgroundSize: 'cover',
+                                backgroundPosition: 'center',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                opacity: (isMobileScreen && isPromoCardMinimized) ? 0 : 1,
+                                transform: (isMobileScreen && isPromoCardMinimized) ? 'scale(0.8)' : 'scale(1)',
+                                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                pointerEvents: (isMobileScreen && isPromoCardMinimized) ? 'none' : 'auto',
+                                visibility: (isMobileScreen && isPromoCardMinimized) ? 'hidden' : 'visible',
+                              }}
+                            >
+                              {/* Play button overlay */}
+                              <Box
+                                sx={{
+                                  width: isMobileScreen ? '50px' : '40px',
+                                  height: isMobileScreen ? '50px' : '40px',
+                                  borderRadius: '50%',
+                                  backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  cursor: 'pointer',
+                                  transition: 'all 0.3s ease',
+                                  backdropFilter: 'blur(4px)',
+                                  '&:hover': {
+                                    transform: 'scale(1.1)',
+                                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                                  },
+                                }}
+                              >
+                                <FontAwesomeIcon
+                                  icon={faPlay}
+                                  style={{
+                                    fontSize: isMobileScreen ? '20px' : '16px',
+                                    color: '#ffffff',
+                                    marginLeft: '2px', // Slight offset for play icon centering
+                                  }}
+                                />
+                              </Box>
+                            </Box>
+                          </Paper>
+                        </Box>
+                        {/* Dashboard Search and Filters - Sticky at top */}
+                        <Stack
+                          direction='column'
+                          gap={2}
+                          sx={{
+                            width: '100%',
+                            maxWidth: '1200px',
+                            mx: 'auto',
+                            position: 'sticky',
+                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '#f5f5f5',
+                            top: 0,
+                            zIndex: 10,
+                            pb: 0,
+                          }}
+                        >
+                          <Typography
+                            variant='h6'
+                            sx={{
+                              fontWeight: 600,
+                              fontSize: '18px',
+                              color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
+                              px: isMobileScreen ? 2 : 2,
+                            }}
+                          >
+                            Dashboards List
+                          </Typography>
+                          <Box
+                            sx={{
+                              width: '100%',
+                              px: isMobileScreen ? 0 : 0,
+                              backgroundColor: isMobileScreen
+                                ? 'transparent'
+                                : theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                              borderRadius: isMobileScreen ? '0px' : '12px',
+                              boxShadow: isMobileScreen
+                                ? 'none'
+                                : theme.palette.mode === 'dark'
+                                  ? '0px 2px 8px rgba(0, 0, 0, 0.3)'
+                                  : '0px 2px 8px rgba(0, 0, 0, 0.08)',
+                            }}
+                          >
+                            <Stack
+                              p={isMobileScreen ? 0 : 1}
+                              direction={isMobileScreen ? 'column' : 'row'}
+                              alignItems={isMobileScreen ? 'stretch' : 'center'}
+                              justifyContent='space-between'
+                              gap={isMobileScreen ? 2 : 2}
+                              sx={{
+                                flexWrap: isMobileScreen ? 'nowrap' : 'nowrap',
+                              }}
+                            >
+                              {/* Search Input */}
+                              <Box
+                                sx={{
+                                  position: 'relative',
+                                  width: isMobileScreen ? '100%' : 'auto',
+                                  minWidth: isMobileScreen ? '100%' : '250px',
+                                  order: isMobileScreen ? 1 : 1,
+                                  px: isMobileScreen ? 2 : 0,
+                                }}
+                              >
+                                <OutlinedInput
+                                  inputRef={dashboardSearchInputRef}
+                                  placeholder='Search'
+                                  value={dashboardSearchQuery}
+                                  onChange={(e) => setDashboardSearchQuery(e.target.value)}
+                                  startAdornment={
+                                    <FontAwesomeIcon
+                                      icon={faMagnifyingGlass}
+                                      style={{
+                                        fontSize: '16px',
+                                        color: theme.palette.text.secondary,
+                                        marginRight: '8px',
+                                      }}
+                                    />
+                                  }
+                                  endAdornment={
+                                    !isMobileScreen && (
+                                      <Typography
+                                        variant='caption'
+                                        sx={{
+                                          fontSize: '12px',
+                                          color: theme.palette.text.secondary,
+                                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                                          px: 0.75,
+                                          py: 0.25,
+                                          borderRadius: '4px',
+                                          fontWeight: 500,
+                                        }}
+                                      >
+                                        ⌘K
+                                      </Typography>
+                                    )
+                                  }
+                                  sx={{
+                                    width: isMobileScreen ? '100%' : 'auto',
+                                    height: '40px',
+                                    fontSize: '14px',
+                                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
+                                    borderRadius: '8px',
+                                    '& .MuiOutlinedInput-notchedOutline': {
+                                      borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                    },
+                                    '&:hover .MuiOutlinedInput-notchedOutline': {
+                                      borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#bdbdbd',
+                                    },
+                                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                      borderColor: theme.palette.primary.main,
+                                      borderWidth: '1px',
+                                    },
+                                  }}
+                                />
+                              </Box>
+
+                              {/* Filter Buttons */}
+                              <Stack
+                                direction='row'
+                                alignItems='center'
+                                gap={1.5}
+                                sx={{
+                                  flex: isMobileScreen ? 'none' : '1 1 auto',
+                                  width: isMobileScreen ? '100%' : 'auto',
+                                  justifyContent: isMobileScreen ? 'center' : 'flex-end',
+                                  order: isMobileScreen ? 2 : 2,
+                                  px: isMobileScreen ? 2 : 0,
+                                }}
+                              >
+                                {/* Filter Toggle Buttons */}
+                                <ToggleButtonGroup
+                                  value={dashboardSortFilter}
+                                  exclusive
+                                  onChange={(e, newValue) => {
+                                    if (newValue !== null) {
+                                      setDashboardSortFilter(newValue);
+                                    }
+                                  }}
+                                  sx={{
+                                    width: isMobileScreen ? '100%' : 'auto',
+                                    '& .MuiToggleButtonGroup-grouped': {
+                                      border: '1px solid',
+                                      borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                      flex: isMobileScreen ? 1 : 'none',
+                                      '&:not(:first-of-type)': {
+                                        borderLeft: '1px solid',
+                                        borderLeftColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                                        marginLeft: '-1px',
+                                      },
+                                      '&:first-of-type': {
+                                        borderTopLeftRadius: '8px',
+                                        borderBottomLeftRadius: '8px',
+                                      },
+                                      '&:last-of-type': {
+                                        borderTopRightRadius: '8px',
+                                        borderBottomRightRadius: '8px',
+                                      },
+                                    },
+                                  }}
+                                >
+                                  <ToggleButton
+                                    value='recent'
+                                    sx={{
+                                      height: '40px',
+                                      px: isMobileScreen ? 0.5 : 2,
+                                      fontSize: isMobileScreen ? '11px' : '14px',
+                                      fontWeight: 500,
+                                      textTransform: 'none',
+                                      whiteSpace: 'nowrap',
+                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'common.white',
+                                      color: theme.palette.mode === 'dark' ? 'text.primary' : '#666666',
+                                      '&.Mui-selected': {
+                                        color: '#ffffff',
+                                        backgroundColor: theme.palette.primary.main,
+                                        '&:hover': {
+                                          backgroundColor: theme.palette.primary.dark,
+                                        },
+                                      },
+                                      '&:hover': {
+                                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                      },
+                                    }}
+                                  >
+                                    Recent
+                                  </ToggleButton>
+                                  <ToggleButton
+                                    value='frequent'
+                                    sx={{
+                                      height: '40px',
+                                      px: isMobileScreen ? 0.5 : 2,
+                                      fontSize: isMobileScreen ? '11px' : '14px',
+                                      fontWeight: 500,
+                                      textTransform: 'none',
+                                      whiteSpace: 'nowrap',
+                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'common.white',
+                                      color: theme.palette.mode === 'dark' ? 'text.primary' : '#666666',
+                                      '&.Mui-selected': {
+                                        color: '#ffffff',
+                                        backgroundColor: theme.palette.primary.main,
+                                        '&:hover': {
+                                          backgroundColor: theme.palette.primary.dark,
+                                        },
+                                      },
+                                      '&:hover': {
+                                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                      },
+                                    }}
+                                  >
+                                    <FontAwesomeIcon
+                                      icon={faStar}
+                                      style={{
+                                        fontSize: isMobileScreen ? '10px' : '14px',
+                                        marginRight: isMobileScreen ? '3px' : '6px',
+                                      }}
+                                    />
+                                    {isMobileScreen ? 'Frequent' : 'Most Frequent'}
+                                  </ToggleButton>
+                                  <ToggleButton
+                                    value='recommended'
+                                    sx={{
+                                      height: '40px',
+                                      px: isMobileScreen ? 0.5 : 2,
+                                      fontSize: isMobileScreen ? '11px' : '14px',
+                                      fontWeight: 500,
+                                      textTransform: 'none',
+                                      whiteSpace: 'nowrap',
+                                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'common.white',
+                                      color: theme.palette.mode === 'dark' ? 'text.primary' : '#666666',
+                                      '&.Mui-selected': {
+                                        color: '#ffffff',
+                                        backgroundColor: theme.palette.primary.main,
+                                        '&:hover': {
+                                          backgroundColor: theme.palette.primary.dark,
+                                        },
+                                      },
+                                      '&:hover': {
+                                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                      },
+                                    }}
+                                  >
+                                    <FontAwesomeIcon
+                                      icon={faBolt}
+                                      style={{
+                                        fontSize: isMobileScreen ? '10px' : '14px',
+                                        marginRight: isMobileScreen ? '3px' : '6px',
+                                      }}
+                                    />
+                                    Recommended
+                                  </ToggleButton>
+                                </ToggleButtonGroup>
+                              </Stack>
+                            </Stack>
+                          </Box>
+                        </Stack>
                         {/* Input Box */}
                         {/* <Box
                         ref={inputContainerRef}
@@ -4502,7 +4428,7 @@ const Page = () => {
                             direction='column'
                             gap={0}
                             sx={{
-                              mt: isMobileScreen ? 1 : 2,
+                              mt: isMobileScreen ? 3 : 4, // Increased top margin to prevent overlap
                               mb: 2,
                               width: '100%',
                               maxWidth: '1200px',
