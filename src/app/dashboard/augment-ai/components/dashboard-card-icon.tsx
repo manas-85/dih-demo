@@ -9,6 +9,7 @@ interface DashboardCardIconProps {
   dashboardId?: string; // Optional dashboard ID to generate consistent icon
   size?: number; // Icon size in pixels
   backgroundColor?: string; // Optional custom background color
+  iconFileName?: string; // Optional explicit icon filename from API (e.g. "Logomark-3.svg")
 }
 
 /**
@@ -34,6 +35,7 @@ const DashboardCardIcon: React.FC<DashboardCardIconProps> = ({
   dashboardId,
   size = 18,
   backgroundColor,
+  iconFileName,
 }) => {
   const theme = useTheme();
 
@@ -49,12 +51,16 @@ const DashboardCardIcon: React.FC<DashboardCardIconProps> = ({
   }, [dashboardId, index]);
 
   // Determine which icon file to use
+  // Priority: explicit iconFileName from API, then hashed/index-based fallback.
   // Logomark.svg is index 0, Logomark-1.svg is index 1, etc.
-  const iconFileName = iconIndex === 0 
-    ? 'Logomark.svg' 
-    : `Logomark-${iconIndex}.svg`;
-  
-  const iconPath = `/assets/ai-suites-dashboard-card-avatar-icons/${iconFileName}`;
+  const resolvedIconFileName =
+    iconFileName && iconFileName.trim().length > 0
+      ? iconFileName
+      : iconIndex === 0
+        ? 'Logomark.svg'
+        : `Logomark-${iconIndex}.svg`;
+
+  const iconPath = `/assets/ai-suites-dashboard-card-avatar-icons/${resolvedIconFileName}`;
 
   return (
     <Avatar
