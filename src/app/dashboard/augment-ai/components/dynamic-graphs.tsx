@@ -5,7 +5,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Card, CardContent, Typography, Divider, Stack, Box, useTheme, useMediaQuery, IconButton, SvgIcon, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, Button, CircularProgress } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faEyeSlash, faColumns, faSquare, faXmark } from '@fortawesome/pro-regular-svg-icons';
+import { faEye, faEyeSlash, faColumns, faSquare, faXmark, faMessage, faComment } from '@fortawesome/pro-regular-svg-icons';
 import './styles/copied-graph2.css';
 import { Theme } from '@mui/system/createTheme/createTheme';
 import { augmentAiApi } from 'src/app/api/augment-ai';
@@ -1103,23 +1103,41 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
                 </Tooltip>
               )}
               {chartHasData && !isSmallScreen && (
-                <Tooltip title={isFullWidth ? 'Switch to 2 columns (50% width)' : 'Switch to 1 column (100% width)'} arrow>
-                  <IconButton
-                    onClick={() => toggleFullWidth(idx, totalCharts)}
-                    size='small'
-                    sx={{
-                      ml: 1,
-                      color: isFullWidth ? theme.palette.primary.main : theme.palette.text.secondary,
-                      '&:hover': {
-                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
-                      },
-                    }}
-                  >
-                    <SvgIcon sx={{ fontSize: '20px !important' }}>
-                      <FontAwesomeIcon icon={isFullWidth ? faSquare : faColumns} />
-                    </SvgIcon>
-                  </IconButton>
-                </Tooltip>
+                <Stack direction='row' alignItems='center' gap={1}>
+                  <Tooltip title={'Chat with this chart'} arrow>
+                    <IconButton
+                      size='small'
+                      sx={{
+                        ml: 1,
+                        color: theme.palette.text.secondary,
+                        '&:hover': {
+                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
+                        },
+                      }}
+                    >
+                      <SvgIcon sx={{ fontSize: '20px !important' }}>
+                        <FontAwesomeIcon icon={faComment} />
+                      </SvgIcon>
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title={isFullWidth ? 'Switch to 2 columns (50% width)' : 'Switch to 1 column (100% width)'} arrow>
+                    <IconButton
+                      onClick={() => toggleFullWidth(idx, totalCharts)}
+                      size='small'
+                      sx={{
+                        ml: 1,
+                        color: isFullWidth ? theme.palette.primary.main : theme.palette.text.secondary,
+                        '&:hover': {
+                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
+                        },
+                      }}
+                    >
+                      <SvgIcon sx={{ fontSize: '20px !important' }}>
+                        <FontAwesomeIcon icon={isFullWidth ? faSquare : faColumns} />
+                      </SvgIcon>
+                    </IconButton>
+                  </Tooltip>
+                </Stack>
               )}
             </Stack>
           </div>
