@@ -32,6 +32,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash, faKey } from '@fortawesome/pro-light-svg-icons';
 import LoadingButton from '@mui/lab/LoadingButton';
 import { faCheckCircle, faTimesCircle } from '@fortawesome/pro-solid-svg-icons';
+import { useUI } from '@/lib/hooks/use-ui';
 
 interface Values {
   password: string;
@@ -73,7 +74,7 @@ const Page = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [buttonLoading, setButtonLoading] = useState(false);
-  
+  const { showSnackbar } = useUI();
   // Get action parameter from URL
   const action = searchParams.get('action');
   
@@ -100,14 +101,14 @@ const Page = () => {
 
         // Call the verifyPassword API
         const response = await authApi.verifyPassword({
-          userId: userId,
-          newPassword: values.password,
-          confirmPassword: values.confirmPassword,
-          accessToken: accessToken,
-          tenantId: tenantId,
-        });
+            userId: userId,
+            newPassword: values.password,
+            confirmPassword: values.confirmPassword,
+            accessToken: accessToken,
+            tenantId: tenantId,
+          });
 
-        console.log('Password updated successfully:', response);
+          console.log('Password updated successfully:', response);
 
         // If we have email and tenantId, proceed with automatic login
         if (email && tenantId) {
@@ -153,6 +154,7 @@ const Page = () => {
             }
           } catch (loginError) {
             console.error('Auto-login failed:', loginError);
+            showSnackbar("error", `${loginError}`)
             // If auto-login fails, redirect to login page
             await router.push(paths.auth.login);
           }
@@ -162,6 +164,7 @@ const Page = () => {
         }
         // Don't set loading to false here as we're navigating away
       } catch (err) {
+        showSnackbar("error", "Password creation failed")
         console.error('Password creation error:', err);
         setButtonLoading(false);
         helpers.setStatus({ success: false });
