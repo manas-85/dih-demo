@@ -44,26 +44,6 @@ export default function PromptInputArea({
 
   const handleTextInputSubmit = () => {
     const q = searchInput.trim();
-    
-    // For Lease option: allow submission with files even if no text
-    if (toggleOption === 'Lease') {
-      if (files.length > 0) {
-        // Submit files first, then text query if available
-        onFileUpload(files);
-        if (q) {
-          onSubmit(q);
-        }
-        return;
-      } else if (q) {
-        // Only text, no files
-        onSubmit(q);
-        return;
-      }
-      // Neither files nor text - don't submit
-      return;
-    }
-    
-    // For other options: require text
     if (!q) return;
     onSubmit(q);
   };
@@ -71,13 +51,7 @@ export default function PromptInputArea({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      // For Lease: allow Enter submission if we have files or text
-      if (toggleOption === 'Lease' && (files.length > 0 || searchInput.trim())) {
-        handleTextInputSubmit();
-      } else if (toggleOption !== 'Lease' && searchInput.trim()) {
-        // For other options: require text
-        handleTextInputSubmit();
-      }
+      handleTextInputSubmit();
     }
   };
 
@@ -93,7 +67,6 @@ export default function PromptInputArea({
   };
 
   const isFileUploadMode = toggleOption === 'Safety' || toggleOption === 'Asset' || toggleOption === 'Lease';
-  const showTextInput = toggleOption === 'Hub' || toggleOption === 'Insight' || toggleOption === 'Lease';
 
   return (
     <Box
@@ -109,13 +82,16 @@ export default function PromptInputArea({
         sx={{
           zIndex: 1001,
           width: '100%',
-          backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
-          borderRadius: showSuggestions ? '18px 18px 0px 0px' : '18px',
+          backgroundColor:
+            theme.palette.mode === 'dark' ? (isFileUploadMode ? 'neutral.900' : 'neutral.800') : 'neutral.100',
+          borderRadius: isFileUploadMode ? '18px' : showSuggestions ? '18px 18px 0px 0px' : '18px',
           border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0'}`,
-          overflow: showSuggestions ? 'visible' : 'hidden',
+          overflow: isFileUploadMode ? 'hidden' : showSuggestions ? 'visible' : 'hidden',
           position: 'relative',
+          minHeight: searchInput.trim() ? 'auto' : 'auto',
           display: 'flex',
           flexDirection: 'column',
+          justifyContent: searchInput.trim() ? 'flex-start' : 'space-between',
           boxShadow: theme.shadows[2],
         }}
       >
@@ -123,14 +99,16 @@ export default function PromptInputArea({
         {isFileUploadMode && (
           <Box
             sx={{
-              minHeight: 
-                toggleOption === 'Lease' 
-                  ? (isMobileScreen ? '100px' : '80px')
-                  : (isMobileScreen ? '140px' : '120px'),
+              minHeight: isMobileScreen && isFileUploadMode ? '140px' : isFileUploadMode ? '120px' : 'auto',
               width: '100%',
               display: 'flex',
               alignItems: 'center',
-              backgroundColor: 'transparent',
+              backgroundColor:
+                isFileUploadMode
+                  ? theme.palette.mode === 'dark'
+                    ? 'neutral.900'
+                    : 'common.white'
+                  : 'transparent',
               '& > *': {
                 width: '100%',
               },
@@ -140,8 +118,7 @@ export default function PromptInputArea({
               files={files}
               onDrop={(accepted: File[]) => {
                 setFiles(accepted);
-                // Auto-submit for Safety and Asset, manual submit for Lease
-                if (isFileUploadMode && accepted.length > 0 && toggleOption !== 'Lease') {
+                if (isFileUploadMode && accepted.length > 0) {
                   onFileUpload(accepted);
                 }
               }}
@@ -163,26 +140,17 @@ export default function PromptInputArea({
           </Box>
         )}
 
-
-        {/* Divider between file upload and text input for Lease */}
-        {isFileUploadMode && showTextInput && (
-          <Divider
-            sx={{
-              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0',
-            }}
-          />
-        )}
-
-        {/* Text Input - for Hub, Insight, and Lease */}
-        {showTextInput && (
+        {/* Text Input - for Hub and Insight */}
+        {!isFileUploadMode && (
           <Box
             sx={{
               position: 'relative',
               width: '100%',
-              minHeight: isMobileScreen ? '120px' : '100px',
+              minHeight: isMobileScreen ? '140px' : '120px',
               display: 'flex',
               flexDirection: 'column',
-              backgroundColor: 'transparent',
+              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
+              borderRadius: '18px 18px 0 0',
             }}
           >
             <OutlinedInput
@@ -209,7 +177,8 @@ export default function PromptInputArea({
               maxRows={9}
               sx={{
                 fontSize: '16px',
-                backgroundColor: 'transparent',
+                backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
+                borderRadius: '18px 18px 0 0',
                 py: 2,
                 pb: 8,
                 px: 3,
@@ -224,10 +193,10 @@ export default function PromptInputArea({
                   border: 'none',
                 },
                 '&:hover': {
-                  backgroundColor: 'transparent',
+                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
                 },
                 '&.Mui-focused': {
-                  backgroundColor: 'transparent',
+                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
                 },
                 '&:hover .MuiOutlinedInput-notchedOutline': {
                   border: 'none',
@@ -237,7 +206,7 @@ export default function PromptInputArea({
                 },
               }}
             />
-            {(searchInput.trim() || (toggleOption === 'Lease' && files.length > 0)) && (
+            {searchInput.trim() && (
               <IconButton
                 size='small'
                 onClick={handleTextInputSubmit}
@@ -267,7 +236,7 @@ export default function PromptInputArea({
         )}
 
         {/* Suggestions Dropdown */}
-        {showTextInput && (
+        {!isFileUploadMode && (
           <Box
             sx={{
               position: 'absolute',
