@@ -1481,14 +1481,6 @@ const Page = () => {
     return activeItem?.query || submittedQuery || '';
   };
 
-  const getScrollableElement = (): HTMLElement | null => {
-    if (firstResponseRef.current) {
-      const scrollElement = firstResponseRef.current.closest('.simplebar-content-wrapper') as HTMLElement;
-      if (scrollElement) return scrollElement;
-    }
-    const scrollElement = document.querySelector('.simplebar-content-wrapper') as HTMLElement;
-    return scrollElement;
-  };
 
   const allSuggestions = useMemo(() => {
     if (toggleOption === 'Hub') {
@@ -1758,139 +1750,7 @@ const Page = () => {
     };
   }, [bottomInput]);
 
-  const typingItemsString = useMemo(
-    () => JSON.stringify(conversationHistory.filter(item => item.shouldStart).map(item => ({ id: item.id, shouldStart: item.shouldStart }))),
-    [conversationHistory.map(item => `${item.id}:${item.shouldStart}`).join(',')]
-  );
 
-  useEffect(() => {
-    let scrollInterval: NodeJS.Timeout | null = null;
-    let targetRef: HTMLDivElement | null = null;
-    let estimatedDuration = 0;
-    let startTime = 0;
-    let targetId: string | null = null;
-
-    const typingItems = conversationHistoryRef.current.filter(item => item.shouldStart);
-
-    if (typingItems.length > 0) {
-      const lastTypingItem = typingItems[typingItems.length - 1];
-      targetRef = conversationRefs.current[lastTypingItem.id];
-      targetId = lastTypingItem.id;
-
-      if (targetRef) {
-        estimatedDuration = (lastTypingItem.response.length / 2) * 12;
-        startTime = Date.now();
-
-        setTimeout(() => {
-          if (targetRef) {
-            targetRef.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }, 100);
-
-        scrollInterval = setInterval(() => {
-          const elapsed = Date.now() - startTime;
-
-          if (elapsed >= estimatedDuration) {
-            if (scrollInterval) {
-              clearInterval(scrollInterval);
-              scrollInterval = null;
-            }
-            // Scroll to the end of the page when typing stops
-            setTimeout(() => {
-              const scrollElement = getScrollableElement();
-              if (scrollElement) {
-                scrollElement.scrollTo({
-                  top: scrollElement.scrollHeight,
-                  behavior: 'smooth',
-                });
-              }
-            }, 100);
-            return;
-          }
-
-          const currentItem = conversationHistoryRef.current.find(item => item.id === targetId);
-          if (!currentItem || !currentItem.shouldStart || !targetRef) {
-            if (scrollInterval) {
-              clearInterval(scrollInterval);
-              scrollInterval = null;
-            }
-            setTimeout(() => {
-              const scrollElement = getScrollableElement();
-              if (scrollElement) {
-                scrollElement.scrollTo({
-                  top: scrollElement.scrollHeight,
-                  behavior: 'smooth',
-                });
-              }
-            }, 100);
-            return;
-          }
-
-          if (targetRef) {
-            targetRef.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }, 100);
-      }
-    } else if (shouldStartStreaming && fullResponse && firstResponseRef.current) {
-      targetRef = firstResponseRef.current;
-      estimatedDuration = (fullResponse.length / 2) * 12;
-      startTime = Date.now();
-
-      setTimeout(() => {
-        if (targetRef) {
-          targetRef.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 100);
-
-      scrollInterval = setInterval(() => {
-        const elapsed = Date.now() - startTime;
-
-        if (elapsed >= estimatedDuration) {
-          if (scrollInterval) {
-            clearInterval(scrollInterval);
-            scrollInterval = null;
-          }
-          setTimeout(() => {
-            const scrollElement = getScrollableElement();
-            if (scrollElement) {
-              scrollElement.scrollTo({
-                top: scrollElement.scrollHeight,
-                behavior: 'smooth',
-              });
-            }
-          }, 100);
-          return;
-        }
-
-        if (!shouldStartStreamingRef.current || !targetRef) {
-          if (scrollInterval) {
-            clearInterval(scrollInterval);
-            scrollInterval = null;
-          }
-          setTimeout(() => {
-            const scrollElement = getScrollableElement();
-            if (scrollElement) {
-              scrollElement.scrollTo({
-                top: scrollElement.scrollHeight,
-                behavior: 'smooth',
-              });
-            }
-          }, 100);
-          return;
-        }
-
-        if (targetRef) {
-          targetRef.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 100);
-    }
-
-    return () => {
-      if (scrollInterval) {
-        clearInterval(scrollInterval);
-      }
-    };
-  }, [typingItemsString, submittedQuery, shouldStartStreaming, fullResponse]);
 
   useEffect(() => {
     if (questionTextRef.current && submittedQuery) {
@@ -2803,15 +2663,6 @@ const Page = () => {
         setViewMode('results');
         setActiveTab('response');
 
-        setTimeout(() => {
-          const scrollElement = getScrollableElement();
-          if (scrollElement) {
-            scrollElement.scrollTo({
-              top: 0,
-              behavior: 'smooth',
-            });
-          }
-        }, 50);
       }, 50);
     }
   };
@@ -4292,15 +4143,6 @@ const Page = () => {
                                   setPendingHubQuestion(q); 
 
                                   
-                                  setTimeout(() => {
-                                    const scrollElement = getScrollableElement();
-                                    if (scrollElement) {
-                                      scrollElement.scrollTo({
-                                        top: 0,
-                                        behavior: 'smooth',
-                                      });
-                                    }
-                                  }, 50);
                                 }, 50);
                               }
                             }}
@@ -4384,15 +4226,6 @@ const Page = () => {
                                   
                                   setPendingHubQuestion(q); 
                                   
-                                  setTimeout(() => {
-                                    const scrollElement = getScrollableElement();
-                                    if (scrollElement) {
-                                      scrollElement.scrollTo({
-                                        top: 0,
-                                        behavior: 'smooth',
-                                      });
-                                    }
-                                  }, 50);
                                 }, 50);
                               }}
                               sx={{
@@ -5049,15 +4882,6 @@ const Page = () => {
                       setActiveTab('response');
                       setPendingHubQuestion(query);
 
-                      setTimeout(() => {
-                        const scrollElement = getScrollableElement();
-                        if (scrollElement) {
-                          scrollElement.scrollTo({
-                            top: 0,
-                            behavior: 'smooth',
-                          });
-                        }
-                      }, 50);
                     }, 50);
                   }}
                   onFileUpload={(uploadedFiles) => {
@@ -5107,15 +4931,6 @@ const Page = () => {
                       setViewMode('results');
                       setActiveTab('response');
 
-                      setTimeout(() => {
-                        const scrollElement = getScrollableElement();
-                        if (scrollElement) {
-                          scrollElement.scrollTo({
-                            top: 0,
-                            behavior: 'smooth',
-                          });
-                        }
-                      }, 50);
                     }, 50);
                   }}
                   inputContainerRef={inputContainerRef}
@@ -5352,16 +5167,6 @@ const Page = () => {
                                 setFullResponse(''); // Clear for now
                               }
                               setActiveTab('response');
-                              // Scroll to top
-                              setTimeout(() => {
-                                const scrollElement = getScrollableElement();
-                                if (scrollElement) {
-                                  scrollElement.scrollTo({
-                                    top: 0,
-                                    behavior: 'smooth',
-                                  });
-                                }
-                              }, 50);
                             }, 50);
                           }}
                           onStreamingComplete={() => {
@@ -5879,15 +5684,6 @@ const Page = () => {
                                     }
                                   }, 0);
 
-                                  setTimeout(() => {
-                                    const scrollElement = getScrollableElement();
-                                    if (scrollElement) {
-                                      scrollElement.scrollTo({
-                                        top: 0,
-                                        behavior: 'smooth',
-                                      });
-                                    }
-                                  }, 50);
                                 } else {
                                   const currentResponse = isModuleWithAPI(toggleOption) ? hubInsightResponse : fullResponse;
 
@@ -5937,16 +5733,6 @@ const Page = () => {
                                       setPendingHubQuestion(q);
                                     }
 
-                                    // Scroll to top
-                                    setTimeout(() => {
-                                      const scrollElement = getScrollableElement();
-                                      if (scrollElement) {
-                                        scrollElement.scrollTo({
-                                          top: 0,
-                                          behavior: 'smooth',
-                                        });
-                                      }
-                                    }, 50);
                                   }, 50);
                                 }
                               }
@@ -6082,15 +5868,6 @@ const Page = () => {
                                 }
                               }, 0);
 
-                              setTimeout(() => {
-                                const scrollElement = getScrollableElement();
-                                if (scrollElement) {
-                                  scrollElement.scrollTo({
-                                    top: 0,
-                                    behavior: 'smooth',
-                                  });
-                                }
-                              }, 50);
                             } else {
                               const currentResponse = isModuleWithAPI(toggleOption) ? hubInsightResponse : fullResponse;
 
@@ -6140,15 +5917,6 @@ const Page = () => {
                                   setPendingHubQuestion(q);
                                 }
 
-                                setTimeout(() => {
-                                  const scrollElement = getScrollableElement();
-                                  if (scrollElement) {
-                                    scrollElement.scrollTo({
-                                      top: 0,
-                                      behavior: 'smooth',
-                                    });
-                                  }
-                                }, 50);
                               }, 50);
                             }
                           }}
