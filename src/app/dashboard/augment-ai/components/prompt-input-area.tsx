@@ -130,7 +130,7 @@ export default function PromptInputArea({
                   ? 'Upload an Image to Detect Safety with Augment' 
                   : toggleOption === 'Asset'
                   ? 'Upload an Image to Detect Assets with Augment'
-                  : 'Upload a document to analyze with Augment'
+                  : 'Upload a lease document to analyze with Augment'
               }
               accept={{
                 'image/*': [],
@@ -155,7 +155,7 @@ export default function PromptInputArea({
           >
             <OutlinedInput
               autoFocus
-              placeholder='Ask anything'
+              placeholder='Ask Anything'
               value={searchInput}
               onChange={e => {
                 const value = e.target.value;
