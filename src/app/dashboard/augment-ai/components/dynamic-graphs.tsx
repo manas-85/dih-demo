@@ -1104,7 +1104,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
               )}
               {chartHasData && !isSmallScreen && (
                 <Stack direction='row' alignItems='center' gap={1}>
-                  <Tooltip title={'Chat with this chart'} arrow>
+                  <Tooltip title={'Chat with this charts'} arrow>
                     <IconButton
                       size='small'
                       sx={{
