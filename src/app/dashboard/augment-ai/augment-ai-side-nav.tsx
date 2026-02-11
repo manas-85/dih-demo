@@ -810,6 +810,9 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       if (isSelectedDashboard) {
         setSelectedDashboardId(null);
 
+        // Navigate to main screen (clear URL parameters)
+        router.replace(paths.dashboard.augmentAi.index);
+
         // Dispatch event to clear dashboard view in main page
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
