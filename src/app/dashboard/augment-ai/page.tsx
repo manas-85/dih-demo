@@ -2157,19 +2157,15 @@ const Page = () => {
         setEditingQuestionId(null);
         setCurrentChatId(null);
 
-        console.log('📊 Loading dashboard state for:', dashboard_id);
+        
         const state = await augmentAiApi.getDashboardState(dashboard_id);
-        console.log('📊 Dashboard state loaded:', state);
+        
 
-        // Extract visuals_json from state - prioritize state.visuals_json, fallback to dashboard.structure
-        const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
-        console.log('📊 Extracted visuals data:', visualsData);
-        console.log('📊 KPIs count:', visualsData?.kpis?.length || 0);
-        console.log('📊 Charts count:', visualsData?.charts?.length || 0);
-        setDashboardState(visualsData);
+        
+        setDashboardState(state);
+        
         setDashboardUpdatedAt(state?.state?.updated_at || null);
 
-        // Update URL with dashboard_id (same pattern as chat)
         const newUrl = `${paths.dashboard.augmentAi.index}?dashboard_id=${encodeURIComponent(dashboard_id)}`;
         router.replace(newUrl, { scroll: false });
 
@@ -2188,14 +2184,14 @@ const Page = () => {
     const handleFilterCategory = (event: Event) => {
       const customEvent = event as CustomEvent<{ category: string | null }>;
       const category = customEvent.detail?.category || null;
-      console.log('📊 Main page: Category filter changed to:', category);
+      
       setSelectedCategoryFilter(category);
     };
 
     const handleSaveDashboardFromSideNav = (event: Event) => {
       const customEvent = event as CustomEvent<{ category: string | null }>;
       const category = customEvent.detail?.category || null;
-      console.log('📊 Main page: Save dashboard requested from side nav with category:', category);
+      
 
       // If category is null, it means "New Dashboard" was clicked - show category dialog
       if (category === null) {

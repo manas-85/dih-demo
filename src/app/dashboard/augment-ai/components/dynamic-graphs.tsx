@@ -3,7 +3,7 @@ import ReactECharts from 'echarts-for-react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Card, CardContent, Typography, Divider, Stack, Box, useTheme, useMediaQuery, IconButton, SvgIcon, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, Button, CircularProgress } from '@mui/material';
+import { Card, CardContent, Typography, Divider, Stack, Box, useTheme, useMediaQuery, IconButton, SvgIcon, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, Button, CircularProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash, faColumns, faSquare, faXmark } from '@fortawesome/pro-regular-svg-icons';
 import './styles/copied-graph2.css';
@@ -319,6 +319,98 @@ interface DynamicGraphsProps {
   visualData: any;
   dashboardId?: string | null;
 }
+
+// Dashboard Table Component - renders table-type data
+const DashboardTable = ({ table }: { table: any }) => {
+  const theme = useTheme();
+  
+  
+  const columns = table?.columns || [];
+  const rows = table?.data || [];
+
+  
+
+  if (!columns.length || !rows.length) {
+    console.error(`❌ Table "${table?.title}" missing data:`, {
+      hasColumns: !!columns.length,
+      hasRows: !!rows.length,
+      tableStructure: table
+    });
+    return (
+      <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center', py: 3 }}>
+        No data available for this table.
+      </Typography>
+    );
+  }
+
+  return (
+    <TableContainer 
+      component={Paper} 
+      sx={{ 
+        boxShadow: 'none',
+        border: `1px solid ${theme.palette.divider}`,
+        borderRadius: 1,
+        overflow: 'auto'
+      }}
+    >
+      <Table size='small' sx={{ minWidth: 650 }}>
+        <TableHead>
+          <TableRow sx={{ backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.02)' }}>
+            {columns.map((col: any) => (
+              <TableCell 
+                key={col.field} 
+                sx={{ 
+                  fontWeight: 600, 
+                  fontSize: 13,
+                  color: theme.palette.text.primary,
+                  borderBottom: `2px solid ${theme.palette.divider}`,
+                  py: 1.5,
+                  px: 2
+                }}
+              >
+                {col.header}
+              </TableCell>
+            ))}
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {rows.map((row: any, rowIndex: number) => (
+            <TableRow 
+              key={row.id || row.requisition_id || rowIndex}
+              sx={{
+                '&:hover': {
+                  backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)',
+                },
+                '&:last-child td': {
+                  borderBottom: 0
+                }
+              }}
+            >
+              {columns.map((col: any) => {
+                let value = row[col.field];
+                if (value === undefined || value === null) value = '';
+                return (
+                  <TableCell 
+                    key={col.field} 
+                    sx={{ 
+                      fontSize: 13,
+                      color: theme.palette.text.primary,
+                      borderBottom: `1px solid ${theme.palette.divider}`,
+                      py: 1.5,
+                      px: 2
+                    }}
+                  >
+                    {value}
+                  </TableCell>
+                );
+              })}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  );
+};
 
 // Drilldown Modal Component with Server-Side Pagination
 const DrilldownModal = ({
@@ -673,6 +765,7 @@ const DrilldownModal = ({
 const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProps) => {
   const theme = useTheme();
   const [dashboardData, setDashboardData] = useState<{ kpis: any[]; charts: any[] }>({ kpis: [], charts: [] });
+  const [tableData, setTableData] = useState<any[]>([]);
   const baseLaptopSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(1610));
   const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1450));
   const smallLaptop = useMediaQuery((theme: Theme) => theme.breakpoints.down(1370));
@@ -732,7 +825,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
   }, []);
 
   useEffect(() => {
-    // console.log('🎨 DynamicGraphs received visualData:', visualData);
+    console.log('🎨 DynamicGraphs received visualData:', visualData);
 
     if (!visualData) {
       console.warn('⚠️ DynamicGraphs: visualData is null/undefined');
@@ -740,28 +833,55 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
     }
 
     try {
-      const visuals = visualData;
+      let finalCharts: any[] = [];
+      let finalKpis: any[] = [];
 
-      if (visualData.kpis) {
-        // console.log('📊 Setting dashboard data with kpis');
-        setDashboardData({
-          kpis: visuals.kpis || [],
-          charts: visuals.charts || [],
+      // Check if we have the full dashboard response structure (dashboard + state.visuals_json)
+      if (visualData.dashboard?.structure?.charts && visualData.state?.visuals_json?.charts) {
+        console.log('📦 Full dashboard response detected - merging structure with visuals');
+        const structureCharts = visualData.dashboard.structure.charts || [];
+        const visualsCharts = visualData.state.visuals_json.charts || [];
+        
+        console.log('📊 Structure charts:', structureCharts.length, 'Visuals charts:', visualsCharts.length);
+
+        // Merge charts: use visuals data if it has data, otherwise keep structure data (preserves table rows)
+        finalCharts = structureCharts.map((structChart: any, index: number) => {
+          const visualsChart = visualsCharts[index];
+          
+          
+          
+          // Check if visuals chart has meaningful data
+          if (visualsChart && hasChartData(visualsChart)) {
+            
+            return { ...structChart, data: visualsChart.data };
+          }
+          
+         
+          return structChart;
         });
+
+       
+        finalKpis = visualData.state.visuals_json.kpis || visualData.dashboard.structure.kpis || [];
       } else {
-        // console.log('📊 Setting dashboard data with pis');
-        setDashboardData({
-          kpis: visuals.pis || [],
-          charts: visuals.charts || [],
-        });
+        
+        const visuals = visualData;
+        finalCharts = visuals.charts || [];
+        finalKpis = visuals.kpis || visuals.pis || [];
       }
 
-      // console.log('✅ Dashboard data set:', {
-      // kpis: dashboardData.kpis.length,
-      // charts: dashboardData.charts.length,
-      // });
+      // Separate tables from charts
+      const tables = finalCharts.filter((chart: any) => chart.type === 'table');
+      const charts = finalCharts.filter((chart: any) => chart.type !== 'table');
+
+      
+
+      
+
+      setDashboardData({ kpis: finalKpis, charts });
+      setTableData(tables);
+
     } catch (error) {
-      console.error('❌ Error parsing visualData string:', error);
+      console.error('❌ Error processing visualData:', error);
     }
   }, [visualData]);
 
@@ -925,6 +1045,13 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
   // Helper function to check if chart has data
   const hasChartData = (chart: any): boolean => {
     const { data, type } = chart;
+
+    // For tables, check if data is an array with items
+    if (type === 'table') {
+      const hasData = Array.isArray(data) && data.length > 0;
+      
+      return hasData;
+    }
 
     if (type === 'pie' || type === 'donut') {
       return data.labels?.length > 0 && data.values?.length > 0;
@@ -1516,6 +1643,60 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
             Charts
           </Typography>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>{renderChartsInRows(dashboardData.charts)}</Box>
+        </Box>
+      ) : null}
+
+      {/* Tables Section - Render after charts */}
+      {tableData !== undefined && tableData.length > 0 ? (
+        <Box sx={{ mt: 3 }}>
+          <Typography
+            variant='h5'
+            sx={{
+              mb: 2,
+              fontSize: '24px',
+              color: theme.palette.text.primary,
+              fontWeight: 600,
+            }}
+          >
+            Tables
+          </Typography>
+          <Stack spacing={2}>
+            {tableData.map((table: any, idx: number) => {
+              console.log(`Rendering table ${idx}:`, table.title, {
+                hasData: !!table.data,
+                dataLength: Array.isArray(table.data) ? table.data.length : 0,
+                columns: table.columns?.length || 0
+              });
+              return (
+                <Card
+                  key={table.title || `table-${idx}`}
+                  sx={{
+                    boxShadow: theme.palette.mode === 'dark' 
+                      ? '0 4px 16px rgba(0,0,0,0.3)' 
+                      : '0 4px 16px rgba(30,77,120,0.10)',
+                    borderRadius: 2,
+                    border: `1px solid ${theme.palette.divider}`,
+                    overflow: 'hidden'
+                  }}
+                >
+                  <CardContent sx={{ p: 2.5 }}>
+                    <Typography
+                      variant='h6'
+                      sx={{
+                        fontWeight: 600,
+                        mb: 2,
+                        fontSize: 18,
+                        color: theme.palette.text.primary,
+                      }}
+                    >
+                      {table.title || 'Table'}
+                    </Typography>
+                    <DashboardTable table={table} />
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </Stack>
         </Box>
       ) : null}
 
