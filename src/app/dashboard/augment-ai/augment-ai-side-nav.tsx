@@ -54,6 +54,13 @@ import { useSystemScale } from 'src/lib/hooks/use-system-scale';
 const SIDE_NAV_WIDTH = 280;
 const SIDE_NAV_COLLAPSED_WIDTH = 0;
 
+/**
+ * Emails allowed to use CSV upload for Insight (analyzer).
+ * - Add/remove emails to change who sees the "Upload CSV" button.
+ * - Set to [] to disable the feature entirely.
+ */
+const CSV_ANALYZER_ALLOWED_EMAILS: string[] = ['farman.hasnain@getfieldforce.com'];
+
 const openedMixin = (theme: Theme): CSSObject => ({
   width: SIDE_NAV_WIDTH,
   transition: theme.transitions.create('width', {
@@ -324,7 +331,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
   const [navMenu, setNavMenu] = useState<Boolean>(true);
 
-  // CSV upload for Insight (analyzer) - same API as reference app
+  // CSV upload for Insight (analyzer) - only for users in CSV_ANALYZER_ALLOWED_EMAILS
+  const isCsvAnalyzerUser = Boolean(user?.email && CSV_ANALYZER_ALLOWED_EMAILS.includes(user.email));
   const [uploadedCsvFile, setUploadedCsvFile] = useState<Array<{ filename: string }> | null>(null);
   const [csvFileName, setCsvFileName] = useState<string | null>(null);
   const [isUploadingCsv, setIsUploadingCsv] = useState<boolean>(false);
@@ -339,8 +347,9 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     }
   }, []);
 
-  // Clear CSV on mount/refresh so session starts clean (same as reference app)
+  // Clear CSV on mount/refresh for analyzer users so session starts clean
   useEffect(() => {
+    if (!isCsvAnalyzerUser) return;
     let cancelled = false;
     augmentAiApi.clearCsvAnalyzer().then(() => {
       if (!cancelled) {
@@ -349,7 +358,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       }
     }).catch(() => {});
     return () => { cancelled = true; };
-  }, []);
+  }, [isCsvAnalyzerUser]);
 
   const handleCSVUpload = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = event.target.files;
@@ -1089,8 +1098,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         </Button>
       )}
 
-      {/* CSV Upload for Insight - same as reference app */}
-      {shouldBeOpen && !changeMenu && currentToggleOption === 'Insight' && (
+      {/* CSV Upload for Insight - only for users in CSV_ANALYZER_ALLOWED_EMAILS */}
+      {shouldBeOpen && !changeMenu && currentToggleOption === 'Insight' && isCsvAnalyzerUser && (
         <>
           <input
             type="file"
