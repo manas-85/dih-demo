@@ -2398,6 +2398,129 @@ class AugmentAiApi {
       }
     });
   }
+
+  /**
+   * Upload CSV file(s) for Insight analyzer - backend stores in session for subsequent queries
+   * POST /m2/upload-csv-analyzer
+   * @param {File[]} files - CSV files to upload
+   * @returns {Promise<{ uploaded_files?: Array<{ filename: string }>; total_uploaded?: number; total_failed?: number }>}
+   */
+  async uploadCsvAnalyzer(files: File[]): Promise<{
+    uploaded_files?: Array<{ filename: string }>;
+    total_uploaded?: number;
+    total_failed?: number;
+  }> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!files || files.length === 0) {
+          reject(new Error('At least one file is required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        let sessionData = await this.checkSession();
+
+        if (!sessionData.authenticated) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            if (jwtToken) {
+              await this.authTokenLogin({ token: jwtToken });
+              sessionData = await this.checkSession();
+            } else {
+              throw new Error('No authentication token available');
+            }
+          } catch (authError) {
+            reject(new Error('Authentication failed. Please log in again.'));
+            return;
+          }
+        }
+
+        const formData = new FormData();
+        files.forEach((file) => formData.append('files', file));
+
+        const response = await fetch(`${baseUrl}/m2/upload-csv-analyzer`, {
+          method: 'POST',
+          credentials: 'include',
+          body: formData,
+        });
+
+        if (response.status === 401) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            if (jwtToken) {
+              await this.authTokenLogin({ token: jwtToken });
+              const retryResponse = await fetch(`${baseUrl}/m2/upload-csv-analyzer`, {
+                method: 'POST',
+                credentials: 'include',
+                body: formData,
+              });
+              if (!retryResponse.ok) {
+                const errorData = await retryResponse.json().catch(() => ({ detail: 'Upload failed' }));
+                reject(new Error(errorData.detail || errorData.error || `Upload failed (${retryResponse.status})`));
+                return;
+              }
+              const retryData = await retryResponse.json();
+              resolve(retryData);
+              return;
+            }
+          } catch (_) {}
+          reject(new Error('Authentication failed. Please log in again.'));
+          return;
+        }
+
+        if (!response.ok) {
+          let errorData: any;
+          try {
+            errorData = await response.json();
+          } catch {
+            errorData = { detail: await response.text() };
+          }
+          reject(new Error(errorData.detail || errorData.error || `Upload failed (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        resolve(data);
+      } catch (error) {
+        console.error('Error uploading CSV:', error);
+        reject(error instanceof Error ? error : new Error('Failed to upload CSV files'));
+      }
+    });
+  }
+
+  /**
+   * Clear uploaded CSV data from session (e.g. on refresh or when switching context)
+   * POST /m2/clear-csv-analyzer
+   * @returns {Promise<void>}
+   */
+  async clearCsvAnalyzer(): Promise<void> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const baseUrl = this.getBaseUrl();
+        const response = await fetch(`${baseUrl}/m2/clear-csv-analyzer`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+        });
+        if (!response.ok && response.status !== 403 && response.status !== 401) {
+          try {
+            const errorData = await response.json();
+            reject(new Error(errorData.detail || errorData.error || 'Failed to clear CSV'));
+            return;
+          } catch {
+            reject(new Error(`Clear CSV failed (${response.status})`));
+            return;
+          }
+        }
+        resolve();
+      } catch (error) {
+        console.warn('Clear CSV (non-blocking):', error);
+        resolve();
+      }
+    });
+  }
 }
 
 export const augmentAiApi = new AugmentAiApi();
