@@ -1,4 +1,4 @@
-import { FC, useState, useEffect, useRef, useMemo } from 'react';
+import { FC, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import type { NavColor } from 'src/types/settings';
 import { augmentAiApi } from 'src/app/api/augment-ai';
@@ -19,6 +19,7 @@ import {
   faChartLine,
   faCopy,
   faGear,
+  faFileArrowUp,
 } from '@fortawesome/pro-regular-svg-icons';
 import { faArrowLeft } from '@fortawesome/pro-light-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
@@ -36,6 +37,7 @@ import {
   Alert,
   Collapse,
   useMediaQuery,
+  CircularProgress,
 } from '@mui/material';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { faMessageLines, faChevronDown, faChevronUp } from '@fortawesome/pro-light-svg-icons';
@@ -51,6 +53,13 @@ import { useSystemScale } from 'src/lib/hooks/use-system-scale';
 
 const SIDE_NAV_WIDTH = 280;
 const SIDE_NAV_COLLAPSED_WIDTH = 0;
+
+/**
+ * Emails allowed to use CSV upload for Insight (analyzer).
+ * - Add/remove emails to change who sees the "Upload CSV" button.
+ * - Set to [] to disable the feature entirely.
+ */
+const CSV_ANALYZER_ALLOWED_EMAILS: string[] = ['farman.hasnain@getfieldforce.com'];
 
 const openedMixin = (theme: Theme): CSSObject => ({
   width: SIDE_NAV_WIDTH,
@@ -322,12 +331,82 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
   const [navMenu, setNavMenu] = useState<Boolean>(true);
 
+  // CSV upload for Insight (analyzer) - only for users in CSV_ANALYZER_ALLOWED_EMAILS
+  const isCsvAnalyzerUser = Boolean(user?.email && CSV_ANALYZER_ALLOWED_EMAILS.includes(user.email));
+  const [uploadedCsvFile, setUploadedCsvFile] = useState<Array<{ filename: string }> | null>(null);
+  const [csvFileName, setCsvFileName] = useState<string | null>(null);
+  const [isUploadingCsv, setIsUploadingCsv] = useState<boolean>(false);
+  const csvFileInputRef = useRef<HTMLInputElement | null>(null);
+
   // Detect if running on DIH domain
   const [isDihDomain, setIsDihDomain] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       setIsDihDomain(window.location.hostname === 'dih.augmentgroup.ai');
+    }
+  }, []);
+
+  // Clear CSV on mount/refresh for analyzer users so session starts clean
+  useEffect(() => {
+    if (!isCsvAnalyzerUser) return;
+    let cancelled = false;
+    augmentAiApi.clearCsvAnalyzer().then(() => {
+      if (!cancelled) {
+        setUploadedCsvFile(null);
+        setCsvFileName(null);
+      }
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [isCsvAnalyzerUser]);
+
+  const handleCSVUpload = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = event.target.files;
+    if (!fileList?.length) return;
+    const files = Array.from(fileList);
+    const invalid = files.filter((f) => !f.name.toLowerCase().endsWith('.csv'));
+    if (invalid.length > 0) {
+      setSnackbarMessage(`Invalid file type. Only CSV allowed: ${invalid.map((f) => f.name).join(', ')}`);
+      setSnackbarOpen(true);
+      return;
+    }
+    setIsUploadingCsv(true);
+    try {
+      const result = await augmentAiApi.uploadCsvAnalyzer(files);
+      setUploadedCsvFile(result.uploaded_files ?? null);
+      setCsvFileName(result.total_uploaded != null ? `${result.total_uploaded} file(s)` : `${files.length} file(s)`);
+      let msg = `Uploaded ${result.total_uploaded ?? files.length} file(s)`;
+      if (result.uploaded_files?.length) {
+        msg += `: ${result.uploaded_files.map((f) => f.filename).join(', ')}`;
+      }
+      if (result.total_failed && result.total_failed > 0) {
+        msg += `. ${result.total_failed} failed.`;
+      }
+      setSnackbarMessage(msg);
+      setSnackbarOpen(true);
+    } catch (err) {
+      setSnackbarMessage(err instanceof Error ? err.message : 'Failed to upload CSV');
+      setSnackbarOpen(true);
+      setUploadedCsvFile(null);
+      setCsvFileName(null);
+    } finally {
+      setIsUploadingCsv(false);
+      event.target.value = '';
+    }
+  }, []);
+
+  const clearCSVData = useCallback(async () => {
+    try {
+      await augmentAiApi.clearCsvAnalyzer();
+      setUploadedCsvFile(null);
+      setCsvFileName(null);
+      if (csvFileInputRef.current) csvFileInputRef.current.value = '';
+      setSnackbarMessage('CSV data cleared');
+      setSnackbarOpen(true);
+    } catch {
+      setUploadedCsvFile(null);
+      setCsvFileName(null);
+      if (csvFileInputRef.current) csvFileInputRef.current.value = '';
     }
   }, []);
 
@@ -810,6 +889,9 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       if (isSelectedDashboard) {
         setSelectedDashboardId(null);
 
+        // Navigate to main screen (clear URL parameters)
+        router.replace(paths.dashboard.augmentAi.index);
+
         // Dispatch event to clear dashboard view in main page
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
@@ -1014,6 +1096,53 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         >
           New Chat
         </Button>
+      )}
+
+      {/* CSV Upload for Insight - only for users in CSV_ANALYZER_ALLOWED_EMAILS */}
+      {shouldBeOpen && !changeMenu && currentToggleOption === 'Insight' && isCsvAnalyzerUser && (
+        <>
+          <input
+            type="file"
+            ref={csvFileInputRef}
+            accept=".csv"
+            multiple
+            style={{ display: 'none' }}
+            onChange={handleCSVUpload}
+          />
+          <Button
+            variant="text"
+            color="inherit"
+            onClick={() => csvFileInputRef.current?.click()}
+            disabled={isUploadingCsv}
+            startIcon={isUploadingCsv ? <CircularProgress size={16} color="inherit" /> : <FontAwesomeIcon icon={faFileArrowUp} />}
+            title={uploadedCsvFile ? `Uploaded: ${csvFileName}` : 'Upload CSV(s) - Multiple files supported'}
+            sx={{
+              textTransform: 'none',
+              fontSize: '16px',
+              width: '100%',
+              justifyContent: 'flex-start',
+              pr: 1,
+              backgroundColor: uploadedCsvFile ? (theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.12)') : 'transparent',
+              '&:hover': {
+                backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'rgba(0, 0, 0, 0.1)',
+              },
+            }}
+          >
+            {uploadedCsvFile ? (csvFileName ?? 'CSV') : 'Upload CSV'}
+          </Button>
+          {uploadedCsvFile && (
+            <Button
+              variant="text"
+              color="error"
+              size="small"
+              onClick={clearCSVData}
+              startIcon={<FontAwesomeIcon icon={faTrash} />}
+              sx={{ textTransform: 'none', fontSize: '14px', width: '100%', justifyContent: 'flex-start', pl: 2 }}
+            >
+              Clear CSV
+            </Button>
+          )}
+        </>
       )}
 
       {/* Search Bar and Default Content - Only show when NOT in admin mode */}
