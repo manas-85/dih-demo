@@ -144,7 +144,7 @@ const Page = () => {
   ];
   const shouldShowAIAgents = user?.email && allowedEmails.includes(user.email);
 
-  // CSV upload for Insight - driven by BE: GET /m2/is-analyzer (when Insight is selected, first time or module changed)
+  // CSV upload for Insight - driven by BE: GET /m2/GetAnalyzer (when Insight is selected, first time or module changed)
   const [isCsvAnalyzerUser, setIsCsvAnalyzerUser] = useState<boolean>(false);
   const [uploadedCsvFile, setUploadedCsvFile] = useState<Array<{ filename: string }> | null>(null);
   const [csvUploadLabel, setCsvUploadLabel] = useState<string | null>(null);

@@ -2401,13 +2401,13 @@ class AugmentAiApi {
 
   /**
    * Check if current session user is an analyzer user (e.g. can use CSV upload for Insight).
-   * GET /m2/is-analyzer
+   * GET /m2/GetAnalyzer
    * @returns {Promise<{ isAnalyzer: boolean }>}
    */
   async getIsAnalyzer(): Promise<{ isAnalyzer: boolean }> {
     try {
       const baseUrl = this.getBaseUrl();
-      const response = await fetch(`${baseUrl}/m2/is-analyzer`, {
+      const response = await fetch(`${baseUrl}/m2/GetAnalyzer`, {
         method: 'GET',
         credentials: 'include',
         headers: { Accept: 'application/json' },
