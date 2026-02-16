@@ -57,6 +57,9 @@ export default function PromptInputArea({
   const theme = useTheme();
   const showCsvDropzone = toggleOption === 'Insight' && isCsvAnalyzerUser;
   const csvFileInputRef = useRef<HTMLInputElement | null>(null);
+  // For analyzer: disable "Ask anything" until at least one CSV is uploaded
+  const isInputDisabledForAnalyzer =
+    showCsvDropzone && (!uploadedCsvFile || uploadedCsvFile.length === 0);
 
   const handleCsvUploadMore = (e: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = e.target.files;
@@ -303,8 +306,9 @@ export default function PromptInputArea({
             }}
           >
             <OutlinedInput
-              autoFocus
-              placeholder='Ask anything'
+              autoFocus={!isInputDisabledForAnalyzer}
+              disabled={isInputDisabledForAnalyzer}
+              placeholder={isInputDisabledForAnalyzer ? 'Upload a CSV file to continue' : 'Ask anything'}
               value={searchInput}
               onChange={e => {
                 const value = e.target.value;
