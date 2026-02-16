@@ -78,8 +78,9 @@ import {
   faChevronRight,
   faPlay,
   faBolt,
+  faTrash,
 } from '@fortawesome/pro-light-svg-icons';
-import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
+import { faMagnifyingGlass, faFileArrowUp } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
 import { useTheme } from '@mui/material/styles';
 import { FileDropzone, type File } from './components/file-dropzone';
@@ -142,6 +143,54 @@ const Page = () => {
     'farman.hasnain@getfieldforce.com',
   ];
   const shouldShowAIAgents = user?.email && allowedEmails.includes(user.email);
+
+  // CSV upload for Insight - driven by BE: GET /m2/GetAnalyzer (when Insight is selected, first time or module changed)
+  const [isCsvAnalyzerUser, setIsCsvAnalyzerUser] = useState<boolean>(false);
+  const [uploadedCsvFile, setUploadedCsvFile] = useState<Array<{ filename: string }> | null>(null);
+  const [csvUploadLabel, setCsvUploadLabel] = useState<string | null>(null);
+  const [isUploadingCsv, setIsUploadingCsv] = useState<boolean>(false);
+
+  const handleCSVUpload = useCallback(
+    async (files: File[]) => {
+      if (!files.length) return;
+      const invalid = files.filter((f) => !f.name.toLowerCase().endsWith('.csv'));
+      if (invalid.length > 0) {
+        showSnackbar('error', `Invalid file type. Only CSV allowed: ${invalid.map((f) => f.name).join(', ')}`);
+        return;
+      }
+      setIsUploadingCsv(true);
+      try {
+        const result = await augmentAiApi.uploadCsvAnalyzer(files);
+        setUploadedCsvFile(result.uploaded_files ?? null);
+        setCsvUploadLabel(result.total_uploaded != null ? `${result.total_uploaded} file(s)` : `${files.length} file(s)`);
+        let msg = `Uploaded ${result.total_uploaded ?? files.length} file(s)`;
+        if (result.uploaded_files?.length) {
+          msg += `: ${result.uploaded_files.map((f) => f.filename).join(', ')}`;
+        }
+        if (result.total_failed && result.total_failed > 0) msg += `. ${result.total_failed} failed.`;
+        showSnackbar('success', msg);
+      } catch (err) {
+        showSnackbar('error', err instanceof Error ? err.message : 'Failed to upload CSV');
+        setUploadedCsvFile(null);
+        setCsvUploadLabel(null);
+      } finally {
+        setIsUploadingCsv(false);
+      }
+    },
+    [showSnackbar]
+  );
+
+  const clearCSVData = useCallback(async () => {
+    try {
+      await augmentAiApi.clearCsvAnalyzer();
+      setUploadedCsvFile(null);
+      setCsvUploadLabel(null);
+      showSnackbar('success', 'CSV data cleared');
+    } catch {
+      setUploadedCsvFile(null);
+      setCsvUploadLabel(null);
+    }
+  }, [showSnackbar]);
 
   const isModuleWithAPI = (option: string): boolean => {
     return (
@@ -458,6 +507,21 @@ const Page = () => {
     }
     return 'Insight';
   });
+
+  // When Insight is selected (first time or module changed), ask BE if current user is analyzer → show CSV upload or not (only after session/auth)
+  useEffect(() => {
+    if (isAuthenticating || toggleOption !== 'Insight') {
+      if (toggleOption !== 'Insight') setIsCsvAnalyzerUser(false);
+      return;
+    }
+    let cancelled = false;
+    augmentAiApi.getIsAnalyzer().then(({ isAnalyzer }) => {
+      if (!cancelled) setIsCsvAnalyzerUser(isAnalyzer);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [toggleOption, isAuthenticating]);
 
   const handleToggleOptionChange = (newOption: string) => {
     console.log(`📋 Page: Changing toggle option from ${toggleOption} to ${newOption}`);
@@ -1606,6 +1670,21 @@ const Page = () => {
 
     checkAndEstablishSession();
   }, []);
+
+  // Clear CSV session only after session/auth is established (so we don't call before auth-token)
+  useEffect(() => {
+    if (isAuthenticating) return;
+    let cancelled = false;
+    augmentAiApi.clearCsvAnalyzer().then(() => {
+      if (!cancelled) {
+        setUploadedCsvFile(null);
+        setCsvUploadLabel(null);
+      }
+    }).catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticating]);
 
   useEffect(() => {
     const handleSidebarChange = (event: Event) => {
@@ -4929,6 +5008,12 @@ const Page = () => {
 
                     }, 50);
                   }}
+                  isCsvAnalyzerUser={isCsvAnalyzerUser}
+                  uploadedCsvFile={uploadedCsvFile}
+                  csvUploadLabel={csvUploadLabel}
+                  isUploadingCsv={isUploadingCsv}
+                  onCsvUpload={handleCSVUpload}
+                  onClearCsv={clearCSVData}
                   inputContainerRef={inputContainerRef}
                 />
               )}

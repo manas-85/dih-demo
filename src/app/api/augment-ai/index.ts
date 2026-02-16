@@ -2400,6 +2400,29 @@ class AugmentAiApi {
   }
 
   /**
+   * Check if current session user is an analyzer user (e.g. can use CSV upload for Insight).
+   * GET /m2/GetAnalyzer
+   * @returns {Promise<{ isAnalyzer: boolean }>}
+   */
+  async getIsAnalyzer(): Promise<{ isAnalyzer: boolean }> {
+    try {
+      const baseUrl = this.getBaseUrl();
+      const response = await fetch(`${baseUrl}/m2/GetAnalyzer`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+      });
+      if (!response.ok) {
+        return { isAnalyzer: false };
+      }
+      const data = await response.json();
+      return { isAnalyzer: Boolean(data?.isAnalyzer) };
+    } catch {
+      return { isAnalyzer: false };
+    }
+  }
+
+  /**
    * Upload CSV file(s) for Insight analyzer - backend stores in session for subsequent queries
    * POST /m2/upload-csv-analyzer
    * @param {File[]} files - CSV files to upload
