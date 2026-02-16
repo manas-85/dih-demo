@@ -144,9 +144,8 @@ const Page = () => {
   ];
   const shouldShowAIAgents = user?.email && allowedEmails.includes(user.email);
 
-  // CSV upload for Insight - only for users in CSV_ANALYZER_ALLOWED_EMAILS (same design as Drag Image or PDF + input)
-  const CSV_ANALYZER_ALLOWED_EMAILS: string[] = ['farman.hasnain@getfieldforce.com'];
-  const isCsvAnalyzerUser = Boolean(user?.email && CSV_ANALYZER_ALLOWED_EMAILS.includes(user.email));
+  // CSV upload for Insight - driven by BE: GET /m2/is-analyzer (when Insight is selected, first time or module changed)
+  const [isCsvAnalyzerUser, setIsCsvAnalyzerUser] = useState<boolean>(false);
   const [uploadedCsvFile, setUploadedCsvFile] = useState<Array<{ filename: string }> | null>(null);
   const [csvUploadLabel, setCsvUploadLabel] = useState<string | null>(null);
   const [isUploadingCsv, setIsUploadingCsv] = useState<boolean>(false);
@@ -192,20 +191,6 @@ const Page = () => {
       setCsvUploadLabel(null);
     }
   }, [showSnackbar]);
-
-  // On mount/refresh: clear CSV session so each visit starts with no CSV (only for CSV-allowed users we also reset local state)
-  useEffect(() => {
-    let cancelled = false;
-    augmentAiApi.clearCsvAnalyzer().then(() => {
-      if (!cancelled) {
-        setUploadedCsvFile(null);
-        setCsvUploadLabel(null);
-      }
-    }).catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const isModuleWithAPI = (option: string): boolean => {
     return (
@@ -522,6 +507,21 @@ const Page = () => {
     }
     return 'Insight';
   });
+
+  // When Insight is selected (first time or module changed), ask BE if current user is analyzer → show CSV upload or not (only after session/auth)
+  useEffect(() => {
+    if (isAuthenticating || toggleOption !== 'Insight') {
+      if (toggleOption !== 'Insight') setIsCsvAnalyzerUser(false);
+      return;
+    }
+    let cancelled = false;
+    augmentAiApi.getIsAnalyzer().then(({ isAnalyzer }) => {
+      if (!cancelled) setIsCsvAnalyzerUser(isAnalyzer);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [toggleOption, isAuthenticating]);
 
   const handleToggleOptionChange = (newOption: string) => {
     console.log(`📋 Page: Changing toggle option from ${toggleOption} to ${newOption}`);
@@ -1670,6 +1670,21 @@ const Page = () => {
 
     checkAndEstablishSession();
   }, []);
+
+  // Clear CSV session only after session/auth is established (so we don't call before auth-token)
+  useEffect(() => {
+    if (isAuthenticating) return;
+    let cancelled = false;
+    augmentAiApi.clearCsvAnalyzer().then(() => {
+      if (!cancelled) {
+        setUploadedCsvFile(null);
+        setCsvUploadLabel(null);
+      }
+    }).catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticating]);
 
   useEffect(() => {
     const handleSidebarChange = (event: Event) => {
