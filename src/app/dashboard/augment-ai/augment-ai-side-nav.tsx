@@ -1,4 +1,4 @@
-import { FC, useState, useEffect, useRef, useMemo } from 'react';
+import { FC, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import type { NavColor } from 'src/types/settings';
 import { augmentAiApi } from 'src/app/api/augment-ai';
@@ -809,6 +809,9 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       // If the deleted dashboard is the selected dashboard, navigate to main screen
       if (isSelectedDashboard) {
         setSelectedDashboardId(null);
+
+        // Navigate to main screen (clear URL parameters)
+        router.replace(paths.dashboard.augmentAi.index);
 
         // Dispatch event to clear dashboard view in main page
         if (typeof window !== 'undefined') {

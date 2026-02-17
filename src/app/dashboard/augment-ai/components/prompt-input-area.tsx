@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useRef } from 'react';
-import { Box, Stack, OutlinedInput, IconButton, Typography, Collapse, Divider } from '@mui/material';
+import { Box, Stack, OutlinedInput, IconButton, Typography, Collapse, Divider, Button, CircularProgress } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUp, faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
+import { faArrowUp, faMagnifyingGlass, faFileArrowUp, faPlus } from '@fortawesome/pro-regular-svg-icons';
+import { faTrash } from '@fortawesome/pro-light-svg-icons';
 import { FileDropzone, type File } from './file-dropzone';
 
 interface PromptInputAreaProps {
@@ -22,6 +23,13 @@ interface PromptInputAreaProps {
   onSubmit: (query: string) => void;
   onFileUpload: (files: File[]) => void;
   inputContainerRef: React.RefObject<HTMLDivElement>;
+  /** CSV upload for Insight - same design as Drag Image or PDF + input below */
+  isCsvAnalyzerUser?: boolean;
+  uploadedCsvFile?: Array<{ filename: string }> | null;
+  csvUploadLabel?: string | null;
+  isUploadingCsv?: boolean;
+  onCsvUpload?: (files: File[]) => void;
+  onClearCsv?: () => void;
 }
 
 export default function PromptInputArea({
@@ -39,8 +47,26 @@ export default function PromptInputArea({
   onSubmit,
   onFileUpload,
   inputContainerRef,
+  isCsvAnalyzerUser = false,
+  uploadedCsvFile = null,
+  csvUploadLabel = null,
+  isUploadingCsv = false,
+  onCsvUpload,
+  onClearCsv,
 }: PromptInputAreaProps) {
   const theme = useTheme();
+  const showCsvDropzone = toggleOption === 'Insight' && isCsvAnalyzerUser;
+  const csvFileInputRef = useRef<HTMLInputElement | null>(null);
+  // For analyzer: disable "Ask anything" until at least one CSV is uploaded
+  const isInputDisabledForAnalyzer =
+    showCsvDropzone && (!uploadedCsvFile || uploadedCsvFile.length === 0);
+
+  const handleCsvUploadMore = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files;
+    if (!fileList?.length) return;
+    onCsvUpload?.(Array.from(fileList));
+    e.target.value = '';
+  };
 
   const handleTextInputSubmit = () => {
     const q = searchInput.trim();
@@ -95,6 +121,18 @@ export default function PromptInputArea({
   const isFileUploadMode = toggleOption === 'Safety' || toggleOption === 'Asset' || toggleOption === 'Lease';
   const showTextInput = toggleOption === 'Hub' || toggleOption === 'Insight' || toggleOption === 'Lease';
 
+  // One unified container: when Insight+CSV use white (light) / neutral.800 (dark) so dropzone + input are one box
+  const containerBg =
+    theme.palette.mode === 'dark'
+      ? isFileUploadMode
+        ? 'neutral.900'
+        : showCsvDropzone
+          ? 'neutral.800'
+          : 'neutral.800'
+      : showCsvDropzone || isFileUploadMode
+        ? 'common.white'
+        : 'neutral.100';
+
   return (
     <Box
       ref={inputContainerRef}
@@ -109,8 +147,8 @@ export default function PromptInputArea({
         sx={{
           zIndex: 1001,
           width: '100%',
-          backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
-          borderRadius: showSuggestions ? '18px 18px 0px 0px' : '18px',
+          backgroundColor: containerBg,
+          borderRadius: isFileUploadMode ? '18px' : showSuggestions ? '18px 18px 0px 0px' : '18px',
           border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0'}`,
           overflow: showSuggestions ? 'visible' : 'hidden',
           position: 'relative',
@@ -149,8 +187,8 @@ export default function PromptInputArea({
               maxFiles={isFileUploadMode ? 1 : 10}
               width='100%'
               uploaderText={
-                toggleOption === 'Safety' 
-                  ? 'Upload an Image to Detect Safety with Augment' 
+                toggleOption === 'Safety'
+                  ? 'Upload an Image to Detect Safety with Augment'
                   : toggleOption === 'Asset'
                   ? 'Upload an Image to Detect Assets with Augment'
                   : 'Upload a document to analyze with Augment'
@@ -163,17 +201,128 @@ export default function PromptInputArea({
           </Box>
         )}
 
-        {/* Divider between file upload and text input for Lease */}
-        {isFileUploadMode && showTextInput && (
+        {/* CSV dropzone for Insight - top of single container; divider then Ask anything below */}
+        {showCsvDropzone && (
+          <Box
+            sx={{
+              minHeight: isMobileScreen ? '100px' : '88px',
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: 'transparent',
+              position: 'relative',
+              '& > *': { width: '100%' },
+            }}
+          >
+            {isUploadingCsv && (
+              <Box
+                sx={{
+                  position: 'absolute',
+                  inset: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0,0,0,0.4)' : 'rgba(255,255,255,0.6)',
+                  zIndex: 2,
+                  borderRadius: 'inherit',
+                }}
+              >
+                <CircularProgress size={32} />
+              </Box>
+            )}
+            {uploadedCsvFile && uploadedCsvFile.length > 0 ? (
+              <Stack
+                direction='row'
+                alignItems='center'
+                justifyContent='space-between'
+                spacing={2}
+                sx={{ px: 3, py: 2, width: '100%', flexWrap: 'wrap', gap: 1 }}
+              >
+                <Stack direction='row' alignItems='center' spacing={1.5}>
+                  <FontAwesomeIcon
+                    icon={faFileArrowUp}
+                    style={{
+                      fontSize: '20px',
+                      color: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.7)' : '#666',
+                    }}
+                  />
+                  <Typography
+                    variant='body2'
+                    sx={{
+                      color: theme.palette.mode === 'dark' ? 'text.primary' : 'grey.800',
+                      fontSize: '16px',
+                    }}
+                  >
+                    {csvUploadLabel ?? `${uploadedCsvFile.length} file(s) uploaded`}
+                  </Typography>
+                </Stack>
+                <Stack direction='row' alignItems='center' spacing={1}>
+                  <input
+                    type='file'
+                    ref={csvFileInputRef}
+                    accept='.csv'
+                    multiple
+                    style={{ display: 'none' }}
+                    onChange={handleCsvUploadMore}
+                  />
+                  <Button
+                    size='small'
+                    disabled={isUploadingCsv}
+                    startIcon={<FontAwesomeIcon icon={faPlus} />}
+                    onClick={() => csvFileInputRef.current?.click()}
+                    sx={{
+                      textTransform: 'none',
+                      color: theme.palette.primary.main,
+                      '&:hover': { backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)' },
+                    }}
+                  >
+                    Upload more
+                  </Button>
+                  <Button
+                    size='small'
+                    startIcon={<FontAwesomeIcon icon={faTrash} />}
+                    onClick={onClearCsv}
+                    sx={{
+                      textTransform: 'none',
+                      color: theme.palette.error.main,
+                      '&:hover': { backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)' },
+                    }}
+                  >
+                    Clear CSV
+                  </Button>
+                </Stack>
+              </Stack>
+            ) : (
+              <FileDropzone
+                files={[]}
+                onDrop={(accepted: File[]) => onCsvUpload?.(accepted)}
+                onRemove={() => {}}
+                maxFiles={10}
+                width='100%'
+                uploaderText='Drag CSV or Upload CSV here'
+                accept={{
+                  'text/csv': ['.csv'],
+                  'application/csv': ['.csv'],
+                  'text/plain': ['.csv'],
+                }}
+              />
+            )}
+          </Box>
+        )}
+
+        {/* Subtle divider between CSV dropzone and Ask anything (single container design) */}
+        {showCsvDropzone && (
           <Divider
             sx={{
-              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0',
+              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
+              mx: 2,
             }}
           />
         )}
 
-        {/* Text Input - for Hub, Insight, and Lease */}
-        {showTextInput && (
+        {/* Text Input - for Hub and Insight; same container, no extra box when CSV shown */}
+        {!isFileUploadMode && (
           <Box
             sx={{
               position: 'relative',
@@ -182,11 +331,13 @@ export default function PromptInputArea({
               display: 'flex',
               flexDirection: 'column',
               backgroundColor: 'transparent',
+              borderRadius: showCsvDropzone ? 0 : '18px 18px 0 0',
             }}
           >
             <OutlinedInput
-              autoFocus
-              placeholder='Ask anything'
+              autoFocus={!isInputDisabledForAnalyzer}
+              disabled={isInputDisabledForAnalyzer}
+              placeholder={isInputDisabledForAnalyzer ? 'Upload a CSV file to continue' : 'Ask anything'}
               value={searchInput}
               onChange={e => {
                 const value = e.target.value;
@@ -208,7 +359,8 @@ export default function PromptInputArea({
               maxRows={9}
               sx={{
                 fontSize: '16px',
-                backgroundColor: 'transparent',
+                backgroundColor: showCsvDropzone ? 'transparent' : (theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white'),
+                borderRadius: showCsvDropzone ? 0 : '18px 18px 0 0',
                 py: 2,
                 pb: 8,
                 px: 3,
@@ -223,10 +375,10 @@ export default function PromptInputArea({
                   border: 'none',
                 },
                 '&:hover': {
-                  backgroundColor: 'transparent',
+                  backgroundColor: showCsvDropzone ? 'transparent' : (theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white'),
                 },
                 '&.Mui-focused': {
-                  backgroundColor: 'transparent',
+                  backgroundColor: showCsvDropzone ? 'transparent' : (theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white'),
                 },
                 '&:hover .MuiOutlinedInput-notchedOutline': {
                   border: 'none',

@@ -2,6 +2,7 @@ import { api, apiClient } from './client';
 import type { AuthResponse, LoginCredentials, RegisterData, ClientListResponse } from '@/types/auth';
 import type { User } from '@/lib/stores/auth-store';
 import { safeSetItem } from 'src/lib/utils/safe-storage';
+import { augmentAiApi } from 'src/app/api/augment-ai';
 
 export interface AuthService {
   getClientList(email: string): Promise<ClientListResponse>;
@@ -72,6 +73,13 @@ class ApiAuthService implements AuthService {
   }
 
   async logout(): Promise<void> {
+    // Clear augment backend session (localhost:5000 or NEXT_PUBLIC_AUGMENT_CHATBOT_URL)
+    try {
+      await augmentAiApi.logout();
+    } catch (error) {
+      console.warn('Augment logout API error:', error);
+    }
+
     try {
       await apiClient.post('/api/v1/auth/logout');
     } catch (error) {
