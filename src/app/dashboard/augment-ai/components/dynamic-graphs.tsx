@@ -9,6 +9,7 @@ import { faEye, faEyeSlash, faColumns, faSquare, faXmark } from '@fortawesome/pr
 import './styles/copied-graph2.css';
 import { Theme } from '@mui/system/createTheme/createTheme';
 import { augmentAiApi } from 'src/app/api/augment-ai';
+import { faComment } from '@fortawesome/pro-light-svg-icons';
 
 // Light mode color palette (brand colors)
 const COLOR_PALETTE_LIGHT = [
@@ -1189,7 +1190,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              marginBottom: 12,
+              marginBottom: 0,
             }}
           >
             <div
@@ -1197,7 +1198,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
                 fontWeight: 600,
                 fontSize: 18,
                 color: theme.palette.text.primary,
-                textAlign: 'center',
+                textAlign: 'left',
                 letterSpacing: 0.2,
                 flex: 1,
               }}
@@ -1230,26 +1231,45 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
                 </Tooltip>
               )}
               {chartHasData && !isSmallScreen && (
-                <Tooltip title={isFullWidth ? 'Switch to 2 columns (50% width)' : 'Switch to 1 column (100% width)'} arrow>
-                  <IconButton
-                    onClick={() => toggleFullWidth(idx, totalCharts)}
-                    size='small'
-                    sx={{
-                      ml: 1,
-                      color: isFullWidth ? theme.palette.primary.main : theme.palette.text.secondary,
-                      '&:hover': {
-                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
-                      },
-                    }}
-                  >
-                    <SvgIcon sx={{ fontSize: '20px !important' }}>
-                      <FontAwesomeIcon icon={isFullWidth ? faSquare : faColumns} />
-                    </SvgIcon>
-                  </IconButton>
-                </Tooltip>
+                <Stack direction='row' alignItems='center' gap={1}>
+                  <Tooltip title={'Chat with this chart'} arrow>
+                    <IconButton
+                      size='small'
+                      sx={{
+                        ml: 1,
+                        color: theme.palette.text.secondary,
+                        '&:hover': {
+                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
+                        },
+                      }}
+                    >
+                      <SvgIcon sx={{ fontSize: '20px !important' }}>
+                        <FontAwesomeIcon icon={faComment} />
+                      </SvgIcon>
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title={isFullWidth ? 'Switch to 2 columns (50% width)' : 'Switch to 1 column (100% width)'} arrow>
+                    <IconButton
+                      onClick={() => toggleFullWidth(idx, totalCharts)}
+                      size='small'
+                      sx={{
+                        ml: 1,
+                        color: isFullWidth ? theme.palette.primary.main : theme.palette.text.secondary,
+                        '&:hover': {
+                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
+                        },
+                      }}
+                    >
+                      <SvgIcon sx={{ fontSize: '20px !important' }}>
+                        <FontAwesomeIcon icon={isFullWidth ? faSquare : faColumns} />
+                      </SvgIcon>
+                    </IconButton>
+                  </Tooltip>
+                </Stack>
               )}
             </Stack>
           </div>
+          <Divider sx={{ my: 1.5 }} />
           <div style={{ position: 'relative', width: '100%', height: chartHeight, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {!chartHasData ? (
               <div
