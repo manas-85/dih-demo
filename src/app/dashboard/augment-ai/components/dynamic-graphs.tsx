@@ -1190,7 +1190,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              marginBottom: 12,
+              marginBottom: 0,
             }}
           >
             <div
@@ -1198,7 +1198,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
                 fontWeight: 600,
                 fontSize: 18,
                 color: theme.palette.text.primary,
-                textAlign: 'center',
+                textAlign: 'left',
                 letterSpacing: 0.2,
                 flex: 1,
               }}
@@ -1269,6 +1269,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
               )}
             </Stack>
           </div>
+          <Divider sx={{ my: 1.5 }} />
           <div style={{ position: 'relative', width: '100%', height: chartHeight, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {!chartHasData ? (
               <div
