@@ -108,6 +108,9 @@ export const paths = {
       index: '/dashboard/products',
       create: '/dashboard/products/create',
     },
+    analyzer: {
+      index: '/dashboard/analyzer',
+    },
     projects: {
       index: '/dashboard/projects',
       projects: {
