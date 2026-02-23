@@ -176,6 +176,7 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
         chat_id,
         history_context,
         is_follow_up: isFollowUp,
+        chart_follow_up: true,
         timestamp: new Date().toISOString(),
         description_enabled: true,
         is_regeneration: false,
