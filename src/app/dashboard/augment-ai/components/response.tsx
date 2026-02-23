@@ -53,6 +53,7 @@ interface ResponseProps {
   showSaveDashboard?: boolean; // Show Save Dashboard button
   onSaveDashboard?: (category?: string) => void; // Handler for Save Dashboard button click, with optional category
   isViewingLoadedHistory?: boolean; // Track if viewing loaded chat history (prevents auto-scroll)
+  onChartChatClick?: (chart: any) => void; // Callback when user clicks "Chat with this chart" on a chart card
 }
 
 const Response: React.FC<ResponseProps> = ({
@@ -86,6 +87,7 @@ const Response: React.FC<ResponseProps> = ({
   showSaveDashboard = false,
   onSaveDashboard,
   isViewingLoadedHistory = false,
+  onChartChatClick,
 }) => {
   // Internal state for module functionality
   const [internalFullResponse, setInternalFullResponse] = useState<string>('');
@@ -1954,7 +1956,7 @@ const Response: React.FC<ResponseProps> = ({
       {/* Render visual data (charts/graphs) for Insight - after text response */}
       {moduleType === 'Insight' && visualData && (
         <Box ref={visualDataContainerRef} sx={{ mt: 3, width: '100%' }}>
-          <DynamicGraphs visualData={visualData} />
+          <DynamicGraphs visualData={visualData} onChartChatClick={onChartChatClick} />
         </Box>
       )}
 

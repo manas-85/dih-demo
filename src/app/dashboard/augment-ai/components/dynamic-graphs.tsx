@@ -5,11 +5,12 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Card, CardContent, Typography, Divider, Stack, Box, useTheme, useMediaQuery, IconButton, SvgIcon, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, Button, CircularProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faEyeSlash, faColumns, faSquare, faXmark } from '@fortawesome/pro-regular-svg-icons';
+import { faEye, faEyeSlash, faColumns, faSquare, faXmark, faEllipsis, faEllipsisVertical, faListCheck, faRightLeft, faPenToSquare, faArrowUpShortWide, faArrowDownWideShort, faClockRotateLeft } from '@fortawesome/pro-regular-svg-icons';
 import './styles/copied-graph2.css';
 import { Theme } from '@mui/system/createTheme/createTheme';
 import { augmentAiApi } from 'src/app/api/augment-ai';
 import { faComment } from '@fortawesome/pro-light-svg-icons';
+import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 
 // Light mode color palette (brand colors)
 const COLOR_PALETTE_LIGHT = [
@@ -319,6 +320,7 @@ const getPalette = (count: number, isDark: boolean = false) => {
 interface DynamicGraphsProps {
   visualData: any;
   dashboardId?: string | null;
+  onChartChatClick?: (chart: any) => void;
 }
 
 // Dashboard Table Component - renders table-type data
@@ -763,7 +765,7 @@ const DrilldownModal = ({
 };
 
 // Wrap the entire Graphs component with React.memo
-const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProps) => {
+const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }: DynamicGraphsProps) => {
   const theme = useTheme();
   const [dashboardData, setDashboardData] = useState<{ kpis: any[]; charts: any[] }>({ kpis: [], charts: [] });
   const [tableData, setTableData] = useState<any[]>([]);
@@ -961,6 +963,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
                 toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)}
                 isFullWidth={isFullWidth}
                 totalCharts={totalCharts}
+                onChartChat={onChartChatClick}
               />
             </div>
           </div>
@@ -982,6 +985,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
                 toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)}
                 isFullWidth={isFullWidth}
                 totalCharts={totalCharts}
+                onChartChat={onChartChatClick}
               />
             </div>
           </div>
@@ -1004,6 +1008,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
               toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)}
               isFullWidth={shouldUseFullWidth(i, totalCharts)}
               totalCharts={totalCharts}
+              onChartChat={onChartChatClick}
             />
             <ChartCard
               key={i + 1}
@@ -1013,6 +1018,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
               toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)}
               isFullWidth={shouldUseFullWidth(i + 1, totalCharts)}
               totalCharts={totalCharts}
+              onChartChat={onChartChatClick}
             />
           </div>
         );
@@ -1033,6 +1039,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
               toggleFullWidth={(idx) => toggleChartFullWidth(idx, totalCharts)}
               isFullWidth={isFullWidth}
               totalCharts={totalCharts}
+              onChartChat={onChartChatClick}
             />
           </div>
         </div>
@@ -1139,7 +1146,8 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
     isSingle,
     toggleFullWidth,
     isFullWidth,
-    totalCharts
+    totalCharts,
+    onChartChat
   }: {
     chart: any;
     idx: number;
@@ -1147,6 +1155,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
     toggleFullWidth: (index: number, totalCharts: number) => void;
     isFullWidth: boolean;
     totalCharts: number;
+    onChartChat?: (chart: any) => void;
   }) => {
     // console.log(`📊 Rendering chart card: ${chart?.title || 'NO TITLE'}, idx: ${idx}`, chart);
 
@@ -1235,6 +1244,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
                   <Tooltip title={'Chat with this chart'} arrow>
                     <IconButton
                       size='small'
+                      onClick={() => onChartChat?.(chart)}
                       sx={{
                         ml: 1,
                         color: theme.palette.text.secondary,
@@ -1258,13 +1268,59 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId }: DynamicGraphsProp
                         '&:hover': {
                           backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
                         },
-                      }}
+                      }} 
                     >
                       <SvgIcon sx={{ fontSize: '20px !important' }}>
                         <FontAwesomeIcon icon={isFullWidth ? faSquare : faColumns} />
                       </SvgIcon>
                     </IconButton>
                   </Tooltip>
+                  <CustomMenuButton
+                    isIconButton
+                    buttonIcon={faEllipsisVertical}
+                    iconButtonColor='text.secondary'
+                    menuIconColor='primary'
+                    buttonIconSizeXS={16}
+                    buttonIconSizeLG={20}
+                    menuIconSizeXS={16}
+                    menuIconSizeLG={18}
+                    menuItems={[
+                      {
+                        title: 'Change Type',
+                        icon: faListCheck,
+                        onClick: () => { console.log('Change Type clicked', idx); },
+                      },
+                      {
+                        title: 'Swap Axes',
+                        icon: faRightLeft,
+                        onClick: () => { console.log('Swap Axes clicked', idx); },
+                      },
+                      {
+                        title: 'Edit Title',
+                        icon: faPenToSquare,
+                        onClick: () => { console.log('Edit Title clicked', idx); },
+                      },
+                      {
+                        title: 'divider',
+                        onClick: () => {},
+                      },
+                      {
+                        title: 'Sort Ascending',
+                        icon: faArrowUpShortWide,
+                        onClick: () => { console.log('Sort Ascending clicked', idx); },
+                      },
+                      {
+                        title: 'Sort Descending',
+                        icon: faArrowDownWideShort,
+                        onClick: () => { console.log('Sort Descending clicked', idx); },
+                      },
+                      {
+                        title: 'Original Order',
+                        icon: faClockRotateLeft,
+                        onClick: () => { console.log('Original Order clicked', idx); },
+                      },
+                    ]}
+                  />
                 </Stack>
               )}
             </Stack>
@@ -1817,7 +1873,7 @@ const getAxisLabelStyle = (textColor: string) => ({
   color: textColor,
 });
 
-const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false, sideNavOpen: boolean = false, mobileSize: boolean = false, showLabels: boolean = false): any => {
+export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false, sideNavOpen: boolean = false, mobileSize: boolean = false, showLabels: boolean = false): any => {
   // Normalize type: lower case, replace dashes with underscores, map aliases
   let type = (chart.type || '').toLowerCase().replace(/-/g, '_');
   if (type === 'heat') type = 'heatmap';
