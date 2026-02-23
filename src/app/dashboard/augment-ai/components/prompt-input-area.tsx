@@ -70,6 +70,26 @@ export default function PromptInputArea({
 
   const handleTextInputSubmit = () => {
     const q = searchInput.trim();
+    
+    // For Lease option: allow submission with files even if no text
+    if (toggleOption === 'Lease') {
+      if (files.length > 0) {
+        // Submit files first, then text query if available
+        onFileUpload(files);
+        if (q) {
+          onSubmit(q);
+        }
+        return;
+      } else if (q) {
+        // Only text, no files
+        onSubmit(q);
+        return;
+      }
+      // Neither files nor text - don't submit
+      return;
+    }
+    
+    // For other options: require text
     if (!q) return;
     onSubmit(q);
   };
@@ -77,7 +97,13 @@ export default function PromptInputArea({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      handleTextInputSubmit();
+      // For Lease: allow Enter submission if we have files or text
+      if (toggleOption === 'Lease' && (files.length > 0 || searchInput.trim())) {
+        handleTextInputSubmit();
+      } else if (toggleOption !== 'Lease' && searchInput.trim()) {
+        // For other options: require text
+        handleTextInputSubmit();
+      }
     }
   };
 
@@ -93,6 +119,7 @@ export default function PromptInputArea({
   };
 
   const isFileUploadMode = toggleOption === 'Safety' || toggleOption === 'Asset' || toggleOption === 'Lease';
+  const showTextInput = toggleOption === 'Hub' || toggleOption === 'Insight' || toggleOption === 'Lease';
 
   // One unified container: when Insight+CSV use white (light) / neutral.800 (dark) so dropzone + input are one box
   const containerBg =
@@ -123,12 +150,10 @@ export default function PromptInputArea({
           backgroundColor: containerBg,
           borderRadius: isFileUploadMode ? '18px' : showSuggestions ? '18px 18px 0px 0px' : '18px',
           border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0'}`,
-          overflow: isFileUploadMode ? 'hidden' : showSuggestions ? 'visible' : 'hidden',
+          overflow: showSuggestions ? 'visible' : 'hidden',
           position: 'relative',
-          minHeight: searchInput.trim() ? 'auto' : 'auto',
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: searchInput.trim() ? 'flex-start' : 'space-between',
           boxShadow: theme.shadows[2],
         }}
       >
@@ -136,7 +161,10 @@ export default function PromptInputArea({
         {isFileUploadMode && (
           <Box
             sx={{
-              minHeight: isMobileScreen && isFileUploadMode ? '140px' : isFileUploadMode ? '120px' : 'auto',
+              minHeight: 
+                toggleOption === 'Lease' 
+                  ? (isMobileScreen ? '100px' : '80px')
+                  : (isMobileScreen ? '140px' : '120px'),
               width: '100%',
               display: 'flex',
               alignItems: 'center',
@@ -150,7 +178,8 @@ export default function PromptInputArea({
               files={files}
               onDrop={(accepted: File[]) => {
                 setFiles(accepted);
-                if (isFileUploadMode && accepted.length > 0) {
+                // Auto-submit for Safety and Asset, manual submit for Lease
+                if (isFileUploadMode && accepted.length > 0 && toggleOption !== 'Lease') {
                   onFileUpload(accepted);
                 }
               }}
@@ -359,7 +388,7 @@ export default function PromptInputArea({
                 },
               }}
             />
-            {searchInput.trim() && (
+            {(searchInput.trim() || (toggleOption === 'Lease' && files.length > 0)) && (
               <IconButton
                 size='small'
                 onClick={handleTextInputSubmit}
@@ -389,7 +418,7 @@ export default function PromptInputArea({
         )}
 
         {/* Suggestions Dropdown */}
-        {!isFileUploadMode && (
+        {showTextInput && (
           <Box
             sx={{
               position: 'absolute',

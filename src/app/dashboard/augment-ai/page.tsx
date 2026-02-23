@@ -92,6 +92,7 @@ import AssetsResponse from './components/asset-response';
 import SafetyResponse from './components/safety-response';
 import LeaseResponse from './components/lease-response';
 import DynamicGraphs from './components/dynamic-graphs';
+import ChartChatView from './components/chart-chat-view';
 import { Scrollbar } from 'src/components/scrollbar';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 import SaveDashboardDialog from './components/save-dashboard-dialog';
@@ -254,7 +255,7 @@ const Page = () => {
   const aiAgents = isDihDomain
     ? allAiAgents.filter(agent => agent.name === 'Mesec - CDD')
     : allAiAgents;
-  const [viewMode, setViewMode] = useState<'prompt' | 'results'>('prompt');
+  const [viewMode, setViewMode] = useState<'prompt' | 'results' | 'chartChat'>('prompt');
   const [activeTab, setActiveTab] = useState<'response' | 'sources' | 'steps'>('response');
   const [submittedQuery, setSubmittedQuery] = useState<string>('');
   const [fullResponse, setFullResponse] = useState<string>('');
@@ -305,6 +306,7 @@ const Page = () => {
   const [isViewingLoadedHistory, setIsViewingLoadedHistory] = useState<boolean>(false); // Track if viewing loaded chat history
   const [hubInsightThinking, setHubInsightThinking] = useState<string>(''); // Track thinking content for Hub/Insight modules
   const [hubInsightVisualData, setHubInsightVisualData] = useState<any>(null); // Track visual data for Insight modules
+  const [chartChatTarget, setChartChatTarget] = useState<any>(null); // Chart being chatted with in chart chat view
   const [isLoadingChatDetails, setIsLoadingChatDetails] = useState<boolean>(false); // Track loading state for chat details
   const [safetyResults, setSafetyResults] = useState<any>(null); // Safety Detection API results
   const [safetyImagePreview, setSafetyImagePreview] = useState<string | null>(null); // Safety uploaded image preview
@@ -1267,6 +1269,17 @@ const Page = () => {
 
     return structure;
   };
+
+  // Handle chart chat click - transition to chart chat view
+  const handleChartChatClick = useCallback((chart: any) => {
+    setChartChatTarget(chart);
+    setViewMode('chartChat');
+  }, []);
+
+  const handleChartChatBack = useCallback(() => {
+    setChartChatTarget(null);
+    setViewMode('results');
+  }, []);
 
   // Handle Save Dashboard button click
   const handleSaveDashboard = async (category?: string) => {
@@ -3269,7 +3282,12 @@ const Page = () => {
         >
           <input {...getInputProps()} />
 
-          {viewMode === 'prompt' || (viewMode === 'results' && isDashboardMode) ? (
+          {viewMode === 'chartChat' && chartChatTarget ? (
+            <ChartChatView
+              chart={chartChatTarget}
+              onBack={handleChartChatBack}
+            />
+          ) : viewMode === 'prompt' || (viewMode === 'results' && isDashboardMode) ? (
             <>
               {/* Main Prompt or Dashboard View */}
               {!isDashboardMode ? (
@@ -3510,7 +3528,7 @@ const Page = () => {
                         </Stack>
                       </Stack>
                       <Box sx={{ width: '100%', px: 2, pt: 8 }}>
-                        <DynamicGraphs visualData={dashboardState} dashboardId={selectedDashboard?.dashboard_id || null} />
+                        <DynamicGraphs visualData={dashboardState} dashboardId={selectedDashboard?.dashboard_id || null} onChartChatClick={handleChartChatClick} />
                       </Box>
                     </Box>
                   ) : (
@@ -5541,6 +5559,7 @@ const Page = () => {
                                         !!hubInsightResponse
                                       }
                                       onSaveDashboard={handleSaveDashboard}
+                                      onChartChatClick={handleChartChatClick}
                                     />
                                   </>
                                 ) : (
