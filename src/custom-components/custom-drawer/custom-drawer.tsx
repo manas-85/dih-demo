@@ -33,7 +33,7 @@ interface CustomDrawerProps {
     | 'subtitle1'
     | 'subtitle2';
   titleColor?: string | 'text.primary' | 'text.secondary';
-  title: string | React.ReactNode;
+  title?: string | React.ReactNode;
   subTitleVariant?:
     | 'body1'
     | 'body2'
@@ -50,7 +50,7 @@ interface CustomDrawerProps {
     | 'subtitle1'
     | 'subtitle2';
   subTitleColor?: string | 'text.primary' | 'text.secondary';
-  subTitle: string | React.ReactNode;
+  subTitle?: string | React.ReactNode;
   showComponent?: boolean;
   component?: React.ReactElement<any> | React.ReactNode;
   actionButton?: React.ReactElement<any> | React.ReactNode;
@@ -62,6 +62,8 @@ interface CustomDrawerProps {
   commentStyle?: boolean;
   showSubTitle?: boolean; // not implemented yet
   selectableBackground?: boolean;
+  hideHeader?: boolean;
+  headerContent?: React.ReactNode;
 }
 
 const CustomDrawer: FC<CustomDrawerProps> = ({
@@ -84,6 +86,8 @@ const CustomDrawer: FC<CustomDrawerProps> = ({
   commentStyle = false,
   showSubTitle = true,
   selectableBackground = false,
+  hideHeader = false,
+  headerContent,
 }) => {
   return (
     <Drawer
@@ -109,69 +113,100 @@ const CustomDrawer: FC<CustomDrawerProps> = ({
         },
       }}
     >
-      <Stack
-        direction="row"
-        gap={2}
-        justifyContent="space-between"
-        alignItems="center"
-        py={2}
-        px={2}
-      >
-        <DialogTitle
-          sx={{
-            padding: 0,
-            mt: 0,
-            maxWidth: { xs: 160, lg: 'none' },
-            lineHeight: { xs: 1.3, lg: 1.2 },
-          }}
-        >
-          <Box>
-            <Typography
-              variant={titleVariant}
-              color={titleColor}
-            >
-              {title}
-            </Typography>
-            {!commentStyle && (
-              <Tooltip title={typeof subTitle === 'string' ? subTitle : ''}>
-                <Typography
-                  variant={subTitleVariant}
-                  color={subTitleColor}
-                  noWrap
-                  sx={{
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    maxWidth: { xs: 160, lg: 400 },
-                  }}
-                >
-                  {subTitle}
-                </Typography>
-              </Tooltip>
-            )}
-          </Box>
-        </DialogTitle>
-        {showComponent && (
-          <>
-            <Stack alignItems="center">{component}</Stack>
-          </>
-        )}
-        <DialogActions sx={{ padding: 0 }}>
+      {hideHeader ? (
+        headerContent ? (
           <Stack
             direction="row"
-            spacing={2}
+            gap={2}
+            justifyContent="space-between"
+            alignItems="center"
+            py={0}
+            px={0}
           >
-            {actionButton ? (
-              actionButton
-            ) : (
-              <IconButton onClick={onClose}>
-                <SvgIcon fontSize="small">
-                  <FontAwesomeIcon icon={faTimes} />
-                </SvgIcon>
-              </IconButton>
-            )}
+            <Box sx={{ flex: 1 }}>{headerContent}</Box>
+            <DialogActions sx={{ padding: 0, pr: 2 }}>
+              <Stack
+                direction="row"
+                spacing={2}
+              >
+                {actionButton ? (
+                  actionButton
+                ) : (
+                  <IconButton onClick={onClose}>
+                    <SvgIcon fontSize="small">
+                      <FontAwesomeIcon icon={faTimes} />
+                    </SvgIcon>
+                  </IconButton>
+                )}
+              </Stack>
+            </DialogActions>
           </Stack>
-        </DialogActions>
-      </Stack>
+        ) : null
+      ) : (
+        <Stack
+          direction="row"
+          gap={2}
+          justifyContent="space-between"
+          alignItems="center"
+          py={2}
+          px={2}
+        >
+          <DialogTitle
+            sx={{
+              padding: 0,
+              mt: 0,
+              maxWidth: { xs: 160, lg: 'none' },
+              lineHeight: { xs: 1.3, lg: 1.2 },
+            }}
+          >
+            <Box>
+              <Typography
+                variant={titleVariant}
+                color={titleColor}
+              >
+                {title}
+              </Typography>
+              {!commentStyle && (
+                <Tooltip title={typeof subTitle === 'string' ? subTitle : ''}>
+                  <Typography
+                    variant={subTitleVariant}
+                    color={subTitleColor}
+                    noWrap
+                    sx={{
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      maxWidth: { xs: 160, lg: 400 },
+                    }}
+                  >
+                    {subTitle}
+                  </Typography>
+                </Tooltip>
+              )}
+            </Box>
+          </DialogTitle>
+          {showComponent && (
+            <>
+              <Stack alignItems="center">{component}</Stack>
+            </>
+          )}
+          <DialogActions sx={{ padding: 0 }}>
+            <Stack
+              direction="row"
+              spacing={2}
+            >
+              {actionButton ? (
+                actionButton
+              ) : (
+                <IconButton onClick={onClose}>
+                  <SvgIcon fontSize="small">
+                    <FontAwesomeIcon icon={faTimes} />
+                  </SvgIcon>
+                </IconButton>
+              )}
+            </Stack>
+          </DialogActions>
+        </Stack>
+      )}
       <DialogContent
         dividers
         sx={{ p: contentPadding }}
