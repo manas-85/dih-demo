@@ -506,6 +506,7 @@ class AugmentAiApi {
     history_context?: any;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
+    chart_follow_up?: boolean;
     timestamp?: string;
     description_enabled?: boolean;
   }, signal?: AbortSignal): Promise<Response> {
