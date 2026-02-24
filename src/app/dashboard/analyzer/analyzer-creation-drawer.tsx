@@ -1264,6 +1264,10 @@ Ensure consistency across file types including PDFs, drawings, spreadsheets, and
                 uploaderText="Click to upload or drag and drop "
                 width="100%"
                 maxFiles={50}
+                showProcessingRules={true}
+                showProgressBar={true}
+                showUploadButton={false}
+                showRemoveAllButton={false}
               />
             </Stack>
 

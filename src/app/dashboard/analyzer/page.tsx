@@ -1230,6 +1230,7 @@ const Page = () => {
       field: 'ticketId',
       headerName: 'Title',
       minWidth: 250,
+      flex: 1,
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1347,7 +1348,8 @@ const Page = () => {
     {
       field: 'category',
       headerName: 'Category',
-      minWidth: 250,
+      minWidth: 150,
+      flex: 0.7,
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1388,7 +1390,8 @@ const Page = () => {
       headerName: 'Status',
       type: 'string',
       editable: false,
-      minWidth: 200,
+      minWidth: 150,
+      flex: 0.7,
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1456,7 +1459,8 @@ const Page = () => {
       headerName: 'Initiated By',
       type: 'string',
       editable: false,
-      minWidth: 250,
+      minWidth: 180,
+      flex: 0.8,
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1510,7 +1514,8 @@ const Page = () => {
       headerName: 'Initiated On',
       type: 'string',
       editable: false,
-      minWidth: 240,
+      minWidth: 150,
+      flex: 0.8,
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1574,7 +1579,8 @@ const Page = () => {
       headerName: 'Documents Analyzed',
       type: 'string',
       editable: false,
-      minWidth: 220,
+      minWidth: 200,
+      flex: 1,
       display: 'flex',
       renderHeader: () => {
         return (

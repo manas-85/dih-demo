@@ -558,7 +558,7 @@ export const TemplateDrawer: React.FC<TemplateDrawerProps> = ({
                 placeholder: !params.value || params.value === 'Not Found' ? 'Not Found' : '', // Set 'Not Found' when no date is selected
               },
             }}
-            //open // Ensures the picker opens automatically when editing starts
+          //open // Ensures the picker opens automatically when editing starts
           />
         ),
       },
@@ -816,7 +816,7 @@ export const TemplateDrawer: React.FC<TemplateDrawerProps> = ({
                 placeholder: !params.value || params.value === 'Not Found' ? 'Not Found' : '', // Set 'Not Found' when no date is selected
               },
             }}
-            //open // Ensures the picker opens automatically when editing starts
+          //open // Ensures the picker opens automatically when editing starts
           />
         ),
       },
@@ -1019,9 +1019,9 @@ export const TemplateDrawer: React.FC<TemplateDrawerProps> = ({
       columnsPanel: {
         sx: {
           [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-            {
-              display: 'none',
-            },
+          {
+            display: 'none',
+          },
         },
       },
     }),
@@ -1291,7 +1291,8 @@ export const TemplateDrawer: React.FC<TemplateDrawerProps> = ({
               sx={{
                 minHeight: 48,
                 borderBottom: (theme) => `1px solid ${theme.palette.divider}`,
-                px: 0.5,
+                px: 2.5,
+                pt: 2,
               }}
             >
               {TEMPLATE_DRAWER_TABS.map((tab) => (
@@ -1531,8 +1532,8 @@ export const TemplateDrawer: React.FC<TemplateDrawerProps> = ({
       {selectedTemplateTab === 'colocation'
         ? colocationAddColumnMenu
         : selectedTemplateTab === 'tower'
-        ? towerAddColumnMenu
-        : addColumnMenu}
+          ? towerAddColumnMenu
+          : addColumnMenu}
       <Menu
         anchorEl={typeMenuAnchorEl}
         open={Boolean(typeMenuAnchorEl)}
