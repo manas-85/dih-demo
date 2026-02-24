@@ -14,7 +14,7 @@ import {
   CircularProgress,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowLeft, faArrowUp, faStop } from '@fortawesome/pro-regular-svg-icons';
+import { faArrowLeft, faArrowUp, faChevronLeft, faStop, faTimes } from '@fortawesome/pro-regular-svg-icons';
 import ReactECharts from 'echarts-for-react';
 import { Theme } from '@mui/system/createTheme/createTheme';
 import { getEChartOption } from './dynamic-graphs';
@@ -351,22 +351,17 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
           display: 'flex',
           alignItems: 'center',
           px: 1.5,
+          py: 1,
           borderBottom: `1px solid ${theme.palette.mode === 'dark' ? theme.palette.divider : '#E0E0E0'}`,
         }}
       >
-        <IconButton onClick={onBack} size='small' sx={{ mr: 1.5 }}>
+        <IconButton onClick={onBack} size='small' sx={{ mr: 1 }}>
           <SvgIcon sx={{ fontSize: 20 }}>
-            <FontAwesomeIcon icon={faArrowLeft} />
+            <FontAwesomeIcon icon={faChevronLeft} />
           </SvgIcon>
         </IconButton>
         <Typography variant='h6' sx={{ fontWeight: 600, fontSize: 16 }}>
-          Chat with Chart
-        </Typography>
-        <Typography
-          variant='body2'
-          sx={{ ml: 2, color: theme.palette.text.secondary, fontSize: 14 }}
-        >
-          {chart.title}
+          Chat with {chart.title}
         </Typography>
       </Box>
 
@@ -408,17 +403,30 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                 p: 2,
               }}
             >
-              <Typography
-                sx={{
-                  fontWeight: 600,
-                  fontSize: 18,
-                  color: theme.palette.text.primary,
-                  letterSpacing: 0.2,
-                  mb: 1,
-                }}
-              >
-                {chart.title}
-              </Typography>
+              <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
+                <Typography
+                  sx={{
+                    fontWeight: 600,
+                    fontSize: 18,
+                    color: theme.palette.text.primary,
+                    letterSpacing: 0.2,
+                  }}
+                >
+                  {chart.title}
+                </Typography>
+                <IconButton
+                  size="small"
+                  onClick={onBack}
+                  sx={{
+                    color: 'text.secondary',
+                    '&:hover': {
+                      backgroundColor: 'action.hover',
+                    },
+                  }}
+                >
+                  <FontAwesomeIcon icon={faTimes} fontSize="18px" />
+                </IconButton>
+              </Stack>
               <Divider sx={{ mb: 1.5 }} />
               <Box sx={{ width: '100%', height: isSmallScreen ? '250px' : '300px' }}>
                 {chart.type === 'map' ? (

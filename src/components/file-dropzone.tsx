@@ -17,6 +17,7 @@ import Stack from '@mui/material/Stack';
 import SvgIcon from '@mui/material/SvgIcon';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import LinearProgress from '@mui/material/LinearProgress';
 
 import { FileIcon } from 'src/components/file-icon';
 import { bytesToSize } from 'src/lib/utils/bytes-to-size';
@@ -34,13 +35,23 @@ interface FileDropzoneProps extends DropzoneOptions {
   onRemove?: (file: File) => void;
   onRemoveAll?: () => void;
   onUpload?: () => void;
+  showUploadButton?: boolean;
+  showRemoveAllButton?: boolean;
   uploadDone?: boolean;
   maxFiles?: number;
   width?: number | string;
   uploaderText?: string;
+  showProcessingRules?: boolean;
+  processingRules?: string[];
+  showProgressBar?: boolean;
+  renderFileList?: (
+    files: File[],
+    onRemove?: (file: File) => void,
+    onRemoveAll?: () => void
+  ) => React.ReactNode;
 }
 
-export const FileDropzone: FC<FileDropzoneProps> = props => {
+export const FileDropzone: FC<FileDropzoneProps> = (props) => {
   const {
     caption,
     files = [],
@@ -48,23 +59,57 @@ export const FileDropzone: FC<FileDropzoneProps> = props => {
     onRemoveAll,
     removeAllText = 'Remove All',
     onUpload,
+    showUploadButton = true,
+    showRemoveAllButton = true,
     uploadDone,
     maxFiles,
     width,
     uploaderText = '',
+    showProcessingRules = false,
+    processingRules = [
+      'Single ZIP or PDF: Processed as one entity',
+      'Multiple ZIPs: Each ZIP processed as a separate entity',
+      'Maximum recommended size: 50MB per file',
+    ],
+    showProgressBar = false,
+    renderFileList,
     ...other
   } = props;
   const { getRootProps, getInputProps, isDragActive } = useDropzone(other);
-  const [isRightPanelOpen, setRightPanelOpen] = React.useState<boolean>(false);
 
   const hasAnyFiles = files.length > 0;
 
   const [isErrorFile, setErrorFile] = React.useState<boolean>(false);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [isUploading, setIsUploading] = useState<boolean>(false);
 
   useEffect(() => {
-    const isError = files.some(item => item.name.includes('error'));
+    const isError = files.some((item) => item.name.includes('error'));
     setErrorFile(isError);
   }, [files]);
+
+  // Simulate a quick upload progress when files are dropped/added
+  useEffect(() => {
+    if (hasAnyFiles && showProgressBar) {
+      setIsUploading(true);
+      setUploadProgress(10);
+      const timer = setInterval(() => {
+        setUploadProgress((prev) => {
+          const next = prev + 15;
+          if (next >= 100) {
+            clearInterval(timer);
+            setIsUploading(false);
+            return 100;
+          }
+          return next;
+        });
+      }, 120);
+      return () => clearInterval(timer);
+    } else {
+      setUploadProgress(0);
+      setIsUploading(false);
+    }
+  }, [hasAnyFiles, showProgressBar]);
 
   return (
     <div>
@@ -102,7 +147,11 @@ export const FileDropzone: FC<FileDropzoneProps> = props => {
         className={files.length === maxFiles ? 'exceed-file-limit' : ''}
       >
         <input {...getInputProps()} />
-        <Stack alignItems='center' direction='row' spacing={2}>
+        <Stack
+          alignItems="center"
+          direction="row"
+          spacing={2}
+        >
           <Avatar
             sx={{
               height: 56,
@@ -120,7 +169,7 @@ export const FileDropzone: FC<FileDropzoneProps> = props => {
                   textDecoration: 'underline',
                 },
               }}
-              variant='body1'
+              variant="body1"
             >
               {uploaderText === '' ? (
                 <>
@@ -132,236 +181,161 @@ export const FileDropzone: FC<FileDropzoneProps> = props => {
               )}
             </Typography>
             {caption && (
-              <Typography color='text.secondary' variant='caption'>
+              <Typography
+                color="text.secondary"
+                variant="caption"
+              >
                 {caption}
               </Typography>
             )}
           </Stack>
         </Stack>
       </Box>
-      {hasAnyFiles && (
-        <Box sx={{ mt: 2 }}>
-          <List
-            sx={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 1,
-              margin: 0, // Remove default margin
-              padding: 0,
-            }}
-          >
-            {files.map(file => {
-              const extension = (file.name.split('.').pop() || '').toLowerCase();
-              // Handle existing files that already have a URL
-              const fileURL = (file as any).existingUrl || URL.createObjectURL(file);
-              const itemKey = (file as any).path || file.name;
 
-              return (
-                <React.Fragment key={itemKey}>
-                  {!isErrorFile ? (
-                    <ListItem
-                      sx={{
-                        width: 'auto',
-                        padding: 0,
-                        position: 'relative',
-                        // height: '75px',
-                      }}
-                    >
-                      {extension !== 'jpg' && extension !== 'png' && extension !== 'jpeg' && extension !== 'gif' && extension !== 'svg' ? (
-                        <Box sx={{ p: 1, position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                          <FileIcon extension={extension} />
-                          <Typography variant='caption' sx={{ fontWeight: 700 }}>
-                            {extension.toUpperCase()}
-                          </Typography>
-                          <Tooltip title='Remove'>
-                            <IconButton
-                              size='small'
-                              onClick={() => onRemove?.(file)}
-                              sx={{
-                                position: 'absolute',
-                                top: -8,
-                                right: -8,
-                                backgroundColor: 'background.paper',
-                                border: '1px solid',
-                                borderColor: 'divider',
-                                padding: '4px',
-                                '&:hover': {
-                                  backgroundColor: 'background.paper',
-                                },
-                              }}
-                            >
-                              {uploadDone ? (
-                                <SvgIcon
-                                  color='error'
-                                  sx={{
-                                    fontSize: '16px',
-                                    color: 'inherit',
-                                  }}
-                                >
-                                  <FontAwesomeIcon icon={faTimes} />
-                                </SvgIcon>
-                              ) : (
-                                <SvgIcon fontSize='small'>
-                                  <XIcon />
-                                </SvgIcon>
-                              )}
-                            </IconButton>
-                          </Tooltip>
-                        </Box>
-                      ) : (
-                        <Box sx={{ position: 'relative' }}>
-                          <img
-                            src={fileURL}
-                            style={{
-                              objectFit: 'fill',
-                              width: '80px',
-                              height: '80px',
-                              borderRadius: '8px',
-                              // border: '1px solid #E5E7EB',
-                            }}
-                          />
-                          <Tooltip title='Remove'>
-                            <IconButton
-                              size='small'
-                              onClick={() => onRemove?.(file)}
-                              sx={{
-                                position: 'absolute',
-                                top: -8,
-                                right: -8,
-                                backgroundColor: 'background.paper',
-                                border: '1px solid',
-                                borderColor: 'divider',
-                                padding: '4px',
-                                '&:hover': {
-                                  backgroundColor: 'background.paper',
-                                },
-                              }}
-                            >
-                              {uploadDone ? (
-                                <SvgIcon
-                                  color='error'
-                                  sx={{
-                                    fontSize: '16px',
-                                    color: 'inherit', // or your error color
-                                  }}
-                                >
-                                  <FontAwesomeIcon icon={faTimes} />
-                                </SvgIcon>
-                              ) : (
-                                <SvgIcon fontSize='small'>
-                                  <XIcon />
-                                </SvgIcon>
-                              )}
-                            </IconButton>
-                          </Tooltip>
-                        </Box>
-                      )}
-                    </ListItem>
-                  ) : (
-                    <>
-                      <Alert severity='error' sx={{ flexGrow: 1 }}>
-                        File upload failed. Ensure the file is in the correct format and try again
-                      </Alert>
-                    </>
-                  )}
-                  {/* {!isErrorFile ? (
-                    <ListItem
-                      key={file.path}
-                      sx={{
-                        border: 1,
-                        borderColor: 'divider',
-                        borderRadius: 1,
-                        '& + &': {
-                          mt: 1,
-                        },
-                      }}
-                    >
-                      <ListItemIcon>
-                        {extension !== 'jpg' &&
-                        extension !== 'png' &&
-                        extension !== 'gif' &&
-                        extension !== 'svg' ? (
-                          <FileIcon extension={extension} />
-                        ) : (
-                          <img
-                            src={fileURL}
-                            style={{
-                              objectFit: 'fill',
-                              width: '50px',
-                              height: '50px',
-                              borderRadius: '8px',
-                              border: '1px solid #E5E7EB',
-                            }}
-                          />
-                        )}
-                      </ListItemIcon>
-                      <ListItemText
-                        primary={file.name}
-                        primaryTypographyProps={{ variant: 'subtitle2' }}
-                        secondary={bytesToSize(file.size)}
-                      />
-                      <Tooltip title="Remove">
-                        <IconButton
-                          edge="end"
-                          onClick={() => onRemove?.(file)}
-                        >
-                          {uploadDone ? (
-                            <SvgIcon
-                              color="error"
-                              sx={{ fontSize: '20px' }}
-                            >
-                              <FontAwesomeIcon icon={faTrash} />
-                            </SvgIcon>
-                          ) : (
-                            <SvgIcon>
-                              <XIcon />
-                            </SvgIcon>
-                          )}
-                        </IconButton>
-                      </Tooltip>
-                    </ListItem>
-                  ) : (
-                    <>
-                      <Alert
-                        severity="error"
-                        sx={{ flexGrow: 1 }}
-                      >
-                        File upload failed. Ensure the file is in the correct format and try again
-                      </Alert>
-                    </>
-                  )} */}
-                </React.Fragment>
-              );
-            })}
-          </List>
-          {/* <Stack
-            alignItems="center"
-            direction="row"
-            justifyContent="flex-end"
-            spacing={2}
-            sx={{ mt: 2 }}
-          >
-            <Button
-              color="inherit"
-              onClick={onRemoveAll}
-              size="small"
-              type="button"
-            >
-              {removeAllText}
-            </Button>
-            {!isErrorFile && (
-              <Button
-                onClick={onUpload}
-                size="small"
-                type="button"
-                variant="contained"
-              >
-                Upload
-              </Button>
-            )}
-          </Stack> */}
+      {showProcessingRules && (
+        <Stack spacing={0} sx={{ mt: 2 }}>
+          <Typography variant="subtitle2" fontWeight={600}>
+            Smart File Processing Rules
+          </Typography>
+          {processingRules.map((rule, idx) => (
+            <Typography sx={{ fontSize: '14px' }} key={idx} variant="body2" color="text.secondary">
+              • {rule}
+            </Typography>
+          ))}
+        </Stack>
+      )}
+
+      {showProgressBar && hasAnyFiles && (
+        <Box sx={{ mt: 2 }}>
+          <LinearProgress
+            variant="determinate"
+            value={uploadProgress}
+            sx={{ height: 6, borderRadius: 3 }}
+          />
         </Box>
       )}
+
+      {hasAnyFiles &&
+        (renderFileList ? (
+          renderFileList(files, onRemove, onRemoveAll)
+        ) : (
+          <Box sx={{ mt: 2 }}>
+            {isErrorFile ? (
+              <Alert
+                severity="error"
+                sx={{ flexGrow: 1, mb: 2 }}
+              >
+                File upload failed. Ensure the file is in the correct format and try again.
+              </Alert>
+            ) : null}
+
+            <Box
+              sx={{
+                maxHeight: 220,
+                overflowY: 'auto',
+                borderRadius: 1,
+                border: '1px solid',
+                borderColor: 'divider',
+              }}
+            >
+              <List
+                sx={{
+                  margin: 0,
+                  padding: 0,
+                }}
+              >
+                {files.map((file) => {
+                  const extension = file.name.split('.').pop() || '';
+                  return (
+                    <ListItem
+                      key={file.path ?? file.name}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        px: 2,
+                        py: 1,
+                        '&:not(:last-of-type)': {
+                          borderBottom: '1px solid',
+                          borderColor: 'divider',
+                        },
+                      }}
+                      secondaryAction={
+                        <IconButton
+                          edge="end"
+                          size="small"
+                          onClick={() => onRemove?.(file)}
+                        >
+                          <SvgIcon
+                            color="error"
+                            sx={{ fontSize: '18px' }}
+                          >
+                            <FontAwesomeIcon icon={faTrash} />
+                          </SvgIcon>
+                        </IconButton>
+                      }
+                    >
+                      <ListItemIcon sx={{ minWidth: 32 }}>
+                        <FileIcon extension={extension} />
+                      </ListItemIcon>
+                      <ListItemText
+                        primary={
+                          <Typography
+                            variant="body2"
+                            sx={{
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                            }}
+                            title={file.name}
+                          >
+                            {file.name}
+                          </Typography>
+                        }
+                        secondary={
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                          >
+                            {bytesToSize(file.size)}
+                          </Typography>
+                        }
+                      />
+                    </ListItem>
+                  );
+                })}
+              </List>
+            </Box>
+
+            <Stack
+              alignItems="center"
+              direction="row"
+              justifyContent="flex-end"
+              spacing={2}
+              sx={{ mt: 2 }}
+            >
+              {showRemoveAllButton && (
+                <Button
+                  color="inherit"
+                  onClick={onRemoveAll}
+                  size="small"
+                  type="button"
+                >
+                  {removeAllText}
+                </Button>
+              )}
+              {showUploadButton && !isErrorFile && (
+                <Button
+                  onClick={onUpload}
+                  size="small"
+                  type="button"
+                  variant="contained"
+                >
+                  Upload
+                </Button>
+              )}
+            </Stack>
+          </Box>
+        ))}
     </div>
   );
 };
