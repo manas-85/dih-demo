@@ -119,7 +119,7 @@ import {
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 // TODO: Fix import path for NavInfo - module not found at 'src/sections/dashboard/analyzer/nav-info'
-// import NavInfo from 'src/sections/dashboard/analyzer/nav-info';
+import NavInfo from 'src/sections/dashboard/analyzer/nav-info';
 import { AnalyzerCreationDrawer } from './analyzer-creation-drawer';
 import { TemplateDrawer } from './template-drawer';
 import { DatasetDrawer } from '../ai-agent/details/dataset/dataset-drawer';
@@ -1751,14 +1751,13 @@ const Page = () => {
     }));
     setAvatarBackgroundColors(initialColors);
     if (isMounted()) {
-      // TODO: Fix NavInfo usage once import path is resolved
-      // setComponent(
-      //   <NavInfo
-      //     title={'Analyzer'}
-      //     showProjectInfo={true}
-      //     subTitle="Analyze and structure complex documentation using AI-powered extraction templates"
-      //   />
-      // );
+      setComponent(
+        <NavInfo
+          title={'Analyzer'}
+          showProjectInfo={true}
+          subTitle="Analyze and structure complex documentation using AI-powered extraction templates"
+        />
+      );
     }
   }, [isMounted, setComponent]);
   //const columns = useMemo(() => getDynamicData(role, managerColumns, technicianColumns), [role]);
