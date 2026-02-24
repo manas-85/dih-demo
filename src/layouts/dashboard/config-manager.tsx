@@ -38,6 +38,12 @@ export interface SectionManager {
   subheader?: string;
 }
 
+/** Emails that can see the Analyzer nav item (compared case-insensitively). */
+const ANALYZER_ALLOWED_EMAILS = new Set([
+  'farman.hasnain@getfieldforce.com',
+  'jahanzaib.abdullah@getfieldforce.com',
+]);
+
 export const useSectionsManager = () => {
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
@@ -121,18 +127,23 @@ export const useSectionsManager = () => {
     }
 
 
+    
+    const showAnalyzer = user?.email != null && ANALYZER_ALLOWED_EMAILS.has(user.email.toLowerCase());
+    if (showAnalyzer) {
+      items.push({
+        title: 'Analyzer',
+        path: paths.dashboard.analyzer.index,
+        icon: (
+          <SvgIcon fontSize="small">
+            <FontAwesomeIcon icon={faChartMixed} />
+          </SvgIcon>
+        ),
+      });
+    }
+
     // Add AI features only if uiMode is 'all' or 'AI'
     if (showAIFeatures) {
       items.push(
-        {
-          title: 'Analyzer',
-          path: paths.dashboard.analyzer.index,
-          icon: (
-            <SvgIcon fontSize="small">
-              <FontAwesomeIcon icon={faChartMixed} />
-            </SvgIcon>
-          ),
-        },
       {
           title: 'AI Suite',
           path: paths.dashboard.augmentAi.index,
@@ -166,5 +177,5 @@ export const useSectionsManager = () => {
     }
 
     return [{ items }];
-  }, [t, uiMode]);
+  }, [t, uiMode, user?.email]);
 };
