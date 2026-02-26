@@ -58,6 +58,8 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
   const conversationContextRef = useRef<any[]>([]);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const currentVisualDataRef = useRef<any>(null);
+  const userScrolledRightRef = useRef(false);
+  const userScrolledLeftRef = useRef(false);
 
   // Side nav state for legend positioning
   const [sideNavOpen, setSideNavOpen] = useState(false);
@@ -71,21 +73,43 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
     }
   }, []);
 
-  // Auto-scroll thinking section (left panel) during streaming
+  // Helper to check if a scroll container is near the bottom
+  const isNearBottom = (el: HTMLElement, threshold = 50) => {
+    return el.scrollHeight - el.scrollTop - el.clientHeight < threshold;
+  };
+
+  // Auto-scroll thinking section (left panel) during streaming — stops if user scrolls up
   useEffect(() => {
     if (thinkingContainerRef.current && (isThinkingStreaming || thinkingContent)) {
-      const container = thinkingContainerRef.current;
-      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+      if (!userScrolledLeftRef.current) {
+        const container = thinkingContainerRef.current;
+        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+      }
     }
   }, [thinkingContent, isThinkingStreaming]);
 
-  // Auto-scroll response section (right panel) during streaming
+  // Auto-scroll response section (right panel) during streaming — stops if user scrolls up
   useEffect(() => {
     if (responseContainerRef.current && (isStreaming || currentResponse)) {
-      const container = responseContainerRef.current;
-      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+      if (!userScrolledRightRef.current) {
+        const container = responseContainerRef.current;
+        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+      }
     }
-  }, [currentResponse, isStreaming]);
+  }, [currentResponse, isStreaming, chatHistory.length]);
+
+  // Scroll handlers: detect when user manually scrolls away from bottom
+  const handleLeftPanelScroll = useCallback(() => {
+    if (thinkingContainerRef.current) {
+      userScrolledLeftRef.current = !isNearBottom(thinkingContainerRef.current);
+    }
+  }, []);
+
+  const handleRightPanelScroll = useCallback(() => {
+    if (responseContainerRef.current) {
+      userScrolledRightRef.current = !isNearBottom(responseContainerRef.current);
+    }
+  }, []);
 
   const generateUUID = () => {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
@@ -129,6 +153,8 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
     setCurrentResponse('');
     setCurrentVisualData(null);
     currentVisualDataRef.current = null;
+    userScrolledRightRef.current = false;
+    userScrolledLeftRef.current = false;
     setThinkingContent('');
     setThinkingComplete(false);
     setIsThinkingStreaming(false);
@@ -447,6 +473,7 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
           {/* Scrollable Thinking Section - own scrollbar */}
           <Box
             ref={thinkingContainerRef}
+            onScroll={handleLeftPanelScroll}
             sx={{
               flex: 1,
               overflow: 'auto',
@@ -603,36 +630,15 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
             overflow: 'hidden',
           }}
         >
-          {/* Fixed Query Title at top */}
-          {(hasMessages || isStreaming) && (
-            <Box
-              sx={{
-                flexShrink: 0,
-                px: 3,
-                pt: 3,
-                borderBottom: `1px solid ${theme.palette.mode === 'dark' ? theme.palette.divider : '#E0E0E0'}`,
-              }}
-            >
-              <Typography
-                variant='h6'
-                sx={{
-                  fontWeight: 600,
-                  fontSize: '20px',
-                  color: theme.palette.text.primary,
-                }}
-              >
-                {chatHistory.filter(m => m.role === 'user').slice(-1)[0]?.content || ''}
-              </Typography>
-            </Box>
-          )}
-
-          {/* Scrollable Response Area */}
+          {/* Scrollable Response Area — user questions rendered inline with sticky headers */}
           <Box
             ref={responseContainerRef}
+            onScroll={handleRightPanelScroll}
             sx={{
               flex: 1,
               overflow: 'auto',
-              p: 3,
+              px: 3,
+              py: 0,
               minHeight: 0,
               '&::-webkit-scrollbar': { width: 6 },
               '&::-webkit-scrollbar-thumb': {
@@ -661,15 +667,43 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                 </Typography>
               </Box>
             ) : (
-              // Flowing response (matching Response component style)
               <Box>
-                {/* Show assistant responses from history (user queries shown in fixed header) */}
                 {chatHistory.map((msg, index) => (
-                  <Box key={index}>
+                  <React.Fragment key={index}>
+                    {/* User question — sticky header that pins to top while scrolling through its response */}
+                    {msg.role === 'user' && (
+                      <Box
+                        sx={{
+                          position: 'sticky',
+                          top: 0,
+                          zIndex: 10,
+                          backgroundColor: theme.palette.mode === 'dark'
+                            ? (theme.palette as any).neutral?.[900] || theme.palette.background.default
+                            : theme.palette.background.default,
+                          py: 2,
+                          borderBottom: `1px solid ${theme.palette.mode === 'dark' ? theme.palette.divider : '#E0E0E0'}`,
+                          mx: -3,
+                          px: 3,
+                        }}
+                      >
+                        <Typography
+                          variant='h6'
+                          sx={{
+                            fontWeight: 700,
+                            fontSize: '20px',
+                            color: theme.palette.text.primary,
+                          }}
+                        >
+                          {msg.content}
+                        </Typography>
+                      </Box>
+                    )}
+                    {/* Assistant response */}
                     {msg.role === 'assistant' && (
                       <Box
                         sx={{
                           mb: 2,
+                          mt: 1,
                           '& h2': {
                             fontWeight: 600,
                             fontSize: '18px',
@@ -737,7 +771,7 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                         <DynamicGraphs visualData={msg.visuals} />
                       </Box>
                     )}
-                  </Box>
+                  </React.Fragment>
                 ))}
 
                 {/* Current streaming response */}
@@ -745,6 +779,7 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                   <Box
                     sx={{
                       mb: 2,
+                      mt: 1,
                       '& h2': {
                         fontWeight: 600,
                         fontSize: '18px',
