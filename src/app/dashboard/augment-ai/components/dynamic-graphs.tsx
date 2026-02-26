@@ -1241,23 +1241,25 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
               )}
               {chartHasData && !isSmallScreen && (
                 <Stack direction='row' alignItems='center' gap={1}>
-                  <Tooltip title={'Chat with this chart'} arrow>
-                    <IconButton
-                      size='small'
-                      onClick={() => onChartChat?.(chart)}
-                      sx={{
-                        ml: 1,
-                        color: theme.palette.text.secondary,
-                        '&:hover': {
-                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
-                        },
-                      }}
-                    >
-                      <SvgIcon sx={{ fontSize: '20px !important' }}>
-                        <FontAwesomeIcon icon={faComment} />
-                      </SvgIcon>
-                    </IconButton>
-                  </Tooltip>
+                  {dashboardId && (
+                    <Tooltip title={'Chat with this chart'} arrow>
+                      <IconButton
+                        size='small'
+                        onClick={() => onChartChat?.(chart)}
+                        sx={{
+                          ml: 1,
+                          color: theme.palette.text.secondary,
+                          '&:hover': {
+                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
+                          },
+                        }}
+                      >
+                        <SvgIcon sx={{ fontSize: '20px !important' }}>
+                          <FontAwesomeIcon icon={faComment} />
+                        </SvgIcon>
+                      </IconButton>
+                    </Tooltip>
+                  )}
                   <Tooltip title={isFullWidth ? 'Switch to 2 columns (50% width)' : 'Switch to 1 column (100% width)'} arrow>
                     <IconButton
                       onClick={() => toggleFullWidth(idx, totalCharts)}
@@ -1275,52 +1277,54 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
                       </SvgIcon>
                     </IconButton>
                   </Tooltip>
-                  <CustomMenuButton
-                    isIconButton
-                    buttonIcon={faEllipsisVertical}
-                    iconButtonColor='text.secondary'
-                    menuIconColor='primary'
-                    buttonIconSizeXS={16}
-                    buttonIconSizeLG={20}
-                    menuIconSizeXS={16}
-                    menuIconSizeLG={18}
-                    menuItems={[
-                      {
-                        title: 'Change Type',
-                        icon: faListCheck,
-                        onClick: () => { console.log('Change Type clicked', idx); },
-                      },
-                      {
-                        title: 'Swap Axes',
-                        icon: faRightLeft,
-                        onClick: () => { console.log('Swap Axes clicked', idx); },
-                      },
-                      {
-                        title: 'Edit Title',
-                        icon: faPenToSquare,
-                        onClick: () => { console.log('Edit Title clicked', idx); },
-                      },
-                      {
-                        title: 'divider',
-                        onClick: () => {},
-                      },
-                      {
-                        title: 'Sort Ascending',
-                        icon: faArrowUpShortWide,
-                        onClick: () => { console.log('Sort Ascending clicked', idx); },
-                      },
-                      {
-                        title: 'Sort Descending',
-                        icon: faArrowDownWideShort,
-                        onClick: () => { console.log('Sort Descending clicked', idx); },
-                      },
-                      {
-                        title: 'Original Order',
-                        icon: faClockRotateLeft,
-                        onClick: () => { console.log('Original Order clicked', idx); },
-                      },
-                    ]}
-                  />
+                  {dashboardId && (
+                    <CustomMenuButton
+                      isIconButton
+                      buttonIcon={faEllipsisVertical}
+                      iconButtonColor='text.secondary'
+                      menuIconColor='primary'
+                      buttonIconSizeXS={16}
+                      buttonIconSizeLG={20}
+                      menuIconSizeXS={16}
+                      menuIconSizeLG={18}
+                      menuItems={[
+                        // {
+                        //   title: 'Change Type',
+                        //   icon: faListCheck,
+                        //   onClick: () => { console.log('Change Type clicked', idx); },
+                        // },
+                        // {
+                        //   title: 'Swap Axes',
+                        //   icon: faRightLeft,
+                        //   onClick: () => { console.log('Swap Axes clicked', idx); },
+                        // },
+                        {
+                          title: 'Edit Title',
+                          icon: faPenToSquare,
+                          onClick: () => { console.log('Edit Title clicked', idx); },
+                        },
+                        // {
+                        //   title: 'divider',
+                        //   onClick: () => {},
+                        // },
+                        // {
+                        //   title: 'Sort Ascending',
+                        //   icon: faArrowUpShortWide,
+                        //   onClick: () => { console.log('Sort Ascending clicked', idx); },
+                        // },
+                        // {
+                        //   title: 'Sort Descending',
+                        //   icon: faArrowDownWideShort,
+                        //   onClick: () => { console.log('Sort Descending clicked', idx); },
+                        // },
+                        // {
+                        //   title: 'Original Order',
+                        //   icon: faClockRotateLeft,
+                        //   onClick: () => { console.log('Original Order clicked', idx); },
+                        // },
+                      ]}
+                    />
+                  )}
                 </Stack>
               )}
             </Stack>
