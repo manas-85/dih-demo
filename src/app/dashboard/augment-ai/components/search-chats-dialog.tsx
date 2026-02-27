@@ -74,7 +74,11 @@ export default function SearchChatsDialog({
               ? 'Resource Intelligence'
               : toggleOption === 'Market Pulse'
                 ? 'Market Pulse'
-                : 'Athenahub';
+                : toggleOption === 'Mesec - CDD'
+                  ? 'Mesec - CDD'
+                  : toggleOption === 'Performance Inbox'
+                    ? 'Performance Inbox'
+                    : 'Athenahub';
 
       window.dispatchEvent(
         new CustomEvent('augmentAiLoadChatDetails', {

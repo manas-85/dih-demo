@@ -79,6 +79,7 @@ import {
   faPlay,
   faBolt,
   faTrash,
+  faInbox,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass, faFileArrowUp } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
@@ -145,8 +146,9 @@ const Page = () => {
   ];
   const shouldShowAIAgents = user?.email && allowedEmails.includes(user.email);
 
-  // CSV upload for Insight - driven by BE: GET /m2/GetAnalyzer (when Insight is selected, first time or module changed)
+  // CSV upload for Insight - driven by BE: GET /m2/GetAnalyzer when AI suite is opened (left panel); clear-csv-analyzer only when isAnalyzer is true
   const [isCsvAnalyzerUser, setIsCsvAnalyzerUser] = useState<boolean>(false);
+  const [hasExecutiveAccess, setHasExecutiveAccess] = useState<boolean>(false);
   const [uploadedCsvFile, setUploadedCsvFile] = useState<Array<{ filename: string }> | null>(null);
   const [csvUploadLabel, setCsvUploadLabel] = useState<string | null>(null);
   const [isUploadingCsv, setIsUploadingCsv] = useState<boolean>(false);
@@ -200,7 +202,8 @@ const Page = () => {
       option === 'Portfolio Compass' ||
       option === 'Resource Intelligence' ||
       option === 'Market Pulse' ||
-      option === 'Mesec - CDD'
+      option === 'Mesec - CDD' ||
+      option === 'Performance Inbox'
     );
   };
   const [searchInput, setSearchInput] = useState<string>('');
@@ -249,12 +252,21 @@ const Page = () => {
       iconColor: '#10b981',
       iconBgColor: theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)',
     },
+    {
+      name: 'Performance Inbox',
+      icon: faInbox,
+      avatar: '/assets/ai-images/agent-4.png',
+      iconColor: '#8b5cf6',
+      iconBgColor: theme.palette.mode === 'dark' ? 'rgba(139, 92, 246, 0.2)' : 'rgba(139, 92, 246, 0.1)',
+    },
   ];
 
-  // Filter AI Agents based on domain
-  const aiAgents = isDihDomain
-    ? allAiAgents.filter(agent => agent.name === 'Mesec - CDD')
-    : allAiAgents;
+  // Filter AI Agents: by domain; hide Performance Inbox unless hasExecutiveAccess
+  const aiAgents = (() => {
+    let list = isDihDomain ? allAiAgents.filter(agent => agent.name === 'Mesec - CDD') : allAiAgents;
+    if (!hasExecutiveAccess) list = list.filter(agent => agent.name !== 'Performance Inbox');
+    return list;
+  })();
   const [viewMode, setViewMode] = useState<'prompt' | 'results' | 'chartChat'>('prompt');
   const [activeTab, setActiveTab] = useState<'response' | 'sources' | 'steps'>('response');
   const [submittedQuery, setSubmittedQuery] = useState<string>('');
@@ -510,20 +522,27 @@ const Page = () => {
     return 'Insight';
   });
 
-  // When Insight is selected (first time or module changed), ask BE if current user is analyzer → show CSV upload or not (only after session/auth)
+  // When AI suite is entered (left panel click → page mounted, auth done), ask BE if current user is analyzer / has executive access; if analyzer, clear CSV session
   useEffect(() => {
-    if (isAuthenticating || toggleOption !== 'Insight') {
-      if (toggleOption !== 'Insight') setIsCsvAnalyzerUser(false);
-      return;
-    }
+    if (isAuthenticating) return;
     let cancelled = false;
-    augmentAiApi.getIsAnalyzer().then(({ isAnalyzer }) => {
-      if (!cancelled) setIsCsvAnalyzerUser(isAnalyzer);
+    augmentAiApi.getIsAnalyzer().then(({ isAnalyzer, hasExecutiveAccess: access }) => {
+      if (cancelled) return;
+      setIsCsvAnalyzerUser(isAnalyzer);
+      setHasExecutiveAccess(access);
+      if (isAnalyzer) {
+        augmentAiApi.clearCsvAnalyzer().then(() => {
+          if (!cancelled) {
+            setUploadedCsvFile(null);
+            setCsvUploadLabel(null);
+          }
+        }).catch(() => {});
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [toggleOption, isAuthenticating]);
+  }, [isAuthenticating]);
 
   const handleToggleOptionChange = (newOption: string) => {
     console.log(`📋 Page: Changing toggle option from ${toggleOption} to ${newOption}`);
@@ -609,6 +628,7 @@ const Page = () => {
       'Resource Intelligence': 'Resource Intelligence',
       'Market Pulse': 'Market Pulse',
       'Mesec - CDD': 'Mesec - CDD',
+      'Performance Inbox': 'Performance Inbox',
     };
     setSelectedAugmentOption(optionMap[newOption] || `Augment: ${newOption}`);
 
@@ -668,7 +688,9 @@ const Page = () => {
                 ? 'Market Pulse'
                 : toggleOption === 'Mesec - CDD'
                   ? 'Mesec - CDD'
-                  : 'Athenahub');
+                  : toggleOption === 'Performance Inbox'
+                    ? 'Performance Inbox'
+                    : 'Athenahub');
       console.log(`📋 Search dialog: Fetching chat history for model: ${modelToUse}`);
 
       const response = await augmentAiApi.getChatHistory({
@@ -707,7 +729,9 @@ const Page = () => {
                 ? 'Market Pulse'
                 : model === 'Mesec - CDD'
                   ? 'Mesec - CDD'
-                  : 'Hub';
+                  : model === 'Performance Inbox'
+                    ? 'Performance Inbox'
+                    : 'Hub';
 
       if (expectedToggleOption === toggleOption) {
         fetchChatHistoryForSearch(model);
@@ -1493,7 +1517,9 @@ const Page = () => {
                     ? 'Market Pulse'
                     : toggleOption === 'Mesec - CDD'
                       ? 'Mesec - CDD'
-                      : 'Athenahub';
+                      : toggleOption === 'Performance Inbox'
+                        ? 'Performance Inbox'
+                        : 'Athenahub';
           console.log(`📋 Bookmark dialog: Fetching pinned chat history for model: ${model}`);
 
           const response = await augmentAiApi.getChatHistory({
@@ -1595,6 +1621,13 @@ const Page = () => {
         'What are the common red flags in customer transactions?',
         'How can we streamline our customer onboarding while maintaining compliance?',
       ];
+    } else if (toggleOption === 'Performance Inbox') {
+      return [
+        'What are my top performance priorities this week?',
+        'Summarize key metrics and any alerts I should act on.',
+        'What tasks or items need my attention?',
+        'Show me overdue or at-risk items.',
+      ];
     } else if (toggleOption === 'Portfolio Compass') {
       return [
         'How sustainable is the dividend policy of €1.20 per share given the financial performance?',
@@ -1684,20 +1717,6 @@ const Page = () => {
     checkAndEstablishSession();
   }, []);
 
-  // Clear CSV session only after session/auth is established (so we don't call before auth-token)
-  useEffect(() => {
-    if (isAuthenticating) return;
-    let cancelled = false;
-    augmentAiApi.clearCsvAnalyzer().then(() => {
-      if (!cancelled) {
-        setUploadedCsvFile(null);
-        setCsvUploadLabel(null);
-      }
-    }).catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [isAuthenticating]);
 
   useEffect(() => {
     const handleSidebarChange = (event: Event) => {
@@ -2395,6 +2414,7 @@ const Page = () => {
         const isResourceIntelligence = model === 'Resource Intelligence';
         const isMarketPulse = model === 'Market Pulse';
         const isMesecCDD = model === 'Mesec - CDD';
+        const isPerformanceInbox = model === 'Performance Inbox';
         setCurrentChatId(chat_id);
 
         let newToggleOption = 'Hub';
@@ -2408,6 +2428,8 @@ const Page = () => {
           newToggleOption = 'Market Pulse';
         } else if (isMesecCDD) {
           newToggleOption = 'Mesec - CDD';
+        } else if (isPerformanceInbox) {
+          newToggleOption = 'Performance Inbox';
         }
 
         setToggleOption(newToggleOption);
@@ -2424,6 +2446,7 @@ const Page = () => {
           'Resource Intelligence': 'Resource Intelligence',
           'Market Pulse': 'Market Pulse',
           'Mesec - CDD': 'Mesec - CDD',
+          'Performance Inbox': 'Performance Inbox',
         };
         setSelectedAugmentOption(optionMap[newToggleOption] || `Augment: ${newToggleOption}`);
 
@@ -2448,7 +2471,9 @@ const Page = () => {
                   ? 'Market Pulse'
                   : newToggleOption === 'Mesec - CDD'
                     ? 'Mesec - CDD'
-                    : 'Athenahub';
+                    : newToggleOption === 'Performance Inbox'
+                      ? 'Performance Inbox'
+                      : 'Athenahub';
         const newUrl = `${paths.dashboard.augmentAi.index}?chat_id=${encodeURIComponent(chat_id)}&module=${encodeURIComponent(moduleParam)}`;
         router.replace(newUrl, { scroll: false });
 
@@ -2597,6 +2622,7 @@ const Page = () => {
       'Resource Intelligence': 'Resource Intelligence',
       'Market Pulse': 'Market Pulse',
       'Mesec - CDD': 'Mesec - CDD',
+      'Performance Inbox': 'Performance Inbox',
     };
     const model = modelMap[moduleParam] || moduleParam;
 
@@ -2669,11 +2695,12 @@ const Page = () => {
       'Resource Intelligence': 'Resource Intelligence',
       'Market Pulse': 'Market Pulse',
       'Mesec - CDD': 'Mesec - CDD',
+      'Performance Inbox': 'Performance Inbox',
     };
     const toggleValue = menuToToggleMap[option] || option.replace('Augment: ', '');
     handleToggleOptionChange(toggleValue);
 
-    const moduleOptions = ['Augment: Hub', 'Augment: Insight', 'Safety', 'Asset', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD'];
+    const moduleOptions = ['Augment: Hub', 'Augment: Insight', 'Safety', 'Asset', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD', 'Performance Inbox'];
     if (viewMode === 'results' && moduleOptions.includes(option)) {
       setViewMode('prompt');
     }
@@ -5410,7 +5437,7 @@ const Page = () => {
                                     )}
                                     <Response
                                       moduleType={
-                                        toggleOption as 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse' | 'Mesec - CDD'
+                                        toggleOption as 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse' | 'Mesec - CDD' | 'Performance Inbox'
                                       }
                                       submittedQuery={submittedQuery}
                                       currentChatId={currentChatId}
