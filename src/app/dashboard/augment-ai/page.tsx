@@ -148,6 +148,7 @@ const Page = () => {
 
   // CSV upload for Insight - driven by BE: GET /m2/GetAnalyzer when AI suite is opened (left panel); clear-csv-analyzer only when isAnalyzer is true
   const [isCsvAnalyzerUser, setIsCsvAnalyzerUser] = useState<boolean>(false);
+  const [hasExecutiveAccess, setHasExecutiveAccess] = useState<boolean>(false);
   const [uploadedCsvFile, setUploadedCsvFile] = useState<Array<{ filename: string }> | null>(null);
   const [csvUploadLabel, setCsvUploadLabel] = useState<string | null>(null);
   const [isUploadingCsv, setIsUploadingCsv] = useState<boolean>(false);
@@ -260,10 +261,12 @@ const Page = () => {
     },
   ];
 
-  // Filter AI Agents based on domain
-  const aiAgents = isDihDomain
-    ? allAiAgents.filter(agent => agent.name === 'Mesec - CDD')
-    : allAiAgents;
+  // Filter AI Agents: by domain; hide Performance Inbox unless hasExecutiveAccess
+  const aiAgents = (() => {
+    let list = isDihDomain ? allAiAgents.filter(agent => agent.name === 'Mesec - CDD') : allAiAgents;
+    if (!hasExecutiveAccess) list = list.filter(agent => agent.name !== 'Performance Inbox');
+    return list;
+  })();
   const [viewMode, setViewMode] = useState<'prompt' | 'results' | 'chartChat'>('prompt');
   const [activeTab, setActiveTab] = useState<'response' | 'sources' | 'steps'>('response');
   const [submittedQuery, setSubmittedQuery] = useState<string>('');
@@ -519,13 +522,14 @@ const Page = () => {
     return 'Insight';
   });
 
-  // When AI suite is entered (left panel click → page mounted, auth done), ask BE if current user is analyzer; if true, clear CSV session and enable CSV UI for Insight
+  // When AI suite is entered (left panel click → page mounted, auth done), ask BE if current user is analyzer / has executive access; if analyzer, clear CSV session
   useEffect(() => {
     if (isAuthenticating) return;
     let cancelled = false;
-    augmentAiApi.getIsAnalyzer().then(({ isAnalyzer }) => {
+    augmentAiApi.getIsAnalyzer().then(({ isAnalyzer, hasExecutiveAccess: access }) => {
       if (cancelled) return;
       setIsCsvAnalyzerUser(isAnalyzer);
+      setHasExecutiveAccess(access);
       if (isAnalyzer) {
         augmentAiApi.clearCsvAnalyzer().then(() => {
           if (!cancelled) {

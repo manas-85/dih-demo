@@ -2414,11 +2414,11 @@ class AugmentAiApi {
   }
 
   /**
-   * Check if current session user is an analyzer user (e.g. can use CSV upload for Insight).
+   * Check if current session user is an analyzer user and has executive access (Performance Inbox).
    * GET /m2/GetAnalyzer
-   * @returns {Promise<{ isAnalyzer: boolean }>}
+   * @returns {Promise<{ isAnalyzer: boolean; hasExecutiveAccess: boolean }>}
    */
-  async getIsAnalyzer(): Promise<{ isAnalyzer: boolean }> {
+  async getIsAnalyzer(): Promise<{ isAnalyzer: boolean; hasExecutiveAccess: boolean }> {
     try {
       const baseUrl = this.getBaseUrl();
       const response = await fetch(`${baseUrl}/m2/GetAnalyzer`, {
@@ -2427,12 +2427,15 @@ class AugmentAiApi {
         headers: { Accept: 'application/json' },
       });
       if (!response.ok) {
-        return { isAnalyzer: false };
+        return { isAnalyzer: false, hasExecutiveAccess: false };
       }
       const data = await response.json();
-      return { isAnalyzer: Boolean(data?.isAnalyzer) };
+      return {
+        isAnalyzer: Boolean(data?.isAnalyzer),
+        hasExecutiveAccess: Boolean(data?.hasExecutiveAccess),
+      };
     } catch {
-      return { isAnalyzer: false };
+      return { isAnalyzer: false, hasExecutiveAccess: false };
     }
   }
 
