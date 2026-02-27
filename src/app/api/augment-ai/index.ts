@@ -493,6 +493,19 @@ class AugmentAiApi {
     return this.askAgent('/m1_vp/ask', request, signal);
   }
 
+  /**
+   * Ask Performance Inbox (M9) - Stream response
+   * POST /m9/ask
+   */
+  async askPerformanceInbox(request: {
+    question: string;
+    chat_id?: string;
+    history_context?: any;
+    is_follow_up?: boolean;
+    is_regeneration?: boolean;
+  }, signal?: AbortSignal): Promise<Response> {
+    return this.askAgent('/m9/ask', request, signal);
+  }
 
   /**
    * Query Insight (M2) - Stream response with visualizations
@@ -2401,11 +2414,11 @@ class AugmentAiApi {
   }
 
   /**
-   * Check if current session user is an analyzer user (e.g. can use CSV upload for Insight).
+   * Check if current session user is an analyzer user and has executive access (Performance Inbox).
    * GET /m2/GetAnalyzer
-   * @returns {Promise<{ isAnalyzer: boolean }>}
+   * @returns {Promise<{ isAnalyzer: boolean; hasExecutiveAccess: boolean }>}
    */
-  async getIsAnalyzer(): Promise<{ isAnalyzer: boolean }> {
+  async getIsAnalyzer(): Promise<{ isAnalyzer: boolean; hasExecutiveAccess: boolean }> {
     try {
       const baseUrl = this.getBaseUrl();
       const response = await fetch(`${baseUrl}/m2/GetAnalyzer`, {
@@ -2414,12 +2427,15 @@ class AugmentAiApi {
         headers: { Accept: 'application/json' },
       });
       if (!response.ok) {
-        return { isAnalyzer: false };
+        return { isAnalyzer: false, hasExecutiveAccess: false };
       }
       const data = await response.json();
-      return { isAnalyzer: Boolean(data?.isAnalyzer) };
+      return {
+        isAnalyzer: Boolean(data?.isAnalyzer),
+        hasExecutiveAccess: Boolean(data?.hasExecutiveAccess),
+      };
     } catch {
-      return { isAnalyzer: false };
+      return { isAnalyzer: false, hasExecutiveAccess: false };
     }
   }
 

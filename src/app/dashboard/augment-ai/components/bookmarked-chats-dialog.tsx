@@ -95,7 +95,11 @@ export default function BookmarkedChatsDialog({
               ? 'Resource Intelligence'
               : toggleOption === 'Market Pulse'
                 ? 'Market Pulse'
-                : 'Athenahub';
+                : toggleOption === 'Mesec - CDD'
+                  ? 'Mesec - CDD'
+                  : toggleOption === 'Performance Inbox'
+                    ? 'Performance Inbox'
+                    : 'Athenahub';
 
       const baseUrl = `${window.location.origin}${paths.dashboard.augmentAi.index}`;
       const url = `${baseUrl}?chat_id=${encodeURIComponent(chat.chat_id)}&module=${encodeURIComponent(moduleParam)}`;
