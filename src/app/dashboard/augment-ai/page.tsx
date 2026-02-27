@@ -79,6 +79,7 @@ import {
   faPlay,
   faBolt,
   faTrash,
+  faInbox,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass, faFileArrowUp } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
@@ -200,7 +201,8 @@ const Page = () => {
       option === 'Portfolio Compass' ||
       option === 'Resource Intelligence' ||
       option === 'Market Pulse' ||
-      option === 'Mesec - CDD'
+      option === 'Mesec - CDD' ||
+      option === 'Performance Inbox'
     );
   };
   const [searchInput, setSearchInput] = useState<string>('');
@@ -248,6 +250,13 @@ const Page = () => {
       avatar: '/assets/ai-images/agent-4.png',
       iconColor: '#10b981',
       iconBgColor: theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)',
+    },
+    {
+      name: 'Performance Inbox',
+      icon: faInbox,
+      avatar: '/assets/ai-images/agent-4.png',
+      iconColor: '#8b5cf6',
+      iconBgColor: theme.palette.mode === 'dark' ? 'rgba(139, 92, 246, 0.2)' : 'rgba(139, 92, 246, 0.1)',
     },
   ];
 
@@ -609,6 +618,7 @@ const Page = () => {
       'Resource Intelligence': 'Resource Intelligence',
       'Market Pulse': 'Market Pulse',
       'Mesec - CDD': 'Mesec - CDD',
+      'Performance Inbox': 'Performance Inbox',
     };
     setSelectedAugmentOption(optionMap[newOption] || `Augment: ${newOption}`);
 
@@ -668,7 +678,9 @@ const Page = () => {
                 ? 'Market Pulse'
                 : toggleOption === 'Mesec - CDD'
                   ? 'Mesec - CDD'
-                  : 'Athenahub');
+                  : toggleOption === 'Performance Inbox'
+                    ? 'Performance Inbox'
+                    : 'Athenahub');
       console.log(`📋 Search dialog: Fetching chat history for model: ${modelToUse}`);
 
       const response = await augmentAiApi.getChatHistory({
@@ -707,7 +719,9 @@ const Page = () => {
                 ? 'Market Pulse'
                 : model === 'Mesec - CDD'
                   ? 'Mesec - CDD'
-                  : 'Hub';
+                  : model === 'Performance Inbox'
+                    ? 'Performance Inbox'
+                    : 'Hub';
 
       if (expectedToggleOption === toggleOption) {
         fetchChatHistoryForSearch(model);
@@ -1493,7 +1507,9 @@ const Page = () => {
                     ? 'Market Pulse'
                     : toggleOption === 'Mesec - CDD'
                       ? 'Mesec - CDD'
-                      : 'Athenahub';
+                      : toggleOption === 'Performance Inbox'
+                        ? 'Performance Inbox'
+                        : 'Athenahub';
           console.log(`📋 Bookmark dialog: Fetching pinned chat history for model: ${model}`);
 
           const response = await augmentAiApi.getChatHistory({
@@ -1594,6 +1610,13 @@ const Page = () => {
         'Which customer segments require enhanced due diligence?',
         'What are the common red flags in customer transactions?',
         'How can we streamline our customer onboarding while maintaining compliance?',
+      ];
+    } else if (toggleOption === 'Performance Inbox') {
+      return [
+        'What are my top performance priorities this week?',
+        'Summarize key metrics and any alerts I should act on.',
+        'What tasks or items need my attention?',
+        'Show me overdue or at-risk items.',
       ];
     } else if (toggleOption === 'Portfolio Compass') {
       return [
@@ -2395,6 +2418,7 @@ const Page = () => {
         const isResourceIntelligence = model === 'Resource Intelligence';
         const isMarketPulse = model === 'Market Pulse';
         const isMesecCDD = model === 'Mesec - CDD';
+        const isPerformanceInbox = model === 'Performance Inbox';
         setCurrentChatId(chat_id);
 
         let newToggleOption = 'Hub';
@@ -2408,6 +2432,8 @@ const Page = () => {
           newToggleOption = 'Market Pulse';
         } else if (isMesecCDD) {
           newToggleOption = 'Mesec - CDD';
+        } else if (isPerformanceInbox) {
+          newToggleOption = 'Performance Inbox';
         }
 
         setToggleOption(newToggleOption);
@@ -2424,6 +2450,7 @@ const Page = () => {
           'Resource Intelligence': 'Resource Intelligence',
           'Market Pulse': 'Market Pulse',
           'Mesec - CDD': 'Mesec - CDD',
+          'Performance Inbox': 'Performance Inbox',
         };
         setSelectedAugmentOption(optionMap[newToggleOption] || `Augment: ${newToggleOption}`);
 
@@ -2448,7 +2475,9 @@ const Page = () => {
                   ? 'Market Pulse'
                   : newToggleOption === 'Mesec - CDD'
                     ? 'Mesec - CDD'
-                    : 'Athenahub';
+                    : newToggleOption === 'Performance Inbox'
+                      ? 'Performance Inbox'
+                      : 'Athenahub';
         const newUrl = `${paths.dashboard.augmentAi.index}?chat_id=${encodeURIComponent(chat_id)}&module=${encodeURIComponent(moduleParam)}`;
         router.replace(newUrl, { scroll: false });
 
@@ -2597,6 +2626,7 @@ const Page = () => {
       'Resource Intelligence': 'Resource Intelligence',
       'Market Pulse': 'Market Pulse',
       'Mesec - CDD': 'Mesec - CDD',
+      'Performance Inbox': 'Performance Inbox',
     };
     const model = modelMap[moduleParam] || moduleParam;
 
@@ -2669,11 +2699,12 @@ const Page = () => {
       'Resource Intelligence': 'Resource Intelligence',
       'Market Pulse': 'Market Pulse',
       'Mesec - CDD': 'Mesec - CDD',
+      'Performance Inbox': 'Performance Inbox',
     };
     const toggleValue = menuToToggleMap[option] || option.replace('Augment: ', '');
     handleToggleOptionChange(toggleValue);
 
-    const moduleOptions = ['Augment: Hub', 'Augment: Insight', 'Safety', 'Asset', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD'];
+    const moduleOptions = ['Augment: Hub', 'Augment: Insight', 'Safety', 'Asset', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD', 'Performance Inbox'];
     if (viewMode === 'results' && moduleOptions.includes(option)) {
       setViewMode('prompt');
     }
@@ -5410,7 +5441,7 @@ const Page = () => {
                                     )}
                                     <Response
                                       moduleType={
-                                        toggleOption as 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse' | 'Mesec - CDD'
+                                        toggleOption as 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse' | 'Mesec - CDD' | 'Performance Inbox'
                                       }
                                       submittedQuery={submittedQuery}
                                       currentChatId={currentChatId}

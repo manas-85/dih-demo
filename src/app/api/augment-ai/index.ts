@@ -493,6 +493,19 @@ class AugmentAiApi {
     return this.askAgent('/m1_vp/ask', request, signal);
   }
 
+  /**
+   * Ask Performance Inbox (M9) - Stream response
+   * POST /m9/ask
+   */
+  async askPerformanceInbox(request: {
+    question: string;
+    chat_id?: string;
+    history_context?: any;
+    is_follow_up?: boolean;
+    is_regeneration?: boolean;
+  }, signal?: AbortSignal): Promise<Response> {
+    return this.askAgent('/m9/ask', request, signal);
+  }
 
   /**
    * Query Insight (M2) - Stream response with visualizations
