@@ -3689,6 +3689,7 @@ const Page = () => {
                               bgcolor: 'action.hover',
                               display: 'flex',
                               alignItems: 'center',
+                              justifyContent: 'flex-end',
                               gap: 1,
                               flexWrap: 'wrap',
                             }}
@@ -3710,19 +3711,21 @@ const Page = () => {
                                       borderRadius: '20px',
                                       py: 0.5,
                                       px: 1.25,
-                                      border: 'none',
+                                      border: '1px solid',
+                                      borderColor: 'divider',
                                       bgcolor: 'transparent',
                                       color: 'text.primary',
                                       fontWeight: selected.length > 0 ? 600 : 400,
                                       boxShadow: 'none',
                                       '&:hover': {
-                                        border: 'none',
+                                        border: '1px solid',
+                                        borderColor: 'divider',
                                         bgcolor: 'transparent',
                                         boxShadow: 'none',
                                       },
-                                      '&:focus': { bgcolor: 'transparent', boxShadow: 'none' },
-                                      '&:active': { bgcolor: 'transparent', boxShadow: 'none' },
-                                      '&.Mui-focusVisible': { bgcolor: 'transparent', boxShadow: 'none' },
+                                      '&:focus': { border: '1px solid', borderColor: 'divider', bgcolor: 'transparent', boxShadow: 'none' },
+                                      '&:active': { border: '1px solid', borderColor: 'divider', bgcolor: 'transparent', boxShadow: 'none' },
+                                      '&.Mui-focusVisible': { border: '1px solid', borderColor: 'divider', bgcolor: 'transparent', boxShadow: 'none' },
                                     }}
                                   >
                                     {f.label}
@@ -3811,15 +3814,16 @@ const Page = () => {
                                   borderRadius: '20px',
                                   py: 0.5,
                                   px: 1.25,
-                                  border: 'none',
+                                  border: '1px solid',
+                                  borderColor: 'divider',
                                   bgcolor: 'transparent',
                                   color: 'text.secondary',
                                   fontWeight: 600,
                                   boxShadow: 'none',
-                                  '&:hover': { bgcolor: 'transparent', boxShadow: 'none' },
-                                  '&:focus': { bgcolor: 'transparent', boxShadow: 'none' },
-                                  '&:active': { bgcolor: 'transparent', boxShadow: 'none' },
-                                  '&.Mui-focusVisible': { bgcolor: 'transparent', boxShadow: 'none' },
+                                  '&:hover': { border: '1px solid', borderColor: 'divider', bgcolor: 'transparent', boxShadow: 'none' },
+                                  '&:focus': { border: '1px solid', borderColor: 'divider', bgcolor: 'transparent', boxShadow: 'none' },
+                                  '&:active': { border: '1px solid', borderColor: 'divider', bgcolor: 'transparent', boxShadow: 'none' },
+                                  '&.Mui-focusVisible': { border: '1px solid', borderColor: 'divider', bgcolor: 'transparent', boxShadow: 'none' },
                                 }}
                               >
                                 ✕ Clear Filters
