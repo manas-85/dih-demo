@@ -699,6 +699,7 @@ const Response: React.FC<ResponseProps> = ({
     try {
       setInternalFullResponse('');
       setThinkingContent('');
+      setVisualData(null);
       setIsThinkingStreaming(false);
       setThinkingComplete(false);
       setIsLoading(true);
@@ -746,6 +747,8 @@ const Response: React.FC<ResponseProps> = ({
       let completeResponse = '';
       let extractedChatId: string | null = null;
       let buffer = '';
+      // Accumulate content stream so we can parse script tags that span multiple chunks (e.g. Performance Inbox graph data)
+      let contentBuffer = '';
 
       if (reader) {
         while (true) {
@@ -850,16 +853,26 @@ const Response: React.FC<ResponseProps> = ({
                 const data = JSON.parse(eventData);
                 const text = data.delta?.text || '';
 
-                if (text && !text.includes('"__description__"')) {
-                  completeResponse += text;
-                  setInternalFullResponse(completeResponse);
-
-                  // Update parent with response
-                  if (onResponseUpdate) {
-                    onResponseUpdate(completeResponse);
+                if (text) {
+                  // Accumulate so we can parse script tags that span multiple chunks (Performance Inbox / agents graph data)
+                  contentBuffer += text;
+                  const scriptRegex = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
+                  let match;
+                  while ((match = scriptRegex.exec(contentBuffer)) !== null) {
+                    try {
+                      const scriptContent = match[1].trim();
+                      const parsedVisuals = JSON.parse(scriptContent);
+                      setVisualData(parsedVisuals);
+                      if (onVisualDataUpdate) onVisualDataUpdate(parsedVisuals);
+                    } catch (err) {
+                      console.error('Error parsing visual data:', err);
+                    }
                   }
-
-
+                  // Remove parsed script tags from buffer so display text doesn't include raw JSON
+                  contentBuffer = contentBuffer.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+                  completeResponse = contentBuffer;
+                  setInternalFullResponse(completeResponse);
+                  if (onResponseUpdate) onResponseUpdate(completeResponse);
                 }
               } catch (error) {
                 console.error('Error parsing content event data:', error);
@@ -1955,8 +1968,8 @@ const Response: React.FC<ResponseProps> = ({
         </Box>
       )} */}
 
-      {/* Render visual data (charts/graphs) for Insight - after text response */}
-      {moduleType === 'Insight' && visualData && (
+      {/* Render visual data (charts/graphs) for Insight and Performance Inbox - after text response */}
+      {(moduleType === 'Insight' || moduleType === 'Performance Inbox') && visualData && (
         <Box ref={visualDataContainerRef} sx={{ mt: 3, width: '100%' }}>
           <DynamicGraphs visualData={visualData} onChartChatClick={onChartChatClick} />
         </Box>

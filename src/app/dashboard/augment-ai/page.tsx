@@ -1253,6 +1253,42 @@ const Page = () => {
       .trim();
   };
 
+  /**
+   * Parse script tag content from Performance Inbox (or Insight) chat-details response.
+   * Backend may send invalid JSON (e.g. malformed key "class=\"thinking-content\":") so we try
+   * JSON.parse first, then strip that key and retry, then return { kpis, charts } for DynamicGraphs.
+   */
+  const parseVisualScriptContent = (scriptContent: string): { kpis: any[]; charts: any[] } | null => {
+    if (!scriptContent || typeof scriptContent !== 'string') return null;
+    const trimmed = scriptContent.trim();
+    if (!trimmed) return null;
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && (parsed.kpis || parsed.charts)) return { kpis: parsed.kpis || [], charts: parsed.charts || [] };
+      return null;
+    } catch {
+      // Backend sometimes sends malformed JSON (e.g. key "class=\"thinking-content\":") - strip that key and retry
+      try {
+        // Match key "class=\"thinking-content\":" and its string value; try 1 or 2 backslashes before quotes
+        let fixed = trimmed.replace(
+          /"class=\\"thinking-content\\":\s*"(?:[^"\\]|\\.)*"\s*,\s*/,
+          ''
+        );
+        if (fixed === trimmed) {
+          fixed = trimmed.replace(
+            /"class=\\\\"thinking-content\\\\":\s*"(?:[^"\\]|\\.)*"\s*,\s*/,
+            ''
+          );
+        }
+        const parsed = JSON.parse(fixed);
+        if (parsed && (parsed.kpis || parsed.charts)) return { kpis: parsed.kpis || [], charts: parsed.charts || [] };
+        return null;
+      } catch {
+        return null;
+      }
+    }
+  };
+
   // Extract visuals structure from visualData (same as reference code)
   const extractVisualsStructure = (visualData: any): { kpis: any[]; charts: any[] } => {
     // Extract structure without numeric values while preserving the exact shape.
@@ -2501,11 +2537,11 @@ const Page = () => {
                 let match;
                 while ((match = scriptRegex.exec(cleanResponse)) !== null) {
                   const scriptContent = match[1].trim();
-                  try {
-                    visualData = JSON.parse(scriptContent);
+                  // Use resilient parser for Performance Inbox / Insight (backend may send malformed JSON)
+                  const parsed = parseVisualScriptContent(scriptContent);
+                  if (parsed) {
+                    visualData = parsed;
                     console.log('📊 Extracted visual data:', visualData);
-                  } catch (e) {
-                    console.error('Error parsing visual data:', e);
                   }
                 }
                 cleanResponse = cleanResponse.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');

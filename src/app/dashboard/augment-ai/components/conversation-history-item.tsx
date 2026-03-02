@@ -195,8 +195,8 @@ const ConversationHistoryItem: React.FC<ConversationHistoryItemProps> = ({
       )}
 
       {/* Graph Things Start */}
-      {/* Display visual data for Insight history items */}
-      {item.visualData && toggleOption === 'Insight' && (
+      {/* Display visual data for Insight and Performance Inbox history items */}
+      {item.visualData && (toggleOption === 'Insight' || toggleOption === 'Performance Inbox') && (
         <Box sx={{ mt: 3, width: '100%' }}>
           <DynamicGraphs visualData={item.visualData} />
         </Box>
