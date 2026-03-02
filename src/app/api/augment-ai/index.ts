@@ -68,6 +68,8 @@ interface DashboardStateResponse {
       kpis: any[];
       charts: any[];
     };
+    filter_definitions?: Array<{ filter_id: string; label: string; column?: string; type?: string; options?: string[] }>;
+    filter_state?: Record<string, string[]>;
   };
 }
 
@@ -1170,6 +1172,40 @@ class AugmentAiApi {
         reject(error instanceof Error ? error : new Error('Failed to fetch dashboard state'));
       }
     });
+  }
+
+  /**
+   * Apply filters to a saved dashboard - returns updated visuals_json and updated_at.
+   * POST /m2/apply-dashboard-filters
+   * @param dashboard_id - The dashboard ID
+   * @param filter_state - { [filter_id]: [selected_value_ids] }
+   * @returns {Promise<{ success: boolean; visuals_json?: any; updated_at?: string; error?: string }>}
+   */
+  async applyDashboardFilters(
+    dashboard_id: string,
+    filter_state: Record<string, string[]>
+  ): Promise<{ success: boolean; visuals_json?: any; updated_at?: string; error?: string }> {
+    try {
+      const baseUrl = this.getBaseUrl();
+      const response = await fetch(`${baseUrl}/m2/apply-dashboard-filters`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dashboard_id, filter_state }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        return { success: false, error: (data as any).error || (data as any).detail || `Failed (${response.status})` };
+      }
+      return {
+        success: true,
+        visuals_json: (data as any).visuals_json,
+        updated_at: (data as any).updated_at,
+      };
+    } catch (error) {
+      console.error('Error applying dashboard filters:', error);
+      return { success: false, error: error instanceof Error ? error.message : 'Request failed' };
+    }
   }
 
   /**
