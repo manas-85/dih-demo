@@ -343,6 +343,11 @@ const Page = () => {
   const [dashboardState, setDashboardState] = useState<any>(null);
   const [isLoadingDashboardState, setIsLoadingDashboardState] = useState<boolean>(false);
   const [dashboardUpdatedAt, setDashboardUpdatedAt] = useState<string | null>(null);
+  // Saved dashboard filters (same as reference app)
+  const [dashboardFilterDefs, setDashboardFilterDefs] = useState<Array<{ filter_id: string; label: string; options?: string[] }>>([]);
+  const [dashboardFilterState, setDashboardFilterState] = useState<Record<string, string[]>>({});
+  const [isDashboardFilterApplying, setIsDashboardFilterApplying] = useState<boolean>(false);
+  const [openFilterDropdown, setOpenFilterDropdown] = useState<string | null>(null);
   const [dashboards, setDashboards] = useState<
     Array<{
       dashboard_id: string;
@@ -1156,6 +1161,64 @@ const Page = () => {
     }
   };
 
+  const applyDashboardFilters = async (newFilterState: Record<string, string[]>) => {
+    if (!selectedDashboard?.dashboard_id) return;
+    setIsDashboardFilterApplying(true);
+    setOpenFilterDropdown(null);
+    try {
+      const result = await augmentAiApi.applyDashboardFilters(selectedDashboard.dashboard_id, newFilterState);
+      if (result.success && result.visuals_json != null) {
+        setDashboardState((prev: any) =>
+          prev
+            ? {
+                ...prev,
+                state: {
+                  ...prev.state,
+                  visuals_json: result.visuals_json,
+                  updated_at: result.updated_at ?? prev.state?.updated_at,
+                  filter_state: newFilterState,
+                },
+              }
+            : null
+        );
+        setDashboardFilterState(newFilterState);
+        if (result.updated_at) setDashboardUpdatedAt(result.updated_at);
+      } else if (!result.success && result.error) {
+        console.error('Apply dashboard filters failed:', result.error);
+        alert(result.error);
+      }
+    } catch (err) {
+      console.error('Error applying dashboard filters:', err);
+      alert(err instanceof Error ? err.message : 'Failed to apply filters.');
+    } finally {
+      setIsDashboardFilterApplying(false);
+    }
+  };
+
+  const handleFilterToggleValue = (filterId: string, value: string, _options: string[]) => {
+    const current = dashboardFilterState[filterId] ?? [];
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+    const newState = { ...dashboardFilterState };
+    if (next.length === 0) {
+      delete newState[filterId];
+    } else {
+      newState[filterId] = next;
+    }
+    setDashboardFilterState(newState);
+  };
+
+  const handleFilterApply = () => {
+    applyDashboardFilters(dashboardFilterState);
+  };
+
+  const handleFilterClear = () => {
+    applyDashboardFilters({});
+  };
+
+  const activeFilterCount = Object.values(dashboardFilterState).filter(
+    (v) => Array.isArray(v) && v.length > 0
+  ).length;
+
   const saveEditedQueries = async () => {
     if (!selectedDashboard?.dashboard_id) return;
 
@@ -1787,6 +1850,16 @@ const Page = () => {
   }, [showSuggestions]);
 
   useEffect(() => {
+    if (!openFilterDropdown) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest('.dashboard-filter-dropdown')) setOpenFilterDropdown(null);
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [openFilterDropdown]);
+
+  useEffect(() => {
     const holdTime = 3000;
     const animationDuration = 800;
 
@@ -2256,6 +2329,9 @@ const Page = () => {
       setSelectedDashboard(null);
       setDashboardState(null);
       setDashboardUpdatedAt(null);
+      setDashboardFilterDefs([]);
+      setDashboardFilterState({});
+      setOpenFilterDropdown(null);
 
       // Dispatch event to clear selected dashboard in side nav
       if (typeof window !== 'undefined') {
@@ -2313,6 +2389,13 @@ const Page = () => {
         
         setDashboardUpdatedAt(state?.state?.updated_at || null);
 
+        // Load filter definitions and persisted filter state (only show filters that have options)
+        type FilterDef = { filter_id: string; label: string; options?: string[] };
+        const rawFilterDefs: FilterDef[] = state?.state?.filter_definitions ?? (state?.state?.visuals_json as { filters?: FilterDef[] })?.filters ?? [];
+        const filterDefs = rawFilterDefs.filter((f) => (f?.options?.length ?? 0) > 0);
+        setDashboardFilterDefs(filterDefs);
+        setDashboardFilterState(state?.state?.filter_state ?? {});
+
         const newUrl = `${paths.dashboard.augmentAi.index}?dashboard_id=${encodeURIComponent(dashboard_id)}`;
         router.replace(newUrl, { scroll: false });
 
@@ -2323,6 +2406,8 @@ const Page = () => {
       } catch (error) {
         console.error('❌ Error loading dashboard state:', error);
         setDashboardState(null);
+        setDashboardFilterDefs([]);
+        setDashboardFilterState({});
       } finally {
         setIsLoadingDashboardState(false);
       }
@@ -3591,6 +3676,160 @@ const Page = () => {
                         </Stack>
                       </Stack>
                       <Box sx={{ width: '100%', px: 2, pt: 8 }}>
+                        {dashboardFilterDefs.length > 0 && (
+                          <Box
+                            className='dashboard-filter-dropdown'
+                            sx={{
+                              width: '100%',
+                              py: 1,
+                              px: 0,
+                              mb: 1,
+                              borderBottom: '1px solid',
+                              borderColor: 'divider',
+                              bgcolor: 'action.hover',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 1,
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            {dashboardFilterDefs.map((f) => {
+                              const selected = dashboardFilterState[f.filter_id] ?? [];
+                              const isOpen = openFilterDropdown === f.filter_id;
+                              const opts = f.options ?? [];
+                              return (
+                                <Box key={f.filter_id} sx={{ position: 'relative' }}>
+                                  <Button
+                                    size='small'
+                                    variant='outlined'
+                                    onClick={() => setOpenFilterDropdown(isOpen ? null : f.filter_id)}
+                                    disabled={isDashboardFilterApplying}
+                                    sx={{
+                                      textTransform: 'none',
+                                      fontSize: 12,
+                                      borderRadius: '20px',
+                                      py: 0.5,
+                                      px: 1.25,
+                                      border: 'none',
+                                      bgcolor: 'transparent',
+                                      color: 'text.primary',
+                                      fontWeight: selected.length > 0 ? 600 : 400,
+                                      boxShadow: 'none',
+                                      '&:hover': {
+                                        border: 'none',
+                                        bgcolor: 'transparent',
+                                        boxShadow: 'none',
+                                      },
+                                      '&:focus': { bgcolor: 'transparent', boxShadow: 'none' },
+                                      '&:active': { bgcolor: 'transparent', boxShadow: 'none' },
+                                      '&.Mui-focusVisible': { bgcolor: 'transparent', boxShadow: 'none' },
+                                    }}
+                                  >
+                                    {f.label}
+                                    {selected.length > 0 && (
+                                      <Box component='span' sx={{ ml: 0.5, bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: '10px', px: 0.75, fontSize: 10, fontWeight: 700 }}>
+                                        {selected.length}
+                                      </Box>
+                                    )}
+                                    <Box component='span' sx={{ ml: 0.5, fontSize: 10 }}>{isOpen ? '▲' : '▼'}</Box>
+                                  </Button>
+                                  {isOpen && (
+                                    <Box
+                                      sx={{
+                                        position: 'absolute',
+                                        top: 'calc(100% + 4px)',
+                                        left: 0,
+                                        zIndex: 999,
+                                        bgcolor: 'background.paper',
+                                        border: '1px solid',
+                                        borderColor: 'divider',
+                                        borderRadius: 1,
+                                        boxShadow: 2,
+                                        minWidth: 180,
+                                        maxHeight: 260,
+                                        overflowY: 'auto',
+                                        py: 0.75,
+                                      }}
+                                    >
+                                      {opts.length === 0 && (
+                                        <Typography sx={{ px: 1.75, py: 1, fontSize: 12, color: 'text.secondary' }}>No options</Typography>
+                                      )}
+                                      {opts.map((opt) => {
+                                        const checked = selected.includes(String(opt));
+                                        return (
+                                          <Box
+                                            key={String(opt)}
+                                            component='label'
+                                            sx={{
+                                              display: 'flex',
+                                              alignItems: 'center',
+                                              gap: 1,
+                                              px: 1.75,
+                                              py: 0.75,
+                                              cursor: 'pointer',
+                                              fontSize: 13,
+                                              color: 'text.primary',
+                                              bgcolor: 'transparent',
+                                            }}
+                                          >
+                                            <input
+                                              type='checkbox'
+                                              checked={checked}
+                                              onChange={() => handleFilterToggleValue(f.filter_id, String(opt), opts.map(String))}
+                                              style={{ accentColor: theme.palette.primary.main }}
+                                            />
+                                            {String(opt)}
+                                          </Box>
+                                        );
+                                      })}
+                                      <Box sx={{ borderTop: 1, borderColor: 'divider', display: 'flex', gap: 0.75, p: 0.75 }}>
+                                        <Button
+                                          size='small'
+                                          variant='contained'
+                                          fullWidth
+                                          disabled={isDashboardFilterApplying}
+                                          onClick={handleFilterApply}
+                                          sx={{ textTransform: 'none', fontSize: 12, fontWeight: 600 }}
+                                        >
+                                          {isDashboardFilterApplying ? 'Applying…' : 'Apply'}
+                                        </Button>
+                                      </Box>
+                                    </Box>
+                                  )}
+                                </Box>
+                              );
+                            })}
+                            {activeFilterCount > 0 && (
+                              <Button
+                                size='small'
+                                variant='outlined'
+                                disabled={isDashboardFilterApplying}
+                                onClick={handleFilterClear}
+                                sx={{
+                                  textTransform: 'none',
+                                  fontSize: 12,
+                                  borderRadius: '20px',
+                                  py: 0.5,
+                                  px: 1.25,
+                                  border: 'none',
+                                  bgcolor: 'transparent',
+                                  color: 'text.secondary',
+                                  fontWeight: 600,
+                                  boxShadow: 'none',
+                                  '&:hover': { bgcolor: 'transparent', boxShadow: 'none' },
+                                  '&:focus': { bgcolor: 'transparent', boxShadow: 'none' },
+                                  '&:active': { bgcolor: 'transparent', boxShadow: 'none' },
+                                  '&.Mui-focusVisible': { bgcolor: 'transparent', boxShadow: 'none' },
+                                }}
+                              >
+                                ✕ Clear Filters
+                              </Button>
+                            )}
+                            {isDashboardFilterApplying && (
+                              <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>Applying filters…</Typography>
+                            )}
+                          </Box>
+                        )}
                         <DynamicGraphs visualData={dashboardState} dashboardId={selectedDashboard?.dashboard_id || null} onChartChatClick={handleChartChatClick} />
                       </Box>
                     </Box>
