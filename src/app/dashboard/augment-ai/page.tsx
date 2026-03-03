@@ -1873,10 +1873,12 @@ const Page = () => {
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, [openFilterDropdown, openFilterMenu]);
 
-  // Close filter sub-dropdown on any scroll so it doesn't float or move with scroll containers
+  // Close filter sub-dropdown on external scroll only (not when scrolling inside the filter dropdown or sub-dropdown)
   useEffect(() => {
     if (!subDropdownAnchor) return;
-    const handleScroll = () => {
+    const handleScroll = (e: Event) => {
+      const target = e.target as HTMLElement;
+      if (target?.closest?.('.dashboard-filter-menu')) return;
       setOpenFilterDropdown(null);
       setSubDropdownAnchor(null);
     };
