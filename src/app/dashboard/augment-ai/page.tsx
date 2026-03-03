@@ -1870,6 +1870,21 @@ const Page = () => {
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, [openFilterDropdown, openFilterMenu]);
 
+  // Close filter sub-dropdown on any scroll so it doesn't float or move with scroll containers
+  useEffect(() => {
+    if (!subDropdownAnchor) return;
+    const handleScroll = () => {
+      setOpenFilterDropdown(null);
+      setSubDropdownAnchor(null);
+    };
+    document.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('scroll', handleScroll, true);
+    return () => {
+      document.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('scroll', handleScroll, true);
+    };
+  }, [subDropdownAnchor]);
+
   useEffect(() => {
     const holdTime = 3000;
     const animationDuration = 800;
