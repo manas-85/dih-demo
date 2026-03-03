@@ -1219,6 +1219,9 @@ const Page = () => {
   };
 
   const handleFilterClear = () => {
+    setOpenFilterDropdown(null);
+    setSubDropdownAnchor(null);
+    setOpenFilterMenu(false);
     applyDashboardFilters({});
   };
 
@@ -3643,7 +3646,7 @@ const Page = () => {
                                     overflow: 'hidden',
                                   }}
                                 >
-                                  <Box sx={{ flex: 1, overflowY: 'auto', py: 0.5, overflowX: 'visible' }}>
+                                  <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', py: 0.5, overflowX: 'visible' }}>
                                     {dashboardFilterDefs.map((f) => {
                                       const selected = dashboardFilterState[f.filter_id] ?? [];
                                       const isSubOpen = openFilterDropdown === f.filter_id;
@@ -3689,6 +3692,20 @@ const Page = () => {
                                       );
                                     })}
                                   </Box>
+                                  {activeFilterCount > 0 && (
+                                    <Box sx={{ flexShrink: 0, borderTop: 1, borderColor: 'divider', p: 1 }}>
+                                      <Button
+                                        size='small'
+                                        variant='outlined'
+                                        fullWidth
+                                        disabled={isDashboardFilterApplying}
+                                        onClick={handleFilterClear}
+                                        sx={{ textTransform: 'none', fontSize: 12, border: '1px solid', borderColor: 'divider' }}
+                                      >
+                                        Clear Filter
+                                      </Button>
+                                    </Box>
+                                  )}
                                 </Box>
                               )}
                               {openFilterMenu &&
@@ -3765,6 +3782,7 @@ const Page = () => {
                                             })
                                           )}
                                         </Box>
+                                        {/* Checkbox sub-dropdown: ONLY Apply. Clear Filter lives in the first dropdown (Region, City, etc.) only. */}
                                         <Box sx={{ flexShrink: 0, borderTop: 1, borderColor: 'divider', p: 1 }}>
                                           <Button
                                             size='small'
