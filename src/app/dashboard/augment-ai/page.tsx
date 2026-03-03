@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useRef, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
@@ -348,6 +349,9 @@ const Page = () => {
   const [dashboardFilterState, setDashboardFilterState] = useState<Record<string, string[]>>({});
   const [isDashboardFilterApplying, setIsDashboardFilterApplying] = useState<boolean>(false);
   const [openFilterDropdown, setOpenFilterDropdown] = useState<string | null>(null);
+  const [openFilterMenu, setOpenFilterMenu] = useState<boolean>(false);
+  const [subDropdownAnchor, setSubDropdownAnchor] = useState<{ filterId: string; left: number; top: number } | null>(null);
+  const filterCloseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [dashboards, setDashboards] = useState<
     Array<{
       dashboard_id: string;
@@ -1165,6 +1169,7 @@ const Page = () => {
     if (!selectedDashboard?.dashboard_id) return;
     setIsDashboardFilterApplying(true);
     setOpenFilterDropdown(null);
+    setOpenFilterMenu(false);
     try {
       const result = await augmentAiApi.applyDashboardFilters(selectedDashboard.dashboard_id, newFilterState);
       if (result.success && result.visuals_json != null) {
@@ -1208,10 +1213,15 @@ const Page = () => {
   };
 
   const handleFilterApply = () => {
+    setOpenFilterDropdown(null);
+    setSubDropdownAnchor(null);
     applyDashboardFilters(dashboardFilterState);
   };
 
   const handleFilterClear = () => {
+    setOpenFilterDropdown(null);
+    setSubDropdownAnchor(null);
+    setOpenFilterMenu(false);
     applyDashboardFilters({});
   };
 
@@ -1850,14 +1860,35 @@ const Page = () => {
   }, [showSuggestions]);
 
   useEffect(() => {
-    if (!openFilterDropdown) return;
+    if (!openFilterDropdown && !openFilterMenu) return;
     const handleOutsideClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (!target.closest('.dashboard-filter-dropdown')) setOpenFilterDropdown(null);
+      if (!target.closest('.dashboard-filter-menu')) {
+        setOpenFilterDropdown(null);
+        setOpenFilterMenu(false);
+        setSubDropdownAnchor(null);
+      }
     };
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, [openFilterDropdown]);
+  }, [openFilterDropdown, openFilterMenu]);
+
+  // Close filter sub-dropdown on external scroll only (not when scrolling inside the filter dropdown or sub-dropdown)
+  useEffect(() => {
+    if (!subDropdownAnchor) return;
+    const handleScroll = (e: Event) => {
+      const target = e.target as HTMLElement;
+      if (target?.closest?.('.dashboard-filter-menu')) return;
+      setOpenFilterDropdown(null);
+      setSubDropdownAnchor(null);
+    };
+    document.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('scroll', handleScroll, true);
+    return () => {
+      document.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('scroll', handleScroll, true);
+    };
+  }, [subDropdownAnchor]);
 
   useEffect(() => {
     const holdTime = 3000;
@@ -3566,8 +3597,213 @@ const Page = () => {
                             Last refreshed: {formatLastRefreshed(dashboardUpdatedAt)}
                           </Typography>
                         )}
-                        {/* Action Buttons */}
-                        <Stack direction='row' gap={1}>
+                        {/* Action Buttons: Filter (left), then Edit Query, Edit Mappings, Refresh */}
+                        <Stack direction='row' gap={1} className='dashboard-filter-menu'>
+                          {dashboardFilterDefs.length > 0 && (
+                            <Box sx={{ position: 'relative' }}>
+                              <Button
+                                variant='contained'
+                                size='small'
+                                startIcon={
+                                  <SvgIcon sx={{ fontSize: '14px', color: '#ffffff' }}>
+                                    <FontAwesomeIcon icon={faFilter} />
+                                  </SvgIcon>
+                                }
+                                disabled={isDashboardFilterApplying}
+                                onClick={() => setOpenFilterMenu((prev) => !prev)}
+                                sx={{
+                                  textTransform: 'none',
+                                  fontSize: '14px',
+                                  borderRadius: '6px',
+                                  padding: '6px 16px',
+                                  backgroundColor: theme.palette.primary.main,
+                                  color: '#ffffff',
+                                  '&:hover': { backgroundColor: theme.palette.primary.main },
+                                  '&:disabled': { backgroundColor: theme.palette.primary.main, opacity: 0.6, color: '#ffffff' },
+                                }}
+                              >
+                                Filter
+                                {activeFilterCount > 0 && (
+                                  <Box component='span' sx={{ ml: 0.75, bgcolor: 'rgba(255,255,255,0.3)', borderRadius: '10px', px: 0.75, fontSize: 11, fontWeight: 700 }}>
+                                    {activeFilterCount}
+                                  </Box>
+                                )}
+                              </Button>
+                              {openFilterMenu && (
+                                <Box
+                                  sx={{
+                                    position: 'absolute',
+                                    top: 'calc(100% + 6px)',
+                                    right: 0,
+                                    zIndex: 1000,
+                                    minWidth: 220,
+                                    maxHeight: 380,
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    bgcolor: 'background.paper',
+                                    border: '1px solid',
+                                    borderColor: 'divider',
+                                    borderRadius: 1,
+                                    boxShadow: 3,
+                                    overflow: 'hidden',
+                                  }}
+                                >
+                                  <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', py: 0.5, overflowX: 'visible' }}>
+                                    {dashboardFilterDefs.map((f) => {
+                                      const selected = dashboardFilterState[f.filter_id] ?? [];
+                                      const isSubOpen = openFilterDropdown === f.filter_id;
+                                      return (
+                                        <Box
+                                          key={f.filter_id}
+                                          onMouseEnter={(e) => {
+                                            if (filterCloseTimeoutRef.current) {
+                                              clearTimeout(filterCloseTimeoutRef.current);
+                                              filterCloseTimeoutRef.current = null;
+                                            }
+                                            const rect = e.currentTarget.getBoundingClientRect();
+                                            setOpenFilterDropdown(f.filter_id);
+                                            setSubDropdownAnchor({ filterId: f.filter_id, left: rect.left - 224, top: rect.top });
+                                          }}
+                                          onMouseLeave={() => {
+                                            filterCloseTimeoutRef.current = setTimeout(() => {
+                                              setOpenFilterDropdown(null);
+                                              setSubDropdownAnchor(null);
+                                              filterCloseTimeoutRef.current = null;
+                                            }, 150);
+                                          }}
+                                          sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            px: 1.5,
+                                            py: 1,
+                                            cursor: 'pointer',
+                                            fontSize: 13,
+                                            color: 'text.primary',
+                                            bgcolor: isSubOpen ? 'action.hover' : 'transparent',
+                                            '&:hover': { bgcolor: 'action.hover' },
+                                          }}
+                                        >
+                                          <span>{f.label}</span>
+                                          {selected.length > 0 && (
+                                            <Box component='span' sx={{ bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: '10px', px: 0.75, fontSize: 10, fontWeight: 700 }}>
+                                              {selected.length}
+                                            </Box>
+                                          )}
+                                        </Box>
+                                      );
+                                    })}
+                                  </Box>
+                                  {activeFilterCount > 0 && (
+                                    <Box sx={{ flexShrink: 0, borderTop: 1, borderColor: 'divider', p: 1 }}>
+                                      <Button
+                                        size='small'
+                                        variant='outlined'
+                                        fullWidth
+                                        disabled={isDashboardFilterApplying}
+                                        onClick={handleFilterClear}
+                                        sx={{ textTransform: 'none', fontSize: 12, border: '1px solid', borderColor: 'divider' }}
+                                      >
+                                        Clear Filter
+                                      </Button>
+                                    </Box>
+                                  )}
+                                </Box>
+                              )}
+                              {openFilterMenu &&
+                                subDropdownAnchor &&
+                                typeof document !== 'undefined' &&
+                                createPortal(
+                                  (() => {
+                                    const f = dashboardFilterDefs.find((x) => x.filter_id === subDropdownAnchor!.filterId);
+                                    if (!f) return null;
+                                    const selected = dashboardFilterState[f.filter_id] ?? [];
+                                    const opts = f.options ?? [];
+                                    return (
+                                      <Box
+                                        onMouseEnter={() => {
+                                          if (filterCloseTimeoutRef.current) {
+                                            clearTimeout(filterCloseTimeoutRef.current);
+                                            filterCloseTimeoutRef.current = null;
+                                          }
+                                          setOpenFilterDropdown(subDropdownAnchor!.filterId);
+                                        }}
+                                        onMouseLeave={() => {
+                                          setOpenFilterDropdown(null);
+                                          setSubDropdownAnchor(null);
+                                        }}
+                                        className='dashboard-filter-menu'
+                                        sx={{
+                                          position: 'fixed',
+                                          left: subDropdownAnchor!.left,
+                                          top: subDropdownAnchor!.top,
+                                          zIndex: 1001,
+                                          width: 220,
+                                          maxHeight: 320,
+                                          display: 'flex',
+                                          flexDirection: 'column',
+                                          bgcolor: 'background.paper',
+                                          border: '1px solid',
+                                          borderColor: 'divider',
+                                          borderRadius: 1,
+                                          boxShadow: 3,
+                                          overflow: 'hidden',
+                                        }}
+                                      >
+                                        <Box sx={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
+                                          {opts.length === 0 ? (
+                                            <Typography sx={{ px: 1.5, py: 1, fontSize: 12, color: 'text.secondary' }}>No options</Typography>
+                                          ) : (
+                                            opts.map((opt) => {
+                                              const checked = selected.includes(String(opt));
+                                              return (
+                                                <Box
+                                                  key={String(opt)}
+                                                  component='label'
+                                                  sx={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: 1,
+                                                    px: 1.5,
+                                                    py: 0.75,
+                                                    cursor: 'pointer',
+                                                    fontSize: 13,
+                                                    color: 'text.primary',
+                                                    bgcolor: 'transparent',
+                                                  }}
+                                                >
+                                                  <input
+                                                    type='checkbox'
+                                                    checked={checked}
+                                                    onChange={() => handleFilterToggleValue(f.filter_id, String(opt), opts.map(String))}
+                                                    style={{ accentColor: theme.palette.primary.main }}
+                                                  />
+                                                  {String(opt)}
+                                                </Box>
+                                              );
+                                            })
+                                          )}
+                                        </Box>
+                                        {/* Checkbox sub-dropdown: ONLY Apply. Clear Filter lives in the first dropdown (Region, City, etc.) only. */}
+                                        <Box sx={{ flexShrink: 0, borderTop: 1, borderColor: 'divider', p: 1 }}>
+                                          <Button
+                                            size='small'
+                                            variant='contained'
+                                            fullWidth
+                                            disabled={isDashboardFilterApplying}
+                                            onClick={handleFilterApply}
+                                            sx={{ textTransform: 'none', fontSize: 12, fontWeight: 600 }}
+                                          >
+                                            {isDashboardFilterApplying ? 'Applying…' : 'Apply'}
+                                          </Button>
+                                        </Box>
+                                      </Box>
+                                    );
+                                  })(),
+                                  document.body
+                                )}
+                            </Box>
+                          )}
                           <Button
                             variant='contained'
                             size='small'
@@ -3676,164 +3912,6 @@ const Page = () => {
                         </Stack>
                       </Stack>
                       <Box sx={{ width: '100%', px: 2, pt: 8 }}>
-                        {dashboardFilterDefs.length > 0 && (
-                          <Box
-                            className='dashboard-filter-dropdown'
-                            sx={{
-                              width: '100%',
-                              py: 1,
-                              px: 0,
-                              mb: 1,
-                              borderBottom: '1px solid',
-                              borderColor: 'divider',
-                              bgcolor: 'action.hover',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'flex-end',
-                              gap: 1,
-                              flexWrap: 'wrap',
-                            }}
-                          >
-                            {dashboardFilterDefs.map((f) => {
-                              const selected = dashboardFilterState[f.filter_id] ?? [];
-                              const isOpen = openFilterDropdown === f.filter_id;
-                              const opts = f.options ?? [];
-                              return (
-                                <Box key={f.filter_id} sx={{ position: 'relative' }}>
-                                  <Button
-                                    size='small'
-                                    variant='outlined'
-                                    onClick={() => setOpenFilterDropdown(isOpen ? null : f.filter_id)}
-                                    disabled={isDashboardFilterApplying}
-                                    sx={{
-                                      textTransform: 'none',
-                                      fontSize: 12,
-                                      borderRadius: '20px',
-                                      py: 0.5,
-                                      px: 1.25,
-                                      border: '1px solid',
-                                      borderColor: 'divider',
-                                      bgcolor: 'transparent',
-                                      color: 'text.primary',
-                                      fontWeight: selected.length > 0 ? 600 : 400,
-                                      boxShadow: 'none',
-                                      '&:hover': {
-                                        border: '1px solid',
-                                        borderColor: 'divider',
-                                        bgcolor: 'transparent',
-                                        boxShadow: 'none',
-                                      },
-                                      '&:focus': { border: '1px solid', borderColor: 'divider', bgcolor: 'transparent', boxShadow: 'none' },
-                                      '&:active': { border: '1px solid', borderColor: 'divider', bgcolor: 'transparent', boxShadow: 'none' },
-                                      '&.Mui-focusVisible': { border: '1px solid', borderColor: 'divider', bgcolor: 'transparent', boxShadow: 'none' },
-                                    }}
-                                  >
-                                    {f.label}
-                                    {selected.length > 0 && (
-                                      <Box component='span' sx={{ ml: 0.5, bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: '10px', px: 0.75, fontSize: 10, fontWeight: 700 }}>
-                                        {selected.length}
-                                      </Box>
-                                    )}
-                                    <Box component='span' sx={{ ml: 0.5, fontSize: 10 }}>{isOpen ? '▲' : '▼'}</Box>
-                                  </Button>
-                                  {isOpen && (
-                                    <Box
-                                      sx={{
-                                        position: 'absolute',
-                                        top: 'calc(100% + 4px)',
-                                        left: 0,
-                                        zIndex: 999,
-                                        bgcolor: 'background.paper',
-                                        border: '1px solid',
-                                        borderColor: 'divider',
-                                        borderRadius: 1,
-                                        boxShadow: 2,
-                                        minWidth: 180,
-                                        maxHeight: 260,
-                                        overflowY: 'auto',
-                                        py: 0.75,
-                                      }}
-                                    >
-                                      {opts.length === 0 && (
-                                        <Typography sx={{ px: 1.75, py: 1, fontSize: 12, color: 'text.secondary' }}>No options</Typography>
-                                      )}
-                                      {opts.map((opt) => {
-                                        const checked = selected.includes(String(opt));
-                                        return (
-                                          <Box
-                                            key={String(opt)}
-                                            component='label'
-                                            sx={{
-                                              display: 'flex',
-                                              alignItems: 'center',
-                                              gap: 1,
-                                              px: 1.75,
-                                              py: 0.75,
-                                              cursor: 'pointer',
-                                              fontSize: 13,
-                                              color: 'text.primary',
-                                              bgcolor: 'transparent',
-                                            }}
-                                          >
-                                            <input
-                                              type='checkbox'
-                                              checked={checked}
-                                              onChange={() => handleFilterToggleValue(f.filter_id, String(opt), opts.map(String))}
-                                              style={{ accentColor: theme.palette.primary.main }}
-                                            />
-                                            {String(opt)}
-                                          </Box>
-                                        );
-                                      })}
-                                      <Box sx={{ borderTop: 1, borderColor: 'divider', display: 'flex', gap: 0.75, p: 0.75 }}>
-                                        <Button
-                                          size='small'
-                                          variant='contained'
-                                          fullWidth
-                                          disabled={isDashboardFilterApplying}
-                                          onClick={handleFilterApply}
-                                          sx={{ textTransform: 'none', fontSize: 12, fontWeight: 600 }}
-                                        >
-                                          {isDashboardFilterApplying ? 'Applying…' : 'Apply'}
-                                        </Button>
-                                      </Box>
-                                    </Box>
-                                  )}
-                                </Box>
-                              );
-                            })}
-                            {activeFilterCount > 0 && (
-                              <Button
-                                size='small'
-                                variant='outlined'
-                                disabled={isDashboardFilterApplying}
-                                onClick={handleFilterClear}
-                                sx={{
-                                  textTransform: 'none',
-                                  fontSize: 12,
-                                  borderRadius: '20px',
-                                  py: 0.5,
-                                  px: 1.25,
-                                  border: '1px solid',
-                                  borderColor: 'divider',
-                                  bgcolor: 'transparent',
-                                  color: 'text.secondary',
-                                  fontWeight: 600,
-                                  boxShadow: 'none',
-                                  '&:hover': { border: '1px solid', borderColor: 'divider', bgcolor: 'transparent', boxShadow: 'none' },
-                                  '&:focus': { border: '1px solid', borderColor: 'divider', bgcolor: 'transparent', boxShadow: 'none' },
-                                  '&:active': { border: '1px solid', borderColor: 'divider', bgcolor: 'transparent', boxShadow: 'none' },
-                                  '&.Mui-focusVisible': { border: '1px solid', borderColor: 'divider', bgcolor: 'transparent', boxShadow: 'none' },
-                                }}
-                              >
-                                ✕ Clear Filters
-                              </Button>
-                            )}
-                            {isDashboardFilterApplying && (
-                              <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>Applying filters…</Typography>
-                            )}
-                          </Box>
-                        )}
                         <DynamicGraphs visualData={dashboardState} dashboardId={selectedDashboard?.dashboard_id || null} onChartChatClick={handleChartChatClick} />
                       </Box>
                     </Box>
