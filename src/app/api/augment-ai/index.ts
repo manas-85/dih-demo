@@ -1177,6 +1177,7 @@ class AugmentAiApi {
   /**
    * Apply filters to a saved dashboard - returns updated visuals_json and updated_at.
    * POST /m2/apply-dashboard-filters
+   * Session → auth if needed → then call; on 401 re-auth and retry once (same as getDashboardState).
    * @param dashboard_id - The dashboard ID
    * @param filter_state - { [filter_id]: [selected_value_ids] }
    * @returns {Promise<{ success: boolean; visuals_json?: any; updated_at?: string; error?: string }>}
@@ -1185,27 +1186,103 @@ class AugmentAiApi {
     dashboard_id: string,
     filter_state: Record<string, string[]>
   ): Promise<{ success: boolean; visuals_json?: any; updated_at?: string; error?: string }> {
-    try {
-      const baseUrl = this.getBaseUrl();
-      const response = await fetch(`${baseUrl}/m2/apply-dashboard-filters`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dashboard_id, filter_state }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        return { success: false, error: (data as any).error || (data as any).detail || `Failed (${response.status})` };
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!dashboard_id) {
+          resolve({ success: false, error: 'dashboard_id is required' });
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+
+        // First, ensure we have a valid session
+        let sessionData = await this.checkSession();
+
+        // If not authenticated, try to re-authenticate
+        if (!sessionData.authenticated) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+
+            if (jwtToken) {
+              console.log('🔄 Session expired, re-authenticating for apply-dashboard-filters...');
+              await this.authTokenLogin({ token: jwtToken });
+              sessionData = await this.checkSession();
+            } else {
+              throw new Error('No authentication token available');
+            }
+          } catch (authError) {
+            console.error('❌ Failed to re-authenticate:', authError);
+            resolve({ success: false, error: 'Authentication failed. Please log in again.' });
+            return;
+          }
+        }
+
+        const response = await fetch(`${baseUrl}/m2/apply-dashboard-filters`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dashboard_id, filter_state }),
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        // If we get a 401, try to re-authenticate once and retry
+        if (response.status === 401) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+
+            if (jwtToken) {
+              console.log('🔄 Got 401 for apply-dashboard-filters, re-authenticating and retrying...');
+              await this.authTokenLogin({ token: jwtToken });
+
+              const retryResponse = await fetch(`${baseUrl}/m2/apply-dashboard-filters`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ dashboard_id, filter_state }),
+              });
+              const retryData = await retryResponse.json().catch(() => ({}));
+              if (!retryResponse.ok) {
+                resolve({
+                  success: false,
+                  error: (retryData as any).error || (retryData as any).detail || `Failed (${retryResponse.status})`,
+                });
+                return;
+              }
+              resolve({
+                success: true,
+                visuals_json: (retryData as any).visuals_json,
+                updated_at: (retryData as any).updated_at,
+              });
+              return;
+            }
+          } catch (authError) {
+            console.error('❌ Failed to re-authenticate on 401:', authError);
+          }
+          resolve({ success: false, error: 'Authentication failed. Please log in again.' });
+          return;
+        }
+
+        if (!response.ok) {
+          resolve({
+            success: false,
+            error: (data as any).error || (data as any).detail || `Failed (${response.status})`,
+          });
+          return;
+        }
+
+        resolve({
+          success: true,
+          visuals_json: (data as any).visuals_json,
+          updated_at: (data as any).updated_at,
+        });
+      } catch (error) {
+        console.error('Error applying dashboard filters:', error);
+        resolve({ success: false, error: error instanceof Error ? error.message : 'Request failed' });
       }
-      return {
-        success: true,
-        visuals_json: (data as any).visuals_json,
-        updated_at: (data as any).updated_at,
-      };
-    } catch (error) {
-      console.error('Error applying dashboard filters:', error);
-      return { success: false, error: error instanceof Error ? error.message : 'Request failed' };
-    }
+    });
   }
 
   /**
