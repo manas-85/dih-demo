@@ -1612,11 +1612,12 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                                         ? 'primary.lightest'
                                                         : 'transparent',
                                                       marginRight: 0,
-                                                      paddingRight: '58px',
+                                                      paddingRight: item.count != null ? '58px' : '8px',
                                                       borderRadius: '4px',
                                                       height: '32px',
                                                     }}
                                                   />
+                                                  {item.count != null && (
                                                   <Stack
                                                     sx={{
                                                       position: 'absolute',
@@ -1633,19 +1634,20 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                                             fontSize: '12px',
                                                           }}
                                                         >
-                                                          {formatNumber(item.count || 0)}
+                                                          {formatNumber(item.count ?? 0)}
                                                         </Typography>
                                                       }
                                                       variant="outlined"
                                                       sx={{
-                                                        backgroundColor: 'common.white', // Ensure it's white inside
+                                                        backgroundColor: 'common.white',
                                                         height: '24px',
                                                         width: '42px',
-                                                        borderColor: 'primary.main', // Add a blue border
-                                                        color: 'primary.main', // Blue text color
+                                                        borderColor: 'primary.main',
+                                                        color: 'primary.main',
                                                       }}
                                                     />
                                                   </Stack>
+                                                  )}
                                                 </Stack>
                                               ))}
                                           </Stack>
@@ -2143,11 +2145,12 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                                         ? 'primary.lightest'
                                                         : 'transparent',
                                                       marginRight: 0,
-                                                      paddingRight: '58px',
+                                                      paddingRight: item.count != null ? '58px' : '8px',
                                                       borderRadius: '4px',
                                                       height: '32px',
                                                     }}
                                                   />
+                                                  {item.count != null && (
                                                   <Stack
                                                     sx={{
                                                       position: 'absolute',
@@ -2164,19 +2167,20 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                                             fontSize: '12px',
                                                           }}
                                                         >
-                                                          {formatNumber(item.count || 0)}
+                                                          {formatNumber(item.count ?? 0)}
                                                         </Typography>
                                                       }
                                                       variant="outlined"
                                                       sx={{
-                                                        backgroundColor: 'common.white', // Ensure it's white inside
+                                                        backgroundColor: 'common.white',
                                                         height: '24px',
                                                         width: '42px',
-                                                        borderColor: 'primary.main', // Add a blue border
-                                                        color: 'primary.main', // Blue text color
+                                                        borderColor: 'primary.main',
+                                                        color: 'primary.main',
                                                       }}
                                                     />
                                                   </Stack>
+                                                  )}
                                                 </Stack>
                                               ))}
                                           </Stack>
@@ -2627,11 +2631,12 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                                       ? 'primary.lightest'
                                                       : 'transparent',
                                                     marginRight: 0,
-                                                    paddingRight: '58px',
+                                                    paddingRight: item.count != null ? '58px' : '8px',
                                                     borderRadius: '4px',
                                                     height: '32px',
                                                   }}
                                                 />
+                                                {item.count != null && (
                                                 <Stack
                                                   sx={{
                                                     position: 'absolute',
@@ -2661,6 +2666,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                                     }}
                                                   />
                                                 </Stack>
+                                                )}
                                               </Stack>
                                             ))}
                                         </Stack>
@@ -3495,11 +3501,12 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                                             ? 'primary.lightest'
                                                             : 'transparent',
                                                           marginRight: 0,
-                                                          paddingRight: '58px',
+                                                          paddingRight: item.count != null ? '58px' : '8px',
                                                           borderRadius: '4px',
                                                           height: '32px',
                                                         }}
                                                       />
+                                                      {item.count != null && (
                                                       <Stack
                                                         sx={{
                                                           position: 'absolute',
@@ -3516,19 +3523,20 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                                                 fontSize: '12px',
                                                               }}
                                                             >
-                                                              {formatNumber(item.count || 0)}
+                                                              {formatNumber(item.count ?? 0)}
                                                             </Typography>
                                                           }
                                                           variant="outlined"
                                                           sx={{
-                                                            backgroundColor: 'common.white', // Ensure it's white inside
+                                                            backgroundColor: 'common.white',
                                                             height: '24px',
                                                             width: '42px',
-                                                            borderColor: 'primary.main', // Add a blue border
-                                                            color: 'primary.main', // Blue text color
+                                                            borderColor: 'primary.main',
+                                                            color: 'primary.main',
                                                           }}
                                                         />
                                                       </Stack>
+                                                      )}
                                                     </Stack>
                                                   ))}
                                               </Stack>
@@ -4040,11 +4048,12 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                                             ? 'primary.lightest'
                                                             : 'transparent',
                                                           marginRight: 0,
-                                                          paddingRight: '58px',
+                                                          paddingRight: item.count != null ? '58px' : '8px',
                                                           borderRadius: '4px',
                                                           height: '32px',
                                                         }}
                                                       />
+                                                      {item.count != null && (
                                                       <Stack
                                                         sx={{
                                                           position: 'absolute',
@@ -4061,19 +4070,20 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                                                 fontSize: '12px',
                                                               }}
                                                             >
-                                                              {formatNumber(item.count || 0)}
+                                                              {formatNumber(item.count ?? 0)}
                                                             </Typography>
                                                           }
                                                           variant="outlined"
                                                           sx={{
-                                                            backgroundColor: 'common.white', // Ensure it's white inside
+                                                            backgroundColor: 'common.white',
                                                             height: '24px',
                                                             width: '42px',
-                                                            borderColor: 'primary.main', // Add a blue border
-                                                            color: 'primary.main', // Blue text color
+                                                            borderColor: 'primary.main',
+                                                            color: 'primary.main',
                                                           }}
                                                         />
                                                       </Stack>
+                                                      )}
                                                     </Stack>
                                                   ))}
                                               </Stack>
@@ -4537,11 +4547,12 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                                           ? 'primary.lightest'
                                                           : 'transparent',
                                                         marginRight: 0,
-                                                        paddingRight: '58px',
+                                                        paddingRight: item.count != null ? '58px' : '8px',
                                                         borderRadius: '4px',
                                                         height: '32px',
                                                       }}
                                                     />
+                                                    {item.count != null && (
                                                     <Stack
                                                       sx={{
                                                         position: 'absolute',
@@ -4558,7 +4569,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                                               fontSize: '12px',
                                                             }}
                                                           >
-                                                            {formatNumber(item.count || 0)}
+                                                            {formatNumber(item.count ?? 0)}
                                                           </Typography>
                                                         }
                                                         variant="outlined"
@@ -4571,6 +4582,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                                         }}
                                                       />
                                                     </Stack>
+                                                    )}
                                                   </Stack>
                                                 ))}
                                             </Stack>
