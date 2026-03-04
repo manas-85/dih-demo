@@ -4,6 +4,10 @@ import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Card, CardContent, Typography, Divider, Stack, Box, useTheme, useMediaQuery, IconButton, SvgIcon, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, Button, CircularProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper } from '@mui/material';
+import { GridColDef, GridDensity, GridPaginationModel } from '@mui/x-data-grid-pro';
+import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay } from 'src/custom-components/reusable-functions/functions';
+import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
+import { dataGridStylesSummaryView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash, faColumns, faSquare, faXmark, faEllipsis, faEllipsisVertical, faListCheck, faRightLeft, faPenToSquare, faArrowUpShortWide, faArrowDownWideShort, faClockRotateLeft } from '@fortawesome/pro-regular-svg-icons';
 import './styles/copied-graph2.css';
@@ -326,12 +330,12 @@ interface DynamicGraphsProps {
 // Dashboard Table Component - renders table-type data
 const DashboardTable = ({ table }: { table: any }) => {
   const theme = useTheme();
-  
-  
+
+
   const columns = table?.columns || [];
   const rows = table?.data || [];
 
-  
+
 
   if (!columns.length || !rows.length) {
     console.error(`❌ Table "${table?.title}" missing data:`, {
@@ -347,9 +351,9 @@ const DashboardTable = ({ table }: { table: any }) => {
   }
 
   return (
-    <TableContainer 
-      component={Paper} 
-      sx={{ 
+    <TableContainer
+      component={Paper}
+      sx={{
         boxShadow: 'none',
         border: `1px solid ${theme.palette.divider}`,
         borderRadius: 1,
@@ -360,10 +364,10 @@ const DashboardTable = ({ table }: { table: any }) => {
         <TableHead>
           <TableRow sx={{ backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.02)' }}>
             {columns.map((col: any) => (
-              <TableCell 
-                key={col.field} 
-                sx={{ 
-                  fontWeight: 600, 
+              <TableCell
+                key={col.field}
+                sx={{
+                  fontWeight: 600,
                   fontSize: 13,
                   color: theme.palette.text.primary,
                   borderBottom: `2px solid ${theme.palette.divider}`,
@@ -378,7 +382,7 @@ const DashboardTable = ({ table }: { table: any }) => {
         </TableHead>
         <TableBody>
           {rows.map((row: any, rowIndex: number) => (
-            <TableRow 
+            <TableRow
               key={row.id || row.requisition_id || rowIndex}
               sx={{
                 '&:hover': {
@@ -393,9 +397,9 @@ const DashboardTable = ({ table }: { table: any }) => {
                 let value = row[col.field];
                 if (value === undefined || value === null) value = '';
                 return (
-                  <TableCell 
-                    key={col.field} 
-                    sx={{ 
+                  <TableCell
+                    key={col.field}
+                    sx={{
                       fontSize: 13,
                       color: theme.palette.text.primary,
                       borderBottom: `1px solid ${theme.palette.divider}`,
@@ -439,56 +443,72 @@ const DrilldownModal = ({
   onFetchPage?: (page: number, pageSize: number) => Promise<any>;
   theme: any;
 }) => {
-  const [currentPage, setCurrentPage] = useState<Record<number, number>>({});
   const [loading, setLoading] = useState<Record<number, boolean>>({});
   const [dataframesState, setDataframesState] = useState<any[]>(dataframes || []);
+  const [paginationModels, setPaginationModels] = useState<Record<number, GridPaginationModel>>({});
+  const [density, setDensity] = useState<GridDensity>('standard');
+  const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
   const rowsPerPage = 50;
 
   useEffect(() => {
     if (isOpen && dataframes) {
-      // Initialize page state for each dataframe
-      const initialPages: Record<number, number> = {};
+      const initialModels: Record<number, GridPaginationModel> = {};
       dataframes.forEach((df, idx) => {
-        initialPages[idx] = df.current_page || 1;
+        initialModels[idx] = {
+          page: (df.current_page || 1) - 1, // DataGrid uses 0-based pages
+          pageSize: df.page_size || rowsPerPage,
+        };
       });
-      setCurrentPage(initialPages);
+      setPaginationModels(initialModels);
       setDataframesState(dataframes);
     }
   }, [isOpen, dataframes]);
 
   if (!isOpen) return null;
 
-  const handlePageChange = async (dfIndex: number, newPage: number) => {
+  const handlePaginationModelChange = async (dfIndex: number, model: GridPaginationModel) => {
+    const newPage = model.page + 1; // Convert 0-based to 1-based for API
+
     if (!onFetchPage || !dashboardId) {
-      // Fallback to client-side pagination if fetch function not provided
-      setCurrentPage(prev => ({
-        ...prev,
-        [dfIndex]: newPage,
-      }));
+      setPaginationModels(prev => ({ ...prev, [dfIndex]: model }));
       return;
     }
 
-    // Server-side pagination: fetch new page
     setLoading(prev => ({ ...prev, [dfIndex]: true }));
     try {
-      const result = await onFetchPage(newPage, rowsPerPage);
+      const result = await onFetchPage(newPage, model.pageSize);
       if (result && result.dataframes && result.dataframes[dfIndex]) {
-        // Update the specific dataframe with new page data
         const updatedDataframes = [...dataframesState];
         updatedDataframes[dfIndex] = result.dataframes[dfIndex];
         setDataframesState(updatedDataframes);
-        setCurrentPage(prev => ({
-          ...prev,
-          [dfIndex]: newPage,
-        }));
+        setPaginationModels(prev => ({ ...prev, [dfIndex]: model }));
       }
     } catch (error) {
       console.error('Error fetching page:', error);
-      alert('Failed to load page. Please try again.');
     } finally {
       setLoading(prev => ({ ...prev, [dfIndex]: false }));
     }
   };
+
+  const buildColumns = (columns: string[]): GridColDef[] =>
+    columns.map((col) => ({
+      field: col,
+      headerName: col,
+      type: 'string',
+      flex: 1,
+      minWidth: Math.max(150, col.length * 11 + 40),
+      headerAlign: 'left',
+      align: 'left',
+    }));
+
+  const buildRows = (data: any[], columns: string[]) =>
+    data.map((row: any, rowIdx: number) => {
+      const rowObj: Record<string, any> = { id: rowIdx };
+      columns.forEach((col) => {
+        rowObj[col] = row[col] !== null && row[col] !== undefined ? String(row[col]) : '';
+      });
+      return rowObj;
+    });
 
   return (
     <Dialog
@@ -498,7 +518,7 @@ const DrilldownModal = ({
       fullWidth
       PaperProps={{
         sx: {
-          height: '90vh',
+          height: 'auto',
           maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
@@ -533,99 +553,79 @@ const DrilldownModal = ({
           overflowX: 'hidden',
           px: 3,
           py: 3,
+          pb: 0,
           minHeight: 0,
           mt: 2,
         }}
       >
         {dataframesState && dataframesState.length > 0 ? (
           dataframesState.map((df, idx) => {
-            const page = currentPage[idx] || df.current_page || 1;
-            const totalPages = df.total_pages || 1;
             const totalRows = df.total_rows || df.row_count || 0;
             const pageData = df.data || [];
-            const startRow = totalRows > 0 ? (page - 1) * (df.page_size || rowsPerPage) + 1 : 0;
-            const endRow = Math.min(page * (df.page_size || rowsPerPage), totalRows);
-            const isLoading = loading[idx] || false;
+            const columns = df.columns || [];
+            const hasServerPagination = !!(onFetchPage && dashboardId);
+            const totalPages = df.total_pages || 1;
+            const paginationModel = paginationModels[idx] || {
+              page: (df.current_page || 1) - 1,
+              pageSize: df.page_size || rowsPerPage,
+            };
+
+            const gridColumns = buildColumns(columns);
+            const gridRows = buildRows(pageData, columns);
 
             return (
-              <Box key={idx} sx={{ mb: 4 }}>
+              <Box key={idx} sx={{ mb: 1 }}>
                 <Typography variant="h6" sx={{ mb: 2, fontSize: '16px', fontWeight: 600 }}>
                   {df.table_name || 'Data'} - {totalRows} rows
                   {df.filtered && df.filter_value && (
                     <Typography component="span" sx={{ fontSize: '14px', fontWeight: 400, color: 'text.secondary', ml: 1 }}>
-                      (Filtered by: "{df.filter_value}"
+                      (Filtered by: &quot;{df.filter_value}&quot;
                       {df.filter_column ? ` on ${df.filter_column}` : ''})
                     </Typography>
                   )}
                 </Typography>
-                {isLoading && (
-                  <Box sx={{ padding: '12px', textAlign: 'center', color: 'text.secondary', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
-                    <CircularProgress size={20} />
-                    Loading page {page}...
-                  </Box>
-                )}
-                <Box
-                  sx={{
-                    overflowX: 'auto',
-                    border: `1px solid ${theme.palette.divider}`,
-                    borderRadius: '4px',
-                    opacity: isLoading ? 0.6 : 1,
-                  }}
-                >
-                  <table
-                    style={{
-                      width: '100%',
-                      borderCollapse: 'collapse',
-                      fontFamily: 'Inter',
+                <Box sx={{ width: '100%', height: Math.min(500, (gridRows.length + 1) * 52 + 110), mb: 0, borderTop: `1px solid ${theme.palette.divider}` }}>
+                  <StyledDataGrid
+                    rows={gridRows}
+                    columns={gridColumns}
+                    sx={dataGridStylesSummaryView}
+                    density={density}
+                    onDensityChange={(newDensity) => setDensity(newDensity as GridDensity)}
+                    loading={loading[idx] || false}
+                    pagination
+                    paginationMode={hasServerPagination && totalPages > 1 ? 'server' : 'client'}
+                    paginationModel={paginationModel}
+                    onPaginationModelChange={(model: GridPaginationModel) => handlePaginationModelChange(idx, model)}
+                    rowCount={hasServerPagination ? totalRows : undefined}
+                    pageSizeOptions={[rowsPerPage]}
+                    checkboxSelection={false}
+                    disableRowSelectionOnClick
+                    disableAggregation
+                    disableRowGrouping
+                    disableColumnMenu
+                    slots={{
+                      toolbar: CustomToolbar,
+                      noRowsOverlay: CustomNoRowsOverlay,
+                      noResultsOverlay: CustomNoResultOverlay,
                     }}
-                  >
-                    <thead>
-                      <tr style={{ backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }}>
-                        {df.columns && df.columns.map((col: string, colIdx: number) => (
-                          <th
-                            key={colIdx}
-                            style={{
-                              padding: '12px',
-                              textAlign: 'left',
-                              fontWeight: 600,
-                              fontSize: '14px',
-                              borderBottom: `2px solid ${theme.palette.divider}`,
-                              color: theme.palette.text.primary,
-                            }}
-                          >
-                            {col}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pageData.map((row: any, rowIdx: number) => (
-                        <Box
-                          component="tr"
-                          key={rowIdx}
-                          sx={{
-                            borderBottom: `1px solid ${theme.palette.divider}`,
-                            '&:hover': {
-                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)',
-                            },
-                          }}
-                        >
-                          {df.columns && df.columns.map((col: string, colIdx: number) => (
-                            <td
-                              key={colIdx}
-                              style={{
-                                padding: '12px',
-                                fontSize: '14px',
-                                color: theme.palette.text.primary,
-                              }}
-                            >
-                              {row[col] !== null && row[col] !== undefined ? String(row[col]) : ''}
-                            </td>
-                          ))}
-                        </Box>
-                      ))}
-                    </tbody>
-                  </table>
+                    slotProps={{
+                      toolbar: {
+                        loadingState: false,
+                        showSearchBar: false,
+                        showColumnsButton: true,
+                        showDensitySelector: true,
+                        showExportButton: true,
+                        showFilterButton: false,
+                        showEllipsisButton: false,
+                        showEllipsisMenuButton: false,
+                        setColumnsButtonEl,
+                      } as any,
+                      panel: {
+                        anchorEl: columnsButtonEl,
+                        placement: 'bottom-end',
+                      },
+                    }}
+                  />
                 </Box>
               </Box>
             );
@@ -636,130 +636,18 @@ const DrilldownModal = ({
           </Box>
         )}
       </DialogContent>
-
-      {/* Fixed Footer with Pagination */}
-      {dataframesState && dataframesState.length > 0 && (
-        <Box
-          sx={{
-            borderTop: `1px solid ${theme.palette.divider}`,
-            px: 3,
-            py: 2,
-            flexShrink: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 2,
-          }}
-        >
-          {dataframesState.map((df, idx) => {
-            const page = currentPage[idx] || df.current_page || 1;
-            const totalPages = df.total_pages || 1;
-            const totalRows = df.total_rows || df.row_count || 0;
-            const startRow = totalRows > 0 ? (page - 1) * (df.page_size || rowsPerPage) + 1 : 0;
-            const endRow = Math.min(page * (df.page_size || rowsPerPage), totalRows);
-            const isLoading = loading[idx] || false;
-
-            if (totalPages <= 1) return null;
-
-            return (
-              <Box
-                key={idx}
-                sx={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: 2,
-                  pt: dataframesState.length > 1 && idx > 0 ? 2 : 0,
-                  borderTop: dataframesState.length > 1 && idx > 0 ? `1px solid ${theme.palette.divider}` : 'none',
-                }}
-              >
-                <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '14px' }}>
-                  {df.table_name || 'Data'}: Showing <strong>{startRow.toLocaleString()}</strong> to <strong>{endRow.toLocaleString()}</strong> of{' '}
-                  <strong>{totalRows.toLocaleString()}</strong> rows
-                </Typography>
-                <Stack direction="row" alignItems="center" gap={1}>
-                  <Button
-                    onClick={() => handlePageChange(idx, page - 1)}
-                    disabled={page === 1 || isLoading}
-                    variant="outlined"
-                    size="small"
-                    sx={{
-                      textTransform: 'none',
-                      minWidth: '90px',
-                    }}
-                  >
-                    Previous
-                  </Button>
-                  <Stack direction="row" gap={0.5} alignItems="center">
-                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                      let pageNum: number;
-                      if (totalPages <= 5) {
-                        pageNum = i + 1;
-                      } else if (page <= 3) {
-                        pageNum = i + 1;
-                      } else if (page >= totalPages - 2) {
-                        pageNum = totalPages - 4 + i;
-                      } else {
-                        pageNum = page - 2 + i;
-                      }
-
-                      return (
-                        <Button
-                          key={pageNum}
-                          onClick={() => handlePageChange(idx, pageNum)}
-                          disabled={isLoading}
-                          variant={page === pageNum ? 'contained' : 'outlined'}
-                          size="small"
-                          sx={{
-                            minWidth: '40px',
-                            textTransform: 'none',
-                            opacity: isLoading ? 0.6 : 1,
-                          }}
-                        >
-                          {pageNum}
-                        </Button>
-                      );
-                    })}
-                  </Stack>
-                  <Button
-                    onClick={() => handlePageChange(idx, page + 1)}
-                    disabled={page === totalPages || isLoading}
-                    variant="outlined"
-                    size="small"
-                    sx={{
-                      textTransform: 'none',
-                      minWidth: '90px',
-                    }}
-                  >
-                    Next
-                  </Button>
-                </Stack>
-              </Box>
-            );
-          })}
-          <DialogActions sx={{ px: 0, pt: 1, pb: 0 }}>
-            <Button onClick={onClose} variant="contained" sx={{ textTransform: 'none' }}>
-              Close
-            </Button>
-          </DialogActions>
-        </Box>
-      )}
-
-      {/* If no pagination, show close button */}
-      {(!dataframesState || dataframesState.length === 0 || dataframesState.every((df) => (df.total_pages || 1) <= 1)) && (
-        <DialogActions
-          sx={{
-            borderTop: `1px solid ${theme.palette.divider}`,
-            px: 3,
-            py: 2,
-            flexShrink: 0,
-          }}
-        >
-          <Button onClick={onClose} variant="contained" sx={{ textTransform: 'none' }}>
-            Close
-          </Button>
-        </DialogActions>
-      )}
+      <DialogActions
+        sx={{
+          borderTop: `1px solid ${theme.palette.divider}`,
+          px: 3,
+          py: 2,
+          flexShrink: 0,
+        }}
+      >
+        <Button onClick={onClose} variant="contained" sx={{ textTransform: 'none' }}>
+          Close
+        </Button>
+      </DialogActions>
     </Dialog>
   );
 };
@@ -844,29 +732,29 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
         console.log('📦 Full dashboard response detected - merging structure with visuals');
         const structureCharts = visualData.dashboard.structure.charts || [];
         const visualsCharts = visualData.state.visuals_json.charts || [];
-        
+
         console.log('📊 Structure charts:', structureCharts.length, 'Visuals charts:', visualsCharts.length);
 
         // Merge charts: use visuals data if it has data, otherwise keep structure data (preserves table rows)
         finalCharts = structureCharts.map((structChart: any, index: number) => {
           const visualsChart = visualsCharts[index];
-          
-          
-          
+
+
+
           // Check if visuals chart has meaningful data
           if (visualsChart && hasChartData(visualsChart)) {
-            
+
             return { ...structChart, data: visualsChart.data };
           }
-          
-         
+
+
           return structChart;
         });
 
-       
+
         finalKpis = visualData.state.visuals_json.kpis || visualData.dashboard.structure.kpis || [];
       } else {
-        
+
         const visuals = visualData;
         finalCharts = visuals.charts || [];
         finalKpis = visuals.kpis || visuals.pis || [];
@@ -876,9 +764,9 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
       const tables = finalCharts.filter((chart: any) => chart.type === 'table');
       const charts = finalCharts.filter((chart: any) => chart.type !== 'table');
 
-      
 
-      
+
+
 
       setDashboardData({ kpis: finalKpis, charts });
       setTableData(tables);
@@ -1057,7 +945,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
     // For tables, check if data is an array with items
     if (type === 'table') {
       const hasData = Array.isArray(data) && data.length > 0;
-      
+
       return hasData;
     }
 
@@ -1270,7 +1158,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
                         '&:hover': {
                           backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
                         },
-                      }} 
+                      }}
                     >
                       <SvgIcon sx={{ fontSize: '20px !important' }}>
                         <FontAwesomeIcon icon={isFullWidth ? faSquare : faColumns} />
@@ -1751,8 +1639,8 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
                 <Card
                   key={table.title || `table-${idx}`}
                   sx={{
-                    boxShadow: theme.palette.mode === 'dark' 
-                      ? '0 4px 16px rgba(0,0,0,0.3)' 
+                    boxShadow: theme.palette.mode === 'dark'
+                      ? '0 4px 16px rgba(0,0,0,0.3)'
                       : '0 4px 16px rgba(30,77,120,0.10)',
                     borderRadius: 2,
                     border: `1px solid ${theme.palette.divider}`,
