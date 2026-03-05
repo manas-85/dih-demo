@@ -65,6 +65,8 @@ import {
   faList,
   faMinus,
   faMaximize,
+  faEllipsis,
+  faEllipsisVertical,
 } from '@fortawesome/pro-regular-svg-icons';
 import {
   faListCheck,
@@ -76,7 +78,6 @@ import {
   faAnglesUpDown,
   faBookmark,
   faBoxOpen,
-  faRefresh,
   faArrowDown,
   faChevronUp,
   faChevronLeft,
@@ -86,7 +87,7 @@ import {
   faTrash,
   faInbox,
 } from '@fortawesome/pro-light-svg-icons';
-import { faMagnifyingGlass, faFileArrowUp } from '@fortawesome/pro-regular-svg-icons';
+import { faMagnifyingGlass, faFileArrowUp, faRefresh, } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
 import { useTheme } from '@mui/material/styles';
 import { FileDropzone, type File } from './components/file-dropzone';
@@ -550,7 +551,7 @@ const Page = () => {
             setUploadedCsvFile(null);
             setCsvUploadLabel(null);
           }
-        }).catch(() => {});
+        }).catch(() => { });
       }
     });
     return () => {
@@ -1179,14 +1180,14 @@ const Page = () => {
         setDashboardState((prev: any) =>
           prev
             ? {
-                ...prev,
-                state: {
-                  ...prev.state,
-                  visuals_json: result.visuals_json,
-                  updated_at: result.updated_at ?? prev.state?.updated_at,
-                  filter_state: newFilterState,
-                },
-              }
+              ...prev,
+              state: {
+                ...prev.state,
+                visuals_json: result.visuals_json,
+                updated_at: result.updated_at ?? prev.state?.updated_at,
+                filter_state: newFilterState,
+              },
+            }
             : null
         );
         setDashboardFilterState(newFilterState);
@@ -2440,13 +2441,13 @@ const Page = () => {
         setEditingQuestionId(null);
         setCurrentChatId(null);
 
-        
-        const state = await augmentAiApi.getDashboardState(dashboard_id);
-        
 
-        
+        const state = await augmentAiApi.getDashboardState(dashboard_id);
+
+
+
         setDashboardState(state);
-        
+
         setDashboardUpdatedAt(state?.state?.updated_at || null);
 
         // Load filter definitions and persisted filter state (only show filters that have options)
@@ -2477,14 +2478,14 @@ const Page = () => {
     const handleFilterCategory = (event: Event) => {
       const customEvent = event as CustomEvent<{ category: string | null }>;
       const category = customEvent.detail?.category || null;
-      
+
       setSelectedCategoryFilter(category);
     };
 
     const handleSaveDashboardFromSideNav = (event: Event) => {
       const customEvent = event as CustomEvent<{ category: string | null }>;
       const category = customEvent.detail?.category || null;
-      
+
 
       // If category is null, it means "New Dashboard" was clicked - show category dialog
       if (category === null) {
@@ -3598,43 +3599,26 @@ const Page = () => {
                       </Typography>
                     </Box>
                   ) : dashboardState ? (
-                    <Box sx={{ width: '100%', position: 'relative', minHeight: '100%' }}>
+                    <Box sx={{ width: '100%', position: 'relative', minHeight: '100%', mt: 2 }}>
                       {/* Dashboard Action Buttons - Fixed at top */}
                       <Stack
                         direction='row'
-                        justifyContent='space-between'
+                        justifyContent='flex-end'
                         alignItems='center'
                         gap={1}
                         sx={{
-                          position: 'absolute',
-                          top: 16,
-                          left: 16,
-                          right: 16,
                           zIndex: 10,
-                          px: 2,
+                          px: 3,
                         }}
                       >
-                        {/* Last Refreshed Text */}
-                        {dashboardUpdatedAt && (
-                          <Typography
-                            variant='body2'
-                            sx={{
-                              fontSize: '13px',
-                              color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                              fontWeight: 400,
-                            }}
-                          >
-                            Last refreshed: {formatLastRefreshed(dashboardUpdatedAt)}
-                          </Typography>
-                        )}
-                        {/* Action Buttons: Filter (left), then Edit Query, Edit Mappings, Refresh */}
-                        <Stack direction='row' gap={1} className='dashboard-filter-menu'>
+                        <Stack direction='row' className='dashboard-filter-menu'>
                           {dashboardFilterDefs.length > 0 && (
                             <Button
-                              variant='contained'
+                              variant='text'
+                              color='inherit'
                               size='small'
                               startIcon={
-                                <SvgIcon sx={{ fontSize: '14px', color: '#ffffff' }}>
+                                <SvgIcon sx={{ fontSize: '14px', }}>
                                   <FontAwesomeIcon icon={faFilter} />
                                 </SvgIcon>
                               }
@@ -3643,11 +3627,6 @@ const Page = () => {
                               sx={{
                                 textTransform: 'none',
                                 fontSize: '14px',
-                                borderRadius: '6px',
-                                padding: '6px 16px',
-                                backgroundColor: theme.palette.primary.main,
-                                color: '#ffffff',
-                                '&:hover': { backgroundColor: theme.palette.primary.main },
                                 '&:disabled': { backgroundColor: theme.palette.primary.main, opacity: 0.6, color: '#ffffff' },
                               }}
                             >
@@ -3659,114 +3638,73 @@ const Page = () => {
                               )}
                             </Button>
                           )}
-                          <Button
-                            variant='contained'
-                            size='small'
-                            startIcon={
-                              isLoadingQueries ? (
-                                <CircularProgress size={14} sx={{ color: '#ffffff' }} />
-                              ) : (
-                                <SvgIcon sx={{ fontSize: '14px', color: '#ffffff' }}>
-                                  <FontAwesomeIcon icon={faPencil} />
-                                </SvgIcon>
-                              )
-                            }
-                            disabled={isLoadingQueries}
-                            sx={{
-                              textTransform: 'none',
-                              fontSize: '14px',
-                              borderRadius: '6px',
-                              padding: '6px 16px',
-                              backgroundColor: theme.palette.primary.main,
-                              color: '#ffffff',
-                              '&:hover': {
-                                backgroundColor: theme.palette.primary.main,
+                          <CustomMenuButton
+                            isIconButton
+                            buttonIcon={faEllipsisVertical}
+                            buttonIconSizeXS={18}
+                            buttonIconSizeLG={18}
+                            iconButtonColor='default'
+                            disabledButton={isLoadingQueries || isLoadingMappings}
+                            menuItems={[
+                              {
+                                title: 'Edit Query',
+                                disabled: isLoadingQueries,
+                                onClick: async () => {
+                                  if (!selectedDashboard?.dashboard_id) return;
+                                  await openEditQueriesModal();
+                                },
                               },
-                              '&:disabled': {
-                                backgroundColor: theme.palette.primary.main,
-                                opacity: 0.6,
-                                color: '#ffffff',
+                              {
+                                title: 'Edit Mappings',
+                                disabled: isLoadingMappings,
+                                onClick: async () => {
+                                  if (!selectedDashboard?.dashboard_id) return;
+                                  await openEditMappingsModal();
+                                },
                               },
-                            }}
-                            onClick={async () => {
-                              if (!selectedDashboard?.dashboard_id) return;
-                              await openEditQueriesModal();
-                            }}
-                          >
-                            {isLoadingQueries ? 'Loading...' : 'Edit Query'}
-                          </Button>
-                          <Button
-                            variant='contained'
-                            size='small'
-                            startIcon={
-                              isLoadingMappings ? (
-                                <CircularProgress size={14} sx={{ color: '#ffffff' }} />
-                              ) : (
-                                <SvgIcon sx={{ fontSize: '14px', color: '#ffffff' }}>
-                                  <FontAwesomeIcon icon={faPencil} />
-                                </SvgIcon>
-                              )
-                            }
-                            disabled={isLoadingMappings}
-                            sx={{
-                              textTransform: 'none',
-                              fontSize: '14px',
-                              borderRadius: '6px',
-                              padding: '6px 16px',
-                              backgroundColor: theme.palette.primary.main,
-                              color: '#ffffff',
-                              '&:hover': {
-                                backgroundColor: theme.palette.primary.main,
-                              },
-                              '&:disabled': {
-                                backgroundColor: theme.palette.primary.main,
-                                opacity: 0.6,
-                                color: '#ffffff',
-                              },
-                            }}
-                            onClick={async () => {
-                              if (!selectedDashboard?.dashboard_id) return;
-                              await openEditMappingsModal();
-                            }}
-                          >
-                            {isLoadingMappings ? 'Loading...' : 'Edit Mappings'}
-                          </Button>
-                          <Button
-                            variant='contained'
-                            size='small'
-                            startIcon={
-                              isRefreshingDashboard ? (
-                                <CircularProgress size={14} sx={{ color: '#ffffff' }} />
-                              ) : (
-                                <SvgIcon sx={{ fontSize: '14px', color: '#ffffff' }}>
-                                  <FontAwesomeIcon icon={faRefresh} />
-                                </SvgIcon>
-                              )
-                            }
-                            disabled={isRefreshingDashboard}
-                            sx={{
-                              textTransform: 'none',
-                              fontSize: '14px',
-                              borderRadius: '6px',
-                              padding: '6px 16px',
-                              backgroundColor: theme.palette.primary.main,
-                              color: '#ffffff',
-                              '&:hover': {
-                                backgroundColor: theme.palette.primary.main,
-                              },
-                              '&:disabled': {
-                                backgroundColor: theme.palette.primary.main,
-                                opacity: 0.6,
-                                color: '#ffffff',
-                              },
-                            }}
-                            onClick={handleRefreshDashboard}
-                          >
-                            {isRefreshingDashboard ? 'Refreshing...' : 'Refresh'}
-                          </Button>
+                            ]}
+                          />
+                          {/* Last Refreshed Text */}
+
                         </Stack>
+                        {dashboardUpdatedAt && (
+                          <Stack direction='row' gap={1} alignItems='center'>
+
+                            <Tooltip title='Refresh'>
+                              <IconButton
+                                size='medium'
+                                disabled={isRefreshingDashboard}
+                                onClick={handleRefreshDashboard}
+                                sx={{
+                                  '&:disabled': { backgroundColor: theme.palette.primary.main, opacity: 0.6, color: '#ffffff' },
+                                }}
+                              >
+                                {isRefreshingDashboard ? (
+                                  <CircularProgress size={18} sx={{ color: '#ffffff' }} />
+                                ) : (
+                                  <SvgIcon sx={{ fontSize: '18px' }}>
+                                    <FontAwesomeIcon icon={faRefresh} />
+                                  </SvgIcon>
+                                )}
+                              </IconButton>
+                            </Tooltip>
+                            <Typography
+                              variant='body2'
+                              sx={{
+                                fontSize: '14px',
+                                color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                fontWeight: 400,
+                              }}
+                            >
+                              Last refreshed: {formatLastRefreshed(dashboardUpdatedAt)}
+                            </Typography>
+                          </Stack>
+                        )}
+
+                        {/* Action Buttons: Filter (left), then Edit Query, Edit Mappings, Refresh */}
+
                       </Stack>
-                      <Box sx={{ width: '100%', px: 2, pt: 8 }}>
+                      <Box sx={{ width: '100%', px: 2 }}>
                         <DynamicGraphs visualData={dashboardState} dashboardId={selectedDashboard?.dashboard_id || null} onChartChatClick={handleChartChatClick} />
                       </Box>
                     </Box>
@@ -3867,7 +3805,7 @@ const Page = () => {
 
                       <Scrollbar
                         sx={{
-                          height: isPromoCardMinimized ? 'calc(100vh - 400px)' : {lg: 'calc(100vh - 240px)', xs: 'calc(100vh - 390px)'},
+                          height: isPromoCardMinimized ? 'calc(100vh - 400px)' : { lg: 'calc(100vh - 240px)', xs: 'calc(100vh - 390px)' },
                           overflowX: 'hidden',
                           width: '100%',
                           '& .simplebar-scrollbar:before': {
@@ -5132,7 +5070,7 @@ const Page = () => {
                                                             lineHeight: isMobileScreen ? 1.3 : 1,
                                                           }}
                                                         >
-                                                {dashboard.dashboard_name}
+                                                          {dashboard.dashboard_name}
                                                         </Typography>
                                                       </Paper>
                                                     </Grid>
@@ -6444,7 +6382,7 @@ const Page = () => {
           onClose={handleFilterPanelClose}
           onApplyFilters={handleDashboardFilterApply}
           filterCategories={dashboardFilterCategories}
-          onDockChange={() => {}}
+          onDockChange={() => { }}
           appliedFilters={dashboardAppliedFilters}
         />
       )}

@@ -9,7 +9,7 @@ import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay } from 'src/
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesSummaryView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faEyeSlash, faColumns, faSquare, faXmark, faEllipsis, faEllipsisVertical, faListCheck, faRightLeft, faPenToSquare, faArrowUpShortWide, faArrowDownWideShort, faClockRotateLeft } from '@fortawesome/pro-regular-svg-icons';
+import { faEye, faEyeSlash, faColumns, faSquare, faXmark, faEllipsis, faEllipsisVertical, faListCheck, faRightLeft, faPenToSquare, faArrowUpShortWide, faArrowDownWideShort, faClockRotateLeft, faExpandWide, faArrowDownLeftAndArrowUpRightToCenter, faArrowUpRightAndArrowDownLeftFromCenter, faArrowsLeftRightToLine } from '@fortawesome/pro-regular-svg-icons';
 import './styles/copied-graph2.css';
 import { Theme } from '@mui/system/createTheme/createTheme';
 import { augmentAiApi } from 'src/app/api/augment-ai';
@@ -1148,7 +1148,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
                       </IconButton>
                     </Tooltip>
                   )}
-                  <Tooltip title={isFullWidth ? 'Switch to 2 columns (50% width)' : 'Switch to 1 column (100% width)'} arrow>
+                  <Tooltip title={isFullWidth ? 'Switch to 2 columns (Minimize)' : 'Switch to 1 column (Maximize)'} arrow>
                     <IconButton
                       onClick={() => toggleFullWidth(idx, totalCharts)}
                       size='small'
@@ -1161,7 +1161,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
                       }}
                     >
                       <SvgIcon sx={{ fontSize: '20px !important' }}>
-                        <FontAwesomeIcon icon={isFullWidth ? faSquare : faColumns} />
+                        <FontAwesomeIcon icon={isFullWidth ? faArrowDownLeftAndArrowUpRightToCenter : faExpandWide} />
                       </SvgIcon>
                     </IconButton>
                   </Tooltip>
@@ -1171,7 +1171,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
                       buttonIcon={faEllipsisVertical}
                       iconButtonColor='text.secondary'
                       menuIconColor='primary'
-                      buttonIconSizeXS={16}
+                      buttonIconSizeXS={20}
                       buttonIconSizeLG={20}
                       menuIconSizeXS={16}
                       menuIconSizeLG={18}
@@ -1505,8 +1505,9 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
     return result;
   };
 
-  // Split KPIs into rows of 2 items so layout is always 2 columns
-  const kpiChunks = splitIntoChunks(dashboardData.kpis, 2);
+  // Show 4 per row when no KPI has a description, otherwise 2 per row
+  const hasAnyDescription = dashboardData.kpis.some((kpi: any) => kpi.description);
+  const kpiChunks = splitIntoChunks(dashboardData.kpis, hasAnyDescription ? 2 : 4);
   const getRowClass = () => {
     const kpiCount = dashboardData.kpis.length;
     if (kpiCount === 1) return 'single-kpi';
@@ -1571,7 +1572,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
                   }}
                   onClick={() =>
                     dashboardId &&
-                    handleDrilldown('kpi', index * 2 + idx, kpi.value, {
+                    handleDrilldown('kpi', index * (hasAnyDescription ? 2 : 4) + idx, kpi.value, {
                       title: kpi.title,
                       description: kpi.description,
                       dimension_column: kpi.dimension_column,
@@ -1581,16 +1582,19 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
                 >
                   {kpi.value}
                 </Typography>
-                <Divider sx={{ color: 'grey.300' }} />
-                <Typography
-                  variant='body2'
-                  sx={{
-                    fontSize: '12px',
-                    mt: 1,
-                  }}
-                >
-                  {kpi.description}
-                </Typography>
+                {kpi.description && <>
+                  <Divider sx={{ color: 'grey.300' }} />
+                  <Typography
+                    variant='body2'
+                    sx={{
+                      fontSize: '12px',
+                      mt: 1,
+                    }}
+                  >
+                    {kpi.description}
+                  </Typography>
+                </>
+                }
               </CardContent>
             </Card>
           ))}
