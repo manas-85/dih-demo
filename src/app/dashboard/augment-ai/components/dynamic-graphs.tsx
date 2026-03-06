@@ -1,15 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Card, CardContent, Typography, Divider, Stack, Box, useTheme, useMediaQuery, IconButton, SvgIcon, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, Button, CircularProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper } from '@mui/material';
+import { Card, CardContent, Typography, Divider, Stack, Box, useTheme, useMediaQuery, Button, IconButton, SvgIcon, Tooltip, CircularProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper } from '@mui/material';
+import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { GridColDef, GridDensity, GridPaginationModel } from '@mui/x-data-grid-pro';
 import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesSummaryView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faEyeSlash, faColumns, faSquare, faXmark, faEllipsis, faEllipsisVertical, faListCheck, faRightLeft, faPenToSquare, faArrowUpShortWide, faArrowDownWideShort, faClockRotateLeft, faExpandWide, faArrowDownLeftAndArrowUpRightToCenter, faArrowUpRightAndArrowDownLeftFromCenter, faArrowsLeftRightToLine } from '@fortawesome/pro-regular-svg-icons';
+import { faEye, faEyeSlash, faEllipsisVertical, faPenToSquare, faExpandWide, faArrowDownLeftAndArrowUpRightToCenter, faTimes } from '@fortawesome/pro-regular-svg-icons';
 import './styles/copied-graph2.css';
 import { Theme } from '@mui/system/createTheme/createTheme';
 import { augmentAiApi } from 'src/app/api/augment-ai';
@@ -419,68 +420,95 @@ const DashboardTable = ({ table }: { table: any }) => {
   );
 };
 
-// Drilldown Modal Component with Server-Side Pagination
+// Drilldown Drawer Component with Server-Side Pagination
+const ROWS_PER_PAGE = 50;
+
+const TOOLBAR_SLOTS = {
+  toolbar: CustomToolbar,
+  noRowsOverlay: CustomNoRowsOverlay,
+  noResultsOverlay: CustomNoResultOverlay,
+};
+
+const buildColumns = (columns: string[]): GridColDef[] =>
+  columns.map((col) => ({
+    field: col,
+    headerName: col,
+    type: 'string' as const,
+    flex: 1,
+    minWidth: Math.max(150, col.length * 11 + 40),
+    headerAlign: 'left' as const,
+    align: 'left' as const,
+  }));
+
+const buildRows = (data: any[], columns: string[]) =>
+  data.map((row: any, rowIdx: number) => {
+    const rowObj: Record<string, any> = { id: rowIdx };
+    columns.forEach((col) => {
+      rowObj[col] = row[col] != null ? String(row[col]) : '';
+    });
+    return rowObj;
+  });
+
 const DrilldownModal = ({
   isOpen,
   onClose,
   dataframes,
-  elementType,
-  elementIndex,
+  drilldownName,
   dashboardId,
-  clickedValue,
-  clickedData,
+  isLoadingData,
   onFetchPage,
-  theme,
 }: {
   isOpen: boolean;
   onClose: () => void;
   dataframes: any[] | null;
-  elementType: string | null;
-  elementIndex: number | null;
+  drilldownName: string;
   dashboardId?: string | null;
-  clickedValue: any;
-  clickedData: any;
+  isLoadingData: boolean;
   onFetchPage?: (page: number, pageSize: number) => Promise<any>;
-  theme: any;
 }) => {
   const [loading, setLoading] = useState<Record<number, boolean>>({});
   const [dataframesState, setDataframesState] = useState<any[]>(dataframes || []);
   const [paginationModels, setPaginationModels] = useState<Record<number, GridPaginationModel>>({});
-  const [density, setDensity] = useState<GridDensity>('standard');
+  const [density, setDensity] = useState<GridDensity>('compact');
   const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
-  const rowsPerPage = 50;
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const hasServerPagination = !!(onFetchPage && dashboardId);
 
   useEffect(() => {
     if (isOpen && dataframes) {
       const initialModels: Record<number, GridPaginationModel> = {};
       dataframes.forEach((df, idx) => {
         initialModels[idx] = {
-          page: (df.current_page || 1) - 1, // DataGrid uses 0-based pages
-          pageSize: df.page_size || rowsPerPage,
+          page: (df.current_page || 1) - 1,
+          pageSize: df.page_size || ROWS_PER_PAGE,
         };
       });
       setPaginationModels(initialModels);
       setDataframesState(dataframes);
+      setSearchQuery('');
     }
   }, [isOpen, dataframes]);
 
-  if (!isOpen) return null;
+  const handleSearchSubmit = useCallback((value: string) => {
+    setSearchQuery(value);
+  }, []);
 
-  const handlePaginationModelChange = async (dfIndex: number, model: GridPaginationModel) => {
-    const newPage = model.page + 1; // Convert 0-based to 1-based for API
-
-    if (!onFetchPage || !dashboardId) {
+  const handlePaginationModelChange = useCallback(async (dfIndex: number, model: GridPaginationModel) => {
+    if (!hasServerPagination) {
       setPaginationModels(prev => ({ ...prev, [dfIndex]: model }));
       return;
     }
 
     setLoading(prev => ({ ...prev, [dfIndex]: true }));
     try {
-      const result = await onFetchPage(newPage, model.pageSize);
-      if (result && result.dataframes && result.dataframes[dfIndex]) {
-        const updatedDataframes = [...dataframesState];
-        updatedDataframes[dfIndex] = result.dataframes[dfIndex];
-        setDataframesState(updatedDataframes);
+      const result = await onFetchPage!(model.page + 1, model.pageSize);
+      if (result?.dataframes?.[dfIndex]) {
+        setDataframesState(prev => {
+          const updated = [...prev];
+          updated[dfIndex] = result.dataframes[dfIndex];
+          return updated;
+        });
         setPaginationModels(prev => ({ ...prev, [dfIndex]: model }));
       }
     } catch (error) {
@@ -488,167 +516,120 @@ const DrilldownModal = ({
     } finally {
       setLoading(prev => ({ ...prev, [dfIndex]: false }));
     }
-  };
+  }, [hasServerPagination, onFetchPage]);
 
-  const buildColumns = (columns: string[]): GridColDef[] =>
-    columns.map((col) => ({
-      field: col,
-      headerName: col,
-      type: 'string',
-      flex: 1,
-      minWidth: Math.max(150, col.length * 11 + 40),
-      headerAlign: 'left',
-      align: 'left',
-    }));
+  const subTitle = useMemo(() => {
+    if (isLoadingData || !dataframesState?.length) return '';
+    const df = dataframesState[0];
+    const totalRows = df.total_rows || df.row_count || 0;
+    const tableName = df.table_name || 'Data';
+    let text = `${tableName} - ${totalRows} rows`;
+    if (df.filtered && df.filter_value) {
+      text += ` (Filtered by: "${df.filter_value}"${df.filter_column ? ` on ${df.filter_column}` : ''})`;
+    }
+    return text;
+  }, [isLoadingData, dataframesState]);
 
-  const buildRows = (data: any[], columns: string[]) =>
-    data.map((row: any, rowIdx: number) => {
-      const rowObj: Record<string, any> = { id: rowIdx };
-      columns.forEach((col) => {
-        rowObj[col] = row[col] !== null && row[col] !== undefined ? String(row[col]) : '';
-      });
-      return rowObj;
-    });
+  const toolbarSlotProps = useMemo(() => ({
+    toolbar: {
+      loadingState: false,
+      showSearchBar: true,
+      enableRealTimeFiltering: false,
+      onSearchSubmit: handleSearchSubmit,
+      showColumnsButton: true,
+      showDensitySelector: true,
+      showExportButton: true,
+      showFilterButton: false,
+      showEllipsisButton: false,
+      showEllipsisMenuButton: false,
+      setColumnsButtonEl,
+    } as any,
+    panel: {
+      anchorEl: columnsButtonEl,
+      placement: 'bottom-end' as const,
+    },
+  }), [columnsButtonEl, handleSearchSubmit]);
+
+  if (!isOpen) return null;
 
   return (
-    <Dialog
-      open={isOpen}
+    <CustomDrawer
+      isOpen={isOpen}
       onClose={onClose}
-      maxWidth="lg"
-      fullWidth
-      PaperProps={{
-        sx: {
-          height: 'auto',
-          maxHeight: '90vh',
-          display: 'flex',
-          flexDirection: 'column',
-          backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
-        },
-      }}
-    >
-      <DialogTitle
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          borderBottom: `1px solid ${theme.palette.divider}`,
-          flexShrink: 0,
-          py: 2,
-          px: 3,
-        }}
-      >
-        <Typography variant="h6" sx={{ fontWeight: 600 }}>
-          Drilldown Data - {elementType === 'kpi' ? 'KPI' : 'Chart'} {elementIndex !== null ? elementIndex + 1 : ''}
-        </Typography>
+      title={`Drilldown Data - ${drilldownName}`}
+      subTitle={subTitle}
+      titleVariant="h6"
+      titleColor="text.primary"
+      subTitleVariant="body2"
+      subTitleColor="text.secondary"
+      drawerWidth="95%"
+      contentPadding={0}
+      actionButton={
         <IconButton onClick={onClose} size="small">
           <SvgIcon>
-            <FontAwesomeIcon icon={faXmark} />
+            <FontAwesomeIcon icon={faTimes} />
           </SvgIcon>
         </IconButton>
-      </DialogTitle>
-      <DialogContent
-        sx={{
-          flex: 1,
-          overflowY: 'auto',
-          overflowX: 'hidden',
-          px: 3,
-          py: 3,
-          pb: 0,
-          minHeight: 0,
-          mt: 2,
-        }}
-      >
-        {dataframesState && dataframesState.length > 0 ? (
-          dataframesState.map((df, idx) => {
-            const totalRows = df.total_rows || df.row_count || 0;
-            const pageData = df.data || [];
-            const columns = df.columns || [];
-            const hasServerPagination = !!(onFetchPage && dashboardId);
-            const totalPages = df.total_pages || 1;
-            const paginationModel = paginationModels[idx] || {
-              page: (df.current_page || 1) - 1,
-              pageSize: df.page_size || rowsPerPage,
-            };
+      }
+      content={
+        <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+          {isLoadingData ? (
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, gap: 2 }}>
+              <CircularProgress size={28} />
+              <Typography variant="body2" color="text.secondary">Loading drilldown data...</Typography>
+            </Box>
+          ) : dataframesState.length > 0 ? (
+            dataframesState.map((df, idx) => {
+              const columns = df.columns || [];
+              const totalRows = df.total_rows || df.row_count || 0;
+              const paginationModel = paginationModels[idx] || {
+                page: (df.current_page || 1) - 1,
+                pageSize: df.page_size || ROWS_PER_PAGE,
+              };
+              const allRows = buildRows(df.data || [], columns);
+              const filteredRows = searchQuery
+                ? allRows.filter((row) => {
+                  const query = searchQuery.toLowerCase();
+                  return columns.some((col: string) =>
+                    String(row[col] || '').toLowerCase().includes(query)
+                  );
+                })
+                : allRows;
 
-            const gridColumns = buildColumns(columns);
-            const gridRows = buildRows(pageData, columns);
-
-            return (
-              <Box key={idx} sx={{ mb: 1 }}>
-                <Typography variant="h6" sx={{ mb: 2, fontSize: '16px', fontWeight: 600 }}>
-                  {df.table_name || 'Data'} - {totalRows} rows
-                  {df.filtered && df.filter_value && (
-                    <Typography component="span" sx={{ fontSize: '14px', fontWeight: 400, color: 'text.secondary', ml: 1 }}>
-                      (Filtered by: &quot;{df.filter_value}&quot;
-                      {df.filter_column ? ` on ${df.filter_column}` : ''})
-                    </Typography>
-                  )}
-                </Typography>
-                <Box sx={{ width: '100%', height: Math.min(500, (gridRows.length + 1) * 52 + 110), mb: 0, borderTop: `1px solid ${theme.palette.divider}` }}>
+              return (
+                <Box key={idx} sx={{ flex: 1, minHeight: 0 }}>
                   <StyledDataGrid
-                    rows={gridRows}
-                    columns={gridColumns}
+                    rows={filteredRows}
+                    columns={buildColumns(columns)}
                     sx={dataGridStylesSummaryView}
                     density={density}
                     onDensityChange={(newDensity) => setDensity(newDensity as GridDensity)}
                     loading={loading[idx] || false}
                     pagination
-                    paginationMode={hasServerPagination && totalPages > 1 ? 'server' : 'client'}
+                    paginationMode={hasServerPagination && (df.total_pages || 1) > 1 ? 'server' : 'client'}
                     paginationModel={paginationModel}
                     onPaginationModelChange={(model: GridPaginationModel) => handlePaginationModelChange(idx, model)}
                     rowCount={hasServerPagination ? totalRows : undefined}
-                    pageSizeOptions={[rowsPerPage]}
+                    pageSizeOptions={[ROWS_PER_PAGE]}
                     checkboxSelection={false}
                     disableRowSelectionOnClick
                     disableAggregation
                     disableRowGrouping
                     disableColumnMenu
-                    slots={{
-                      toolbar: CustomToolbar,
-                      noRowsOverlay: CustomNoRowsOverlay,
-                      noResultsOverlay: CustomNoResultOverlay,
-                    }}
-                    slotProps={{
-                      toolbar: {
-                        loadingState: false,
-                        showSearchBar: false,
-                        showColumnsButton: true,
-                        showDensitySelector: true,
-                        showExportButton: true,
-                        showFilterButton: false,
-                        showEllipsisButton: false,
-                        showEllipsisMenuButton: false,
-                        setColumnsButtonEl,
-                      } as any,
-                      panel: {
-                        anchorEl: columnsButtonEl,
-                        placement: 'bottom-end',
-                      },
-                    }}
+                    slots={TOOLBAR_SLOTS}
+                    slotProps={toolbarSlotProps}
                   />
                 </Box>
-              </Box>
-            );
-          })
-        ) : (
-          <Box sx={{ padding: '24px', textAlign: 'center', color: 'text.secondary' }}>
-            No data available
-          </Box>
-        )}
-      </DialogContent>
-      <DialogActions
-        sx={{
-          borderTop: `1px solid ${theme.palette.divider}`,
-          px: 3,
-          py: 2,
-          flexShrink: 0,
-        }}
-      >
-        <Button onClick={onClose} variant="contained" sx={{ textTransform: 'none' }}>
-          Close
-        </Button>
-      </DialogActions>
-    </Dialog>
+              );
+            })
+          ) : (
+            <Box sx={{ p: 3, textAlign: 'center', color: 'text.secondary' }}>
+              No data available
+            </Box>
+          )}
+        </Box>
+      }
+    />
   );
 };
 
@@ -676,6 +657,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
   const [drilldownModal, setDrilldownModal] = useState<{
     isOpen: boolean;
     dataframes: any[] | null;
+    drilldownName: string;
     elementType: string | null;
     elementIndex: number | null;
     clickedValue: any;
@@ -683,6 +665,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
   }>({
     isOpen: false,
     dataframes: null,
+    drilldownName: '',
     elementType: null,
     elementIndex: null,
     clickedValue: null,
@@ -1450,10 +1433,28 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
       const chart = dashboardData.charts[elementIndex];
       const supportedTypes = ['bar', 'horizontal_bar', 'line_bar', 'pie', 'donut', 'line', 'bubble', 'scatter', 'stacked_bar', 'area'];
       if (!supportedTypes.includes(chart.type)) {
-        // Chart type doesn't support drilldown
         return;
       }
     }
+
+    // Get the element name for the drawer title
+    let drilldownName = '';
+    if (elementType === 'chart' && dashboardData.charts && dashboardData.charts[elementIndex]) {
+      drilldownName = dashboardData.charts[elementIndex].title || `Chart ${elementIndex + 1}`;
+    } else if (elementType === 'kpi' && dashboardData.kpis && dashboardData.kpis[elementIndex]) {
+      drilldownName = dashboardData.kpis[elementIndex].title || `KPI ${elementIndex + 1}`;
+    }
+
+    // Open drawer immediately with loading state
+    setDrilldownModal({
+      isOpen: true,
+      dataframes: null,
+      drilldownName,
+      elementType,
+      elementIndex,
+      clickedValue,
+      clickedData,
+    });
 
     // Extract query_index from the element if available
     let queryIndex = null;
@@ -1472,26 +1473,22 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
         clicked_value: clickedValue,
         clicked_data: clickedData,
         query_index: queryIndex,
-        page: 1, // Start with page 1
-        page_size: 50, // Default page size
+        page: 1,
+        page_size: 50,
       });
 
       if (response && response.success) {
-        setDrilldownModal({
-          isOpen: true,
+        setDrilldownModal(prev => ({
+          ...prev,
           dataframes: response.dataframes || [],
-          elementType: elementType,
-          elementIndex: elementIndex,
-          clickedValue: clickedValue,
-          clickedData: clickedData,
-        });
+        }));
       } else {
         console.error('Failed to load drilldown data:', response?.error);
-        alert('Failed to load drilldown data. Please try again.');
+        setDrilldownModal(prev => ({ ...prev, dataframes: [] }));
       }
     } catch (error) {
       console.error('Error loading drilldown data:', error);
-      alert('Error loading drilldown data. Please try again.');
+      setDrilldownModal(prev => ({ ...prev, dataframes: [] }));
     } finally {
       setIsLoadingDrilldown(false);
     }
@@ -1672,13 +1669,14 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
         </Box>
       ) : null}
 
-      {/* Drilldown Modal */}
+      {/* Drilldown Drawer */}
       <DrilldownModal
         isOpen={drilldownModal.isOpen}
         onClose={() =>
           setDrilldownModal({
             isOpen: false,
             dataframes: null,
+            drilldownName: '',
             elementType: null,
             elementIndex: null,
             clickedValue: null,
@@ -1686,46 +1684,11 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
           })
         }
         dataframes={drilldownModal.dataframes}
-        elementType={drilldownModal.elementType}
-        elementIndex={drilldownModal.elementIndex}
+        drilldownName={drilldownModal.drilldownName}
         dashboardId={dashboardId}
-        clickedValue={drilldownModal.clickedValue}
-        clickedData={drilldownModal.clickedData}
+        isLoadingData={isLoadingDrilldown}
         onFetchPage={fetchDrilldownPage}
-        theme={theme}
       />
-
-      {/* Loading overlay for drilldown */}
-      {isLoadingDrilldown && (
-        <Box
-          sx={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.3)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-          }}
-        >
-          <Box
-            sx={{
-              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
-              padding: '20px',
-              borderRadius: '8px',
-              fontSize: '16px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 2,
-            }}
-          >
-            <CircularProgress size={24} />
-          </Box>
-        </Box>
-      )}
     </Box>
   );
 });
