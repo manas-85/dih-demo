@@ -3605,12 +3605,46 @@ const Page = () => {
                         direction='row'
                         justifyContent='flex-end'
                         alignItems='center'
-                        gap={1}
+                        gap={2}
                         sx={{
                           zIndex: 10,
                           px: 3,
                         }}
                       >
+
+                        {dashboardUpdatedAt && (
+                          <Stack direction='row' gap={1} alignItems='center'>
+
+                            <Tooltip title='Refresh'>
+                              <IconButton
+                                size='medium'
+                                disabled={isRefreshingDashboard}
+                                onClick={handleRefreshDashboard}
+                                sx={{
+                                  '&:disabled': { backgroundColor: theme.palette.primary.main, opacity: 0.6, color: '#ffffff' },
+                                }}
+                              >
+                                {isRefreshingDashboard ? (
+                                  <CircularProgress size={18} sx={{ color: '#ffffff' }} />
+                                ) : (
+                                  <SvgIcon sx={{ fontSize: '18px' }}>
+                                    <FontAwesomeIcon icon={faRefresh} />
+                                  </SvgIcon>
+                                )}
+                              </IconButton>
+                            </Tooltip>
+                            <Typography
+                              variant='body2'
+                              sx={{
+                                fontSize: '14px',
+                                color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
+                                fontWeight: 400,
+                              }}
+                            >
+                              Last refreshed: {formatLastRefreshed(dashboardUpdatedAt)}
+                            </Typography>
+                          </Stack>
+                        )}
                         <Stack direction='row' className='dashboard-filter-menu'>
                           {dashboardFilterDefs.length > 0 && (
                             <Button
@@ -3667,39 +3701,6 @@ const Page = () => {
                           {/* Last Refreshed Text */}
 
                         </Stack>
-                        {dashboardUpdatedAt && (
-                          <Stack direction='row' gap={1} alignItems='center'>
-
-                            <Tooltip title='Refresh'>
-                              <IconButton
-                                size='medium'
-                                disabled={isRefreshingDashboard}
-                                onClick={handleRefreshDashboard}
-                                sx={{
-                                  '&:disabled': { backgroundColor: theme.palette.primary.main, opacity: 0.6, color: '#ffffff' },
-                                }}
-                              >
-                                {isRefreshingDashboard ? (
-                                  <CircularProgress size={18} sx={{ color: '#ffffff' }} />
-                                ) : (
-                                  <SvgIcon sx={{ fontSize: '18px' }}>
-                                    <FontAwesomeIcon icon={faRefresh} />
-                                  </SvgIcon>
-                                )}
-                              </IconButton>
-                            </Tooltip>
-                            <Typography
-                              variant='body2'
-                              sx={{
-                                fontSize: '14px',
-                                color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.6)',
-                                fontWeight: 400,
-                              }}
-                            >
-                              Last refreshed: {formatLastRefreshed(dashboardUpdatedAt)}
-                            </Typography>
-                          </Stack>
-                        )}
 
                         {/* Action Buttons: Filter (left), then Edit Query, Edit Mappings, Refresh */}
 
