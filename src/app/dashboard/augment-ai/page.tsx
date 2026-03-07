@@ -5155,6 +5155,7 @@ const Page = () => {
                     }, 50);
                   }}
                   onFileUpload={(uploadedFiles) => {
+                    setFiles(uploadedFiles);
                     // File upload submission
                     if (submittedQuery && fullResponse) {
                       const newId = `conv-${Date.now()}-${Math.random()}`;
