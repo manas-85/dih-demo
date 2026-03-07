@@ -13,7 +13,7 @@ COPY package.json pnpm-lock.yaml ./
 # Install dependencies with optimizations
 RUN pnpm config set store-dir /app/.pnpm-store && \
     pnpm config set "@fortawesome:registry" https://npm.fontawesome.com/ && \
-    pnpm config set "//npm.fontawesome.com/:_authToken" C8AC1068-6206-4D26-BB36-6FBEB7701FFE && \
+    pnpm config set "//npm.fontawesome.com/:_authToken" 51997875-3BC0-44A3-9267-246F3539448E && \
     pnpm i --frozen-lockfile
 
 # Rebuild the source code only when needed
