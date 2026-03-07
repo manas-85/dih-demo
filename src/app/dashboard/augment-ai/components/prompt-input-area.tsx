@@ -178,7 +178,7 @@ export default function PromptInputArea({
               files={files}
               onDrop={(accepted: File[]) => {
                 setFiles(accepted);
-                // Auto-submit when file is uploaded
+                // Auto-submit on drop for Safety, Asset, and Lease so parent runs progress bar and API
                 if (isFileUploadMode && accepted.length > 0) {
                   onFileUpload(accepted);
                 }
