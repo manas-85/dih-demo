@@ -178,8 +178,8 @@ export default function PromptInputArea({
               files={files}
               onDrop={(accepted: File[]) => {
                 setFiles(accepted);
-                // Auto-submit for Safety and Asset, manual submit for Lease
-                if (isFileUploadMode && accepted.length > 0 && toggleOption !== 'Lease') {
+                // Auto-submit when file is uploaded
+                if (isFileUploadMode && accepted.length > 0) {
                   onFileUpload(accepted);
                 }
               }}
