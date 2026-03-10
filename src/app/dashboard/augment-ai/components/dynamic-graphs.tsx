@@ -10,11 +10,10 @@ import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay } from 'src/
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesSummaryView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faEyeSlash, faEllipsisVertical, faPenToSquare, faExpandWide, faArrowDownLeftAndArrowUpRightToCenter, faTimes } from '@fortawesome/pro-regular-svg-icons';
+import { faComment, faEye, faEyeSlash, faEllipsisVertical, faPenToSquare, faExpandWide, faArrowDownLeftAndArrowUpRightToCenter, faTimes } from '@fortawesome/pro-regular-svg-icons';
 import './styles/copied-graph2.css';
 import { Theme } from '@mui/system/createTheme/createTheme';
 import { augmentAiApi } from 'src/app/api/augment-ai';
-import { faComment } from '@fortawesome/pro-light-svg-icons';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 
 // Light mode color palette (brand colors)
