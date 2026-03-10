@@ -62,6 +62,10 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
   const currentVisualDataRef = useRef<any>(null);
   const userScrolledRightRef = useRef(false);
   const userScrolledLeftRef = useRef(false);
+  const scrollIdleTimerLeftRef = useRef<NodeJS.Timeout | null>(null);
+  const scrollIdleTimerRightRef = useRef<NodeJS.Timeout | null>(null);
+  const leftRafRef = useRef<number | null>(null);
+  const rightRafRef = useRef<number | null>(null);
 
   // Side nav state for legend positioning
   const [sideNavOpen, setSideNavOpen] = useState(false);
@@ -75,42 +79,77 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
     }
   }, []);
 
-  // Helper to check if a scroll container is near the bottom
-  const isNearBottom = (el: HTMLElement, threshold = 50) => {
-    return el.scrollHeight - el.scrollTop - el.clientHeight < threshold;
-  };
-
-  // Auto-scroll thinking section (left panel) during streaming — stops if user scrolls up
+  // ── Auto-scroll: left panel (thinking) ─────────────────────────────────────
   useEffect(() => {
-    if (thinkingContainerRef.current && (isThinkingStreaming || thinkingContent)) {
-      if (!userScrolledLeftRef.current) {
-        const container = thinkingContainerRef.current;
-        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
-      }
+    if (!isThinkingStreaming) {
+      if (leftRafRef.current) cancelAnimationFrame(leftRafRef.current);
+      return;
     }
-  }, [thinkingContent, isThinkingStreaming]);
+    let active = true;
+    const tick = () => {
+      if (!active) return;
+      if (!userScrolledLeftRef.current && thinkingContainerRef.current) {
+        thinkingContainerRef.current.scrollTo({ top: thinkingContainerRef.current.scrollHeight, behavior: 'auto' });
+      }
+      leftRafRef.current = requestAnimationFrame(tick);
+    };
+    leftRafRef.current = requestAnimationFrame(tick);
+    return () => { active = false; if (leftRafRef.current) cancelAnimationFrame(leftRafRef.current); };
+  }, [isThinkingStreaming]);
 
-  // Auto-scroll response section (right panel) during streaming — stops if user scrolls up
+  // ── Auto-scroll: right panel (response) ────────────────────────────────────
   useEffect(() => {
-    if (responseContainerRef.current && (isStreaming || currentResponse)) {
-      if (!userScrolledRightRef.current) {
-        const container = responseContainerRef.current;
-        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
-      }
+    if (!isStreaming) {
+      if (rightRafRef.current) cancelAnimationFrame(rightRafRef.current);
+      return;
     }
-  }, [currentResponse, isStreaming, chatHistory.length]);
+    let active = true;
+    const tick = () => {
+      if (!active) return;
+      if (!userScrolledRightRef.current && responseContainerRef.current) {
+        responseContainerRef.current.scrollTo({ top: responseContainerRef.current.scrollHeight, behavior: 'auto' });
+      }
+      rightRafRef.current = requestAnimationFrame(tick);
+    };
+    rightRafRef.current = requestAnimationFrame(tick);
+    return () => { active = false; if (rightRafRef.current) cancelAnimationFrame(rightRafRef.current); };
+  }, [isStreaming]);
 
-  // Scroll handlers: detect when user manually scrolls away from bottom
-  const handleLeftPanelScroll = useCallback(() => {
-    if (thinkingContainerRef.current) {
-      userScrolledLeftRef.current = !isNearBottom(thinkingContainerRef.current);
+  // Scroll handlers: detect user scroll-up, pause auto-scroll, resume after 10s idle
+  const handleLeftPanelScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 50;
+    if (!isNearBottom) {
+      userScrolledLeftRef.current = true;
+      if (scrollIdleTimerLeftRef.current) clearTimeout(scrollIdleTimerLeftRef.current);
+      scrollIdleTimerLeftRef.current = setTimeout(() => { userScrolledLeftRef.current = false; }, 10_000);
+    } else {
+      userScrolledLeftRef.current = false;
+      if (scrollIdleTimerLeftRef.current) { clearTimeout(scrollIdleTimerLeftRef.current); scrollIdleTimerLeftRef.current = null; }
     }
   }, []);
 
-  const handleRightPanelScroll = useCallback(() => {
-    if (responseContainerRef.current) {
-      userScrolledRightRef.current = !isNearBottom(responseContainerRef.current);
+  const handleRightPanelScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 50;
+    if (!isNearBottom) {
+      userScrolledRightRef.current = true;
+      if (scrollIdleTimerRightRef.current) clearTimeout(scrollIdleTimerRightRef.current);
+      scrollIdleTimerRightRef.current = setTimeout(() => { userScrolledRightRef.current = false; }, 10_000);
+    } else {
+      userScrolledRightRef.current = false;
+      if (scrollIdleTimerRightRef.current) { clearTimeout(scrollIdleTimerRightRef.current); scrollIdleTimerRightRef.current = null; }
     }
+  }, []);
+
+  // Cleanup timers on unmount
+  useEffect(() => {
+    return () => {
+      if (scrollIdleTimerLeftRef.current) clearTimeout(scrollIdleTimerLeftRef.current);
+      if (scrollIdleTimerRightRef.current) clearTimeout(scrollIdleTimerRightRef.current);
+      if (leftRafRef.current) cancelAnimationFrame(leftRafRef.current);
+      if (rightRafRef.current) cancelAnimationFrame(rightRafRef.current);
+    };
   }, []);
 
   // Build chart context string for API
