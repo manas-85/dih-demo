@@ -201,6 +201,20 @@ const Page = () => {
     }
   }, [showSnackbar]);
 
+  const handleRemoveCsvFile = useCallback(
+    async (filename: string) => {
+      const remaining = uploadedCsvFile?.filter((f) => f.filename !== filename) ?? [];
+      if (remaining.length === 0) {
+        // Last file removed — clear backend session
+        await clearCSVData();
+      } else {
+        setUploadedCsvFile(remaining);
+        setCsvUploadLabel(`${remaining.length} file(s)`);
+      }
+    },
+    [uploadedCsvFile, clearCSVData]
+  );
+
   const isModuleWithAPI = (option: string): boolean => {
     return (
       option === 'Hub' ||
@@ -5211,6 +5225,7 @@ const Page = () => {
                   isUploadingCsv={isUploadingCsv}
                   onCsvUpload={handleCSVUpload}
                   onClearCsv={clearCSVData}
+                  onRemoveCsvFile={handleRemoveCsvFile}
                   inputContainerRef={inputContainerRef}
                 />
               )}
