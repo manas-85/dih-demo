@@ -32,7 +32,7 @@ interface PromptInputAreaProps {
   onRemoveCsvFile?: (filename: string) => void;
 }
 
-export default function PromptInputArea({
+function PromptInputArea({
   toggleOption,
   isMobileScreen,
   searchInput,
@@ -448,4 +448,6 @@ export default function PromptInputArea({
     </Box>
   );
 }
+
+export default React.memo(PromptInputArea);
 

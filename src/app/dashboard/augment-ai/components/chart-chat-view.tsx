@@ -21,9 +21,11 @@ import { getEChartOption } from './dynamic-graphs';
 import DynamicGraphs from './dynamic-graphs';
 import AssistantStepsSection from './assistant-steps-section';
 import { augmentAiApi } from 'src/app/api/augment-ai';
+import { generateUUID } from 'src/lib/utils/api-helpers';
+import type { ChartItem, VisualData } from '../types/augment-ai';
 
 interface ChartChatViewProps {
-  chart: any;
+  chart: ChartItem;
   onBack: () => void;
 }
 
@@ -36,8 +38,8 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
   // Chat state
   const [inputValue, setInputValue] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
-  const [chatHistory, setChatHistory] = useState<Array<{ role: 'user' | 'assistant'; content: string; visuals?: any }>>([]);
-  const [currentVisualData, setCurrentVisualData] = useState<any>(null);
+  const [chatHistory, setChatHistory] = useState<Array<{ role: 'user' | 'assistant'; content: string; visuals?: VisualData | null }>>([]);
+  const [currentVisualData, setCurrentVisualData] = useState<VisualData | null>(null);
 
   // Streaming state
   const [currentResponse, setCurrentResponse] = useState('');
@@ -110,14 +112,6 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
       userScrolledRightRef.current = !isNearBottom(responseContainerRef.current);
     }
   }, []);
-
-  const generateUUID = () => {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-      const r = (Math.random() * 16) | 0;
-      const v = c === 'x' ? r : (r & 0x3) | 0x8;
-      return v.toString(16);
-    });
-  };
 
   // Build chart context string for API
   const buildChartContext = useCallback(() => {
@@ -292,7 +286,7 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                 });
               }
             } catch (error) {
-              console.error('Error parsing thinking event data:', error);
+              // silently handled
             }
           } else if (eventType === 'content_block_delta' && eventData) {
             try {
@@ -311,7 +305,7 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                       setCurrentVisualData(parsedVisuals);
                     }
                   } catch (e) {
-                    console.error('Error parsing visual data:', e);
+                    // silently handled
                   }
                 } else if (!text.includes('"__description__"') && !text.match(/^\s*\{"email":/)) {
                   completeResponse += text;
@@ -319,7 +313,7 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                 }
               }
             } catch (error) {
-              console.error('Error parsing content event data:', error);
+              // silently handled
             }
           } else if (eventType === 'content_block_stop' || eventType === 'message_stop') {
             if (thinkingStartTimeRef.current !== null) {
@@ -344,9 +338,9 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
           { role: 'assistant', content: completeResponse },
         ];
       }
-    } catch (error: any) {
-      if (error.name !== 'AbortError') {
-        console.error('Chart chat error:', error);
+    } catch (error: unknown) {
+      const err = error as { name?: string };
+      if (err.name !== 'AbortError') {
         setCurrentResponse('An error occurred while generating the response. Please try again.');
         setChatHistory(prev => [...prev, { role: 'assistant', content: 'An error occurred. Please try again.' }]);
       }
@@ -863,4 +857,4 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
   );
 };
 
-export default ChartChatView;
+export default React.memo(ChartChatView);

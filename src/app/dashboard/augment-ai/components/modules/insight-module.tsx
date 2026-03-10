@@ -5,6 +5,7 @@ import { Box, CircularProgress } from '@mui/material';
 import Response from '../response';
 import DynamicGraphs from '../dynamic-graphs';
 import { augmentAiApi } from '@/app/api/augment-ai';
+import { generateUUID } from 'src/lib/utils/api-helpers';
 
 interface InsightModuleProps {
   submittedQuery: string;
@@ -72,13 +73,6 @@ const InsightModule: React.FC<InsightModuleProps> = ({
         })).filter(msg => msg.question || msg.response),
       } : null;
 
-      console.log('📊 Insight API Call:', {
-        question,
-        chat_id,
-        is_follow_up: isActualFollowUp,
-        history_length: conversationContext.length,
-      });
-
       const response = await augmentAiApi.queryInsight({
         message: question,
         chat_id: chat_id,
@@ -98,7 +92,6 @@ const InsightModule: React.FC<InsightModuleProps> = ({
 
       while (true) {
         if (controller.signal.aborted) {
-          console.log('🚫 Fetch was aborted mid-stream');
           break;
         }
 
@@ -120,17 +113,11 @@ const InsightModule: React.FC<InsightModuleProps> = ({
 
             while ((match = scriptRegex.exec(chunk)) !== null) {
               const scriptContent = match[1].trim();
-              console.log('📊 Script content found, length:', scriptContent.length);
               const parsedVisuals = JSON.parse(scriptContent);
-              console.log('📊 Parsed visuals:', parsedVisuals);
-              console.log('📊 KPIs count:', parsedVisuals.kpis?.length || 0);
-              console.log('📊 Charts count:', parsedVisuals.charts?.length || 0);
               setVisualData(parsedVisuals);
-              console.log('✅ Visual data SET in state');
             }
           } catch (error) {
-            console.error('❌ Error parsing visual data:', error);
-            console.error('Chunk that failed:', chunk.substring(0, 500));
+            // silently handled
           }
         } else {
           // Accumulate text response (excluding __description__ markers)
@@ -146,7 +133,6 @@ const InsightModule: React.FC<InsightModuleProps> = ({
           if (chatIdMatch) {
             extractedChatId = chatIdMatch[1];
             onChatIdUpdate(extractedChatId);
-            console.log('✅ New chat_id extracted:', extractedChatId);
           }
         }
       }
@@ -168,38 +154,18 @@ const InsightModule: React.FC<InsightModuleProps> = ({
       ];
       onContextUpdate(updatedContext);
 
-      console.log('✅ Insight API response complete');
-      console.log('📝 Conversation context updated:', updatedContext.length, 'messages');
     } catch (error: any) {
-      if (error.name === 'AbortError') {
-        console.log('Request was aborted');
-      } else {
-        console.error('❌ Error calling Insight API:', error);
+      if (error.name !== 'AbortError') {
         setFullResponse('Error loading response. Please try again.');
       }
       setIsLoading(false);
     }
   };
 
-  // Generate UUID for new chats
-  const generateUUID = () => {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-      const r = (Math.random() * 16) | 0;
-      const v = c === 'x' ? r : (r & 0x3) | 0x8;
-      return v.toString(16);
-    });
-  };
-
   // Handle pending question when assistant steps complete
   useEffect(() => {
     if (assistantStepsDone && pendingQuestion) {
       const isFollowUp = currentChatId !== null && conversationHistory.length > 0;
-      console.log('📊 Calling Insight API:', {
-        question: pendingQuestion,
-        isFollowUp,
-        chat_id: currentChatId,
-        history_length: conversationHistory.length,
-      });
       handleInsightQuery(pendingQuestion, isFollowUp);
       onPendingQuestionClear();
     }
@@ -231,9 +197,7 @@ const InsightModule: React.FC<InsightModuleProps> = ({
           fullResponse={fullResponse}
           shouldStart={true}
           title={submittedQuery}
-          onStreamingComplete={() => {
-            console.log('📝 Insight response streaming complete');
-          }}
+          onStreamingComplete={() => {}}
         />
       )}
 

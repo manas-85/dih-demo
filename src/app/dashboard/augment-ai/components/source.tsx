@@ -406,4 +406,4 @@ const Source = () => {
   );
 };
 
-export default Source;
+export default React.memo(Source);

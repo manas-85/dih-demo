@@ -13,10 +13,14 @@ import DynamicGraphs from './dynamic-graphs';
 import { LiThumbsUp, LiThumbsDown, LiShare } from 'src/icons/li-icons';
 import { yellow } from '@mui/material/colors';
 import './styles/data-table.css';
+import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
 import './styles/copied-graph2.css';
 import dynamic from 'next/dynamic';
 import { augmentAiApi } from 'src/app/api/augment-ai';
 import { paths } from 'src/paths';
+import { generateUUID } from 'src/lib/utils/api-helpers';
+import type { ConversationContextMessage, VisualData, ChartItem, AugmentApiRequest } from '../types/augment-ai';
+import type { ConversationHistoryItem } from '../hooks/use-conversation';
 
 // Dynamically import DataTable to avoid SSR issues
 const DataTable = dynamic(() => import('./data-table'), { ssr: false });
@@ -34,26 +38,26 @@ interface ResponseProps {
   moduleType?: 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse' | 'Mesec - CDD' | 'Performance Inbox';
   submittedQuery?: string;
   currentChatId?: string | null;
-  conversationHistory?: any[];
-  conversationContext?: any[];
+  conversationHistory?: ConversationHistoryItem[];
+  conversationContext?: ConversationContextMessage[];
   pendingQuestion?: string | null;
   assistantStepsDone?: boolean;
   onChatIdUpdate?: (chatId: string) => void;
-  onContextUpdate?: (context: any[]) => void;
+  onContextUpdate?: (context: ConversationContextMessage[]) => void;
   onAssistantComplete?: () => void;
   onPendingQuestionClear?: () => void;
   onThinkingStart?: () => void;
   assistantStepsExpanded?: boolean;
   onResponseUpdate?: (response: string) => void;
   onThinkingUpdate?: (thinking: string) => void;
-  onVisualDataUpdate?: (visualData: any) => void;
+  onVisualDataUpdate?: (visualData: VisualData | null) => void;
   showLikeDislike?: boolean;
   onNewChatCreated?: (model: string) => void; // Callback when a new chat is created (not follow-up)
   onStopHandlerReady?: (handler: () => void) => void; // Callback to expose stop handler to parent
   showSaveDashboard?: boolean; // Show Save Dashboard button
   onSaveDashboard?: (category?: string) => void; // Handler for Save Dashboard button click, with optional category
   isViewingLoadedHistory?: boolean; // Track if viewing loaded chat history (prevents auto-scroll)
-  onChartChatClick?: (chart: any) => void; // Callback when user clicks "Chat with this chart" on a chart card
+  onChartChatClick?: (chart: ChartItem) => void; // Callback when user clicks "Chat with this chart" on a chart card
 }
 
 const Response: React.FC<ResponseProps> = ({
@@ -96,7 +100,7 @@ const Response: React.FC<ResponseProps> = ({
   const [thinkingComplete, setThinkingComplete] = useState<boolean>(false);
   const [thinkingStartTime, setThinkingStartTime] = useState<number | null>(null);
   const [thinkingTimeSeconds, setThinkingTimeSeconds] = useState<number>(0);
-  const [visualData, setVisualData] = useState<any>(null);
+  const [visualData, setVisualData] = useState<VisualData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [categories, setCategories] = useState<string[]>([]);
   const fetchControllerRef = useRef<AbortController | null>(null);
@@ -603,7 +607,8 @@ const Response: React.FC<ResponseProps> = ({
           if (Array.isArray(response)) {
             dashboardArray = response;
           } else if (response && typeof response === 'object') {
-            dashboardArray = (response as any).dashboards || (response as any).data || [];
+            const resp = response as Record<string, unknown>;
+            dashboardArray = (resp.dashboards as typeof dashboardArray) || (resp.data as typeof dashboardArray) || [];
           }
           
           // Extract unique categories from dashboards - only use API category, default to "General" if not provided
@@ -626,7 +631,6 @@ const Response: React.FC<ResponseProps> = ({
           
           setCategories(sortedCategories);
         } catch (error) {
-          console.error('Error fetching categories:', error);
           setCategories(['General']); // Default to "General" if fetch fails
         }
       }
@@ -666,28 +670,19 @@ const Response: React.FC<ResponseProps> = ({
     'Rectifiers are likely to experience the highest number of faults',
   ];
 
-  // Generate UUID for new chats (Insight)
-  const generateUUID = () => {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-      const r = (Math.random() * 16) | 0;
-      const v = c === 'x' ? r : (r & 0x3) | 0x8;
-      return v.toString(16);
-    });
-  };
-
   // Generic function to handle Hub and Agents API streaming (same format)
   const handleAgentQuery = async (question: string, isFollowUp: boolean = false) => {
     // IMMEDIATELY notify parent that API call is starting - show stop button NOW
-    window.dispatchEvent(new CustomEvent('augmentAiApiCallStarted'));
+    useAugmentAiStore.getState().triggerApiCallStarted();
 
     // Map moduleType to API method and name
-    const apiMethodMap: { [key: string]: (request: any, signal?: AbortSignal) => Promise<Response> } = {
-      'Hub': (req: any, sig?: AbortSignal) => augmentAiApi.askHub(req, sig),
-      'Portfolio Compass': (req: any, sig?: AbortSignal) => augmentAiApi.askPortfolioCompass(req, sig),
-      'Resource Intelligence': (req: any, sig?: AbortSignal) => augmentAiApi.askResourceIntelligence(req, sig),
-      'Market Pulse': (req: any, sig?: AbortSignal) => augmentAiApi.askMarketPulse(req, sig),
-      'Mesec - CDD': (req: any, sig?: AbortSignal) => augmentAiApi.askMesecCDD(req, sig),
-      'Performance Inbox': (req: any, sig?: AbortSignal) => augmentAiApi.askPerformanceInbox(req, sig),
+    const apiMethodMap: { [key: string]: (request: AugmentApiRequest, signal?: AbortSignal) => Promise<Response> } = {
+      'Hub': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askHub(req, sig),
+      'Portfolio Compass': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askPortfolioCompass(req, sig),
+      'Resource Intelligence': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askResourceIntelligence(req, sig),
+      'Market Pulse': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askMarketPulse(req, sig),
+      'Mesec - CDD': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askMesecCDD(req, sig),
+      'Performance Inbox': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askPerformanceInbox(req, sig),
     };
     const apiMethod = apiMethodMap[moduleType || 'Hub'];
     const moduleName = moduleType || 'Hub';
@@ -730,15 +725,15 @@ const Response: React.FC<ResponseProps> = ({
 
 
       // Build request payload
-      const requestPayload: any = {
+      const requestPayload: AugmentApiRequest = {
         question: question,
         chat_id: chat_id,
-        history_context: history_context,
+        history_context: history_context as unknown as ConversationContextMessage[],
         is_follow_up: isActualFollowUp,
         is_regeneration: false,
       };
 
-      requestPayload.isCallfromAugmentAI = true;
+      (requestPayload as unknown as Record<string, unknown>).isCallfromAugmentAI = true;
 
       const response = await apiMethod(requestPayload, controller.signal);
 
@@ -845,7 +840,7 @@ const Response: React.FC<ResponseProps> = ({
                   });
                 }
               } catch (error) {
-                console.error('Error parsing thinking event data:', error);
+                // silently handled
               }
             } else if (eventType === 'content_block_delta' && eventData) {
 
@@ -865,7 +860,7 @@ const Response: React.FC<ResponseProps> = ({
                       setVisualData(parsedVisuals);
                       if (onVisualDataUpdate) onVisualDataUpdate(parsedVisuals);
                     } catch (err) {
-                      console.error('Error parsing visual data:', err);
+                      // silently handled
                     }
                   }
                   // Remove parsed script tags from buffer so display text doesn't include raw JSON
@@ -875,7 +870,7 @@ const Response: React.FC<ResponseProps> = ({
                   if (onResponseUpdate) onResponseUpdate(completeResponse);
                 }
               } catch (error) {
-                console.error('Error parsing content event data:', error);
+                // silently handled
               }
             } else if (eventType === 'content_block_stop') {
               if (thinkingStartTimeRef.current !== null) {
@@ -921,10 +916,10 @@ const Response: React.FC<ResponseProps> = ({
 
       // Save response to context (even if aborted - save partial response)
       if (completeResponse) {
-        const updatedContext = [
+        const updatedContext: ConversationContextMessage[] = [
           ...conversationContext,
-          { role: 'user', content: question },
-          { role: 'assistant', content: completeResponse },
+          { role: 'user' as const, content: question },
+          { role: 'assistant' as const, content: completeResponse },
         ];
         if (onContextUpdate) {
           onContextUpdate(updatedContext);
@@ -952,13 +947,13 @@ const Response: React.FC<ResponseProps> = ({
           onStreamingComplete();
         }, 100);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Don't show error if it was an abort
-      if (error?.name === 'AbortError') {
+      const err = error as { name?: string; message?: string };
+      if (err?.name === 'AbortError') {
         // Partial response is already preserved in completeResponse and saved to context
       } else {
-        console.error(`❌ Error calling ${moduleName} API:`, error);
-        const errorMessage = error?.message || 'Error loading response. Please try again.';
+        const errorMessage = err?.message || 'Error loading response. Please try again.';
 
         if (errorMessage.includes('Could not validate credentials') || errorMessage.includes('Authentication failed')) {
           setInternalFullResponse('⚠️ Authentication failed. Please refresh the page and try again. If the problem persists, please log out and log back in.');
@@ -981,7 +976,7 @@ const Response: React.FC<ResponseProps> = ({
 
   const handleInsightQuery = async (question: string, isFollowUp: boolean = false) => {
     // IMMEDIATELY notify parent that API call is starting - show stop button NOW
-    window.dispatchEvent(new CustomEvent('augmentAiApiCallStarted'));
+    useAugmentAiStore.getState().triggerApiCallStarted();
 
     try {
       setInternalFullResponse('');
@@ -1150,7 +1145,7 @@ const Response: React.FC<ResponseProps> = ({
                 });
               }
             } catch (error) {
-              console.error('Error parsing thinking event data:', error);
+              // silently handled
             }
           } else if (eventType === 'content_block_delta' && eventData) {
 
@@ -1178,7 +1173,7 @@ const Response: React.FC<ResponseProps> = ({
 
                     }
                   } catch (error) {
-                    console.error('Error parsing visual data:', error);
+                    // silently handled
                   }
                 } else {
 
@@ -1196,7 +1191,7 @@ const Response: React.FC<ResponseProps> = ({
                 }
               }
             } catch (error) {
-              console.error('Error parsing content event data:', error);
+              // silently handled
             }
           } else if (eventType === 'content_block_stop') {
             if (thinkingStartTimeRef.current !== null) {
@@ -1254,10 +1249,10 @@ const Response: React.FC<ResponseProps> = ({
       }
 
 
-      const updatedContext = [
+      const updatedContext: ConversationContextMessage[] = [
         ...conversationContext,
-        { role: 'user', content: question },
-        { role: 'assistant', content: completeResponse, visuals: visualData },
+        { role: 'user' as const, content: question },
+        { role: 'assistant' as const, content: completeResponse },
       ];
       if (onContextUpdate) {
         onContextUpdate(updatedContext);
@@ -1274,13 +1269,13 @@ const Response: React.FC<ResponseProps> = ({
           onStreamingComplete();
         }, 100);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Don't show error if it was an abort
-      if (error?.name === 'AbortError') {
+      const err = error as { name?: string; message?: string };
+      if (err?.name === 'AbortError') {
         // Partial response is already preserved in completeResponse and saved to context
       } else {
-        console.error('❌ Error calling Insight API:', error);
-        const errorMessage = error?.message || 'Error loading response. Please try again.';
+        const errorMessage = err?.message || 'Error loading response. Please try again.';
 
         if (errorMessage.includes('Could not validate credentials') || errorMessage.includes('Authentication failed')) {
           setInternalFullResponse('⚠️ Authentication failed. Please refresh the page and try again. If the problem persists, please log out and log back in.');
@@ -1349,7 +1344,7 @@ const Response: React.FC<ResponseProps> = ({
       // Follow-up = we have a chat_id AND we have previous conversation context
       const isFollowUp = currentChatId !== null && conversationContext.length > 0;
       // API call is triggered NOW - notify parent to show stop button
-      window.dispatchEvent(new CustomEvent('augmentAiApiCallStarted'));
+      useAugmentAiStore.getState().triggerApiCallStarted();
       handleInsightQuery(pendingQuestion, isFollowUp);
       if (onPendingQuestionClear) {
         onPendingQuestionClear();
@@ -1430,7 +1425,7 @@ const Response: React.FC<ResponseProps> = ({
               data: tableData,
             });
           } catch (e) {
-            console.error('Error parsing table data:', e);
+            // silently handled
           }
         } else if (part.trim()) {
           const textParsed = parseTextContent(part);
@@ -1507,7 +1502,6 @@ const Response: React.FC<ResponseProps> = ({
 
       return { columns, rows };
     } catch (e) {
-      console.error('Error parsing HTML table:', e);
       return null;
     }
   };
@@ -2019,7 +2013,6 @@ const Response: React.FC<ResponseProps> = ({
                     setShareCopied(false);
                   }, 2000);
                 } catch (err) {
-                  console.error('Failed to copy URL:', err);
                   // Fallback for older browsers
                   const textArea = document.createElement('textarea');
                   textArea.value = shareUrl;
@@ -2034,7 +2027,7 @@ const Response: React.FC<ResponseProps> = ({
                       setShareCopied(false);
                     }, 2000);
                   } catch (fallbackErr) {
-                    console.error('Fallback copy failed:', fallbackErr);
+                    // silently handled
                   }
                   document.body.removeChild(textArea);
                 }
@@ -2090,7 +2083,6 @@ const Response: React.FC<ResponseProps> = ({
                     model: model,
                   });
                 } catch (error) {
-                  console.error('❌ Error updating bookmark/pin:', error);
                   // Revert state on error
                   setIsBookmarked(!newBookmarkedState);
                 }
@@ -2151,7 +2143,6 @@ const Response: React.FC<ResponseProps> = ({
                     platform: 1,
                   });
                 } catch (error) {
-                  console.error('❌ Error submitting like feedback:', error);
                   // Revert state on error
                   setIsLiked(!newLikedState);
                 } finally {
@@ -2213,7 +2204,6 @@ const Response: React.FC<ResponseProps> = ({
                     platform: 1,
                   });
                 } catch (error) {
-                  console.error('❌ Error submitting dislike feedback:', error);
                   // Revert state on error
                   setIsDisliked(!newDislikedState);
                 } finally {
@@ -2331,4 +2321,4 @@ const Response: React.FC<ResponseProps> = ({
   );
 };
 
-export default Response;
+export default React.memo(Response);

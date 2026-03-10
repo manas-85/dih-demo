@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
 import {
   Box,
   Stack,
@@ -22,6 +23,7 @@ import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { useSystemScale } from 'src/lib/hooks/use-system-scale';
 import { TruncatedTypography } from './truncated-typography';
 import { TruncatedListItemText } from './truncated-list-item-text';
+import { getModelForToggle } from '../utils/module-mappings';
 
 interface Chat {
   chat_id: string;
@@ -64,35 +66,15 @@ export default function SearchChatsDialog({
   const smallLaptop = useMediaQuery((theme: Theme) => theme.breakpoints.down(1370));
 
   const handleChatClick = (chat: Chat) => {
-    if (typeof window !== 'undefined') {
-      const model =
-        toggleOption === 'Insight'
-          ? 'Athena Insight'
-          : toggleOption === 'Portfolio Compass'
-            ? 'Portfolio Compass'
-            : toggleOption === 'Resource Intelligence'
-              ? 'Resource Intelligence'
-              : toggleOption === 'Market Pulse'
-                ? 'Market Pulse'
-                : toggleOption === 'Mesec - CDD'
-                  ? 'Mesec - CDD'
-                  : toggleOption === 'Performance Inbox'
-                    ? 'Performance Inbox'
-                    : 'Athenahub';
+    const model = getModelForToggle(toggleOption);
+    useAugmentAiStore.getState().triggerLoadChatDetails(
+      chat.chat_id,
+      model,
+      chat.title
+    );
 
-      window.dispatchEvent(
-        new CustomEvent('augmentAiLoadChatDetails', {
-          detail: {
-            chat_id: chat.chat_id,
-            model: model,
-            title: chat.title,
-          },
-        })
-      );
-
-      onChatClick(chat.chat_id, chat.title);
-      onClose();
-    }
+    onChatClick(chat.chat_id, chat.title);
+    onClose();
   };
 
   const handleNewChat = () => {
@@ -323,7 +305,7 @@ export default function SearchChatsDialog({
       button1Text='Close'
       button2Text='Search'
       Button1={onClose}
-      Button2={() => console.log('Search')}
+      Button2={() => {}}
     />
   );
 }

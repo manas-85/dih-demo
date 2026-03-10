@@ -176,4 +176,4 @@ const AssetsResponse: React.FC<AssetsResponseProps> = ({
   );
 };
 
-export default AssetsResponse;
+export default React.memo(AssetsResponse);

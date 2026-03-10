@@ -133,5 +133,5 @@ const QuestionHeader: React.FC<QuestionHeaderProps> = ({
   );
 };
 
-export default QuestionHeader;
+export default React.memo(QuestionHeader);
 
