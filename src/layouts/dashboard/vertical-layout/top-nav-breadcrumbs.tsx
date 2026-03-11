@@ -41,6 +41,7 @@ import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-me
 import { useRouter } from 'src/lib/hooks/use-router';
 import useEnableNotification from 'src/lib/hooks/use-enable-notification';
 import { useAuthStore } from 'src/lib/stores/auth-store';
+import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
 
 const TOP_NAV_HEIGHT = 60;
 const SIDE_NAV_WIDTH = 280;
@@ -98,75 +99,11 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
   const handleClose = () => {
     setplusEl(null);
   };
-  // Get augment-ai sidebar state from localStorage
-  const [augmentAiSidebarExpanded, setAugmentAiSidebarExpanded] = React.useState(true);
+  // Get augment-ai sidebar state from Zustand store
+  const augmentAiSidebarExpanded = useAugmentAiStore((s) => s.sidebarExpanded);
 
-  // Get system sidebar state from localStorage (openDrawer)
-  const [systemSidebarExpanded, setSystemSidebarExpanded] = React.useState(() => {
-    if (typeof window !== 'undefined') {
-      const storedOpenDrawer = localStorage.getItem('openDrawer');
-      return storedOpenDrawer ? JSON.parse(storedOpenDrawer) : true;
-    }
-    return true;
-  });
-
-  React.useEffect(() => {
-    const stored = localStorage.getItem('augmentAiSidebarExpanded');
-    if (stored !== null) {
-      setAugmentAiSidebarExpanded(JSON.parse(stored));
-    }
-  }, []);
-
-  // Sync with open prop (which comes from openDrawer in vertical-layout)
-  React.useEffect(() => {
-    if (open !== undefined) {
-      setSystemSidebarExpanded(open);
-    }
-  }, [open]);
-
-  // Listen for openDrawer changes from localStorage
-  React.useEffect(() => {
-    const handleStorageChange = () => {
-      const storedOpenDrawer = localStorage.getItem('openDrawer');
-      if (storedOpenDrawer !== null) {
-        setSystemSidebarExpanded(JSON.parse(storedOpenDrawer));
-      }
-    };
-
-    // Listen for storage events (when localStorage changes in other tabs/windows)
-    window.addEventListener('storage', handleStorageChange);
-
-    // Poll localStorage periodically to catch changes in same tab
-    const interval = setInterval(() => {
-      const storedOpenDrawer = localStorage.getItem('openDrawer');
-      if (storedOpenDrawer !== null) {
-        const value = JSON.parse(storedOpenDrawer);
-        setSystemSidebarExpanded((prev: boolean) => {
-          if (prev !== value) {
-            return value;
-          }
-          return prev;
-        });
-      }
-    }, 100);
-
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-      clearInterval(interval);
-    };
-  }, []);
-
-  // Listen for sidebar state changes
-  React.useEffect(() => {
-    const handleSidebarChange = (event: Event) => {
-      const customEvent = event as CustomEvent<{ expanded: boolean }>;
-      setAugmentAiSidebarExpanded(customEvent.detail.expanded);
-    };
-    window.addEventListener('augmentAiSidebarToggle', handleSidebarChange);
-    return () => {
-      window.removeEventListener('augmentAiSidebarToggle', handleSidebarChange);
-    };
-  }, []);
+  // System sidebar state from open prop (which comes from openDrawer in vertical-layout)
+  const systemSidebarExpanded = open ?? true;
   const AUGMENT_AI_SIDEBAR_WIDTH = 280;
   const AUGMENT_AI_SIDEBAR_COLLAPSED_WIDTH = 0;
   const augmentAiSidebarWidth = augmentAiSidebarExpanded ? AUGMENT_AI_SIDEBAR_WIDTH : AUGMENT_AI_SIDEBAR_COLLAPSED_WIDTH;
@@ -262,17 +199,9 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
             {(uiMode?.toLowerCase() === 'ai' || isAugmentAi) && isSmallScreen && (
               <IconButton
                 onClick={() => {
-                  if (typeof window !== 'undefined') {
-                    const stored = localStorage.getItem('augmentAiSidebarExpanded');
-                    const currentState = stored ? JSON.parse(stored) : true;
-                    const newState = !currentState;
-                    localStorage.setItem('augmentAiSidebarExpanded', JSON.stringify(newState));
-                    window.dispatchEvent(
-                      new CustomEvent('augmentAiSidebarToggle', {
-                        detail: { expanded: newState },
-                      })
-                    );
-                  }
+                  const newState = !augmentAiSidebarExpanded;
+                  useAugmentAiStore.getState().setSidebarExpanded(newState);
+                  localStorage.setItem('augmentAiSidebarExpanded', JSON.stringify(newState));
                 }}
                 sx={{
                   color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.grey[400],
@@ -292,9 +221,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
                 <Tooltip title='Bookmarks'>
                   <IconButton
                     onClick={() => {
-                      if (typeof window !== 'undefined') {
-                        window.dispatchEvent(new CustomEvent('augmentAiOpenBookmarkDialog'));
-                      }
+                      useAugmentAiStore.getState().setBookmarkDialogOpen(true);
                     }}
                   >
                     <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>

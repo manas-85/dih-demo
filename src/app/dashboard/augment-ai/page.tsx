@@ -677,16 +677,6 @@ const Page = () => {
 
   const sidebarExpanded = useAugmentAiStore((s) => s.sidebarExpanded);
 
-  // Initialize sidebar state from localStorage on mount
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('augmentAiSidebarExpanded');
-      if (stored !== null) {
-        useAugmentAiStore.getState().setSidebarExpanded(JSON.parse(stored));
-      }
-    }
-  }, []);
-
   useEffect(() => {
     shouldStartStreamingRef.current = shouldStartStreaming;
   }, [shouldStartStreaming]);

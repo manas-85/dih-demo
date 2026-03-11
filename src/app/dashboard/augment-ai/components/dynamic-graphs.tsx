@@ -528,7 +528,8 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
   const isSmallScreen = useMediaQuery('(max-width: 1380px)');
 
   // Track side nav state for legend positioning
-  const [sideNavOpen, setSideNavOpen] = useState<boolean>(false);
+  // Side nav state for legend positioning — driven by Zustand store
+  const sideNavOpen = useAugmentAiStore((s) => s.sidebarExpanded);
 
   // Track full width mode for individual charts (100% width vs 50% width)
   // Using Set to track which chart indices are in full width mode
@@ -558,21 +559,6 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
   // isLargeScreen = true when screen >= 1920px (i.e., NOT baseLaptopSize and NOT any smaller breakpoint)
   const isLargeScreen = !baseLaptopSize;
 
-  // Subscribe to sidebar state from the store
-  const storeSidebarExpanded = useAugmentAiStore((s) => s.sidebarExpanded);
-  useEffect(() => {
-    setSideNavOpen(storeSidebarExpanded);
-  }, [storeSidebarExpanded]);
-
-  // Initialize from localStorage on mount
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedState = localStorage.getItem('augmentAiSidebarExpanded');
-      if (savedState !== null) {
-        setSideNavOpen(JSON.parse(savedState));
-      }
-    }
-  }, []);
 
   useEffect(() => {
     if (!visualData) {

@@ -23,6 +23,7 @@ import AssistantStepsSection from './assistant-steps-section';
 import { augmentAiApi } from 'src/app/api/augment-ai';
 import { generateUUID } from 'src/lib/utils/api-helpers';
 import type { ChartItem, VisualData } from '../types/augment-ai';
+import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
 
 interface ChartChatViewProps {
   chart: ChartItem;
@@ -67,17 +68,8 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
   const leftRafRef = useRef<number | null>(null);
   const rightRafRef = useRef<number | null>(null);
 
-  // Side nav state for legend positioning
-  const [sideNavOpen, setSideNavOpen] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedState = localStorage.getItem('augmentAiSidebarExpanded');
-      if (savedState !== null) {
-        setSideNavOpen(JSON.parse(savedState));
-      }
-    }
-  }, []);
+  // Side nav state for legend positioning — driven by Zustand store
+  const sideNavOpen = useAugmentAiStore((s) => s.sidebarExpanded);
 
   // ── Auto-scroll: left panel (thinking) ─────────────────────────────────────
   useEffect(() => {
@@ -528,20 +520,31 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                   theme={theme}
                   showDivider={true}
                 >
-                  {thinkingContent && (
-                    <Box
-                      sx={{
-                        fontSize: '14px',
-                        color: theme.palette.text.secondary,
-                        lineHeight: 1.6,
-                        '& pre': {
+                  {thinkingContent && (() => {
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = thinkingContent;
+                    const textOnly = (tempDiv.textContent || tempDiv.innerText || '')
+                      .replace(/View Thinking Process/g, '')
+                      .replace(/▶/g, '')
+                      .replace(/►/g, '')
+                      .trim();
+                    return textOnly ? (
+                      <Typography
+                        variant='body2'
+                        color='text.secondary'
+                        sx={{
                           whiteSpace: 'pre-wrap',
-                          wordBreak: 'break-word',
-                        },
-                      }}
-                      dangerouslySetInnerHTML={{ __html: thinkingContent }}
-                    />
-                  )}
+                          lineHeight: 1.6,
+                          fontSize: '14px',
+                        }}
+                      >
+                        {textOnly}
+                        {isThinkingStreaming && (
+                          <span style={{ display: 'inline-block', animation: 'blink 1s infinite' }}>|</span>
+                        )}
+                      </Typography>
+                    ) : null;
+                  })()}
                   {isThinkingStreaming && !thinkingContent && (
                     <Stack direction='row' alignItems='center' spacing={1}>
                       <CircularProgress size={16} />
