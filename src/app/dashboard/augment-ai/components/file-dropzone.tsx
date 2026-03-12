@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import type { DropzoneOptions, FileWithPath } from 'react-dropzone';
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { useDropzone } from 'react-dropzone';
 import Upload01Icon from '@untitled-ui/icons-react/build/esm/Upload01';
 import XIcon from '@untitled-ui/icons-react/build/esm/X';
@@ -67,6 +67,22 @@ export const FileDropzone: FC<FileDropzoneProps> = props => {
   const [isDragOverPage, setIsDragOverPage] = React.useState<boolean>(false);
 
   const hasAnyFiles = files.length > 0;
+
+  // Memoize object URLs to avoid creating new ones on every render
+  const fileUrls = useMemo(() => {
+    const map = new Map<string, string>();
+    files.forEach(file => {
+      map.set(file.name + file.size + file.lastModified, URL.createObjectURL(file));
+    });
+    return map;
+  }, [files]);
+
+  // Revoke object URLs when files change or component unmounts to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      fileUrls.forEach(url => URL.revokeObjectURL(url));
+    };
+  }, [fileUrls]);
 
   const [isErrorFile, setErrorFile] = React.useState<boolean>(false);
 
@@ -326,7 +342,7 @@ export const FileDropzone: FC<FileDropzoneProps> = props => {
           >
             {files.map(file => {
               const extension = file.name.split('.').pop()?.toUpperCase();
-              const fileURL = URL.createObjectURL(file);
+              const fileURL = fileUrls.get(file.name + file.size + file.lastModified);
               const isImage = ['jpg', 'jpeg', 'png', 'gif', 'svg'].includes(file.name.split('.').pop()?.toLowerCase() || '');
 
               return (

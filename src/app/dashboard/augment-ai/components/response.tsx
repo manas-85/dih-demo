@@ -13,10 +13,14 @@ import DynamicGraphs from './dynamic-graphs';
 import { LiThumbsUp, LiThumbsDown, LiShare } from 'src/icons/li-icons';
 import { yellow } from '@mui/material/colors';
 import './styles/data-table.css';
+import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
 import './styles/copied-graph2.css';
 import dynamic from 'next/dynamic';
 import { augmentAiApi } from 'src/app/api/augment-ai';
 import { paths } from 'src/paths';
+import { generateUUID } from 'src/lib/utils/api-helpers';
+import type { ConversationContextMessage, VisualData, ChartItem, AugmentApiRequest } from '../types/augment-ai';
+import type { ConversationHistoryItem } from '../hooks/use-conversation';
 
 // Dynamically import DataTable to avoid SSR issues
 const DataTable = dynamic(() => import('./data-table'), { ssr: false });
@@ -34,26 +38,26 @@ interface ResponseProps {
   moduleType?: 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse' | 'Mesec - CDD' | 'Performance Inbox';
   submittedQuery?: string;
   currentChatId?: string | null;
-  conversationHistory?: any[];
-  conversationContext?: any[];
+  conversationHistory?: ConversationHistoryItem[];
+  conversationContext?: ConversationContextMessage[];
   pendingQuestion?: string | null;
   assistantStepsDone?: boolean;
   onChatIdUpdate?: (chatId: string) => void;
-  onContextUpdate?: (context: any[]) => void;
+  onContextUpdate?: (context: ConversationContextMessage[]) => void;
   onAssistantComplete?: () => void;
   onPendingQuestionClear?: () => void;
   onThinkingStart?: () => void;
   assistantStepsExpanded?: boolean;
   onResponseUpdate?: (response: string) => void;
   onThinkingUpdate?: (thinking: string) => void;
-  onVisualDataUpdate?: (visualData: any) => void;
+  onVisualDataUpdate?: (visualData: VisualData | null) => void;
   showLikeDislike?: boolean;
   onNewChatCreated?: (model: string) => void; // Callback when a new chat is created (not follow-up)
   onStopHandlerReady?: (handler: () => void) => void; // Callback to expose stop handler to parent
   showSaveDashboard?: boolean; // Show Save Dashboard button
   onSaveDashboard?: (category?: string) => void; // Handler for Save Dashboard button click, with optional category
   isViewingLoadedHistory?: boolean; // Track if viewing loaded chat history (prevents auto-scroll)
-  onChartChatClick?: (chart: any) => void; // Callback when user clicks "Chat with this chart" on a chart card
+  onChartChatClick?: (chart: ChartItem) => void; // Callback when user clicks "Chat with this chart" on a chart card
 }
 
 const Response: React.FC<ResponseProps> = ({
@@ -96,7 +100,7 @@ const Response: React.FC<ResponseProps> = ({
   const [thinkingComplete, setThinkingComplete] = useState<boolean>(false);
   const [thinkingStartTime, setThinkingStartTime] = useState<number | null>(null);
   const [thinkingTimeSeconds, setThinkingTimeSeconds] = useState<number>(0);
-  const [visualData, setVisualData] = useState<any>(null);
+  const [visualData, setVisualData] = useState<VisualData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [categories, setCategories] = useState<string[]>([]);
   const fetchControllerRef = useRef<AbortController | null>(null);
@@ -106,243 +110,115 @@ const Response: React.FC<ResponseProps> = ({
   const thinkingStartTimeRef = useRef<number | null>(null);
   const thinkingCompleteRef = useRef(false);
   
-  // Auto-scroll refs
+  // ── Auto-scroll system ──────────────────────────────────────────────────────
+  // Content marker refs (attached to rendered content elements, NOT scroll containers)
   const responseContainerRef = useRef<HTMLDivElement | null>(null);
   const thinkingContainerRef = useRef<HTMLDivElement | null>(null);
   const visualDataContainerRef = useRef<HTMLDivElement | null>(null);
   const loaderContainerRef = useRef<HTMLDivElement | null>(null);
-  
-  // User scroll detection state
-  const [userHasScrolled, setUserHasScrolled] = useState(false);
-  const lastScrollPosition = useRef<number>(0);
-  const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Enhanced auto-scroll utility function
-  const scrollToBottom = useCallback(() => {
-    // Only auto-scroll when generating NEW responses, not when loading history
-    const isGeneratingNewResponse = !isViewingLoadedHistory && (pendingQuestion || (isLoading && !externalFullResponse) || isThinkingStreaming);
-    
-    if (!isGeneratingNewResponse) {
-      return;
-    }
-    
-    // Stop auto-scroll if user has manually scrolled
-    if (userHasScrolled) {
-      return;
-    }
+  // Scroll control refs (refs instead of state to avoid re-render churn)
+  const userScrolledRef = useRef(false);
+  const scrollIdleTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const scrollRafRef = useRef<number | null>(null);
 
-    // Multiple strategies to find and scroll the container
-    const tryScrollMethods = () => {
-      // Method 1: Try to find simplebar content wrapper from any ref
-      const refs = [responseContainerRef.current, thinkingContainerRef.current, visualDataContainerRef.current, loaderContainerRef.current];
-      
-      for (const ref of refs) {
-        if (ref) {
-          const simplebarWrapper = ref.closest('.simplebar-content-wrapper') as HTMLElement;
-          if (simplebarWrapper) {
-            simplebarWrapper.scrollTo({
-              top: simplebarWrapper.scrollHeight,
-              behavior: 'smooth'
-            });
-            return true;
-          }
-        }
-      }
-      
-      // Method 2: Try to find any scrollable parent
-      for (const ref of refs) {
-        if (ref) {
-          let parent = ref.parentElement;
-          while (parent) {
-            const style = window.getComputedStyle(parent);
-            if (style.overflow === 'auto' || style.overflow === 'scroll' || style.overflowY === 'auto' || style.overflowY === 'scroll') {
-              parent.scrollTo({
-                top: parent.scrollHeight,
-                behavior: 'smooth'
-              });
-              return true;
-            }
-            parent = parent.parentElement;
-          }
-        }
-      }
-      
-      // Method 3: Try document/window scroll
-      window.scrollTo({
-        top: document.documentElement.scrollHeight,
-        behavior: 'smooth'
-      });
-      return true;
-    };
-
-    tryScrollMethods();
-  }, [isLoading, pendingQuestion, externalFullResponse, isThinkingStreaming, userHasScrolled, isViewingLoadedHistory]);
-
-  // Function to detect if user is manually scrolling
-  const handleUserScroll = useCallback(() => {
-    // Find the scrollable container
-    const refs = [responseContainerRef.current, thinkingContainerRef.current, visualDataContainerRef.current, loaderContainerRef.current];
-    let scrollableElement: HTMLElement | null = null;
-    
-    // Try to find simplebar content wrapper first
+  // Find the nearest scrollable ancestor from any content ref
+  const findScrollContainer = useCallback((): HTMLElement | null => {
+    const refs = [responseContainerRef.current, thinkingContainerRef.current, loaderContainerRef.current, visualDataContainerRef.current];
     for (const ref of refs) {
-      if (ref) {
-        const simplebarWrapper = ref.closest('.simplebar-content-wrapper') as HTMLElement;
-        if (simplebarWrapper) {
-          scrollableElement = simplebarWrapper;
-          break;
+      if (!ref) continue;
+      // SimpleBar wrapper takes priority
+      const sbWrapper = ref.closest('.simplebar-content-wrapper') as HTMLElement;
+      if (sbWrapper) return sbWrapper;
+      // Walk up to find overflow:auto/scroll parent
+      let el = ref.parentElement;
+      while (el) {
+        const s = window.getComputedStyle(el);
+        if (s.overflow === 'auto' || s.overflow === 'scroll' || s.overflowY === 'auto' || s.overflowY === 'scroll') {
+          return el;
         }
+        el = el.parentElement;
       }
     }
-    
-    // If no simplebar wrapper found, try to find any scrollable parent
-    if (!scrollableElement) {
-      for (const ref of refs) {
-        if (ref) {
-          let parent = ref.parentElement;
-          while (parent) {
-            const style = window.getComputedStyle(parent);
-            if (style.overflow === 'auto' || style.overflow === 'scroll' || style.overflowY === 'auto' || style.overflowY === 'scroll') {
-              scrollableElement = parent;
-              break;
-            }
-            parent = parent.parentElement;
-          }
-          if (scrollableElement) break;
-        }
-      }
-    }
-    
-    // Fallback to window
-    if (!scrollableElement) {
-      scrollableElement = document.documentElement;
-    }
-    
-    if (scrollableElement) {
-      const currentScrollTop = scrollableElement === document.documentElement ? window.scrollY : scrollableElement.scrollTop;
-      const maxScrollTop = scrollableElement === document.documentElement 
-        ? document.documentElement.scrollHeight - window.innerHeight
-        : scrollableElement.scrollHeight - scrollableElement.clientHeight;
-      
-      // Check if user scrolled up from the bottom (with some tolerance)
-      const isNearBottom = currentScrollTop >= maxScrollTop - 50; // 50px tolerance
-      const scrolledUp = currentScrollTop < lastScrollPosition.current - 10; // 10px threshold to avoid micro-movements
-      const scrolledDown = currentScrollTop > lastScrollPosition.current + 10;
-      
-      if (scrolledUp && !isNearBottom) {
-        setUserHasScrolled(true);
-        
-        // Clear any existing timeout
-        if (scrollTimeoutRef.current) {
-          clearTimeout(scrollTimeoutRef.current);
-        }
-        
-        // Reset user scroll flag after 3 seconds of no scrolling
-        scrollTimeoutRef.current = setTimeout(() => {
-          setUserHasScrolled(false);
-        }, 3000);
-      } else if (isNearBottom && userHasScrolled) {
-        // If user scrolls back to bottom, resume auto-scroll
-        setUserHasScrolled(false);
-        if (scrollTimeoutRef.current) {
-          clearTimeout(scrollTimeoutRef.current);
-          scrollTimeoutRef.current = null;
-        }
-      }
-      
-      lastScrollPosition.current = currentScrollTop;
-    }
-  }, [userHasScrolled]);
+    return null;
+  }, []);
 
-  // Add scroll event listeners to detect user scrolling
+  // Smoothly scroll container to bottom
+  const scrollToBottom = useCallback((instant = false) => {
+    const container = findScrollContainer();
+    if (!container) return;
+    container.scrollTo({ top: container.scrollHeight, behavior: instant ? 'auto' : 'smooth' });
+  }, [findScrollContainer]);
+
+  // Pause auto-scroll on user scroll intent, resume after 10s idle
+  const pauseAutoScroll = useCallback(() => {
+    userScrolledRef.current = true;
+    if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
+    scrollIdleTimerRef.current = setTimeout(() => {
+      userScrolledRef.current = false;
+    }, 10_000);
+  }, []);
+
+  // Detect user scroll intent via wheel / touch / keyboard
   useEffect(() => {
-    const refs = [responseContainerRef.current, thinkingContainerRef.current, visualDataContainerRef.current, loaderContainerRef.current];
-    const scrollListeners: Array<{ element: HTMLElement; listener: EventListener }> = [];
-    
-    // Add listeners to all possible scrollable elements
-    const addScrollListener = (element: HTMLElement, description: string) => {
-      element.addEventListener('scroll', handleUserScroll, { passive: true });
-      scrollListeners.push({ element, listener: handleUserScroll });
+    const onWheel = (e: WheelEvent) => { if (e.deltaY < 0) pauseAutoScroll(); };
+    const onTouchStart = () => { pauseAutoScroll(); };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (['ArrowUp', 'PageUp', 'Home'].includes(e.key)) pauseAutoScroll();
     };
-    
-    // Try to find and add listeners to all scrollable containers
-    for (const ref of refs) {
-      if (ref) {
-        // Check for SimpleBar wrapper
-        const simplebarWrapper = ref.closest('.simplebar-content-wrapper') as HTMLElement;
-        if (simplebarWrapper) {
-          addScrollListener(simplebarWrapper, 'SimpleBar wrapper');
-        }
-        
-        // Check for any scrollable parent
-        let parent = ref.parentElement;
-        while (parent) {
-          const style = window.getComputedStyle(parent);
-          if (style.overflow === 'auto' || style.overflow === 'scroll' || style.overflowY === 'auto' || style.overflowY === 'scroll') {
-            addScrollListener(parent, 'scrollable parent');
-            break; // Only add one scrollable parent per ref
-          }
-          parent = parent.parentElement;
-        }
-      }
-    }
-    
-    // Always add window scroll as fallback
-    window.addEventListener('scroll', handleUserScroll, { passive: true });
-    
-    // Add wheel event listeners for immediate detection of scroll intent
-    const wheelHandler = (e: WheelEvent) => {
-      if (e.deltaY !== 0) {
-        setUserHasScrolled(true);
-        if (scrollTimeoutRef.current) {
-          clearTimeout(scrollTimeoutRef.current);
-        }
-        scrollTimeoutRef.current = setTimeout(() => {
-          setUserHasScrolled(false);
-        }, 2000); // Reduced timeout for wheel events
-      }
-    };
-    
-    // Add wheel listeners to document and scrollable elements
-    document.addEventListener('wheel', wheelHandler, { passive: true });
-    
-    // Add keyboard event listeners for scroll keys
-    const keyHandler = (e: KeyboardEvent) => {
-      const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'];
-      if (scrollKeys.includes(e.key)) {
-        setUserHasScrolled(true);
-        if (scrollTimeoutRef.current) {
-          clearTimeout(scrollTimeoutRef.current);
-        }
-        scrollTimeoutRef.current = setTimeout(() => {
-          setUserHasScrolled(false);
-        }, 2000);
-      }
-    };
-    
-    document.addEventListener('keydown', keyHandler, { passive: true });
-    
-    // Cleanup function
+
+    document.addEventListener('wheel', onWheel, { passive: true });
+    document.addEventListener('touchmove', onTouchStart, { passive: true });
+    document.addEventListener('keydown', onKeyDown, { passive: true });
     return () => {
-      scrollListeners.forEach(({ element, listener }) => {
-        element.removeEventListener('scroll', listener);
-      });
-      window.removeEventListener('scroll', handleUserScroll);
-      document.removeEventListener('wheel', wheelHandler);
-      document.removeEventListener('keydown', keyHandler);
+      document.removeEventListener('wheel', onWheel);
+      document.removeEventListener('touchmove', onTouchStart);
+      document.removeEventListener('keydown', onKeyDown);
+      if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
     };
-  }, [handleUserScroll]);
+  }, [pauseAutoScroll]);
 
-  // Reset user scroll flag when starting new response generation
+  // Reset scroll flag when a new response starts generating
   useEffect(() => {
-    if (pendingQuestion || (isLoading && !externalFullResponse) || isThinkingStreaming) {
-      setUserHasScrolled(false);
-      if (scrollTimeoutRef.current) {
-        clearTimeout(scrollTimeoutRef.current);
-        scrollTimeoutRef.current = null;
-      }
+    const isNewResponse = pendingQuestion || (isLoading && !externalFullResponse) || isThinkingStreaming;
+    if (isNewResponse) {
+      userScrolledRef.current = false;
+      if (scrollIdleTimerRef.current) { clearTimeout(scrollIdleTimerRef.current); scrollIdleTimerRef.current = null; }
     }
   }, [pendingQuestion, isLoading, externalFullResponse, isThinkingStreaming]);
+
+  // Single auto-scroll loop: runs during active streaming, stops otherwise
+  useEffect(() => {
+    const isStreaming = isThinkingStreaming || isLoading;
+    const isNewResponse = !isViewingLoadedHistory && (pendingQuestion || (isLoading && !externalFullResponse) || isThinkingStreaming);
+    if (!isStreaming || !isNewResponse) return;
+
+    let active = true;
+    const tick = () => {
+      if (!active) return;
+      if (!userScrolledRef.current) {
+        const container = findScrollContainer();
+        if (container) container.scrollTo({ top: container.scrollHeight, behavior: 'auto' });
+      }
+      scrollRafRef.current = requestAnimationFrame(tick);
+    };
+    scrollRafRef.current = requestAnimationFrame(tick);
+
+    return () => {
+      active = false;
+      if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current);
+    };
+  }, [isThinkingStreaming, isLoading, isViewingLoadedHistory, pendingQuestion, externalFullResponse, findScrollContainer]);
+
+  // One final smooth scroll when streaming finishes
+  const prevStreamingRef = useRef(false);
+  useEffect(() => {
+    const isStreaming = isThinkingStreaming || isLoading;
+    if (prevStreamingRef.current && !isStreaming && !userScrolledRef.current) {
+      scrollToBottom();
+    }
+    prevStreamingRef.current = isStreaming;
+  }, [isThinkingStreaming, isLoading, scrollToBottom]);
 
   // Simple stop handler - aborts fetch and preserves partial response
   const handleStop = () => {
@@ -396,202 +272,6 @@ const Response: React.FC<ResponseProps> = ({
     }
   }, [thinkingContent, onThinkingUpdate]);
 
-  // Auto-scroll when thinking content updates (during assistant steps) - only for new responses
-  useEffect(() => {
-    if (isThinkingStreaming && thinkingContent) {
-      // Only auto-scroll when generating NEW responses
-      const isGeneratingNewResponse = pendingQuestion || isThinkingStreaming;
-      
-      if (isGeneratingNewResponse) {
-        scrollToBottom();
-      }
-    }
-  }, [thinkingContent, isThinkingStreaming, scrollToBottom, pendingQuestion]);
-
-  // Auto-scroll when response content updates (during response streaming) - only for new responses
-  useEffect(() => {
-    const currentResponse = moduleType ? internalFullResponse : (externalFullResponse || '');
-    
-    if (currentResponse && currentResponse.length > 0) {
-      // Only auto-scroll when generating NEW responses, not when loading existing content
-      const isGeneratingNewResponse = pendingQuestion || (moduleType && internalFullResponse && !externalFullResponse);
-      
-      if (isGeneratingNewResponse) {
-        scrollToBottom();
-      }
-    }
-  }, [internalFullResponse, externalFullResponse, moduleType, scrollToBottom, pendingQuestion]);
-
-  // Auto-scroll when visual data is added (for Insight module)
-  useEffect(() => {
-    if (visualData) {
-      // Longer delay for visual data as it takes time to render
-      const timeoutId = setTimeout(() => {
-        scrollToBottom();
-      }, 200);
-      
-      return () => clearTimeout(timeoutId);
-    }
-  }, [visualData, scrollToBottom]);
-
-  // Aggressive auto-scroll during active streaming (follows every character)
-  useEffect(() => {
-    let scrollInterval: NodeJS.Timeout | null = null;
-    
-    // Check if we're actively streaming content
-    const isActivelyStreaming = isThinkingStreaming || isLoading;
-    
-    if (isActivelyStreaming) {
-      // Only auto-scroll when generating NEW responses, not when loading history
-      const isGeneratingNewResponse = !isViewingLoadedHistory && (pendingQuestion || (isLoading && !externalFullResponse) || isThinkingStreaming);
-      
-      if (!isGeneratingNewResponse) {
-        return;
-      }
-      
-      // Set up interval to continuously scroll to bottom during streaming
-      scrollInterval = setInterval(() => {
-        // Only scroll if user hasn't manually scrolled
-        if (userHasScrolled) {
-          return;
-        }
-        
-        // Try multiple scroll methods
-        const tryScrollToBottom = () => {
-          // Method 1: Find simplebar wrapper
-          const refs = [responseContainerRef.current, thinkingContainerRef.current, loaderContainerRef.current];
-          
-          for (const ref of refs) {
-            if (ref) {
-              const simplebarWrapper = ref.closest('.simplebar-content-wrapper') as HTMLElement;
-              if (simplebarWrapper) {
-                simplebarWrapper.scrollTo({
-                  top: simplebarWrapper.scrollHeight,
-                  behavior: 'auto'
-                });
-                return true;
-              }
-            }
-          }
-          
-          // Method 2: Try window scroll
-          const windowScrolledUp = window.scrollY + window.innerHeight < document.documentElement.scrollHeight - 200;
-          if (!windowScrolledUp) {
-            window.scrollTo({
-              top: document.documentElement.scrollHeight,
-              behavior: 'auto'
-            });
-          }
-          return true;
-        };
-        
-        tryScrollToBottom();
-      }, 100); // Check every 100ms during streaming
-    }
-
-    return () => {
-      if (scrollInterval) {
-        clearInterval(scrollInterval);
-      }
-    };
-  }, [isThinkingStreaming, isLoading]);
-
-  // Immediate scroll when streaming starts (initial positioning) - only for new responses
-  useEffect(() => {
-    if ((isThinkingStreaming || isLoading) && (thinkingContent || internalFullResponse)) {
-      // Only auto-scroll when generating NEW responses
-      const isGeneratingNewResponse = pendingQuestion || isThinkingStreaming || (moduleType && internalFullResponse && !externalFullResponse);
-      
-      if (isGeneratingNewResponse) {
-        scrollToBottom();
-      }
-    }
-  }, [isThinkingStreaming, isLoading, thinkingContent, internalFullResponse, scrollToBottom, pendingQuestion, moduleType, externalFullResponse]);
-
-  // Auto-scroll to follow the loader when it appears (only for new responses)
-  useEffect(() => {
-    if (isLoading && moduleType) {
-      // Only auto-scroll when generating NEW responses, not when loading history
-      const isGeneratingNewResponse = !isViewingLoadedHistory && (pendingQuestion || (isLoading && !externalFullResponse) || isThinkingStreaming);
-      
-      if (!isGeneratingNewResponse) {
-        return;
-      }
-      
-      // Immediate scroll when loader appears
-      scrollToBottom();
-      
-      // Set up aggressive interval to keep following the loader
-      const loaderInterval = setInterval(() => {
-        scrollToBottom();
-      }, 100); // Check every 100ms to keep loader in view (very frequent for loader tracking)
-      
-      return () => {
-        clearInterval(loaderInterval);
-      };
-    }
-  }, [isLoading, moduleType, scrollToBottom, pendingQuestion, externalFullResponse, isThinkingStreaming]);
-
-  // Direct loader element tracking - scroll loader into view (only for new responses)
-  useEffect(() => {
-    if (isLoading && loaderContainerRef.current) {
-      // Only auto-scroll when generating NEW responses, not when loading history
-      const isGeneratingNewResponse = pendingQuestion || (isLoading && !externalFullResponse) || isThinkingStreaming;
-      
-      if (!isGeneratingNewResponse) {
-        return;
-      }
-      
-      // Multiple attempts to ensure loader is visible
-      const scrollAttempts = [0, 100, 300, 500]; // Try at different intervals
-      
-      scrollAttempts.forEach(delay => {
-        setTimeout(() => {
-          if (loaderContainerRef.current && isLoading) {
-            loaderContainerRef.current.scrollIntoView({ 
-              behavior: 'smooth', 
-              block: 'center',
-              inline: 'nearest'
-            });
-          }
-        }, delay);
-      });
-    }
-  }, [isLoading, pendingQuestion, externalFullResponse, isThinkingStreaming]);
-
-  // Immediate scroll when loader state changes (appears/disappears) - only for new responses
-  useEffect(() => {
-    if (moduleType) {
-      // Only auto-scroll when generating NEW responses, not when loading history
-      const isGeneratingNewResponse = pendingQuestion || (isLoading && !externalFullResponse) || isThinkingStreaming;
-      
-      if (!isGeneratingNewResponse) {
-        return;
-      }
-      
-      // Small delay to ensure DOM is updated when loader appears/disappears
-      const timeoutId = setTimeout(() => {
-        if (isLoading && loaderContainerRef.current) {
-          // Try to scroll the loader element directly into view
-          loaderContainerRef.current.scrollIntoView({ 
-            behavior: 'smooth', 
-            block: 'end',
-            inline: 'nearest'
-          });
-          
-          // Also use our scroll to bottom function as backup
-          setTimeout(() => {
-            scrollToBottom();
-          }, 200);
-        } else {
-          scrollToBottom();
-        }
-      }, 100);
-      
-      return () => clearTimeout(timeoutId);
-    }
-  }, [isLoading, scrollToBottom, pendingQuestion, externalFullResponse, isThinkingStreaming]);
-
   // Fetch categories from dashboards
   useEffect(() => {
     const fetchCategories = async () => {
@@ -603,7 +283,8 @@ const Response: React.FC<ResponseProps> = ({
           if (Array.isArray(response)) {
             dashboardArray = response;
           } else if (response && typeof response === 'object') {
-            dashboardArray = (response as any).dashboards || (response as any).data || [];
+            const resp = response as Record<string, unknown>;
+            dashboardArray = (resp.dashboards as typeof dashboardArray) || (resp.data as typeof dashboardArray) || [];
           }
           
           // Extract unique categories from dashboards - only use API category, default to "General" if not provided
@@ -626,7 +307,6 @@ const Response: React.FC<ResponseProps> = ({
           
           setCategories(sortedCategories);
         } catch (error) {
-          console.error('Error fetching categories:', error);
           setCategories(['General']); // Default to "General" if fetch fails
         }
       }
@@ -666,28 +346,19 @@ const Response: React.FC<ResponseProps> = ({
     'Rectifiers are likely to experience the highest number of faults',
   ];
 
-  // Generate UUID for new chats (Insight)
-  const generateUUID = () => {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-      const r = (Math.random() * 16) | 0;
-      const v = c === 'x' ? r : (r & 0x3) | 0x8;
-      return v.toString(16);
-    });
-  };
-
   // Generic function to handle Hub and Agents API streaming (same format)
   const handleAgentQuery = async (question: string, isFollowUp: boolean = false) => {
     // IMMEDIATELY notify parent that API call is starting - show stop button NOW
-    window.dispatchEvent(new CustomEvent('augmentAiApiCallStarted'));
+    useAugmentAiStore.getState().triggerApiCallStarted();
 
     // Map moduleType to API method and name
-    const apiMethodMap: { [key: string]: (request: any, signal?: AbortSignal) => Promise<Response> } = {
-      'Hub': (req: any, sig?: AbortSignal) => augmentAiApi.askHub(req, sig),
-      'Portfolio Compass': (req: any, sig?: AbortSignal) => augmentAiApi.askPortfolioCompass(req, sig),
-      'Resource Intelligence': (req: any, sig?: AbortSignal) => augmentAiApi.askResourceIntelligence(req, sig),
-      'Market Pulse': (req: any, sig?: AbortSignal) => augmentAiApi.askMarketPulse(req, sig),
-      'Mesec - CDD': (req: any, sig?: AbortSignal) => augmentAiApi.askMesecCDD(req, sig),
-      'Performance Inbox': (req: any, sig?: AbortSignal) => augmentAiApi.askPerformanceInbox(req, sig),
+    const apiMethodMap: { [key: string]: (request: AugmentApiRequest, signal?: AbortSignal) => Promise<Response> } = {
+      'Hub': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askHub(req, sig),
+      'Portfolio Compass': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askPortfolioCompass(req, sig),
+      'Resource Intelligence': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askResourceIntelligence(req, sig),
+      'Market Pulse': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askMarketPulse(req, sig),
+      'Mesec - CDD': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askMesecCDD(req, sig),
+      'Performance Inbox': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askPerformanceInbox(req, sig),
     };
     const apiMethod = apiMethodMap[moduleType || 'Hub'];
     const moduleName = moduleType || 'Hub';
@@ -730,15 +401,15 @@ const Response: React.FC<ResponseProps> = ({
 
 
       // Build request payload
-      const requestPayload: any = {
+      const requestPayload: AugmentApiRequest = {
         question: question,
         chat_id: chat_id,
-        history_context: history_context,
+        history_context: history_context as unknown as ConversationContextMessage[],
         is_follow_up: isActualFollowUp,
         is_regeneration: false,
       };
 
-      requestPayload.isCallfromAugmentAI = true;
+      (requestPayload as unknown as Record<string, unknown>).isCallfromAugmentAI = true;
 
       const response = await apiMethod(requestPayload, controller.signal);
 
@@ -845,7 +516,7 @@ const Response: React.FC<ResponseProps> = ({
                   });
                 }
               } catch (error) {
-                console.error('Error parsing thinking event data:', error);
+                // silently handled
               }
             } else if (eventType === 'content_block_delta' && eventData) {
 
@@ -865,7 +536,7 @@ const Response: React.FC<ResponseProps> = ({
                       setVisualData(parsedVisuals);
                       if (onVisualDataUpdate) onVisualDataUpdate(parsedVisuals);
                     } catch (err) {
-                      console.error('Error parsing visual data:', err);
+                      // silently handled
                     }
                   }
                   // Remove parsed script tags from buffer so display text doesn't include raw JSON
@@ -875,7 +546,7 @@ const Response: React.FC<ResponseProps> = ({
                   if (onResponseUpdate) onResponseUpdate(completeResponse);
                 }
               } catch (error) {
-                console.error('Error parsing content event data:', error);
+                // silently handled
               }
             } else if (eventType === 'content_block_stop') {
               if (thinkingStartTimeRef.current !== null) {
@@ -921,10 +592,10 @@ const Response: React.FC<ResponseProps> = ({
 
       // Save response to context (even if aborted - save partial response)
       if (completeResponse) {
-        const updatedContext = [
+        const updatedContext: ConversationContextMessage[] = [
           ...conversationContext,
-          { role: 'user', content: question },
-          { role: 'assistant', content: completeResponse },
+          { role: 'user' as const, content: question },
+          { role: 'assistant' as const, content: completeResponse },
         ];
         if (onContextUpdate) {
           onContextUpdate(updatedContext);
@@ -952,13 +623,13 @@ const Response: React.FC<ResponseProps> = ({
           onStreamingComplete();
         }, 100);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Don't show error if it was an abort
-      if (error?.name === 'AbortError') {
+      const err = error as { name?: string; message?: string };
+      if (err?.name === 'AbortError') {
         // Partial response is already preserved in completeResponse and saved to context
       } else {
-        console.error(`❌ Error calling ${moduleName} API:`, error);
-        const errorMessage = error?.message || 'Error loading response. Please try again.';
+        const errorMessage = err?.message || 'Error loading response. Please try again.';
 
         if (errorMessage.includes('Could not validate credentials') || errorMessage.includes('Authentication failed')) {
           setInternalFullResponse('⚠️ Authentication failed. Please refresh the page and try again. If the problem persists, please log out and log back in.');
@@ -981,7 +652,7 @@ const Response: React.FC<ResponseProps> = ({
 
   const handleInsightQuery = async (question: string, isFollowUp: boolean = false) => {
     // IMMEDIATELY notify parent that API call is starting - show stop button NOW
-    window.dispatchEvent(new CustomEvent('augmentAiApiCallStarted'));
+    useAugmentAiStore.getState().triggerApiCallStarted();
 
     try {
       setInternalFullResponse('');
@@ -1150,7 +821,7 @@ const Response: React.FC<ResponseProps> = ({
                 });
               }
             } catch (error) {
-              console.error('Error parsing thinking event data:', error);
+              // silently handled
             }
           } else if (eventType === 'content_block_delta' && eventData) {
 
@@ -1178,7 +849,7 @@ const Response: React.FC<ResponseProps> = ({
 
                     }
                   } catch (error) {
-                    console.error('Error parsing visual data:', error);
+                    // silently handled
                   }
                 } else {
 
@@ -1196,7 +867,7 @@ const Response: React.FC<ResponseProps> = ({
                 }
               }
             } catch (error) {
-              console.error('Error parsing content event data:', error);
+              // silently handled
             }
           } else if (eventType === 'content_block_stop') {
             if (thinkingStartTimeRef.current !== null) {
@@ -1254,10 +925,10 @@ const Response: React.FC<ResponseProps> = ({
       }
 
 
-      const updatedContext = [
+      const updatedContext: ConversationContextMessage[] = [
         ...conversationContext,
-        { role: 'user', content: question },
-        { role: 'assistant', content: completeResponse, visuals: visualData },
+        { role: 'user' as const, content: question },
+        { role: 'assistant' as const, content: completeResponse },
       ];
       if (onContextUpdate) {
         onContextUpdate(updatedContext);
@@ -1274,13 +945,13 @@ const Response: React.FC<ResponseProps> = ({
           onStreamingComplete();
         }, 100);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Don't show error if it was an abort
-      if (error?.name === 'AbortError') {
+      const err = error as { name?: string; message?: string };
+      if (err?.name === 'AbortError') {
         // Partial response is already preserved in completeResponse and saved to context
       } else {
-        console.error('❌ Error calling Insight API:', error);
-        const errorMessage = error?.message || 'Error loading response. Please try again.';
+        const errorMessage = err?.message || 'Error loading response. Please try again.';
 
         if (errorMessage.includes('Could not validate credentials') || errorMessage.includes('Authentication failed')) {
           setInternalFullResponse('⚠️ Authentication failed. Please refresh the page and try again. If the problem persists, please log out and log back in.');
@@ -1349,7 +1020,7 @@ const Response: React.FC<ResponseProps> = ({
       // Follow-up = we have a chat_id AND we have previous conversation context
       const isFollowUp = currentChatId !== null && conversationContext.length > 0;
       // API call is triggered NOW - notify parent to show stop button
-      window.dispatchEvent(new CustomEvent('augmentAiApiCallStarted'));
+      useAugmentAiStore.getState().triggerApiCallStarted();
       handleInsightQuery(pendingQuestion, isFollowUp);
       if (onPendingQuestionClear) {
         onPendingQuestionClear();
@@ -1430,7 +1101,7 @@ const Response: React.FC<ResponseProps> = ({
               data: tableData,
             });
           } catch (e) {
-            console.error('Error parsing table data:', e);
+            // silently handled
           }
         } else if (part.trim()) {
           const textParsed = parseTextContent(part);
@@ -1507,7 +1178,6 @@ const Response: React.FC<ResponseProps> = ({
 
       return { columns, rows };
     } catch (e) {
-      console.error('Error parsing HTML table:', e);
       return null;
     }
   };
@@ -1692,12 +1362,11 @@ const Response: React.FC<ResponseProps> = ({
   const cleanThinkingText = getCleanThinkingText();
   const hasValidThinking = cleanThinkingText.length >= 5;
 
-  // Cleanup timeout on unmount
+  // Cleanup scroll timers on unmount
   useEffect(() => {
     return () => {
-      if (scrollTimeoutRef.current) {
-        clearTimeout(scrollTimeoutRef.current);
-      }
+      if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
+      if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current);
     };
   }, []);
 
@@ -2019,7 +1688,6 @@ const Response: React.FC<ResponseProps> = ({
                     setShareCopied(false);
                   }, 2000);
                 } catch (err) {
-                  console.error('Failed to copy URL:', err);
                   // Fallback for older browsers
                   const textArea = document.createElement('textarea');
                   textArea.value = shareUrl;
@@ -2034,7 +1702,7 @@ const Response: React.FC<ResponseProps> = ({
                       setShareCopied(false);
                     }, 2000);
                   } catch (fallbackErr) {
-                    console.error('Fallback copy failed:', fallbackErr);
+                    // silently handled
                   }
                   document.body.removeChild(textArea);
                 }
@@ -2090,7 +1758,6 @@ const Response: React.FC<ResponseProps> = ({
                     model: model,
                   });
                 } catch (error) {
-                  console.error('❌ Error updating bookmark/pin:', error);
                   // Revert state on error
                   setIsBookmarked(!newBookmarkedState);
                 }
@@ -2151,7 +1818,6 @@ const Response: React.FC<ResponseProps> = ({
                     platform: 1,
                   });
                 } catch (error) {
-                  console.error('❌ Error submitting like feedback:', error);
                   // Revert state on error
                   setIsLiked(!newLikedState);
                 } finally {
@@ -2213,7 +1879,6 @@ const Response: React.FC<ResponseProps> = ({
                     platform: 1,
                   });
                 } catch (error) {
-                  console.error('❌ Error submitting dislike feedback:', error);
                   // Revert state on error
                   setIsDisliked(!newDislikedState);
                 } finally {
@@ -2331,4 +1996,4 @@ const Response: React.FC<ResponseProps> = ({
   );
 };
 
-export default Response;
+export default React.memo(Response);

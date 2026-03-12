@@ -132,16 +132,7 @@ const ConversationHistoryItem: React.FC<ConversationHistoryItemProps> = ({
               // Clean thinking content - same as Response component
               const cleanText = getCleanThinkingText(item.thinkingContent);
 
-              console.log('📝 History: Checking thinking content for item', {
-                itemId: item.id,
-                hasThinkingContent: !!item.thinkingContent,
-                thinkingLength: item.thinkingContent?.length || 0,
-                cleanTextLength: cleanText?.length || 0,
-                cleanText: cleanText?.substring(0, 100),
-              });
-
               if (!cleanText || cleanText.length < 5) {
-                console.log('⚠️ History: Thinking content too short or empty, showing static Assistant');
                 return null;
               }
 
@@ -205,5 +196,5 @@ const ConversationHistoryItem: React.FC<ConversationHistoryItemProps> = ({
   );
 };
 
-export default ConversationHistoryItem;
+export default React.memo(ConversationHistoryItem);
 

@@ -32,7 +32,7 @@ interface PromptInputAreaProps {
   onRemoveCsvFile?: (filename: string) => void;
 }
 
-export default function PromptInputArea({
+function PromptInputArea({
   toggleOption,
   isMobileScreen,
   searchInput,
@@ -154,10 +154,7 @@ export default function PromptInputArea({
         {isFileUploadMode && (
           <Box
             sx={{
-              minHeight: 
-                toggleOption === 'Lease' 
-                  ? (isMobileScreen ? '100px' : '80px')
-                  : (isMobileScreen ? '140px' : '120px'),
+              minHeight: isMobileScreen ? '140px' : '120px',
               width: '100%',
               display: 'flex',
               alignItems: 'center',
@@ -260,7 +257,7 @@ export default function PromptInputArea({
             sx={{
               position: 'relative',
               width: '100%',
-              minHeight: isMobileScreen ? '120px' : '100px',
+              minHeight: isMobileScreen ? '140px' : '120px',
               display: 'flex',
               flexDirection: 'column',
               backgroundColor: 'transparent',
@@ -295,7 +292,7 @@ export default function PromptInputArea({
                 backgroundColor: showCsvDropzone ? 'transparent' : (theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white'),
                 borderRadius: showCsvDropzone ? 0 : '18px 18px 0 0',
                 py: 2,
-                pb: 8,
+                pb: 10,
                 px: 3,
                 pr: searchInput.trim() ? '50px' : '50px',
                 alignItems: 'flex-start',
@@ -448,4 +445,6 @@ export default function PromptInputArea({
     </Box>
   );
 }
+
+export default React.memo(PromptInputArea);
 

@@ -13,7 +13,7 @@ interface ModuleToggleButtonsProps {
   isDihDomain?: boolean;
 }
 
-export default function ModuleToggleButtons({
+function ModuleToggleButtons({
   selectedModule,
   onModuleChange,
   isMobileScreen,
@@ -95,4 +95,6 @@ export default function ModuleToggleButtons({
     </Box>
   );
 }
+
+export default React.memo(ModuleToggleButtons);
 

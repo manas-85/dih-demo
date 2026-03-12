@@ -82,4 +82,4 @@ const DashboardCardIcon: React.FC<DashboardCardIconProps> = ({
   );
 };
 
-export default DashboardCardIcon;
+export default React.memo(DashboardCardIcon);

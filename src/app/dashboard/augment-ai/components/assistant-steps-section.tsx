@@ -68,5 +68,5 @@ const AssistantStepsSection: React.FC<AssistantStepsSectionProps> = ({
   );
 };
 
-export default AssistantStepsSection;
+export default React.memo(AssistantStepsSection);
 

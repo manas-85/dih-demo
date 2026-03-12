@@ -21,9 +21,12 @@ import { getEChartOption } from './dynamic-graphs';
 import DynamicGraphs from './dynamic-graphs';
 import AssistantStepsSection from './assistant-steps-section';
 import { augmentAiApi } from 'src/app/api/augment-ai';
+import { generateUUID } from 'src/lib/utils/api-helpers';
+import type { ChartItem, VisualData } from '../types/augment-ai';
+import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
 
 interface ChartChatViewProps {
-  chart: any;
+  chart: ChartItem;
   onBack: () => void;
 }
 
@@ -36,8 +39,8 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
   // Chat state
   const [inputValue, setInputValue] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
-  const [chatHistory, setChatHistory] = useState<Array<{ role: 'user' | 'assistant'; content: string; visuals?: any }>>([]);
-  const [currentVisualData, setCurrentVisualData] = useState<any>(null);
+  const [chatHistory, setChatHistory] = useState<Array<{ role: 'user' | 'assistant'; content: string; visuals?: VisualData | null }>>([]);
+  const [currentVisualData, setCurrentVisualData] = useState<VisualData | null>(null);
 
   // Streaming state
   const [currentResponse, setCurrentResponse] = useState('');
@@ -60,64 +63,86 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
   const currentVisualDataRef = useRef<any>(null);
   const userScrolledRightRef = useRef(false);
   const userScrolledLeftRef = useRef(false);
+  const scrollIdleTimerLeftRef = useRef<NodeJS.Timeout | null>(null);
+  const scrollIdleTimerRightRef = useRef<NodeJS.Timeout | null>(null);
+  const leftRafRef = useRef<number | null>(null);
+  const rightRafRef = useRef<number | null>(null);
 
-  // Side nav state for legend positioning
-  const [sideNavOpen, setSideNavOpen] = useState(false);
+  // Side nav state for legend positioning — driven by Zustand store
+  const sideNavOpen = useAugmentAiStore((s) => s.sidebarExpanded);
 
+  // ── Auto-scroll: left panel (thinking) ─────────────────────────────────────
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedState = localStorage.getItem('augmentAiSidebarExpanded');
-      if (savedState !== null) {
-        setSideNavOpen(JSON.parse(savedState));
+    if (!isThinkingStreaming) {
+      if (leftRafRef.current) cancelAnimationFrame(leftRafRef.current);
+      return;
+    }
+    let active = true;
+    const tick = () => {
+      if (!active) return;
+      if (!userScrolledLeftRef.current && thinkingContainerRef.current) {
+        thinkingContainerRef.current.scrollTo({ top: thinkingContainerRef.current.scrollHeight, behavior: 'auto' });
       }
+      leftRafRef.current = requestAnimationFrame(tick);
+    };
+    leftRafRef.current = requestAnimationFrame(tick);
+    return () => { active = false; if (leftRafRef.current) cancelAnimationFrame(leftRafRef.current); };
+  }, [isThinkingStreaming]);
+
+  // ── Auto-scroll: right panel (response) ────────────────────────────────────
+  useEffect(() => {
+    if (!isStreaming) {
+      if (rightRafRef.current) cancelAnimationFrame(rightRafRef.current);
+      return;
+    }
+    let active = true;
+    const tick = () => {
+      if (!active) return;
+      if (!userScrolledRightRef.current && responseContainerRef.current) {
+        responseContainerRef.current.scrollTo({ top: responseContainerRef.current.scrollHeight, behavior: 'auto' });
+      }
+      rightRafRef.current = requestAnimationFrame(tick);
+    };
+    rightRafRef.current = requestAnimationFrame(tick);
+    return () => { active = false; if (rightRafRef.current) cancelAnimationFrame(rightRafRef.current); };
+  }, [isStreaming]);
+
+  // Scroll handlers: detect user scroll-up, pause auto-scroll, resume after 10s idle
+  const handleLeftPanelScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 50;
+    if (!isNearBottom) {
+      userScrolledLeftRef.current = true;
+      if (scrollIdleTimerLeftRef.current) clearTimeout(scrollIdleTimerLeftRef.current);
+      scrollIdleTimerLeftRef.current = setTimeout(() => { userScrolledLeftRef.current = false; }, 10_000);
+    } else {
+      userScrolledLeftRef.current = false;
+      if (scrollIdleTimerLeftRef.current) { clearTimeout(scrollIdleTimerLeftRef.current); scrollIdleTimerLeftRef.current = null; }
     }
   }, []);
 
-  // Helper to check if a scroll container is near the bottom
-  const isNearBottom = (el: HTMLElement, threshold = 50) => {
-    return el.scrollHeight - el.scrollTop - el.clientHeight < threshold;
-  };
-
-  // Auto-scroll thinking section (left panel) during streaming — stops if user scrolls up
-  useEffect(() => {
-    if (thinkingContainerRef.current && (isThinkingStreaming || thinkingContent)) {
-      if (!userScrolledLeftRef.current) {
-        const container = thinkingContainerRef.current;
-        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
-      }
-    }
-  }, [thinkingContent, isThinkingStreaming]);
-
-  // Auto-scroll response section (right panel) during streaming — stops if user scrolls up
-  useEffect(() => {
-    if (responseContainerRef.current && (isStreaming || currentResponse)) {
-      if (!userScrolledRightRef.current) {
-        const container = responseContainerRef.current;
-        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
-      }
-    }
-  }, [currentResponse, isStreaming, chatHistory.length]);
-
-  // Scroll handlers: detect when user manually scrolls away from bottom
-  const handleLeftPanelScroll = useCallback(() => {
-    if (thinkingContainerRef.current) {
-      userScrolledLeftRef.current = !isNearBottom(thinkingContainerRef.current);
+  const handleRightPanelScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 50;
+    if (!isNearBottom) {
+      userScrolledRightRef.current = true;
+      if (scrollIdleTimerRightRef.current) clearTimeout(scrollIdleTimerRightRef.current);
+      scrollIdleTimerRightRef.current = setTimeout(() => { userScrolledRightRef.current = false; }, 10_000);
+    } else {
+      userScrolledRightRef.current = false;
+      if (scrollIdleTimerRightRef.current) { clearTimeout(scrollIdleTimerRightRef.current); scrollIdleTimerRightRef.current = null; }
     }
   }, []);
 
-  const handleRightPanelScroll = useCallback(() => {
-    if (responseContainerRef.current) {
-      userScrolledRightRef.current = !isNearBottom(responseContainerRef.current);
-    }
+  // Cleanup timers on unmount
+  useEffect(() => {
+    return () => {
+      if (scrollIdleTimerLeftRef.current) clearTimeout(scrollIdleTimerLeftRef.current);
+      if (scrollIdleTimerRightRef.current) clearTimeout(scrollIdleTimerRightRef.current);
+      if (leftRafRef.current) cancelAnimationFrame(leftRafRef.current);
+      if (rightRafRef.current) cancelAnimationFrame(rightRafRef.current);
+    };
   }, []);
-
-  const generateUUID = () => {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-      const r = (Math.random() * 16) | 0;
-      const v = c === 'x' ? r : (r & 0x3) | 0x8;
-      return v.toString(16);
-    });
-  };
 
   // Build chart context string for API
   const buildChartContext = useCallback(() => {
@@ -292,7 +317,7 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                 });
               }
             } catch (error) {
-              console.error('Error parsing thinking event data:', error);
+              // silently handled
             }
           } else if (eventType === 'content_block_delta' && eventData) {
             try {
@@ -311,7 +336,7 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                       setCurrentVisualData(parsedVisuals);
                     }
                   } catch (e) {
-                    console.error('Error parsing visual data:', e);
+                    // silently handled
                   }
                 } else if (!text.includes('"__description__"') && !text.match(/^\s*\{"email":/)) {
                   completeResponse += text;
@@ -319,7 +344,7 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                 }
               }
             } catch (error) {
-              console.error('Error parsing content event data:', error);
+              // silently handled
             }
           } else if (eventType === 'content_block_stop' || eventType === 'message_stop') {
             if (thinkingStartTimeRef.current !== null) {
@@ -344,9 +369,9 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
           { role: 'assistant', content: completeResponse },
         ];
       }
-    } catch (error: any) {
-      if (error.name !== 'AbortError') {
-        console.error('Chart chat error:', error);
+    } catch (error: unknown) {
+      const err = error as { name?: string };
+      if (err.name !== 'AbortError') {
         setCurrentResponse('An error occurred while generating the response. Please try again.');
         setChatHistory(prev => [...prev, { role: 'assistant', content: 'An error occurred. Please try again.' }]);
       }
@@ -495,20 +520,31 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                   theme={theme}
                   showDivider={true}
                 >
-                  {thinkingContent && (
-                    <Box
-                      sx={{
-                        fontSize: '14px',
-                        color: theme.palette.text.secondary,
-                        lineHeight: 1.6,
-                        '& pre': {
+                  {thinkingContent && (() => {
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = thinkingContent;
+                    const textOnly = (tempDiv.textContent || tempDiv.innerText || '')
+                      .replace(/View Thinking Process/g, '')
+                      .replace(/▶/g, '')
+                      .replace(/►/g, '')
+                      .trim();
+                    return textOnly ? (
+                      <Typography
+                        variant='body2'
+                        color='text.secondary'
+                        sx={{
                           whiteSpace: 'pre-wrap',
-                          wordBreak: 'break-word',
-                        },
-                      }}
-                      dangerouslySetInnerHTML={{ __html: thinkingContent }}
-                    />
-                  )}
+                          lineHeight: 1.6,
+                          fontSize: '14px',
+                        }}
+                      >
+                        {textOnly}
+                        {isThinkingStreaming && (
+                          <span style={{ display: 'inline-block', animation: 'blink 1s infinite' }}>|</span>
+                        )}
+                      </Typography>
+                    ) : null;
+                  })()}
                   {isThinkingStreaming && !thinkingContent && (
                     <Stack direction='row' alignItems='center' spacing={1}>
                       <CircularProgress size={16} />
@@ -863,4 +899,4 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
   );
 };
 
-export default ChartChatView;
+export default React.memo(ChartChatView);

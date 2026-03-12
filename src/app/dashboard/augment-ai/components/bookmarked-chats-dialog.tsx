@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
 import {
   Box,
   Stack,
@@ -24,6 +25,7 @@ import { useSystemScale } from 'src/lib/hooks/use-system-scale';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { TruncatedTypography } from './truncated-typography';
 import { paths } from 'src/paths';
+import { getModelForToggle } from '../utils/module-mappings';
 
 interface BookmarkedChat {
   chat_id: string;
@@ -64,21 +66,15 @@ export default function BookmarkedChatsDialog({
   const smallLaptop = useMediaQuery((theme: Theme) => theme.breakpoints.down(1370));
 
   const handleChatClick = (chat: BookmarkedChat) => {
-    if (typeof window !== 'undefined') {
-      const model = toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
-      window.dispatchEvent(
-        new CustomEvent('augmentAiLoadChatDetails', {
-          detail: {
-            chat_id: chat.chat_id,
-            model: model,
-            title: chat.title,
-          },
-        })
-      );
+    const model = getModelForToggle(toggleOption);
+    useAugmentAiStore.getState().triggerLoadChatDetails(
+      chat.chat_id,
+      model,
+      chat.title
+    );
 
-      onChatClick(chat.chat_id, chat.title);
-      onClose();
-    }
+    onChatClick(chat.chat_id, chat.title);
+    onClose();
   };
 
   const handleOpenInNewTab = (event: React.MouseEvent, chat: BookmarkedChat) => {
@@ -86,20 +82,7 @@ export default function BookmarkedChatsDialog({
     event.preventDefault();
 
     if (typeof window !== 'undefined' && chat.chat_id) {
-      const moduleParam =
-        toggleOption === 'Insight'
-          ? 'Athena Insight'
-          : toggleOption === 'Portfolio Compass'
-            ? 'Portfolio Compass'
-            : toggleOption === 'Resource Intelligence'
-              ? 'Resource Intelligence'
-              : toggleOption === 'Market Pulse'
-                ? 'Market Pulse'
-                : toggleOption === 'Mesec - CDD'
-                  ? 'Mesec - CDD'
-                  : toggleOption === 'Performance Inbox'
-                    ? 'Performance Inbox'
-                    : 'Athenahub';
+      const moduleParam = getModelForToggle(toggleOption);
 
       const baseUrl = `${window.location.origin}${paths.dashboard.augmentAi.index}`;
       const url = `${baseUrl}?chat_id=${encodeURIComponent(chat.chat_id)}&module=${encodeURIComponent(moduleParam)}`;
@@ -296,7 +279,7 @@ export default function BookmarkedChatsDialog({
       button1Text='Close'
       button2Text='Bookmark'
       Button1={onClose}
-      Button2={() => console.log('Bookmark')}
+      Button2={() => {}}
     />
   );
 }

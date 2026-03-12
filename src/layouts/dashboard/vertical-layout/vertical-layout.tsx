@@ -20,6 +20,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBellOn } from '@fortawesome/pro-light-svg-icons';
 import useEnableNotification from 'src/lib/hooks/use-enable-notification';
 import { useAuthStore } from 'src/lib/stores/auth-store';
+import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
 
 const SIDE_NAV_WIDTH = 280;
 const SIDE_NAV_COLLAPSED_WIDTH = 64;
@@ -86,8 +87,8 @@ export const VerticalLayout: FC<VerticalLayoutProps> = props => {
   const uiMode = user?.uiMode;
   const isAIModeOnly = uiMode?.toLowerCase() === 'ai';
 
-  // Augment AI sidebar state
-  const [augmentAiSidebarExpanded, setAugmentAiSidebarExpanded] = React.useState(false);
+  // Augment AI sidebar state — driven by Zustand store
+  const augmentAiSidebarExpanded = useAugmentAiStore((s) => s.sidebarExpanded);
 
   // Track if we've already closed the drawer on this page visit
   const hasClosedDrawerRef = React.useRef(false);
@@ -99,16 +100,16 @@ export const VerticalLayout: FC<VerticalLayoutProps> = props => {
       if (lgUp) {
         const stored = localStorage.getItem('augmentAiSidebarExpanded');
         if (stored !== null) {
-          setAugmentAiSidebarExpanded(JSON.parse(stored));
+          useAugmentAiStore.getState().setSidebarExpanded(JSON.parse(stored));
         } else {
-          setAugmentAiSidebarExpanded(true); // Default to open on desktop
+          useAugmentAiStore.getState().setSidebarExpanded(true); // Default to open on desktop
         }
       } else {
-        setAugmentAiSidebarExpanded(false); // Always start closed on mobile
+        useAugmentAiStore.getState().setSidebarExpanded(false); // Always start closed on mobile
       }
     } else if (isAIModeOnly) {
       // When in AI mode but not on Augment AI page, start collapsed
-      setAugmentAiSidebarExpanded(false);
+      useAugmentAiStore.getState().setSidebarExpanded(false);
     }
   }, [isAugmentAi, lgUp, isAIModeOnly]);
 
@@ -120,19 +121,6 @@ export const VerticalLayout: FC<VerticalLayoutProps> = props => {
     previousIsAugmentAiRef.current = isAugmentAi;
   }, [isAugmentAi]);
 
-  // Listen for sidebar state changes
-  React.useEffect(() => {
-    if (!isAugmentAi) return;
-
-    const handleSidebarChange = (event: Event) => {
-      const customEvent = event as CustomEvent<{ expanded: boolean }>;
-      setAugmentAiSidebarExpanded(customEvent.detail.expanded);
-    };
-    window.addEventListener('augmentAiSidebarToggle', handleSidebarChange);
-    return () => {
-      window.removeEventListener('augmentAiSidebarToggle', handleSidebarChange);
-    };
-  }, [isAugmentAi]);
 
   useEffect(() => {
     localStorage.setItem('enableNotification', enableNotification ? 'true' : 'false');
@@ -266,15 +254,8 @@ export const VerticalLayout: FC<VerticalLayoutProps> = props => {
           isMobile={!lgUp}
           onToggle={() => {
             const newState = !augmentAiSidebarExpanded;
-            setAugmentAiSidebarExpanded(newState);
+            useAugmentAiStore.getState().setSidebarExpanded(newState);
             localStorage.setItem('augmentAiSidebarExpanded', JSON.stringify(newState));
-            if (typeof window !== 'undefined') {
-              window.dispatchEvent(
-                new CustomEvent('augmentAiSidebarToggle', {
-                  detail: { expanded: newState },
-                })
-              );
-            }
           }}
         />
       )}

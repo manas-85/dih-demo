@@ -1,12 +1,9 @@
 'use client';
 
-import React, { useEffect, useState, useRef, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { useMounted } from 'src/lib/hooks/use-mounted';
-import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
-  FilterCategoryMapping,
-  filterHeaderType,
-} from 'src/custom-components/custom-filter-view/custom-filter-view';
+import AdvancedFiltersPanel from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import {
@@ -49,7 +46,6 @@ import {
   faComment,
   faXmark,
   faPenToSquare,
-  faGear,
   faStar,
   faArrowUpRightFromSquare,
   faCalendarDay,
@@ -69,12 +65,8 @@ import {
   faEllipsisVertical,
 } from '@fortawesome/pro-regular-svg-icons';
 import {
-  faListCheck,
-  faLocationDot,
-  faFile,
   faFilter,
   faChevronDown,
-  faCircleNodes,
   faAnglesUpDown,
   faBookmark,
   faBoxOpen,
@@ -85,7 +77,6 @@ import {
   faPlay,
   faBolt,
   faTrash,
-  faInbox,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass, faFileArrowUp, faRefresh, } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
@@ -102,19 +93,19 @@ import DynamicGraphs from './components/dynamic-graphs';
 import ChartChatView from './components/chart-chat-view';
 import { Scrollbar } from 'src/components/scrollbar';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
-import SaveDashboardDialog from './components/save-dashboard-dialog';
-import NewDashboardCategoryDialog from './components/new-dashboard-category-dialog';
+const SaveDashboardDialog = dynamic(() => import('./components/save-dashboard-dialog'), { ssr: false });
+const NewDashboardCategoryDialog = dynamic(() => import('./components/new-dashboard-category-dialog'), { ssr: false });
 import { TruncatedTypography } from './components/truncated-typography';
 import { TruncatedListItemText } from './components/truncated-list-item-text';
-import EditQueriesDialog from './components/edit-queries-dialog';
-import ViewJsonDialog from './components/view-json-dialog';
-import RestoreConfirmationDialog from './components/restore-confirmation-dialog';
-import SearchChatsDialog from './components/search-chats-dialog';
-import BookmarkedChatsDialog from './components/bookmarked-chats-dialog';
+const EditQueriesDialog = dynamic(() => import('./components/edit-queries-dialog'), { ssr: false });
+const ViewJsonDialog = dynamic(() => import('./components/view-json-dialog'), { ssr: false });
+const RestoreConfirmationDialog = dynamic(() => import('./components/restore-confirmation-dialog'), { ssr: false });
+const SearchChatsDialog = dynamic(() => import('./components/search-chats-dialog'), { ssr: false });
+const BookmarkedChatsDialog = dynamic(() => import('./components/bookmarked-chats-dialog'), { ssr: false });
 import ModuleToggleButtons from './components/module-toggle-buttons';
 import PromptInputArea from './components/prompt-input-area';
 import AssistantStepsSection from './components/assistant-steps-section';
-import EditMappingsModal from './components/edit-mappings-modal';
+const EditMappingsModal = dynamic(() => import('./components/edit-mappings-modal'), { ssr: false });
 import QuestionHeader from './components/question-header';
 import ConversationHistoryItem from './components/conversation-history-item';
 import { LiPanelLeft } from 'src/icons/li-icons';
@@ -125,6 +116,21 @@ import { augmentAiApi } from 'src/app/api/augment-ai';
 import StaticGraphData from './Static-GraphData.json';
 import { useAuthStore } from 'src/lib/stores/auth-store';
 import DashboardCardIcon from './components/dashboard-card-icon';
+import { isModuleWithAPI, AI_AGENTS_ALLOWED_EMAILS } from './utils/module-mappings';
+import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
+import { ErrorBoundary } from 'src/components/error-boundary';
+import { useCarousel } from './hooks/use-carousel';
+import { useAugmentAuth } from './hooks/use-augment-auth';
+import { useAssistantSteps } from './hooks/use-assistant-steps';
+import { useFileDetection } from './hooks/use-file-detection';
+import { useHubInsight } from './hooks/use-hub-insight';
+import { useSuggestions } from './hooks/use-suggestions';
+import { useChatHistory } from './hooks/use-chat-history';
+import { useConversation } from './hooks/use-conversation';
+import { useDashboardFilters } from './hooks/use-dashboard-filters';
+import { useDashboardState } from './hooks/use-dashboard-state';
+import { useDashboardEditing } from './hooks/use-dashboard-editing';
+import type { ChartItem, ChatMessage, KpiItem } from './types/augment-ai';
 
 const Page = () => {
   const router = useRouter();
@@ -140,17 +146,27 @@ const Page = () => {
   // Detect if running on DIH domain
   const isDihDomain = typeof window !== 'undefined' && window.location.hostname === 'dih.augmentgroup.ai';
 
-  // Allowed emails for AI Agents section
-  const allowedEmails = [
-    'shaukat@getfieldforce.com',
-    'shaukat@augmentgroup.ai',
-    'basit@getfieldforce.com',
-    'basit@augmentgroup.ai',
-    'demo@augmentgroup.ai',
-    'jahanzaib.abdullah@getfieldforce.com',
-    'farman.hasnain@getfieldforce.com',
-  ];
-  const shouldShowAIAgents = user?.email && allowedEmails.includes(user.email);
+  const shouldShowAIAgents = user?.email && AI_AGENTS_ALLOWED_EMAILS.includes(user.email);
+
+  // Conversation state, refs, and helpers
+  const {
+    conversationHistory, setConversationHistory,
+    submittedQuery, setSubmittedQuery,
+    fullResponse, setFullResponse,
+    bottomInput, setBottomInput,
+    editingQuestionId, setEditingQuestionId,
+    currentChatId, setCurrentChatId,
+    conversationContext, setConversationContext,
+    hideHistory, setHideHistory,
+    isViewingLoadedHistory, setIsViewingLoadedHistory,
+    conversationHistoryRef,
+    conversationRefs,
+    bottomInputRef,
+    bottomInputBoxRef,
+    resetConversation,
+    groupChatsByPeriod,
+    formatDate,
+  } = useConversation();
 
   // CSV upload for Insight - driven by BE: GET /m2/GetAnalyzer when AI suite is opened (left panel); clear-csv-analyzer only when isAnalyzer is true
   const [isCsvAnalyzerUser, setIsCsvAnalyzerUser] = useState<boolean>(false);
@@ -215,300 +231,175 @@ const Page = () => {
     [uploadedCsvFile, clearCSVData]
   );
 
-  const isModuleWithAPI = (option: string): boolean => {
-    return (
-      option === 'Hub' ||
-      option === 'Insight' ||
-      option === 'Portfolio Compass' ||
-      option === 'Resource Intelligence' ||
-      option === 'Market Pulse' ||
-      option === 'Mesec - CDD' ||
-      option === 'Performance Inbox'
-    );
-  };
   const [searchInput, setSearchInput] = useState<string>('');
   const [showSuggestions, setShowSuggestions] = useState<boolean>(false);
   const [bannerVisible, setBannerVisible] = useState(true);
   const [files, setFiles] = useState<File[]>([]);
-  const [isAuthenticating, setIsAuthenticating] = useState(true);
-  const [authError, setAuthError] = useState<string | null>(null);
-  const quickActions = [
-    { key: 'tasks', label: 'My Tasks', icon: faListCheck },
-    { key: 'locations', label: 'Open Locations', icon: faLocationDot },
-    { key: 'overdue', label: 'Overdue', icon: faFile },
-    { key: 'tickets', label: 'Tickets Status', icon: faFilter },
-  ] as const;
-
+  const { isAuthenticating, authError } = useAugmentAuth();
   const carouselTexts = ['intelligence', 'advantage', 'enterprise'];
   const dashboardCarouselTexts = ['dashboards', 'insights', 'analytics', 'decisions'];
-
-  // All AI Agents
-  const allAiAgents = [
-    {
-      name: 'Portfolio Compass',
-      icon: faGear,
-      avatar: '/assets/ai-images/agent-1.png',
-      iconColor: theme.palette.mode === 'dark' ? '#ffffff' : '#1a1a1a',
-      iconBgColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5',
-    },
-    {
-      name: 'Resource Intelligence',
-      icon: faCircleNodes,
-      avatar: '/assets/ai-images/agent-2.png',
-      iconColor: '#3b82f6',
-      iconBgColor: theme.palette.mode === 'dark' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)',
-    },
-    {
-      name: 'Market Pulse',
-      icon: faStar,
-      avatar: '/assets/ai-images/agent-3.png',
-      iconColor: theme.palette.mode === 'dark' ? '#ffffff' : '#1a1a1a',
-      iconBgColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5',
-    },
-    {
-      name: 'Mesec - CDD',
-      icon: faDatabase,
-      avatar: '/assets/ai-images/agent-4.png',
-      iconColor: '#10b981',
-      iconBgColor: theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)',
-    },
-    {
-      name: 'Performance Inbox',
-      icon: faInbox,
-      avatar: '/assets/ai-images/agent-4.png',
-      iconColor: '#8b5cf6',
-      iconBgColor: theme.palette.mode === 'dark' ? 'rgba(139, 92, 246, 0.2)' : 'rgba(139, 92, 246, 0.1)',
-    },
-  ];
-
-  // Filter AI Agents: by domain; hide Performance Inbox unless hasExecutiveAccess
-  const aiAgents = (() => {
-    let list = isDihDomain ? allAiAgents.filter(agent => agent.name === 'Mesec - CDD') : allAiAgents;
-    if (!hasExecutiveAccess) list = list.filter(agent => agent.name !== 'Performance Inbox');
-    return list;
-  })();
   const [viewMode, setViewMode] = useState<'prompt' | 'results' | 'chartChat'>('prompt');
   const [activeTab, setActiveTab] = useState<'response' | 'sources' | 'steps'>('response');
-  const [submittedQuery, setSubmittedQuery] = useState<string>('');
-  const [fullResponse, setFullResponse] = useState<string>('');
   const [shouldStartStreaming, setShouldStartStreaming] = useState<boolean>(false);
-  const [conversationHistory, setConversationHistory] = useState<
-    Array<{
-      id: string;
-      query: string;
-      response: string;
-      activeTab: 'response' | 'sources' | 'steps';
-      shouldStart: boolean;
-      assistantStepsExpanded?: boolean;
-      thinkingContent?: string; // Store thinking content for Hub/Insight modules
-      visualData?: any; // Store visual data for Insight modules
-      questionExpanded?: boolean;
-      showQuestionMore?: boolean;
-    }>
-  >([]);
-  const [hideHistory, setHideHistory] = useState<boolean>(false);
-  const [bottomInput, setBottomInput] = useState<string>('');
-  const conversationRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
   const historyQuestionTextRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
   const firstResponseRef = useRef<HTMLDivElement | null>(null);
-  const progressBarStartTimeRef = useRef<number | null>(null);
-  const conversationHistoryRef = useRef(conversationHistory);
   const shouldStartStreamingRef = useRef(shouldStartStreaming);
   const isInitialMountRef = useRef(true);
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
   const questionHeadingRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
-  const [searchDialogOpen, setSearchDialogOpen] = useState<boolean>(false);
-  const bottomInputBoxRef = useRef<HTMLDivElement | null>(null);
   const [bottomInputBoxHeight, setBottomInputBoxHeight] = useState<number>(88);
-  const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
-  const bottomInputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const inputContainerRef = useRef<HTMLDivElement | null>(null);
-  const [assistantStepsDone, setAssistantStepsDone] = useState<boolean>(false);
-  const [assistantStepsExpanded, setAssistantStepsExpanded] = useState<boolean>(false);
-  const [assistantStepsDelayComplete, setAssistantStepsDelayComplete] = useState<boolean>(false);
-  const assistantCompletedRef = useRef<boolean>(false); // Track if onAssistantComplete has been called (prevents auto-expand after collapse)
-  const [loadingProgress, setLoadingProgress] = useState<number>(0);
+  const {
+    assistantStepsDone, setAssistantStepsDone,
+    assistantStepsExpanded, setAssistantStepsExpanded,
+    assistantStepsDelayComplete, setAssistantStepsDelayComplete,
+    loadingProgress, setLoadingProgress,
+    assistantCompletedRef,
+    progressBarStartTimeRef,
+    resetAssistantSteps,
+  } = useAssistantSteps();
+  const {
+    hubInsightResponse, setHubInsightResponse,
+    hubInsightThinking, setHubInsightThinking,
+    hubInsightVisualData, setHubInsightVisualData,
+    pendingHubQuestion, setPendingHubQuestion,
+    chartChatTarget, setChartChatTarget,
+    getCleanThinkingText,
+    parseVisualScriptContent,
+    extractVisualsStructure,
+    resetHubInsight,
+  } = useHubInsight();
   const [questionExpanded, setQuestionExpanded] = useState<boolean>(false);
-  const [pendingHubQuestion, setPendingHubQuestion] = useState<string | null>(null);
   const [showQuestionMore, setShowQuestionMore] = useState<boolean>(false);
   const [questionHasMultipleLines, setQuestionHasMultipleLines] = useState<boolean>(false);
-  const [currentChatId, setCurrentChatId] = useState<string | null>(null);
-  const [conversationContext, setConversationContext] = useState<any[]>([]);
-  const [hubInsightResponse, setHubInsightResponse] = useState<string>(''); // Track response for Hub/Insight modules
-  const [isViewingLoadedHistory, setIsViewingLoadedHistory] = useState<boolean>(false); // Track if viewing loaded chat history
-  const [hubInsightThinking, setHubInsightThinking] = useState<string>(''); // Track thinking content for Hub/Insight modules
-  const [hubInsightVisualData, setHubInsightVisualData] = useState<any>(null); // Track visual data for Insight modules
-  const [chartChatTarget, setChartChatTarget] = useState<any>(null); // Chart being chatted with in chart chat view
   const [isLoadingChatDetails, setIsLoadingChatDetails] = useState<boolean>(false); // Track loading state for chat details
-  const [safetyResults, setSafetyResults] = useState<any>(null); // Safety Detection API results
-  const [safetyImagePreview, setSafetyImagePreview] = useState<string | null>(null); // Safety uploaded image preview
-  const [safetyAnalyzedImage, setSafetyAnalyzedImage] = useState<string | null>(null); // Safety analyzed image
-  const [safetyFilename, setSafetyFilename] = useState<string>(''); // Safety filename from API
-  const [isProcessingSafety, setIsProcessingSafety] = useState<boolean>(false); // Safety processing state
-  const [assetResults, setAssetResults] = useState<any>(null); // Asset Detection API results (extracted_data)
-  const [assetImagePreview, setAssetImagePreview] = useState<string | null>(null); // Asset uploaded image preview
-  const [assetAnalyzedImage, setAssetAnalyzedImage] = useState<string | null>(null); // Asset analyzed image
-  const [assetFilename, setAssetFilename] = useState<string>(''); // Asset filename from API
-  const [isProcessingAsset, setIsProcessingAsset] = useState<boolean>(false); // Asset processing state
-  const [leaseResults, setLeaseResults] = useState<any>(null); // Lease Analysis API results (extracted_data)
-  const [leaseImagePreview, setLeaseImagePreview] = useState<string | null>(null); // Lease uploaded image preview
-  const [leaseAnalyzedImage, setLeaseAnalyzedImage] = useState<string | null>(null); // Lease analyzed image
-  const [leaseFilename, setLeaseFilename] = useState<string>(''); // Lease filename from API
-  const [isProcessingLease, setIsProcessingLease] = useState<boolean>(false); // Lease processing state
+  const {
+    safety, clearSafety, processSafety,
+    asset, clearAsset, processAsset,
+    lease, clearLease, processLease,
+  } = useFileDetection();
   const [isStreaming, setIsStreaming] = useState<boolean>(false); // Track streaming state for stop button
   const stopHandlerRef = useRef<(() => void) | null>(null); // Ref to stop handler from Response component
   const questionTextRef = useRef<HTMLDivElement | null>(null);
-  const [isDashboardMode, setIsDashboardMode] = useState<boolean>(false);
-  const [selectedDashboard, setSelectedDashboard] = useState<{ dashboard_id: string; dashboard_name: string } | null>(null);
-  const [dashboardState, setDashboardState] = useState<any>(null);
-  const [isLoadingDashboardState, setIsLoadingDashboardState] = useState<boolean>(false);
-  const [dashboardUpdatedAt, setDashboardUpdatedAt] = useState<string | null>(null);
-  // Saved dashboard filters (same as reference app)
-  const [dashboardFilterDefs, setDashboardFilterDefs] = useState<Array<{ filter_id: string; label: string; options?: string[] }>>([]);
-  const [dashboardFilterState, setDashboardFilterState] = useState<Record<string, string[]>>({});
-  const [isDashboardFilterApplying, setIsDashboardFilterApplying] = useState<boolean>(false);
-  const [openFilterPanel, setOpenFilterPanel] = useState<boolean>(false);
-  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
-  const pendingDashboardFilterState = useRef<Record<string, string[]>>({});
-  const filterStateChangedRef = useRef<boolean>(false);
-  const [dashboardFilterItems, setDashboardFilterItems] = useState<Record<string, filterHeaderType[]>>({});
-  const [dashboards, setDashboards] = useState<
-    Array<{
-      dashboard_id: string;
-      dashboard_name: string;
-      original_question: string;
-      created_at: string;
-      category?: string;
-      category_description?: string | null;
-      selected_icon?: string | null;
-    }>
-  >([]);
-  const [isLoadingDashboards, setIsLoadingDashboards] = useState<boolean>(false);
-  const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
-  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
-  const [showNewDashboardCategoryDialog, setShowNewDashboardCategoryDialog] = useState<boolean>(false);
-  const [newDashboardCategoryName, setNewDashboardCategoryName] = useState<string>('');
-  const [autoSaveCategory, setAutoSaveCategory] = useState<string | null>(null);
-
-  // Dashboard search and filter states
-  const [dashboardSearchQuery, setDashboardSearchQuery] = useState<string>('');
-  const [dashboardSortFilter, setDashboardSortFilter] = useState<'recent' | 'frequent' | 'recommended'>('recent');
-  const [dashboardViewMode, setDashboardViewMode] = useState<'grid' | 'list'>('grid');
-  const dashboardSearchInputRef = useRef<HTMLInputElement | null>(null);
-  const [categoryCarouselIndices, setCategoryCarouselIndices] = useState<Record<string, number>>({});
-  const [categoryViewAllMode, setCategoryViewAllMode] = useState<Record<string, boolean>>({});
-  const [categoryAnimationDirection, setCategoryAnimationDirection] = useState<Record<string, 'left' | 'right' | null>>({});
-
-  // Handler for confirming new dashboard category
-  const handleConfirmNewDashboardCategory = () => {
-    if (!newDashboardCategoryName.trim()) {
-      alert('Please enter a category name.');
-      return;
-    }
-
-    const category = newDashboardCategoryName.trim();
-    setAutoSaveCategory(category);
-    setShowNewDashboardCategoryDialog(false);
-    setNewDashboardCategoryName('');
-
-    // Navigate to dashboard view with this category selected
-    setIsDashboardMode(true);
-    setViewMode('prompt');
-    setBannerVisible(false);
-    setSelectedCategoryFilter(category);
-
-    // Dispatch event to filter by category in side nav
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(
-        new CustomEvent('augmentAiFilterCategory', {
-          detail: { category: category },
-        })
-      );
-    }
-  };
-
-  // Edit Query Modal State
-  const [showEditQueriesModal, setShowEditQueriesModal] = useState<boolean>(false);
-  const [editQueriesText, setEditQueriesText] = useState<string>('');
-  const [isLoadingQueries, setIsLoadingQueries] = useState<boolean>(false);
-  const [isSavingQueries, setIsSavingQueries] = useState<boolean>(false);
-  const [showRestoreConfirmModal, setShowRestoreConfirmModal] = useState<boolean>(false);
-  const [isRestoringDashboard, setIsRestoringDashboard] = useState<boolean>(false);
-
-  // Edit Mappings Modal State
-  const [showEditMappingsModal, setShowEditMappingsModal] = useState<boolean>(false);
-  const [editMappingsText, setEditMappingsText] = useState<string>('');
-  const [editMappingsStructure, setEditMappingsStructure] = useState<{ kpis: any[]; charts: any[]; column_mappings?: any }>({ kpis: [], charts: [] });
-  const [originalMappingsStructure, setOriginalMappingsStructure] = useState<{ kpis: any[]; charts: any[]; column_mappings?: any }>({ kpis: [], charts: [] });
-  const [isLoadingMappings, setIsLoadingMappings] = useState<boolean>(false);
-  const [isSavingMappings, setIsSavingMappings] = useState<boolean>(false);
-  const [showViewJsonModal, setShowViewJsonModal] = useState<boolean>(false);
-  const [jsonEditorExpanded, setJsonEditorExpanded] = useState<boolean>(false);
-  const [columnMappingsExpanded, setColumnMappingsExpanded] = useState<boolean>(true);
-  const [columnMappings, setColumnMappings] = useState<{ suffixes?: string[]; prefixes?: string[]; keyword_mappings?: any }>({});
-
-  // Refresh Dashboard State
-  const [isRefreshingDashboard, setIsRefreshingDashboard] = useState<boolean>(false);
-
-  // Save Dashboard State
-  const [showSaveDashboardModal, setShowSaveDashboardModal] = useState<boolean>(false);
-  const [dashboardName, setDashboardName] = useState<string>('');
-  const [categoryName, setCategoryName] = useState<string>('');
-  const [categoryDescription, setCategoryDescription] = useState<string>('');
-  const [selectedCategory, setSelectedCategory] = useState<string | null>('General');
-  const [selectedIcon, setSelectedIcon] = useState<string>('Logomark.svg');
-  const [isNewCategoryMode, setIsNewCategoryMode] = useState<boolean>(false);
-  const [isSavingDashboard, setIsSavingDashboard] = useState<boolean>(false);
-  const [currentVisualsStructure, setCurrentVisualsStructure] = useState<{ kpis: any[]; charts: any[] } | null>(null);
+  // Dashboard listing/viewing state (extracted to hook)
+  const {
+    isDashboardMode, setIsDashboardMode,
+    selectedDashboard, setSelectedDashboard,
+    dashboardState, setDashboardState,
+    isLoadingDashboardState, setIsLoadingDashboardState,
+    dashboardUpdatedAt, setDashboardUpdatedAt,
+    dashboards, setDashboards,
+    isLoadingDashboards,
+    selectedCategoryFilter, setSelectedCategoryFilter,
+    expandedCategories, setExpandedCategories,
+    categoryCarouselIndices, setCategoryCarouselIndices,
+    categoryViewAllMode, setCategoryViewAllMode,
+    categoryAnimationDirection, setCategoryAnimationDirection,
+    dashboardSearchQuery, setDashboardSearchQuery,
+    dashboardSortFilter, setDashboardSortFilter,
+    dashboardViewMode, setDashboardViewMode,
+    dashboardSearchInputRef,
+    categoryMenuItems,
+  } = useDashboardState();
+  // Saved dashboard filters (extracted to hook)
+  const {
+    dashboardFilterDefs, setDashboardFilterDefs,
+    dashboardFilterState, setDashboardFilterState,
+    isDashboardFilterApplying,
+    openFilterPanel, setOpenFilterPanel,
+    dashboardFilterItems,
+    activeFilterCount,
+    dashboardFilterCategories,
+    dashboardAppliedFilters,
+    handleDashboardFilterApply,
+    handleFilterPanelClose,
+    advancedFiltersPanelRef,
+    pendingDashboardFilterState,
+  } = useDashboardFilters(selectedDashboard, setDashboardState, setDashboardUpdatedAt, showSnackbar);
+  // Dashboard editing/saving/restoring (extracted to hook)
+  const {
+    showNewDashboardCategoryDialog, setShowNewDashboardCategoryDialog,
+    newDashboardCategoryName, setNewDashboardCategoryName,
+    autoSaveCategory, setAutoSaveCategory,
+    showEditQueriesModal, setShowEditQueriesModal,
+    editQueriesText, setEditQueriesText,
+    isLoadingQueries,
+    isSavingQueries,
+    showRestoreConfirmModal, setShowRestoreConfirmModal,
+    isRestoringDashboard,
+    showEditMappingsModal, setShowEditMappingsModal,
+    editMappingsText, setEditMappingsText,
+    editMappingsStructure, setEditMappingsStructure,
+    originalMappingsStructure,
+    isLoadingMappings,
+    isSavingMappings,
+    showViewJsonModal, setShowViewJsonModal,
+    jsonEditorExpanded, setJsonEditorExpanded,
+    columnMappingsExpanded, setColumnMappingsExpanded,
+    columnMappings, setColumnMappings,
+    isRefreshingDashboard,
+    showSaveDashboardModal, setShowSaveDashboardModal,
+    dashboardName, setDashboardName,
+    categoryName, setCategoryName,
+    categoryDescription, setCategoryDescription,
+    selectedCategory, setSelectedCategory,
+    selectedIcon, setSelectedIcon,
+    isNewCategoryMode, setIsNewCategoryMode,
+    isSavingDashboard,
+    currentVisualsStructure, setCurrentVisualsStructure,
+    categoryDescriptions,
+    categoryMenuItemsWithActions,
+    formatLastRefreshed,
+    handleConfirmNewDashboardCategory,
+    openEditQueriesModal,
+    openEditMappingsModal,
+    updateMappingsStructure,
+    swapKpiUp,
+    swapKpiDown,
+    swapChartUp,
+    swapChartDown,
+    saveEditedMappings,
+    handleRefreshDashboard,
+    saveEditedQueries,
+    handleRestoreClick,
+    restoreDashboard,
+    handleSaveDashboard,
+    confirmSaveDashboard,
+    handleSaveDashboardFromSideNav,
+    closeSaveDashboardModal,
+    closeNewDashboardCategoryDialog,
+  } = useDashboardEditing({
+    selectedDashboard,
+    dashboardState,
+    setDashboardState,
+    setIsLoadingDashboardState,
+    setDashboardUpdatedAt,
+    dashboards,
+    setDashboards,
+    setDashboardFilterDefs,
+    setDashboardFilterState,
+    showSnackbar,
+    currentChatId,
+    submittedQuery,
+    hubInsightVisualData,
+    extractVisualsStructure,
+    isDashboardMode,
+    categoryMenuItems,
+    setIsDashboardMode,
+    setSelectedCategoryFilter,
+    setViewMode,
+    setBannerVisible,
+  });
 
   // Promo card minimize state
   const [isPromoCardMinimized, setIsPromoCardMinimized] = useState<boolean>(false);
 
-  // Category descriptions mapping (until backend supports category descriptions)
-  const [categoryDescriptions, setCategoryDescriptions] = useState<Record<string, string>>({
-    'General': 'General insights and analytics for your business operations.',
-    'Work Orders': 'Insights into work order volume, status, and execution performance.',
-    'Assets': 'Asset performance, maintenance schedules, and utilization metrics.',
-    'Financial': 'Financial performance, cost analysis, and budget tracking.',
-    'Operations': 'Operational efficiency, productivity, and performance metrics.',
-  });
-
-  // Derived list of unique dashboard categories (matches side nav logic)
-  const categoryMenuItems = useMemo(() => {
-    const categories = Array.from(
-      new Set(
-        dashboards.map(d => {
-          const apiCategory = d.category;
-          return apiCategory && apiCategory.trim() !== '' ? apiCategory : 'General';
-        })
-      )
-    ).sort((a, b) => {
-      if (a === 'General') return -1;
-      if (b === 'General') return 1;
-      return a.localeCompare(b);
-    });
-
-    return categories.map(category => ({
-      title: category,
-      onClick: () => {
-        setIsNewCategoryMode(false);
-        setSelectedCategory(category);
-        setCategoryName('');
-      },
-    }));
-  }, [dashboards]);
-
+  const apiCallStartedSignal = useAugmentAiStore((s) => s.apiCallStartedSignal);
   useEffect(() => {
-    const handleApiCallStarted = () => {
-      console.log('🛑 API call started - showing stop button');
+    if (apiCallStartedSignal) {
       setIsStreaming(true);
-    };
-
-    window.addEventListener('augmentAiApiCallStarted', handleApiCallStarted);
-    return () => {
-      window.removeEventListener('augmentAiApiCallStarted', handleApiCallStarted);
-    };
-  }, []);
+    }
+  }, [apiCallStartedSignal]);
 
   // Keyboard shortcut for dashboard search (⌘K or Ctrl+K)
   useEffect(() => {
@@ -530,10 +421,8 @@ const Page = () => {
   }, [isDashboardMode, selectedDashboard]);
 
 
-  const carouselTrackRef = useRef<HTMLDivElement | null>(null);
-  const [carouselIndex, setCarouselIndex] = useState<number>(0);
-  const dashboardCarouselTrackRef = useRef<HTMLDivElement | null>(null);
-  const [dashboardCarouselIndex, setDashboardCarouselIndex] = useState<number>(0);
+  const { index: carouselIndex, trackRef: carouselTrackRef } = useCarousel(carouselTexts);
+  const { index: dashboardCarouselIndex, trackRef: dashboardCarouselTrackRef } = useCarousel(dashboardCarouselTexts);
 
   const [toggleOption, setToggleOption] = useState<string>(() => {
     if (typeof window !== 'undefined') {
@@ -550,6 +439,20 @@ const Page = () => {
     }
     return 'Insight';
   });
+
+  const {
+    searchDialogOpen, setSearchDialogOpen,
+    searchQuery, setSearchQuery,
+    chatHistory, setChatHistory,
+    isLoadingChatHistory,
+    fetchChatHistoryForSearch,
+    filteredChatHistory,
+    bookmarkDialogOpen, setBookmarkDialogOpen,
+    bookmarkSearchQuery, setBookmarkSearchQuery,
+    bookmarkChatHistory,
+    isLoadingBookmarkHistory,
+    filteredBookmarkChatHistory,
+  } = useChatHistory(toggleOption, groupChatsByPeriod);
 
   // When AI suite is entered (left panel click → page mounted, auth done), ask BE if current user is analyzer / has executive access; if analyzer, clear CSV session
   useEffect(() => {
@@ -574,36 +477,18 @@ const Page = () => {
   }, [isAuthenticating]);
 
   const handleToggleOptionChange = (newOption: string) => {
-    console.log(`📋 Page: Changing toggle option from ${toggleOption} to ${newOption}`);
-
     if (toggleOption === 'Safety' && newOption !== 'Safety') {
-      console.log('🧹 Clearing Safety data');
-      setSafetyResults(null);
-      setSafetyImagePreview(null);
-      setSafetyAnalyzedImage(null);
-      setSafetyFilename('');
-      setIsProcessingSafety(false);
+      clearSafety();
     }
 
     if (toggleOption === 'Asset' && newOption !== 'Asset') {
-      console.log('🧹 Clearing Asset data');
-      setAssetResults(null);
-      setAssetImagePreview(null);
-      setAssetAnalyzedImage(null);
-      setAssetFilename('');
-      setIsProcessingAsset(false);
+      clearAsset();
     }
 
     if (toggleOption === 'Lease' && newOption !== 'Lease') {
-      console.log('🧹 Clearing Lease data');
-      setLeaseResults(null);
-      setLeaseImagePreview(null);
-      setLeaseAnalyzedImage(null);
-      setLeaseFilename('');
-      setIsProcessingLease(false);
+      clearLease();
     }
 
-    console.log('🧹 Clearing conversation data for module switch');
     setSubmittedQuery('');
     setFullResponse('');
     setConversationContext([]);
@@ -630,7 +515,6 @@ const Page = () => {
     // Save to localStorage
     if (typeof window !== 'undefined') {
       localStorage.setItem('augmentAiToggleOption', newOption);
-      console.log(`💾 Saved toggle option to localStorage: ${newOption}`);
     }
 
     if (newOption === 'Safety' || newOption === 'Asset') {
@@ -640,12 +524,7 @@ const Page = () => {
 
     setHideHistory(newOption === 'Safety' || newOption === 'Asset' || newOption === 'Lease');
 
-    setAssistantStepsDone(false);
-    setAssistantStepsExpanded(false);
-    setAssistantStepsDelayComplete(false);
-    setLoadingProgress(0);
-    progressBarStartTimeRef.current = null;
-    assistantCompletedRef.current = false; // Reset when new question is asked
+    resetAssistantSteps();
 
     const optionMap: { [key: string]: string } = {
       Insight: 'Augment: Insight',
@@ -661,34 +540,19 @@ const Page = () => {
     };
     setSelectedAugmentOption(optionMap[newOption] || `Augment: ${newOption}`);
 
-    if (typeof window !== 'undefined') {
-      console.log(`📋 Page: Dispatching toggle option change event: ${newOption}`);
-      window.dispatchEvent(
-        new CustomEvent('augmentAiToggleOptionChanged', {
-          detail: { toggleOption: newOption },
-        })
-      );
-      console.log(`✅ Page: Event dispatched for: ${newOption}`);
-    }
+    useAugmentAiStore.getState().setToggleOption(newOption);
   };
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      console.log(`📋 Page: Initial mount, dispatching toggle option: ${toggleOption}`);
-      window.dispatchEvent(
-        new CustomEvent('augmentAiToggleOptionChanged', {
-          detail: { toggleOption },
-        })
-      );
-      const optionMap: { [key: string]: string } = {
-        Insight: 'Augment: Insight',
-        Hub: 'Augment: Hub',
-        Safety: 'Safety',
-        Asset: 'Assets',
-        Lease: 'Lease',
-      };
-      setSelectedAugmentOption(optionMap[toggleOption] || `Augment: ${toggleOption}`);
-    }
+    useAugmentAiStore.getState().setToggleOption(toggleOption);
+    const optionMap: { [key: string]: string } = {
+      Insight: 'Augment: Insight',
+      Hub: 'Augment: Hub',
+      Safety: 'Safety',
+      Asset: 'Assets',
+      Lease: 'Lease',
+    };
+    setSelectedAugmentOption(optionMap[toggleOption] || `Augment: ${toggleOption}`);
   }, []);
 
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
@@ -697,56 +561,10 @@ const Page = () => {
   const augmentMenuOpen = Boolean(augmentMenuAnchorEl);
   const [selectedAugmentOption, setSelectedAugmentOption] = useState<string>('Augment: Insight');
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [chatHistory, setChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }>>([]);
-  const [isLoadingChatHistory, setIsLoadingChatHistory] = useState<boolean>(false);
   const [isBottomInputMultiLine, setIsBottomInputMultiLine] = useState<boolean>(false);
-
-  const fetchChatHistoryForSearch = async (model?: string) => {
-    try {
-      setIsLoadingChatHistory(true);
-      const modelToUse =
-        model ||
-        (toggleOption === 'Insight'
-          ? 'Athena Insight'
-          : toggleOption === 'Portfolio Compass'
-            ? 'Portfolio Compass'
-            : toggleOption === 'Resource Intelligence'
-              ? 'Resource Intelligence'
-              : toggleOption === 'Market Pulse'
-                ? 'Market Pulse'
-                : toggleOption === 'Mesec - CDD'
-                  ? 'Mesec - CDD'
-                  : toggleOption === 'Performance Inbox'
-                    ? 'Performance Inbox'
-                    : 'Athenahub');
-      console.log(`📋 Search dialog: Fetching chat history for model: ${modelToUse}`);
-
-      const response = await augmentAiApi.getChatHistory({
-        model: modelToUse,
-        limit: 20,
-        summary: true,
-      });
-      setChatHistory(response.chats || []);
-      console.log(`✅ Search dialog: Chat history loaded: ${response.chats?.length || 0} chats`);
-    } catch (error) {
-      console.error('Error fetching chat history:', error);
-      setChatHistory([]);
-    } finally {
-      setIsLoadingChatHistory(false);
-    }
-  };
-
-  useEffect(() => {
-    if (searchDialogOpen) {
-      fetchChatHistoryForSearch();
-    }
-  }, [searchDialogOpen, toggleOption]);
 
   const handleNewChatCreated = useCallback(
     (model: string) => {
-      console.log(`📋 New chat created for model: ${model}, refreshing chat history...`);
-
       const expectedToggleOption =
         model === 'Athena Insight'
           ? 'Insight'
@@ -764,119 +582,16 @@ const Page = () => {
 
       if (expectedToggleOption === toggleOption) {
         fetchChatHistoryForSearch(model);
-
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(
-            new CustomEvent('augmentAiRefreshChatHistory', {
-              detail: { model },
-            })
-          );
-        }
-      } else {
-        console.log(`📋 New chat created but model (${model}) doesn't match current toggle (${toggleOption}), skipping refresh`);
+        useAugmentAiStore.getState().triggerRefreshChatHistory(model);
       }
     },
-    [toggleOption]
+    [toggleOption, fetchChatHistoryForSearch]
   );
-
-  const formatDate = (timestamp: string): string => {
-    const date = new Date(timestamp);
-    const day = date.getDate();
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const month = monthNames[date.getMonth()];
-    return `${day} ${month}`;
-  };
-
-  const formatLastRefreshed = (timestamp: string | null): string => {
-    if (!timestamp) return '';
-    try {
-      // Parse the timestamp as UTC (backend sends UTC time without Z suffix)
-      // Append 'Z' to ensure it's parsed as UTC, then convert to local time
-      const utcTimestamp = timestamp.endsWith('Z') ? timestamp : timestamp + 'Z';
-      const date = new Date(utcTimestamp);
-
-      // Use local time methods to get the time in user's timezone
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const day = String(date.getDate()).padStart(2, '0');
-      const year = date.getFullYear();
-      let hours = date.getHours();
-      const ampm = hours >= 12 ? 'PM' : 'AM';
-      hours = hours % 12;
-      hours = hours ? hours : 12; // the hour '0' should be '12'
-      const minutes = String(date.getMinutes()).padStart(2, '0');
-      const seconds = String(date.getSeconds()).padStart(2, '0');
-      return `${month}/${day}/${year}, ${String(hours).padStart(2, '0')}:${minutes}:${seconds} ${ampm}`;
-    } catch (e) {
-      return '';
-    }
-  };
-
-  const groupChatsByPeriod = (chats: Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }>) => {
-    const now = new Date();
-    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-
-    const sections: Array<{ period: string; chats: Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }> }> = [];
-
-    const previous30Days: Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }> = [];
-    const byMonth: { [key: string]: { monthName: string; chats: Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }> } } = {};
-
-    chats.forEach(chat => {
-      const chatDate = new Date(chat.timestamp);
-
-      if (chatDate >= thirtyDaysAgo) {
-        previous30Days.push(chat);
-      } else {
-        const monthKey = `${chatDate.getFullYear()}-${chatDate.getMonth()}`;
-        const monthName = chatDate.toLocaleString('default', { month: 'long' });
-
-        if (!byMonth[monthKey]) {
-          byMonth[monthKey] = { monthName, chats: [] };
-        }
-        byMonth[monthKey].chats.push(chat);
-      }
-    });
-
-    if (previous30Days.length > 0) {
-      sections.push({
-        period: 'Previous 30 Days',
-        chats: previous30Days,
-      });
-    }
-
-    const sortedMonths = Object.keys(byMonth).sort((a, b) => b.localeCompare(a));
-    sortedMonths.forEach(monthKey => {
-      const monthData = byMonth[monthKey];
-      if (monthData.chats.length > 0) {
-        sections.push({
-          period: monthData.monthName,
-          chats: monthData.chats,
-        });
-      }
-    });
-
-    return sections;
-  };
-
-  const groupedChatHistory = groupChatsByPeriod(chatHistory);
-  const filteredChatHistory = searchQuery.trim()
-    ? groupedChatHistory
-      .map(section => {
-        const filteredChats = section.chats.filter(chat => chat.title.toLowerCase().includes(searchQuery.toLowerCase()));
-        return {
-          ...section,
-          chats: filteredChats,
-        };
-      })
-      .filter(section => section.chats.length > 0)
-    : groupedChatHistory;
 
   const handleNewChatClick = () => {
     // Clear URL completely first
     router.replace(paths.dashboard.augmentAi.index);
-
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
-    }
+    useAugmentAiStore.getState().triggerNewChat();
   };
 
   const handleAgentCardClick = (agentName: string) => {
@@ -893,10 +608,7 @@ const Page = () => {
     setBannerVisible(false);
     setConversationHistory([]);
     setHideHistory(agentName === 'Safety' || agentName === 'Asset' || agentName === 'Lease');
-    setAssistantStepsDone(false);
-    setAssistantStepsExpanded(false);
-    setAssistantStepsDelayComplete(false);
-    setLoadingProgress(0);
+    resetAssistantSteps();
     setQuestionExpanded(false);
     setShowQuestionMore(false);
     setEditingQuestionId(null);
@@ -907,579 +619,8 @@ const Page = () => {
     setHubInsightVisualData(null);
   };
 
-  const openEditQueriesModal = async () => {
-    if (!selectedDashboard?.dashboard_id) return;
-
-    setIsLoadingQueries(true);
-    try {
-      const response = await augmentAiApi.getDashboard(selectedDashboard.dashboard_id);
-
-      if (response && response.dashboard) {
-        const queries = response.dashboard.queries || [];
-        // Join queries with the marker separator
-        const marker = '\n\n# ---- NEXT QUERY ----\n\n';
-        const text = queries.join(marker);
-        setEditQueriesText(text);
-        setShowEditQueriesModal(true);
-      } else {
-        console.error('Failed to load dashboard queries:', response);
-      }
-    } catch (error) {
-      console.error('Error loading dashboard queries:', error);
-    } finally {
-      setIsLoadingQueries(false);
-    }
-  };
-
-  const openEditMappingsModal = async () => {
-    if (!selectedDashboard?.dashboard_id) return;
-
-    setIsLoadingMappings(true);
-    try {
-      const response = await augmentAiApi.getDashboard(selectedDashboard.dashboard_id);
-
-      if (response && response.dashboard) {
-        const structure = response.dashboard.structure || { kpis: [], charts: [] };
-
-        // Store the original structure to preserve all fields (including column_mappings)
-        const originalStructure = {
-          kpis: structure.kpis || [],
-          charts: structure.charts || [],
-          column_mappings: structure.column_mappings || {},
-        };
-
-        // Create a copy for editing (preserve all original fields)
-        const editableStructure = {
-          kpis: (structure.kpis || []).map((kpi: any) => ({ ...kpi })),
-          charts: (structure.charts || []).map((chart: any) => ({ ...chart })),
-          column_mappings: structure.column_mappings ? { ...structure.column_mappings } : {},
-        };
-
-        // Set column mappings separately for easier editing
-        setColumnMappings(editableStructure.column_mappings || {});
-
-        const text = JSON.stringify(editableStructure, null, 2);
-        setEditMappingsText(text);
-        setEditMappingsStructure(editableStructure);
-        setOriginalMappingsStructure(originalStructure);
-        setShowEditMappingsModal(true);
-      } else {
-        console.error('Failed to load dashboard mappings:', response);
-      }
-    } catch (error) {
-      console.error('Error loading dashboard mappings:', error);
-    } finally {
-      setIsLoadingMappings(false);
-    }
-  };
-
-  // Helper function to update both structure and JSON text when fields are edited
-  const updateMappingsStructure = (newStructure: { kpis: any[]; charts: any[]; column_mappings?: any }) => {
-    // Preserve all original fields and only update the editable ones
-    const updatedStructure = {
-      kpis: (newStructure.kpis || []).map((kpi: any, idx: number) => {
-        const originalKpi = originalMappingsStructure.kpis[idx] || {};
-        return {
-          ...originalKpi, // Preserve all original fields
-          ...kpi, // Override with edited values
-        };
-      }),
-      charts: (newStructure.charts || []).map((chart: any, idx: number) => {
-        const originalChart = originalMappingsStructure.charts[idx] || {};
-        return {
-          ...originalChart, // Preserve all original fields (type, data, x_axis, y_axis, query_indices, etc.)
-          ...chart, // Override with edited values
-        };
-      }),
-      column_mappings: newStructure.column_mappings || columnMappings || {},
-    };
-    // Update both state variables
-    setEditMappingsStructure(updatedStructure);
-    setEditMappingsText(JSON.stringify(updatedStructure, null, 2));
-  };
-
-  // Swap functions for reordering KPIs and Charts
-  const swapKpiUp = (idx: number) => {
-    if (idx === 0) return;
-    const newStructure = { ...editMappingsStructure };
-    const kpis = [...newStructure.kpis];
-    [kpis[idx - 1], kpis[idx]] = [kpis[idx], kpis[idx - 1]];
-    newStructure.kpis = kpis;
-    updateMappingsStructure(newStructure);
-  };
-
-  const swapKpiDown = (idx: number) => {
-    const newStructure = { ...editMappingsStructure };
-    const kpis = [...editMappingsStructure.kpis];
-    if (idx >= kpis.length - 1) return;
-    [kpis[idx], kpis[idx + 1]] = [kpis[idx + 1], kpis[idx]];
-    newStructure.kpis = kpis;
-    updateMappingsStructure(newStructure);
-  };
-
-  const swapChartUp = (idx: number) => {
-    if (idx === 0) return;
-    const newStructure = { ...editMappingsStructure };
-    const charts = [...newStructure.charts];
-    [charts[idx - 1], charts[idx]] = [charts[idx], charts[idx - 1]];
-    newStructure.charts = charts;
-    updateMappingsStructure(newStructure);
-  };
-
-  const swapChartDown = (idx: number) => {
-    const newStructure = { ...editMappingsStructure };
-    const charts = [...editMappingsStructure.charts];
-    if (idx >= charts.length - 1) return;
-    [charts[idx], charts[idx + 1]] = [charts[idx + 1], charts[idx]];
-    newStructure.charts = charts;
-    updateMappingsStructure(newStructure);
-  };
-
-  const saveEditedMappings = async () => {
-    if (!selectedDashboard?.dashboard_id) return;
-
-    setIsSavingMappings(true);
-    try {
-      // Use the structure object directly (from form edits) or parse JSON if user edited raw JSON
-      let structure = editMappingsStructure;
-      if (editMappingsText && editMappingsText.trim()) {
-        try {
-          const parsed = JSON.parse(editMappingsText);
-          // Merge parsed structure with original to preserve all fields
-          structure = {
-            kpis: (parsed.kpis || []).map((kpi: any, idx: number) => {
-              const originalKpi = originalMappingsStructure.kpis[idx] || {};
-              return {
-                ...originalKpi, // Preserve all original fields
-                ...kpi, // Override with parsed values
-              };
-            }),
-            charts: (parsed.charts || []).map((chart: any, idx: number) => {
-              const originalChart = originalMappingsStructure.charts[idx] || {};
-              return {
-                ...originalChart, // Preserve all original fields (type, data, x_axis, y_axis, query_indices, etc.)
-                ...chart, // Override with parsed values
-              };
-            }),
-          };
-        } catch (e) {
-          // If JSON is invalid but structure object exists, use that
-          if (!structure || !structure.kpis || !structure.charts) {
-            alert('Invalid JSON format. Please check your mappings.');
-            setIsSavingMappings(false);
-            return;
-          }
-        }
-      } else {
-        // If using structure object, merge with original to ensure all fields are preserved
-        structure = {
-          kpis: (structure.kpis || []).map((kpi: any, idx: number) => {
-            const originalKpi = originalMappingsStructure.kpis[idx] || {};
-            return {
-              ...originalKpi, // Preserve all original fields
-              ...kpi, // Override with edited values
-            };
-          }),
-          charts: (structure.charts || []).map((chart: any, idx: number) => {
-            const originalChart = originalMappingsStructure.charts[idx] || {};
-            return {
-              ...originalChart, // Preserve all original fields
-              ...chart, // Override with edited values
-            };
-          }),
-        };
-      }
-
-      // Include column_mappings in the structure
-      const finalStructure = {
-        ...structure,
-        column_mappings: columnMappings || structure.column_mappings || {},
-      };
-
-      const response = await augmentAiApi.updateDashboardMappings({
-        dashboard_id: selectedDashboard.dashboard_id,
-        structure: finalStructure,
-      });
-
-      // Close modal and clear data
-      setShowEditMappingsModal(false);
-      setEditMappingsText('');
-      setEditMappingsStructure({ kpis: [], charts: [] });
-      setOriginalMappingsStructure({ kpis: [], charts: [] });
-      setColumnMappings({});
-      setJsonEditorExpanded(false);
-      setColumnMappingsExpanded(true);
-
-      // Reload dashboard state to show updated mappings (same pattern as saveEditedQueries)
-      if (response && response.success) {
-        console.log('✅ Mappings updated successfully, reloading dashboard...');
-        setIsLoadingDashboardState(true);
-
-        try {
-          const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
-          console.log('📊 Dashboard state reloaded:', state);
-
-          const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
-          setDashboardState(visualsData);
-          setDashboardUpdatedAt(state?.state?.updated_at || null);
-        } catch (error) {
-          console.error('❌ Error reloading dashboard state:', error);
-        } finally {
-          setIsLoadingDashboardState(false);
-        }
-      } else {
-        alert(response?.message || 'Failed to save mappings.');
-      }
-    } catch (error) {
-      console.error('Error saving dashboard mappings:', error);
-      alert(error instanceof Error ? error.message : 'Failed to save mappings. Please try again.');
-    } finally {
-      setIsSavingMappings(false);
-    }
-  };
-
-  const handleRefreshDashboard = async () => {
-    if (!selectedDashboard?.dashboard_id) return;
-
-    setIsRefreshingDashboard(true);
-    try {
-      const response = await augmentAiApi.executeDashboard(selectedDashboard.dashboard_id);
-
-      if (response && response.success) {
-        console.log('✅ Dashboard refreshed successfully');
-
-        // Update dashboard state with the new visuals_json from response
-        if (response.dashboard && response.dashboard.visuals_json) {
-          setDashboardState(response.dashboard.visuals_json);
-          // Update timestamp if available in response
-          if (response.dashboard.updated_at) {
-            setDashboardUpdatedAt(response.dashboard.updated_at);
-          } else {
-            // Fallback: reload to get updated_at
-            try {
-              const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
-              setDashboardUpdatedAt(state?.state?.updated_at || null);
-            } catch (error) {
-              console.error('❌ Error getting updated_at:', error);
-            }
-          }
-        } else {
-          // Fallback: reload dashboard state
-          try {
-            const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
-            const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
-            setDashboardState(visualsData);
-            setDashboardUpdatedAt(state?.state?.updated_at || null);
-          } catch (error) {
-            console.error('❌ Error reloading dashboard state:', error);
-          }
-        }
-      } else {
-        alert(response?.message || 'Failed to refresh dashboard.');
-      }
-    } catch (error) {
-      console.error('Error refreshing dashboard:', error);
-      alert(error instanceof Error ? error.message : 'Failed to refresh dashboard. Please try again.');
-    } finally {
-      setIsRefreshingDashboard(false);
-    }
-  };
-
-  const applyDashboardFilters = async (newFilterState: Record<string, string[]>) => {
-    if (!selectedDashboard?.dashboard_id) return;
-    setIsDashboardFilterApplying(true);
-    try {
-      const result = await augmentAiApi.applyDashboardFilters(selectedDashboard.dashboard_id, newFilterState);
-      if (result.success && result.visuals_json != null) {
-        setDashboardState((prev: any) =>
-          prev
-            ? {
-              ...prev,
-              state: {
-                ...prev.state,
-                visuals_json: result.visuals_json,
-                updated_at: result.updated_at ?? prev.state?.updated_at,
-                filter_state: newFilterState,
-              },
-            }
-            : null
-        );
-        setDashboardFilterState(newFilterState);
-        if (result.updated_at) setDashboardUpdatedAt(result.updated_at);
-      } else if (!result.success && result.error) {
-        console.error('Apply dashboard filters failed:', result.error);
-        alert(result.error);
-      }
-    } catch (err) {
-      console.error('Error applying dashboard filters:', err);
-      alert(err instanceof Error ? err.message : 'Failed to apply filters.');
-    } finally {
-      setIsDashboardFilterApplying(false);
-    }
-  };
-
-  const activeFilterCount = Object.values(dashboardFilterState).filter(
-    (v) => Array.isArray(v) && v.length > 0
-  ).length;
-
-  // Bidirectional mapping: filter_id <-> normalized category name (used by AdvancedFiltersPanel)
-  const normalizeCategoryName = (categoryName: string) =>
-    categoryName.replace(/\s+/g, '').replace(/^./, (str) => str.toLowerCase());
-
-  const { filterIdToNormalized, normalizedToFilterId } = useMemo(() => {
-    const idToNorm: Record<string, string> = {};
-    const normToId: Record<string, string> = {};
-    dashboardFilterDefs.forEach((f) => {
-      const normalized = normalizeCategoryName(f.label);
-      idToNorm[f.filter_id] = normalized;
-      normToId[normalized] = f.filter_id;
-    });
-    return { filterIdToNormalized: idToNorm, normalizedToFilterId: normToId };
-  }, [dashboardFilterDefs]);
-
-  // Sync filter items state when defs or applied state change
-  useEffect(() => {
-    const itemsMap: Record<string, filterHeaderType[]> = {};
-    dashboardFilterDefs.forEach((f) => {
-      const selected = dashboardFilterState[f.filter_id] ?? [];
-      itemsMap[f.filter_id] = (f.options ?? []).map((opt, idx) => ({
-        id: idx,
-        label: String(opt),
-        checked: selected.includes(String(opt)),
-      }));
-    });
-    setDashboardFilterItems(itemsMap);
-  }, [dashboardFilterDefs, dashboardFilterState]);
-
-  // Build FilterCategoryMapping[] for AdvancedFiltersPanel
-  const dashboardFilterCategories: FilterCategoryMapping[] = useMemo(() => {
-    return dashboardFilterDefs.map((f) => ({
-      name: f.label,
-      items: dashboardFilterItems[f.filter_id] ?? [],
-      onChange: (updatedItems: filterHeaderType[]) => {
-        setDashboardFilterItems((prev) => ({
-          ...prev,
-          [f.filter_id]: updatedItems,
-        }));
-      },
-      fieldType: 'text' as const,
-      isExpanded: true,
-    }));
-  }, [dashboardFilterDefs, dashboardFilterItems]);
-
-  // Build appliedFilters object for the panel (keyed by normalized category name)
-  const dashboardAppliedFilters = useMemo(() => {
-    const result: Record<string, string[]> = {};
-    Object.entries(dashboardFilterState).forEach(([filterId, values]) => {
-      const normalizedKey = filterIdToNormalized[filterId];
-      if (normalizedKey) {
-        result[normalizedKey] = values;
-      }
-    });
-    return result;
-  }, [dashboardFilterState, filterIdToNormalized]);
-
-  // Called by AdvancedFiltersPanel on every checkbox change
-  const handleDashboardFilterApply = useCallback((filters: Record<string, string[]>) => {
-    const apiFilterState: Record<string, string[]> = {};
-    Object.entries(filters).forEach(([normalizedKey, values]) => {
-      const filterId = normalizedToFilterId[normalizedKey];
-      if (filterId && Array.isArray(values) && values.length > 0) {
-        apiFilterState[filterId] = values;
-      }
-    });
-    pendingDashboardFilterState.current = apiFilterState;
-    filterStateChangedRef.current = true;
-  }, [normalizedToFilterId]);
-
-  // Called when the filter panel closes — apply if filters changed
-  const handleFilterPanelClose = useCallback(() => {
-    setOpenFilterPanel(false);
-    if (advancedFiltersPanelRef.current) {
-      advancedFiltersPanelRef.current.resetTabValue();
-    }
-    if (filterStateChangedRef.current) {
-      filterStateChangedRef.current = false;
-      applyDashboardFilters(pendingDashboardFilterState.current);
-    }
-  }, [selectedDashboard?.dashboard_id]);
-
-  const saveEditedQueries = async () => {
-    if (!selectedDashboard?.dashboard_id) return;
-
-    setIsSavingQueries(true);
-    try {
-      // Split by the marker regex pattern (same as reference code)
-      const markerRegex = /\n\s*# ---- NEXT QUERY ----\s*\n/g;
-      const parts = editQueriesText
-        .split(markerRegex)
-        .map(p => p.trim())
-        .filter(p => p.length > 0);
-
-      const response = await augmentAiApi.updateDashboardQueries({
-        dashboard_id: selectedDashboard.dashboard_id,
-        queries: parts,
-      });
-
-      // Close modal and clear text
-      setShowEditQueriesModal(false);
-      setEditQueriesText('');
-
-      // Reload dashboard state to show updated data
-      if (response && response.success) {
-        setIsLoadingDashboardState(true);
-
-        try {
-          const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
-
-          const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
-          setDashboardState(visualsData);
-          setDashboardUpdatedAt(state?.state?.updated_at || null);
-        } catch (error) {
-          console.error('❌ Error reloading dashboard state:', error);
-        } finally {
-          setIsLoadingDashboardState(false);
-        }
-      }
-    } catch (error) {
-      console.error('Error saving dashboard queries:', error);
-      // Show error message to the user
-      alert(error instanceof Error ? error.message : 'Failed to save queries. Please try again.');
-    } finally {
-      setIsSavingQueries(false);
-    }
-  };
-
-  const handleRestoreClick = () => {
-    setShowRestoreConfirmModal(true);
-  };
-
-  const restoreDashboard = async () => {
-    if (!selectedDashboard?.dashboard_id) return;
-
-    setShowRestoreConfirmModal(false);
-    setIsRestoringDashboard(true);
-
-    try {
-      const response = await augmentAiApi.restoreDashboardState(selectedDashboard.dashboard_id);
-
-      if (response && response.success) {
-        showSnackbar('success', response.message || 'Dashboard restored to ground truth state successfully!');
-
-        // Reload dashboard to show restored state
-        setIsLoadingDashboardState(true);
-        try {
-          const state = await augmentAiApi.getDashboardState(selectedDashboard.dashboard_id);
-          const visualsData = state?.state?.visuals_json || state?.dashboard?.structure || { kpis: [], charts: [] };
-          setDashboardState(visualsData);
-          setDashboardUpdatedAt(state?.state?.updated_at || null);
-        } catch (error) {
-          console.error('❌ Error reloading dashboard state:', error);
-        } finally {
-          setIsLoadingDashboardState(false);
-        }
-      } else {
-        showSnackbar('error', response?.message || 'Failed to restore dashboard. Please try again.');
-      }
-    } catch (error) {
-      console.error('Error restoring dashboard:', error);
-      showSnackbar('error', error instanceof Error ? error.message : 'Error restoring dashboard. Please try again.');
-    } finally {
-      setIsRestoringDashboard(false);
-    }
-  };
-
-  const getCleanThinkingText = (thinkingContent: string): string => {
-    if (!thinkingContent) return '';
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = thinkingContent;
-    const textContent = tempDiv.textContent || tempDiv.innerText || '';
-    return textContent
-      .replace(/View Thinking Process/g, '')
-      .replace(/▶/g, '')
-      .replace(/►/g, '')
-      .trim();
-  };
-
-  /**
-   * Parse script tag content from Performance Inbox (or Insight) chat-details response.
-   * Backend may send invalid JSON (e.g. malformed key "class=\"thinking-content\":") so we try
-   * JSON.parse first, then strip that key and retry, then return { kpis, charts } for DynamicGraphs.
-   */
-  const parseVisualScriptContent = (scriptContent: string): { kpis: any[]; charts: any[] } | null => {
-    if (!scriptContent || typeof scriptContent !== 'string') return null;
-    const trimmed = scriptContent.trim();
-    if (!trimmed) return null;
-    try {
-      const parsed = JSON.parse(trimmed);
-      if (parsed && (parsed.kpis || parsed.charts)) return { kpis: parsed.kpis || [], charts: parsed.charts || [] };
-      return null;
-    } catch {
-      // Backend sometimes sends malformed JSON (e.g. key "class=\"thinking-content\":") - strip that key and retry
-      try {
-        // Match key "class=\"thinking-content\":" and its string value; try 1 or 2 backslashes before quotes
-        let fixed = trimmed.replace(
-          /"class=\\"thinking-content\\":\s*"(?:[^"\\]|\\.)*"\s*,\s*/,
-          ''
-        );
-        if (fixed === trimmed) {
-          fixed = trimmed.replace(
-            /"class=\\\\"thinking-content\\\\":\s*"(?:[^"\\]|\\.)*"\s*,\s*/,
-            ''
-          );
-        }
-        const parsed = JSON.parse(fixed);
-        if (parsed && (parsed.kpis || parsed.charts)) return { kpis: parsed.kpis || [], charts: parsed.charts || [] };
-        return null;
-      } catch {
-        return null;
-      }
-    }
-  };
-
-  // Extract visuals structure from visualData (same as reference code)
-  const extractVisualsStructure = (visualData: any): { kpis: any[]; charts: any[] } => {
-    // Extract structure without numeric values while preserving the exact shape.
-    // Dashboards are always reloaded in Pro+ mode (direct visualization),
-    // but the structure (keys, nesting, layout, legend, etc.) must remain identical.
-    if (!visualData) {
-      return { kpis: [], charts: [] };
-    }
-
-    // Deep clone so we never mutate the live visuals object
-    const structure = JSON.parse(JSON.stringify(visualData));
-
-    // For KPIs: keep the entire KPI object as-is (including value).
-    // The remapping agent will overwrite the value at execution time.
-    if (structure.kpis) {
-      structure.kpis = structure.kpis.map((kpi: any) => ({ ...(kpi || {}) }));
-    }
-
-    // For charts: keep the full chart object, but clear primary data arrays if present.
-    // We do NOT change titles, types, axes, layout, legend, or any extra fields.
-    if (structure.charts) {
-      structure.charts = structure.charts.map((chart: any) => {
-        if (!chart || !chart.data) return chart;
-
-        const cloned = { ...chart };
-        const data = { ...cloned.data };
-
-        // Common case: { data: { x: [...], y: [...] } }
-        if (Array.isArray(data.x) && Array.isArray(data.y)) {
-          data.x = [];
-          data.y = [];
-        }
-
-        cloned.data = data;
-        return cloned;
-      });
-    }
-
-    return structure;
-  };
-
   // Handle chart chat click - transition to chart chat view
-  const handleChartChatClick = useCallback((chart: any) => {
+  const handleChartChatClick = useCallback((chart: ChartItem) => {
     setChartChatTarget(chart);
     setViewMode('chartChat');
   }, []);
@@ -1489,186 +630,6 @@ const Page = () => {
     setViewMode('results');
   }, []);
 
-  // Handle Save Dashboard button click
-  const handleSaveDashboard = async (category?: string) => {
-    // Extract structure from current visuals
-    if (!hubInsightVisualData) {
-      alert('No visualizations available to save.');
-      return;
-    }
-
-    try {
-      // 1) Always refresh dashboards from backend so we have up-to-date categories
-      try {
-        const response = await augmentAiApi.listDashboards();
-
-        let dashboardArray: typeof dashboards = [];
-
-        if (Array.isArray(response)) {
-          dashboardArray = response;
-        } else if (response && typeof response === 'object') {
-          dashboardArray = (response as any).dashboards || (response as any).data || [];
-        }
-
-        // Normalize categories: match side-nav logic (use API category or default "General")
-        dashboardArray = dashboardArray.map(d => ({
-          ...d,
-          category: d.category && d.category.trim() !== '' ? d.category : 'General',
-        }));
-
-        setDashboards(dashboardArray);
-      } catch (fetchError) {
-        console.error('Error fetching dashboards for categories:', fetchError);
-        // Continue; we can still allow saving even if categories fail to load
-      }
-
-      // 2) Prepare current visuals structure for saving
-      const structure = extractVisualsStructure(hubInsightVisualData);
-      setCurrentVisualsStructure(structure);
-
-      // 3) Decide initial category selection for the modal
-      if (category) {
-        // Category explicitly provided (e.g., from side nav or menu)
-        setSelectedCategory(category);
-        setCategoryName('');
-        setIsNewCategoryMode(false);
-      } else {
-        // No category provided - derive from dashboards list we just fetched
-        const categories = Array.from(
-          new Set(
-            dashboards.map(d => {
-              const apiCategory = d.category;
-              return apiCategory && apiCategory.trim() !== '' ? apiCategory : 'General';
-            })
-          )
-        );
-
-        if (categories.includes('General')) {
-          setSelectedCategory('General');
-          setCategoryName('');
-          setIsNewCategoryMode(false);
-        } else if (categories.length > 0) {
-          const sorted = [...categories].sort((a, b) => a.localeCompare(b));
-          setSelectedCategory(sorted[0]);
-          setCategoryName('');
-          setIsNewCategoryMode(false);
-        } else {
-          // No existing categories – fall back to "New Category" mode
-          setSelectedCategory(null);
-          setCategoryName('');
-          setIsNewCategoryMode(true);
-        }
-      }
-
-      setDashboardName('');
-      setShowSaveDashboardModal(true);
-    } catch (error) {
-      console.error('Error preparing dashboard for save:', error);
-      alert('Error preparing dashboard for save. Please try again.');
-    }
-  };
-
-  // Confirm Save Dashboard
-  const confirmSaveDashboard = async () => {
-    if (!dashboardName.trim()) {
-      alert('Please enter a dashboard name.');
-      return;
-    }
-
-    // Require either selected category or new category name
-    if (!selectedCategory && !categoryName.trim()) {
-      alert('Please select or create a category.');
-      return;
-    }
-
-    if (!currentChatId) {
-      alert('No active chat found. Please start a conversation first.');
-      return;
-    }
-
-    if (!hubInsightVisualData) {
-      alert('No visualizations available to save.');
-      return;
-    }
-
-    setIsSavingDashboard(true);
-
-    try {
-      const structure = currentVisualsStructure || extractVisualsStructure(hubInsightVisualData);
-
-      // Determine the category to use
-      // If in new category mode, use the categoryName value; otherwise use selectedCategory
-      const finalCategory = isNewCategoryMode ? categoryName.trim() : selectedCategory || categoryName.trim();
-
-      // Save category description if it's a new category
-      if (isNewCategoryMode && categoryDescription.trim() && finalCategory) {
-        setCategoryDescriptions(prev => ({
-          ...prev,
-          [finalCategory]: categoryDescription.trim(),
-        }));
-      }
-
-      const response = await augmentAiApi.saveDashboard({
-        dashboard_name: dashboardName,
-        category: finalCategory || null,
-        category_description: categoryDescription?.trim() || null,
-        selected_icon: selectedIcon || null,
-        chat_id: currentChatId,
-        original_question: submittedQuery || 'Dashboard',
-        structure: structure,
-        visuals_json: hubInsightVisualData, // Send full visuals for initial state
-        queries: null, // Optional: backend will use in-memory session queries if not provided
-      });
-
-      if (response && response.success) {
-        showSnackbar('success', 'Dashboard saved successfully!');
-        setShowSaveDashboardModal(false);
-        // Reset form back to default state
-        setDashboardName('');
-        setCategoryName('');
-        setCategoryDescription('');
-        setSelectedCategory(null);
-        setSelectedIcon('Logomark.svg');
-        setIsNewCategoryMode(false);
-        setCurrentVisualsStructure(null);
-
-        // Refresh dashboards if in dashboard mode
-        if (isDashboardMode) {
-          const fetchDashboards = async () => {
-            try {
-              const dashResponse = await augmentAiApi.listDashboards();
-              let dashboardArray: typeof dashboards = [];
-
-              if (Array.isArray(dashResponse)) {
-                dashboardArray = dashResponse;
-              } else if (dashResponse && typeof dashResponse === 'object') {
-                dashboardArray = (dashResponse as any).dashboards || (dashResponse as any).data || [];
-              }
-
-              dashboardArray = dashboardArray.map(dashboard => ({
-                ...dashboard,
-                // Only use category from API, default to "General" if not provided
-                category: dashboard.category && dashboard.category.trim() !== '' ? dashboard.category : 'General',
-              }));
-
-              setDashboards(dashboardArray);
-            } catch (error) {
-              console.error('Error refreshing dashboards:', error);
-            }
-          };
-          fetchDashboards();
-        }
-      } else {
-        alert(response?.message || 'Failed to save dashboard.');
-      }
-    } catch (error) {
-      console.error('Error saving dashboard:', error);
-      alert(error instanceof Error ? error.message : 'Error saving dashboard. Please try again.');
-    } finally {
-      setIsSavingDashboard(false);
-    }
-  };
-
   const isMobileScreen = useMediaQuery('(max-width: 600px)');
 
   // Reset minimize state when switching from mobile to desktop
@@ -1677,83 +638,6 @@ const Page = () => {
       setIsPromoCardMinimized(false);
     }
   }, [isMobileScreen, isPromoCardMinimized]);
-
-  const [bookmarkDialogOpen, setBookmarkDialogOpen] = useState<boolean>(false);
-  const [bookmarkSearchQuery, setBookmarkSearchQuery] = useState<string>('');
-  const [bookmarkChatHistory, setBookmarkChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: boolean | string | null }>>(
-    []
-  );
-  const [isLoadingBookmarkHistory, setIsLoadingBookmarkHistory] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (bookmarkDialogOpen) {
-      const fetchPinnedChatHistory = async () => {
-        try {
-          setIsLoadingBookmarkHistory(true);
-          const model =
-            toggleOption === 'Insight'
-              ? 'Athena Insight'
-              : toggleOption === 'Portfolio Compass'
-                ? 'Portfolio Compass'
-                : toggleOption === 'Resource Intelligence'
-                  ? 'Resource Intelligence'
-                  : toggleOption === 'Market Pulse'
-                    ? 'Market Pulse'
-                    : toggleOption === 'Mesec - CDD'
-                      ? 'Mesec - CDD'
-                      : toggleOption === 'Performance Inbox'
-                        ? 'Performance Inbox'
-                        : 'Athenahub';
-          console.log(`📋 Bookmark dialog: Fetching pinned chat history for model: ${model}`);
-
-          const response = await augmentAiApi.getChatHistory({
-            model: model,
-            limit: 100,
-            summary: true,
-          });
-
-          const pinnedChats = (response.chats || [])
-            .filter(chat => {
-              const pinned = chat.pinned as any; // API can return boolean or string
-              return pinned === true;
-            })
-            .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-
-          setBookmarkChatHistory(pinnedChats);
-          console.log(`✅ Bookmark dialog: Pinned chat history loaded: ${pinnedChats.length} pinned chats`);
-        } catch (error) {
-          console.error('❌ Bookmark dialog: Error fetching pinned chat history:', error);
-          setBookmarkChatHistory([]);
-        } finally {
-          setIsLoadingBookmarkHistory(false);
-        }
-      };
-
-      fetchPinnedChatHistory();
-    }
-  }, [bookmarkDialogOpen, toggleOption]);
-
-  const groupedBookmarkChatHistory = useMemo(() => {
-    const chatsWithStringPinned = bookmarkChatHistory.map(chat => ({
-      ...chat,
-      pinned: chat.pinned === true ? 'true' : chat.pinned || null,
-    }));
-    return groupChatsByPeriod(chatsWithStringPinned);
-  }, [bookmarkChatHistory]);
-
-  const filteredBookmarkChatHistory = useMemo(() => {
-    if (!bookmarkSearchQuery.trim()) {
-      return groupedBookmarkChatHistory;
-    }
-
-    const query = bookmarkSearchQuery.toLowerCase();
-    return groupedBookmarkChatHistory
-      .map(section => ({
-        period: section.period,
-        chats: section.chats.filter(chat => chat.title.toLowerCase().includes(query)),
-      }))
-      .filter(section => section.chats.length > 0);
-  }, [bookmarkSearchQuery, groupedBookmarkChatHistory]);
 
   const isFirstQuestion = conversationHistory.length === 0 && submittedQuery !== '';
 
@@ -1769,82 +653,15 @@ const Page = () => {
   };
 
 
-  const allSuggestions = useMemo(() => {
-    if (toggleOption === 'Hub') {
-      return [
-        'How do I configure asset categories within the platform?',
-        'How do I add part definitions to asset records?',
-        'What are the steps to manage and configure asset statuses, including transitions and access permissions?',
-        'How can I create and assign tasks in the Task Management system?',
-        'How do I track task statuses, approvals, and manage task details and comments?',
-        'What are the steps to create a new work order in the Work Order Listing Page?',
-      ];
-    } else if (toggleOption === 'Resource Intelligence') {
-      return [
-        "What are INA's main business segments and their performance?",
-        'How is INA addressing environmental challenges in its operations?',
-        "How did INA's E&P, Refining & Marketing, and Retail segments perform from 2022–2024, and which is most vulnerable to margin erosion vs best positioned for EBITDA growth in the next two years?",
-        "Which of INA's major CAPEX projects (Rijeka upgrade, solar, geothermal, hydrogen, biomethane) are likely to become cash-positive within five years, and which are strategic but lower-return?",
-        'How have EU regulations (windfall tax, carbon costs, CSRD, fuel caps) affected INA since 2022, and which risk-mitigation strategies would best protect profitability under different regulatory scenarios?',
-      ];
-    } else if (toggleOption === 'Market Pulse') {
-      return [
-        'What are our major credit and market risk exposures?',
-        'How effective have our hedging strategies been in mitigating financial risks?',
-        'What market share trends can we observe from our financial data?',
-        'How has our net income margin evolved over the past three years?',
-        'Which Podravka segment has led profitability in the past 2–3 years, and which offers the most margin-upside ahead?',
-        "Which packaging and raw materials have driven Podravka's gross-margin pressure over the last eight quarters, and how can costs be stabilized next year?",
-      ];
-    } else if (toggleOption === 'Mesec - CDD') {
-      return [
-        'What are the key compliance requirements for customer due diligence?',
-        'How can we improve our KYC processes?',
-        'What are the latest regulatory updates affecting our CDD procedures?',
-        'Which customer segments require enhanced due diligence?',
-        'What are the common red flags in customer transactions?',
-        'How can we streamline our customer onboarding while maintaining compliance?',
-      ];
-    } else if (toggleOption === 'Performance Inbox') {
-      return [
-        'What are my top performance priorities this week?',
-        'Summarize key metrics and any alerts I should act on.',
-        'What tasks or items need my attention?',
-        'Show me overdue or at-risk items.',
-      ];
-    } else if (toggleOption === 'Portfolio Compass') {
-      return [
-        'How sustainable is the dividend policy of €1.20 per share given the financial performance?',
-        'How concerning is the increase in net debt from €150.7 million to €193.4 million?',
-        "How does the current ratio decline from 1.4 to 1.2 impact the company's liquidity position?",
-        'How have rising coffee and cocoa prices affected our gross margins and which product lines were hit hardest over the past two years?',
-        'What strategies (hedging, reformulation, pricing) could best offset rising coffee and cocoa costs based on our financial data?',
-        'How does our exposure to coffee and cocoa price volatility compare with industry peers, and what do our financials reveal about relative impact?',
-        'If coffee and cocoa prices rise another 15% next year, how would this affect profitability and which business units need contingency plans?',
-      ];
-    } else {
-      // Default to Insight questions
-      return [
-        'Which assets are likely to fail in the next six months?',
-        'Generate a comprehensive performance report for each installation vendor by year.',
-        'Provide comprehensive report on assets for year 2022-2023.',
-        'Which teams have installed assets with the highest installer experience across all regions?',
-        'Which assets require our attention based on their status and fault date?',
-        'Identify installers with the highest number of asset failures',
-        'How many assets are currently marked as Inventory, Faulty, RMA, In Transit, Scrap, Consumable?',
-      ];
-    }
-  }, [toggleOption]);
-
-  const filteredSuggestions = useMemo(() => {
-    if (!searchInput.trim()) {
-      return [];
-    }
-    const query = searchInput.toLowerCase().trim();
-    return allSuggestions.filter(suggestion => suggestion.toLowerCase().includes(query));
-  }, [searchInput, allSuggestions]);
-
-  const suggestions = filteredSuggestions;
+  const { quickActions, allAiAgents, aiAgents, allSuggestions, filteredSuggestions, suggestions } = useSuggestions({
+    toggleOption,
+    searchInput,
+    shouldShowAIAgents,
+    isCsvAnalyzerUser,
+    hasExecutiveAccess,
+    isDihDomain,
+    paletteMode: theme.palette.mode,
+  });
   const fullDemoResponse =
     'Fault Forecast by Asset Category\n' +
     'Based on the provided data, we can forecast the following trends for asset faults in the upcoming months:\n' +
@@ -1858,64 +675,7 @@ const Page = () => {
     'Fault Likelihood Score = (Fault Count / Total Faults) * 100\n\n' +
     'Using this equation, Rectifiers have a Fault Likelihood Score of approximately 86%, indicating they are significantly more likely to experience faults compared to other asset categories.';
 
-  const [sidebarExpanded, setSidebarExpanded] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('augmentAiSidebarExpanded');
-      return stored ? JSON.parse(stored) : true;
-    }
-    return true;
-  });
-
-  useEffect(() => {
-    const checkAndEstablishSession = async () => {
-      try {
-        const authStore = localStorage.getItem('auth-store');
-        const jwtToken = JSON.parse(authStore || '{}').state?.token;
-
-        if (jwtToken) {
-          console.log('🔑 JWT token preview:', jwtToken.substring(0, 50) + '...');
-        }
-
-        let sessionData: any = { authenticated: false };
-        try {
-          sessionData = await augmentAiApi.checkSession();
-          console.log('📊 Session data received:', sessionData);
-        } catch (sessionError) { }
-
-        if (!sessionData || !sessionData.authenticated) {
-          if (!jwtToken) {
-            throw new Error('No authentication token found. Please log in again.');
-          }
-
-          const oauthResponse = await augmentAiApi.authTokenLogin({ token: jwtToken });
-        }
-
-        setIsAuthenticating(false);
-        setAuthError(null);
-      } catch (error) {
-        setAuthError(error instanceof Error ? error.message : 'Authentication failed');
-        setIsAuthenticating(false);
-      }
-    };
-
-    checkAndEstablishSession();
-  }, []);
-
-
-  useEffect(() => {
-    const handleSidebarChange = (event: Event) => {
-      const customEvent = event as CustomEvent<{ expanded: boolean }>;
-      setSidebarExpanded(customEvent.detail.expanded);
-    };
-    window.addEventListener('augmentAiSidebarToggle', handleSidebarChange);
-    return () => {
-      window.removeEventListener('augmentAiSidebarToggle', handleSidebarChange);
-    };
-  }, []);
-
-  useEffect(() => {
-    conversationHistoryRef.current = conversationHistory;
-  }, [conversationHistory]);
+  const sidebarExpanded = useAugmentAiStore((s) => s.sidebarExpanded);
 
   useEffect(() => {
     shouldStartStreamingRef.current = shouldStartStreaming;
@@ -1934,100 +694,6 @@ const Page = () => {
     };
   }, [showSuggestions]);
 
-  useEffect(() => {
-    const holdTime = 3000;
-    const animationDuration = 800;
-
-    const moveCarousel = () => {
-      if (!carouselTrackRef.current) return;
-
-      setCarouselIndex(prevIndex => {
-        const nextIndex = prevIndex + 1;
-
-        if (nextIndex >= carouselTexts.length) {
-          setTimeout(() => {
-            if (carouselTrackRef.current) {
-              carouselTrackRef.current.style.transition = 'none';
-              carouselTrackRef.current.style.transform = 'translateY(0)';
-
-              setTimeout(() => {
-                if (carouselTrackRef.current) {
-                  carouselTrackRef.current.style.transition = `transform ${animationDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`;
-                }
-                setCarouselIndex(0);
-              }, 50);
-            }
-          }, animationDuration);
-          return carouselTexts.length;
-        }
-
-        return nextIndex;
-      });
-    };
-
-    const interval = setInterval(moveCarousel, holdTime);
-    return () => clearInterval(interval);
-  }, [carouselTexts.length]);
-
-  useEffect(() => {
-    if (!carouselTrackRef.current) return;
-    const itemHeight = 60;
-    const animationDuration = 600;
-
-    if (!carouselTrackRef.current.style.transition || carouselTrackRef.current.style.transition === 'none') {
-      carouselTrackRef.current.style.transition = `transform ${animationDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`;
-    }
-
-    carouselTrackRef.current.style.transform = `translateY(-${carouselIndex * itemHeight}px)`;
-  }, [carouselIndex]);
-
-  // Dashboard carousel animation
-  useEffect(() => {
-    const holdTime = 3000;
-    const animationDuration = 800;
-
-    const moveCarousel = () => {
-      if (!dashboardCarouselTrackRef.current) return;
-
-      setDashboardCarouselIndex(prevIndex => {
-        const nextIndex = prevIndex + 1;
-
-        if (nextIndex >= dashboardCarouselTexts.length) {
-          setTimeout(() => {
-            if (dashboardCarouselTrackRef.current) {
-              dashboardCarouselTrackRef.current.style.transition = 'none';
-              dashboardCarouselTrackRef.current.style.transform = 'translateY(0)';
-
-              setTimeout(() => {
-                if (dashboardCarouselTrackRef.current) {
-                  dashboardCarouselTrackRef.current.style.transition = `transform ${animationDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`;
-                }
-                setDashboardCarouselIndex(0);
-              }, 50);
-            }
-          }, animationDuration);
-          return dashboardCarouselTexts.length;
-        }
-
-        return nextIndex;
-      });
-    };
-
-    const interval = setInterval(moveCarousel, holdTime);
-    return () => clearInterval(interval);
-  }, [dashboardCarouselTexts.length]);
-
-  useEffect(() => {
-    if (!dashboardCarouselTrackRef.current) return;
-    const itemHeight = 60;
-    const animationDuration = 600;
-
-    if (!dashboardCarouselTrackRef.current.style.transition || dashboardCarouselTrackRef.current.style.transition === 'none') {
-      dashboardCarouselTrackRef.current.style.transition = `transform ${animationDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`;
-    }
-
-    dashboardCarouselTrackRef.current.style.transform = `translateY(-${dashboardCarouselIndex * itemHeight}px)`;
-  }, [dashboardCarouselIndex]);
 
   useEffect(() => {
     if (!bottomInputBoxRef.current) return;
@@ -2146,7 +812,6 @@ const Page = () => {
 
   useEffect(() => {
     if (!assistantStepsDelayComplete && submittedQuery) {
-      console.log('⏳ Starting progress bar - submittedQuery:', submittedQuery, 'toggleOption:', toggleOption);
       const delayDuration = 1000;
       const intervalDuration = 50;
       const totalSteps = delayDuration / intervalDuration;
@@ -2162,7 +827,6 @@ const Page = () => {
 
         if (currentStep >= totalSteps) {
           clearInterval(progressInterval);
-          console.log('✅ Progress bar complete - setting assistantStepsDelayComplete to true');
           setAssistantStepsDelayComplete(true);
           setLoadingProgress(100);
           progressBarStartTimeRef.current = null;
@@ -2176,266 +840,112 @@ const Page = () => {
   }, [submittedQuery, assistantStepsDelayComplete]);
 
   useEffect(() => {
-    if (assistantStepsDelayComplete && toggleOption === 'Safety' && files.length > 0 && !safetyResults && !isProcessingSafety) {
-      const file = files[0];
-      console.log('🚀 Progress bar complete - triggering Safety API call');
-      console.log('📤 File:', file.name, file.type);
-
-      setIsProcessingSafety(true);
-
-      (async () => {
-        try {
-          console.log('📤 ====== CALLING augmentAiApi.uploadSafety ======');
-          const result = await augmentAiApi.uploadSafety(file);
-
-          console.log('📥 ====== Safety API RESPONSE RECEIVED ======');
-          console.log('📥 Full API Response:', JSON.stringify(result, null, 2));
-
-          if (result.results && result.results.length > 0) {
-            const reportData = result.results[0].report;
-            const fileName = result.results[0].filename;
-
-            console.log('✅ Setting safety results:', reportData);
-            setSafetyResults(reportData);
-            setSafetyFilename(fileName);
-
-            const baseUrl = augmentAiApi.getBaseUrl();
-            const imagePath = `/UI/static/results/results_${fileName}`;
-            const fullImageUrl = `${baseUrl}${imagePath}`;
-            console.log('✅ Setting analyzed image URL:', fullImageUrl);
-            setSafetyAnalyzedImage(fullImageUrl);
-
-            const reader = new FileReader();
-            reader.onload = e => {
-              setSafetyImagePreview(e.target?.result as string);
-            };
-            reader.readAsDataURL(file);
-          } else {
-            console.warn('⚠️ No results in Safety API response');
-          }
-        } catch (err: any) {
-          console.error('❌ Safety API Error:', err);
-        } finally {
-          setIsProcessingSafety(false);
-        }
-      })();
+    if (assistantStepsDelayComplete && toggleOption === 'Safety' && files.length > 0 && !safety.results && !safety.isProcessing) {
+      processSafety(files[0]);
     }
   }, [assistantStepsDelayComplete, toggleOption, files]);
 
   useEffect(() => {
-    if (assistantStepsDelayComplete && toggleOption === 'Asset' && files.length > 0 && !assetResults && !isProcessingAsset) {
-      const file = files[0];
-      console.log('🚀 Progress bar complete - triggering Asset API call');
-      console.log('📤 File:', file.name, file.type);
-
-      setIsProcessingAsset(true);
-
-      (async () => {
-        try {
-          console.log('📤 ====== CALLING augmentAiApi.uploadAssets ======');
-          const result = await augmentAiApi.uploadAssets(file);
-
-          console.log('📥 ====== Asset API RESPONSE RECEIVED ======');
-          console.log('📥 Full API Response:', JSON.stringify(result, null, 2));
-
-          if (result.results && result.results.length > 0) {
-            const extractedData = result.results[0].extracted_data;
-            const fileName = result.results[0].filename;
-            const resultImagePath = result.results[0].result_image_path;
-
-            console.log('✅ Setting asset results:', extractedData);
-            console.log('✅ Setting filename:', fileName);
-            console.log('✅ Setting result_image_path:', resultImagePath);
-
-            setAssetResults(extractedData);
-            setAssetFilename(fileName);
-
-            const processedImage = resultImagePath.split(/[\\/]/).pop() || '';
-            const baseUrl = augmentAiApi.getBaseUrl();
-            const imagePath = `/UI/static/results/${processedImage}`;
-            const fullImageUrl = `${baseUrl}${imagePath}`;
-            console.log('✅ Setting analyzed image URL:', fullImageUrl);
-            setAssetAnalyzedImage(fullImageUrl);
-
-            const reader = new FileReader();
-            reader.onload = e => {
-              setAssetImagePreview(e.target?.result as string);
-            };
-            reader.readAsDataURL(file);
-          } else {
-            console.warn('⚠️ No results in Asset API response');
-          }
-        } catch (err: any) {
-          console.error('❌ Asset API Error:', err);
-        } finally {
-          setIsProcessingAsset(false);
-        }
-      })();
+    if (assistantStepsDelayComplete && toggleOption === 'Asset' && files.length > 0 && !asset.results && !asset.isProcessing) {
+      processAsset(files[0]);
     }
   }, [assistantStepsDelayComplete, toggleOption, files]);
 
   useEffect(() => {
-    if (assistantStepsDelayComplete && toggleOption === 'Lease' && files.length > 0 && !leaseResults && !isProcessingLease) {
-      const file = files[0];
-      console.log('🚀 Progress bar complete - triggering Lease API call');
-      console.log('📤 File:', file.name, file.type);
-
-      setIsProcessingLease(true);
-
-      (async () => {
-        try {
-          console.log('📤 ====== CALLING augmentAiApi.uploadLease ======');
-          const result = await augmentAiApi.uploadLease(file);
-
-          console.log('📥 ====== Lease API RESPONSE RECEIVED ======');
-          console.log('📥 Full API Response:', JSON.stringify(result, null, 2));
-
-          if (result.results && result.results.length > 0) {
-            const extractedData = result.results[0].extracted_data;
-            const fileName = result.results[0].filename;
-            const resultImagePath = result.results[0].result_image_path;
-
-            console.log('✅ Setting lease results:', extractedData);
-            console.log('✅ Setting filename:', fileName);
-            console.log('✅ Setting result_image_path:', resultImagePath);
-
-            setLeaseResults(extractedData);
-            setLeaseFilename(fileName);
-
-            const processedImage = resultImagePath.split(/[\\/]/).pop() || '';
-            const baseUrl = augmentAiApi.getBaseUrl();
-            const imagePath = `/UI/static/results/${processedImage}`;
-            const fullImageUrl = `${baseUrl}${imagePath}`;
-            console.log('✅ Setting analyzed image URL:', fullImageUrl);
-            setLeaseAnalyzedImage(fullImageUrl);
-
-            const reader = new FileReader();
-            reader.onload = e => {
-              setLeaseImagePreview(e.target?.result as string);
-            };
-            reader.readAsDataURL(file);
-          } else {
-            console.warn('⚠️ No results in Lease API response');
-          }
-        } catch (err: any) {
-          console.error('❌ Lease API Error:', err);
-        } finally {
-          setIsProcessingLease(false);
-        }
-      })();
+    if (assistantStepsDelayComplete && toggleOption === 'Lease' && files.length > 0 && !lease.results && !lease.isProcessing) {
+      processLease(files[0]);
     }
   }, [assistantStepsDelayComplete, toggleOption, files]);
 
+  const newChatSignal = useAugmentAiStore((s) => s.newChatSignal);
   useEffect(() => {
-    const handleNewChat = () => {
-      // Clear all state completely
-      setViewMode('prompt');
-      setSearchInput('');
-      setBottomInput('');
-      setFiles([]);
-      setSubmittedQuery('');
-      setFullResponse('');
-      setShouldStartStreaming(false);
-      setActiveTab('response');
-      setBannerVisible(true);
-      setConversationHistory([]);
-      setHideHistory(false);
-      setShowSuggestions(false);
+    if (newChatSignal === 0) return; // Skip initial render
+    // Clear all state completely
+    setViewMode('prompt');
+    setSearchInput('');
+    setBottomInput('');
+    setFiles([]);
+    setSubmittedQuery('');
+    setFullResponse('');
+    setShouldStartStreaming(false);
+    setActiveTab('response');
+    setBannerVisible(true);
+    setConversationHistory([]);
+    setHideHistory(false);
+    setShowSuggestions(false);
 
-      setAssistantStepsDone(false);
-      setAssistantStepsExpanded(false);
-      setAssistantStepsDelayComplete(false);
-      setLoadingProgress(0);
-      progressBarStartTimeRef.current = null;
+    resetAssistantSteps();
 
-      setCurrentChatId(null);
-      setConversationContext([]);
-      setIsViewingLoadedHistory(false);
-      setIsDashboardMode(false);
-      setSelectedDashboard(null);
-      setDashboardState(null);
-      setIsLoadingDashboardState(false);
+    setCurrentChatId(null);
+    setConversationContext([]);
+    setIsViewingLoadedHistory(false);
+    setIsDashboardMode(false);
+    setSelectedDashboard(null);
+    setDashboardState(null);
+    setIsLoadingDashboardState(false);
 
-      // Close any open menus
-      setAugmentMenuAnchorEl(null);
+    // Close any open menus
+    setAugmentMenuAnchorEl(null);
 
-      // Clear URL to ensure clean state
-      router.replace(paths.dashboard.augmentAi.index);
+    // Clear URL to ensure clean state
+    router.replace(paths.dashboard.augmentAi.index);
+  }, [newChatSignal]);
 
-      console.log('🆕 New Chat: Reset all state and cleared URL');
-    };
-    window.addEventListener('augmentAiNewChat', handleNewChat);
-    return () => {
-      window.removeEventListener('augmentAiNewChat', handleNewChat);
-    };
-  }, []);
-
+  const storeSearchDialogOpen = useAugmentAiStore((s) => s.searchDialogOpen);
   useEffect(() => {
-    const handleSearchDialog = () => {
-      if (isModuleWithAPI(toggleOption)) {
-        setSearchDialogOpen(true);
-      }
-    };
-    window.addEventListener('augmentAiSearchDialog', handleSearchDialog);
-    return () => {
-      window.removeEventListener('augmentAiSearchDialog', handleSearchDialog);
-    };
-  }, [toggleOption]);
+    if (storeSearchDialogOpen && isModuleWithAPI(toggleOption)) {
+      setSearchDialogOpen(true);
+      useAugmentAiStore.getState().setSearchDialogOpen(false); // Reset signal
+    }
+  }, [storeSearchDialogOpen, toggleOption]);
 
+  const storeBookmarkDialogOpen = useAugmentAiStore((s) => s.bookmarkDialogOpen);
   useEffect(() => {
-    const handleBookmarkDialog = () => {
+    if (storeBookmarkDialogOpen) {
       setBookmarkDialogOpen(true);
-    };
-    window.addEventListener('augmentAiOpenBookmarkDialog', handleBookmarkDialog);
+      useAugmentAiStore.getState().setBookmarkDialogOpen(false); // Reset signal
+    }
+  }, [storeBookmarkDialogOpen]);
+
+  // Reset store signals on unmount so stale dashboard/chat doesn't reload on re-visit
+  useEffect(() => {
     return () => {
-      window.removeEventListener('augmentAiOpenBookmarkDialog', handleBookmarkDialog);
+      useAugmentAiStore.getState().resetPageSignals();
     };
   }, []);
 
+  const showDashboardSignal = useAugmentAiStore((s) => s.showDashboardSignal);
   useEffect(() => {
-    const handleShowDashboard = () => {
-      setIsDashboardMode(true);
-      setViewMode('prompt'); // Use 'prompt' mode to show dashboard view
-      setBannerVisible(false);
-      setAugmentMenuAnchorEl(null); // Close menu
-      setSelectedCategoryFilter(null); // Clear category filter when showing all dashboards
+    if (showDashboardSignal === 0) return; // Skip initial render
+    setIsDashboardMode(true);
+    setViewMode('prompt');
+    setBannerVisible(false);
+    setAugmentMenuAnchorEl(null);
+    setSelectedCategoryFilter(null);
+    setSelectedDashboard(null);
+    setDashboardState(null);
+    setDashboardUpdatedAt(null);
+    setDashboardFilterDefs([]);
+    setDashboardFilterState({});
+    setOpenFilterPanel(false);
+    useAugmentAiStore.getState().triggerClearSelectedDashboard();
+    router.replace(paths.dashboard.augmentAi.index, { scroll: false });
+  }, [showDashboardSignal]);
 
-      // Clear selected dashboard to show the list view
-      setSelectedDashboard(null);
-      setDashboardState(null);
-      setDashboardUpdatedAt(null);
-      setDashboardFilterDefs([]);
-      setDashboardFilterState({});
-      setOpenFilterPanel(false);
+  const loadDashboardSignal = useAugmentAiStore((s) => s.loadDashboardSignal);
+  useEffect(() => {
+    if (!loadDashboardSignal) return;
+    const { dashboard_id, dashboard_name } = loadDashboardSignal;
 
-      // Dispatch event to clear selected dashboard in side nav
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('augmentAiClearSelectedDashboard'));
-      }
-
-      // Clear URL parameters to remove dashboard_id
-      router.replace(paths.dashboard.augmentAi.index, { scroll: false });
-    };
-
-    const handleLoadDashboard = async (event: Event) => {
-      const customEvent = event as CustomEvent<{
-        dashboard_id: string;
-        dashboard_name: string;
-      }>;
-      const { dashboard_id, dashboard_name } = customEvent.detail;
-
-      // Close any open menus
+    const loadDashboard = async () => {
       setAugmentMenuAnchorEl(null);
-
       try {
         setIsLoadingDashboardState(true);
         setSelectedDashboard({ dashboard_id, dashboard_name });
         setIsDashboardMode(true);
-        setViewMode('prompt'); // Use 'prompt' mode to show dashboard view
+        setViewMode('prompt');
         setBannerVisible(false);
         setDashboardState(null);
-
-        // Clear chat-related states to ensure dashboard view is shown
         setIsViewingLoadedHistory(false);
         setConversationHistory([]);
         setSearchInput('');
@@ -2455,16 +965,10 @@ const Page = () => {
         setEditingQuestionId(null);
         setCurrentChatId(null);
 
-
         const state = await augmentAiApi.getDashboardState(dashboard_id);
-
-
-
-        setDashboardState(state);
-
+        setDashboardState(state as unknown as Record<string, unknown>);
         setDashboardUpdatedAt(state?.state?.updated_at || null);
 
-        // Load filter definitions and persisted filter state (only show filters that have options)
         type FilterDef = { filter_id: string; label: string; options?: string[] };
         const rawFilterDefs: FilterDef[] = state?.state?.filter_definitions ?? (state?.state?.visuals_json as { filters?: FilterDef[] })?.filters ?? [];
         const filterDefs = rawFilterDefs.filter((f) => (f?.options?.length ?? 0) > 0);
@@ -2475,12 +979,10 @@ const Page = () => {
         const newUrl = `${paths.dashboard.augmentAi.index}?dashboard_id=${encodeURIComponent(dashboard_id)}`;
         router.replace(newUrl, { scroll: false });
 
-        // Mark initial mount as complete after loading dashboard
         if (isInitialMountRef.current) {
           isInitialMountRef.current = false;
         }
       } catch (error) {
-        console.error('❌ Error loading dashboard state:', error);
         setDashboardState(null);
         setDashboardFilterDefs([]);
         setDashboardFilterState({});
@@ -2488,95 +990,28 @@ const Page = () => {
         setIsLoadingDashboardState(false);
       }
     };
+    loadDashboard();
+  }, [loadDashboardSignal]);
 
-    const handleFilterCategory = (event: Event) => {
-      const customEvent = event as CustomEvent<{ category: string | null }>;
-      const category = customEvent.detail?.category || null;
-
-      setSelectedCategoryFilter(category);
-    };
-
-    const handleSaveDashboardFromSideNav = (event: Event) => {
-      const customEvent = event as CustomEvent<{ category: string | null }>;
-      const category = customEvent.detail?.category || null;
-
-
-      // If category is null, it means "New Dashboard" was clicked - show category dialog
-      if (category === null) {
-        setShowNewDashboardCategoryDialog(true);
-        setNewDashboardCategoryName('');
-      } else {
-        // Existing category selected - use the save dashboard flow
-        handleSaveDashboard(category || undefined);
-      }
-    };
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('augmentAiShowDashboard', handleShowDashboard);
-      window.addEventListener('augmentAiLoadDashboard', handleLoadDashboard);
-      window.addEventListener('augmentAiFilterCategory', handleFilterCategory);
-      window.addEventListener('augmentAiSaveDashboard', handleSaveDashboardFromSideNav);
-
-      return () => {
-        window.removeEventListener('augmentAiShowDashboard', handleShowDashboard);
-        window.removeEventListener('augmentAiLoadDashboard', handleLoadDashboard);
-        window.removeEventListener('augmentAiFilterCategory', handleFilterCategory);
-        window.removeEventListener('augmentAiSaveDashboard', handleSaveDashboardFromSideNav);
-      };
-    }
-  }, []);
-
-  // Fetch dashboards when in dashboard mode and no dashboard is selected
+  const filterCategorySignal = useAugmentAiStore((s) => s.filterCategorySignal);
   useEffect(() => {
-    const fetchDashboards = async () => {
-      if (isDashboardMode && !selectedDashboard) {
-        try {
-          setIsLoadingDashboards(true);
-          const response = await augmentAiApi.listDashboards();
+    if (!filterCategorySignal) return;
+    setSelectedCategoryFilter(filterCategorySignal.category);
+  }, [filterCategorySignal]);
 
-          let dashboardArray: typeof dashboards = [];
-
-          if (Array.isArray(response)) {
-            dashboardArray = response;
-          } else if (response && typeof response === 'object') {
-            dashboardArray = (response as any).dashboards || (response as any).data || [];
-          }
-
-          // Assign categories to dashboards - only use API category, default to "General" if not provided or null
-          dashboardArray = dashboardArray.map(dashboard => {
-            // Use category from API if available and not null/empty, otherwise default to "General"
-            const apiCategory = dashboard.category;
-            return {
-              ...dashboard,
-              category: apiCategory && apiCategory.trim() !== '' ? apiCategory : 'General',
-            };
-          });
-
-          setDashboards(dashboardArray);
-        } catch (error) {
-          console.error('❌ Error fetching dashboards:', error);
-          setDashboards([]);
-        } finally {
-          setIsLoadingDashboards(false);
-        }
-      }
-    };
-
-    fetchDashboards();
-  }, [isDashboardMode, selectedDashboard]);
-
+  const saveDashboardSignal = useAugmentAiStore((s) => s.saveDashboardSignal);
   useEffect(() => {
-    const handleLoadChatDetails = async (event: Event) => {
-      const customEvent = event as CustomEvent<{
-        chat_id: string;
-        model: string;
-        title: string;
-      }>;
-      const { chat_id, model, title } = customEvent.detail;
+    if (!saveDashboardSignal) return;
+    handleSaveDashboardFromSideNav(saveDashboardSignal.category);
+  }, [saveDashboardSignal]);
 
+  const loadChatDetailsSignal = useAugmentAiStore((s) => s.loadChatDetailsSignal);
+  useEffect(() => {
+    if (!loadChatDetailsSignal) return;
+    const { chat_id, model } = loadChatDetailsSignal;
+
+    const loadChatDetails = async () => {
       try {
-        console.log('📋 Loading chat details:', { chat_id, model, title });
-
         setIsLoadingChatDetails(true);
         setIsDashboardMode(false);
         setSelectedDashboard(null);
@@ -2646,14 +1081,7 @@ const Page = () => {
           'Performance Inbox': 'Performance Inbox',
         };
         setSelectedAugmentOption(optionMap[newToggleOption] || `Augment: ${newToggleOption}`);
-
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(
-            new CustomEvent('augmentAiToggleOptionChanged', {
-              detail: { toggleOption: newToggleOption },
-            })
-          );
-        }
+        useAugmentAiStore.getState().setToggleOption(newToggleOption);
 
         setViewMode('results');
 
@@ -2674,21 +1102,14 @@ const Page = () => {
         const newUrl = `${paths.dashboard.augmentAi.index}?chat_id=${encodeURIComponent(chat_id)}&module=${encodeURIComponent(moduleParam)}`;
         router.replace(newUrl, { scroll: false });
 
-        // Mark initial mount as complete after loading chat
         if (isInitialMountRef.current) {
           isInitialMountRef.current = false;
         }
 
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(
-            new CustomEvent('augmentAiActiveChatChanged', {
-              detail: { chat_id },
-            })
-          );
-        }
+        useAugmentAiStore.getState().setActiveChatId(chat_id);
 
         if (chatDetails.messages && Array.isArray(chatDetails.messages)) {
-          const parsedHistory = chatDetails.messages.map((msg: any, index: number) => {
+          const parsedHistory = chatDetails.messages.map((msg: ChatMessage, index: number) => {
             let visualData = null;
             let cleanResponse = msg.response || '';
 
@@ -2698,16 +1119,14 @@ const Page = () => {
                 let match;
                 while ((match = scriptRegex.exec(cleanResponse)) !== null) {
                   const scriptContent = match[1].trim();
-                  // Use resilient parser for Performance Inbox / Insight (backend may send malformed JSON)
                   const parsed = parseVisualScriptContent(scriptContent);
                   if (parsed) {
                     visualData = parsed;
-                    console.log('📊 Extracted visual data:', visualData);
                   }
                 }
                 cleanResponse = cleanResponse.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
               } catch (error) {
-                console.error('Error extracting visual data:', error);
+                // silently handled
               }
             }
 
@@ -2727,36 +1146,26 @@ const Page = () => {
 
           setConversationHistory(parsedHistory);
 
-          const contextMessages = parsedHistory.flatMap((item: any) => [
+          const contextMessages = parsedHistory.flatMap((item: { query: string; response: string }) => [
             { role: 'user', content: item.query },
             { role: 'assistant', content: item.response },
           ]);
           setConversationContext(contextMessages);
         }
-      } catch (error: any) {
-        // console.error('❌ Error loading chat details:', error);
-        if (error?.status === 404) {
+      } catch (error: unknown) {
+        if (error && typeof error === 'object' && 'status' in error && (error as { status: number }).status === 404) {
           showSnackbar('error', 'Chat not found.');
           setViewMode('prompt');
           router.replace(paths.dashboard.augmentAi.index);
-
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
-          }
+          useAugmentAiStore.getState().triggerNewChat();
           return;
         }
       } finally {
         setIsLoadingChatDetails(false);
       }
     };
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('augmentAiLoadChatDetails', handleLoadChatDetails);
-      return () => {
-        window.removeEventListener('augmentAiLoadChatDetails', handleLoadChatDetails);
-      };
-    }
-  }, []);
+    loadChatDetails();
+  }, [loadChatDetailsSignal]);
 
   useEffect(() => {
     const chatId = searchParams.get('chat_id');
@@ -2782,16 +1191,7 @@ const Page = () => {
         return;
       }
 
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent('augmentAiLoadDashboard', {
-            detail: {
-              dashboard_id: dashboardId,
-              dashboard_name: '',
-            },
-          })
-        );
-      }
+      useAugmentAiStore.getState().triggerLoadDashboard(dashboardId, '');
       return;
     }
 
@@ -2822,18 +1222,7 @@ const Page = () => {
       'Performance Inbox': 'Performance Inbox',
     };
     const model = modelMap[moduleParam] || moduleParam;
-
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(
-        new CustomEvent('augmentAiLoadChatDetails', {
-          detail: {
-            chat_id: chatId,
-            model: model,
-            title: '',
-          },
-        })
-      );
-    }
+    useAugmentAiStore.getState().triggerLoadChatDetails(chatId, model, '');
 
     // Mark initial mount as complete after dispatching event
     isInitialMountRef.current = false;
@@ -2841,15 +1230,8 @@ const Page = () => {
 
   const handleSidebarToggle = () => {
     const newState = !sidebarExpanded;
-    setSidebarExpanded(newState);
+    useAugmentAiStore.getState().setSidebarExpanded(newState);
     localStorage.setItem('augmentAiSidebarExpanded', JSON.stringify(newState));
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(
-        new CustomEvent('augmentAiSidebarToggle', {
-          detail: { expanded: newState },
-        })
-      );
-    }
   };
 
   const handleMenuClick = (event: React.MouseEvent<HTMLElement>) => {
@@ -2862,7 +1244,6 @@ const Page = () => {
 
   const handleMenuItemClick = (option: string) => {
     handleMenuClose();
-    console.log('Selected:', option);
   };
 
   const handleAugmentMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -2901,8 +1282,6 @@ const Page = () => {
     if (viewMode === 'results' && moduleOptions.includes(option)) {
       setViewMode('prompt');
     }
-
-    console.log('Selected:', option);
   };
 
   const handleFileDrop = (acceptedFiles: File[]) => {
@@ -2927,36 +1306,20 @@ const Page = () => {
       setHideHistory(true);
       setShouldStartStreaming(false);
       setFullResponse('');
-      setAssistantStepsDone(false);
+      resetAssistantSteps();
       setAssistantStepsExpanded(true);
-      setAssistantStepsDelayComplete(false);
-      assistantCompletedRef.current = false; // Reset when new question is asked
-      setLoadingProgress(0);
       setQuestionExpanded(false);
-      progressBarStartTimeRef.current = null;
 
       if (toggleOption === 'Safety') {
-        setSafetyResults(null);
-        setSafetyImagePreview(null);
-        setSafetyAnalyzedImage(null);
-        setSafetyFilename('');
-        setIsProcessingSafety(false);
+        clearSafety();
       }
 
       if (toggleOption === 'Asset') {
-        setAssetResults(null);
-        setAssetImagePreview(null);
-        setAssetAnalyzedImage(null);
-        setAssetFilename('');
-        setIsProcessingAsset(false);
+        clearAsset();
       }
 
       if (toggleOption === 'Lease') {
-        setLeaseResults(null);
-        setLeaseImagePreview(null);
-        setLeaseAnalyzedImage(null);
-        setLeaseFilename('');
-        setIsProcessingLease(false);
+        clearLease();
       }
 
       setTimeout(() => {
@@ -2969,7 +1332,6 @@ const Page = () => {
               : toggleOption === 'Lease'
                 ? 'Intelligent Analyzer'
                 : `File upload: ${acceptedFiles.map(f => f.name).join(', ')}`;
-        console.log('🔍 Setting submittedQuery:', query);
         assistantCompletedRef.current = false; // Reset when new question is asked
         setSubmittedQuery(query);
         setViewMode('results');
@@ -3507,10 +1869,12 @@ const Page = () => {
           <input {...getInputProps()} />
 
           {viewMode === 'chartChat' && chartChatTarget ? (
-            <ChartChatView
-              chart={chartChatTarget}
-              onBack={handleChartChatBack}
-            />
+            <ErrorBoundary>
+              <ChartChatView
+                chart={chartChatTarget}
+                onBack={handleChartChatBack}
+              />
+            </ErrorBoundary>
           ) : viewMode === 'prompt' || (viewMode === 'results' && isDashboardMode) ? (
             <>
               {/* Main Prompt or Dashboard View */}
@@ -3720,7 +2084,9 @@ const Page = () => {
 
                       </Stack>
                       <Box sx={{ width: '100%', px: 2 }}>
-                        <DynamicGraphs visualData={dashboardState} dashboardId={selectedDashboard?.dashboard_id || null} onChartChatClick={handleChartChatClick} />
+                        <ErrorBoundary>
+                          <DynamicGraphs visualData={dashboardState} dashboardId={selectedDashboard?.dashboard_id || null} onChartChatClick={handleChartChatClick} />
+                        </ErrorBoundary>
                       </Box>
                     </Box>
                   ) : (
@@ -4410,15 +2776,12 @@ const Page = () => {
                                 setHideHistory(true);
                                 setShouldStartStreaming(false);
                                 setFullResponse('');
-                                setAssistantStepsDone(false);
+                                resetAssistantSteps();
                                 setAssistantStepsExpanded(true);
-                                setAssistantStepsDelayComplete(false);
-                                setLoadingProgress(0);
                                 setQuestionExpanded(false);
                                 setIsViewingLoadedHistory(false);
                                 setSearchInput(''); // Clear input after submission
-                                assistantCompletedRef.current = false; // Reset when new question is asked
-                               
+
                                 setTimeout(() => {
                                   setSubmittedQuery(q);
                                   setViewMode('results');
@@ -5015,16 +3378,10 @@ const Page = () => {
                                                       <Paper
                                                         elevation={0}
                                                         onClick={() => {
-                                                          if (typeof window !== 'undefined') {
-                                                            window.dispatchEvent(
-                                                              new CustomEvent('augmentAiLoadDashboard', {
-                                                                detail: {
-                                                                  dashboard_id: dashboard.dashboard_id,
-                                                                  dashboard_name: dashboard.dashboard_name,
-                                                                },
-                                                              })
-                                                            );
-                                                          }
+                                                          useAugmentAiStore.getState().triggerLoadDashboard(
+                                                            dashboard.dashboard_id,
+                                                            dashboard.dashboard_name
+                                                          );
                                                         }}
                                                         sx={{
                                                           p: isMobileScreen ? 1.5 : 2,
@@ -5153,13 +3510,10 @@ const Page = () => {
                     setHideHistory(true);
                     setShouldStartStreaming(false);
                     setFullResponse('');
-                    setAssistantStepsDone(false);
+                    resetAssistantSteps();
                     setAssistantStepsExpanded(true);
-                    setAssistantStepsDelayComplete(false);
-                    setLoadingProgress(0);
                     setQuestionExpanded(false);
                     setIsViewingLoadedHistory(false);
-                    assistantCompletedRef.current = false;
 
                     setTimeout(() => {
                       setSubmittedQuery(query);
@@ -5192,16 +3546,11 @@ const Page = () => {
                     setHideHistory(true);
                     setShouldStartStreaming(false);
                     setFullResponse('');
-                    setAssistantStepsDone(false);
+                    resetAssistantSteps();
                     setAssistantStepsExpanded(true);
-                    setAssistantStepsDelayComplete(false);
-                    setLoadingProgress(0);
                     setQuestionExpanded(false);
-                    progressBarStartTimeRef.current = null;
-                    assistantCompletedRef.current = false;
 
                     setTimeout(() => {
-                      console.log('🔍 File uploaded - toggleOption:', toggleOption);
                       setSelectedAugmentOption(toggleOption);
                       const query =
                         toggleOption === 'Safety'
@@ -5403,16 +3752,16 @@ const Page = () => {
                           submittedQuery={submittedQuery}
                           fullResponse={fullResponse}
                           activeTab={activeTab}
-                          safetyResults={safetyResults}
-                          safetyImagePreview={safetyImagePreview}
-                          safetyAnalyzedImage={safetyAnalyzedImage}
-                          safetyFilename={safetyFilename}
-                          isProcessingSafety={isProcessingSafety}
-                          assetResults={assetResults}
-                          assetImagePreview={assetImagePreview}
-                          assetAnalyzedImage={assetAnalyzedImage}
-                          assetFilename={assetFilename}
-                          isProcessingAsset={isProcessingAsset}
+                          safetyResults={safety.results}
+                          safetyImagePreview={safety.imagePreview}
+                          safetyAnalyzedImage={safety.analyzedImage}
+                          safetyFilename={safety.filename}
+                          isProcessingSafety={safety.isProcessing}
+                          assetResults={asset.results}
+                          assetImagePreview={asset.imagePreview}
+                          assetAnalyzedImage={asset.analyzedImage}
+                          assetFilename={asset.filename}
+                          isProcessingAsset={asset.isProcessing}
                           onHistoryItemUpdate={setConversationHistory}
                           onEditQuestion={(id, query) => {
                             setEditingQuestionId(id);
@@ -5442,15 +3791,11 @@ const Page = () => {
                             setHideHistory(true);
                             setShouldStartStreaming(false);
                             setFullResponse('');
-                            setAssistantStepsDone(false);
+                            resetAssistantSteps();
                             setAssistantStepsExpanded(true);
-                            setAssistantStepsDelayComplete(false);
-                            setLoadingProgress(0);
                             setQuestionExpanded(false);
-                            assistantCompletedRef.current = false; // Reset when new question is asked
                             // Reset state first, then set new question
                             setTimeout(() => {
-                              assistantCompletedRef.current = false; // Reset when new question is asked
                               setSubmittedQuery(query);
                               // Store question for Hub API call after assistant steps
                               if (toggleOption === 'Hub') {
@@ -5469,16 +3814,12 @@ const Page = () => {
                             setHideHistory(false);
 
                             if (wasInAssistantSteps) {
-                              console.log('🛑 Stopped during assistant steps - clearing question');
                               setSubmittedQuery('');
                               setFullResponse('');
                               setHubInsightResponse('');
                               setHubInsightThinking('');
                               setHubInsightVisualData(null);
-                              setAssistantStepsDone(false);
-                              setAssistantStepsExpanded(false);
-                              setAssistantStepsDelayComplete(false);
-                              setLoadingProgress(0);
+                              resetAssistantSteps();
                             }
                           }}
                           getCleanThinkingText={getCleanThinkingText}
@@ -5565,26 +3906,26 @@ const Page = () => {
                                     })()}
                                     {toggleOption === 'Safety' && (
                                       <SafetyResponse
-                                        results={safetyResults}
-                                        imagePreview={safetyImagePreview}
-                                        analyzedImage={safetyAnalyzedImage}
-                                        filename={safetyFilename}
-                                        isProcessing={isProcessingSafety}
+                                        results={safety.results}
+                                        imagePreview={safety.imagePreview}
+                                        analyzedImage={safety.analyzedImage}
+                                        filename={safety.filename}
+                                        isProcessing={safety.isProcessing}
                                       />
                                     )}
                                     {toggleOption === 'Asset' && (
                                       <AssetsResponse
-                                        extractedData={assetResults}
-                                        imagePreview={assetImagePreview}
-                                        analyzedImage={assetAnalyzedImage}
-                                        filename={assetFilename}
-                                        isProcessing={isProcessingAsset}
+                                        extractedData={asset.results}
+                                        imagePreview={asset.imagePreview}
+                                        analyzedImage={asset.analyzedImage}
+                                        filename={asset.filename}
+                                        isProcessing={asset.isProcessing}
                                       />
                                     )}
                                     {toggleOption === 'Lease' && (
                                       <LeaseResponse
-                                        extractedData={leaseResults}
-                                        isProcessing={isProcessingLease}
+                                        extractedData={lease.results}
+                                        isProcessing={lease.isProcessing}
                                       />
                                     )}
                                   </>
@@ -5602,6 +3943,7 @@ const Page = () => {
                                         />
                                       </Box>
                                     )}
+                                    <ErrorBoundary>
                                     <Response
                                       moduleType={
                                         toggleOption as 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse' | 'Mesec - CDD' | 'Performance Inbox'
@@ -5625,7 +3967,6 @@ const Page = () => {
                                       }}
                                       onVisualDataUpdate={visualData => {
                                         // Track visual data for Insight modules
-                                        console.log(' Grpah Things Received *****', visualData);
                                         setHubInsightVisualData(visualData);
 
                                         // Auto-save to category if autoSaveCategory is set
@@ -5644,7 +3985,7 @@ const Page = () => {
                                                 chat_id: currentChatId,
                                                 original_question: submittedQuery,
                                                 structure: structure,
-                                                visuals_json: visualData,
+                                                visuals_json: visualData as { kpis: KpiItem[]; charts: ChartItem[] },
                                                 queries: null,
                                               });
 
@@ -5668,7 +4009,8 @@ const Page = () => {
                                                       if (Array.isArray(dashResponse)) {
                                                         dashboardArray = dashResponse;
                                                       } else if (dashResponse && typeof dashResponse === 'object') {
-                                                        dashboardArray = (dashResponse as any).dashboards || (dashResponse as any).data || [];
+                                                        const resp = dashResponse as Record<string, unknown>;
+                                                        dashboardArray = (resp.dashboards as typeof dashboardArray) || (resp.data as typeof dashboardArray) || [];
                                                       }
 
                                                       dashboardArray = dashboardArray.map(dashboard => {
@@ -5681,7 +4023,7 @@ const Page = () => {
 
                                                       setDashboards(dashboardArray);
                                                     } catch (error) {
-                                                      console.error('Error refreshing dashboards:', error);
+                                                      // silently handled
                                                     }
                                                   };
                                                   fetchDashboards();
@@ -5690,7 +4032,7 @@ const Page = () => {
                                                 showSnackbar('success', 'Dashboard saved automatically to ' + autoSaveCategory + ' category!');
                                               }
                                             } catch (error) {
-                                              console.error('Error auto-saving dashboard:', error);
+                                              // silently handled
                                             }
                                           }, 1000); // Wait 1 second for data to be fully ready
                                         }
@@ -5734,10 +4076,7 @@ const Page = () => {
                                           setHubInsightResponse('');
                                           setHubInsightThinking('');
                                           setHubInsightVisualData(null);
-                                          setAssistantStepsDone(false);
-                                          setAssistantStepsExpanded(false);
-                                          setAssistantStepsDelayComplete(false);
-                                          setLoadingProgress(0);
+                                          resetAssistantSteps();
                                         }
                                       }}
                                       onPendingQuestionClear={() => setPendingHubQuestion(null)}
@@ -5755,6 +4094,7 @@ const Page = () => {
                                       onSaveDashboard={handleSaveDashboard}
                                       onChartChatClick={handleChartChatClick}
                                     />
+                                    </ErrorBoundary>
                                   </>
                                 ) : (
                                   <>
@@ -5779,12 +4119,14 @@ const Page = () => {
                                           <Assistant skipAnimation={true} />
                                         </AssistantStepsSection>
 
-                                        <Response
-                                          fullResponse={fullResponse}
-                                          shouldStart={shouldStartStreaming}
-                                          title={submittedQuery}
-                                          showLikeDislike={true}
-                                        />
+                                        <ErrorBoundary>
+                                          <Response
+                                            fullResponse={fullResponse}
+                                            shouldStart={shouldStartStreaming}
+                                            title={submittedQuery}
+                                            showLikeDislike={true}
+                                          />
+                                        </ErrorBoundary>
                                       </>
                                     )}
                                   </>
@@ -6008,16 +4350,12 @@ const Page = () => {
                                   setHubInsightVisualData(null);
                                   setBottomInput('');
                                   setIsBottomInputMultiLine(false);
-                                  setAssistantStepsDone(false);
+                                  resetAssistantSteps();
                                   setAssistantStepsExpanded(true);
-                                  setAssistantStepsDelayComplete(false);
-                                  setLoadingProgress(0);
                                   setQuestionExpanded(false);
-                                  assistantCompletedRef.current = false; // Reset when new question is asked
 
                                   setTimeout(() => {
                                     setSelectedAugmentOption(toggleOption);
-                                    assistantCompletedRef.current = false; // Reset when new question is asked
                                     setSubmittedQuery(q);
                                     setFullResponse(fullDemoResponse);
 
@@ -6192,16 +4530,12 @@ const Page = () => {
                               setHubInsightVisualData(null);
                               setBottomInput('');
                               setIsBottomInputMultiLine(false);
-                              setAssistantStepsDone(false);
+                              resetAssistantSteps();
                               setAssistantStepsExpanded(true);
-                              setAssistantStepsDelayComplete(false);
-                              setLoadingProgress(0);
                               setQuestionExpanded(false);
-                              assistantCompletedRef.current = false; // Reset when new question is asked
 
                               setTimeout(() => {
                                 setSelectedAugmentOption(toggleOption);
-                                assistantCompletedRef.current = false; // Reset when new question is asked
                                 setSubmittedQuery(q);
                                 setFullResponse(fullDemoResponse);
 
@@ -6335,7 +4669,6 @@ const Page = () => {
             await navigator.clipboard.writeText(editMappingsText);
             showSnackbar('success', 'JSON copied to clipboard!');
           } catch (err) {
-            console.error('Failed to copy:', err);
             showSnackbar('error', 'Failed to copy to clipboard');
           }
         }}
@@ -6352,16 +4685,7 @@ const Page = () => {
       {/* Save Dashboard Modal */}
       <SaveDashboardDialog
         open={showSaveDashboardModal}
-        onClose={() => {
-          setShowSaveDashboardModal(false);
-          setDashboardName('');
-          setCategoryName('');
-          setCategoryDescription('');
-          setSelectedCategory(null);
-          setSelectedIcon('Logomark.svg');
-          setIsNewCategoryMode(false);
-          setCurrentVisualsStructure(null);
-        }}
+        onClose={closeSaveDashboardModal}
         dashboardName={dashboardName}
         setDashboardName={setDashboardName}
         categoryName={categoryName}
@@ -6375,17 +4699,14 @@ const Page = () => {
         isNewCategoryMode={isNewCategoryMode}
         setIsNewCategoryMode={setIsNewCategoryMode}
         isSavingDashboard={isSavingDashboard}
-        categoryMenuItems={categoryMenuItems}
+        categoryMenuItems={categoryMenuItemsWithActions}
         onConfirm={confirmSaveDashboard}
       />
 
       {/* New Dashboard Category Dialog */}
       <NewDashboardCategoryDialog
         open={showNewDashboardCategoryDialog}
-        onClose={() => {
-          setShowNewDashboardCategoryDialog(false);
-          setNewDashboardCategoryName('');
-        }}
+        onClose={closeNewDashboardCategoryDialog}
         categoryName={newDashboardCategoryName}
         setCategoryName={setNewDashboardCategoryName}
         onConfirm={handleConfirmNewDashboardCategory}
