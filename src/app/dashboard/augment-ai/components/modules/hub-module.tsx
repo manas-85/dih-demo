@@ -43,13 +43,6 @@ const HubModule: React.FC<HubModuleProps> = ({
       // Determine if this is a follow-up question
       const isActualFollowUp = isFollowUp || (currentChatId !== null && conversationHistory.length > 0);
 
-      console.log('🔵 Hub API Call:', {
-        question,
-        chat_id: currentChatId,
-        is_follow_up: isActualFollowUp,
-        history_length: conversationContext.length,
-      });
-
       const response = await augmentAiApi.askHub({
         question: question,
         chat_id: isActualFollowUp ? currentChatId : undefined,
@@ -77,7 +70,6 @@ const HubModule: React.FC<HubModuleProps> = ({
             if (chatIdMatch) {
               extractedChatId = chatIdMatch[1];
               onChatIdUpdate(extractedChatId);
-              console.log('✅ New chat_id extracted:', extractedChatId);
             }
           }
 
@@ -93,10 +85,7 @@ const HubModule: React.FC<HubModuleProps> = ({
       ];
       onContextUpdate(updatedContext);
 
-      console.log('✅ Hub API response complete');
-      console.log('📝 Conversation context updated:', updatedContext.length, 'messages');
     } catch (error) {
-      console.error('❌ Error calling Hub API:', error);
       setFullResponse('Error loading response. Please try again.');
     } finally {
       setIsLoading(false);
@@ -107,12 +96,6 @@ const HubModule: React.FC<HubModuleProps> = ({
   useEffect(() => {
     if (assistantStepsDone && pendingQuestion) {
       const isFollowUp = currentChatId !== null && conversationHistory.length > 0;
-      console.log('📤 Calling Hub API:', { 
-        question: pendingQuestion, 
-        isFollowUp, 
-        chat_id: currentChatId,
-        history_length: conversationHistory.length 
-      });
       handleHubQuery(pendingQuestion, isFollowUp);
       onPendingQuestionClear();
     }
@@ -132,9 +115,7 @@ const HubModule: React.FC<HubModuleProps> = ({
         fullResponse={fullResponse}
         shouldStart={true}
         title={submittedQuery}
-        onStreamingComplete={() => {
-          console.log('📝 Hub response streaming complete');
-        }}
+        onStreamingComplete={() => {}}
       />
     </Box>
   );

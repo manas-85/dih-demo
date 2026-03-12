@@ -48,6 +48,8 @@ import { Roles } from 'src/providers/auth/jwt/auth-context';
 import { useSectionsAdmin } from 'src/layouts/dashboard/config-admin';
 import { SideNavSection } from 'src/layouts/dashboard/vertical-layout/side-nav-section';
 import { useSystemScale } from 'src/lib/hooks/use-system-scale';
+import { getModelForToggle, getToggleForModel, MODEL_TO_TOGGLE } from './utils/module-mappings';
+import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
 
 const SIDE_NAV_WIDTH = 280;
 const SIDE_NAV_COLLAPSED_WIDTH = 0;
@@ -352,213 +354,131 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const fetchChatHistory = async (modelName: string) => {
     try {
       setIsLoadingChatHistory(true);
-      console.log(`📋 Side nav: Fetching chat history for model: ${modelName}`);
-
       const response = await augmentAiApi.getChatHistory({
         model: modelName,
         limit: 20,
         summary: true,
       });
       setChatHistory(response.chats || []);
-      console.log(`✅ Side nav: Chat history loaded: ${response.chats?.length || 0} chats`);
     } catch (error) {
-      console.error('❌ Side nav: Error fetching chat history:', error);
       setChatHistory([]);
     } finally {
       setIsLoadingChatHistory(false);
     }
   };
 
-  // Listen for toggleOption changes from the page
+  // Listen for toggleOption changes from the store
+  const storeToggleOption = useAugmentAiStore((s) => s.toggleOption);
   useEffect(() => {
-    const handleToggleOptionChange = (event: Event) => {
-      const customEvent = event as CustomEvent;
-      const newToggleOption = customEvent.detail?.toggleOption || 'Hub';
+    const newToggleOption = storeToggleOption || 'Hub';
 
-
-      // Fetch chat history for Hub, Insight, and the three agents (not Vision, Safety, or Asset Detection)
-      const modulesWithChatHistory = ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD', 'Performance Inbox'];
-      if (modulesWithChatHistory.includes(newToggleOption)) {
-        if (newToggleOption !== currentToggleOption) {
-          setCurrentToggleOption(newToggleOption);
-          // Determine model based on toggleOption
-          const model = newToggleOption === 'Insight' ? 'Athena Insight'
-            : newToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
-              : newToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
-                : newToggleOption === 'Market Pulse' ? 'Market Pulse'
-                  : newToggleOption === 'Mesec - CDD' ? 'Mesec - CDD'
-                    : newToggleOption === 'Performance Inbox' ? 'Performance Inbox'
-                      : 'Athenahub';
-          console.log(`📋 Side nav: Fetching chat history for model: ${model}`);
-          fetchChatHistory(model);
-        }
-      } else {
-        console.log(`📋 Side nav: Skipping chat history fetch for: ${newToggleOption}`);
-        // Clear chat history for Safety/Asset/Lease Detection
-        if (newToggleOption === 'Safety' || newToggleOption === 'Asset' || newToggleOption === 'Lease') {
-          setCurrentToggleOption(newToggleOption);
-          setChatHistory([]);
-        }
+    // Fetch chat history for Hub, Insight, and the three agents (not Vision, Safety, or Asset Detection)
+    const modulesWithChatHistory = ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD', 'Performance Inbox'];
+    if (modulesWithChatHistory.includes(newToggleOption)) {
+      if (newToggleOption !== currentToggleOption) {
+        setCurrentToggleOption(newToggleOption);
+        // Determine model based on toggleOption
+        const model = getModelForToggle(newToggleOption);
+        fetchChatHistory(model);
       }
-    };
-
-    if (typeof window !== 'undefined') {
-      console.log('📋 Side nav: Setting up event listener');
-      window.addEventListener('augmentAiToggleOptionChanged', handleToggleOptionChange);
-
-      return () => {
-        window.removeEventListener('augmentAiToggleOptionChanged', handleToggleOptionChange);
-      };
+    } else {
+      // Clear chat history for Safety/Asset/Lease Detection
+      if (newToggleOption === 'Safety' || newToggleOption === 'Asset' || newToggleOption === 'Lease') {
+        setCurrentToggleOption(newToggleOption);
+        setChatHistory([]);
+      }
     }
-  }, [currentToggleOption]);
+  }, [storeToggleOption, currentToggleOption]);
 
-  // Listen for chat history refresh events
+  // Listen for chat history refresh signals from the store
+  const refreshChatHistorySignal = useAugmentAiStore((s) => s.refreshChatHistorySignal);
   useEffect(() => {
-    const handleRefreshChatHistory = (event: Event) => {
-      const customEvent = event as CustomEvent;
-      const model = customEvent.detail?.model;
+    if (!refreshChatHistorySignal) return;
+    const model = refreshChatHistorySignal.model;
 
-      // Map model names to toggle options
-      const modelToToggleOption: { [key: string]: string } = {
-        'Athenahub': 'Hub',
-        'Athena Insight': 'Insight',
-        'Portfolio Compass': 'Portfolio Compass',
-        'Resource Intelligence': 'Resource Intelligence',
-        'Market Pulse': 'Market Pulse',
-        'Mesec - CDD': 'Mesec - CDD',
-        'Performance Inbox': 'Performance Inbox',
-      };
+    if (model && MODEL_TO_TOGGLE[model]) {
+      const expectedToggleOption = getToggleForModel(model);
 
-      if (model && modelToToggleOption[model]) {
-        // Determine expected toggle option based on model
-        const expectedToggleOption = modelToToggleOption[model];
+      if (expectedToggleOption === currentToggleOption) {
+        if (isRefreshingRef.current) return;
 
-        // Only refresh if the model matches the current toggle option
-        if (expectedToggleOption === currentToggleOption) {
-          // Prevent duplicate calls
-          if (isRefreshingRef.current) {
-            console.log(`📋 Side nav: Already refreshing, skipping duplicate call`);
-            return;
-          }
-
-          isRefreshingRef.current = true;
-          console.log(`📋 Side nav: Refreshing chat history for model: ${model}`);
-          fetchChatHistory(model).finally(() => {
-            isRefreshingRef.current = false;
-          });
-        } else {
-          console.log(`📋 Side nav: Refresh requested but model (${model}) doesn't match current toggle (${currentToggleOption}), skipping`);
-        }
+        isRefreshingRef.current = true;
+        fetchChatHistory(model).finally(() => {
+          isRefreshingRef.current = false;
+        });
       }
-    };
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('augmentAiRefreshChatHistory', handleRefreshChatHistory);
-
-      return () => {
-        window.removeEventListener('augmentAiRefreshChatHistory', handleRefreshChatHistory);
-      };
     }
-  }, [currentToggleOption]);
+  }, [refreshChatHistorySignal, currentToggleOption]);
 
-  // Listen for active chat changes
+  // Listen for active chat changes from the store
+  const storeActiveChatId = useAugmentAiStore((s) => s.activeChatId);
   useEffect(() => {
-    const handleActiveChatChange = (event: Event) => {
-      const customEvent = event as CustomEvent;
-      const chat_id = customEvent.detail?.chat_id;
-      console.log(`📋 Side nav: Active chat changed to: ${chat_id}`);
-      setActiveChatId(chat_id || null);
-      // Clear selected dashboard when a chat is activated
-      if (chat_id) {
-        setSelectedDashboardId(null);
-      }
-    };
-
-    const handleNewChat = () => {
-      console.log(`📋 Side nav: New chat started, clearing active chat`);
-      setActiveChatId(null);
+    setActiveChatId(storeActiveChatId);
+    if (storeActiveChatId) {
       setSelectedDashboardId(null);
-      setIsDashboardMode(false);
-      setDashboards([]);
-      dashboardsRef.current = [];
-    };
+    }
+  }, [storeActiveChatId]);
 
-    const handleLoadDashboard = async (event: Event) => {
-      const customEvent = event as CustomEvent;
-      const dashboard_id = customEvent.detail?.dashboard_id;
-      console.log(`📊 Side nav: Dashboard loaded: ${dashboard_id}`);
+  // Listen for new chat signals from the store
+  const newChatSignal = useAugmentAiStore((s) => s.newChatSignal);
+  useEffect(() => {
+    if (newChatSignal === 0) return; // Skip initial render
+    setActiveChatId(null);
+    setSelectedDashboardId(null);
+    setIsDashboardMode(false);
+    setDashboards([]);
+    dashboardsRef.current = [];
+  }, [newChatSignal]);
 
-      // Set dashboard mode
+  // Listen for load dashboard signals from the store
+  const storeLoadDashboardSignal = useAugmentAiStore((s) => s.loadDashboardSignal);
+  useEffect(() => {
+    if (!storeLoadDashboardSignal) return;
+    const dashboard_id = storeLoadDashboardSignal.dashboard_id;
+
+    const handleLoadDashboard = async () => {
       setIsDashboardMode(true);
 
-      // Fetch dashboards to ensure list is available for highlighting
       if (dashboardsRef.current.length === 0) {
         await fetchDashboards();
       }
 
       setSelectedDashboardId(dashboard_id || null);
-      setActiveChatId(null); // Clear active chat when dashboard is selected
+      setActiveChatId(null);
 
-      // Find the category of the selected dashboard and expand it
       if (dashboard_id) {
-        // Use ref to get the latest dashboards list
         const dashboard = dashboardsRef.current.find(d => d.dashboard_id === dashboard_id);
         if (dashboard) {
           const category = dashboard.category || 'General';
-          // Expand the category that contains this dashboard
           setExpandedCategories(prev => ({
             ...prev,
             [category]: true,
           }));
-          // Also filter the main page to show this category
           setSelectedCategoryFilter(category);
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('augmentAiFilterCategory', {
-              detail: { category: category }
-            }));
-          }
+          useAugmentAiStore.getState().triggerFilterCategory(category);
         }
       }
     };
+    handleLoadDashboard();
+  }, [storeLoadDashboardSignal]);
 
-    const handleClearSelectedDashboard = () => {
-      console.log('📊 Side nav: Clearing selected dashboard');
-      setSelectedDashboardId(null);
-    };
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('augmentAiActiveChatChanged', handleActiveChatChange);
-      window.addEventListener('augmentAiNewChat', handleNewChat);
-      window.addEventListener('augmentAiLoadDashboard', handleLoadDashboard);
-      window.addEventListener('augmentAiClearSelectedDashboard', handleClearSelectedDashboard);
-
-      return () => {
-        window.removeEventListener('augmentAiActiveChatChanged', handleActiveChatChange);
-        window.removeEventListener('augmentAiNewChat', handleNewChat);
-        window.removeEventListener('augmentAiLoadDashboard', handleLoadDashboard);
-        window.removeEventListener('augmentAiClearSelectedDashboard', handleClearSelectedDashboard);
-      };
-    }
-  }, []);
+  // Listen for clear selected dashboard signals from the store
+  const clearSelectedDashboardSignal = useAugmentAiStore((s) => s.clearSelectedDashboardSignal);
+  useEffect(() => {
+    if (clearSelectedDashboardSignal === 0) return; // Skip initial render
+    setSelectedDashboardId(null);
+  }, [clearSelectedDashboardSignal]);
 
   // Initial fetch on mount - use the toggle option from localStorage
   useEffect(() => {
     // Determine model based on currentToggleOption (which is initialized from localStorage)
-    const initialModel = currentToggleOption === 'Insight' ? 'Athena Insight'
-      : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
-        : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
-          : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
-            : currentToggleOption === 'Mesec - CDD' ? 'Mesec - CDD'
-              : currentToggleOption === 'Performance Inbox' ? 'Performance Inbox'
-                : 'Athenahub'; // Default to Hub
+    const initialModel = getModelForToggle(currentToggleOption);
 
     // Only fetch if it's a module with chat history
     const modulesWithChatHistory = ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD', 'Performance Inbox'];
     if (modulesWithChatHistory.includes(currentToggleOption)) {
-      console.log(`📋 Side nav: Initial mount, fetching chat history for model: ${initialModel} (toggleOption: ${currentToggleOption})`);
       fetchChatHistory(initialModel);
     } else {
-      console.log(`📋 Side nav: Initial mount, skipping chat history for: ${currentToggleOption}`);
       setChatHistory([]);
     }
   }, []); // Only on mount
@@ -570,24 +490,17 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     dashboardsRef.current = [];
 
     // Navigate to the augment-ai page to reset to default view
-    // Using replace to avoid adding to history, and adding a timestamp to force navigation
     router.replace(`${paths.dashboard.augmentAi.index}`);
 
-    // Dispatch custom event to reset state immediately (in case we're already on the page)
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
-    }
+    // Trigger new chat via store
+    useAugmentAiStore.getState().triggerNewChat();
   };
 
   const fetchDashboards = async () => {
     try {
       setIsLoadingDashboards(true);
-      console.log('📊 Side nav: Fetching dashboards');
 
       const response = await augmentAiApi.listDashboards();
-      console.log('📊 Side nav: Dashboard API response:', response);
-      console.log('📊 Side nav: Response type:', typeof response);
-      console.log('📊 Side nav: Is array?', Array.isArray(response));
 
       // Handle response - it should be an array directly
       let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string | null }> = [];
@@ -599,8 +512,6 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         dashboardArray = (response as any).dashboards || (response as any).data || [];
       }
 
-      console.log('📊 Side nav: Parsed dashboard array length:', dashboardArray.length);
-
       // Assign categories to dashboards - only use API category, default to "General" if not provided or null
       dashboardArray = dashboardArray.map((dashboard) => {
         // Use category from API if available and not null/empty, otherwise default to "General"
@@ -611,9 +522,6 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         };
       });
 
-      console.log(`✅ Side nav: Dashboards loaded: ${dashboardArray.length} dashboards`);
-      console.log('📊 Side nav: Dashboard array with categories:', dashboardArray);
-      console.log('📊 Side nav: Categories found:', [...new Set(dashboardArray.map(d => d.category))]);
       setDashboards(dashboardArray);
       dashboardsRef.current = dashboardArray;
 
@@ -625,7 +533,6 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       });
       setExpandedCategories(prev => ({ ...prev, ...initialExpanded }));
     } catch (error) {
-      console.error('❌ Side nav: Error fetching dashboards:', error);
       setDashboards([]);
       dashboardsRef.current = [];
     } finally {
@@ -634,7 +541,6 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   };
 
   const handleDashboardClick = () => {
-    console.log('📊 Side nav: Dashboard button clicked, setting isDashboardMode to true');
     setIsDashboardMode(true);
     setSelectedCategoryFilter(null); // Clear category filter to show all categories
     setSelectedDashboardId(null); // Clear selected dashboard to remove highlighting
@@ -642,30 +548,10 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     setExpandedCategories({});
     fetchDashboards();
 
-    // Dispatch event to show dashboard view in main page and clear category filter
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('augmentAiShowDashboard'));
-      window.dispatchEvent(new CustomEvent('augmentAiFilterCategory', {
-        detail: { category: null }
-      }));
-    }
+    // Trigger dashboard view in main page and clear category filter
+    useAugmentAiStore.getState().triggerShowDashboard();
+    useAugmentAiStore.getState().triggerFilterCategory(null);
   };
-
-  // Debug: Log when dashboard mode changes
-  useEffect(() => {
-    console.log('📊 Side nav: State update:', {
-      isDashboardMode,
-      dashboardsLength: dashboards.length,
-      currentToggleOption,
-      open,
-      dashboards: dashboards,
-      isLoadingDashboards
-    });
-
-    // Check if dashboard list should render
-    const shouldRender = open && ['Hub', 'Insight', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD', 'Performance Inbox'].includes(currentToggleOption) && isDashboardMode;
-    console.log('📊 Side nav: Should render dashboard list?', shouldRender);
-  }, [isDashboardMode, dashboards, currentToggleOption, open, isLoadingDashboards]);
 
   // Filter recent items based on search query
   const filteredRecentItems = chatHistory.filter((item) =>
@@ -687,13 +573,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     if (index !== null && filteredRecentItems[index]) {
       const chat = filteredRecentItems[index];
       // Determine model based on current toggle option
-      const model = currentToggleOption === 'Insight' ? 'Athena Insight'
-        : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
-          : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
-            : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
-              : currentToggleOption === 'Mesec - CDD' ? 'Mesec - CDD'
-                : currentToggleOption === 'Performance Inbox' ? 'Performance Inbox'
-                  : 'Athenahub';
+      const model = getModelForToggle(currentToggleOption);
       setChatToDelete({ chat_id: chat.chat_id, model: model });
       setIsDeleteDialogOpen(true);
     }
@@ -710,31 +590,20 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       // Check if the deleted chat is the currently active chat
       const isActiveChat = activeChatId === chatToDelete.chat_id;
 
-      // Dispatch event to refresh chat history (both side nav and search dialog will listen)
-      // This prevents duplicate calls - the event listener will handle the refresh
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('augmentAiRefreshChatHistory', {
-          detail: { model: chatToDelete.model }
-        }));
+      // Refresh chat history via store
+      useAugmentAiStore.getState().triggerRefreshChatHistory(chatToDelete.model);
 
-        // If the deleted chat is the active chat, navigate to main screen
-        if (isActiveChat) {
-          // Clear active chat
-          setActiveChatId(null);
-
-          // Navigate to main screen (clear URL parameters)
-          router.replace(paths.dashboard.augmentAi.index);
-
-          // Dispatch event to reset to new chat view
-          window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
-        }
+      // If the deleted chat is the active chat, navigate to main screen
+      if (isActiveChat) {
+        setActiveChatId(null);
+        router.replace(paths.dashboard.augmentAi.index);
+        useAugmentAiStore.getState().triggerNewChat();
       }
 
       setIsDeleteDialogOpen(false);
       setChatToDelete(null);
     } catch (error) {
-      console.error('Error deleting chat:', error);
-      // You might want to show an error snackbar here
+      // silently handled
     } finally {
       setIsDeleting(false);
     }
@@ -748,21 +617,9 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const handleCopyChat = async (index: number) => {
     if (index !== null && filteredRecentItems[index]) {
       const chat = filteredRecentItems[index];
-      const model = currentToggleOption === 'Insight' ? 'Athena Insight'
-        : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
-          : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
-            : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
-              : currentToggleOption === 'Mesec - CDD' ? 'Mesec - CDD'
-                : currentToggleOption === 'Performance Inbox' ? 'Performance Inbox'
-                  : 'Athenahub';
+      const model = getModelForToggle(currentToggleOption);
 
-      const moduleParam = currentToggleOption === 'Insight' ? 'Athena Insight'
-        : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
-          : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
-            : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
-              : currentToggleOption === 'Mesec - CDD' ? 'Mesec - CDD'
-                : currentToggleOption === 'Performance Inbox' ? 'Performance Inbox'
-                  : 'Athenahub';
+      const moduleParam = getModelForToggle(currentToggleOption);
 
       const chatUrl = `${window.location.origin}${paths.dashboard.augmentAi.index}?chat_id=${encodeURIComponent(chat.chat_id)}&module=${encodeURIComponent(moduleParam)}`;
 
@@ -771,7 +628,6 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         setSnackbarMessage('Chat link copied to clipboard');
         setSnackbarOpen(true);
       } catch (error) {
-        console.error('Error copying chat URL:', error);
         setSnackbarMessage('Failed to copy chat link');
         setSnackbarOpen(true);
       }
@@ -815,14 +671,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       // If the deleted dashboard is the selected dashboard, navigate to main screen
       if (isSelectedDashboard) {
         setSelectedDashboardId(null);
-
-        // Navigate to main screen (clear URL parameters)
         router.replace(paths.dashboard.augmentAi.index);
-
-        // Dispatch event to clear dashboard view in main page
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
-        }
+        useAugmentAiStore.getState().triggerNewChat();
       }
 
       setIsDeleteDashboardDialogOpen(false);
@@ -832,8 +682,6 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       setSnackbarMessage('Dashboard deleted successfully');
       setSnackbarOpen(true);
     } catch (error) {
-      console.error('Error deleting dashboard:', error);
-      // Show error snackbar
       setSnackbarMessage('Failed to delete dashboard');
       setSnackbarOpen(true);
     } finally {
@@ -856,7 +704,6 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         setSnackbarMessage('Dashboard link copied to clipboard');
         setSnackbarOpen(true);
       } catch (error) {
-        console.error('Error copying dashboard URL:', error);
         setSnackbarMessage('Failed to copy dashboard link');
         setSnackbarOpen(true);
       }
@@ -1068,9 +915,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 variant="text"
                 color="inherit"
                 onClick={() => {
-                  if (typeof window !== 'undefined') {
-                    window.dispatchEvent(new CustomEvent('augmentAiSearchDialog'));
-                  }
+                  useAugmentAiStore.getState().setSearchDialogOpen(true);
                 }}
                 sx={{
                   fontSize: '16px',
@@ -1089,11 +934,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                   variant="text"
                   color="inherit"
                   onClick={() => {
-                    if (typeof window !== 'undefined') {
-                      window.dispatchEvent(new CustomEvent('augmentAiSaveDashboard', {
-                        detail: { category: null } // No category - will show category input
-                      }));
-                    }
+                    useAugmentAiStore.getState().triggerSaveDashboard(null);
                   }}
                   sx={{
                     fontSize: '16px',
@@ -1165,27 +1006,13 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                         setIsDashboardMode(false);
                         setSelectedDashboardId(null); // Clear selected dashboard when clicking a chat
                         // Dispatch event to load chat details
-                        if (typeof window !== 'undefined') {
-                          // Determine model based on current toggle option
-                          const model = currentToggleOption === 'Insight' ? 'Athena Insight'
-                            : currentToggleOption === 'Portfolio Compass' ? 'Portfolio Compass'
-                              : currentToggleOption === 'Resource Intelligence' ? 'Resource Intelligence'
-                                : currentToggleOption === 'Market Pulse' ? 'Market Pulse'
-                                  : currentToggleOption === 'Mesec - CDD' ? 'Mesec - CDD'
-                                    : currentToggleOption === 'Performance Inbox' ? 'Performance Inbox'
-                                      : 'Athenahub';
-                          window.dispatchEvent(
-                            new CustomEvent('augmentAiLoadChatDetails', {
-                              detail: {
-                                chat_id: item.chat_id,
-                                model: model,
-                                title: item.title,
-                              },
-                            })
-                          );
-                          // Set active chat immediately
-                          setActiveChatId(item.chat_id);
-                        }
+                        const model = getModelForToggle(currentToggleOption);
+                        useAugmentAiStore.getState().triggerLoadChatDetails(
+                          item.chat_id,
+                          model,
+                          item.title
+                        );
+                        setActiveChatId(item.chat_id);
                       }}
                       sx={{
                         cursor: 'pointer',
@@ -1320,19 +1147,10 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                                 // When collapsing, clear the filter to show all categories
                                 if (newExpandedState) {
                                   setSelectedCategoryFilter(category);
-                                  if (typeof window !== 'undefined') {
-                                    window.dispatchEvent(new CustomEvent('augmentAiFilterCategory', {
-                                      detail: { category: category }
-                                    }));
-                                  }
+                                  useAugmentAiStore.getState().triggerFilterCategory(category);
                                 } else {
-                                  // Clear filter when collapsing to show all categories
                                   setSelectedCategoryFilter(null);
-                                  if (typeof window !== 'undefined') {
-                                    window.dispatchEvent(new CustomEvent('augmentAiFilterCategory', {
-                                      detail: { category: null }
-                                    }));
-                                  }
+                                  useAugmentAiStore.getState().triggerFilterCategory(null);
                                 }
                               }}
                               sx={{
@@ -1392,19 +1210,11 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                                     <Box
                                       key={dashboard.dashboard_id}
                                       onClick={() => {
-                                        // Dispatch event to load dashboard
-                                        if (typeof window !== 'undefined') {
-                                          window.dispatchEvent(
-                                            new CustomEvent('augmentAiLoadDashboard', {
-                                              detail: {
-                                                dashboard_id: dashboard.dashboard_id,
-                                                dashboard_name: dashboard.dashboard_name,
-                                              },
-                                            })
-                                          );
-                                          // Set selected dashboard immediately
-                                          setSelectedDashboardId(dashboard.dashboard_id);
-                                        }
+                                        useAugmentAiStore.getState().triggerLoadDashboard(
+                                          dashboard.dashboard_id,
+                                          dashboard.dashboard_name
+                                        );
+                                        setSelectedDashboardId(dashboard.dashboard_id);
                                       }}
                                       sx={{
                                         cursor: 'pointer',

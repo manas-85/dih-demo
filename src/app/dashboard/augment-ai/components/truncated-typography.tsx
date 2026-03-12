@@ -9,7 +9,7 @@ interface TruncatedTypographyProps {
   [key: string]: any;
 }
 
-export const TruncatedTypography = ({ text, sx, ...props }: TruncatedTypographyProps) => {
+export const TruncatedTypography = React.memo(({ text, sx, ...props }: TruncatedTypographyProps) => {
   const [isTruncated, setIsTruncated] = useState(false);
   const textRef = useRef<HTMLElement>(null);
 
@@ -71,5 +71,5 @@ export const TruncatedTypography = ({ text, sx, ...props }: TruncatedTypographyP
   }
 
   return typography;
-};
+});
 

@@ -226,4 +226,4 @@ const SafetyResponse: React.FC<SafetyResponseProps> = ({ results, imagePreview, 
   );
 };
 
-export default SafetyResponse;
+export default React.memo(SafetyResponse);

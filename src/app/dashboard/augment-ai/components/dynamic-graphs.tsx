@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
 import ReactECharts from 'echarts-for-react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
@@ -10,136 +11,21 @@ import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay } from 'src/
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesSummaryView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faEyeSlash, faEllipsisVertical, faPenToSquare, faExpandWide, faArrowDownLeftAndArrowUpRightToCenter, faTimes } from '@fortawesome/pro-regular-svg-icons';
+import { faComment, faEye, faEyeSlash, faEllipsisVertical, faPenToSquare, faExpandWide, faArrowDownLeftAndArrowUpRightToCenter, faTimes } from '@fortawesome/pro-regular-svg-icons';
 import './styles/copied-graph2.css';
 import { Theme } from '@mui/system/createTheme/createTheme';
 import { augmentAiApi } from 'src/app/api/augment-ai';
-import { faComment } from '@fortawesome/pro-light-svg-icons';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 
-// Light mode color palette (brand colors)
-const COLOR_PALETTE_LIGHT = [
-  '#2970FF', // Blue
-  '#16B364', // Green
-  '#875BF7', // Violet
-  '#F79009', // Orange
-  '#D444F1', // Fuchsia
-  '#F63D68', // Rosé
-  '#fff0af', // Vanilla
-  '#ebdcdc', // Timberwolf
-  '#06AED4', // Cyan
-  '#ffd200', // Gold
-  '#2970FF', // Repeat for larger datasets
-  '#16B364',
-  '#ffd200',
-  '#06AED4',
-  '#875BF7',
+// Shared color palette (brand colors)
+const COLOR_PALETTE = [
+  '#2970FF', '#16B364', '#875BF7', '#F79009', '#D444F1',
+  '#F63D68', '#fff0af', '#ebdcdc', '#06AED4', '#ffd200',
+  '#2970FF', '#16B364', '#ffd200', '#06AED4', '#875BF7',
 ];
 
-// Dark mode color palette (brand colors)
-const COLOR_PALETTE_DARK = [
-  '#2970FF', // Blue
-  '#16B364', // Green
-  '#875BF7', // Violet
-  '#F79009', // Orange
-  '#D444F1', // Fuchsia
-  '#F63D68', // Rosé
-  '#fff0af', // Vanilla
-  '#ebdcdc', // Timberwolf
-  '#06AED4', // Cyan
-  '#ffd200', // Gold
-  '#2970FF', // Repeat for larger datasets
-  '#16B364',
-  '#ffd200',
-  '#06AED4',
-  '#875BF7',
-];
-
-// Bar chart specific colors - Light mode
-const BAR_COLORS_LIGHT = {
-  vertical: [
-    '#2970FF', // Blue
-    '#16B364', // Green
-    '#875BF7', // Violet
-    '#F79009', // Orange
-    '#D444F1', // Fuchsia
-    '#F63D68', // Rosé
-    '#fff0af', // Vanilla
-    '#ebdcdc', // Timberwolf
-    '#06AED4', // Cyan
-    '#ffd200', // Gold
-    '#2970FF', // Repeat for larger datasets
-    '#16B364',
-    '#ffd200',
-    '#06AED4',
-    '#875BF7',
-  ],
-  horizontal: [
-    '#2970FF', // Blue
-    '#16B364', // Green
-    '#875BF7', // Violet
-    '#F79009', // Orange
-    '#D444F1', // Fuchsia
-    '#F63D68', // Rosé
-    '#fff0af', // Vanilla
-    '#ebdcdc', // Timberwolf
-    '#06AED4', // Cyan
-    '#ffd200', // Gold
-    '#2970FF', // Repeat for larger datasets
-    '#16B364',
-    '#ffd200',
-    '#06AED4',
-    '#875BF7',
-  ],
-};
-
-// Bar chart specific colors - Dark mode
-const BAR_COLORS_DARK = {
-  vertical: [
-    '#2970FF', // Blue
-    '#16B364', // Green
-    '#875BF7', // Violet
-    '#F79009', // Orange
-    '#D444F1', // Fuchsia
-    '#F63D68', // Rosé
-    '#fff0af', // Vanilla
-    '#ebdcdc', // Timberwolf
-    '#06AED4', // Cyan
-    '#ffd200', // Gold
-    '#2970FF', // Repeat for larger datasets
-    '#16B364',
-    '#ffd200',
-    '#06AED4',
-    '#875BF7',
-  ],
-  horizontal: [
-    '#2970FF', // Blue
-    '#16B364', // Green
-    '#875BF7', // Violet
-    '#F79009', // Orange
-    '#D444F1', // Fuchsia
-    '#F63D68', // Rosé
-    '#fff0af', // Vanilla
-    '#ebdcdc', // Timberwolf
-    '#06AED4', // Cyan
-    '#ffd200', // Gold
-    '#2970FF', // Repeat for larger datasets
-    '#16B364',
-    '#ffd200',
-    '#06AED4',
-    '#875BF7',
-  ],
-};
-
-// Helper function to get color palette based on theme mode
-const getColorPalette = (isDark: boolean) => {
-  return isDark ? COLOR_PALETTE_DARK : COLOR_PALETTE_LIGHT;
-};
-
-// Helper function to get bar colors based on theme mode
-const getBarColors = (isDark: boolean) => {
-  return isDark ? BAR_COLORS_DARK : BAR_COLORS_LIGHT;
-};
+const getColorPalette = (_isDark: boolean) => COLOR_PALETTE;
+const getBarColors = (_isDark: boolean) => ({ vertical: COLOR_PALETTE, horizontal: COLOR_PALETTE });
 
 // Helper function to format numbers: 1000 -> "1k", 1500 -> "1.5k", 1000000 -> "1M"
 const formatNumber = (value: number | string | null | undefined): string => {
@@ -339,11 +225,6 @@ const DashboardTable = ({ table }: { table: any }) => {
 
 
   if (!columns.length || !rows.length) {
-    console.error(`❌ Table "${table?.title}" missing data:`, {
-      hasColumns: !!columns.length,
-      hasRows: !!rows.length,
-      tableStructure: table
-    });
     return (
       <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center', py: 3 }}>
         No data available for this table.
@@ -512,7 +393,7 @@ const DrilldownModal = ({
         setPaginationModels(prev => ({ ...prev, [dfIndex]: model }));
       }
     } catch (error) {
-      console.error('Error fetching page:', error);
+      // silently handled
     } finally {
       setLoading(prev => ({ ...prev, [dfIndex]: false }));
     }
@@ -647,7 +528,8 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
   const isSmallScreen = useMediaQuery('(max-width: 1380px)');
 
   // Track side nav state for legend positioning
-  const [sideNavOpen, setSideNavOpen] = useState<boolean>(false);
+  // Side nav state for legend positioning — driven by Zustand store
+  const sideNavOpen = useAugmentAiStore((s) => s.sidebarExpanded);
 
   // Track full width mode for individual charts (100% width vs 50% width)
   // Using Set to track which chart indices are in full width mode
@@ -677,32 +559,9 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
   // isLargeScreen = true when screen >= 1920px (i.e., NOT baseLaptopSize and NOT any smaller breakpoint)
   const isLargeScreen = !baseLaptopSize;
 
-  // Listen for side nav toggle events
-  useEffect(() => {
-    const handleSidebarToggle = (event: Event) => {
-      const customEvent = event as CustomEvent<{ expanded: boolean }>;
-      setSideNavOpen(customEvent.detail.expanded);
-      // console.log('📊 DynamicGraphs: Side nav state changed:', customEvent.detail.expanded);
-    };
-
-    // Get initial state from localStorage
-    if (typeof window !== 'undefined') {
-      const savedState = localStorage.getItem('augmentAiSidebarExpanded');
-      if (savedState !== null) {
-        setSideNavOpen(JSON.parse(savedState));
-      }
-      window.addEventListener('augmentAiSidebarToggle', handleSidebarToggle);
-      return () => {
-        window.removeEventListener('augmentAiSidebarToggle', handleSidebarToggle);
-      };
-    }
-  }, []);
 
   useEffect(() => {
-    console.log('🎨 DynamicGraphs received visualData:', visualData);
-
     if (!visualData) {
-      console.warn('⚠️ DynamicGraphs: visualData is null/undefined');
       return;
     }
 
@@ -712,11 +571,8 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
 
       // Check if we have the full dashboard response structure (dashboard + state.visuals_json)
       if (visualData.dashboard?.structure?.charts && visualData.state?.visuals_json?.charts) {
-        console.log('📦 Full dashboard response detected - merging structure with visuals');
         const structureCharts = visualData.dashboard.structure.charts || [];
         const visualsCharts = visualData.state.visuals_json.charts || [];
-
-        console.log('📊 Structure charts:', structureCharts.length, 'Visuals charts:', visualsCharts.length);
 
         // Merge charts: use visuals data if it has data, otherwise keep structure data (preserves table rows)
         finalCharts = structureCharts.map((structChart: any, index: number) => {
@@ -755,7 +611,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
       setTableData(tables);
 
     } catch (error) {
-      console.error('❌ Error processing visualData:', error);
+      // silently handled
     }
   }, [visualData]);
 
@@ -799,21 +655,15 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
   };
 
   const renderChartsInRows = (charts: any[]) => {
-    // console.log('📊 renderChartsInRows called with charts:', charts?.length);
-
     // Filter out only truly invalid charts (missing structure)
     const validCharts = charts.filter(chart => {
       if (!chart || !chart.data) {
-        console.warn(`Chart skipped: Missing chart or data`, chart?.title || 'Untitled Chart');
         return false;
       }
 
       // Allow charts even with empty data (API sends chart suggestions)
-      // console.log('✅ Chart valid:', chart.title);
       return true;
     });
-
-    // console.log('📊 Valid charts count:', validCharts.length);
     const totalCharts = validCharts.length;
 
     const rows = [];
@@ -917,7 +767,6 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
       );
       i += 1;
     }
-    // console.log('📊 Returning rows:', rows.length);
     return rows;
   };
 
@@ -1028,19 +877,15 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
     totalCharts: number;
     onChartChat?: (chart: any) => void;
   }) => {
-    // console.log(`📊 Rendering chart card: ${chart?.title || 'NO TITLE'}, idx: ${idx}`, chart);
-
     // Add state for label visibility toggle
     const [showLabels, setShowLabels] = React.useState(false);
 
     if (!chart) {
-      console.error('❌ Chart is null/undefined!');
       return <div>ERROR: Chart is null</div>;
     }
 
     try {
       const chartHasData = hasChartData(chart);
-      // console.log(`   Chart "${chart.title}" has data: ${chartHasData}`);
 
       // Normalize chart type for height calculation
       const chartType = String(chart.type || '').toLowerCase().replace(/-/g, '_');
@@ -1162,17 +1007,17 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
                         // {
                         //   title: 'Change Type',
                         //   icon: faListCheck,
-                        //   onClick: () => { console.log('Change Type clicked', idx); },
+                        //   onClick: () => { },
                         // },
                         // {
                         //   title: 'Swap Axes',
                         //   icon: faRightLeft,
-                        //   onClick: () => { console.log('Swap Axes clicked', idx); },
+                        //   onClick: () => { },
                         // },
                         {
                           title: 'Edit Title',
                           icon: faPenToSquare,
-                          onClick: () => { console.log('Edit Title clicked', idx); },
+                          onClick: () => { },
                         },
                         // {
                         //   title: 'divider',
@@ -1181,17 +1026,17 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
                         // {
                         //   title: 'Sort Ascending',
                         //   icon: faArrowUpShortWide,
-                        //   onClick: () => { console.log('Sort Ascending clicked', idx); },
+                        //   onClick: () => { },
                         // },
                         // {
                         //   title: 'Sort Descending',
                         //   icon: faArrowDownWideShort,
-                        //   onClick: () => { console.log('Sort Descending clicked', idx); },
+                        //   onClick: () => { },
                         // },
                         // {
                         //   title: 'Original Order',
                         //   icon: faClockRotateLeft,
-                        //   onClick: () => { console.log('Original Order clicked', idx); },
+                        //   onClick: () => { },
                         // },
                       ]}
                     />
@@ -1329,7 +1174,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
                                       });
                                     }, 50);
                                   } catch (error) {
-                                    console.warn('Error showing tooltip on legend hover:', error);
+                                    // silently handled
                                   }
                                 }
                               }
@@ -1351,7 +1196,6 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
                     );
                   }
                 } catch (error) {
-                  console.error(`Failed to render chart "${chart.title}":`, error);
                   return (
                     <div style={{ textAlign: 'center', color: theme.palette.text.secondary, padding: '40px' }}>
                       <div>Unable to render chart</div>
@@ -1364,7 +1208,6 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
         </div>
       );
     } catch (error) {
-      console.error(`❌ Chart card rendering failed for "${chart.title}":`, error);
       return (
         <div
           style={{
@@ -1415,11 +1258,9 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
       if (response && response.success) {
         return response;
       } else {
-        console.error('Failed to load drilldown page:', response?.error);
         throw new Error(response?.error || 'Failed to load page');
       }
     } catch (error) {
-      console.error('Error loading drilldown page:', error);
       throw error;
     }
   };
@@ -1483,11 +1324,9 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
           dataframes: response.dataframes || [],
         }));
       } else {
-        console.error('Failed to load drilldown data:', response?.error);
         setDrilldownModal(prev => ({ ...prev, dataframes: [] }));
       }
     } catch (error) {
-      console.error('Error loading drilldown data:', error);
       setDrilldownModal(prev => ({ ...prev, dataframes: [] }));
     } finally {
       setIsLoadingDrilldown(false);
@@ -1511,20 +1350,6 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
     if (kpiCount === 2) return 'two-kpis';
     return 'three-kpis';
   };
-
-  // console.log('🎨 Rendering DynamicGraphs:', {
-  //   kpisCount: dashboardData.kpis.length,
-  //   chartsCount: dashboardData.charts.length,
-  //   charts: dashboardData.charts,
-  //   dashboardData: dashboardData,
-  // });
-
-  // Debug: Check if charts exist
-  if (dashboardData.charts && dashboardData.charts.length > 0) {
-    console.log('✅ Charts found! First chart:', dashboardData.charts[0]);
-  } else {
-    console.warn('⚠️ NO CHARTS IN dashboardData!');
-  }
 
   return (
     <Box sx={{ py: 2.5 }}>
@@ -1631,11 +1456,6 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
           </Typography>
           <Stack spacing={2}>
             {tableData.map((table: any, idx: number) => {
-              console.log(`Rendering table ${idx}:`, table.title, {
-                hasData: !!table.data,
-                dataLength: Array.isArray(table.data) ? table.data.length : 0,
-                columns: table.columns?.length || 0
-              });
               return (
                 <Card
                   key={table.title || `table-${idx}`}
@@ -3858,18 +3678,15 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
           const date = new Date(dateStr);
           const timestamp = date.getTime();
           if (isNaN(timestamp)) {
-            console.warn('Invalid date:', dateStr);
             return new Date().getTime();
           }
           return timestamp;
         } catch (e) {
-          console.warn('Invalid date:', dateStr, e);
           return new Date().getTime();
         }
       };
 
       if (!chart.data || !chart.data.x || !chart.data.start || !chart.data.end) {
-        console.error('Gantt chart: Missing required data', chart.data);
         return { series: [] };
       }
 
@@ -3877,21 +3694,12 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
       const endTimes = chart.data.end.map(processDate);
 
       if (startTimes.length === 0 || endTimes.length === 0) {
-        console.error('Gantt chart: Empty start or end times');
         return { series: [] };
       }
 
       const minTime = Math.min(...startTimes);
       const maxTime = Math.max(...endTimes);
       const ganttColors = getColorPalette(isDark);
-
-      // console.log('Gantt chart data:', {
-      //   categories: chart.data.x.length,
-      //   startTimes: startTimes.length,
-      //   endTimes: endTimes.length,
-      //   minTime: new Date(minTime).toISOString(),
-      //   maxTime: new Date(maxTime).toISOString(),
-      // });
 
       return {
         backgroundColor,
@@ -4036,7 +3844,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
                   children: [rectShape, progressShape],
                 };
               } catch (e) {
-                console.error('Gantt chart renderItem error:', e);
+                // silently handled
                 return null;
               }
             },

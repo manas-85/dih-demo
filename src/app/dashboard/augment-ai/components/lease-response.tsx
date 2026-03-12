@@ -161,4 +161,4 @@ const LeaseResponse: React.FC<LeaseResponseProps> = ({
   );
 };
 
-export default LeaseResponse;
+export default React.memo(LeaseResponse);

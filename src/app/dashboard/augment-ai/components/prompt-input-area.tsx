@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useRef } from 'react';
-import { Box, Stack, OutlinedInput, IconButton, Typography, Collapse, Divider, Button, CircularProgress } from '@mui/material';
+import React from 'react';
+import { Box, Stack, OutlinedInput, IconButton, Typography, Collapse, Divider, CircularProgress } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUp, faMagnifyingGlass, faFileArrowUp, faPlus } from '@fortawesome/pro-regular-svg-icons';
-import { faTrash } from '@fortawesome/pro-light-svg-icons';
+import { faArrowUp, faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { FileDropzone, type File } from './file-dropzone';
 
 interface PromptInputAreaProps {
@@ -30,9 +29,10 @@ interface PromptInputAreaProps {
   isUploadingCsv?: boolean;
   onCsvUpload?: (files: File[]) => void;
   onClearCsv?: () => void;
+  onRemoveCsvFile?: (filename: string) => void;
 }
 
-export default function PromptInputArea({
+function PromptInputArea({
   toggleOption,
   isMobileScreen,
   searchInput,
@@ -53,20 +53,13 @@ export default function PromptInputArea({
   isUploadingCsv = false,
   onCsvUpload,
   onClearCsv,
+  onRemoveCsvFile,
 }: PromptInputAreaProps) {
   const theme = useTheme();
   const showCsvDropzone = toggleOption === 'Insight' && isCsvAnalyzerUser;
-  const csvFileInputRef = useRef<HTMLInputElement | null>(null);
   // For analyzer: disable "Ask anything" until at least one CSV is uploaded
   const isInputDisabledForAnalyzer =
     showCsvDropzone && (!uploadedCsvFile || uploadedCsvFile.length === 0);
-
-  const handleCsvUploadMore = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const fileList = e.target.files;
-    if (!fileList?.length) return;
-    onCsvUpload?.(Array.from(fileList));
-    e.target.value = '';
-  };
 
   const handleTextInputSubmit = () => {
     const q = searchInput.trim();
@@ -161,10 +154,7 @@ export default function PromptInputArea({
         {isFileUploadMode && (
           <Box
             sx={{
-              minHeight: 
-                toggleOption === 'Lease' 
-                  ? (isMobileScreen ? '100px' : '80px')
-                  : (isMobileScreen ? '140px' : '120px'),
+              minHeight: isMobileScreen ? '140px' : '120px',
               width: '100%',
               display: 'flex',
               alignItems: 'center',
@@ -231,83 +221,23 @@ export default function PromptInputArea({
                 <CircularProgress size={32} />
               </Box>
             )}
-            {uploadedCsvFile && uploadedCsvFile.length > 0 ? (
-              <Stack
-                direction='row'
-                alignItems='center'
-                justifyContent='space-between'
-                spacing={2}
-                sx={{ px: 3, py: 2, width: '100%', flexWrap: 'wrap', gap: 1 }}
-              >
-                <Stack direction='row' alignItems='center' spacing={1.5}>
-                  <FontAwesomeIcon
-                    icon={faFileArrowUp}
-                    style={{
-                      fontSize: '20px',
-                      color: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.7)' : '#666',
-                    }}
-                  />
-                  <Typography
-                    variant='body2'
-                    sx={{
-                      color: theme.palette.mode === 'dark' ? 'text.primary' : 'grey.800',
-                      fontSize: '16px',
-                    }}
-                  >
-                    {csvUploadLabel ?? `${uploadedCsvFile.length} file(s) uploaded`}
-                  </Typography>
-                </Stack>
-                <Stack direction='row' alignItems='center' spacing={1}>
-                  <input
-                    type='file'
-                    ref={csvFileInputRef}
-                    accept='.csv'
-                    multiple
-                    style={{ display: 'none' }}
-                    onChange={handleCsvUploadMore}
-                  />
-                  <Button
-                    size='small'
-                    disabled={isUploadingCsv}
-                    startIcon={<FontAwesomeIcon icon={faPlus} />}
-                    onClick={() => csvFileInputRef.current?.click()}
-                    sx={{
-                      textTransform: 'none',
-                      color: theme.palette.primary.main,
-                      '&:hover': { backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)' },
-                    }}
-                  >
-                    Upload more
-                  </Button>
-                  <Button
-                    size='small'
-                    startIcon={<FontAwesomeIcon icon={faTrash} />}
-                    onClick={onClearCsv}
-                    sx={{
-                      textTransform: 'none',
-                      color: theme.palette.error.main,
-                      '&:hover': { backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)' },
-                    }}
-                  >
-                    Clear CSV
-                  </Button>
-                </Stack>
-              </Stack>
-            ) : (
-              <FileDropzone
-                files={[]}
-                onDrop={(accepted: File[]) => onCsvUpload?.(accepted)}
-                onRemove={() => {}}
-                maxFiles={10}
-                width='100%'
-                uploaderText='Drag CSV or Upload CSV here'
-                accept={{
-                  'text/csv': ['.csv'],
-                  'application/csv': ['.csv'],
-                  'text/plain': ['.csv'],
-                }}
-              />
-            )}
+            <FileDropzone
+              files={
+                uploadedCsvFile && uploadedCsvFile.length > 0
+                  ? uploadedCsvFile.map(f => new window.File([], f.filename, { type: 'text/csv' }) as unknown as File)
+                  : []
+              }
+              onDrop={(accepted: File[]) => onCsvUpload?.(accepted)}
+              onRemove={(file) => onRemoveCsvFile?.(file.name)}
+              maxFiles={10}
+              width='100%'
+              uploaderText='Drag CSV or Upload CSV here'
+              accept={{
+                'text/csv': ['.csv'],
+                'application/csv': ['.csv'],
+                'text/plain': ['.csv'],
+              }}
+            />
           </Box>
         )}
 
@@ -327,7 +257,7 @@ export default function PromptInputArea({
             sx={{
               position: 'relative',
               width: '100%',
-              minHeight: isMobileScreen ? '120px' : '100px',
+              minHeight: isMobileScreen ? '140px' : '120px',
               display: 'flex',
               flexDirection: 'column',
               backgroundColor: 'transparent',
@@ -362,7 +292,7 @@ export default function PromptInputArea({
                 backgroundColor: showCsvDropzone ? 'transparent' : (theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white'),
                 borderRadius: showCsvDropzone ? 0 : '18px 18px 0 0',
                 py: 2,
-                pb: 8,
+                pb: 10,
                 px: 3,
                 pr: searchInput.trim() ? '50px' : '50px',
                 alignItems: 'flex-start',
@@ -515,4 +445,6 @@ export default function PromptInputArea({
     </Box>
   );
 }
+
+export default React.memo(PromptInputArea);
 

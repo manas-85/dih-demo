@@ -3277,7 +3277,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
 
                             <Scrollbar
                               sx={{
-                                height: 'calc(100vh - 210px)',
+                                height: 'calc(100vh - 216px)',
                                 paddingRight: '10px',
                               }}
                             >
@@ -4724,7 +4724,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                             flexDirection="row"
                             justifyContent="flex-end"
                             gap={2}
-                            pt={1}
+                            py={1}
                             sx={{
                               borderTop: 1,
                               borderColor: 'divider',
