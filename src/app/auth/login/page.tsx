@@ -741,14 +741,14 @@ const Page = () => {
                   </Stack>
                 </Stack>
                 <Stack sx={{ position: 'relative' }} role='separator' aria-label='Divider between email and social login options'>
-                  <Divider sx={{ borderColor: theme => theme.palette.grey[300] }} aria-hidden='true' />
+                  <Divider sx={{ borderColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.divider : theme.palette.grey[300] }} aria-hidden='true' />
                   <Box
                     sx={{
                       position: 'absolute',
                       top: '50%',
                       left: '50%',
                       transform: 'translate(-50%, -50%)',
-                      backgroundColor: 'common.white',
+                      backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.common.white,
                       px: 1,
                       zIndex: 2,
                     }}
@@ -770,18 +770,14 @@ const Page = () => {
                       textTransform: 'none',
                       color: 'text.secondary',
                       py: 1.5,
-                      borderColor: 'grey.300',
+                      borderColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.divider : theme.palette.grey[300],
                       position: 'relative',
-                      backgroundColor: 'common.white',
+                      backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.paper : theme.palette.common.white,
                       '&:hover': {
                         color: theme.palette.primary.main,
                         borderColor: theme.palette.primary.main,
-                        backgroundColor: 'common.white',
+                        backgroundColor: (theme) => theme.palette.action.hover,
                       },
-                      /* '& .MuiButton-startIcon': {
-                                                position: 'absolute',
-                                                left: 16,
-                                            }, */
                     }}
                   >
                     Continue with Google
@@ -799,18 +795,14 @@ const Page = () => {
                       textTransform: 'none',
                       color: 'text.secondary',
                       py: 1.5,
-                      borderColor: 'grey.300',
+                      borderColor: (theme) => theme.palette.divider,
                       position: 'relative',
-                      backgroundColor: 'common.white',
+                      backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.paper : theme.palette.common.white,
                       '&:hover': {
                         color: theme.palette.primary.main,
                         borderColor: theme.palette.primary.main,
-                        backgroundColor: 'common.white',
+                        backgroundColor: (theme) => theme.palette.action.hover,
                       },
-                      /* '& .MuiButton-startIcon': {
-                                                position: 'absolute',
-                                                left: 16,
-                                            }, */
                     }}
                   >
                     Continue with Microsoft
@@ -829,18 +821,14 @@ const Page = () => {
                         textTransform: 'none',
                         color: 'text.secondary',
                         py: 1.5,
-                        borderColor: 'grey.300',
+                        borderColor: (theme) => theme.palette.divider,
                         position: 'relative',
-                        backgroundColor: 'common.white',
+                        backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.paper : theme.palette.common.white,
                         '&:hover': {
                           color: theme.palette.primary.main,
                           borderColor: theme.palette.primary.main,
-                          backgroundColor: 'common.white',
+                          backgroundColor: (theme) => theme.palette.action.hover,
                         },
-                        /* '& .MuiButton-startIcon': {
-                                                    position: 'absolute',
-                                                    left: 16,
-                                                }, */
                       }}
                     >
                       Login with SSO

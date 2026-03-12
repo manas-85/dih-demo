@@ -40,7 +40,7 @@ const SETTINGS_STORAGE_KEY = 'app.settings';
 
 const resetSettings = (): void => {
   try {
-    Cookies.remove(SETTINGS_STORAGE_KEY);
+    Cookies.remove(SETTINGS_STORAGE_KEY, { path: '/' });
     window.location.reload();
   } catch (err) {
     console.error(err);
@@ -49,7 +49,7 @@ const resetSettings = (): void => {
 
 const updateSettings = (settings: Settings): void => {
   try {
-    Cookies.set(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    Cookies.set(SETTINGS_STORAGE_KEY, JSON.stringify(settings), { path: '/' });
     // Removed window.location.reload() - theme updates automatically now
   } catch (err) {
     console.error(err);

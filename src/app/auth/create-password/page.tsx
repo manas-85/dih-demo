@@ -245,7 +245,7 @@ const Page = () => {
             spacing={1}
               alignItems="center"
           >
-            <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', marginTop: '5px !important', marginBottom: '16px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+            <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.paper : theme.palette.common.white, marginTop: '5px !important', marginBottom: '16px !important', border: '1px solid', borderColor: (theme) => theme.palette.divider, borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                 <FontAwesomeIcon icon={faKey} color='primary.main' size='xl' />
               </Box>
             <Typography
@@ -272,7 +272,7 @@ const Page = () => {
                 value={formik.values.password}
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
-                sx={{ backgroundColor: 'common.white' }}
+                sx={{ backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.paper : theme.palette.common.white }}
                 error={!!(formik.touched.password && formik.errors.password)}
                 helperText={formik.touched.password && formik.errors.password}
                 InputProps={{
@@ -304,7 +304,7 @@ const Page = () => {
                 value={formik.values.confirmPassword}
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
-                sx={{ backgroundColor: 'common.white' }}
+                sx={{ backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.paper : theme.palette.common.white }}
                 error={!!(formik.touched.confirmPassword && formik.errors.confirmPassword)}
                 helperText={formik.touched.confirmPassword && formik.errors.confirmPassword}
                 InputProps={{
@@ -345,7 +345,7 @@ const Page = () => {
                         height: 16,
                         borderRadius: '50%',
                         border: '2px solid',
-                        borderColor: 'grey.300',
+                        borderColor: (theme) => theme.palette.divider,
                         backgroundColor: 'transparent',
                       }}
                     />
@@ -380,7 +380,7 @@ const Page = () => {
                         height: 16,
                         borderRadius: '50%',
                         border: '2px solid',
-                        borderColor: 'grey.300',
+                        borderColor: (theme) => theme.palette.divider,
                         backgroundColor: 'transparent',
                       }}
                     />
@@ -415,7 +415,7 @@ const Page = () => {
                         height: 16,
                         borderRadius: '50%',
                         border: '2px solid',
-                        borderColor: 'grey.300',
+                        borderColor: (theme) => theme.palette.divider,
                         backgroundColor: 'transparent',
                       }}
                     />
@@ -450,7 +450,7 @@ const Page = () => {
                         height: 16,
                         borderRadius: '50%',
                         border: '2px solid',
-                        borderColor: 'grey.300',
+                        borderColor: (theme) => theme.palette.divider,
                         backgroundColor: 'transparent',
                       }}
                     />
@@ -503,8 +503,8 @@ const Page = () => {
                   py: 1.5,
                   px: 4,
                   '&:disabled': {
-                    backgroundColor: 'grey.300',
-                    color: 'grey.500',
+                    backgroundColor: (theme) => theme.palette.action.disabledBackground,
+                    color: (theme) => theme.palette.action.disabled,
                   },
                 }}
               >
