@@ -392,10 +392,10 @@ const Page = () => {
                     width: '50px',
                     '& .MuiOutlinedInput-root': {
                       '& fieldset': {
-                        borderColor: 'grey.300',
+                        borderColor: (theme) => theme.palette.divider,
                       },
                       '&:hover fieldset': {
-                        borderColor: 'grey.400',
+                        borderColor: (theme) => theme.palette.action.active,
                       },
                       '&.Mui-focused fieldset': {
                         borderColor: theme.palette.primary.main,
@@ -646,8 +646,8 @@ const Page = () => {
                 py: 1.5,
                 px: 4,
                 '&:disabled': {
-                  backgroundColor: 'grey.300',
-                  color: 'grey.500',
+                  backgroundColor: (theme) => theme.palette.action.disabledBackground,
+                  color: (theme) => theme.palette.action.disabled,
                 },
               }}
             >

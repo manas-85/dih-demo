@@ -27,6 +27,7 @@ export function canSetCookie(cookieName: string, category?: CookieCategory): boo
     'sessionid',
     'next-auth',
     'remember-me',
+    'app.settings',
   ];
 
   if (essentialCookieNames.some(name => cookieName.toLowerCase().includes(name.toLowerCase()))) {
@@ -69,6 +70,7 @@ export function initializeCookieBlocker(): void {
         'sessionid',
         'next-auth',
         'remember-me',
+        'app.settings',
       ];
 
       const isEssential = essentialCookieNames.some(name =>

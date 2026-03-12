@@ -95,8 +95,8 @@ const Page = () => {
             label={`${currentStep} of 2`}
             size="small"
             sx={{
-              backgroundColor: 'grey.100',
-              color: 'grey.700',
+              backgroundColor: (theme) => theme.palette.action.hover,
+              color: 'text.primary',
               fontWeight: 'medium',
               borderRadius: '6px',
             }}
@@ -144,7 +144,7 @@ const Page = () => {
                       placeholder="Enter your first name"
                       sx={{
                         '& .MuiOutlinedInput-root': {
-                          backgroundColor: 'grey.50',
+                          backgroundColor: (theme) => theme.palette.action.hover,
                           '&:hover .MuiOutlinedInput-notchedOutline': {
                             borderColor: 'primary.main',
                           },
@@ -167,7 +167,7 @@ const Page = () => {
                       placeholder="Enter your last name"
                       sx={{
                         '& .MuiOutlinedInput-root': {
-                          backgroundColor: 'grey.50',
+                          backgroundColor: (theme) => theme.palette.action.hover,
                           '&:hover .MuiOutlinedInput-notchedOutline': {
                             borderColor: 'primary.main',
                           },
@@ -226,7 +226,7 @@ const Page = () => {
                     placeholder="Enter your company name"
                     sx={{
                       '& .MuiOutlinedInput-root': {
-                        backgroundColor: 'grey.50',
+                        backgroundColor: (theme) => theme.palette.action.hover,
                         '&:hover .MuiOutlinedInput-notchedOutline': {
                           borderColor: 'primary.main',
                         },
@@ -261,7 +261,7 @@ const Page = () => {
                 sx={{
                   p: 1,
                   '&:hover': {
-                    backgroundColor: 'grey.100',
+                    backgroundColor: (theme) => theme.palette.action.hover,
                   },
                 }}
               >
@@ -288,8 +288,8 @@ const Page = () => {
                 px: 4,
                 minWidth: 120,
                 '&:disabled': {
-                  backgroundColor: 'grey.300',
-                  color: 'grey.500',
+                  backgroundColor: (theme) => theme.palette.action.disabledBackground,
+                  color: (theme) => theme.palette.action.disabled,
                 },
               }}
             >

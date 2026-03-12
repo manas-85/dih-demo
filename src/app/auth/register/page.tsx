@@ -97,7 +97,7 @@ const Page = () => {
           alignItems="center"
           justifyContent="center"
           mx="auto"
-          sx={{ width: '50%' }}
+          sx={{ width: { xs: '100%', sm: '80%', md: '70%' } }}
         >
           {/* Title */}
           <Stack
@@ -147,11 +147,11 @@ const Page = () => {
                 justifyContent: 'center',
                 textTransform: 'none',
                 py: 1.5,
-                borderColor: 'grey.300',
+                borderColor: (theme) => theme.palette.divider,
                 position: 'relative',
                 '&:hover': {
-                  borderColor: 'grey.400',
-                  backgroundColor: 'grey.50',
+                  borderColor: (theme) => theme.palette.action.hover,
+                  backgroundColor: (theme) => theme.palette.action.hover,
                 },
                 '& .MuiButton-startIcon': {
                   position: 'absolute',
@@ -179,11 +179,11 @@ const Page = () => {
                 justifyContent: 'center',
                 textTransform: 'none',
                 py: 1.5,
-                borderColor: 'grey.300',
+                borderColor: (theme) => theme.palette.divider,
                 position: 'relative',
                 '&:hover': {
-                  borderColor: 'grey.400',
-                  backgroundColor: 'grey.50',
+                  borderColor: (theme) => theme.palette.action.hover,
+                  backgroundColor: (theme) => theme.palette.action.hover,
                 },
                 '& .MuiButton-startIcon': {
                   position: 'absolute',
@@ -198,12 +198,12 @@ const Page = () => {
            {/* Divider */}
            <Divider
              sx={{
-               color: (theme) => theme.palette.grey[500],
-               '&:before, &:after': { borderColor: (theme) => theme.palette.grey[300] },
+               color: 'text.secondary',
+               '&:before, &:after': { borderColor: (theme) => theme.palette.divider },
                width: '100%',
              }}
            >
-             <Typography px={2} sx={{ color: (theme) => theme.palette.grey[500] }}>OR</Typography>
+             <Typography px={2} sx={{ color: 'text.secondary' }}>OR</Typography>
            </Divider>
 
           {/* Email Field */}
@@ -255,8 +255,8 @@ const Page = () => {
             sx={{
               py: 1.5,
               '&:disabled': {
-                backgroundColor: 'grey.300',
-                color: 'grey.500',
+                backgroundColor: (theme) => theme.palette.action.disabledBackground,
+                color: (theme) => theme.palette.action.disabled,
               },
             }}
           >

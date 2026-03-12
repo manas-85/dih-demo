@@ -1,9 +1,14 @@
 'use client';
 
+import Box from '@mui/material/Box';
+import CircularProgress from '@mui/material/CircularProgress';
+import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
+
 export default function Loading() {
   return (
-    <div
-      style={{
+    <Box
+      sx={{
         position: 'fixed',
         top: 0,
         left: 0,
@@ -12,50 +17,30 @@ export default function Loading() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: 'rgba(255, 255, 255, 0.9)',
+        backgroundColor: (theme) => alpha(theme.palette.background.default, 0.9),
         backdropFilter: 'blur(4px)',
         zIndex: 9999,
       }}
     >
-      <div
-        style={{
+      <Box
+        sx={{
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           gap: '1rem',
         }}
       >
-        <div
-          className='loading-spinner'
-          style={{
-            width: '40px',
-            height: '40px',
-            border: '4px solid #e3f2fd',
-            borderTop: '4px solid #1976d2',
-            borderRadius: '50%',
-            animation: 'spin 1s linear infinite',
-          }}
-        />
-        <p
-          style={{
-            color: '#666',
-            fontSize: '0.875rem',
-            fontWeight: '500',
+        <CircularProgress size={40} />
+        <Typography
+          variant="body2"
+          sx={{
+            color: 'text.secondary',
+            fontWeight: 500,
           }}
         >
           Loading...
-        </p>
-      </div>
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-          @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-          }
-        `,
-        }}
-      />
-    </div>
+        </Typography>
+      </Box>
+    </Box>
   );
 }
