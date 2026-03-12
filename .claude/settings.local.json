@@ -22,7 +22,9 @@
       "mcp__linear-server__get_issue",
       "Bash(cat:*)",
       "Bash(pnpm add:*)",
-      "Bash(gh pr:*)"
+      "Bash(gh pr:*)",
+      "Bash(ls /d/Code/Augment-UI/src/types/*.ts)",
+      "Bash(git status:*)"
     ],
     "deny": [],
     "ask": []
