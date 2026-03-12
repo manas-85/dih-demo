@@ -1,0 +1,1 @@
+Review the Angular/TypeScript code quality of "$ARGUMENTS" — analyze performance, memory leaks, RxJS usage, change detection, architecture, and TypeScript safety, then score it out of 10. Follow the full instructions in .claude/skills/code-review/SKILL.md
