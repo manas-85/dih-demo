@@ -2,7 +2,6 @@
 name: commit
 description: Create a well-structured git commit with industry-standard conventional commit messages. Analyzes staged/unstaged changes, understands the purpose, and generates a precise commit message with optional JIRA/Linear task ID.
 argument-hint: [--id <JIRA/Linear ID>] [--amend] [--all] [--all-tracked]
-allowed-tools: Read, Grep, Glob, Bash, Agent
 ---
 
 # Git Commit with Conventional Commit Messages
