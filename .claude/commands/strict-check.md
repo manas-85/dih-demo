@@ -1,1 +1,0 @@
-Scan the file or component "$ARGUMENTS" for TypeScript strict mode violations and fix them. Follow the full instructions in .claude/skills/strict-check/SKILL.md

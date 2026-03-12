@@ -1,1 +1,0 @@
-Generate a new Angular component named "$ARGUMENTS" with all required files and module registration. Follow the full instructions in .claude/skills/generate-component/SKILL.md

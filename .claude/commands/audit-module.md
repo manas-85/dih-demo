@@ -1,1 +1,0 @@
-Analyze the health of the Angular feature module "$ARGUMENTS" — find unused imports, missing exports, unrouted components, dead code, and bundle size. Follow the full instructions in .claude/skills/audit-module/SKILL.md

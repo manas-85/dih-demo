@@ -1,1 +1,0 @@
-Generate a new lazy-loaded Angular feature module named "$ARGUMENTS" with routing, default component, and app-routing registration. Follow the full instructions in .claude/skills/generate-module/SKILL.md

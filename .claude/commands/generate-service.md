@@ -1,1 +1,0 @@
-Generate a new Angular service named "$ARGUMENTS" with proper registration and optional SharedService injection. Follow the full instructions in .claude/skills/generate-service/SKILL.md

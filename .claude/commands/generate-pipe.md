@@ -1,1 +1,0 @@
-Generate a new Angular pipe named "$ARGUMENTS" with duplicate checking and module registration. Follow the full instructions in .claude/skills/generate-pipe/SKILL.md
