@@ -51,5 +51,10 @@ next-env.d.ts
 # OS
 Thumbs.db
 pnpm-lock.yaml
-/.claude
-.claude/settings.local.json
+/.claude/settings.local.json
+/.claude/*
+!/.claude/commands/
+!/.claude/commands/**
+
+# Windows oddities (avoid repo-level "nul" artifacts)
+/nul
