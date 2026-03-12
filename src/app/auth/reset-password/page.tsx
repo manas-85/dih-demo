@@ -260,7 +260,7 @@ const Page = () => {
             >
             {!verifyCode && (
               <>
-                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', my: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.paper : theme.palette.common.white, my: '32px !important', border: '1px solid', borderColor: (theme) => theme.palette.divider, borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                   <FontAwesomeIcon icon={faAsterisk} color='primary.main' size='xl' />
                 </Box>
                 <Typography
@@ -280,7 +280,7 @@ const Page = () => {
             )}
             {verifyCode && (
               <>
-                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', my: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.paper : theme.palette.common.white, my: '32px !important', border: '1px solid', borderColor: (theme) => theme.palette.divider, borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                   <FontAwesomeIcon icon={faKey} color='primary.main' size='xl' />
                 </Box>
                 <Typography variant="h5"
@@ -339,13 +339,13 @@ const Page = () => {
                           }}
                           sx={{
                             width: '50px',
-                            backgroundColor: 'common.white',
+                            backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.paper : theme.palette.common.white,
                             '& .MuiOutlinedInput-root': {
                               '& fieldset': {
-                                borderColor: 'grey.300',
+                                borderColor: (theme) => theme.palette.divider,
                               },
                               '&:hover fieldset': {
-                                borderColor: 'grey.400',
+                                borderColor: (theme) => theme.palette.action.active,
                               },
                               '&.Mui-focused fieldset': {
                                 borderColor: theme.palette.primary.main,
@@ -481,7 +481,7 @@ const Page = () => {
                         helperText={formik.touched.password && formik.errors.password}
                         label="New Password"
                         name="password"
-                        sx={{ backgroundColor: 'common.white' }}
+                        sx={{ backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.paper : theme.palette.common.white }}
                         onBlur={(e) => {
                           formik.handleBlur(e);
                           setPasswordTooltipOpen(false);
@@ -515,7 +515,7 @@ const Page = () => {
                       helperText={formik.touched.passwordConfirm && formik.errors.passwordConfirm}
                       label="Confirm New Password"
                       name="passwordConfirm"
-                      sx={{ backgroundColor: 'common.white' }}
+                      sx={{ backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.paper : theme.palette.common.white }}
                       onBlur={formik.handleBlur}
                       onChange={formik.handleChange}
                       type={showConfirmPassword ? 'text' : 'password'}

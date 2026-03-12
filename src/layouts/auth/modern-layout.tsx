@@ -67,6 +67,7 @@ export const Layout: FC<LayoutProps> = (props) => {
   const pathname = usePathname();
   const [cookieSettingsOpen, setCookieSettingsOpen] = useState(false);
   const sliderRef = useRef<Slider>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const isForgotPasswordPage = pathname?.includes('/forgot-password');
   const isRegisterPage = pathname?.includes('/register');
   const isVerifyPage = pathname?.includes('/verify');
@@ -100,6 +101,38 @@ export const Layout: FC<LayoutProps> = (props) => {
     return () => clearTimeout(timer);
   }, []);
 
+  // Ensure video always plays and never stalls
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const ensurePlaying = () => {
+      if (video.paused || video.ended) {
+        video.play().catch(() => {});
+      }
+    };
+
+    // Force play on mount
+    ensurePlaying();
+
+    // Re-play if it ends or stalls
+    video.addEventListener('ended', ensurePlaying);
+    video.addEventListener('pause', ensurePlaying);
+    video.addEventListener('stalled', ensurePlaying);
+    video.addEventListener('waiting', ensurePlaying);
+
+    // Periodic check as a safety net
+    const interval = setInterval(ensurePlaying, 3000);
+
+    return () => {
+      video.removeEventListener('ended', ensurePlaying);
+      video.removeEventListener('pause', ensurePlaying);
+      video.removeEventListener('stalled', ensurePlaying);
+      video.removeEventListener('waiting', ensurePlaying);
+      clearInterval(interval);
+    };
+  }, []);
+
   const handleOpenCookieSettings = (e?: React.MouseEvent) => {
     e?.preventDefault();
     setCookieSettingsOpen(true);
@@ -112,7 +145,7 @@ export const Layout: FC<LayoutProps> = (props) => {
   return (
     <Box
       sx={{
-        backgroundColor: 'common.white',
+        backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.common.white,
         // margin: 'auto',
       }}
     >
@@ -137,6 +170,14 @@ export const Layout: FC<LayoutProps> = (props) => {
                   backgroundSize: 'contain',
                   backgroundPosition: SmallMobileSize ? '0 82px' : '0 142px',
                   backgroundRepeat: 'no-repeat',
+                  '&::before': {
+                    content: '""',
+                    position: 'absolute',
+                    inset: 0,
+                    backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.common.white,
+                    opacity: (theme) => theme.palette.mode === 'dark' ? 0.85 : 0,
+                    zIndex: 0,
+                  },
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'flex-start',
@@ -152,6 +193,8 @@ export const Layout: FC<LayoutProps> = (props) => {
                 <Stack
                   sx={{
                     width: '100%',
+                    position: 'relative',
+                    zIndex: 1,
                   }}
                 >
                   <Box sx={{ textAlign: 'center' }}>
@@ -175,7 +218,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                 width: '100%',
                 py: 3.75,
                 px: 2.5,
-                backgroundColor: 'common.white',
+                backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.common.white,
                 transform: 'translateX(-50%)',
                 color: (theme) => theme.palette.text.secondary,
                 fontSize: '14px',
@@ -206,6 +249,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                 overflow: 'auto',
                 zIndex: 1,
                 position: 'relative',
+                backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.common.white,
               }}
             >
               {/* Logo at top-left */}
@@ -231,7 +275,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                     <Stack sx={{
                       position: 'fixed',
                       bottom: 0,
-                      backgroundColor: 'common.white',
+                      backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.common.white,
                       py: 3.75,
                       px: 2.5,
                       width: '100%',
@@ -271,25 +315,23 @@ export const Layout: FC<LayoutProps> = (props) => {
                 position: 'relative',
               }}
             >
-              <Box sx={{ position: 'absolute', width: '100%', height: '100%', opacity: 0.5 }}>
+              <Box sx={{ position: 'absolute', width: '100%', height: '100%', opacity: 0.5, background: 'linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%)' }}>
                 <video
-                  src="assets/login-images/augment-loop.mp4"
+                  ref={videoRef}
+                  src="/assets/login-images/augment-loop.mp4"
                   loop
                   preload="auto"
                   muted
-                  playsInline={true}
+                  autoPlay
+                  playsInline
                   style={{
-                    cursor: 'auto',
                     width: '100%',
                     height: '100%',
-                    borderRadius: '0px',
                     display: 'block',
                     objectFit: 'fill',
-                    backgroundColor: 'rgba(0, 0, 0, 0)',
                     objectPosition: '50% 50%',
                   }}
-                  autoPlay={true}
-                ></video>
+                />
               </Box>
               <Box
                 sx={{

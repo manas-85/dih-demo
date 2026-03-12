@@ -159,7 +159,7 @@ const Page = () => {
                 spacing={1}
               alignItems="center"
               >
-                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', my: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.paper : theme.palette.common.white, my: '32px !important', border: '1px solid', borderColor: (theme) => theme.palette.divider, borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                   <FontAwesomeIcon icon={faKey} color='primary.main' size='xl' />
                 </Box>
                 <Typography
@@ -212,7 +212,7 @@ const Page = () => {
                       autoFocus
                       variant="outlined"
                       error={!!(formik.touched.email && formik.errors.email)}
-                      sx={{ backgroundColor: 'common.white' }}
+                      sx={{ backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.paper : theme.palette.common.white }}
                       fullWidth
                       disabled={!!lockoutData}
                       // helperText={formik.touched.email && formik.errors.email}
@@ -267,7 +267,7 @@ const Page = () => {
                 textAlign="center"
               >
                 <Stack spacing={1} alignItems="center">
-                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', my: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.paper : theme.palette.common.white, my: '32px !important', border: '1px solid', borderColor: (theme) => theme.palette.divider, borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                     <FontAwesomeIcon icon={faEnvelope} color='primary.main' size='lg' />
                   </Box>
                   <Typography

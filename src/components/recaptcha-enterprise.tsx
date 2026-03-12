@@ -2,6 +2,7 @@
 
 import { useRef, useEffect, useImperativeHandle, forwardRef } from 'react';
 import { Box } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import ReCAPTCHA from 'react-google-recaptcha-enterprise';
 
 interface RecaptchaEnterpriseProps {
@@ -22,6 +23,7 @@ export const RecaptchaEnterprise = forwardRef<RecaptchaEnterpriseRef, RecaptchaE
   onError,
 }, ref) => {
   const recaptchaRef = useRef<ReCAPTCHA>(null);
+  const theme = useTheme();
 
   // Handle token change
   const handleChange = (token: string | null) => {
@@ -83,6 +85,7 @@ export const RecaptchaEnterprise = forwardRef<RecaptchaEnterpriseRef, RecaptchaE
       <ReCAPTCHA
         ref={recaptchaRef}
         sitekey={siteKey}
+        theme={theme.palette.mode === 'dark' ? 'dark' : 'light'}
         onChange={handleChange}
         onExpired={handleExpired}
         onErrored={handleError}
