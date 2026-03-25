@@ -17,6 +17,7 @@ import {
   ToggleButton,
   Avatar,
   SvgIcon,
+  Chip,
 } from '@mui/material';
 import Typography from '@mui/material/Typography';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -45,6 +46,7 @@ import { alpha } from '@mui/system/colorManipulator';
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
 import { CustomChartCard } from 'src/custom-components/custom-card/charts-cards-component/custom-chart-card';
 import { margin } from '@mui/system';
+import AiDashboard from './Ai-Dashboard';
 
 const Plan = [
   {
@@ -205,6 +207,15 @@ const Dashboard = () => {
   const [selectedProjectPlan, setSelectedProjectPlan] = useState<string[]>([]);
   const [selectedAssesment, setSelectedAssesment] = useState<string[]>([]);
 
+  const [dashboardMode, setDashboardMode] = useState<'Default' | 'Custom'>('Default');
+
+  const DASHBOARD_MODULES = [
+    { module: 'Tickets', dashboardId: '03d15cae-e8a9-4ef0-aa43-ddd8f0c04063' },
+    { module: 'Projects', dashboardId: '5a150d20-e888-4f85-9ca0-eee037722632' },
+    { module: 'Assets', dashboardId: '7484009e-ce82-4cea-8430-33b0b130cd3a' },
+  ];
+  const [selectedModule, setSelectedModule] = useState<string>(DASHBOARD_MODULES[0].module);
+
   const [ticketValue, setticketValue] = useState(0);
   const [assetValue, setassetValue] = useState(0);
   const [assetInnerValue, setassetInnerValue] = useState(0);
@@ -327,7 +338,7 @@ const Dashboard = () => {
         <Grid
           container
           spacing={2}
-          px={2}
+          px={1}
         >
           <Grid
             xs={12}
@@ -343,7 +354,9 @@ const Dashboard = () => {
                 height={40}
               />
             ) : (
-              <Typography variant="h6">Dashboard</Typography>
+
+              <Typography variant="h5">Dashboard</Typography>
+
             )}
           </Grid>
           <Grid
@@ -356,647 +369,865 @@ const Dashboard = () => {
             alignItems={'center'}
             gap={2}
           >
-            <Typography variant="subtitle1">
-              {loading ? (
-                <Skeleton
-                  width={100}
-                  height={30}
-                />
-              ) : (
-                'Projects'
-              )}
-            </Typography>
+            {dashboardMode === 'Default' && (
+              <>
+                <Typography variant="subtitle1">
+                  {loading ? (
+                    <Skeleton
+                      width={100}
+                      height={30}
+                    />
+                  ) : (
+                    'Projects'
+                  )}
+                </Typography>
+                {loading ? (
+                  <Skeleton
+                    width={200}
+                    height={40}
+                  />
+                ) : (
+                  <Autocomplete
+                    className="no-label-autocomplete"
+                    size="small"
+                    options={Plan.map((type) => type.name).concat(selectedProjectPlan)}
+                    sx={{ width: 300 }}
+                    value={Plan[0]?.name || ''}
+                    filterSelectedOptions
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        fullWidth
+                        placeholder="Select Project"
+                      />
+                    )}
+                  />
+                )}
+              </>
+            )}
+
             {loading ? (
               <Skeleton
                 width={200}
                 height={40}
               />
             ) : (
-              <Autocomplete
-                className="no-label-autocomplete"
-                size="small"
-                options={Plan.map((type) => type.name).concat(selectedProjectPlan)}
-                sx={{ width: 300 }}
-                value={Plan[0]?.name || ''}
-                filterSelectedOptions
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    fullWidth
-                    placeholder="Select Project"
-                  />
-                )}
-              />
+              <Stack direction="row" alignItems="center" gap={2}>
+                <ToggleButtonGroup
+                  value={dashboardMode}
+                  exclusive
+                  size="small"
+                  onChange={(_e, val) => { if (val) setDashboardMode(val); }}
+                  sx={{
+                    border: '1px solid',
+                    borderColor: theme.palette.mode === 'dark' ? 'grey.800' : 'grey.200',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
+                    '& .MuiToggleButtonGroup-grouped': {
+                      border: 0,
+                      '&:not(:first-of-type)': {
+                        borderLeft: '1px solid',
+                        borderColor: theme.palette.mode === 'dark' ? 'grey.800' : 'grey.200',
+                      },
+                    },
+                    '& .MuiToggleButton-root': {
+                      textTransform: 'none',
+                      px: 2,
+                      '&.Mui-selected': {
+                        backgroundColor: theme.palette.primary.main,
+                        color: theme.palette.primary.contrastText,
+                        '&:hover': {
+                          backgroundColor: theme.palette.primary.dark,
+                        },
+                      },
+                    },
+                  }}
+                >
+                  <ToggleButton value="Default">Default</ToggleButton>
+                  <ToggleButton value="Custom">Custom</ToggleButton>
+                </ToggleButtonGroup>
+              </Stack>
             )}
           </Grid>
         </Grid>
         <Divider sx={{ my: 2, borderColor: 'neutral.200' }} />
 
-        <Grid
-          container
-          spacing={2}
-        >
-          <Grid
-            xs={SmallTabletSize ? 6 : 12}
-            md={tabletSize ? 3 : 2}
-            lg={laptopSize ? 3 : 2}
-          >
-            <CustomWidgetCard
-              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-              showAvatarLeft={true}
-              avatarColor="#6366f1"
-              avatarIcon={faFile}
-              showTitleAndValue={true}
-              showCardContent={false}
-              title="Tasks"
-              showAmount={true}
-              amount="11"
-              cardHeight="88px"
-            />
-          </Grid>
+        {dashboardMode === 'Custom' ? (
+          <>
+            <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 0 }}>
+              {DASHBOARD_MODULES.map(({ module }) => (
+                <Chip
+                  key={module}
+                  label={module}
+                  color={selectedModule === module ? 'primary' : 'default'}
+                  onClick={() => setSelectedModule(module)}
+                  sx={{ fontSize: '14px', height: 32, px: 0 }}
+                />
+              ))}
+            </Stack>
+            <AiDashboard dashboardId={DASHBOARD_MODULES.find((d) => d.module === selectedModule)?.dashboardId} />
+          </>
+        ) : (
+          <>
+            <Grid
+              container
+              spacing={2}
+            >
+              <Grid
+                xs={SmallTabletSize ? 6 : 12}
+                md={tabletSize ? 3 : 2}
+                lg={laptopSize ? 3 : 2}
+              >
+                <CustomWidgetCard
+                  widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
+                  showAvatarLeft={true}
+                  avatarColor="#6366f1"
+                  avatarIcon={faFile}
+                  showTitleAndValue={true}
+                  showCardContent={false}
+                  title="Tasks"
+                  showAmount={true}
+                  amount="11"
+                  cardHeight="88px"
+                />
+              </Grid>
 
-          <Grid
-            xs={SmallTabletSize ? 6 : 12}
-            md={tabletSize ? 3 : 2}
-            lg={laptopSize ? 3 : 2}
-          >
-            <CustomWidgetCard
-              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-              showAvatarLeft={true}
-              avatarColor="#10b981"
-              avatarIcon={faCheck}
-              showTitleAndValue={true}
-              showCardContent={false}
-              title="Completed"
-              showAmount={true}
-              amount="2"
-              cardHeight="88px"
-            />
-          </Grid>
+              <Grid
+                xs={SmallTabletSize ? 6 : 12}
+                md={tabletSize ? 3 : 2}
+                lg={laptopSize ? 3 : 2}
+              >
+                <CustomWidgetCard
+                  widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
+                  showAvatarLeft={true}
+                  avatarColor="#10b981"
+                  avatarIcon={faCheck}
+                  showTitleAndValue={true}
+                  showCardContent={false}
+                  title="Completed"
+                  showAmount={true}
+                  amount="2"
+                  cardHeight="88px"
+                />
+              </Grid>
 
-          <Grid
-            xs={SmallTabletSize ? 6 : 12}
-            md={tabletSize ? 3 : 2}
-            lg={laptopSize ? 3 : 2}
-          >
-            <CustomWidgetCard
-              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-              showAvatarLeft={true}
-              avatarColor="#f79009"
-              avatarIcon={faClock}
-              showTitleAndValue={true}
-              showCardContent={false}
-              title="In Progress"
-              showAmount={true}
-              amount="4"
-              cardHeight="88px"
-            />
-          </Grid>
+              <Grid
+                xs={SmallTabletSize ? 6 : 12}
+                md={tabletSize ? 3 : 2}
+                lg={laptopSize ? 3 : 2}
+              >
+                <CustomWidgetCard
+                  widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
+                  showAvatarLeft={true}
+                  avatarColor="#f79009"
+                  avatarIcon={faClock}
+                  showTitleAndValue={true}
+                  showCardContent={false}
+                  title="In Progress"
+                  showAmount={true}
+                  amount="4"
+                  cardHeight="88px"
+                />
+              </Grid>
 
-          <Grid
-            xs={SmallTabletSize ? 6 : 12}
-            md={tabletSize ? 3 : 2}
-            lg={laptopSize ? 3 : 2}
-          >
-            <CustomWidgetCard
-              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-              showAvatarLeft={true}
-              avatarColor="#a4a8ad"
-              avatarIcon={faListCheck}
-              showTitle={true}
-              showTitleAndValue={true}
-              showCardContent={false}
-              title="To Do"
-              showAmount={true}
-              amount="5"
-              cardHeight="88px"
-            />
-          </Grid>
+              <Grid
+                xs={SmallTabletSize ? 6 : 12}
+                md={tabletSize ? 3 : 2}
+                lg={laptopSize ? 3 : 2}
+              >
+                <CustomWidgetCard
+                  widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
+                  showAvatarLeft={true}
+                  avatarColor="#a4a8ad"
+                  avatarIcon={faListCheck}
+                  showTitle={true}
+                  showTitleAndValue={true}
+                  showCardContent={false}
+                  title="To Do"
+                  showAmount={true}
+                  amount="5"
+                  cardHeight="88px"
+                />
+              </Grid>
 
-          <Grid
-            xs={12}
-            md={tabletSize ? 12 : 4}
-            lg={laptopSize ? 12 : 4}
-          >
-            <CustomWidgetCard
-              showOnlyContent={true}
-              content={
-                <>
-                  <Stack
-                    padding={2}
-                    justifyContent={'center'}
-                    sx={{ width: '100%' }}
-                  >
-                    <LinearProgress
-                      variant="determinate"
-                      color="success"
-                      value={44}
-                      sx={{ height: 32, borderRadius: 12 }}
-                    />
-                    <Stack
-                      direction="row"
-                      justifyContent="space-between"
-                      alignItems="center"
-                      mt="4px !important"
-                      px={1}
-                    >
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                      >
-                        Start Date: 5/22/2024
-                      </Typography>
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                      >
-                        End Date: 12/31/2024
-                      </Typography>
-                    </Stack>
-                  </Stack>
-                </>
-              }
-              cardHeight="88px"
-            />
-          </Grid>
-        </Grid>
-
-        <Grid container>
-          <Grid
-            xs={12}
-            md={12}
-            lg={12}
-            pt={2}
-          >
-            <CustomChartCard
-              title="Task Progress - Location wise"
-              showStatus={false}
-              showContent={true}
-              content={
-                <>
-                  {loading ? (
-                    <Skeleton
-                      width={'100%'}
-                      height={600}
-                    />
-                  ) : (
-                    <img
-                      src="/assets/charts/funnel-chart.svg"
-                      alt="Task Progress"
-                    />
-                  )}
-                </>
-              }
-            />
-          </Grid>
-        </Grid>
-
-        <Grid container>
-          <Grid
-            xs={12}
-            md={12}
-            lg={12}
-            pt={2}
-          >
-            <CustomChartCard
-              title="Project Timeline Overview"
-              showStatus={false}
-              showContent={true}
-              content={
-                <>
-                  {loading ? (
-                    <Skeleton
-                      width={'100%'}
-                      height={600}
-                    />
-                  ) : (
-                    <img
-                      src="/assets/dashboard/chart-2.svg"
-                      alt="Project Timeline"
-                    />
-                  )}
-                </>
-              }
-            />
-          </Grid>
-        </Grid>
-
-        <Grid
-          container
-          spacing={2}
-          pt={1}
-        >
-          <Grid
-            xs={12}
-            md={12}
-            lg={6}
-            pt={2}
-          >
-            <CustomChartCard
-              title="Tickets"
-              showStatus={true}
-              showHeaderContent={true}
-              headerContent={
-                <>
-                  <Stack
-                    mt={-2.5}
-                    sx={{ height: '19px' }}
-                  >
-                    <Autocomplete
-                      options={Assessments.map((type) => type.name).concat(selectedAssesment)}
-                      sx={{ width: 220 }}
-                      className="no-label-autocomplete"
-                      size="small"
-                      filterSelectedOptions
-                      value={Assessments[0]?.name || ''}
-                      renderInput={(params) => (
-                        <TextField
-                          variant="outlined"
-                          {...params}
-                          fullWidth
-                          label="Workflow"
-                        />
-                      )}
-                    />
-                  </Stack>
-                </>
-              }
-              statusContent={
-                <>
-                  <Grid
-                    container
-                    spacing={2}
-                  >
-                    <Grid
-                      lg={4}
-                      md={4}
-                      sm={4}
-                      xs={12}
-                    >
+              <Grid
+                xs={12}
+                md={tabletSize ? 12 : 4}
+                lg={laptopSize ? 12 : 4}
+              >
+                <CustomWidgetCard
+                  showOnlyContent={true}
+                  content={
+                    <>
                       <Stack
-                        flexDirection="row"
-                        alignItems="center"
+                        padding={2}
+                        justifyContent={'center'}
+                        sx={{ width: '100%' }}
                       >
-                        <Stack sx={{ height: '66px', marginTop: '-28px', marginLeft: '-15px' }}>
-                          {/* <DashboardBarChartTicketSmall /> */}
-
-                          <BarCharts
-                            Categories={['Planned for today', 'Overdue', 'Rejected']}
-                            BarWidth={10}
-                            ShowLegend={false}
-                            ShowLablesXaxis={false}
-                            ShowLablesYaxis={false}
-                            BarColors={['#6366F1']}
-                            BarRadius={0}
-                            FixesTooltip={true}
-                            BarData={[
-                              {
-                                name: '',
-                                data: [6, 3, 2],
-                              },
-                            ]}
-                            Width={80}
-                            Height={100}
-                          />
-                        </Stack>
-                        <Stack mt={1}>
-                          <Typography>
-                            <strong>Status</strong>
+                        <LinearProgress
+                          variant="determinate"
+                          color="success"
+                          value={44}
+                          sx={{ height: 32, borderRadius: 12 }}
+                        />
+                        <Stack
+                          direction="row"
+                          justifyContent="space-between"
+                          alignItems="center"
+                          mt="4px !important"
+                          px={1}
+                        >
+                          <Typography
+                            variant="body2"
+                            color="text.secondary"
+                          >
+                            Start Date: 5/22/2024
+                          </Typography>
+                          <Typography
+                            variant="body2"
+                            color="text.secondary"
+                          >
+                            End Date: 12/31/2024
                           </Typography>
                         </Stack>
                       </Stack>
-                    </Grid>
+                    </>
+                  }
+                  cardHeight="88px"
+                />
+              </Grid>
+            </Grid>
 
-                    <Grid
-                      lg={4}
-                      md={4}
-                      sm={4}
-                      xs={12}
-                      mt={MobileSize ? 3.5 : 0}
-                    >
-                      <Stack gap={MobileSize ? 2 : 0}>
-                        <Typography variant="subtitle1">
-                          <strong>6</strong> Planned for today
-                        </Typography>
-                        <Typography variant="subtitle1">
-                          <strong>3</strong> Overdue
-                        </Typography>
-                      </Stack>
-                    </Grid>
+            <Grid container>
+              <Grid
+                xs={12}
+                md={12}
+                lg={12}
+                pt={2}
+              >
+                <CustomChartCard
+                  title="Task Progress - Location wise"
+                  showStatus={false}
+                  showContent={true}
+                  content={
+                    <>
+                      {loading ? (
+                        <Skeleton
+                          width={'100%'}
+                          height={600}
+                        />
+                      ) : (
+                        <img
+                          src="/assets/charts/funnel-chart.svg"
+                          alt="Task Progress"
+                        />
+                      )}
+                    </>
+                  }
+                />
+              </Grid>
+            </Grid>
 
-                    <Grid
-                      lg={4}
-                      md={4}
-                      sm={4}
-                      xs={12}
-                      mt={MobileSize ? 0.5 : 0}
-                    >
-                      <Stack gap={MobileSize ? 2 : 0}>
-                        <Typography variant="subtitle1">
-                          <strong>2</strong> Rejected
-                        </Typography>
-                      </Stack>
-                    </Grid>
-                  </Grid>
-                </>
-              }
-              toggleButtonContent={[
-                {
-                  label: 'Monthly',
-                  content: (
-                    <Stack alignItems={'center'} width={'100%'}>
-                      <DashboardLineChart />
-                    </Stack>
-                  ),
-                },
-                {
-                  label: 'Daily',
-                  content: (
-                    <Stack alignItems={'center'} width={'100%'}>
-                      <DashboardLineChartDaily />
-                    </Stack>
-                  ),
-                },
-              ]}
-            />
-          </Grid>
-          <Grid
-            xs={12}
-            md={12}
-            lg={6}
-            pt={2}
-          >
-            <CustomChartCard
-              title="Assets"
-              showStatus={true}
-              statusContent={
-                <Grid
-                  container
-                  spacing={2}
-                >
-                  <Grid
-                    lg={4}
-                    md={4}
-                    sm={4}
-                    xs={12}
-                  >
-                    <Stack
-                      flexDirection="row"
-                      alignItems="center"
-                    >
-                      <Stack sx={{ height: '66px', marginTop: '-28px', marginLeft: '-15px' }}>
-                        {/* <DashboardBarChartAssetSmall /> */}
+            <Grid container>
+              <Grid
+                xs={12}
+                md={12}
+                lg={12}
+                pt={2}
+              >
+                <CustomChartCard
+                  title="Project Timeline Overview"
+                  showStatus={false}
+                  showContent={true}
+                  content={
+                    <>
+                      {loading ? (
+                        <Skeleton
+                          width={'100%'}
+                          height={600}
+                        />
+                      ) : (
+                        <img
+                          src="/assets/dashboard/chart-2.svg"
+                          alt="Project Timeline"
+                        />
+                      )}
+                    </>
+                  }
+                />
+              </Grid>
+            </Grid>
 
-                        <BarCharts
-                          Categories={['RMA', 'Faulty', 'Damaged', 'In-transit']}
-                          BarWidth={10}
-                          ShowLegend={false}
-                          ShowLablesXaxis={false}
-                          ShowLablesYaxis={false}
-                          BarColors={['#6366F1']}
-                          BarRadius={0}
-                          FixesTooltip={true}
-                          BarData={[
-                            {
-                              name: '',
-                              data: [8, 3, 4, 12],
-                            },
-                          ]}
-                          Width={80}
-                          Height={100}
+            <Grid
+              container
+              spacing={2}
+              pt={1}
+            >
+              <Grid
+                xs={12}
+                md={12}
+                lg={6}
+                pt={2}
+              >
+                <CustomChartCard
+                  title="Tickets"
+                  showStatus={true}
+                  showHeaderContent={true}
+                  headerContent={
+                    <>
+                      <Stack
+                        mt={-2.5}
+                        sx={{ height: '19px' }}
+                      >
+                        <Autocomplete
+                          options={Assessments.map((type) => type.name).concat(selectedAssesment)}
+                          sx={{ width: 220 }}
+                          className="no-label-autocomplete"
+                          size="small"
+                          filterSelectedOptions
+                          value={Assessments[0]?.name || ''}
+                          renderInput={(params) => (
+                            <TextField
+                              variant="outlined"
+                              {...params}
+                              fullWidth
+                              label="Workflow"
+                            />
+                          )}
                         />
                       </Stack>
-                      <Stack mt={1}>
-                        <Typography>
-                          <strong>Status</strong>
-                        </Typography>
-                      </Stack>
-                    </Stack>
-                  </Grid>
+                    </>
+                  }
+                  statusContent={
+                    <>
+                      <Grid
+                        container
+                        spacing={2}
+                      >
+                        <Grid
+                          lg={4}
+                          md={4}
+                          sm={4}
+                          xs={12}
+                        >
+                          <Stack
+                            flexDirection="row"
+                            alignItems="center"
+                          >
+                            <Stack sx={{ height: '66px', marginTop: '-28px', marginLeft: '-15px' }}>
+                              {/* <DashboardBarChartTicketSmall /> */}
 
-                  <Grid
-                    lg={4}
-                    md={4}
-                    sm={4}
-                    xs={12}
-                    mt={MobileSize ? 3.5 : 0}
-                  >
-                    <Stack gap={MobileSize ? 2 : 0}>
-                      <Typography variant="subtitle1">
-                        <strong>8</strong> RMA
-                      </Typography>
-                      <Typography variant="subtitle1">
-                        <strong>3</strong> Faulty
-                      </Typography>
-                    </Stack>
-                  </Grid>
+                              <BarCharts
+                                Categories={['Planned for today', 'Overdue', 'Rejected']}
+                                BarWidth={10}
+                                ShowLegend={false}
+                                ShowLablesXaxis={false}
+                                ShowLablesYaxis={false}
+                                BarColors={['#6366F1']}
+                                BarRadius={0}
+                                FixesTooltip={true}
+                                BarData={[
+                                  {
+                                    name: '',
+                                    data: [6, 3, 2],
+                                  },
+                                ]}
+                                Width={80}
+                                Height={100}
+                              />
+                            </Stack>
+                            <Stack mt={1}>
+                              <Typography>
+                                <strong>Status</strong>
+                              </Typography>
+                            </Stack>
+                          </Stack>
+                        </Grid>
 
-                  <Grid
-                    lg={4}
-                    md={4}
-                    sm={4}
-                    xs={12}
-                    mt={MobileSize ? 0.5 : 0}
-                  >
-                    <Stack gap={MobileSize ? 2 : 0}>
-                      <Typography variant="subtitle1">
-                        <strong>4</strong> Damaged
-                      </Typography>
-                      <Typography variant="subtitle1">
-                        <strong>12</strong> In-transit
-                      </Typography>
-                    </Stack>
-                  </Grid>
-                </Grid>
-              }
-              tabsContent={[
-                {
-                  label: 'Asset Timeline',
-                  toggleOptions: [
+                        <Grid
+                          lg={4}
+                          md={4}
+                          sm={4}
+                          xs={12}
+                          mt={MobileSize ? 3.5 : 0}
+                        >
+                          <Stack gap={MobileSize ? 2 : 0}>
+                            <Typography variant="subtitle1">
+                              <strong>6</strong> Planned for today
+                            </Typography>
+                            <Typography variant="subtitle1">
+                              <strong>3</strong> Overdue
+                            </Typography>
+                          </Stack>
+                        </Grid>
+
+                        <Grid
+                          lg={4}
+                          md={4}
+                          sm={4}
+                          xs={12}
+                          mt={MobileSize ? 0.5 : 0}
+                        >
+                          <Stack gap={MobileSize ? 2 : 0}>
+                            <Typography variant="subtitle1">
+                              <strong>2</strong> Rejected
+                            </Typography>
+                          </Stack>
+                        </Grid>
+                      </Grid>
+                    </>
+                  }
+                  toggleButtonContent={[
                     {
                       label: 'Monthly',
                       content: (
                         <Stack alignItems={'center'} width={'100%'}>
-                          <BarCharts
-                            Categories={[
-                              'May 2024',
-                              'Jun 2024',
-                              'Jul 2024',
-                              'Aug 2024',
-                              'Sep 2024',
-                            ]}
-                            BarColors={['#6366F1', '#FFB800', '#F23333', '#3CCB7F']}
-                            ShowBarNumber={true}
-                            BarWidth={20}
-                            BarRadius={8}
-                            BarNumberOffsetY={-20}
-                            Width={
-                              '100%'
-                            }
-                            Height={'450px'}
-                            ResponsiveSize={[
-                              {
-                                breakpoint: 1930,
-                                options: {
-                                  chart: {
-                                    height: 450,
-                                  },
-                                  plotOptions: {
-                                    bar: {
-                                      borderRadius: 4,
-                                      columnWidth: 22,
-                                    },
-                                  },
-                                  legend: {
-                                    itemMargin: {
-                                      horizontal: 20,
-                                    },
-                                  },
-                                },
-                              },
-                              {
-                                breakpoint: 1610,
-                                options: {
-                                  chart: {
-                                    height: 450,
-                                  },
-                                  plotOptions: {
-                                    bar: {
-                                      borderRadius: 4,
-                                      columnWidth: 22,
-                                    },
-                                  },
-                                  legend: {
-                                    itemMargin: {
-                                      horizontal: 10,
-                                    },
-                                  },
-                                },
-                              },
-                              {
-                                breakpoint: 1450,
-                                options: {
-                                  chart: {
-                                    height: 400,
-                                  },
-                                  plotOptions: {
-                                    bar: {
-                                      borderRadius: 4,
-                                      columnWidth: 22,
-                                    },
-                                  },
-                                  legend: {
-                                    width: '100%',
-                                    itemMargin: {
-                                      horizontal: 10,
-                                    },
-                                  },
-                                },
-                              },
-                              {
-                                breakpoint: 1370,
-                                options: {
-                                  chart: {
-                                    height: 350,
-                                  },
-                                  plotOptions: {
-                                    bar: {
-                                      borderRadius: 4,
-                                      columnWidth: 22,
-                                    },
-                                  },
-                                  legend: {
-                                    width: '100%',
-                                    itemMargin: {
-                                      horizontal: 10,
-                                    },
-                                  },
-                                },
-                              },
-                              {
-                                breakpoint: 1030,
-                                options: {
-                                  chart: {
-                                    height: 350,
-                                  },
-                                  plotOptions: {
-                                    bar: {
-                                      borderRadius: 4,
-                                      columnWidth: 22,
-                                    },
-                                  },
-                                  legend: {
-                                    width: '100%',
-                                    itemMargin: {
-                                      horizontal: 10,
-                                    },
-                                  },
-                                },
-                              },
-                              {
-                                breakpoint: 450,
-                                options: {
-                                  chart: {
-                                    height: 350,
-                                  },
-                                  plotOptions: {
-                                    bar: {
-                                      borderRadius: 4,
-                                      columnWidth: 14,
-                                    },
-                                  },
-                                  legend: {
-                                    width: '100%',
-                                    itemMargin: {
-                                      horizontal: 10,
-                                    },
-                                  },
-                                },
-                              },
-                            ]}
-                            BarData={[
-                              {
-                                name: 'Created',
-                                data: [77, 82, 58, 78, 22],
-                              },
-                              {
-                                name: 'Faulty',
-                                data: [25, 20, 15, 17, 21],
-                              },
-                              {
-                                name: 'Fire Burnt',
-                                data: [10, 7, 6, 12, 8],
-                              },
-                              {
-                                name: 'In-Transit',
-                                data: [30, 36, 24, 20, 32],
-                              },
-                            ]}
-                          />
+                          <DashboardLineChart />
                         </Stack>
                       ),
                     },
                     {
                       label: 'Daily',
                       content: (
+                        <Stack alignItems={'center'} width={'100%'}>
+                          <DashboardLineChartDaily />
+                        </Stack>
+                      ),
+                    },
+                  ]}
+                />
+              </Grid>
+              <Grid
+                xs={12}
+                md={12}
+                lg={6}
+                pt={2}
+              >
+                <CustomChartCard
+                  title="Assets"
+                  showStatus={true}
+                  statusContent={
+                    <Grid
+                      container
+                      spacing={2}
+                    >
+                      <Grid
+                        lg={4}
+                        md={4}
+                        sm={4}
+                        xs={12}
+                      >
+                        <Stack
+                          flexDirection="row"
+                          alignItems="center"
+                        >
+                          <Stack sx={{ height: '66px', marginTop: '-28px', marginLeft: '-15px' }}>
+                            {/* <DashboardBarChartAssetSmall /> */}
+
+                            <BarCharts
+                              Categories={['RMA', 'Faulty', 'Damaged', 'In-transit']}
+                              BarWidth={10}
+                              ShowLegend={false}
+                              ShowLablesXaxis={false}
+                              ShowLablesYaxis={false}
+                              BarColors={['#6366F1']}
+                              BarRadius={0}
+                              FixesTooltip={true}
+                              BarData={[
+                                {
+                                  name: '',
+                                  data: [8, 3, 4, 12],
+                                },
+                              ]}
+                              Width={80}
+                              Height={100}
+                            />
+                          </Stack>
+                          <Stack mt={1}>
+                            <Typography>
+                              <strong>Status</strong>
+                            </Typography>
+                          </Stack>
+                        </Stack>
+                      </Grid>
+
+                      <Grid
+                        lg={4}
+                        md={4}
+                        sm={4}
+                        xs={12}
+                        mt={MobileSize ? 3.5 : 0}
+                      >
+                        <Stack gap={MobileSize ? 2 : 0}>
+                          <Typography variant="subtitle1">
+                            <strong>8</strong> RMA
+                          </Typography>
+                          <Typography variant="subtitle1">
+                            <strong>3</strong> Faulty
+                          </Typography>
+                        </Stack>
+                      </Grid>
+
+                      <Grid
+                        lg={4}
+                        md={4}
+                        sm={4}
+                        xs={12}
+                        mt={MobileSize ? 0.5 : 0}
+                      >
+                        <Stack gap={MobileSize ? 2 : 0}>
+                          <Typography variant="subtitle1">
+                            <strong>4</strong> Damaged
+                          </Typography>
+                          <Typography variant="subtitle1">
+                            <strong>12</strong> In-transit
+                          </Typography>
+                        </Stack>
+                      </Grid>
+                    </Grid>
+                  }
+                  tabsContent={[
+                    {
+                      label: 'Asset Timeline',
+                      toggleOptions: [
+                        {
+                          label: 'Monthly',
+                          content: (
+                            <Stack alignItems={'center'} width={'100%'}>
+                              <BarCharts
+                                Categories={[
+                                  'May 2024',
+                                  'Jun 2024',
+                                  'Jul 2024',
+                                  'Aug 2024',
+                                  'Sep 2024',
+                                ]}
+                                BarColors={['#6366F1', '#FFB800', '#F23333', '#3CCB7F']}
+                                ShowBarNumber={true}
+                                BarWidth={20}
+                                BarRadius={8}
+                                BarNumberOffsetY={-20}
+                                Width={
+                                  '100%'
+                                }
+                                Height={'450px'}
+                                ResponsiveSize={[
+                                  {
+                                    breakpoint: 1930,
+                                    options: {
+                                      chart: {
+                                        height: 450,
+                                      },
+                                      plotOptions: {
+                                        bar: {
+                                          borderRadius: 4,
+                                          columnWidth: 22,
+                                        },
+                                      },
+                                      legend: {
+                                        itemMargin: {
+                                          horizontal: 20,
+                                        },
+                                      },
+                                    },
+                                  },
+                                  {
+                                    breakpoint: 1610,
+                                    options: {
+                                      chart: {
+                                        height: 450,
+                                      },
+                                      plotOptions: {
+                                        bar: {
+                                          borderRadius: 4,
+                                          columnWidth: 22,
+                                        },
+                                      },
+                                      legend: {
+                                        itemMargin: {
+                                          horizontal: 10,
+                                        },
+                                      },
+                                    },
+                                  },
+                                  {
+                                    breakpoint: 1450,
+                                    options: {
+                                      chart: {
+                                        height: 400,
+                                      },
+                                      plotOptions: {
+                                        bar: {
+                                          borderRadius: 4,
+                                          columnWidth: 22,
+                                        },
+                                      },
+                                      legend: {
+                                        width: '100%',
+                                        itemMargin: {
+                                          horizontal: 10,
+                                        },
+                                      },
+                                    },
+                                  },
+                                  {
+                                    breakpoint: 1370,
+                                    options: {
+                                      chart: {
+                                        height: 350,
+                                      },
+                                      plotOptions: {
+                                        bar: {
+                                          borderRadius: 4,
+                                          columnWidth: 22,
+                                        },
+                                      },
+                                      legend: {
+                                        width: '100%',
+                                        itemMargin: {
+                                          horizontal: 10,
+                                        },
+                                      },
+                                    },
+                                  },
+                                  {
+                                    breakpoint: 1030,
+                                    options: {
+                                      chart: {
+                                        height: 350,
+                                      },
+                                      plotOptions: {
+                                        bar: {
+                                          borderRadius: 4,
+                                          columnWidth: 22,
+                                        },
+                                      },
+                                      legend: {
+                                        width: '100%',
+                                        itemMargin: {
+                                          horizontal: 10,
+                                        },
+                                      },
+                                    },
+                                  },
+                                  {
+                                    breakpoint: 450,
+                                    options: {
+                                      chart: {
+                                        height: 350,
+                                      },
+                                      plotOptions: {
+                                        bar: {
+                                          borderRadius: 4,
+                                          columnWidth: 14,
+                                        },
+                                      },
+                                      legend: {
+                                        width: '100%',
+                                        itemMargin: {
+                                          horizontal: 10,
+                                        },
+                                      },
+                                    },
+                                  },
+                                ]}
+                                BarData={[
+                                  {
+                                    name: 'Created',
+                                    data: [77, 82, 58, 78, 22],
+                                  },
+                                  {
+                                    name: 'Faulty',
+                                    data: [25, 20, 15, 17, 21],
+                                  },
+                                  {
+                                    name: 'Fire Burnt',
+                                    data: [10, 7, 6, 12, 8],
+                                  },
+                                  {
+                                    name: 'In-Transit',
+                                    data: [30, 36, 24, 20, 32],
+                                  },
+                                ]}
+                              />
+                            </Stack>
+                          ),
+                        },
+                        {
+                          label: 'Daily',
+                          content: (
+                            <Stack alignItems={'center'}>
+                              <BarCharts
+                                Categories={['1 Jul', '2 Jul', '3 Jul', '4 Jul', '5 Jul']}
+                                BarColors={['#6366F1', '#FFB800', '#F23333', '#3CCB7F']}
+                                ShowBarNumber={true}
+                                BarWidth={20}
+                                BarRadius={8}
+                                BarNumberOffsetY={-20}
+                                Width={
+                                  '100%'
+                                }
+                                Height={'450px'}
+                                ResponsiveSize={[
+                                  {
+                                    breakpoint: 1930,
+                                    options: {
+                                      chart: {
+                                        height: 450,
+                                      },
+                                      plotOptions: {
+                                        bar: {
+                                          borderRadius: 4,
+                                          columnWidth: 22,
+                                        },
+                                      },
+                                      legend: {
+                                        itemMargin: {
+                                          horizontal: 20,
+                                        },
+                                      },
+                                    },
+                                  },
+                                  {
+                                    breakpoint: 1610,
+                                    options: {
+                                      chart: {
+                                        height: 450,
+                                      },
+                                      plotOptions: {
+                                        bar: {
+                                          borderRadius: 4,
+                                          columnWidth: 22,
+                                        },
+                                      },
+                                      legend: {
+                                        itemMargin: {
+                                          horizontal: 10,
+                                        },
+                                      },
+                                    },
+                                  },
+                                  {
+                                    breakpoint: 1450,
+                                    options: {
+                                      chart: {
+                                        height: 400,
+                                      },
+                                      plotOptions: {
+                                        bar: {
+                                          borderRadius: 4,
+                                          columnWidth: 22,
+                                        },
+                                      },
+                                      legend: {
+                                        width: '100%',
+                                        itemMargin: {
+                                          horizontal: 10,
+                                        },
+                                      },
+                                    },
+                                  },
+                                  {
+                                    breakpoint: 1370,
+                                    options: {
+                                      chart: {
+                                        height: 350,
+                                      },
+                                      plotOptions: {
+                                        bar: {
+                                          borderRadius: 4,
+                                          columnWidth: 22,
+                                        },
+                                      },
+                                      legend: {
+                                        width: '100%',
+                                        itemMargin: {
+                                          horizontal: 10,
+                                        },
+                                      },
+                                    },
+                                  },
+                                  {
+                                    breakpoint: 1030,
+                                    options: {
+                                      chart: {
+                                        height: 350,
+                                      },
+                                      plotOptions: {
+                                        bar: {
+                                          borderRadius: 4,
+                                          columnWidth: 22,
+                                        },
+                                      },
+                                      legend: {
+                                        width: '100%',
+                                        itemMargin: {
+                                          horizontal: 10,
+                                        },
+                                      },
+                                    },
+                                  },
+                                  {
+                                    breakpoint: 450,
+                                    options: {
+                                      chart: {
+                                        height: 350,
+                                      },
+                                      plotOptions: {
+                                        bar: {
+                                          borderRadius: 4,
+                                          columnWidth: 14,
+                                        },
+                                      },
+                                      legend: {
+                                        width: '100%',
+                                        itemMargin: {
+                                          horizontal: 10,
+                                        },
+                                      },
+                                    },
+                                  },
+                                ]}
+                                BarData={[
+                                  {
+                                    name: 'Created',
+                                    data: [77, 82, 58, 78, 22],
+                                  },
+                                  {
+                                    name: 'Faulty',
+                                    data: [25, 20, 15, 17, 21],
+                                  },
+                                  {
+                                    name: 'Fire Burnt',
+                                    data: [10, 7, 6, 12, 8],
+                                  },
+                                  {
+                                    name: 'In-Transit',
+                                    data: [30, 36, 24, 20, 32],
+                                  },
+                                ]}
+                              />
+                            </Stack>
+                          ),
+                        },
+                      ],
+                    },
+                    {
+                      label: 'Manufacturer',
+                      content: (
                         <Stack alignItems={'center'}>
                           <BarCharts
-                            Categories={['1 Jul', '2 Jul', '3 Jul', '4 Jul', '5 Jul']}
-                            BarColors={['#6366F1', '#FFB800', '#F23333', '#3CCB7F']}
-                            ShowBarNumber={true}
-                            BarWidth={20}
-                            BarRadius={8}
-                            BarNumberOffsetY={-20}
+                            Categories={['Ericsson', 'Perkins', 'Nokia', 'Eltek', 'EnerSys', 'Exide']}
+                            BarColors={['#6366F1']}
                             Width={
                               '100%'
                             }
-                            Height={'450px'}
+                            Height={'500px'}
                             ResponsiveSize={[
                               {
                                 breakpoint: 1930,
                                 options: {
                                   chart: {
-                                    height: 450,
+                                    height: 500,
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1006,7 +1237,7 @@ const Dashboard = () => {
                                   },
                                   legend: {
                                     itemMargin: {
-                                      horizontal: 20,
+                                      horizontal: 15,
                                     },
                                   },
                                 },
@@ -1015,7 +1246,7 @@ const Dashboard = () => {
                                 breakpoint: 1610,
                                 options: {
                                   chart: {
-                                    height: 450,
+                                    height: 515,
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1034,7 +1265,7 @@ const Dashboard = () => {
                                 breakpoint: 1450,
                                 options: {
                                   chart: {
-                                    height: 400,
+                                    height: 466,
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1054,7 +1285,7 @@ const Dashboard = () => {
                                 breakpoint: 1370,
                                 options: {
                                   chart: {
-                                    height: 350,
+                                    height: 415,
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1074,7 +1305,7 @@ const Dashboard = () => {
                                 breakpoint: 1030,
                                 options: {
                                   chart: {
-                                    height: 350,
+                                    height: 400,
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1094,12 +1325,12 @@ const Dashboard = () => {
                                 breakpoint: 450,
                                 options: {
                                   chart: {
-                                    height: 350,
+                                    height: 400,
                                   },
                                   plotOptions: {
                                     bar: {
                                       borderRadius: 4,
-                                      columnWidth: 14,
+                                      columnWidth: 22,
                                     },
                                   },
                                   legend: {
@@ -1113,427 +1344,274 @@ const Dashboard = () => {
                             ]}
                             BarData={[
                               {
-                                name: 'Created',
-                                data: [77, 82, 58, 78, 22],
-                              },
-                              {
-                                name: 'Faulty',
-                                data: [25, 20, 15, 17, 21],
-                              },
-                              {
-                                name: 'Fire Burnt',
-                                data: [10, 7, 6, 12, 8],
-                              },
-                              {
-                                name: 'In-Transit',
-                                data: [30, 36, 24, 20, 32],
+                                name: '',
+                                data: [230, 380, 170, 420, 390, 310],
                               },
                             ]}
                           />
                         </Stack>
                       ),
                     },
-                  ],
-                },
-                {
-                  label: 'Manufacturer',
-                  content: (
-                    <Stack alignItems={'center'}>
-                      <BarCharts
-                        Categories={['Ericsson', 'Perkins', 'Nokia', 'Eltek', 'EnerSys', 'Exide']}
-                        BarColors={['#6366F1']}
-                        Width={
-                          '100%'
-                        }
-                        Height={'500px'}
-                        ResponsiveSize={[
-                          {
-                            breakpoint: 1930,
-                            options: {
-                              chart: {
-                                height: 500,
-                              },
-                              plotOptions: {
-                                bar: {
-                                  borderRadius: 4,
-                                  columnWidth: 22,
-                                },
-                              },
-                              legend: {
-                                itemMargin: {
-                                  horizontal: 15,
-                                },
-                              },
-                            },
-                          },
-                          {
-                            breakpoint: 1610,
-                            options: {
-                              chart: {
-                                height: 515,
-                              },
-                              plotOptions: {
-                                bar: {
-                                  borderRadius: 4,
-                                  columnWidth: 22,
-                                },
-                              },
-                              legend: {
-                                itemMargin: {
-                                  horizontal: 10,
-                                },
-                              },
-                            },
-                          },
-                          {
-                            breakpoint: 1450,
-                            options: {
-                              chart: {
-                                height: 466,
-                              },
-                              plotOptions: {
-                                bar: {
-                                  borderRadius: 4,
-                                  columnWidth: 22,
-                                },
-                              },
-                              legend: {
-                                width: '100%',
-                                itemMargin: {
-                                  horizontal: 10,
-                                },
-                              },
-                            },
-                          },
-                          {
-                            breakpoint: 1370,
-                            options: {
-                              chart: {
-                                height: 415,
-                              },
-                              plotOptions: {
-                                bar: {
-                                  borderRadius: 4,
-                                  columnWidth: 22,
-                                },
-                              },
-                              legend: {
-                                width: '100%',
-                                itemMargin: {
-                                  horizontal: 10,
-                                },
-                              },
-                            },
-                          },
-                          {
-                            breakpoint: 1030,
-                            options: {
-                              chart: {
-                                height: 400,
-                              },
-                              plotOptions: {
-                                bar: {
-                                  borderRadius: 4,
-                                  columnWidth: 22,
-                                },
-                              },
-                              legend: {
-                                width: '100%',
-                                itemMargin: {
-                                  horizontal: 10,
-                                },
-                              },
-                            },
-                          },
-                          {
-                            breakpoint: 450,
-                            options: {
-                              chart: {
-                                height: 400,
-                              },
-                              plotOptions: {
-                                bar: {
-                                  borderRadius: 4,
-                                  columnWidth: 22,
-                                },
-                              },
-                              legend: {
-                                width: '100%',
-                                itemMargin: {
-                                  horizontal: 10,
-                                },
-                              },
-                            },
-                          },
-                        ]}
-                        BarData={[
-                          {
-                            name: '',
-                            data: [230, 380, 170, 420, 390, 310],
-                          },
-                        ]}
-                      />
-                    </Stack>
-                  ),
-                },
-              ]}
-            />
-          </Grid>
-        </Grid>
+                  ]}
+                />
+              </Grid>
+            </Grid>
 
-        <Grid
-          container
-          spacing={2}
-          pt={1}
-        >
-          <Grid
-            xs={12}
-            md={12}
-            lg={6}
-            pt={2}
-          >
-            <CustomChartCard
-              title="Events"
-              showStatus={true}
-              showContent={true}
-              statusContent={
-                <Grid
-                  container
-                  spacing={2}
-                >
-                  <Grid
-                    lg={4}
-                    md={4}
-                    sm={4}
-                    xs={12}
-                  >
-                    <Stack
-                      flexDirection="row"
-                      alignItems="center"
+            <Grid
+              container
+              spacing={2}
+              pt={1}
+            >
+              <Grid
+                xs={12}
+                md={12}
+                lg={6}
+                pt={2}
+              >
+                <CustomChartCard
+                  title="Events"
+                  showStatus={true}
+                  showContent={true}
+                  statusContent={
+                    <Grid
+                      container
+                      spacing={2}
                     >
-                      <Stack sx={{ height: '66px', marginTop: '-28px', marginLeft: '-15px' }}>
-                        <BarCharts
-                          Categories={['Active', 'High', 'Critical', 'Low']}
-                          BarWidth={10}
-                          ShowLegend={false}
-                          ShowLablesXaxis={false}
-                          ShowLablesYaxis={false}
-                          BarColors={['#6366F1']}
-                          BarRadius={0}
-                          FixesTooltip={true}
-                          BarData={[
-                            {
-                              name: '',
-                              data: [560, 185, 250, 125],
-                            },
-                          ]}
-                          Width={80}
-                          Height={100}
-                        />
-                      </Stack>
-                      <Stack mt={1}>
-                        <Typography>
-                          <strong>Status</strong>
-                        </Typography>
-                      </Stack>
-                    </Stack>
-                  </Grid>
+                      <Grid
+                        lg={4}
+                        md={4}
+                        sm={4}
+                        xs={12}
+                      >
+                        <Stack
+                          flexDirection="row"
+                          alignItems="center"
+                        >
+                          <Stack sx={{ height: '66px', marginTop: '-28px', marginLeft: '-15px' }}>
+                            <BarCharts
+                              Categories={['Active', 'High', 'Critical', 'Low']}
+                              BarWidth={10}
+                              ShowLegend={false}
+                              ShowLablesXaxis={false}
+                              ShowLablesYaxis={false}
+                              BarColors={['#6366F1']}
+                              BarRadius={0}
+                              FixesTooltip={true}
+                              BarData={[
+                                {
+                                  name: '',
+                                  data: [560, 185, 250, 125],
+                                },
+                              ]}
+                              Width={80}
+                              Height={100}
+                            />
+                          </Stack>
+                          <Stack mt={1}>
+                            <Typography>
+                              <strong>Status</strong>
+                            </Typography>
+                          </Stack>
+                        </Stack>
+                      </Grid>
 
-                  <Grid
-                    lg={4}
-                    md={4}
-                    sm={4}
-                    xs={12}
-                    mt={MobileSize ? 3.5 : 0}
-                  >
-                    <Stack gap={MobileSize ? 2 : 0}>
-                      <Typography variant="subtitle1">
-                        <strong>560</strong> Active
-                      </Typography>
-                      <Typography variant="subtitle1">
-                        <strong>185</strong> High
-                      </Typography>
-                    </Stack>
-                  </Grid>
+                      <Grid
+                        lg={4}
+                        md={4}
+                        sm={4}
+                        xs={12}
+                        mt={MobileSize ? 3.5 : 0}
+                      >
+                        <Stack gap={MobileSize ? 2 : 0}>
+                          <Typography variant="subtitle1">
+                            <strong>560</strong> Active
+                          </Typography>
+                          <Typography variant="subtitle1">
+                            <strong>185</strong> High
+                          </Typography>
+                        </Stack>
+                      </Grid>
 
-                  <Grid
-                    lg={4}
-                    md={4}
-                    sm={4}
-                    xs={12}
-                    mt={MobileSize ? 0.5 : 0}
-                  >
-                    <Stack gap={MobileSize ? 2 : 0}>
-                      <Typography variant="subtitle1">
-                        <strong>250</strong> Critical
-                      </Typography>
-                      <Typography variant="subtitle1">
-                        <strong>125</strong> Low
-                      </Typography>
-                    </Stack>
-                  </Grid>
-                </Grid>
-              }
-              content={
-                <>
-                  <Stack
-                    display={'flex'}
-                    flexDirection={'row'}
-                    justifyContent="space-between"
-                    alignItems={'center'}
-                    pb={2}
-                  >
-                    <Stack>
-                      <Typography variant="subtitle1">Geographical Spread</Typography>
-                    </Stack>
-                    <Stack>
-                      {loading ? (
-                        <Skeleton
-                          width={200}
-                          height={40}
-                        />
-                      ) : (
-                        <Autocomplete
-                          className="no-label-autocomplete"
-                          size="small"
-                          disablePortal
-                          options={Events}
-                          sx={{ width: 150 }}
-                          renderInput={(params) => (
-                            <TextField
-                              {...params}
-                              fullWidth
-                              placeholder="Regional"
+                      <Grid
+                        lg={4}
+                        md={4}
+                        sm={4}
+                        xs={12}
+                        mt={MobileSize ? 0.5 : 0}
+                      >
+                        <Stack gap={MobileSize ? 2 : 0}>
+                          <Typography variant="subtitle1">
+                            <strong>250</strong> Critical
+                          </Typography>
+                          <Typography variant="subtitle1">
+                            <strong>125</strong> Low
+                          </Typography>
+                        </Stack>
+                      </Grid>
+                    </Grid>
+                  }
+                  content={
+                    <>
+                      <Stack
+                        display={'flex'}
+                        flexDirection={'row'}
+                        justifyContent="space-between"
+                        alignItems={'center'}
+                        pb={2}
+                      >
+                        <Stack>
+                          <Typography variant="subtitle1">Geographical Spread</Typography>
+                        </Stack>
+                        <Stack>
+                          {loading ? (
+                            <Skeleton
+                              width={200}
+                              height={40}
+                            />
+                          ) : (
+                            <Autocomplete
+                              className="no-label-autocomplete"
+                              size="small"
+                              disablePortal
+                              options={Events}
+                              sx={{ width: 150 }}
+                              renderInput={(params) => (
+                                <TextField
+                                  {...params}
+                                  fullWidth
+                                  placeholder="Regional"
+                                />
+                              )}
                             />
                           )}
+                        </Stack>
+                      </Stack>
+                      {loading ? (
+                        <Skeleton
+                          width={'100%'}
+                          height={600}
                         />
+                      ) : (
+                        <Stack alignItems={'center'}>
+                          <DashboardPieChart />
+                        </Stack>
                       )}
-                    </Stack>
-                  </Stack>
-                  {loading ? (
-                    <Skeleton
-                      width={'100%'}
-                      height={600}
-                    />
-                  ) : (
-                    <Stack alignItems={'center'}>
-                      <DashboardPieChart />
-                    </Stack>
-                  )}
-                </>
-              }
-            />
-          </Grid>
-          <Grid
-            xs={12}
-            md={12}
-            lg={6}
-            pt={2}
-          >
-            <CustomChartCard
-              title="Leases"
-              showStatus={true}
-              showContent={true}
-              statusContent={
-                <Grid
-                  container
-                  spacing={2}
-                >
-                  <Grid
-                    lg={4}
-                    md={4}
-                    sm={4}
-                    xs={12}
-                  >
-                    <Stack
-                      flexDirection="row"
-                      alignItems="center"
+                    </>
+                  }
+                />
+              </Grid>
+              <Grid
+                xs={12}
+                md={12}
+                lg={6}
+                pt={2}
+              >
+                <CustomChartCard
+                  title="Leases"
+                  showStatus={true}
+                  showContent={true}
+                  statusContent={
+                    <Grid
+                      container
+                      spacing={2}
                     >
-                      <Stack sx={{ height: '66px', marginTop: '-28px', marginLeft: '-15px' }}>
-                        <BarCharts
-                          Categories={[
-                            'Due Payments',
-                            'Expired Leases',
-                            'Awaiting Approval',
-                            'Hold',
-                          ]}
-                          BarWidth={10}
-                          ShowLegend={false}
-                          ShowLablesXaxis={false}
-                          ShowLablesYaxis={false}
-                          BarColors={['#6366F1']}
-                          BarRadius={0}
-                          FixesTooltip={true}
-                          BarData={[
-                            {
-                              name: '',
-                              data: [15, 5, 6, 4],
-                            },
-                          ]}
-                          Width={80}
-                          Height={100}
+                      <Grid
+                        lg={4}
+                        md={4}
+                        sm={4}
+                        xs={12}
+                      >
+                        <Stack
+                          flexDirection="row"
+                          alignItems="center"
+                        >
+                          <Stack sx={{ height: '66px', marginTop: '-28px', marginLeft: '-15px' }}>
+                            <BarCharts
+                              Categories={[
+                                'Due Payments',
+                                'Expired Leases',
+                                'Awaiting Approval',
+                                'Hold',
+                              ]}
+                              BarWidth={10}
+                              ShowLegend={false}
+                              ShowLablesXaxis={false}
+                              ShowLablesYaxis={false}
+                              BarColors={['#6366F1']}
+                              BarRadius={0}
+                              FixesTooltip={true}
+                              BarData={[
+                                {
+                                  name: '',
+                                  data: [15, 5, 6, 4],
+                                },
+                              ]}
+                              Width={80}
+                              Height={100}
+                            />
+                          </Stack>
+                          <Stack mt={1}>
+                            <Typography>
+                              <strong>Status</strong>
+                            </Typography>
+                          </Stack>
+                        </Stack>
+                      </Grid>
+
+                      <Grid
+                        lg={4}
+                        md={4}
+                        sm={4}
+                        xs={12}
+                        mt={MobileSize ? 3.5 : 0}
+                      >
+                        <Stack gap={MobileSize ? 2 : 0}>
+                          <Typography variant="subtitle1">
+                            <strong>15</strong> Due Payments
+                          </Typography>
+                          <Typography variant="subtitle1">
+                            <strong>5</strong> Expired Leases
+                          </Typography>
+                        </Stack>
+                      </Grid>
+
+                      <Grid
+                        lg={4}
+                        md={4}
+                        sm={4}
+                        xs={12}
+                        mt={MobileSize ? 0.5 : 0}
+                      >
+                        <Stack gap={MobileSize ? 2 : 0}>
+                          <Typography variant="subtitle1">
+                            <strong>6</strong> Awaiting Approval
+                          </Typography>
+                          <Typography variant="subtitle1">
+                            <strong>4</strong> Hold
+                          </Typography>
+                        </Stack>
+                      </Grid>
+                    </Grid>
+                  }
+                  content={
+                    <>
+                      {loading ? (
+                        <Skeleton
+                          width={'100%'}
+                          height={600}
                         />
-                      </Stack>
-                      <Stack mt={1}>
-                        <Typography>
-                          <strong>Status</strong>
-                        </Typography>
-                      </Stack>
-                    </Stack>
-                  </Grid>
-
-                  <Grid
-                    lg={4}
-                    md={4}
-                    sm={4}
-                    xs={12}
-                    mt={MobileSize ? 3.5 : 0}
-                  >
-                    <Stack gap={MobileSize ? 2 : 0}>
-                      <Typography variant="subtitle1">
-                        <strong>15</strong> Due Payments
-                      </Typography>
-                      <Typography variant="subtitle1">
-                        <strong>5</strong> Expired Leases
-                      </Typography>
-                    </Stack>
-                  </Grid>
-
-                  <Grid
-                    lg={4}
-                    md={4}
-                    sm={4}
-                    xs={12}
-                    mt={MobileSize ? 0.5 : 0}
-                  >
-                    <Stack gap={MobileSize ? 2 : 0}>
-                      <Typography variant="subtitle1">
-                        <strong>6</strong> Awaiting Approval
-                      </Typography>
-                      <Typography variant="subtitle1">
-                        <strong>4</strong> Hold
-                      </Typography>
-                    </Stack>
-                  </Grid>
-                </Grid>
-              }
-              content={
-                <>
-                  {loading ? (
-                    <Skeleton
-                      width={'100%'}
-                      height={600}
-                    />
-                  ) : (
-                    <Stack alignItems={'center'} width={'100%'}>
-                      <DashboardScatterChart />
-                    </Stack>
-                  )}
-                </>
-              }
-            />
-          </Grid>
-        </Grid>
+                      ) : (
+                        <Stack alignItems={'center'} width={'100%'}>
+                          <DashboardScatterChart />
+                        </Stack>
+                      )}
+                    </>
+                  }
+                />
+              </Grid>
+            </Grid>
+          </>
+        )}
       </Stack>
     </>
   );

@@ -212,6 +212,7 @@ interface DynamicGraphsProps {
   visualData: any;
   dashboardId?: string | null;
   onChartChatClick?: (chart: any) => void;
+  hideChartActions?: boolean;
 }
 
 // Dashboard Table Component - renders table-type data
@@ -515,7 +516,7 @@ const DrilldownModal = ({
 };
 
 // Wrap the entire Graphs component with React.memo
-const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }: DynamicGraphsProps) => {
+const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, hideChartActions }: DynamicGraphsProps) => {
   const theme = useTheme();
   const [dashboardData, setDashboardData] = useState<{ kpis: any[]; charts: any[] }>({ kpis: [], charts: [] });
   const [tableData, setTableData] = useState<any[]>([]);
@@ -957,7 +958,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
               )}
               {chartHasData && !isSmallScreen && (
                 <Stack direction='row' alignItems='center' gap={1}>
-                  {dashboardId && (
+                  {dashboardId && !hideChartActions && (
                     <Tooltip title={'Chat with this chart'} arrow>
                       <IconButton
                         size='small'
@@ -993,7 +994,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick }:
                       </SvgIcon>
                     </IconButton>
                   </Tooltip>
-                  {dashboardId && (
+                  {dashboardId && !hideChartActions && (
                     <CustomMenuButton
                       isIconButton
                       buttonIcon={faEllipsisVertical}
