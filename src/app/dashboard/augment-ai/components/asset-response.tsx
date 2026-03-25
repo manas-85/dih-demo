@@ -34,6 +34,17 @@ const AssetsResponse: React.FC<AssetsResponseProps> = ({
   const theme = useTheme();
   const [analyzedPreview, setAnalyzedPreview] = useState(true);
 
+  const cleanMarkdownTokens = (input: unknown): string => {
+    if (input === null || input === undefined) return '';
+    const raw = String(input);
+    // Remove common markdown tokens that the API sometimes includes in keys/values.
+    return raw
+      .replace(/\*\*/g, '') // bold markers like **Brand
+      .replace(/^#{1,6}\s+/g, '') // headings like "## Asset 1"
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
+
   // Show centered loader while processing and no results yet (matching Hub/Insight style)
   if (isProcessing || !extractedData) {
     return (
@@ -130,18 +141,20 @@ const AssetsResponse: React.FC<AssetsResponseProps> = ({
                 }}
               >
                 {Object.entries(extractedData).map(([key, value]) => {
-                  const displayValue = (value as string) || 'Not Detected';
-                  const isAlert = key === 'Alert' && displayValue === 'No';
+                  const cleanedKey = cleanMarkdownTokens(key);
+                  const cleanedValue = cleanMarkdownTokens(value);
+                  const displayValue = cleanedValue || 'Not Detected';
+                  const isAlert = cleanedKey === 'Alert' && displayValue === 'No';
                   
                   return (
-                    <ListItem key={key}>
+                    <ListItem key={String(key)}>
                       <Typography
                         component="span"
                         variant="body2"
                         color="text.secondary"
                         sx={{ fontWeight: 500 }}
                       >
-                        {key}:
+                        {cleanedKey || String(key)}:
                       </Typography>
                       <Stack direction="row" spacing={1} alignItems="center">
                         <Typography
