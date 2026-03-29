@@ -45,7 +45,7 @@ import StarBorderIcon from '@mui/icons-material/StarBorder';
 import { yellow } from '@mui/material/colors';
 import Grid from '@mui/material/Unstable_Grid2';
 import { SeverityPill } from 'src/components/severity-pill';
-import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
+import { GridColDef } from '@mui/x-data-grid-pro';
 import {
   faCartFlatbedBoxes,
   faEllipsisStrokeVertical,
@@ -74,24 +74,9 @@ import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { assetsV2 } from 'src/app/dashboard/locations/table-data/assets-v2';
-import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
-  FilterCategoryMapping,
-  QuickFilterType,
-  filterHeaderType,
-} from 'src/custom-components/custom-filter-view/custom-filter-view';
+import AdvancedFiltersPanel from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { useParams } from 'next/navigation';
-
-type AppliedFilters = {
-  partName: string[];
-  'pARTNo.': string[];
-  'serialNo.': string[];
-  'in-Transit': string[];
-  category: string[];
-  manufacturer: string[];
-  serialized: string[];
-  assetId: string[];
-};
+import { useGridDensity, useFilterPanel, useMenuAnchor, useFilterCategories } from '@/app/dashboard/locations/hooks';
 
 const Page = () => {
   const router = useRouter();
@@ -101,265 +86,90 @@ const Page = () => {
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
   const loading = useLoadingDelay(1000);
-  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const AssetDetailsDialog = useDialog();
   const { showSnackbar } = useUI();
   const AssetAssignDialog = useDialog();
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
-  const [anchorAssetBtn, setAnchorAssetBtn] = React.useState<null | HTMLElement>(null);
-  const openAssetBtn = Boolean(anchorAssetBtn);
+  const assetMenu = useMenuAnchor();
   const [isOpen, setOpen] = useState<boolean>(false);
   const [isDialogOpen, setDialogOpen] = React.useState(false);
 
   const anchorOptions = React.useRef<ElementRef<'button'>>(null);
   const [openOptions, setOpenOptions] = React.useState(false);
 
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  const [density, setDensity] = useGridDensity();
 
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
+  const {
+    openAdvanceFilters, isDocktToLeft, advancedFiltersPanelRef,
+    filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl,
+    isFilterActive, setFilterActive,
+    onCustomFilterButtonClick, handleCloseAdvanceFilters, handleDockChange,
+  } = useFilterPanel();
 
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
   const showPagination = assetsV2.length >= 100; // Determine if pagination should be shown
 
-  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
-  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
+  const ASSETS_FILTER_CATEGORIES = useMemo(() => [
+    { name: 'Part Name', fieldType: 'dropdown' as const },
+    { name: 'PART No.', fieldType: 'dropdown' as const },
+    { name: 'Serial No.', fieldType: 'dropdown' as const },
+    { name: 'Category', fieldType: 'dropdown' as const },
+    { name: 'Manufacturer', fieldType: 'dropdown' as const },
+    { name: 'Serialized', fieldType: 'text' as const },
+    { name: 'In-Transit', fieldType: 'text' as const },
+  ], []);
 
-  const [partName, setPartName] = useState<filterHeaderType[]>([]);
-  const [partNumber, setPartNumber] = useState<filterHeaderType[]>([]);
-  const [serialNumber, setSerialNumber] = useState<filterHeaderType[]>([]);
-  const [category, setCategory] = useState<filterHeaderType[]>([]);
-  const [manufacturer, setManufacturer] = useState<filterHeaderType[]>([]);
-  const [serialized, setSerialized] = useState<filterHeaderType[]>([]);
-  const [assetId, setAssetId] = useState<filterHeaderType[]>([]);
-  const [inTransit, setInTransit] = useState<filterHeaderType[]>([]);
-
-  const [initialPartName, setInitialPartName] = useState<filterHeaderType[]>([]);
-  const [initialPartNumber, setInitialPartNumber] = useState<filterHeaderType[]>([]);
-  const [initialSerialNumber, setInitialSerialNumber] = useState<filterHeaderType[]>([]);
-  const [initialCategory, setInitialCategory] = useState<filterHeaderType[]>([]);
-  const [initialManufacturer, setInitialManufacturer] = useState<filterHeaderType[]>([]);
-  const [initialSerialized, setInitialSerialized] = useState<filterHeaderType[]>([]);
-  const [initialAssetId, setInitialAssetId] = useState<filterHeaderType[]>([]);
-  const [initialInTransit, setInitialInTransit] = useState<filterHeaderType[]>([]);
-
-  const [appliedFilters, setAppliedFilters] = useState<AppliedFilters>({
-    partName: [],
-    'pARTNo.': [],
-    'serialNo.': [],
-    'in-Transit': [],
-    category: [],
-    manufacturer: [],
-    serialized: [],
-    assetId: [],
-  });
-
-  const [selectedDropdownValue, setSelectedDropdownValue] = useState<{
-    [key: string]: filterHeaderType[]; // Assuming filterHeaderType is your type for selected values
-  }>({
-    'PART No.': [], // Initially empty
-    'Serial No.': [],
-    Category: [],
-    Manufacturer: [],
-    'Part Name': [],
-  });
-  const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
-    setSelectedDropdownValue(prevValues => ({
-      ...prevValues,
-      [categoryName]: newValue, // Update the selectedValue for the specific category
-    }));
-  };
-
-  const categoryMapping: { [key: string]: FilterCategoryMapping } = {
-    'Part Name': {
-      name: 'Part Name',
-      items: partName,
-      onChange: setPartName,
-      selectedDropdownValue: selectedDropdownValue['Part Name'], // Use selectedValues state
-      setSelectedDropdownValue: handleDropdownValueChange('Part Name'), // Use the generic handler
-      isExpanded: true,
-      fieldType: 'dropdown', // Text field for part name (free-form text)
-    },
-    'PART No.': {
-      name: 'PART No.',
-      items: partNumber,
-      onChange: setPartNumber,
-      isExpanded: true,
-      selectedDropdownValue: selectedDropdownValue['PART No.'], // Use selectedValues state
-      setSelectedDropdownValue: handleDropdownValueChange('PART No.'), // Use the generic handler
-      fieldType: 'dropdown', // Text field for part number (free-form text)
-    },
-    'Serial No.': {
-      name: 'Serial No.',
-      items: serialNumber,
-      onChange: setSerialNumber,
-      selectedDropdownValue: selectedDropdownValue['Serial No.'], // Use selectedValues state
-      setSelectedDropdownValue: handleDropdownValueChange('Serial No.'), // Use the generic handler
-      isExpanded: true,
-      fieldType: 'dropdown', // Text field for serial number (free-form text)
-    },
-    Category: {
-      name: 'Category',
-      items: category,
-      onChange: setCategory,
-      selectedDropdownValue: selectedDropdownValue['Category'], // Use selectedValues state
-      setSelectedDropdownValue: handleDropdownValueChange('Category'), // Use the generic handler
-      isExpanded: true,
-      fieldType: 'dropdown', // Dropdown for category (predefined options)
-    },
-    Manufacturer: {
-      name: 'Manufacturer',
-      items: manufacturer,
-      onChange: setManufacturer,
-      selectedDropdownValue: selectedDropdownValue['Manufacturer'], // Use selectedValues state
-      setSelectedDropdownValue: handleDropdownValueChange('Manufacturer'), // Use the generic handler
-      isExpanded: true,
-      fieldType: 'dropdown', // Dropdown for manufacturer (predefined options)
-    },
-    Serialized: {
-      name: 'Serialized',
-      items: serialized,
-      onChange: setSerialized,
-      isExpanded: true,
-      fieldType: 'text', // Dropdown for serialized (Yes/No or Auto-generated)
-    },
-    // 'Asset ID': {
-    //   name: 'Asset ID',
-    //   items: assetId,
-    //   onChange: setAssetId,
-    //   isExpanded: true,
-    //   fieldType: 'text', // Text field for asset ID (free-form text)
-    // },
-    'In-Transit': {
-      name: 'In-Transit',
-      items: inTransit,
-      onChange: setInTransit,
-      isExpanded: true,
-      fieldType: 'text', // Dropdown for in-transit (Yes/No options)
-    },
-  };
+  const {
+    appliedFilters,
+    setAppliedFilters,
+    appliedFilterCount,
+    handleApplyFilters,
+    resetFilters: resetFilterCategories,
+    filterCategories,
+    categoryItems,
+    setCategoryItems,
+    initializeCategories,
+    selectedDropdownValue,
+    handleDropdownValueChange,
+  } = useFilterCategories(ASSETS_FILTER_CATEGORIES, advancedFiltersPanelRef);
 
   const customFilteredRows = useMemo(() => {
-    // console.log('appliedFilters', appliedFilters);
-
     return assetsV2.filter(row => {
       let matches = true;
 
-      // Apply partName filter
-      if (appliedFilters?.partName?.length > 0) {
-        matches = matches && appliedFilters.partName?.some(partName => row.partName === partName);
+      if (appliedFilters?.['partName']?.length > 0) {
+        matches = matches && appliedFilters['partName']?.some((partName: string) => row.partName === partName);
       }
 
-      // Apply partNumber filter
       if (appliedFilters?.['pARTNo.']?.length > 0) {
-        matches = matches && appliedFilters?.['pARTNo.']?.some(partNumber => row.partNumber === partNumber);
+        matches = matches && appliedFilters['pARTNo.']?.some((partNumber: string) => row.partNumber === partNumber);
       }
 
-      // Apply serialNumber filter
       if (appliedFilters?.['serialNo.']?.length > 0) {
-        matches = matches && appliedFilters?.['serialNo.']?.some(serialNumber => row.serialNumber === serialNumber);
+        matches = matches && appliedFilters['serialNo.']?.some((serialNumber: string) => row.serialNumber === serialNumber);
       }
 
-      // Apply category filter
-      if (appliedFilters?.category?.length > 0) {
-        matches = matches && appliedFilters.category?.some(category => row.category === category);
+      if (appliedFilters?.['category']?.length > 0) {
+        matches = matches && appliedFilters['category']?.some((category: string) => row.category === category);
       }
 
-      // Apply manufacturer filter
-      if (appliedFilters?.manufacturer?.length > 0) {
-        matches = matches && appliedFilters.manufacturer?.some(manufacturer => row.manufacturer === manufacturer);
+      if (appliedFilters?.['manufacturer']?.length > 0) {
+        matches = matches && appliedFilters['manufacturer']?.some((manufacturer: string) => row.manufacturer === manufacturer);
       }
 
-      // Apply serialized filter
-      if (appliedFilters?.serialized?.length > 0) {
-        matches = matches && appliedFilters.serialized?.some(serialized => row.serialized === serialized);
+      if (appliedFilters?.['serialized']?.length > 0) {
+        matches = matches && appliedFilters['serialized']?.some((serialized: string) => row.serialized === serialized);
       }
-      // Apply assetId filter
-      if (appliedFilters?.assetId?.length > 0) {
-        matches = matches && appliedFilters.assetId?.some(assetId => row.assetId === assetId);
-      }
-      // Apply inTransit filter
+
       if (appliedFilters?.['in-Transit']?.length > 0) {
-        matches = matches && appliedFilters?.['in-Transit']?.some(inTransit => row.inTransit === inTransit);
+        matches = matches && appliedFilters['in-Transit']?.some((inTransit: string) => row.inTransit === inTransit);
       }
 
       return matches;
     });
   }, [appliedFilters]);
 
-  const resetFilters = () => {
-    console.log('reset filters');
-
-    // Reset applied filters to their initial values (empty arrays for each filter)
-    setAppliedFilters({
-      partName: [],
-      'pARTNo.': [],
-      'serialNo.': [],
-      'in-Transit': [],
-      category: [],
-      manufacturer: [],
-      serialized: [],
-      assetId: [],
-    });
-
-    // Reset each filter's state to its initial empty array state
-    setPartName(initialPartName);
-    setPartNumber(initialPartNumber);
-    setSerialNumber(initialSerialNumber);
-    setCategory(initialCategory);
-    setManufacturer(initialManufacturer);
-    setSerialized(initialSerialized);
-    setAssetId(initialAssetId);
-    setInTransit(initialInTransit);
-
-    // If there's an advanced filters panel, clear all filters there as well
-    if (advancedFiltersPanelRef.current) {
-      console.log('clear all clicked');
-      advancedFiltersPanelRef.current.handleClearAll(); // Call handleClearAll from AdvancedFiltersPanel
-    }
-  };
-
-  const appliedFilterCount = useMemo(() => {
-    let count = 0;
-
-    Object.keys(appliedFilters).forEach(key => {
-      const filterValue = appliedFilters[key as keyof AppliedFilters];
-
-      if (Array.isArray(filterValue) && filterValue.length > 0) {
-        count += filterValue.length; // Count each individual filter in the array
-      } else if (filterValue && !Array.isArray(filterValue)) {
-        count += 1; // Count date or other non-array filters as 1
-      }
-    });
-    return count;
-  }, [appliedFilters]);
-
-  const onCustomFilterButtonClick = () => {
-    console.log('Custom button clicked');
-    // setOnFilterClick(true);
-    setOpenAdvanceFilters(true); // Open the advanced filters panel
-  };
-
-  const handleCloseAdvanceFilters = () => {
-    //setOnFilterClick(false);
-    setOpenAdvanceFilters(false);
-    if (advancedFiltersPanelRef.current) {
-      // Call resetTabValue from AdvancedFiltersPanel
-      advancedFiltersPanelRef.current.resetTabValue();
-    }
-  };
-
-  const handleDockChange = (isDockedToLeft: boolean) => {
-    setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
-  };
-
-  const handleApplyFilters = (filters: any) => {
-    console.log('Applied Filters:', filters);
-    setAppliedFilters(filters);
-  };
+  const resetFilters = resetFilterCategories;
 
   const handleOpen = () => {
     setOpen(true);
@@ -370,7 +180,7 @@ const Page = () => {
   };
 
   const handleAssetBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
-    setAnchorAssetBtn(event.currentTarget);
+    assetMenu.handleClick(event);
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
       if (currentRow) {
@@ -380,7 +190,7 @@ const Page = () => {
   };
 
   const handleClose = () => {
-    setAnchorAssetBtn(null);
+    assetMenu.handleClose();
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
     hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
@@ -654,28 +464,6 @@ const Page = () => {
     },
   ];
 
-  //   ------------------------------------------------------ filterCategories Function ------------------------------------------------
-
-  // Function to create filterCategories based on columns order
-  const filterCategories: FilterCategoryMapping[] = columns
-    .map(column => {
-      const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
-      if (category) {
-        return {
-          name: category.name,
-          items: category.items || [], // For checkbox-based categories
-          value: category.value || null, // For date-based categories
-          onChange: category.onChange,
-          isExpanded: category.isExpanded,
-          selectedDropdownValue: category.selectedDropdownValue || [],
-          setSelectedDropdownValue: category.setSelectedDropdownValue,
-          fieldType: category.fieldType,
-        };
-      }
-      return null; // Skip columns that don't have a matching category
-    })
-    .filter(Boolean) as FilterCategoryMapping[]; // Filter out null values
-
   //   --------------------------------------------------------------------------------------------------------
 
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
@@ -694,14 +482,12 @@ const Page = () => {
     {
       label: 'Activate',
       onClick: () => {
-        console.log('Activate clicked');
         setActivateDialogOpen(true);
       },
     },
     {
       label: 'De-activate',
       onClick: () => {
-        console.log('De-activate clicked');
         setDeactivateDialogOpen(true);
       },
     },
@@ -711,35 +497,30 @@ const Page = () => {
         {
           label: 'Inventory',
           onClick: () => {
-            console.log('Inventory clicked');
             setInventoryDialogOpen(true);
           },
         },
         {
           label: 'Deployed',
           onClick: () => {
-            console.log('Deployed clicked');
             setDeployedDialogOpen(true);
           },
         },
         {
           label: 'Returns',
           onClick: () => {
-            console.log('Returns clicked');
             setReturnDialogOpen(true);
           },
         },
         {
           label: 'Faulty',
           onClick: () => {
-            console.log('Faulty clicked');
             setFaultDialogOpen(true);
           },
         },
         {
           label: 'Dismantled',
           onClick: () => {
-            console.log('Dismantled clicked');
             setDismantledDialogOpen(true);
           },
         },
@@ -747,14 +528,11 @@ const Page = () => {
     },
     {
       label: 'Edit',
-      onClick: () => {
-        console.log('Edit clicked');
-      },
+      onClick: () => {},
     },
     {
       label: 'Delete',
       onClick: () => {
-        console.log('Delete clicked');
         setDialogOpen(true);
       },
     },
@@ -810,25 +588,16 @@ const Page = () => {
         }))
         .sort((a, b) => a.label.localeCompare(b.label)); // Sort alphabetically by label
 
-    // Convert maps to arrays and update state
-    setPartName(mapToArray(partNameCountMap));
-    setPartNumber(mapToArray(partNumberCountMap));
-    setSerialNumber(mapToArray(serialNumberCountMap));
-    setCategory(mapToArray(categoryCountMap));
-    setManufacturer(mapToArray(manufacturerCountMap));
-    setSerialized(mapToArray(serializedCountMap));
-    setAssetId(mapToArray(assetIdCountMap));
-    setInTransit(mapToArray(inTransitCountMap));
-
-    // Store initial states
-    setInitialPartName(mapToArray(partNameCountMap));
-    setInitialPartNumber(mapToArray(partNumberCountMap));
-    setInitialSerialNumber(mapToArray(serialNumberCountMap));
-    setInitialCategory(mapToArray(categoryCountMap));
-    setInitialManufacturer(mapToArray(manufacturerCountMap));
-    setInitialSerialized(mapToArray(serializedCountMap));
-    setInitialAssetId(mapToArray(assetIdCountMap));
-    setInitialInTransit(mapToArray(inTransitCountMap));
+    // Convert maps to arrays and initialize via hook
+    initializeCategories({
+      'Part Name': mapToArray(partNameCountMap),
+      'PART No.': mapToArray(partNumberCountMap),
+      'Serial No.': mapToArray(serialNumberCountMap),
+      'Category': mapToArray(categoryCountMap),
+      'Manufacturer': mapToArray(manufacturerCountMap),
+      'Serialized': mapToArray(serializedCountMap),
+      'In-Transit': mapToArray(inTransitCountMap),
+    });
   }, []);
 
   useEffect(() => {
@@ -1282,8 +1051,8 @@ const Page = () => {
       </Card>
       <Menu
         id='asset-menu'
-        anchorEl={anchorAssetBtn}
-        open={openAssetBtn}
+        anchorEl={assetMenu.anchorEl}
+        open={assetMenu.open}
         onClose={() => {
           handleClose();
         }}

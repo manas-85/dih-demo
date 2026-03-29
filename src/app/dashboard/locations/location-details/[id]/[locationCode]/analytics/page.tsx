@@ -35,6 +35,7 @@ import { height } from '@mui/system';
 import BarCharts from 'src/custom-components/apex-charts/bar-chart';
 import { CustomChartCard } from 'src/custom-components/custom-card/charts-cards-component/custom-chart-card';
 import { useParams } from 'next/navigation';
+import { useLocalStorageValue } from '@/lib/hooks/use-local-storage-value';
 
 interface Leg {
   id: number;
@@ -111,7 +112,8 @@ const Page = () => {
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const theme = useTheme();
-  const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
+  const openDrawerValue = useLocalStorageValue<string>('openDrawer', 'false');
+  const isFeatureEnabled = openDrawerValue === 'true';
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));

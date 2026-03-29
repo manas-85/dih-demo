@@ -132,8 +132,6 @@ const Page = () => {
   const date = new Date('10/23/2023');
   const formatDate = formatCustomCompleteDate(date, storedDateFormat);
   const formatTime = formatCustomTime('04:48 PM', storedTimeFormat);
-  console.log('formatDate', formatDate);
-  console.log('formatTime', formatTime);
 
   const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
   const [isDocktToLeft, setIsDocktToLeft] = useState(false);
@@ -224,7 +222,6 @@ const Page = () => {
   };
 
   const customFilteredRows = useMemo(() => {
-    console.log('appliedFilters', appliedFilters);
     return DocRows.filter((row) => {
       let matches = true;
 
@@ -265,17 +262,12 @@ const Page = () => {
             combinedRowDateTime.getHours() === selectedDateTime.getHours() &&
             combinedRowDateTime.getMinutes() === selectedDateTime.getMinutes();
         } else {
-          console.error('Invalid selectedDateTime:', appliedFilters['uploadDate&Time']);
         }
       }
       return matches;
     });
   }, [appliedFilters]);
 
-  useEffect(() => {
-    console.log('storedDateFormat', storedDateFormat);
-    console.log('storedTimeFormat', storedTimeFormat);
-  }, [storedDateFormat, storedTimeFormat]);
 
   /* const onInit = () => {
     //console.log('lightGallery has been initialized');
@@ -300,7 +292,6 @@ const Page = () => {
   };
 
   const resetFilters = () => {
-    console.log('reset filters');
     setAppliedFilters({
       // title: [],
       task: [],
@@ -314,7 +305,6 @@ const Page = () => {
     setUploadedBy(initialUploadedBy);
 
     if (advancedFiltersPanelRef.current) {
-      console.log('clear all clicked');
       // Call handleClearAll from AdvancedFiltersPanel
       advancedFiltersPanelRef.current.handleClearAll();
     }
@@ -336,7 +326,6 @@ const Page = () => {
   }, [appliedFilters]);
 
   const onCustomFilterButtonClick = () => {
-    console.log('Custom button clicked');
     // setOnFilterClick(true);
     setOpenAdvanceFilters(true); // Open the advanced filters panel
   };
@@ -352,11 +341,9 @@ const Page = () => {
 
   const handleDockChange = (isDockedToLeft: boolean) => {
     setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
   };
 
   const handleApplyFilters = (filters: any) => {
-    console.log('Applied Filters:', filters);
     setAppliedFilters(filters);
   };
 
@@ -1045,15 +1032,11 @@ const Page = () => {
     const allIds = cardFilteredItems.map((item) => item.id);
     setSelectedGalleryItems(allIds);
     setAllSelected(true);
-    // console.log('Select All Activated: ', allIds);
-    console.log('Selected Items: ', selectedGalleryItems);
   };
 
   const handleUnselectAll = () => {
     setSelectedGalleryItems([]);
     setAllSelected(false);
-    // console.log('Unselect All Activated');
-    console.log('Selected Items: ', selectedGalleryItems);
   };
 
   const handleCheckClick = (id: number) => {
@@ -1071,7 +1054,6 @@ const Page = () => {
       setAllSelected(newChecked.length === cardFilteredItems.length); // Check if all are selected
       return newChecked;
     });
-    console.log('Selected Items: ', selectedGalleryItems);
   };
 
   const handleGridClick = () => {
@@ -1462,14 +1444,12 @@ const Page = () => {
                     {
                       text: 'Change Status',
                       onClick: () => {
-                        console.log('Change Region');
                         handleClose();
                       },
                     },
                     {
                       text: 'Change Start Date',
                       onClick: () => {
-                        console.log('Change Start Date');
                         handleClose();
                       },
                     },

@@ -231,7 +231,6 @@ const AssetRequestForm = () => {
         }
       } else {
         if (value && value != 'Invalid Date') {
-          console.log('val', value);
           handleFieldFilled(label);
           let fieldsArray = assetMoveRequestFields;
           const updatedFields = [...assetMoveRequestFields];
@@ -291,7 +290,6 @@ const AssetRequestForm = () => {
       }
     } else {
       if (value && value != 'Invalid Date') {
-        console.log('val', value);
         handleFieldFilled(label);
         const updatedFields = [...assetMoveRequestFields];
         updatedFields[index].value = value;
@@ -320,8 +318,6 @@ const AssetRequestForm = () => {
 
   const handleCreate = () => {
     if (hasEmptyFields) {
-      console.log('Some required fields are still empty.');
-
       // Mark empty fields as touched to show validation errors
       setAllFieldsTouched(assetMoveRequestFields, formik);
 
@@ -329,7 +325,6 @@ const AssetRequestForm = () => {
     } else {
       setOnEmptySave(false);
       setDialogOpen(true);
-      console.log('All required fields are filled. Proceeding to save.');
     }
   };
 
@@ -388,7 +383,6 @@ const AssetRequestForm = () => {
         toast.success('Product created');
         router.push(paths.dashboard.products.index);
       } catch (err) {
-        console.error(err);
         toast.error('Something went wrong!');
         helpers.setStatus({ success: false });
         helpers.setErrors({ submit: err.message });
@@ -421,7 +415,6 @@ const AssetRequestForm = () => {
       .map(field => field.label);
 
     setEmptyFields(emptyAssetMoveRequestFields);
-    console.log('emptyAssetMoveRequestFields', emptyAssetMoveRequestFields);
     if (hasEmptyFields && onEmptySave) {
       setOnEmptySave(true);
     } else {

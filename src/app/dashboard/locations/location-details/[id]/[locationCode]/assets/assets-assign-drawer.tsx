@@ -1,13 +1,14 @@
 import { faExclamationCircle, faInfoCircle } from '@fortawesome/pro-light-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Button, Card, CardContent, Grid, Stack, SvgIcon, Typography } from '@mui/material';
-import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
+import { GridColDef } from '@mui/x-data-grid-pro';
 import React, { FC } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { StyledDataGrid } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbarDrawer } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar-drawers';
 import { dataGridStylesListView, dataGridStylesDrawerListView, dataGridStylesDrawerFullpage } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { blue, green, indigo, purple, success, info, warning, error } from 'src/theme/colors';
+import { useGridDensity } from '@/app/dashboard/locations/hooks';
 import { locationRows } from 'src/app/dashboard/locations/table-data/locations';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 
@@ -39,8 +40,7 @@ const rows = [
 
 const AssetsAssignDrawer: FC<AssetsAssignDrawerProps> = props => {
   const { onClose, onUpdate, open = false, title = 'Locations' } = props;
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  const [density, setDensity] = useGridDensity();
 
   const columns: GridColDef[] = [
     {

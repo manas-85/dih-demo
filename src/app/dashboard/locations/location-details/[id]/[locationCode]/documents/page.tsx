@@ -107,9 +107,7 @@ const Page = () => {
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [isFolderDialogOpen, setFolderDialogOpen] = React.useState(false);
   const { showSnackbar } = useUI();
-  const onInit = () => {
-    console.log('lightGallery has been initialized');
-  };
+  const onInit = () => {};
 
   const anchorOptions = React.useRef<ElementRef<'button'>>(null);
   const [openOptions, setOpenOptions] = React.useState(false);
@@ -388,7 +386,6 @@ const Page = () => {
         setMediaFolders(response.folders);
       }
     } catch (error) {
-      console.error('Error creating folder:', error);
       showSnackbar('error', 'Failed to create folder');
     }
   };
@@ -411,7 +408,6 @@ const Page = () => {
         setMediaFolders(folderResponse.folders);
       }
     } catch (error) {
-      console.error('Error deleting folder:', error);
       showSnackbar('error', 'Failed to delete folder');
     }
   };
@@ -442,7 +438,6 @@ const Page = () => {
       setSelectedFolderIds([]);
       setRowSelectionModel(false);
     } catch (error) {
-      console.error('Error deleting folders:', error);
       const isPlural = folderIds.length > 1;
       showSnackbar('error', `Failed to delete folder${isPlural ? 's' : ''}`);
     }
@@ -528,7 +523,6 @@ const Page = () => {
           setFilteredMediaFolders(response.folders);
         }
       } catch (error) {
-        console.error('Error fetching media folders:', error);
         showSnackbar('error', 'Failed to load media folders');
       } finally {
         setIsLoadingData(false);
@@ -679,14 +673,12 @@ const Page = () => {
                   {
                     text: 'Change Status',
                     onClick: () => {
-                      console.log('Change Region');
                       handleClose();
                     },
                   },
                   {
                     text: 'Change Start Date',
                     onClick: () => {
-                      console.log('Change Start Date');
                       handleClose();
                     },
                   },
@@ -726,7 +718,6 @@ const Page = () => {
                     showSnackbar('success', `${selectedFolderIds.length === 1 ? 'Folder' : 'Folders'} downloaded successfully.`);
                     setSelectedFolderIds([]);
                   } catch (error) {
-                    console.error('Error downloading folders:', error);
                     showSnackbar('error', 'Failed to download folders');
                   }
                 },
@@ -798,7 +789,6 @@ const Page = () => {
 
               showSnackbar('success', 'Folder downloaded successfully');
             } catch (error) {
-              console.error('Error downloading folder:', error);
               showSnackbar('error', 'Failed to download folder');
             }
           }}

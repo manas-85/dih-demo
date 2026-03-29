@@ -104,9 +104,7 @@ import { blue, green, indigo, purple, success, info, warning, error } from 'src/
 import { locationRowsV2 } from 'src/app/dashboard/locations/table-data/locations_v2';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-//import { LocationsMapBox } from 'src/sections/dashboard/logistics/locations-mapBox';
 // Dynamic import for Google Maps - loads only when Map View is active (~300KB saved on initial load)
-// Reference: AGENTS.md Section 2.4 - Dynamic Imports for Heavy Components
 import dynamic from 'next/dynamic';
 
 const LocationsGoogleMap = dynamic(
@@ -114,7 +112,6 @@ const LocationsGoogleMap = dynamic(
   { ssr: false }
 );
 import useMediaQuery from '@mui/material/useMediaQuery';
-//import mapboxgl from 'mapbox-gl';
 import AdvancedFiltersPanel, {
   AdvancedFiltersPanelRef,
   FilterCategoryMapping,
@@ -156,64 +153,9 @@ import {
   createClearFiltersHandler,
 } from '@/lib/utils/grid-state-persistence-helpers';
 import { createAsyncSearchFilterOperators } from '@/lib/utils/async-filter-operators';
-
-// Custom debounce hook for filter operations
-const useDebouncedCallback = (callback: Function, delay: number) => {
-  const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
-  const callbackRef = useRef(callback);
-
-  // Update callback ref when callback changes
-  useEffect(() => {
-    callbackRef.current = callback;
-  }, [callback]);
-
-  const debouncedCallback = useCallback(
-    (...args: any[]) => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-
-      timeoutRef.current = setTimeout(() => {
-        callbackRef.current(...args);
-      }, delay);
-    },
-    [delay]
-  );
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-    };
-  }, []);
-
-  return debouncedCallback;
-};
-
-type AppliedFilters = {
-  //locationID: string[];
-  // latitude: string[];
-  // longitude: string[];
-  // address: string[];
-  state: string[];
-  // city: string[];
-  region: string[];
-  fieldEngineer: string[];
-  locationType: string[];
-  locationManager: string[];
-  siteStatus: string[];
-  structureType: string[];
-  'structureHeight(ft)': string[];
-  towerOwner: string[];
-  //towerCoSiteNumber: string[];
-  //siteAccessCombo: string[];
-  'rF-AntennaPanelCount': string[];
-  // utilityAccountNumber: string[];
-  // utilityCompanyName: string[];
-  // utilityPhone: string[];
-};
+import { useDebouncedCallback } from '@/lib/hooks/use-debounced-callback';
+import { useLocalStorageValue } from '@/lib/hooks/use-local-storage-value';
+import { useFilterCategories } from '@/app/dashboard/locations/hooks';
 
 const selectColumns = [
   {
@@ -285,7 +227,7 @@ const Page = () => {
   const isMounted = useMounted();
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
+  const storedDateFormat = useLocalStorageValue('dateFormat', 'USA (MM/DD/YYYY)');
   const loading = useLoadingDelay(1000);
   const { setComponent } = useUI<UiContextType>();
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
@@ -613,7 +555,6 @@ const Page = () => {
               downloadFileFromBase64(exportResponse.fileContents, exportResponse.fileName || fileName, exportResponse.contentType);
               showSnackbar('success', 'Locations list exported successfully');
             } catch (error) {
-              console.error('Error downloading file:', error);
               showSnackbar('error', 'Failed to download export file');
             }
           }
@@ -627,7 +568,6 @@ const Page = () => {
         showSnackbar('success', 'Print preview opened successfully');
       }
     } catch (error) {
-      console.error(`Error exporting ${format} file:`, error);
       showSnackbar('error', `Failed to export ${format} file`);
     }
   };
@@ -660,13 +600,11 @@ const Page = () => {
               downloadFileFromBlob(fileBlob, fileName);
               showSnackbar('success', 'Locations list exported successfully.');
             } catch (error) {
-              console.error('Error downloading file:', error);
               showSnackbar('error', 'Failed to download export file');
             }
           } catch (error) {
             // Stop the progress tracker on error
             progressTracker.stop();
-            console.error('Error downloading file:', error);
             showSnackbar('error', 'Failed to download export file');
           }
         } else if (statusResponse.status === 'failed') {
@@ -679,7 +617,6 @@ const Page = () => {
           showSnackbar('error', 'Export timed out. Please try again.');
         }
       } catch (error) {
-        console.error('Error polling export status:', error);
         showSnackbar('error', 'Failed to check export status');
       }
     };
@@ -697,300 +634,97 @@ const Page = () => {
     setExportAnchorEl(null);
   };
 
-  //Define the state for each field
-  // const [locationId, setLocationId] = useState<filterHeaderType[]>([]); // Specify the type here
-  // const [latitude, setLatitude] = useState<filterHeaderType[]>([]);
-  // const [longitude, setLongitude] = useState<filterHeaderType[]>([]);
-  // const [address, setAddress] = useState<filterHeaderType[]>([]);
-  const [state, setState] = useState<filterHeaderType[]>([]);
-  // const [city, setCity] = useState<filterHeaderType[]>([]);
-  const [region, setRegion] = useState<filterHeaderType[]>([]);
-  const [fieldEngineer, setFieldEngineer] = useState<filterHeaderType[]>([]);
-  const [locationType, setLocationType] = useState<filterHeaderType[]>([]);
-  const [locationManager, setLocationManager] = useState<filterHeaderType[]>([]);
-  const [siteStatus, setSiteStatus] = useState<filterHeaderType[]>([]);
-  const [structureType, setStructureType] = useState<filterHeaderType[]>([]);
-  const [structureHeight, setStructureHeight] = useState<filterHeaderType[]>([]);
-  const [coTowerOwner, setCoTowerOwner] = useState<filterHeaderType[]>([]);
-  // const [coAssetSiteNumber, setCoAssetSiteNumber] = useState<filterHeaderType[]>([]);
-  // const [siteAccessCombo, setSiteAccessCombo] = useState<filterHeaderType[]>([]);
-  const [rfAntennaPanelCount, setRfAntennaPanelCount] = useState<filterHeaderType[]>([]);
-  // const [coUtilityCompanyName, setCoUtilityCompanyName] = useState<filterHeaderType[]>([]);
-  // const [ndUtilityAccountNumber, setNdUtilityAccountNumber] = useState<filterHeaderType[]>([]);
-  // const [ndUtilityPhone, setNdUtilityPhone] = useState<filterHeaderType[]>([]);
+  // Advanced filter categories managed by useFilterCategories hook
+  const LOCATION_FILTER_CATEGORIES = useMemo(() => [
+    { name: 'State', fieldType: 'dropdown' as const },
+    { name: 'Region', fieldType: 'text' as const },
+    { name: 'Field Engineer', fieldType: 'dropdown' as const },
+    { name: 'Location Type', fieldType: 'text' as const },
+    { name: 'Location Manager', fieldType: 'dropdown' as const },
+    { name: 'Site Status', fieldType: 'text' as const },
+    { name: 'Structure Type', fieldType: 'text' as const },
+    { name: 'Structure Height (ft)', fieldType: 'text' as const },
+    { name: 'Tower Owner', fieldType: 'text' as const },
+    { name: 'RF-Antenna Panel Count', fieldType: 'text' as const },
+  ], []);
 
-  // Define the initial state for each field
-  // const [initialLocationId, setInitialLocationId] = useState<filterHeaderType[]>([]);
-  // const [initialLatitude, setInitialLatitude] = useState<filterHeaderType[]>([]);
-  // const [initialLongitude, setInitialLongitude] = useState<filterHeaderType[]>([]);
-  // const [initialAddress, setInitialAddress] = useState<filterHeaderType[]>([]);
-  const [initialState, setInitialState] = useState<filterHeaderType[]>([]);
-  // const [initialCity, setInitialCity] = useState<filterHeaderType[]>([]);
-  const [initialRegion, setInitialRegion] = useState<filterHeaderType[]>([]);
-  const [initialFieldEngineer, setInitialFieldEngineer] = useState<filterHeaderType[]>([]);
-  const [initialLocationType, setInitialLocationType] = useState<filterHeaderType[]>([]);
-  const [initialLocationManager, setInitialLocationManager] = useState<filterHeaderType[]>([]);
-  const [initialSiteStatus, setInitialSiteStatus] = useState<filterHeaderType[]>([]);
-  const [initialStructureType, setInitialStructureType] = useState<filterHeaderType[]>([]);
-  const [initialStructureHeight, setInitialStructureHeight] = useState<filterHeaderType[]>([]);
-  const [initialCoTowerOwner, setInitialCoTowerOwner] = useState<filterHeaderType[]>([]);
-  // const [initialCoAssetSiteNumber, setInitialCoAssetSiteNumber] = useState<filterHeaderType[]>([]);
-  // const [initialSiteAccessCombo, setInitialSiteAccessCombo] = useState<filterHeaderType[]>([]);
-  const [initialRfAntennaPanelCount, setInitialRfAntennaPanelCount] = useState<filterHeaderType[]>([]);
-  // const [initialCoUtilityCompanyName, setInitialCoUtilityCompanyName] = useState<
-  //   filterHeaderType[]
-  // >([]);
-  // const [initialNdUtilityAccountNumber, setInitialNdUtilityAccountNumber] = useState<
-  //   filterHeaderType[]
-  // >([]);
-  // const [initialNdUtilityPhone, setInitialNdUtilityPhone] = useState<filterHeaderType[]>([]);
-  const [selectedDropdownValue, setSelectedDropdownValue] = useState<{
-    [key: string]: filterHeaderType[]; // Assuming filterHeaderType is your type for selected values
-  }>({
-    State: [], // Initially empty
-    'Location Manager': [],
-    'Field Engineer': [],
-  });
-  const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
-    setSelectedDropdownValue(prevValues => ({
-      ...prevValues,
-      [categoryName]: newValue, // Update the selectedValue for the specific category
-    }));
-  };
-  const categoryMapping: { [key: string]: FilterCategoryMapping } = {
-    State: {
-      name: 'State',
-      items: state,
-      onChange: setState,
-      isExpanded: true,
-      selectedDropdownValue: selectedDropdownValue['State'], // Use selectedValues state
-      setSelectedDropdownValue: handleDropdownValueChange('State'), // Use the generic handler
-      fieldType: 'dropdown',
-    },
-    // City: {
-    //   name: 'City',
-    //   items: city,
-    //   onChange: setCity,
-    //   isExpanded: true,
-    //   fieldType: 'text',
-    // },
-    Region: {
-      name: 'Region',
-      items: region,
-      onChange: setRegion,
-      isExpanded: true,
-      fieldType: 'text',
-    },
-    'Field Engineer': {
-      name: 'Field Engineer',
-      items: fieldEngineer,
-      onChange: setFieldEngineer,
-      selectedDropdownValue: selectedDropdownValue['Field Engineer'], // Use selectedValues state
-      setSelectedDropdownValue: handleDropdownValueChange('Field Engineer'), // Use the generic handler
-      isExpanded: true,
-      fieldType: 'dropdown',
-    },
-    'Location Type': {
-      name: 'Location Type',
-      items: locationType,
-      onChange: setLocationType,
-      isExpanded: true,
-      fieldType: 'text',
-    },
-    'Location Manager': {
-      name: 'Location Manager',
-      items: locationManager,
-      onChange: setLocationManager,
-      selectedDropdownValue: selectedDropdownValue['Location Manager'], // Use selectedValues state
-      setSelectedDropdownValue: handleDropdownValueChange('Location Manager'), // Use the generic handler
-      isExpanded: true,
-      fieldType: 'dropdown',
-    },
-    'Site Status': {
-      name: 'Site Status',
-      items: siteStatus,
-      onChange: setSiteStatus,
-      isExpanded: true,
-      fieldType: 'text',
-    },
-    'Structure Type': {
-      name: 'Structure Type',
-      items: structureType,
-      onChange: setStructureType,
-      isExpanded: true,
-      fieldType: 'text',
-    },
-    'Structure Height (ft)': {
-      name: 'Structure Height (ft)',
-      items: structureHeight,
-      onChange: setStructureHeight,
-      isExpanded: true,
-      fieldType: 'text',
-    },
-    'Tower Owner': {
-      name: 'Tower Owner',
-      items: coTowerOwner,
-      onChange: setCoTowerOwner,
-      isExpanded: true,
-      fieldType: 'text',
-    },
-    // 'Tower Co Site Number': {
-    //   name: 'Tower Co Site Number',
-    //   items: coAssetSiteNumber,
-    //   onChange: setCoAssetSiteNumber,
-    //   isExpanded: true,
-    //   fieldType: 'text',
-    // },
-    // 'Site Access Combo': {
-    //   name: 'Site Access Combo',
-    //   items: siteAccessCombo,
-    //   onChange: setSiteAccessCombo,
-    //   isExpanded: true,
-    //   fieldType: 'text',
-    // },
-    'RF-Antenna Panel Count': {
-      name: 'RF-Antenna Panel Count',
-      items: rfAntennaPanelCount,
-      onChange: setRfAntennaPanelCount,
-      isExpanded: true,
-      fieldType: 'text',
-    },
-    // 'Utility Company Name': {
-    //   name: 'Utility Company Name',
-    //   items: coUtilityCompanyName,
-    //   onChange: setCoUtilityCompanyName,
-    //   isExpanded: true,
-    //   fieldType: 'text',
-    // },
-    // 'Utility Account Number': {
-    //   name: 'Utility Account Number',
-    //   items: ndUtilityAccountNumber,
-    //   onChange: setNdUtilityAccountNumber,
-    //   isExpanded: true,
-    //   fieldType: 'text',
-    // },
-    // 'Utility Phone': {
-    //   name: 'Utility Phone',
-    //   items: ndUtilityPhone,
-    //   onChange: setNdUtilityPhone,
-    //   isExpanded: true,
-    //   fieldType: 'text',
-    // },
-  };
+  const {
+    appliedFilters,
+    setAppliedFilters,
+    appliedFilterCount,
+    handleApplyFilters,
+    resetFilters: resetFilterCategories,
+    filterCategories: filterCategoriesFromHook,
+    initializeCategories,
+    setCategoryItems,
+  } = useFilterCategories(LOCATION_FILTER_CATEGORIES, advancedFiltersPanelRef);
 
-  const [appliedFilters, setAppliedFilters] = useState({
-    // locationID: [],
-    // latitude: [],
-    // longitude: [],
-    // address: [],
-    state: [],
-    // city: [],
-    region: [],
-    fieldEngineer: [],
-    locationType: [],
-    locationManager: [],
-    siteStatus: [],
-    structureType: [],
-    'structureHeight(ft)': [],
-    towerOwner: [],
-    //towerCoSiteNumber: [],
-    //siteAccessCombo: [],
-    'rF-AntennaPanelCount': [],
-    // utilityCompanyName: [],
-    // utilityAccountNumber: [],
-    // utilityPhone: [],
-  });
+  // Populate custom filter categories from backend gridFilterOptions + count from locationsData
+  useEffect(() => {
+    if (!gridFilterOptions?.columns) return;
+
+    // Build a count map for a given row field
+    const countByField = (rowField: string): Record<string, number> => {
+      const counts: Record<string, number> = {};
+      locationsData.forEach((row: any) => {
+        const val = row[rowField];
+        if (val != null && val !== '') {
+          const key = String(val);
+          counts[key] = (counts[key] || 0) + 1;
+        }
+      });
+      return counts;
+    };
+
+    // Convert backend filter options to filterHeaderType[] with counts from data
+    const toFilterItems = (apiFieldName: string, rowFieldName: string) => {
+      const options = getFilterOptions(apiFieldName);
+      if (!options?.length) return [];
+      const counts = countByField(rowFieldName);
+      return options
+        .map((opt: { value: string; label: string }, idx: number) => ({
+          id: idx + 1,
+          label: opt.label || opt.value,
+          count: counts[opt.label || opt.value] || 0,
+          checked: false,
+        }))
+        .sort((a: any, b: any) => a.label.localeCompare(b.label));
+    };
+
+    initializeCategories({
+      'Site Status': toFilterItems('statusName', 'statusName'),
+      'Location Type': toFilterItems('locationTypeName', 'locationTypeName'),
+      'State': toFilterItems('stateName', 'stateName'),
+      'Region': toFilterItems('regionName', 'regionName'),
+      'Field Engineer': toFilterItems('ownerName', 'ownerName'),
+      'Location Manager': toFilterItems('managerName', 'managerName'),
+      'Structure Type': toFilterItems('structureType', 'structureType'),
+      'Tower Owner': toFilterItems('towerOwner', 'towerOwner'),
+    });
+  }, [gridFilterOptions, locationsData, getFilterOptions, initializeCategories]);
 
   const customFilteredRows = useMemo(() => {
     return locationsData.filter(row => {
       let matches = true;
 
-      // Check each filter category dynamically, applying it only if there's a filter applied
-      // if (appliedFilters.locationID.length > 0) {
-      //   matches = matches && appliedFilters.locationID.some((id) => row.locationId === id);
-      // }
-
-      // if (appliedFilters.latitude.length > 0) {
-      //   matches = matches && appliedFilters.latitude.some((latitude) => Number(latitude) === row.latitude);
-      // }
-
-      // if (appliedFilters.longitude.length > 0) {
-      //   matches =
-      //   appliedFilters.longitude.some((longitude) => Number(longitude) === row.longitude);
-      // }
-
-      // if (appliedFilters.address.length > 0) {
-      //   matches = matches && appliedFilters.address.some((address) => row.address === address);
-      // }
-
       if (appliedFilters.state?.length > 0) {
-        matches = matches && appliedFilters.state?.some(state => row.stateName === state);
+        matches = matches && appliedFilters.state.some((s: string) => row.stateName === s);
       }
-
-      // if (appliedFilters.city.length > 0) {
-      //   matches = matches && appliedFilters.city.some((city) => row.cityName === city);
-      // }
-
       if (appliedFilters.region?.length > 0) {
-        matches = matches && appliedFilters.region?.some(region => row.regionName === region);
+        matches = matches && appliedFilters.region.some((r: string) => row.regionName === r);
       }
-
       if (appliedFilters.fieldEngineer?.length > 0) {
-        matches = matches && appliedFilters.fieldEngineer?.some(fieldEngineer => row.ownerName?.includes(fieldEngineer));
+        matches = matches && appliedFilters.fieldEngineer.some((fe: string) => row.ownerName?.includes(fe));
       }
-
       if (appliedFilters.locationType?.length > 0) {
-        matches = matches && appliedFilters.locationType?.some(locationType => row.locationTypeName === locationType);
+        matches = matches && appliedFilters.locationType.some((lt: string) => row.locationTypeName === lt);
       }
-
       if (appliedFilters.locationManager?.length > 0) {
-        matches = matches && appliedFilters.locationManager?.some(locationManager => row.ownerName?.includes(locationManager));
+        matches = matches && appliedFilters.locationManager.some((lm: string) => row.ownerName?.includes(lm));
       }
-
       if (appliedFilters.siteStatus?.length > 0) {
-        matches = matches && appliedFilters.siteStatus?.some(siteStatus => row.statusName === siteStatus);
+        matches = matches && appliedFilters.siteStatus.some((ss: string) => row.statusName === ss);
       }
-
-      // Note: These fields are not available in the API response yet
-      // if (appliedFilters.structureType?.length > 0) {
-      //   matches = matches && appliedFilters.structureType?.some(structureType => row.structureType === structureType);
-      // }
-
-      // if (appliedFilters['structureHeight(ft)']?.length > 0) {
-      //   matches = matches && appliedFilters['structureHeight(ft)']?.some(structureHeight => Number(structureHeight) === row.structureHeight);
-      // }
-
-      // if (appliedFilters.towerOwner?.length > 0) {
-      //   matches = matches && appliedFilters.towerOwner?.some(towerOwner => row.coTowerOwner === towerOwner);
-      // }
-
-      // if (appliedFilters['rF-AntennaPanelCount']?.length > 0) {
-      //   matches = matches && appliedFilters['rF-AntennaPanelCount']?.some(rfAntennaPanelCount => Number(rfAntennaPanelCount) === row.rfAntennaPanelCount);
-      // }
-
-      // if (appliedFilters.utilityCompanyName.length > 0) {
-      //   matches =
-      //     matches &&
-      //     appliedFilters.utilityCompanyName.some(
-      //       (utilityCompanyName) => row.coUtilityCompanyName === utilityCompanyName
-      //     );
-      // }
-
-      // if (appliedFilters.utilityAccountNumber.length > 0) {
-      //   matches =
-      //     matches &&
-      //     appliedFilters.utilityAccountNumber.some(
-      //       (utilityAccountNumber) => row.ndUtilityAccountNumber === utilityAccountNumber
-      //     );
-      // }
-
-      // if (appliedFilters.utilityPhone.length > 0) {
-      //   matches =
-      //     matches &&
-      //     appliedFilters.utilityPhone.some(
-      //       (utilityPhone) => row.ndUtilityPhone === utilityPhone
-      //     );
-      // }
 
       return matches;
     });
@@ -1090,25 +824,9 @@ const Page = () => {
     setSelectedLocationCode(null);
   };
 
-  const appliedFilterCount = useMemo(() => {
-    let count = 0;
-
-    Object.keys(appliedFilters).forEach(key => {
-      const filterValue = appliedFilters[key as keyof AppliedFilters];
-
-      if (Array.isArray(filterValue) && filterValue.length > 0) {
-        count += filterValue.length; // Count each individual filter in the array
-      } else if (filterValue && !Array.isArray(filterValue)) {
-        count += 1; // Count date or other non-array filters as 1
-      }
-    });
-    return count;
-  }, [appliedFilters]);
-
   // Memoized callback for custom filter button (performance optimization)
   const onCustomFilterButtonClick = useCallback(() => {
-    // setOnFilterClick(true);
-    setOpenAdvanceFilters(true); // Open the advanced filters panel
+    setOpenAdvanceFilters(true);
   }, []);
 
   const handleCloseAdvanceFilters = () => {
@@ -1122,10 +840,6 @@ const Page = () => {
 
   const handleDockChange = (isDockedToLeft: boolean) => {
     setIsDocktToLeft(isDockedToLeft);
-  };
-
-  const handleApplyFilters = (filters: any) => {
-    setAppliedFilters(filters);
   };
 
   const [openBatchDrawer, setOpenBatchDrawer] = React.useState(false);
@@ -1658,29 +1372,8 @@ const Page = () => {
       ),
     },
   ];
-  //   ------------------------------------------------------ filterCategories Function ------------------------------------------------
-
-  // Function to create filterCategories based on columns order
-  const filterCategories: FilterCategoryMapping[] = columns
-    .map(column => {
-      const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
-      if (category) {
-        return {
-          name: category.name,
-          items: category.items || [], // For checkbox-based categories
-          value: category.value || null, // For date-based categories
-          onChange: category.onChange,
-          isExpanded: category.isExpanded,
-          selectedDropdownValue: category.selectedDropdownValue || [],
-          setSelectedDropdownValue: category.setSelectedDropdownValue,
-          fieldType: category.fieldType,
-        };
-      }
-      return null; // Skip columns that don't have a matching category
-    })
-    .filter(Boolean) as FilterCategoryMapping[]; // Filter out null values
-
-  //   -----------------------------------------------------------------------------------------------------------------
+  // Filter categories are provided by useFilterCategories hook (filterCategoriesFromHook)
+  const filterCategories = filterCategoriesFromHook;
 
   // Memoized callbacks for row selection (performance optimization)
   const allRowSelectionButtonClick = useCallback(() => {
@@ -2033,8 +1726,8 @@ const Page = () => {
                   excelOptions: excelOptions,
                   loadingState: loading || isFiltering,
                   RowSelectionModel: rowSelectionModel,
-                  showFilterButton: true,
-                  showCustomFilterButton: false,
+                  showFilterButton: false,
+                  showCustomFilterButton: true,
                   onCustomFilterButtonClick,
                   appliedFilterCount, // Use memoized filter count here
                   isFiltering, // Pass filtering state to toolbar
