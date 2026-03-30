@@ -540,13 +540,9 @@ const Page = () => {
                     },
                   }}
                 >
-                  {params.value.map((user: any, index: number) => {
-                    console.log(avatarBackgroundColors);
-                    return (
-                      <>
-                        <Tooltip title={user}>
+                  {params.value.map((user: any, index: number) => (
+                        <Tooltip key={index} title={user}>
                           <Avatar
-                            className={'Class-' + index}
                             sx={{
                               width: '25px',
                               height: '25px',
@@ -556,15 +552,11 @@ const Page = () => {
                             {...stringAvatar(user)}
                           />
                         </Tooltip>
-                      </>
-                    );
-                  })}
+                  ))}
                 </AvatarGroup>
               ) : (
-                params.value.map((user: any, index: number) => {
-                  return (
-                    <>
-                      <Box>
+                params.value.map((user: any, index: number) => (
+                    <Box key={index}>
                         <Stack direction="row" gap={1} alignItems="center">
                           <Avatar
                             sx={{
@@ -578,9 +570,7 @@ const Page = () => {
                           {user}
                         </Stack>
                       </Box>
-                    </>
-                  );
-                })
+                ))
               )}
             </>
           )}
@@ -660,13 +650,9 @@ const Page = () => {
                     },
                   }}
                 >
-                  {params.value.map((user: any, index: number) => {
-                    console.log(avatarBackgroundColors);
-                    return (
-                      <>
-                        <Tooltip title={user}>
+                  {params.value.map((user: any, index: number) => (
+                        <Tooltip key={index} title={user}>
                           <Avatar
-                            className={'Class-' + index}
                             sx={{
                               width: '25px',
                               height: '25px',
@@ -676,15 +662,11 @@ const Page = () => {
                             {...stringAvatar(user)}
                           />
                         </Tooltip>
-                      </>
-                    );
-                  })}
+                  ))}
                 </AvatarGroup>
               ) : (
-                params.value.map((user: any, index: number) => {
-                  return (
-                    <>
-                      <Box>
+                params.value.map((user: any, index: number) => (
+                    <Box key={index}>
                         <Stack direction="row" gap={1} alignItems="center">
                           <Avatar
                             sx={{
@@ -698,9 +680,7 @@ const Page = () => {
                           {user}
                         </Stack>
                       </Box>
-                    </>
-                  );
-                })
+                ))
               )}
             </>
           )}
