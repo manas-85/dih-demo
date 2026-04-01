@@ -76,7 +76,8 @@ import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { assetsV2 } from 'src/app/dashboard/locations/table-data/assets-v2';
 import AdvancedFiltersPanel from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { useParams } from 'next/navigation';
-import { useGridDensity, useFilterPanel, useMenuAnchor, useFilterCategories } from '@/app/dashboard/locations/hooks';
+import { useGridDensity, useFilterPanel, useMenuAnchor } from '@/custom-hooks';
+import { useFilterCategories } from '@/app/dashboard/locations/hooks';
 
 const Page = () => {
   const router = useRouter();

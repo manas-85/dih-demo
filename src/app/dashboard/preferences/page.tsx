@@ -19,6 +19,7 @@ import Grid from '@mui/material/Unstable_Grid2';
 import NavInfo from 'src/sections/dashboard/locations/nav-info';
 import { UiContextType } from 'src/providers/ui';
 import { alpha } from '@mui/system/colorManipulator';
+import { useDateTimeFormats } from '@/custom-hooks';
 
 const notificationOptions = [
   {
@@ -146,8 +147,9 @@ const Page = () => {
   const [selectedNotificationOption, setSelectedNotificationOption] = useState<string>(
     localStorage.getItem('enableNotification') === null || true ? 'Enable' : 'Disable'
   );
-  const [selectedDateFormat, setSelectedDateFormat] = useState<string>('USA (MM/DD/YYYY)');
-  const [selectedTimeFormat, setSelectedTimeFormat] = useState<string>('HH:MM XM');
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
+  const [selectedDateFormat, setSelectedDateFormat] = useState<string>(storedDateFormat);
+  const [selectedTimeFormat, setSelectedTimeFormat] = useState<string>(storedTimeFormat);
   const [selectedFontSize, setSelectedFontSize] = useState<string>('Medium');
   const [selectedGridDensity, setSelectedGridDensity] = useState<string>('Standard');
 
@@ -210,16 +212,6 @@ const Page = () => {
       setSelectedGridDensity(newValue);
     }
   };
-  useEffect(() => {
-    const storedDateFormat = localStorage.getItem('dateFormat');
-    const storedTimeFormat = localStorage.getItem('timeFormat');
-    if (storedDateFormat) {
-      setSelectedDateFormat(storedDateFormat);
-    }
-    if (storedTimeFormat) {
-      setSelectedTimeFormat(storedTimeFormat);
-    }
-  }, []);
   return (
     <>
       <Box

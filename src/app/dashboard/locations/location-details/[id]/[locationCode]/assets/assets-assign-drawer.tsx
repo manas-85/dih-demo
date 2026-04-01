@@ -8,7 +8,7 @@ import { StyledDataGrid } from 'src/custom-components/reusable-functions/functio
 import { CustomToolbarDrawer } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar-drawers';
 import { dataGridStylesListView, dataGridStylesDrawerListView, dataGridStylesDrawerFullpage } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { blue, green, indigo, purple, success, info, warning, error } from 'src/theme/colors';
-import { useGridDensity } from '@/app/dashboard/locations/hooks';
+import { useGridDensity } from '@/custom-hooks';
 import { locationRows } from 'src/app/dashboard/locations/table-data/locations';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 

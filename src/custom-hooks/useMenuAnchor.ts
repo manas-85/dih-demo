@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, useCallback } from 'react';
 
 interface UseMenuAnchorReturn {
@@ -14,6 +16,12 @@ interface UseMenuAnchorReturn {
 /**
  * Reusable hook for MUI Menu anchor state.
  * Replaces the repeated pattern of anchorEl + open boolean + handlers.
+ *
+ * Replaces the duplicated pattern:
+ *   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
+ *   const open = Boolean(anchorEl);
+ *   const handleClick = (e) => setAnchorEl(e.currentTarget);
+ *   const handleClose = () => setAnchorEl(null);
  *
  * @example
  * ```tsx

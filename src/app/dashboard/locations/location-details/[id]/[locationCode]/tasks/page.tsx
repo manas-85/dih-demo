@@ -93,7 +93,8 @@ import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
 import AdvancedFiltersPanel from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { useParams } from 'next/navigation';
-import { useGridDensity, useDateTimeFormats, useFilterPanel, useMenuAnchor, useFilterCategories } from '@/app/dashboard/locations/hooks';
+import { useGridDensity, useDateTimeFormats, useFilterPanel, useMenuAnchor } from '@/custom-hooks';
+import { useFilterCategories } from '@/app/dashboard/locations/hooks';
 
 const users = [
   { id: 1, name: 'Ali Amjad', avatar: 'https://example.com/avatar1.jpg' },

@@ -25,7 +25,7 @@ import { yellow } from '@mui/material/colors';
 import React, { ElementRef, useEffect } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useRouter } from 'src/lib/hooks/use-router';
-import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
+import { GridColDef } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -41,7 +41,7 @@ import Link from '@mui/material/Link';
 import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
 import LightGallery from 'lightgallery/react';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 
 // import styles
 import 'lightgallery/css/lightgallery.css';
@@ -112,16 +112,16 @@ const Page = () => {
   const anchorOptions = React.useRef<ElementRef<'button'>>(null);
   const [openOptions, setOpenOptions] = React.useState(false);
 
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
-
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
-
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
-
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
+  const {
+    filterButtonEl,
+    setFilterButtonEl,
+    columnsButtonEl,
+    setColumnsButtonEl,
+    isFilterActive,
+    setFilterActive,
+  } = useFilterPanel();
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     setAnchorProjectBtn(event.currentTarget);

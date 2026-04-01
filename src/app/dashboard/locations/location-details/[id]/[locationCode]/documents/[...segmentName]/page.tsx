@@ -29,7 +29,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { useParams } from 'next/navigation';
 import Link from '@mui/material/Link';
-import { GridColDef, GridDensity, GridPaginationModel, GridSortModel, GridFilterModel } from '@mui/x-data-grid-pro';
+import { GridColDef, GridPaginationModel, GridSortModel, GridFilterModel } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowDownToLine,
@@ -55,7 +55,7 @@ import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import LightGallery from 'lightgallery/react';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 
 // import styles
@@ -97,7 +97,6 @@ import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
   FilterCategoryMapping,
   QuickFilterType,
   filterHeaderType,
@@ -155,7 +154,22 @@ const Page = () => {
   const locationFolderId = params.segmentName.toLocaleString();
 
   const loading = useLoadingDelay(1000);
-  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
+  const {
+    openAdvanceFilters,
+    isDocktToLeft,
+    advancedFiltersPanelRef,
+    filterButtonEl,
+    setFilterButtonEl,
+    columnsButtonEl,
+    setColumnsButtonEl,
+    isFilterActive,
+    setFilterActive,
+    onCustomFilterButtonClick,
+    handleCloseAdvanceFilters,
+    handleDockChange,
+  } = useFilterPanel();
   const { showSnackbar } = useUI();
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
@@ -163,18 +177,6 @@ const Page = () => {
   const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
   const openProjectBtn = Boolean(anchorProjectBtn);
   const [selectedFileIdForDeletion, setSelectedFileIdForDeletion] = useState<string | null>(null);
-
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
-
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  // const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
-  const [density, setDensity] = React.useState<GridDensity>('standard' as GridDensity);
-
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
-
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
 
   // Server-side State Management
   const [mediaData, setMediaData] = useState<MediaItem[]>([]);
@@ -204,8 +206,6 @@ const Page = () => {
   console.log('formatDate', formatDate);
   console.log('formatTime', formatTime);
 
-  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
-  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
   const [task, setTask] = useState<filterHeaderType[]>([]);
   const [project, setProject] = useState<filterHeaderType[]>([]);
   const [uploadedBy, setUploadedBy] = useState<filterHeaderType[]>([]);
@@ -342,12 +342,6 @@ const Page = () => {
     });
     return count;
   }, [appliedFilters]);
-
-  const onCustomFilterButtonClick = () => {
-    console.log('Custom button clicked');
-    // setOnFilterClick(true);
-    setOpenAdvanceFilters(true); // Open the advanced filters panel
-  };
 
   // Helper function to convert GridFilterModel to API FilterModel
   const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): any => {

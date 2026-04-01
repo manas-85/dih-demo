@@ -34,7 +34,7 @@ import {
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { googleMapConfig } from '@/config';
-import { useGridDensity } from '@/app/dashboard/locations/hooks';
+import { useGridDensity } from '@/custom-hooks';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

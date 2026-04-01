@@ -80,7 +80,7 @@ import {
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import LightGallery from 'lightgallery/react';
-import { useGridDensity, useDateTimeFormats } from '@/app/dashboard/locations/hooks';
+import { useGridDensity, useDateTimeFormats } from '@/custom-hooks';
 
 import 'lightgallery/css/lightgallery.css';
 import 'lightgallery/css/lg-zoom.css';

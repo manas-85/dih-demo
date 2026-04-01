@@ -103,7 +103,7 @@ import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-t
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { ticketRows, defaultTicketRows } from 'src/app/dashboard/tickets/table-data/ticket-table';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useFilterPanel } from '@/custom-hooks';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker/DatePicker';
@@ -266,8 +266,7 @@ const Page = () => {
   const [isMenuButtonText, setMenuButtonText] = useState<string>('All');
   const openProjectBtn = Boolean(anchorProjectBtn);
   const [bulkFormReset, setBulkFormReset] = useState<boolean>(false);
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
 
   // Density is now managed by usePersistentDataGridState hook
 

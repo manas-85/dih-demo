@@ -39,7 +39,8 @@ import { ProjectDetailsDrawer } from 'src/sections/dashboard/locations/project-d
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
 import AdvancedFiltersPanel from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { useParams } from 'next/navigation';
-import { useGridDensity, useDateTimeFormats, useFilterPanel, useMenuAnchor, useFilterCategories } from '@/app/dashboard/locations/hooks';
+import { useGridDensity, useDateTimeFormats, useFilterPanel, useMenuAnchor } from '@/custom-hooks';
+import { useFilterCategories } from '@/app/dashboard/locations/hooks';
 
 const Page = () => {
   const isMounted = useMounted();

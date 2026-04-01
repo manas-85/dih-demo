@@ -1,3 +1,5 @@
+'use client';
+
 import { useLocalStorageValue } from '@/lib/hooks/use-local-storage-value';
 
 interface DateTimeFormats {
@@ -7,6 +9,10 @@ interface DateTimeFormats {
 
 /**
  * SSR-safe hook for reading persisted date/time format preferences.
+ *
+ * Replaces the duplicated pattern:
+ *   const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
+ *   const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM';
  *
  * @returns { dateFormat, timeFormat }
  *

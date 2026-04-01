@@ -58,6 +58,7 @@ import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro
 import { auditApi } from 'src/app/api/audit';
 import { AuditHistoryItem, AuditHistoryResponse, AuditHistoryParams } from 'src/types/audit-logs';
 import { AdminPermissionGuard } from '@/components/guards/admin-permission-guard';
+import { useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -66,16 +67,7 @@ import { UiContextType } from 'src/providers/ui';
 type Severity = 'Critical' | 'Low' | 'Medium' | 'High';
 
 const Page = () => {
-  const [storedDateFormat, setStoredDateFormat] = useState('USA (MM/DD/YYYY)'); // default until client hydration
-  const [storedTimeFormat, setStoredTimeFormat] = useState('HH:MM XM'); // default until client hydration
-
-  useEffect(() => {
-    // localStorage is only available in the browser; guard to avoid SSR crashes
-    if (typeof window === 'undefined') return;
-
-    setStoredDateFormat(localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)');
-    setStoredTimeFormat(localStorage.getItem('timeFormat') || 'HH:MM XM');
-  }, []);
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
 
   // API state management
   const [auditData, setAuditData] = useState<AuditHistoryItem[]>([]);
@@ -115,10 +107,12 @@ const Page = () => {
     [filters.pageNumber, filters.pageSize]
   );
 
-  const [density, setDensity] = useState<GridDensity>('comfortable');
-  const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
-  const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = useState(false);
+  const [density, setDensity] = useGridDensity();
+  const {
+    filterButtonEl, setFilterButtonEl,
+    columnsButtonEl, setColumnsButtonEl,
+    isFilterActive, setFilterActive,
+  } = useFilterPanel();
 
   // Export dropdown state
   const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);

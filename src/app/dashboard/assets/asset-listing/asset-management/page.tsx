@@ -46,7 +46,6 @@ import {
   GridColDef,
   useGridApiRef,
   GridRowSelectionModel,
-  GridDensity,
   GridFilterModel,
   GRID_CHECKBOX_SELECTION_COL_DEF,
   GridRenderEditCellParams,
@@ -86,7 +85,7 @@ import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useFilterPanel } from '@/custom-hooks';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker/DatePicker';
@@ -113,7 +112,6 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { faFlag, faFlagPennant } from '@fortawesome/pro-solid-svg-icons';
 import { useDialog } from 'src/lib/hooks/use-dialog';
 import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
   FilterCategoryMapping,
   QuickFilterType,
   filterHeaderType,
@@ -269,7 +267,6 @@ const Page = () => {
   const { showSnackbar } = useUI();
   const theme = useTheme();
   const AssetAssignDialog = useDialog();
-  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const apiRef = useGridApiRef();
 
   // ========== Responsive Breakpoints ==========
@@ -284,9 +281,7 @@ const Page = () => {
   // ========== Feature Flags & Configuration ==========
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
   const loading = useLoadingDelay(1000);
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM';
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase();
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
 
   // ========== Dialog & Menu States ==========
   const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
@@ -298,15 +293,20 @@ const Page = () => {
   const [bulkFormReset, setBulkFormReset] = useState<boolean>(false);
 
   // ========== Grid Configuration States ==========
-  const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = useState(true);
-  const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
+  const {
+    openAdvanceFilters,
+    isDocktToLeft,
+    advancedFiltersPanelRef,
+    filterButtonEl, setFilterButtonEl,
+    columnsButtonEl, setColumnsButtonEl,
+    isFilterActive, setFilterActive,
+    onCustomFilterButtonClick,
+    handleCloseAdvanceFilters,
+    handleDockChange,
+  } = useFilterPanel();
   const [exportAnchorEl, setExportAnchorEl] = useState<null | HTMLElement>(null);
   const openExportMenu = Boolean(exportAnchorEl);
   const showPagination = true; // Always show pagination in server-side mode
-
-  // ========== Advanced Filter States ==========
-  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
 
   // Current filter selections
   const [location, setLocation] = useState<filterHeaderType[]>([]);
@@ -1010,10 +1010,6 @@ const Page = () => {
   });
 
 
-  /** Handler for filter panel dock state change */
-  const handleDockChange = (isDockedToLeft: boolean) => {
-    console.log('Dock to left state:', isDockedToLeft);
-  };
 
   /** Closes success dialog after asset creation */
   const handleSuccessDialogClose = () => {
@@ -1036,18 +1032,6 @@ const Page = () => {
     setMoveRequestCancelDialogOpen(false);
   };
 
-  /** Closes the advanced filters panel and resets tab value */
-  const handleCloseAdvanceFilters = () => {
-    setOpenAdvanceFilters(false);
-    if (advancedFiltersPanelRef.current) {
-      advancedFiltersPanelRef.current.resetTabValue();
-    }
-  };
-
-  /** Opens the advanced filters panel */
-  const onCustomFilterButtonClick = () => {
-    setOpenAdvanceFilters(true);
-  };
 
   /**
    * Handles row action button click (three-dot menu)

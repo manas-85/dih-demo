@@ -28,7 +28,7 @@ import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useRouter } from 'src/lib/hooks/use-router';
 import Link from '@mui/material/Link';
-import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
+import { GridColDef } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowDownToLine,
@@ -53,7 +53,7 @@ import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui/ui-context';
 import LightGallery from 'lightgallery/react';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity } from '@/custom-hooks';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 
 // import styles
@@ -93,11 +93,8 @@ const Page = () => {
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
 
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
-
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
 
   const date = new Date('10/23/2023');
   const formatDate = formatCustomCompleteDate(date, storedDateFormat);
@@ -109,11 +106,6 @@ const Page = () => {
   const [isFilterActive, setFilterActive] = React.useState(true);
 
   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    console.log('storedDateFormat', storedDateFormat);
-    console.log('storedTimeFormat', storedTimeFormat);
-  }, [storedDateFormat, storedTimeFormat]);
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     setAnchorProjectBtn(event.currentTarget);

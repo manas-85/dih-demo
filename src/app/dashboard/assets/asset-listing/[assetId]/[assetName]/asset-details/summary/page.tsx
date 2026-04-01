@@ -9,7 +9,7 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { useTheme } from '@mui/material/styles';
 import { RouterLink } from 'src/components/router-link';
 import { UiContextType } from 'src/providers/ui';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity } from '@/custom-hooks';
 import { useDialog } from 'src/lib/hooks/use-dialog';
 import { paths } from 'src/paths';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -59,7 +59,7 @@ import { faChevronDown, faChevronUp } from '@fortawesome/pro-solid-svg-icons';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { convertHexToRGBA, CustomNoRowsOverlay, CustomNoResultOverlay, StyledDataGrid, stringAvatar } from 'src/custom-components/reusable-functions/functions';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { GridColDef, GridDensity, GridFilterModel, GridPaginationModel, GridRowSelectionModel, GridSortModel } from '@mui/x-data-grid-premium';
+import { GridColDef, GridFilterModel, GridPaginationModel, GridRowSelectionModel, GridSortModel } from '@mui/x-data-grid-premium';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-assets';
 import { faMagnifyingGlass, faXmark, faArrowUp, faCircleInfo, faEllipsisStrokeVertical, faFlagPennant } from '@fortawesome/pro-regular-svg-icons';
 import { LinkedTicketsDetailsDrawer } from 'src/sections/dashboard/tickets/linked-tickets-details-drawer';
@@ -189,8 +189,7 @@ const Page = () => {
   const drawerOpenResponsiveWidth = 190;
   const drawerCloseResponsiveWidth = 214;
 
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'USA (HH:MM AM/PM)';
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
 
   // API State
   const [assetSummary, setAssetSummary] = useState<AssetSummaryResponse | null>(null);
@@ -239,8 +238,7 @@ const Page = () => {
   const [openLink, setOpenLink] = useState(false);
   const [linkDrawerText, setLinkDrawerText] = useState<string>('');
   const [rowTicketSelectionModel, setRowTicketSelectionModel] = React.useState<boolean>(false);
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase();
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  const [density, setDensity] = useGridDensity();
   // ----------------------------------------------------Handle Functions---------------------------------------------
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {

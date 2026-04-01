@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, useRef, useCallback } from 'react';
 import type { AdvancedFiltersPanelRef } from 'src/custom-components/custom-filter-view/custom-filter-view';
 
@@ -27,7 +29,13 @@ interface UseFilterPanelReturn {
 
 /**
  * Reusable hook for advanced filter panel state and handlers.
- * Used across activity, tasks, assets, documents, projects pages.
+ *
+ * Replaces the duplicated pattern:
+ *   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
+ *   const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
+ *   const [isFilterActive, setFilterActive] = React.useState(true);
+ *   const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
+ *   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef | null>(null);
  *
  * @example
  * ```tsx

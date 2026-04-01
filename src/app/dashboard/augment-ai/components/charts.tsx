@@ -30,7 +30,7 @@ import { GridColDef } from '@mui/x-data-grid-pro';
 import React, { useEffect, useState } from 'react';
 import BarCharts from 'src/custom-components/apex-charts/bar-chart';
 import { DashboardDonutChart } from 'src/sections/dashboard/dashboard-charts/donut-chart';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats } from '@/custom-hooks';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import { AiProfitabilityChart } from 'src/sections/dashboard/dashboard-charts/ai-profitability-chart';
@@ -130,7 +130,7 @@ const AICharts = () => {
   const [rowSelectionModelTodo, setRowSelectionModelTodo] = React.useState<boolean>(false);
 
   const [rowSelectionModelReminder, setRowSelectionModelReminder] = React.useState<boolean>(false);
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
+  const { dateFormat: storedDateFormat } = useDateTimeFormats();
   const getDrawerOpenWidth = (
     macSize: boolean,
     laptopSize: boolean,

@@ -31,7 +31,7 @@ import {
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import React, { ElementRef, useCallback, useMemo, useState, useEffect, useRef } from 'react';
+import React, { ElementRef, useCallback, useMemo, useState, useEffect } from 'react';
 import { alpha } from '@mui/system/colorManipulator';
 import {
   GridColDef,
@@ -100,13 +100,13 @@ import {
   formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useDateTimeFormats, useGridDensity, useFilterPanel, useMenuAnchor } from '@/custom-hooks';
 
 import { Roles } from 'src/providers/auth/jwt/auth-context';
 import { useAuth } from 'src/lib/hooks/use-auth';
 import { getDynamicData } from 'src/lib/utils/get-dynamic-data';
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
 import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
   FilterCategoryMapping,
   QuickFilterType,
   filterHeaderType,
@@ -442,7 +442,6 @@ const AccordionDetails = styled(MuiAccordionDetails)(({ theme }) => ({
 const Page = () => {
   const router = useRouter();
   const loading = useLoadingDelay(1000);
-  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const { showSnackbar } = useUI();
   const [isDeleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
   const [isRestoreDialogOpen, setRestoreDialogOpen] = React.useState(false);
@@ -452,25 +451,32 @@ const Page = () => {
   const [expanded, setExpanded] = React.useState<string | false>(false);
   const { role } = useAuth();
   const isManager = useMemo(() => role === Roles.MANAGER, [role]);
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
 
   const [isRowLevelAction, setRowLevelAction] = React.useState<boolean>(false);
 
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  const [density, setDensity] = useGridDensity();
 
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
+  const {
+    openAdvanceFilters,
+    isDocktToLeft,
+    advancedFiltersPanelRef,
+    filterButtonEl,
+    setFilterButtonEl,
+    columnsButtonEl,
+    setColumnsButtonEl,
+    isFilterActive,
+    setFilterActive,
+    onCustomFilterButtonClick,
+    handleCloseAdvanceFilters,
+    handleDockChange,
+  } = useFilterPanel();
 
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
   const showPagination = analyzerRows.length >= 100; // Determine if pagination should be shown
 
   interface StyledBadgeProps {
     bgColor?: string;
   }
-
-  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
-  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
   const [status, setStatus] = useState<filterHeaderType[]>([]);
 
   // Analyzer Creation Drawer State
@@ -1106,23 +1112,6 @@ const Page = () => {
     return count;
   }, [appliedFilters]);
 
-  const onCustomFilterButtonClick = () => {
-    console.log('Custom button clicked');
-    setOpenAdvanceFilters(true); // Open the advanced filters panel
-  };
-
-  const handleCloseAdvanceFilters = () => {
-    setOpenAdvanceFilters(false);
-    if (advancedFiltersPanelRef.current) {
-      // Call resetTabValue from AdvancedFiltersPanel
-      advancedFiltersPanelRef.current.resetTabValue();
-    }
-  };
-
-  const handleDockChange = (isDockedToLeft: boolean) => {
-    setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
-  };
 
   const handleApplyFilters = (filters: AppliedFiltersType) => {
     console.log('Applied Filters:', filters);

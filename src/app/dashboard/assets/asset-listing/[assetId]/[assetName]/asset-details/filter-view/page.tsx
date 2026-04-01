@@ -44,7 +44,6 @@ import {
   GridToolbarDensitySelector,
   GridToolbarExport,
   GridToolbarQuickFilter,
-  GridDensity,
 } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -83,7 +82,7 @@ import {
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { rows } from 'src/app/dashboard/tickets/table-data/activity-log';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 import BannerComponent from 'src/components/bannercomponent/banner-component';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -155,16 +154,15 @@ const Page = () => {
     AvatarBackgroundColor[]
   >([]);
 
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
-
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
-
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
-
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
+  const {
+    openAdvanceFilters,
+    filterButtonEl, setFilterButtonEl,
+    columnsButtonEl, setColumnsButtonEl,
+    isFilterActive, setFilterActive,
+    onCustomFilterButtonClick, handleCloseAdvanceFilters,
+  } = useFilterPanel();
   const showPagination = rows.length >= 100; // Determine if pagination should be shown
   const [value, setValue] = useState<Tag[]>([]);
 
@@ -233,7 +231,7 @@ const Page = () => {
               width={100}
             />
           ) : (
-            <Box onClick={handleOpenAdvanceFilters}>{params.value}</Box>
+            <Box onClick={onCustomFilterButtonClick}>{params.value}</Box>
           )}
         </>
       ),
@@ -445,14 +443,6 @@ const Page = () => {
   };
 
   // Advance Filter Start
-
-  const [openAdvanceFilters, setOpenAdvanceFilters] = useState(false);
-  const handleCloseAdvanceFilters = () => {
-    setOpenAdvanceFilters(false);
-  };
-  const handleOpenAdvanceFilters = () => {
-    setOpenAdvanceFilters(true);
-  };
 
   const [initialFilterTabvalue, setInitialFilterTabvalue] = useState(0);
 

@@ -40,7 +40,8 @@ import AdvancedFiltersPanel from 'src/custom-components/custom-filter-view/custo
 import { locationsApi } from 'src/app/api/locations';
 import { LocationActivityHistoryResponse, LocationActivityHistoryRequest } from '@/types/location-types';
 import { useParams } from 'next/navigation';
-import { useGridDensity, useDateTimeFormats, useFilterPanel, useMenuAnchor, useFilterCategories } from '@/app/dashboard/locations/hooks';
+import { useGridDensity, useDateTimeFormats, useFilterPanel, useMenuAnchor } from '@/custom-hooks';
+import { useFilterCategories } from '@/app/dashboard/locations/hooks';
 
 const Page = () => {
   const router = useRouter();
