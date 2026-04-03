@@ -67,7 +67,6 @@ import {
   GridColDef,
   useGridApiRef,
   GridRowSelectionModel,
-  GridDensity,
   GridFilterModel,
   GRID_CHECKBOX_SELECTION_COL_DEF,
   GridRenderEditCellParams,
@@ -96,7 +95,7 @@ import {
 } from 'src/custom-components/reusable-functions/functions';
 import { SeverityPill } from 'src/components/severity-pill';
 import { locationRows } from 'src/app/dashboard/tickets/table-data/ticket-locations';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity } from '@/custom-hooks';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { ticketRows, defaultTicketRows } from 'src/app/dashboard/tickets/table-data/ticket-table';
 import CustomChecklistButton, {
@@ -405,12 +404,11 @@ const Page = () => {
   const [createDrawer, setCreateDrawer] = React.useState(false);
 
   const [clearAllRowSelection, setClearAllRowSelection] = React.useState(false);
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
+  const { dateFormat: storedDateFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
   const [weekToggled, setWeekToggled] = useState('10');
   const [showDays, setShowDays] = useState(false);
   const [locationRowsAssign, setLocationRowsAssign] = React.useState(locationRows);
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase();
-  const [density, setDensity] = useState<GridDensity>(storedGridDensity as GridDensity);
   const showPaginationLocationAssign = locationRowsAssign.length >= 100;
   const [checkboxSelectionVisibleOnly, setCheckboxSelectionVisibleOnly] = React.useState(true);
   const [editedCells, setEditedCells] = React.useState<EditedCells>({});

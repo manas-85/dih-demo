@@ -1226,7 +1226,6 @@ const Page = () => {
         const types = await locationsApi.getAllLocationTypes();
         setLocationTypes(types);
       } catch (error) {
-        console.error('Error fetching location types:', error);
         showSnackbar('error', 'Failed to load location types');
       } finally {
         setIsLoadingTypes(false);
@@ -1282,11 +1281,7 @@ const Page = () => {
         setUserDefinedFields(allUserDefinedFields);
         setSectionInstances(initialSectionInstances);
 
-        console.log('Category configuration data:', configData);
-        console.log('User defined sections:', userDefinedSections);
-        console.log('All user defined fields:', allUserDefinedFields);
       } catch (error) {
-        console.error('Error fetching category configuration:', error);
         showSnackbar('error', 'Failed to load category configuration');
       } finally {
         setIsLoadingConfiguration(false);

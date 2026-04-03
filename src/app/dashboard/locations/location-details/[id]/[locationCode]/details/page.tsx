@@ -56,7 +56,8 @@ import {
   Section,
 } from '@/types/location-types';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
-import { uuidv7 } from 'uuidv7';  
+import { uuidv7 } from 'uuidv7';
+import { useLocalStorageValue } from '@/lib/hooks/use-local-storage-value';
 
 const googleMapsAPIKey = googleMapConfig.apiKey;
 
@@ -64,7 +65,25 @@ interface FormikValuesExtended extends FormikValues {
   [key: string]: any;
 }
 
-function handleFieldBlur(label: string | undefined, value, index: number, b: boolean) {}
+/**
+ * Extract error message from API error response
+ */
+const extractApiErrorMessage = (error: any, fallback = 'Unknown error occurred'): string => {
+  const statusCode = error?.status;
+  const errorData = error?.error || error?.message;
+
+  if (statusCode === HttpStatusCode.BadRequest) {
+    if (errorData?.errors && Array.isArray(errorData.errors)) {
+      return errorData.errors.join(', ');
+    }
+    if (errorData?.message) return errorData.message;
+    if (typeof errorData === 'string') return errorData;
+    if (typeof errorData?.error === 'string') return errorData.error;
+    return 'Bad Request - Invalid data provided';
+  }
+
+  return errorData?.message || error?.message || fallback;
+};
 
 const Page = () => {
   const params = useParams();
@@ -75,6 +94,9 @@ const Page = () => {
   const router = useRouter();
   const deleteLocationMutation = useDeleteLocations();
   const { invalidateLocationsGrid } = useLocationsGridCache();
+
+  // No-op blur handler (placeholder for future field-level tracking)
+  const handleFieldBlur = (_label: string | undefined, _value: any, _index: number, _flag: boolean) => {};
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -104,8 +126,13 @@ const Page = () => {
   // Track section instances: { sectionId: number of instances }
   const [sectionInstances, setSectionInstances] = useState<{ [sectionId: string]: number }>({});
 
-  const storedIsEdit = localStorage.getItem('isEdit');
-  const [isEdit, setEdit] = useState<boolean>(storedIsEdit ? JSON.parse(storedIsEdit) : false);
+  const storedIsEdit = useLocalStorageValue('isEdit', 'false');
+  const [isEdit, setEdit] = useState<boolean>(false);
+
+  // Sync isEdit from localStorage after hydration
+  useEffect(() => {
+    try { setEdit(JSON.parse(storedIsEdit)); } catch { /* keep default */ }
+  }, [storedIsEdit]);
 
   /**
    * Optimized mapper function to transform Field[] to FieldsMapper[]
@@ -176,7 +203,7 @@ const Page = () => {
           const selection = field.dropdownSelections[0];
           const matchingOption = options?.find(opt => opt.id === selection.valueId);
           selectedOptions = matchingOption || { id: selection.valueId, name: selection.displayText };
-          console.log(`✅ Single-select selectedOptions:`, selectedOptions);
+          // selectedOptions set for single-select dropdown
         }
 
         // Store original selected options as default
@@ -221,15 +248,12 @@ const Page = () => {
       };
     }
 
-    console.log('✅ Result:', result);
     return result;
   };
 
   // Function to fetch location details
   const fetchLocationDetails = useCallback(async () => {
     try {
-      console.log('🔄 Fetching location details for ID:', currentLocationId);
-
       let locationDetails = await locationsApi.fetchLocationDetails(currentLocationId);
 
       locationDetails.mediaFiles.forEach(x => {
@@ -321,32 +345,10 @@ const Page = () => {
         }
       });
       setSectionInstances(initialSectionInstances);
-    } catch (error) {
-      console.error('❌ Error fetching location details:', error);
-      // Handle error appropriately
-
-      const statusCode = error?.status;
-      let errorData = error?.error || error?.message;
-
-      if (statusCode == HttpStatusCode.BadRequest) {
-        console.log(error);
-        let errorMessage = 'Bad Request - Invalid data provided';
-
-        if (errorData?.errors && Array.isArray(errorData.errors)) {
-          errorMessage = errorData.errors.join(', ');
-        } else if (errorData?.message) {
-          errorMessage = errorData.message;
-        } else if (typeof errorData === 'string') {
-          errorMessage = errorData;
-        } else if (typeof errorData?.error === 'string') {
-          errorMessage = errorData.error;
-        }
-
-        showSnackbar('error', errorMessage);
-      } else {
-        const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
-        showSnackbar('warning', errorMessage);
-      }
+    } catch (error: any) {
+      const message = extractApiErrorMessage(error);
+      const severity = error?.status === HttpStatusCode.BadRequest ? 'error' : 'warning';
+      showSnackbar(severity, message);
     }
   }, [currentLocationId, showSnackbar]);
 
@@ -418,7 +420,6 @@ const Page = () => {
         });
       });
 
-      console.log(`✅ Created instance ${newInstanceNumber} for section ${section.displayName || section.sectionName}`);
       showSnackbar('success', `Instance ${newInstanceNumber} created successfully.`);
     },
     [sectionInstances, currentLocationDetails, showSnackbar, mapFieldsToFieldsMapper]
@@ -435,10 +436,7 @@ const Page = () => {
     }
   }, [currentLocationId, fetchLocationDetails]);
 
-  // Debug: Monitor currentLocationName changes
-  useEffect(() => {
-    console.log('🔄 currentLocationName state changed to:', currentLocationName);
-  }, [currentLocationName]);
+  // Re-render nav when location name changes (handled by setComponent useEffect)
 
   // Update local storage whenever isEdit changes
   useEffect(() => {
@@ -486,8 +484,6 @@ const Page = () => {
 
   const handleSave = () => {
     if (hasEmptyFields) {
-      console.log('Some required fields are still empty.');
-
       // Mark empty fields as touched to show validation errors
       setAllFieldsTouched(systemDefinedFields, formikSystemDefined);
       setAllFieldsTouched(nonRepeatableFields, formikNonRepeatable);
@@ -673,7 +669,6 @@ const Page = () => {
     payload.locationTypeId = currentLocationDetails.locationTypeId;
     payload.locationCategoryId = currentLocationDetails.locationCategoryId;
     payload.locationMedia = allFieldsMedia;
-    console.table(payload);
 
     try {
       const responseUpdateLocation = await locationsApi.updateLocation(currentLocationId, payload);
@@ -692,32 +687,10 @@ const Page = () => {
 
       // Refetch location details to get updated data
       await fetchLocationDetails();
-    } catch (error) {
-      console.error('❌ Error fetching location details:', error);
-      // Handle error appropriately
-
-      const statusCode = error?.status;
-      let errorData = error?.error || error?.message;
-
-      if (statusCode == HttpStatusCode.BadRequest) {
-        console.log(error);
-        let errorMessage = 'Bad Request - Invalid data provided';
-
-        if (errorData?.errors && Array.isArray(errorData.errors)) {
-          errorMessage = errorData.errors.join(', ');
-        } else if (errorData?.message) {
-          errorMessage = errorData.message;
-        } else if (typeof errorData === 'string') {
-          errorMessage = errorData;
-        } else if (typeof errorData?.error === 'string') {
-          errorMessage = errorData.error;
-        }
-
-        showSnackbar('error', errorMessage);
-      } else {
-        const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
-        showSnackbar('warning', errorMessage);
-      }
+    } catch (error: any) {
+      const message = extractApiErrorMessage(error);
+      const severity = error?.status === HttpStatusCode.BadRequest ? 'error' : 'warning';
+      showSnackbar(severity, message);
     }
   };
 
@@ -795,7 +768,6 @@ const Page = () => {
         return acc;
       }, {} as any);
 
-      console.log('🔧 Initializing formikSystemDefined with values:', formikValues);
       formikSystemDefined.setValues(formikValues);
       formikSystemDefined.setTouched({});
       formikSystemDefined.setErrors({});
@@ -812,7 +784,6 @@ const Page = () => {
         return acc;
       }, {} as any);
 
-      console.log('🔧 Initializing formikNonRepeatable with values:', formikValues);
       formikNonRepeatable.setValues(formikValues);
       formikNonRepeatable.setTouched({});
       formikNonRepeatable.setErrors({});
@@ -829,7 +800,6 @@ const Page = () => {
         return acc;
       }, {} as any);
 
-      console.log('🔧 Initializing formikRepeatable with values:', formikValues);
       formikRepeatable.setValues(formikValues);
       formikRepeatable.setTouched({});
       formikRepeatable.setErrors({});
@@ -1109,7 +1079,6 @@ const Page = () => {
                                   minValue={field?.minValue}
                                   allowMultiSelect={field?.allowMultiSelect}
                                   onDropdownChange={newValue => {
-                                    console.log('🔸 System field dropdown changed:', field?.name, newValue);
                                     // Update Formik with the dropdown selection
                                     formikSystemDefined.setFieldValue(field?.name, newValue);
                                   }}
@@ -1212,7 +1181,6 @@ const Page = () => {
                                               isDisable={!isEdit}
                                               allowMultiSelect={field?.allowMultiSelect}
                                               onDropdownChange={newValue => {
-                                                console.log('🔸 Non-repeatable field dropdown changed:', uniqueFieldName, newValue);
                                                 formikNonRepeatable.setFieldValue(uniqueFieldName, newValue);
                                               }}
                                             />
@@ -1333,7 +1301,6 @@ const Page = () => {
                                               isDisable={!isEdit}
                                               allowMultiSelect={field?.allowMultiSelect}
                                               onDropdownChange={newValue => {
-                                                console.log('🔸 Repeatable field dropdown changed:', uniqueFieldName, newValue);
                                                 formikRepeatable.setFieldValue(uniqueFieldName, newValue);
                                               }}
                                             />

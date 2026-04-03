@@ -19,7 +19,7 @@ import {
   LinearProgress,
   useTheme,
 } from '@mui/material';
-import React, { useEffect, ElementRef, useState, useRef, useMemo } from 'react';
+import React, { useEffect, ElementRef, useState, useMemo } from 'react';
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -67,9 +67,9 @@ import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpr
 import { projectRows } from 'src/app/dashboard/my-projects/table-data/projects-table';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
   FilterCategoryMapping,
   QuickFilterType,
   filterHeaderType,
@@ -96,7 +96,6 @@ const Page = () => {
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const loading = useLoadingDelay(1000);
-  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [isUnarchiveOpen, setUnarchiveOpen] = React.useState(false);
@@ -104,20 +103,17 @@ const Page = () => {
   const [isArchiveSingleOpen, setArchiveSingleOpen] = React.useState(false);
   const [isMenuButtonText, setMenuButtonText] = React.useState<string>('All');
   const openProjectBtn = Boolean(anchorProjectBtn);
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
-
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
-
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
-
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
+  const {
+    filterButtonEl, setFilterButtonEl,
+    columnsButtonEl, setColumnsButtonEl,
+    isFilterActive, setFilterActive,
+    openAdvanceFilters, advancedFiltersPanelRef,
+    onCustomFilterButtonClick, handleCloseAdvanceFilters,
+    handleDockChange, isDocktToLeft,
+  } = useFilterPanel();
   const showPagination = projectRows.length >= 100; // Determine if pagination should be shown
-
-  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
-  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
 
   const [progress, setProgress] = useState<filterHeaderType[]>([]);
   const [type, setType] = useState<filterHeaderType[]>([]);
@@ -369,26 +365,6 @@ const Page = () => {
     });
     return count;
   }, [appliedFilters]);
-
-  const onCustomFilterButtonClick = () => {
-    console.log('Custom button clicked');
-    // setOnFilterClick(true);
-    setOpenAdvanceFilters(true); // Open the advanced filters panel
-  };
-
-  const handleCloseAdvanceFilters = () => {
-    //setOnFilterClick(false);
-    setOpenAdvanceFilters(false);
-    if (advancedFiltersPanelRef.current) {
-      // Call resetTabValue from AdvancedFiltersPanel
-      advancedFiltersPanelRef.current.resetTabValue();
-    }
-  };
-
-  const handleDockChange = (isDockedToLeft: boolean) => {
-    setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
-  };
 
   const handleApplyFilters = (filters: any) => {
     console.log('Applied Filters:', filters);

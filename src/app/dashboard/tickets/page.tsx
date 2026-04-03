@@ -84,6 +84,7 @@ import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-t
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { ticketRows } from 'src/app/dashboard/tickets/table-data/ticket-table';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
+import { useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
@@ -203,16 +204,11 @@ const Page = () => {
   const [isArchiveSingleOpen, setArchiveSingleOpen] = useState(false);
   const [isMenuButtonText, setMenuButtonText] = useState<string>('All');
   const openProjectBtn = Boolean(anchorProjectBtn);
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
 
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = useState<GridDensity>(storedGridDensity as GridDensity);
+  const [density, setDensity] = useGridDensity();
 
-  const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = useState(true);
-
-  const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
+  const { filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl, isFilterActive, setFilterActive } = useFilterPanel();
   const showPagination = ticketRows.length >= 100; // Determine if pagination should be shown
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {

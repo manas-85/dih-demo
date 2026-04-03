@@ -103,7 +103,7 @@ import { CustomToolbarDrawer } from 'src/custom-components/custom-datagridpro/cu
 import { blue, green, indigo, purple, success, info, warning, error } from 'src/theme/colors';
 import { locationRowsV2 } from 'src/app/dashboard/locations/table-data/locations_v2';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats } from '@/custom-hooks';
 //import { LocationsMapBox } from 'src/sections/dashboard/logistics/locations-mapBox';
 // Dynamic import for Google Maps - loads only when Map View is active (~300KB saved on initial load)
 // Reference: AGENTS.md Section 2.4 - Dynamic Imports for Heavy Components
@@ -285,7 +285,7 @@ const Page = () => {
   const isMounted = useMounted();
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
+  const { dateFormat: storedDateFormat } = useDateTimeFormats();
   const loading = useLoadingDelay(1000);
   const { setComponent } = useUI<UiContextType>();
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);

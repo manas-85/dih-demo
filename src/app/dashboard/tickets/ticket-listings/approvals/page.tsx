@@ -108,7 +108,7 @@ import {
   dataGridStylesDrawerMediaView,
   dataGridStylesListView,
 } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import type { File } from 'src/components/file-dropzone';
@@ -236,11 +236,9 @@ const Page = () => {
   const mobileSize = useMediaQuery(theme.breakpoints.down(431));
   // .... Responsiveness Media Query declaration Ends ....
 
-  // .... Getting Values from Local Storage Starts ....
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM';
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase();
-  // .... Getting Values from Local Storage Ends ....
+  // .... Getting Values from Local Storage ....
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
 
   const [isStoredTicketID, setStoredTicketID] = useState<string>('');
   const [isWorkflowType, setWorkflowType] = useState<string>('');
@@ -253,7 +251,6 @@ const Page = () => {
   const [isMenuButtonText, setMenuButtonText] = useState<string>('All');
   const openProjectBtn = Boolean(anchorProjectBtn);
   const [bulkFormReset, setBulkFormReset] = useState<boolean>(false);
-  const [density, setDensity] = useState<GridDensity>(storedGridDensity as GridDensity);
   const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = useState(true);
   const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);

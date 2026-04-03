@@ -67,7 +67,7 @@ import Link from '@mui/material/Link';
 import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
 import { useRouter } from 'src/lib/hooks/use-router';
-import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
+import { GridColDef } from '@mui/x-data-grid-pro';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import {
   AvatarBackgroundColor,
@@ -91,22 +91,10 @@ import { rowsV2 } from 'src/app/dashboard/locations/table-data/tasks-v2';
 // import TaskBoardView from 'src/sections/dashboard/locations/boardview/board-view';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
-import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
-  FilterCategoryMapping,
-  QuickFilterType,
-  filterHeaderType,
-} from 'src/custom-components/custom-filter-view/custom-filter-view';
+import AdvancedFiltersPanel from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { useParams } from 'next/navigation';
-
-type AppliedFilters = {
-  ticketType: string[];
-  workflow: string[];
-  status: string[];
-  assignedTo: string[];
-  createdBy: string[];
-  priority: string[];
-};
+import { useGridDensity, useDateTimeFormats, useFilterPanel, useMenuAnchor } from '@/custom-hooks';
+import { useFilterCategories } from '@/app/dashboard/locations/hooks';
 
 const users = [
   { id: 1, name: 'Ali Amjad', avatar: 'https://example.com/avatar1.jpg' },
@@ -123,18 +111,14 @@ const Page = () => {
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
   const loading = useLoadingDelay(1000);
-  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
 
   const [Togglebar, setTogglebar] = React.useState<Array<number>>([1]);
 
   const iconAnchorOptions = React.useRef<ElementRef<'button'>>(null);
   const [openOptions, setOpenOptions] = React.useState(false);
 
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
-
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
 
   const [anchorGroupBtn, setAnchorGroupBtn] = React.useState<null | HTMLElement>(null);
   const openGroupBtn = Boolean(anchorGroupBtn);
@@ -154,207 +138,76 @@ const Page = () => {
   const [CalenderView, setCalenderView] = React.useState<boolean>(false);
 
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
-  const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
-  const openProjectBtn = Boolean(anchorProjectBtn);
+  const projectMenu = useMenuAnchor();
 
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
+  const {
+    openAdvanceFilters, isDocktToLeft, advancedFiltersPanelRef,
+    filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl,
+    isFilterActive, setFilterActive,
+    onCustomFilterButtonClick, handleCloseAdvanceFilters, handleDockChange,
+  } = useFilterPanel();
 
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
   const showPagination = rowsV2.length >= 100; // Determine if pagination should be shown
 
   const [openSort, setOpenSort] = React.useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
-  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
-  const [status, setStatus] = useState<filterHeaderType[]>([]);
-  const [ticketsType, setTicketsType] = useState<filterHeaderType[]>([]);
-  const [assignedTo, setAssignedTo] = useState<filterHeaderType[]>([]);
-  const [createdBy, setCreatedBy] = useState<filterHeaderType[]>([]);
-  const [workflow, setWorkflow] = useState<filterHeaderType[]>([]);
-  const [priorityFilter, setPriorityFilter] = useState<filterHeaderType[]>([]);
+  const TASKS_FILTER_CATEGORIES = useMemo(() => [
+    { name: 'Ticket Type', fieldType: 'text' as const },
+    { name: 'Workflow', fieldType: 'text' as const },
+    { name: 'Priority', fieldType: 'text' as const },
+    { name: 'Status', fieldType: 'text' as const },
+    { name: 'Assigned To', fieldType: 'dropdown' as const },
+    { name: 'Created By', fieldType: 'dropdown' as const },
+  ], []);
 
-  const [selectedDropdownValue, setSelectedDropdownValue] = useState<{
-    [key: string]: filterHeaderType[]; // Assuming filterHeaderType is your type for selected values
-  }>({
-    'Assigned To': [], // Initially empty
-    'Created By': [],
-  });
-
-  const [initialTicketsType, setInitialTicketsType] = useState<filterHeaderType[]>([]);
-  const [initialStatus, setInitialStatus] = useState<filterHeaderType[]>([]);
-  const [initialAssignedTo, setInitialAssignedTo] = useState<filterHeaderType[]>([]);
-  const [initialCreatedBy, setInitialCreatedBy] = useState<filterHeaderType[]>([]);
-  const [initialWorkflow, setInitialWorkflow] = useState<filterHeaderType[]>([]);
-  const [initialPriorityFilter, setInitialPriorityFilter] = useState<filterHeaderType[]>([]);
-
-  const [appliedFilters, setAppliedFilters] = useState({
-    ticketType: [],
-    status: [],
-    assignedTo: [],
-    createdBy: [],
-    workflow: [],
-    priority: [],
-  });
-
-  const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
-    setSelectedDropdownValue(prevValues => ({
-      ...prevValues,
-      [categoryName]: newValue, // Update the selectedValue for the specific category
-    }));
-  };
-
-  const categoryMapping: { [key: string]: FilterCategoryMapping } = {
-    'Ticket Type': {
-      name: 'Ticket Type',
-      items: ticketsType,
-      onChange: setTicketsType,
-      isExpanded: true,
-      fieldType: 'text',
-    },
-    Workflow: {
-      name: 'Workflow',
-      items: workflow,
-      onChange: setWorkflow,
-      isExpanded: true,
-      fieldType: 'text',
-    },
-    Priority: {
-      name: 'Priority',
-      items: priorityFilter,
-      onChange: setPriorityFilter,
-      isExpanded: true,
-      fieldType: 'text',
-    },
-    Status: {
-      name: 'Status',
-      items: status,
-      onChange: setStatus,
-      isExpanded: true,
-      fieldType: 'text',
-    },
-    'Assigned To': {
-      name: 'Assigned To',
-      items: assignedTo,
-      onChange: setAssignedTo,
-      selectedDropdownValue: selectedDropdownValue['Assigned To'], // Use selectedValues state
-      setSelectedDropdownValue: handleDropdownValueChange('Assigned To'), // Use the generic handler
-      isExpanded: true,
-      fieldType: 'dropdown',
-    },
-    'Created By': {
-      name: 'Created By',
-      items: createdBy,
-      onChange: setCreatedBy,
-      selectedDropdownValue: selectedDropdownValue['Created By'], // Use selectedValues state
-      setSelectedDropdownValue: handleDropdownValueChange('Created By'), // Use the generic handler
-      isExpanded: true,
-      fieldType: 'dropdown',
-    },
-  };
+  const {
+    appliedFilters,
+    setAppliedFilters,
+    appliedFilterCount,
+    handleApplyFilters,
+    resetFilters: resetFilterCategories,
+    filterCategories,
+    categoryItems,
+    setCategoryItems,
+    initializeCategories,
+    selectedDropdownValue,
+    handleDropdownValueChange,
+  } = useFilterCategories(TASKS_FILTER_CATEGORIES, advancedFiltersPanelRef);
 
   // Memoize customFilteredRows to avoid unnecessary recalculations
   const customFilteredRows = useMemo(() => {
-    console.log('appliedFilters', appliedFilters);
     return rowsV2.filter(row => {
       let matches = true;
 
-      // if (appliedFilters?.ticketID?.length > 0) {
-      //   matches = matches && appliedFilters.ticketID.some((ticketID) => row.ticket === ticketID);
-      // }
-
-      if (appliedFilters?.ticketType?.length > 0) {
-        matches = matches && appliedFilters.ticketType?.some(type => row.type.includes(type));
+      if (appliedFilters?.['ticketType']?.length > 0) {
+        matches = matches && appliedFilters['ticketType']?.some((type: string) => row.type.includes(type));
       }
 
-      if (appliedFilters?.status?.length > 0) {
-        matches = matches && appliedFilters.status?.some(status => row.tag === status);
+      if (appliedFilters?.['status']?.length > 0) {
+        matches = matches && appliedFilters['status']?.some((status: string) => row.tag === status);
       }
 
-      if (appliedFilters?.assignedTo?.length > 0) {
-        matches = matches && appliedFilters.assignedTo?.some(assignedTo => row.assignedTo.includes(assignedTo));
+      if (appliedFilters?.['assignedTo']?.length > 0) {
+        matches = matches && appliedFilters['assignedTo']?.some((assignedTo: string) => row.assignedTo.includes(assignedTo));
       }
 
-      if (appliedFilters?.createdBy?.length > 0) {
-        matches = matches && appliedFilters.createdBy?.some(createdBy => row.createdBy.includes(createdBy));
+      if (appliedFilters?.['createdBy']?.length > 0) {
+        matches = matches && appliedFilters['createdBy']?.some((createdBy: string) => row.createdBy.includes(createdBy));
       }
 
-      if (appliedFilters?.workflow?.length > 0) {
-        matches = matches && appliedFilters.workflow?.some(workflow => row.workflow === workflow);
+      if (appliedFilters?.['workflow']?.length > 0) {
+        matches = matches && appliedFilters['workflow']?.some((workflow: string) => row.workflow === workflow);
       }
 
-      if (appliedFilters?.priority?.length > 0) {
-        matches = matches && appliedFilters.priority?.some(priority => row.priority === priority);
+      if (appliedFilters?.['priority']?.length > 0) {
+        matches = matches && appliedFilters['priority']?.some((priority: string) => row.priority === priority);
       }
       return matches;
     });
-  }, [appliedFilters]); // Memoize to avoid recomputation unless ticketRows or appliedFilters change
-
-  const resetFilters = () => {
-    console.log('reset filters');
-    setAppliedFilters({
-      ticketType: [],
-      status: [],
-      assignedTo: [],
-      createdBy: [],
-      workflow: [],
-      priority: [],
-    });
-    // Reset filters to their initial state
-    setStatus(initialStatus);
-    setTicketsType(initialTicketsType);
-    setAssignedTo(initialAssignedTo);
-    setCreatedBy(initialCreatedBy);
-    setWorkflow(initialWorkflow);
-    setPriorityFilter(initialPriorityFilter);
-
-    if (advancedFiltersPanelRef.current) {
-      console.log('clear all clicked');
-      // Call handleClearAll from AdvancedFiltersPanel
-      advancedFiltersPanelRef.current.handleClearAll();
-    }
-  };
-
-  const appliedFilterCount = useMemo(() => {
-    let count = 0;
-
-    Object.keys(appliedFilters).forEach(key => {
-      const filterValue = appliedFilters[key as keyof AppliedFilters];
-
-      if (Array.isArray(filterValue) && filterValue.length > 0) {
-        count += filterValue.length; // Count each individual filter in the array
-      } else if (filterValue && !Array.isArray(filterValue)) {
-        count += 1; // Count date or other non-array filters as 1
-      }
-    });
-    return count;
   }, [appliedFilters]);
 
-  const onCustomFilterButtonClick = () => {
-    console.log('Custom button clicked');
-    // setOnFilterClick(true);
-    setOpenAdvanceFilters(true); // Open the advanced filters panel
-  };
-
-  const handleCloseAdvanceFilters = () => {
-    //setOnFilterClick(false);
-    setOpenAdvanceFilters(false);
-    if (advancedFiltersPanelRef.current) {
-      // Call resetTabValue from AdvancedFiltersPanel
-      advancedFiltersPanelRef.current.resetTabValue();
-    }
-  };
-
-  const handleDockChange = (isDockedToLeft: boolean) => {
-    setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
-  };
-
-  const handleApplyFilters = (filters: any) => {
-    console.log('Applied Filters:', filters);
-    setAppliedFilters(filters);
-  };
+  const resetFilters = resetFilterCategories;
 
   const ToggleClicks = (id: number) => {
     let newTogglebar = [...Togglebar];
@@ -382,7 +235,7 @@ const Page = () => {
     setAnchorGroupBtn(null);
     setAnchorSortBtn(null);
     setAnchorOptions(null);
-    setAnchorProjectBtn(null);
+    projectMenu.handleClose();
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
     hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
@@ -421,7 +274,7 @@ const Page = () => {
   };
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
-    setAnchorProjectBtn(event.currentTarget);
+    projectMenu.handleClick(event);
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
       if (currentRow) {
@@ -688,13 +541,9 @@ const Page = () => {
                     },
                   }}
                 >
-                  {params.value.map((user: any, index: number) => {
-                    console.log(avatarBackgroundColors);
-                    return (
-                      <>
-                        <Tooltip title={user}>
+                  {params.value.map((user: any, index: number) => (
+                        <Tooltip key={index} title={user}>
                           <Avatar
-                            className={'Class-' + index}
                             sx={{
                               width: '25px',
                               height: '25px',
@@ -704,15 +553,11 @@ const Page = () => {
                             {...stringAvatar(user)}
                           />
                         </Tooltip>
-                      </>
-                    );
-                  })}
+                  ))}
                 </AvatarGroup>
               ) : (
-                params.value.map((user: any, index: number) => {
-                  return (
-                    <>
-                      <Box>
+                params.value.map((user: any, index: number) => (
+                    <Box key={index}>
                         <Stack direction="row" gap={1} alignItems="center">
                           <Avatar
                             sx={{
@@ -726,9 +571,7 @@ const Page = () => {
                           {user}
                         </Stack>
                       </Box>
-                    </>
-                  );
-                })
+                ))
               )}
             </>
           )}
@@ -808,13 +651,9 @@ const Page = () => {
                     },
                   }}
                 >
-                  {params.value.map((user: any, index: number) => {
-                    console.log(avatarBackgroundColors);
-                    return (
-                      <>
-                        <Tooltip title={user}>
+                  {params.value.map((user: any, index: number) => (
+                        <Tooltip key={index} title={user}>
                           <Avatar
-                            className={'Class-' + index}
                             sx={{
                               width: '25px',
                               height: '25px',
@@ -824,15 +663,11 @@ const Page = () => {
                             {...stringAvatar(user)}
                           />
                         </Tooltip>
-                      </>
-                    );
-                  })}
+                  ))}
                 </AvatarGroup>
               ) : (
-                params.value.map((user: any, index: number) => {
-                  return (
-                    <>
-                      <Box>
+                params.value.map((user: any, index: number) => (
+                    <Box key={index}>
                         <Stack direction="row" gap={1} alignItems="center">
                           <Avatar
                             sx={{
@@ -846,9 +681,7 @@ const Page = () => {
                           {user}
                         </Stack>
                       </Box>
-                    </>
-                  );
-                })
+                ))
               )}
             </>
           )}
@@ -946,28 +779,6 @@ const Page = () => {
     // },
   ];
 
-  //   ------------------------------------------------------ filterCategories Function ------------------------------------------------
-
-  // Function to create filterCategories based on columns order
-  const filterCategories: FilterCategoryMapping[] = columns
-    .map(column => {
-      const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
-      if (category) {
-        return {
-          name: category.name,
-          items: category.items || [], // For checkbox-based categories
-          value: category.value || null, // For date-based categories
-          onChange: category.onChange,
-          isExpanded: category.isExpanded,
-          selectedDropdownValue: category.selectedDropdownValue || [],
-          setSelectedDropdownValue: category.setSelectedDropdownValue,
-          fieldType: category.fieldType,
-        };
-      }
-      return null; // Skip columns that don't have a matching category
-    })
-    .filter(Boolean) as FilterCategoryMapping[]; // Filter out null values
-
   //   --------------------------------------------------------------------------------------------------------
 
   const isMounted = useMounted();
@@ -1047,28 +858,15 @@ const Page = () => {
         }))
         .sort((a, b) => a.label.localeCompare(b.label)); // Sort alphabetically by label
 
-    // Convert maps to arrays and update state
-    const statusArray = mapToArray(statusCountMap);
-    const ticketsTypeArray = mapToArray(ticketsTypeCountMap);
-    const assigneesArray = mapToArray(assignedToMap);
-    const createdByArray = mapToArray(createdByMap);
-    const workflowArray = mapToArray(workFlowCountMap);
-    const priorityFilterArray = mapToArray(priorityCountMap);
-
-    setStatus(statusArray);
-    setTicketsType(ticketsTypeArray);
-    setAssignedTo(assigneesArray);
-    setCreatedBy(createdByArray);
-    setWorkflow(workflowArray);
-    setPriorityFilter(priorityFilterArray);
-
-    // Store initial states
-    setInitialStatus(statusArray);
-    setInitialTicketsType(ticketsTypeArray);
-    setInitialAssignedTo(assigneesArray);
-    setInitialCreatedBy(createdByArray);
-    setInitialWorkflow(workflowArray);
-    setInitialPriorityFilter(priorityFilterArray);
+    // Convert maps to arrays and initialize via hook
+    initializeCategories({
+      'Ticket Type': mapToArray(ticketsTypeCountMap),
+      'Workflow': mapToArray(workFlowCountMap),
+      'Priority': mapToArray(priorityCountMap),
+      'Status': mapToArray(statusCountMap),
+      'Assigned To': mapToArray(assignedToMap),
+      'Created By': mapToArray(createdByMap),
+    });
   }, []);
 
   useEffect(() => {
@@ -4217,8 +4015,8 @@ const Page = () => {
             </Card>
             <Menu
               id="project-menu"
-              anchorEl={anchorProjectBtn}
-              open={openProjectBtn}
+              anchorEl={projectMenu.anchorEl}
+              open={projectMenu.open}
               onClose={() => {
                 handleClose();
               }}

@@ -694,8 +694,6 @@ const Page = () => {
 
   const handleCreate = () => {
     if (hasEmptyFields) {
-      console.log('Some required fields are still empty.');
-
       // Mark empty fields as touched to show validation errors
       setAllFieldsTouched(assetCreationFields, formikAssetCreation);
       setAllFieldsTouched(otherDetailFields, formikOtherDetails);
@@ -704,7 +702,6 @@ const Page = () => {
     } else {
       setOnEmptySave(false);
       setDialogOpen(true);
-      console.log('All required fields are filled. Proceeding to save.');
     }
   };
 
@@ -720,11 +717,9 @@ const Page = () => {
       return;
     }
     try {
-      console.error('success');
       toast.success('Location Successfully Created');
       router.push(paths.dashboard.locations.index);
     } catch (err) {
-      console.error('err');
       toast.error('Something went wrong!');
       helpers.setStatus({ success: false });
       helpers.setErrors({ submit: err.message });
@@ -814,12 +809,10 @@ const Page = () => {
       .map(field => field.label); // Map each filtered field to its label
 
     setEmptyFields(emptyAssetCreationFields);
-    console.log('emptyAssetCreationFields', emptyAssetCreationFields);
     const emptyOtherDetailFields = otherDetailFields
       .filter(field => (field.value === '' || field.value === null || field.value === undefined) && field.required)
       .map(field => field.label);
     setEmptyOtherDetailsFields(emptyOtherDetailFields);
-    console.log('emptyOtherDetailFields', emptyOtherDetailFields);
     if (hasEmptyFields && onEmptySave) {
       setOnEmptySave(true);
     } else {
