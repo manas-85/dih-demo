@@ -93,6 +93,7 @@ export const paths = {
       fleet: '/dashboard/logistics/fleet',
     },
     mail: '/dashboard/mail',
+    orchestrator:'/dashboard/orchestrator',
     aiAugment: '/dashboard/ai-augment',
     aiPlatform: '/dashboard/ai-platform',
     augmentInsight: '/dashboard/augment-insight',

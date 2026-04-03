@@ -1,0 +1,47 @@
+import React, { FC } from 'react';
+
+import Stack from '@mui/material/Stack';
+import { Typography } from '@mui/material';
+
+import { usePathname } from 'src/lib/hooks/use-pathname';
+
+interface NavInfoProps {
+  title?: React.ReactNode;
+  onCreate?: () => void;
+  showProjectInfo?: boolean;
+  subTitle?: string;
+}
+
+const NavInfo: FC<NavInfoProps> = (props) => {
+  const paths = usePathname();
+  const pathNames = paths.split('/').filter((path) => path);
+  const { title = pathNames[pathNames.length - 1], onCreate, showProjectInfo, subTitle } = props;
+
+  return (
+    <>
+      <Stack
+        direction="column"
+        alignItems="start"
+      >
+        <Typography
+          variant="h5"
+          color="text.primary"
+          textTransform="capitalize"
+        >
+          {title}
+        </Typography>
+        {showProjectInfo && (
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ pr: 2 }}
+          >
+            {subTitle}
+          </Typography>
+        )}
+      </Stack>
+    </>
+  );
+};
+
+export default NavInfo;
