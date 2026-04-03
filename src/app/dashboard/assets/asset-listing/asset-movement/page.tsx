@@ -35,7 +35,7 @@ import {
   ListItemText,
 } from '@mui/material';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
-import React, { useEffect, ElementRef, useState, useCallback, useRef } from 'react';
+import React, { useEffect, ElementRef, useState, useCallback } from 'react';
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -44,7 +44,6 @@ import {
   GridColDef,
   useGridApiRef,
   GridRowSelectionModel,
-  GridDensity,
   GridFilterModel,
   GRID_CHECKBOX_SELECTION_COL_DEF,
   GridRenderEditCellParams,
@@ -102,7 +101,7 @@ import { RouterLink } from 'src/components/router-link';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker/DatePicker';
@@ -116,7 +115,6 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { faFlag, faFlagPennant } from '@fortawesome/pro-solid-svg-icons';
 import { useDialog } from 'src/lib/hooks/use-dialog';
 import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
   FilterCategoryMapping,
   QuickFilterType,
   filterHeaderType,
@@ -150,8 +148,6 @@ const Page = () => {
   const { showSnackbar } = useUI();
   const theme = useTheme();
   const AssetAssignDialog = useDialog();
-  // const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef1>(null);
-  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
@@ -164,16 +160,14 @@ const Page = () => {
   const [isMenuButtonText, setMenuButtonText] = useState<string>('All');
   const openProjectBtn = Boolean(anchorProjectBtn);
   const [bulkFormReset, setBulkFormReset] = useState<boolean>(false);
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
-
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = useState<GridDensity>(storedGridDensity as GridDensity);
-
-  const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = useState(true);
-
-  const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
+  const {
+    advancedFiltersPanelRef,
+    filterButtonEl, setFilterButtonEl,
+    columnsButtonEl, setColumnsButtonEl,
+    isFilterActive, setFilterActive,
+  } = useFilterPanel();
   const showPagination = rows.length >= 100; // Determine if pagination should be show
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {

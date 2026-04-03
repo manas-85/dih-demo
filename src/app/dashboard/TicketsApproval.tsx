@@ -44,7 +44,7 @@ import {
 } from '@mui/material';
 import NextLink from 'next/link';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
-import React, { useEffect, ElementRef, useState, useCallback, useRef } from 'react';
+import React, { useEffect, ElementRef, useState } from 'react';
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -88,7 +88,7 @@ import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-t
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar-drawers';
 import { approvalsTicketRows } from '../dashboard/tickets/table-data/ticket-table';
 import { dataGridStylesDrawerListView, dataGridStylesDrawerMediaView, dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import type { File } from 'src/components/file-dropzone';
@@ -99,7 +99,6 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { faFlag, faFlagPennant } from '@fortawesome/pro-solid-svg-icons';
 
 import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
   FilterCategoryMapping,
   QuickFilterType,
   filterHeaderType,
@@ -191,7 +190,17 @@ const TicketsApproval = () => {
   const { setComponent } = useUI<UiContextType>();
   const router = useRouter();
   const { showSnackbar } = useUI();
-  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
+  const {
+    openAdvanceFilters,
+    isDocktToLeft,
+    advancedFiltersPanelRef,
+    filterButtonEl, setFilterButtonEl,
+    columnsButtonEl, setColumnsButtonEl,
+    isFilterActive, setFilterActive,
+    onCustomFilterButtonClick: openFilterPanel,
+    handleCloseAdvanceFilters,
+    handleDockChange,
+  } = useFilterPanel();
   const loading = useLoadingDelay(1000);
   const [isTableLoading, setTableLoading] = useState<boolean>(false);
 
@@ -204,11 +213,10 @@ const TicketsApproval = () => {
   const mobileSize = useMediaQuery(theme.breakpoints.down(500));
   // .... Responsiveness Media Query declaration Ends ....
 
-  // .... Getting Values from Local Storage Starts ....
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM';
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase();
-  // .... Getting Values from Local Storage Ends ....
+  // .... Getting Values from Custom Hooks Starts ....
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
+  // .... Getting Values from Custom Hooks Ends ....
 
   const [selectedRows, setSelectedRows] = React.useState<GridRowSelectionModel>([]);
   const [checkboxSelectionVisibleOnly, setCheckboxSelectionVisibleOnly] = React.useState(true);
@@ -232,12 +240,7 @@ const TicketsApproval = () => {
   const [isMenuButtonText, setMenuButtonText] = useState<string>('All');
   const openProjectBtn = Boolean(anchorProjectBtn);
   const [bulkFormReset, setBulkFormReset] = useState<boolean>(false);
-  const [density, setDensity] = useState<GridDensity>(storedGridDensity as GridDensity);
-  const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = useState(true);
-  const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
   const showPagination = approvalsTicketRows.length >= 100; // Determine if pagination should be shown
-  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
   const [approvalCategory, setApprovalCategory] = useState<filterHeaderType[]>([]); // Specify the type here
   const [status, setStatus] = useState<filterHeaderType[]>([]);
   const [ticketsType, setTicketsType] = useState<filterHeaderType[]>([]);
@@ -273,7 +276,6 @@ const TicketsApproval = () => {
   const [activeRows, setActiveRows] = useState(filteredRows);
   const [useCustomFilters, setUseCustomFilters] = useState(false);
   const [isShow, setShow] = useState(true);
-  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
   const [buttonLoading, setButtonLoading] = React.useState(false);
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
   const [detailDrawer, setDetailDrawer] = React.useState(false);
@@ -465,22 +467,8 @@ const TicketsApproval = () => {
     preventPanelOpen = true; // Set the flag to prevent panel opening
   };
 
-  const handleDockChange = (isDockedToLeft: boolean) => {
-    setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
-  };
   const handleDrawerClose = () => {
     setDraweropen(false);
-  };
-
-  const handleCloseAdvanceFilters = () => {
-    setOpenAdvanceFilters(false);
-    console.log('advancedFiltersPanelRef ', advancedFiltersPanelRef.current);
-
-    if (advancedFiltersPanelRef.current) {
-      // Call resetTabValue from AdvancedFiltersPanel
-      advancedFiltersPanelRef.current.resetTabValue();
-    }
   };
 
   let preventPanelOpen = false; // Declare flag outside to track the state across clicks
@@ -488,9 +476,8 @@ const TicketsApproval = () => {
   const onCustomFilterButtonClick = () => {
     // Only open the filter panel if the close button wasn't clicked
     if (!preventPanelOpen) {
-      console.log('Custom button clicked');
       setUseCustomFilters(true);
-      setOpenAdvanceFilters(true); // Open the advanced filters panel
+      openFilterPanel(); // Open the advanced filters panel via shared hook
     }
     preventPanelOpen = false; // Reset the flag after the click
   };

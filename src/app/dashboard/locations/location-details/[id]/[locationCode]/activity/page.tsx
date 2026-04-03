@@ -3,7 +3,7 @@
 import { Box, Button, Card, IconButton, MenuItem, Stack, styled, Menu, InputAdornment, Avatar, Skeleton, Typography } from '@mui/material';
 
 import Grid from '@mui/material/Unstable_Grid2';
-import React, { ElementRef, useEffect, useState, useMemo, useRef } from 'react';
+import React, { ElementRef, useEffect, useState, useMemo } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { DataGridPro, GridColDef, GridDensity } from '@mui/x-data-grid-pro';
@@ -36,22 +36,12 @@ import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import BannerComponent from 'src/components/bannercomponent/banner-component';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
-  FilterCategoryMapping,
-  QuickFilterType,
-  filterHeaderType,
-} from 'src/custom-components/custom-filter-view/custom-filter-view';
+import AdvancedFiltersPanel from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { locationsApi } from 'src/app/api/locations';
 import { LocationActivityHistoryResponse, LocationActivityHistoryRequest } from '@/types/location-types';
 import { useParams } from 'next/navigation';
-
-type AppliedFilters = {
-  category: string[];
-  action: string[];
-  performedBy: string[];
-  'date&Time': Date | null;
-};
+import { useGridDensity, useDateTimeFormats, useFilterPanel, useMenuAnchor } from '@/custom-hooks';
+import { useFilterCategories } from '@/app/dashboard/locations/hooks';
 
 const Page = () => {
   const router = useRouter();
@@ -59,16 +49,11 @@ const Page = () => {
   const locationId = params.id as string;
   const locationCode = params?.locationCode as string;
   const loading = useLoadingDelay(1000);
-  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
-  const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
-  const openProjectBtn = Boolean(anchorProjectBtn);
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'USA (HH:MM AM/PM)'; // Default to 'HH:MM XM' if null
-
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  const projectMenu = useMenuAnchor();
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
 
   // API state management
   const [activityData, setActivityData] = useState<LocationActivityHistoryResponse | null>(null);
@@ -92,7 +77,7 @@ const Page = () => {
         sortDescending: sortModel && sortModel.length > 0 ? sortModel[0]?.sort === 'desc' : true,
         sortBy: sortModel[0]?.field === 'dateTime' ? 'Timestamp' : sortModel[0]?.field,
         searchTerm: searchValue,
-        categoryFilter: appliedFilters.category.length > 0 ? appliedFilters.category.join(',') : undefined,
+        categoryFilter: appliedFilters['category'].length > 0 ? appliedFilters['category'].join(',') : undefined,
         ...request,
       });
       setActivityData(response);
@@ -103,75 +88,34 @@ const Page = () => {
     }
   };
 
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
+  const {
+    openAdvanceFilters, isDocktToLeft, advancedFiltersPanelRef,
+    filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl,
+    isFilterActive, setFilterActive,
+    onCustomFilterButtonClick, handleCloseAdvanceFilters, handleDockChange,
+  } = useFilterPanel();
 
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
-  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
-  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
+  const ACTIVITY_FILTER_CATEGORIES = useMemo(() => [
+    { name: 'Category', fieldType: 'text' as const },
+    { name: 'Performed By', fieldType: 'dropdown' as const },
+    { name: 'Date & Time', fieldType: 'date' as const },
+  ], []);
 
-  const [category, setCategory] = useState<filterHeaderType[]>([]); // Specify the type here
-  const [action, setAction] = useState<filterHeaderType[]>([]);
-  const [createdBy, setCreatedBy] = useState<filterHeaderType[]>([]);
-  const [dateFilters, setDateFilters] = useState<{
-    [key: string]: Date | [Date | null, Date | null] | null;
-  }>({
-    'Date & Time': null, // Can handle both single date or date range
-  });
-
-  const [selectedDropdownValue, setSelectedDropdownValue] = useState<{
-    [key: string]: filterHeaderType[]; // Assuming filterHeaderType is your type for selected values
-  }>({
-    'Performed By': [],
-  });
-  const [initialCategory, setInitialCategory] = useState<filterHeaderType[]>([]);
-  const [initialAction, setInitialAction] = useState<filterHeaderType[]>([]);
-  const [initialPerformedBy, setInitialPerformedBy] = useState<filterHeaderType[]>([]);
-
-  // This function updates the specific date filter in the state
-  const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
-    setDateFilters(prevFilters => ({
-      ...prevFilters,
-      [categoryName]: date, // Update the date or date range in the filters
-    }));
-  };
-  const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
-    setSelectedDropdownValue(prevValues => ({
-      ...prevValues,
-      [categoryName]: newValue, // Update the selectedValue for the specific category
-    }));
-  };
-  const categoryMapping: { [key: string]: FilterCategoryMapping } = {
-    Category: {
-      name: 'Category',
-      items: category,
-      onChange: setCategory,
-      isExpanded: true,
-      fieldType: 'text', // Add field type
-    },
-    'Performed By': {
-      name: 'Performed By',
-      items: createdBy,
-      onChange: setCreatedBy,
-      selectedDropdownValue: selectedDropdownValue['Performed By'], // Use selectedValues state
-      setSelectedDropdownValue: handleDropdownValueChange('Performed By'), // Use the generic handler
-      isExpanded: true,
-      fieldType: 'dropdown',
-    },
-    'Date & Time': {
-      name: 'Date & Time',
-      value: dateFilters['Date & Time'], // Use dateFilters for this field
-      onChange: handleDateChange('Date & Time'),
-      fieldType: 'dateTime', // Use 'date' to mark it as a date field
-    }, // No isExpanded for date fields
-  };
-
-  const [appliedFilters, setAppliedFilters] = useState({
-    category: [],
-    action: [],
-    performedBy: [],
-    'date&Time': null,
-  });
+  const {
+    appliedFilters,
+    setAppliedFilters,
+    appliedFilterCount,
+    handleApplyFilters,
+    resetFilters: resetFilterCategories,
+    filterCategories,
+    categoryItems,
+    setCategoryItems,
+    initializeCategories,
+    dateFilters,
+    handleDateChange,
+    selectedDropdownValue,
+    handleDropdownValueChange,
+  } = useFilterCategories(ACTIVITY_FILTER_CATEGORIES, advancedFiltersPanelRef);
 
   // Transform API data to match the expected format
   const transformedRows = useMemo(() => {
@@ -197,64 +141,9 @@ const Page = () => {
   }, [transformedRows, appliedFilters]);
 
   const resetFilters = () => {
-    console.log('reset filters');
-    setAppliedFilters({
-      category: [],
-      action: [],
-      performedBy: [],
-      'date&Time': null,
-    });
-    setCategory(initialCategory);
-    setAction(initialAction);
-    setCreatedBy(initialPerformedBy);
+    resetFilterCategories();
     setSearchValue('');
     setPaginationModel({ page: 0, pageSize: 100 });
-
-    if (advancedFiltersPanelRef.current) {
-      console.log('clear all clicked');
-      // Call handleClearAll from AdvancedFiltersPanel
-      advancedFiltersPanelRef.current.handleClearAll();
-    }
-  };
-
-  const appliedFilterCount = useMemo(() => {
-    let count = 0;
-
-    Object.keys(appliedFilters).forEach(key => {
-      const filterValue = appliedFilters[key as keyof AppliedFilters];
-
-      if (Array.isArray(filterValue) && filterValue.length > 0) {
-        count += filterValue.length; // Count each individual filter in the array
-      } else if (filterValue && !Array.isArray(filterValue)) {
-        count += 1; // Count date or other non-array filters as 1
-      }
-    });
-    return count;
-  }, [appliedFilters]);
-
-  const onCustomFilterButtonClick = () => {
-    console.log('Custom button clicked');
-    // setOnFilterClick(true);
-    setOpenAdvanceFilters(true); // Open the advanced filters panel
-  };
-
-  const handleCloseAdvanceFilters = () => {
-    //setOnFilterClick(false);
-    setOpenAdvanceFilters(false);
-    if (advancedFiltersPanelRef.current) {
-      // Call resetTabValue from AdvancedFiltersPanel
-      advancedFiltersPanelRef.current.resetTabValue();
-    }
-  };
-
-  const handleDockChange = (isDockedToLeft: boolean) => {
-    setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
-  };
-
-  const handleApplyFilters = (filters: any) => {
-    console.log('Applied Filters:', filters);
-    setAppliedFilters(filters);
   };
 
   // Export functionality
@@ -266,7 +155,7 @@ const Page = () => {
       const timezoneOffsetMinutes = new Date().getTimezoneOffset();
       const excelBlob = await locationsApi.exportLocationActivityHistoryToExcel(locationId, {
         searchTerm: searchValue,
-        categoryFilter: appliedFilters.category.length > 0 ? appliedFilters.category.join(',') : undefined,
+        categoryFilter: appliedFilters['category'].length > 0 ? appliedFilters['category'].join(',') : undefined,
         timezoneOffsetMinutes,
       });
 
@@ -287,7 +176,7 @@ const Page = () => {
   };
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
-    setAnchorProjectBtn(event.currentTarget);
+    projectMenu.handleClick(event);
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
       if (currentRow) {
@@ -303,7 +192,7 @@ const Page = () => {
   }
 
   const handleClose = () => {
-    setAnchorProjectBtn(null);
+    projectMenu.handleClose();
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
     hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
@@ -491,28 +380,6 @@ const Page = () => {
     }, */
   ];
 
-  //   ------------------------------------------------------ filterCategories Function ------------------------------------------------
-
-  // Function to create filterCategories based on columns order
-  const filterCategories: FilterCategoryMapping[] = columns
-    .map(column => {
-      const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
-      if (category) {
-        return {
-          name: category.name,
-          items: category.items || [], // For checkbox-based categories
-          value: category.value || null, // For date-based categories
-          onChange: category.onChange,
-          isExpanded: category.isExpanded,
-          selectedDropdownValue: category.selectedDropdownValue || [],
-          setSelectedDropdownValue: category.setSelectedDropdownValue,
-          fieldType: category.fieldType,
-        };
-      }
-      return null; // Skip columns that don't have a matching category
-    })
-    .filter(Boolean) as FilterCategoryMapping[]; // Filter out null values
-
   //   -----------------------------------------------------------------------------------------------------------------
 
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
@@ -574,14 +441,11 @@ const Page = () => {
     const categoryArray = mapToArray(categoryCountMap);
     const actionArray = mapToArray(actionCountMap);
     const performedByArray = mapToArray(performedByCountMap);
-    setCategory(categoryArray);
-    setAction(actionArray);
-    setCreatedBy(performedByArray);
 
-    // Store initial states
-    setInitialCategory(categoryArray);
-    setInitialAction(actionArray);
-    setInitialPerformedBy(performedByArray);
+    initializeCategories({
+      'Category': categoryArray,
+      'Performed By': performedByArray,
+    });
   }, [activityData]);
 
   // Initial data load
@@ -789,8 +653,8 @@ const Page = () => {
       </Stack>
       <Menu
         id='project-menu'
-        anchorEl={anchorProjectBtn}
-        open={openProjectBtn}
+        anchorEl={projectMenu.anchorEl}
+        open={projectMenu.open}
         onClose={() => {
           handleClose();
         }}

@@ -71,7 +71,7 @@ import {
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useFilterPanel } from '@/custom-hooks';
 import Link from 'next/link';
 import {
   getColorByIndex,
@@ -96,13 +96,18 @@ const Page = () => {
   const router = useRouter();
   const [density, setDensity] = React.useState<GridDensity>('compact');
   const [datasetDrawer, setDatasetDrawer] = React.useState(false);
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
+  const {
+    filterButtonEl,
+    setFilterButtonEl,
+    columnsButtonEl,
+    setColumnsButtonEl,
+    isFilterActive,
+    setFilterActive,
+  } = useFilterPanel();
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
   const [rows, setRows] = React.useState<RowData[]>(initialRows);
   const showPagination = rows.length >= 100; // Determine if pagination should be shown
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
+  const { dateFormat: storedDateFormat } = useDateTimeFormats();
   const [mainGridSelectedRows, setMainGridSelectedRows] = React.useState<GridRowSelectionModel>([]);
   const [createDrawer, setCreateDrawer] = React.useState(false);
   const [dialogOpen, setDialogOpen] = React.useState(false);

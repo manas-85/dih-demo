@@ -49,13 +49,12 @@ import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-t
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { ActivityRowsData } from 'src/app/dashboard/ai-agent/details/table-data/activity-log';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 import BannerComponent from 'src/components/bannercomponent/banner-component';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { getInitials } from 'src/lib/utils/get-initials';
 import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
   FilterCategoryMapping,
   QuickFilterType,
   filterHeaderType,
@@ -71,24 +70,27 @@ type AppliedFilters = {
 const Page = () => {
   const router = useRouter();
   const loading = useLoadingDelay(1000);
-  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
+  const {
+    openAdvanceFilters,
+    isDocktToLeft,
+    advancedFiltersPanelRef,
+    filterButtonEl,
+    setFilterButtonEl,
+    columnsButtonEl,
+    setColumnsButtonEl,
+    isFilterActive,
+    setFilterActive,
+    onCustomFilterButtonClick,
+    handleCloseAdvanceFilters,
+    handleDockChange,
+  } = useFilterPanel();
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
   const openProjectBtn = Boolean(anchorProjectBtn);
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
-
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
-
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
-
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
   const showPagination = ActivityRowsData.length >= 100; // Determine if pagination should be shown
-  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
-  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
 
   const [category, setCategory] = useState<filterHeaderType[]>([]); // Specify the type here
   const [action, setAction] = useState<filterHeaderType[]>([]);
@@ -232,26 +234,6 @@ const Page = () => {
     });
     return count;
   }, [appliedFilters]);
-
-  const onCustomFilterButtonClick = () => {
-    console.log('Custom button clicked');
-    // setOnFilterClick(true);
-    setOpenAdvanceFilters(true); // Open the advanced filters panel
-  };
-
-  const handleCloseAdvanceFilters = () => {
-    //setOnFilterClick(false);
-    setOpenAdvanceFilters(false);
-    if (advancedFiltersPanelRef.current) {
-      // Call resetTabValue from AdvancedFiltersPanel
-      advancedFiltersPanelRef.current.resetTabValue();
-    }
-  };
-
-  const handleDockChange = (isDockedToLeft: boolean) => {
-    setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
-  };
 
   const handleApplyFilters = (filters: any) => {
     console.log('Applied Filters:', filters);

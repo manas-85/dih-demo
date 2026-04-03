@@ -28,7 +28,7 @@ import React, { useCallback, useState, useEffect, useRef, useMemo } from 'react'
 import { Scrollbar } from 'src/components/scrollbar';
 import { useRouter } from 'src/lib/hooks/use-router';
 import Link from '@mui/material/Link';
-import { GridColDef, GridDensity, GridPaginationModel, GridSortModel, GridFilterModel } from '@mui/x-data-grid-pro';
+import { GridColDef, GridPaginationModel, GridSortModel, GridFilterModel } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowDownToLine,
@@ -55,7 +55,7 @@ import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui/ui-context';
 import LightGallery from 'lightgallery/react';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 
@@ -91,7 +91,6 @@ import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
   FilterCategoryMapping,
   QuickFilterType,
   filterHeaderType,
@@ -111,28 +110,14 @@ const Page = () => {
   const loading = useLoadingDelay(1000);
   const { showSnackbar } = useUI();
   // const [isDialogOpen, setDialogOpen] = useState(false); // Commented out - Delete functionality not required per AUG-375
-  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
   const openProjectBtn = Boolean(anchorProjectBtn);
   const [selectedFileIdForDeletion, setSelectedFileIdForDeletion] = useState<string | null>(null);
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
 
-  // Use state with useEffect to avoid SSR hydration mismatch with localStorage
-  const [storedDateFormat, setStoredDateFormat] = useState('USA (MM/DD/YYYY)');
-  const [storedTimeFormat, setStoredTimeFormat] = useState('HH:MM XM');
-  const [density, setDensity] = useState<GridDensity>('standard');
-
-  // Load localStorage values after mount to avoid hydration mismatch
-  useEffect(() => {
-    const dateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
-    const timeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM';
-    const gridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase() as GridDensity;
-
-    setStoredDateFormat(dateFormat);
-    setStoredTimeFormat(timeFormat);
-    setDensity(gridDensity);
-  }, []);
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
 
   const [currentTicketCode, setCurrentTicketCode] = useState<string>(params?.ticketCode ? decodeURIComponent(params.ticketCode as string) : '');
   const [currentTicketId, setCurrentTicketId] = useState<string>(params?.ticketId as string);
@@ -158,12 +143,17 @@ const Page = () => {
   const [selectedGalleryItems, setSelectedGalleryItems] = useState<number[]>([]); // Store selected item IDs for Gallery View
   const [switchView, setSwitchView] = useState(true); // Toggle between Grid (false) and Gallery (true) views
 
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
-
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
-  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
-  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
+  const {
+    filterButtonEl, setFilterButtonEl,
+    columnsButtonEl, setColumnsButtonEl,
+    isFilterActive, setFilterActive,
+    openAdvanceFilters,
+    isDocktToLeft,
+    advancedFiltersPanelRef,
+    onCustomFilterButtonClick,
+    handleCloseAdvanceFilters,
+    handleDockChange,
+  } = useFilterPanel();
   // const [title, setTitle] = useState<filterHeaderType[]>([]); // Specify the type here
   const [uploadedBy, setUploadedBy] = useState<filterHeaderType[]>([]);
   const [dateTime, setDateTime] = useState<Date | null>(null);
@@ -509,21 +499,6 @@ const Page = () => {
     });
     return count;
   }, [appliedFilters]);
-
-  const onCustomFilterButtonClick = useCallback(() => {
-    setOpenAdvanceFilters(true);
-  }, []);
-
-  const handleCloseAdvanceFilters = useCallback(() => {
-    setOpenAdvanceFilters(false);
-    if (advancedFiltersPanelRef.current) {
-      advancedFiltersPanelRef.current.resetTabValue();
-    }
-  }, []);
-
-  const handleDockChange = useCallback((isDockedToLeft: boolean) => {
-    setIsDocktToLeft(isDockedToLeft);
-  }, []);
 
   const handleApplyFilters = useCallback((filters: any) => {
     setAppliedFilters(filters);

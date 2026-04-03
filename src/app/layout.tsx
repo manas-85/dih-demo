@@ -69,8 +69,8 @@ const Layout = async (props: LayoutProps) => {
   const settings = await restoreSettings();
 
   return (
-    <html>
-      <head>
+    <html suppressHydrationWarning>
+      <head suppressHydrationWarning>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

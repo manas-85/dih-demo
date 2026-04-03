@@ -57,7 +57,6 @@ import {
   GridToolbarDensitySelector,
   GridToolbarExport,
   GridToolbarQuickFilter,
-  GridDensity,
 } from '@mui/x-data-grid-pro';
 import NextLink from 'next/link';
 import { getInitials } from 'src/lib/utils/get-initials';
@@ -81,6 +80,7 @@ import {
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import LightGallery from 'lightgallery/react';
+import { useGridDensity, useDateTimeFormats } from '@/custom-hooks';
 
 import 'lightgallery/css/lightgallery.css';
 import 'lightgallery/css/lg-zoom.css';
@@ -203,13 +203,11 @@ export const AssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
   };
 
   const { onClose, open = false } = props;
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  const [density, setDensity] = useGridDensity();
 
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
   const [selectedChip, setSelectedChip] = React.useState('All');
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
   const filteredData = selectedChip === 'All' ? DocRows : DocRows.filter(item => item.type === selectedChip);
 
   const [isFilterActive, setFilterActive] = React.useState(true);

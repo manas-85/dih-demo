@@ -25,7 +25,7 @@ import { yellow } from '@mui/material/colors';
 import React, { ElementRef, useEffect } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useRouter } from 'src/lib/hooks/use-router';
-import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
+import { GridColDef } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -41,7 +41,7 @@ import Link from '@mui/material/Link';
 import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
 import LightGallery from 'lightgallery/react';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 
 // import styles
 import 'lightgallery/css/lightgallery.css';
@@ -107,23 +107,21 @@ const Page = () => {
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [isFolderDialogOpen, setFolderDialogOpen] = React.useState(false);
   const { showSnackbar } = useUI();
-  const onInit = () => {
-    console.log('lightGallery has been initialized');
-  };
+  const onInit = () => {};
 
   const anchorOptions = React.useRef<ElementRef<'button'>>(null);
   const [openOptions, setOpenOptions] = React.useState(false);
 
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
-
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
-
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
-
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
+  const {
+    filterButtonEl,
+    setFilterButtonEl,
+    columnsButtonEl,
+    setColumnsButtonEl,
+    isFilterActive,
+    setFilterActive,
+  } = useFilterPanel();
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     setAnchorProjectBtn(event.currentTarget);
@@ -388,7 +386,6 @@ const Page = () => {
         setMediaFolders(response.folders);
       }
     } catch (error) {
-      console.error('Error creating folder:', error);
       showSnackbar('error', 'Failed to create folder');
     }
   };
@@ -411,7 +408,6 @@ const Page = () => {
         setMediaFolders(folderResponse.folders);
       }
     } catch (error) {
-      console.error('Error deleting folder:', error);
       showSnackbar('error', 'Failed to delete folder');
     }
   };
@@ -442,7 +438,6 @@ const Page = () => {
       setSelectedFolderIds([]);
       setRowSelectionModel(false);
     } catch (error) {
-      console.error('Error deleting folders:', error);
       const isPlural = folderIds.length > 1;
       showSnackbar('error', `Failed to delete folder${isPlural ? 's' : ''}`);
     }
@@ -528,7 +523,6 @@ const Page = () => {
           setFilteredMediaFolders(response.folders);
         }
       } catch (error) {
-        console.error('Error fetching media folders:', error);
         showSnackbar('error', 'Failed to load media folders');
       } finally {
         setIsLoadingData(false);
@@ -679,14 +673,12 @@ const Page = () => {
                   {
                     text: 'Change Status',
                     onClick: () => {
-                      console.log('Change Region');
                       handleClose();
                     },
                   },
                   {
                     text: 'Change Start Date',
                     onClick: () => {
-                      console.log('Change Start Date');
                       handleClose();
                     },
                   },
@@ -726,7 +718,6 @@ const Page = () => {
                     showSnackbar('success', `${selectedFolderIds.length === 1 ? 'Folder' : 'Folders'} downloaded successfully.`);
                     setSelectedFolderIds([]);
                   } catch (error) {
-                    console.error('Error downloading folders:', error);
                     showSnackbar('error', 'Failed to download folders');
                   }
                 },
@@ -798,7 +789,6 @@ const Page = () => {
 
               showSnackbar('success', 'Folder downloaded successfully');
             } catch (error) {
-              console.error('Error downloading folder:', error);
               showSnackbar('error', 'Failed to download folder');
             }
           }}

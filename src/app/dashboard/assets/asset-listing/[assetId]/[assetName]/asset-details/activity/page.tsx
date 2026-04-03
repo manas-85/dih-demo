@@ -1,9 +1,9 @@
 'use client';
 
 import { Box, Card, Stack, Avatar, Skeleton, Typography } from '@mui/material';
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { GridColDef, GridDensity, GridSortModel } from '@mui/x-data-grid-pro';
+import { GridColDef, GridSortModel } from '@mui/x-data-grid-pro';
 import { faDownload } from '@fortawesome/pro-light-svg-icons';
 import Breadcrumbs from '@mui/material/Breadcrumbs';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
@@ -25,7 +25,7 @@ import {
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 // import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-assets';
 
@@ -33,7 +33,6 @@ import BannerComponent from 'src/components/bannercomponent/banner-component';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
   FilterCategoryMapping,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
@@ -59,7 +58,14 @@ const Page = () => {
   const loading = useLoadingDelay(1000);
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
-  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
+  const {
+    openAdvanceFilters, advancedFiltersPanelRef,
+    filterButtonEl, setFilterButtonEl,
+    columnsButtonEl, setColumnsButtonEl,
+    isFilterActive, setFilterActive,
+    onCustomFilterButtonClick, handleCloseAdvanceFilters,
+    handleDockChange,
+  } = useFilterPanel();
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
@@ -73,17 +79,8 @@ const Page = () => {
   const [sortModel, setSortModel] = useState<GridSortModel>([]);
   const [searchValue, setSearchValue] = useState('');
 
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'USA (HH:MM AM/PM)'; // Default to 12-hour format with AM/PM
-
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
-
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
-
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
-  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
   const [category, setCategory] = useState<filterHeaderType[]>([]);
   const [createdBy, setCreatedBy] = useState<filterHeaderType[]>([]);
   const [dateFilters, setDateFilters] = useState<{
@@ -224,21 +221,6 @@ const Page = () => {
     });
     return count;
   }, [appliedFilters]);
-
-  const onCustomFilterButtonClick = () => {
-    setOpenAdvanceFilters(true);
-  };
-
-  const handleCloseAdvanceFilters = () => {
-    setOpenAdvanceFilters(false);
-    if (advancedFiltersPanelRef.current) {
-      advancedFiltersPanelRef.current.resetTabValue();
-    }
-  };
-
-  const handleDockChange = () => {
-    // Dock change handler - can be extended if needed
-  };
 
   const handleApplyFilters = (filters: any) => {
     setAppliedFilters(filters);

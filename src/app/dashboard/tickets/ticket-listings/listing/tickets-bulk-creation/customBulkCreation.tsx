@@ -82,7 +82,7 @@ import {
   faFileArrowDown,
   faGears,
 } from '@fortawesome/pro-light-svg-icons';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
 import {
   CustomNoResultOverlay,
@@ -538,8 +538,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
   const [files, setFiles] = useState<File[]>([]);
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = useState<GridDensity>(storedGridDensity as GridDensity);
+  const [density, setDensity] = useGridDensity();
   const [assigneeCount, setAssigneeCount] = React.useState<any | null>(null); // Start with null
   const [progress, setProgress] = React.useState(0);
   const [progressDownload, setProgressDownload] = React.useState(0);
@@ -649,7 +648,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const [ticketFromSelected, setTicketFromSelected] = useState(false);
   const [ticketProjectSelected, setTicketProjectSelected] = useState(false); */
 
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
+  const { dateFormat: storedDateFormat } = useDateTimeFormats();
 
   // ---------------------------------------------------------------------------------------------------------------------------
 

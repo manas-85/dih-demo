@@ -67,7 +67,7 @@ import {
   convertHexToRGBA,
   formatCustomCompleteDate,
 } from 'src/custom-components/reusable-functions/functions';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity } from '@/custom-hooks';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { CustomEditableInputFields } from 'src/custom-components/custom-input-fields/custom-editable-input-fields';
@@ -1463,14 +1463,13 @@ const Page = () => {
   const [allRowSelectionModels, setAllRowSelectionModels] = React.useState<boolean>(false);
   const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = React.useState(true);
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  const [density, setDensity] = useGridDensity();
+  const { dateFormat: storedDateFormat } = useDateTimeFormats();
   const [selectedRows, setSelectedRows] = React.useState<GridRowSelectionModel>([]);
   const [rowDrawerSelectionModel, setRowDrawerSelectionModel] = React.useState<boolean>(false);
   const [allRowDrawerSelection, setAllRowDrawerSelection] = React.useState<boolean>(false);
   const [clearSelectionWarning, setClearSelectionWarning] = React.useState<boolean>(false);
   const [showAllRows, setShowAllRows] = React.useState(true);
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
 
   const [filterModel, setFilterModel] = React.useState<GridFilterModel>({
     items: [

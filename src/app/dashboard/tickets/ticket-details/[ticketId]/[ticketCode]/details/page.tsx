@@ -75,6 +75,7 @@ import type { SxProps, Theme } from '@mui/material/styles';
 import { useUnsavedChanges } from 'src/lib/hooks/use-unsaved-changes';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { faTriangleExclamation } from '@fortawesome/pro-regular-svg-icons';
+import { useDateTimeFormats } from '@/custom-hooks';
 
 /**
  * ============================================================================
@@ -1134,8 +1135,7 @@ const Page = () => {
 
   const [density, setDensity] = React.useState<GridDensity>('standard');
 
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM';
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
 
   const [uploadFileStatus, setUploadFileStatus] = React.useState<boolean>(false);
   const [isUploading, setIsUploading] = React.useState<boolean>(false);

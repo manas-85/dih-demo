@@ -80,7 +80,7 @@ import {
   faFileArrowDown,
   faGears,
 } from '@fortawesome/pro-light-svg-icons';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
 import {
   CustomNoResultOverlay,
@@ -93,7 +93,6 @@ import {
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import {
   GridColDef,
-  GridDensity,
   GridRowSelectionModel,
   GridFilterModel,
   GridPaginationModel,
@@ -292,8 +291,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
   const [files, setFiles] = useState<File[]>([]);
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = useState<GridDensity>(storedGridDensity as GridDensity);
+  const [density, setDensity] = useGridDensity();
   const [assigneeCount, setAssigneeCount] = React.useState<any | null>(null); // Start with null
   const [progress, setProgress] = React.useState(0);
   const [progressDownload, setProgressDownload] = React.useState(0);
@@ -393,7 +391,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const [locationInputValue, setLocationInputValue] = useState('');
   const [selectedLocations, setSelectedLocations] = useState(false);
 
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
+  const { dateFormat: storedDateFormat } = useDateTimeFormats();
 
   // ---------------------------------------------------------------------------------------------------------------------------
 
@@ -420,9 +418,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   );
   const [allRowSelectionModels, setAllRowSelectionModels] = React.useState<boolean>(false);
   const [clearAllRowSelection, setClearAllRowSelection] = React.useState(false);
-  const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = useState(true);
-  const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
+  const {
+    filterButtonEl, setFilterButtonEl,
+    columnsButtonEl, setColumnsButtonEl,
+    isFilterActive, setFilterActive,
+  } = useFilterPanel();
   const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
 
   const [isDocktToLeft, setIsDocktToLeft] = useState(false);

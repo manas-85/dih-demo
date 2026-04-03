@@ -1,7 +1,7 @@
 'use client';
 
 import { Box, Card, MenuItem, Stack, Menu, Avatar, SvgIcon, Tooltip, AvatarGroup, IconButton, Typography, Skeleton, LinearProgress } from '@mui/material';
-import React, { ElementRef, useEffect, useState, useRef, useMemo } from 'react';
+import React, { ElementRef, useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCircleInfo, faClock, faTrash, faCheck, faFile, faAngleDown, faPause } from '@fortawesome/pro-light-svg-icons';
@@ -29,7 +29,7 @@ import {
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
+import { GridColDef } from '@mui/x-data-grid-pro';
 import { projectRowsV2 } from 'src/app/dashboard/my-projects/table-data/projects-table-v2';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
@@ -37,22 +37,10 @@ import { useDialog } from 'src/lib/hooks/use-dialog';
 import Grid from '@mui/material/Unstable_Grid2';
 import { ProjectDetailsDrawer } from 'src/sections/dashboard/locations/project-details-drawer';
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
-import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
-  FilterCategoryMapping,
-  QuickFilterType,
-  filterHeaderType,
-} from 'src/custom-components/custom-filter-view/custom-filter-view';
+import AdvancedFiltersPanel from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { useParams } from 'next/navigation';
-
-type AppliedFilters = {
-  status: string[];
-  project: string[];
-  type: string[];
-  projectOwner: string[];
-  startDate: Date[];
-  endDate: Date[];
-};
+import { useGridDensity, useDateTimeFormats, useFilterPanel, useMenuAnchor } from '@/custom-hooks';
+import { useFilterCategories } from '@/app/dashboard/locations/hooks';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -61,137 +49,64 @@ const Page = () => {
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
   const loading = useLoadingDelay(1000);
-  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const { setComponent } = useUI<UiContextType>();
   const params = useParams();
   const router = useRouter();
   const { showSnackbar } = useUI();
-  const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
+  const projectMenu = useMenuAnchor();
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
-  const openProjectBtn = Boolean(anchorProjectBtn);
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [selectedStatuses, setSelectedStatuses] = React.useState<string[]>([]);
   const ProjectDetailsDialog = useDialog();
 
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  const { dateFormat: storedDateFormat } = useDateTimeFormats();
+  const [density, setDensity] = useGridDensity();
 
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
+  const {
+    openAdvanceFilters, isDocktToLeft, advancedFiltersPanelRef,
+    filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl,
+    isFilterActive, setFilterActive,
+    onCustomFilterButtonClick, handleCloseAdvanceFilters, handleDockChange,
+  } = useFilterPanel();
 
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
   const showPagination = projectRowsV2.length >= 100; // Determine if pagination should be shown
-  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
-  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
 
-  const [project, setProject] = useState<filterHeaderType[]>([]);
-  const [type, setType] = useState<filterHeaderType[]>([]);
-  const [status, setStatus] = useState<filterHeaderType[]>([]);
-  const [projectOwner, setProjectOwner] = useState<filterHeaderType[]>([]);
-  // const [startDate, setStartDate] = useState<Date | null>(null);
-  // const [endDate, setEndDate] = useState<Date | null>(null);
-  const [dateFilters, setDateFilters] = useState<{
-    [key: string]: Date | [Date | null, Date | null] | null;
-  }>({
-    'Start Date': null, // Single date
-    'End Date': null, // Single date
-  });
+  const PROJECT_FILTER_CATEGORIES = useMemo(() => [
+    { name: 'Type', fieldType: 'text' as const },
+    { name: 'Status', fieldType: 'text' as const },
+    { name: 'Start Date', fieldType: 'date' as const },
+    { name: 'End Date', fieldType: 'date' as const },
+  ], []);
 
-  const [initialStatus, setInitialStatus] = useState<filterHeaderType[]>([]);
-  const [initialProject, setInitialProject] = useState<filterHeaderType[]>([]);
-  const [initialType, setInitialType] = useState<filterHeaderType[]>([]);
-  const [initialProjectOwner, setInitialProjectOwner] = useState<filterHeaderType[]>([]);
-
-  const [appliedFilters, setAppliedFilters] = useState<AppliedFilters>({
-    status: [],
-    project: [],
-    type: [],
-    projectOwner: [],
-    startDate: [],
-    endDate: [],
-  });
-
-  const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
-    setDateFilters(prevFilters => ({
-      ...prevFilters,
-      [categoryName]: date, // Update the date or date range in the filters
-    }));
-  };
-
-  const categoryMapping: { [key: string]: FilterCategoryMapping } = {
-    // Project: {
-    //   name: 'Project',
-    //   items: project,
-    //   onChange: setProject,
-    //   isExpanded: true,
-    //   fieldType: 'text', // Text field for Project
-    // },
-    Type: {
-      name: 'Type',
-      items: type,
-      onChange: setType,
-      isExpanded: true,
-      fieldType: 'text', // Text field for Type
-    },
-    Status: {
-      name: 'Status',
-      items: status,
-      onChange: setStatus,
-      isExpanded: true,
-      fieldType: 'text', // Text field for Status
-    },
-    // 'Project Owner': {
-    //   name: 'Project Owner',
-    //   items: projectOwner,
-    //   onChange: setProjectOwner,
-    //   isExpanded: true,
-    //   fieldType: 'text', // Text field for Project Owner
-    // },
-    'Start Date': {
-      name: 'Start Date',
-      value: dateFilters['Start Date'], // Use dateFilters for this field
-      onChange: handleDateChange('Start Date'),
-      fieldType: 'date', // Date field for Start Date
-    },
-    'End Date': {
-      name: 'End Date',
-      value: dateFilters['End Date'], // Use dateFilters for this field
-      onChange: handleDateChange('End Date'),
-      fieldType: 'date', // Date field for End Date
-    },
-  };
+  const {
+    appliedFilters,
+    setAppliedFilters,
+    appliedFilterCount,
+    handleApplyFilters,
+    resetFilters: resetFilterCategories,
+    filterCategories,
+    categoryItems,
+    setCategoryItems,
+    initializeCategories,
+    dateFilters,
+    handleDateChange,
+  } = useFilterCategories(PROJECT_FILTER_CATEGORIES, advancedFiltersPanelRef);
 
   const customFilteredRows = useMemo(() => {
-    console.log('appliedFilters', appliedFilters);
-
     return projectRowsV2.filter(row => {
       let matches = true;
 
-      // Apply status filter
-      if (appliedFilters?.status?.length > 0) {
-        matches = matches && appliedFilters.status?.some(status => row.status === status);
+      if (appliedFilters?.['status']?.length > 0) {
+        matches = matches && appliedFilters['status']?.some((status: string) => row.status === status);
       }
 
-      // Apply project filter
-      if (appliedFilters?.project?.length > 0) {
-        matches = matches && appliedFilters.project?.some(project => row.project === project);
+      if (appliedFilters?.['type']?.length > 0) {
+        matches = matches && appliedFilters['type']?.some((type: string) => row.type === type);
       }
 
-      // Apply type filter
-      if (appliedFilters?.type?.length > 0) {
-        matches = matches && appliedFilters.type?.some(type => row.type === type);
-      }
-
-      // Apply projectOwner filter
-      if (appliedFilters?.projectOwner?.length > 0) {
-        matches = matches && appliedFilters.projectOwner?.some(owner => row.projectOwner.includes(owner));
-      }
-
-      // Apply startDate filter (assumes date comparison logic)
-      if (appliedFilters?.startDate?.length > 0) {
-        const selectedStartDate = new Date(appliedFilters?.startDate[0]);
+      if (appliedFilters?.['startDate']?.length > 0) {
+        const selectedStartDate = new Date(appliedFilters['startDate'][0]);
         matches =
           matches &&
           selectedStartDate.getFullYear() === row.startDate.getFullYear() &&
@@ -199,9 +114,8 @@ const Page = () => {
           selectedStartDate.getDate() === row.startDate.getDate();
       }
 
-      // Apply endDate filter (assumes date comparison logic)
-      if (appliedFilters?.endDate?.length > 0) {
-        const selectedEndDate = new Date(appliedFilters?.endDate[0]);
+      if (appliedFilters?.['endDate']?.length > 0) {
+        const selectedEndDate = new Date(appliedFilters['endDate'][0]);
         matches =
           matches &&
           selectedEndDate.getFullYear() === row.endDate.getFullYear() &&
@@ -213,78 +127,10 @@ const Page = () => {
     });
   }, [appliedFilters]);
 
-  const resetFilters = () => {
-    console.log('reset filters');
-
-    // Reset applied filters to their initial values
-    setAppliedFilters({
-      status: [],
-      project: [],
-      type: [],
-      projectOwner: [],
-      startDate: [], // Reset to empty array to match Date[] type
-      endDate: [], // Reset to empty array to match Date[] type
-    });
-
-    // Reset each filter's state to its initial value
-    setStatus(initialStatus);
-    setProject(initialProject);
-    setType(initialType);
-    setProjectOwner(initialProjectOwner);
-
-    // Reset start and end dates to null
-    // setStartDate(null);
-    // setEndDate(null);
-
-    // If there is an advanced filters panel, clear all filters there as well
-    if (advancedFiltersPanelRef.current) {
-      console.log('clear all clicked');
-      advancedFiltersPanelRef.current.handleClearAll(); // Call handleClearAll from AdvancedFiltersPanel
-    }
-  };
-
-  const appliedFilterCount = useMemo(() => {
-    let count = 0;
-
-    Object.keys(appliedFilters).forEach(key => {
-      const filterValue = appliedFilters[key as keyof AppliedFilters];
-
-      if (Array.isArray(filterValue) && filterValue.length > 0) {
-        count += filterValue.length; // Count each individual filter in the array
-      } else if (filterValue && !Array.isArray(filterValue)) {
-        count += 1; // Count date or other non-array filters as 1
-      }
-    });
-    return count;
-  }, [appliedFilters]);
-
-  const onCustomFilterButtonClick = () => {
-    console.log('Custom button clicked');
-    // setOnFilterClick(true);
-    setOpenAdvanceFilters(true); // Open the advanced filters panel
-  };
-
-  const handleCloseAdvanceFilters = () => {
-    //setOnFilterClick(false);
-    setOpenAdvanceFilters(false);
-    if (advancedFiltersPanelRef.current) {
-      // Call resetTabValue from AdvancedFiltersPanel
-      advancedFiltersPanelRef.current.resetTabValue();
-    }
-  };
-
-  const handleDockChange = (isDockedToLeft: boolean) => {
-    setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
-  };
-
-  const handleApplyFilters = (filters: any) => {
-    console.log('Applied Filters:', filters);
-    setAppliedFilters(filters);
-  };
+  const resetFilters = resetFilterCategories;
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
-    setAnchorProjectBtn(event.currentTarget);
+    projectMenu.handleClick(event);
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
       if (currentRow) {
@@ -294,7 +140,7 @@ const Page = () => {
   };
 
   const handleClose = () => {
-    setAnchorProjectBtn(null);
+    projectMenu.handleClose();
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
     hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
@@ -540,13 +386,9 @@ const Page = () => {
                     },
                   }}
                 >
-                  {params.value.map((user: any, index: number) => {
-                    console.log(avatarBackgroundColors);
-                    return (
-                      <>
-                        <Tooltip title={user}>
+                  {params.value.map((user: any, index: number) => (
+                        <Tooltip key={index} title={user}>
                           <Avatar
-                            className={'Class-' + index}
                             sx={{
                               width: '25px',
                               height: '25px',
@@ -556,15 +398,11 @@ const Page = () => {
                             {...stringAvatar(user)}
                           />
                         </Tooltip>
-                      </>
-                    );
-                  })}
+                  ))}
                 </AvatarGroup>
               ) : (
-                params.value.map((user: any, index: number) => {
-                  return (
-                    <>
-                      <Box>
+                params.value.map((user: any, index: number) => (
+                    <Box key={index}>
                         <Stack direction='row' gap={1} alignItems='center'>
                           <Avatar
                             sx={{
@@ -578,9 +416,7 @@ const Page = () => {
                           {user}
                         </Stack>
                       </Box>
-                    </>
-                  );
-                })
+                ))
               )}
             </>
           )}
@@ -682,26 +518,6 @@ const Page = () => {
       ),
     }, */
   ];
-  //   ------------------------------------------------------ filterCategories Function ------------------------------------------------
-
-  // Function to create filterCategories based on columns order
-  const filterCategories: FilterCategoryMapping[] = columns
-    .map(column => {
-      const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
-      if (category) {
-        return {
-          name: category.name,
-          items: category.items || [], // For checkbox-based categories
-          value: category.value || null, // For date-based categories
-          onChange: category.onChange,
-          isExpanded: category.isExpanded,
-          fieldType: category.fieldType,
-        };
-      }
-      return null; // Skip columns that don't have a matching category
-    })
-    .filter(Boolean) as FilterCategoryMapping[]; // Filter out null values
-
   //   --------------------------------------------------------------------------------------------------------
 
   const handleDialogClose = () => {
@@ -746,17 +562,11 @@ const Page = () => {
         }))
         .sort((a, b) => a.label.localeCompare(b.label)); // Sort alphabetically by label
 
-    // Convert maps to arrays and update state
-    setStatus(mapToArray(statusCountMap));
-    setProject(mapToArray(projectCountMap));
-    setType(mapToArray(typeCountMap));
-    setProjectOwner(mapToArray(projectOwnerCountMap));
-
-    // Store initial states
-    setInitialStatus(mapToArray(statusCountMap));
-    setInitialProject(mapToArray(projectCountMap));
-    setInitialType(mapToArray(typeCountMap));
-    setInitialProjectOwner(mapToArray(projectOwnerCountMap));
+    // Convert maps to arrays and initialize via hook
+    initializeCategories({
+      'Type': mapToArray(typeCountMap),
+      'Status': mapToArray(statusCountMap),
+    });
   }, []);
 
   useEffect(() => {
@@ -921,15 +731,15 @@ const Page = () => {
                   menuItems: [
                     {
                       title: 'Completed',
-                      onClick: () => console.log('1'),
+                      onClick: () => {},
                     },
                     {
                       title: 'In Progress',
-                      onClick: () => console.log('1'),
+                      onClick: () => {},
                     },
                     {
                       title: 'Not Started',
-                      onClick: () => console.log('1'),
+                      onClick: () => {},
                     },
                   ],
                 },
@@ -1045,8 +855,8 @@ const Page = () => {
       </Card>
       <Menu
         id='project-menu'
-        anchorEl={anchorProjectBtn}
-        open={openProjectBtn}
+        anchorEl={projectMenu.anchorEl}
+        open={projectMenu.open}
         onClose={() => {
           handleClose();
         }}

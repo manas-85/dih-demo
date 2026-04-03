@@ -1,6 +1,6 @@
 'use client';
 
-import React, { ElementRef, useEffect, useState, useCallback, useRef, useMemo } from 'react';
+import React, { ElementRef, useEffect, useState, useCallback, useMemo } from 'react';
 import {
   faEllipsisStrokeVertical,
   faFileExport,
@@ -69,7 +69,7 @@ import {
   formatCustomCompleteDate,
   formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useFilterPanel } from '@/custom-hooks';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { ProjectPlanBuilder } from './project-plan-builder/projectPlanBuilder';
 import {
@@ -79,7 +79,6 @@ import {
 } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { paths } from 'src/paths';
 import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
   FilterCategoryMapping,
   QuickFilterType,
   filterHeaderType,
@@ -170,8 +169,21 @@ const Page = () => {
   const { setComponent } = useUI<UiContextType>();
   const { showSnackbar } = useUI();
   const loading = useLoadingDelay(1000);
-  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
+  const { dateFormat: storedDateFormat } = useDateTimeFormats();
+  const {
+    openAdvanceFilters,
+    isDocktToLeft,
+    advancedFiltersPanelRef,
+    filterButtonEl,
+    setFilterButtonEl,
+    columnsButtonEl,
+    setColumnsButtonEl,
+    isFilterActive,
+    setFilterActive,
+    onCustomFilterButtonClick,
+    handleCloseAdvanceFilters,
+    handleDockChange,
+  } = useFilterPanel();
   const [isArchiveDialogOpen, setArchiveDialogOpen] = React.useState(false);
   const [isRowArchiveDialogOpen, setRowArchiveDialogOpen] = React.useState(false);
   const [isUnarchiveDialogOpen, setUnarchiveDialogOpen] = React.useState(false);
@@ -191,13 +203,6 @@ const Page = () => {
   const [isEditMode, setEditMode] = useState<boolean>(false);
   const [viewRightPanel, setViewRightPanel] = useState<boolean>(true);
 
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
-
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
-
-  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
-  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
   const [projectPlan, setProjectPlan] = useState<filterHeaderType[]>([]);
   const [owner, setOwner] = useState<filterHeaderType[]>([]);
 
@@ -371,23 +376,6 @@ const Page = () => {
     return count;
   }, [appliedFilters]);
 
-  const onCustomFilterButtonClick = () => {
-    console.log('Custom button clicked');
-    setOpenAdvanceFilters(true); // Open the advanced filters panel
-  };
-
-  const handleCloseAdvanceFilters = () => {
-    setOpenAdvanceFilters(false);
-    if (advancedFiltersPanelRef.current) {
-      // Call resetTabValue from AdvancedFiltersPanel
-      advancedFiltersPanelRef.current.resetTabValue();
-    }
-  };
-
-  const handleDockChange = (isDockedToLeft: boolean) => {
-    setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
-  };
 
   const handleApplyFilters = (filters: any) => {
     console.log('Applied Filters:', filters);

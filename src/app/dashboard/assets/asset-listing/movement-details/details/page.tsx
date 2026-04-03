@@ -54,13 +54,12 @@ import {
   Menu,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay, useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
 import { useDialog } from 'src/lib/hooks/use-dialog';
 import { alpha } from '@mui/system/colorManipulator';
 import {
   GridColDef,
-  GridDensity,
   GridRowSelectionModel,
   GridFilterModel,
   GridPaginationModel,
@@ -220,17 +219,16 @@ const Page = () => {
   const [currentTab, setCurrentTab] = useState(0);
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
   const [openDrawer, setOpenDrawer] = React.useState(false);
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
+  const {
+    filterButtonEl, setFilterButtonEl,
+    columnsButtonEl, setColumnsButtonEl,
+    isFilterActive, setFilterActive,
+  } = useFilterPanel();
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
   const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
-
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
+  const [density, setDensity] = useGridDensity();
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
   const [uploadFileStatus, setUploadFileStatus] = React.useState<boolean>(false);
   const [assigneeCount, setAssigneeCount] = React.useState<any | null>(null); // Start with null
 
