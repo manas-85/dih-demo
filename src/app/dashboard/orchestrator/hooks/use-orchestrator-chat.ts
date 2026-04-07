@@ -7,6 +7,7 @@ import type {
   DisambiguationEventData,
   DisambiguationOption,
   DoneEventData,
+  FormEventData,
   MockSSEEvent,
   ProgressEventData,
   ResultCardEventData,
@@ -87,6 +88,10 @@ export function useOrchestratorChat() {
             ...msg,
             tableData: [...(msg.tableData || []), table],
           }));
+          break;
+        }
+        case 'form_data': {
+          updateAssistant((msg) => ({ ...msg, formData: evt.data as FormEventData }));
           break;
         }
         case 'done': {
@@ -213,6 +218,21 @@ export function useOrchestratorChat() {
     setMessagesRemaining(null);
   }, []);
 
+  // ---- Load a saved chat (pre-built messages) -----------------------------
+
+  const loadChat = useCallback((chatMessages: ChatMessage[]) => {
+    cancelRef.current?.cancel();
+    cancelRef.current = null;
+    requiresConfirmationRef.current = false;
+    hasDisambiguationRef.current = false;
+    setMessages(chatMessages);
+    setConversationId(chatMessages[0]?.id ?? null);
+    setIsStreaming(false);
+    setRequiresConfirmation(false);
+    setHasDisambiguation(false);
+    setMessagesRemaining(45);
+  }, []);
+
   return {
     messages,
     conversationId,
@@ -226,5 +246,6 @@ export function useOrchestratorChat() {
     declineAction,
     selectDisambiguation,
     resetConversation,
+    loadChat,
   };
 }

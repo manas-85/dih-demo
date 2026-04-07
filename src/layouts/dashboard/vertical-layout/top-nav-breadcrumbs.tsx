@@ -66,6 +66,9 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
     paths === pathSchema.dashboard.augmentAi.index ||
     paths === `${pathSchema.dashboard.augmentAi.index}/` ||
     paths.startsWith(`${pathSchema.dashboard.augmentAi.index}/`);
+
+  const isOrchestrator =
+    paths === pathSchema.dashboard.orchestrator;
   const settings = useSettings();
   const { changeMenu, toggleMenu } = useUI();
   const [navMenu, setNavMenu] = useState<Boolean>(false);
@@ -183,8 +186,8 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
         zIndex: theme => theme.zIndex.appBar,
         pt: isSmallScreen ? 1 : 2,
         px: isSmallScreen ? 1.5 : 2,
-        pb: isSmallScreen && isAugmentAi ? 0 : !isSmallScreen && isAugmentAi ? 2 : 0,
-        borderBottom: isAugmentAi ? theme => (theme.palette.mode === 'dark' ? '1px solid #2D3748' : '1px solid rgba(159, 159, 159, 0.2)') : 'none',
+        pb: isSmallScreen && (isAugmentAi || isOrchestrator) ? 0 : !isSmallScreen && (isAugmentAi || isOrchestrator) ? 2 : 0,
+        borderBottom: (isAugmentAi || isOrchestrator) ? theme => (theme.palette.mode === 'dark' ? '1px solid #2D3748' : '1px solid rgba(159, 159, 159, 0.2)') : 'none',
       }}
       {...other}
     >

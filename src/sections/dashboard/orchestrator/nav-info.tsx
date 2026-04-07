@@ -21,7 +21,8 @@ const NavInfo: FC<NavInfoProps> = (props) => {
     <>
       <Stack
         direction="column"
-        alignItems="start"
+        alignItems="center"
+
       >
         <Typography
           variant="h5"

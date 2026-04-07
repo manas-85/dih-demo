@@ -99,8 +99,9 @@ const LOC_WORDS     = /\b(location|site|anaheim|warehouse|building|office|distri
 const OVERDUE_WORDS = /\b(overdue|maintenance|pending|due|schedule)\b/i;
 const FULL_LIST_WORDS = /\b(full list|show all|see all|view all|show more|see more|9 more|rest)\b/i;
 const FORM_WORDS    = /\b(form|fields|schema|fill|input)\b/i;
+const SCHEMA_FORM_WORDS = /\b(schema\s*aware|schema\s*form)\b/i;
 
-type Scenario = 'create_asset' | 'create_ticket' | 'tickets' | 'assets' | 'locations' | 'overdue' | 'overdue_full' | 'form_info' | 'generic';
+type Scenario = 'create_asset' | 'create_ticket' | 'tickets' | 'assets' | 'locations' | 'overdue' | 'overdue_full' | 'form_info' | 'schema_form' | 'generic';
 
 function detectScenario(message: string): Scenario {
   const lower = message.toLowerCase();
@@ -109,6 +110,7 @@ function detectScenario(message: string): Scenario {
   const hasTicket = TICKET_WORDS.test(lower);
   const hasLoc    = LOC_WORDS.test(lower);
 
+  if (SCHEMA_FORM_WORDS.test(lower)) return 'schema_form';
   if (hasAction && hasAsset)  return 'create_asset';
   if (hasAction && hasTicket) return 'create_ticket';
   if (hasAction && hasLoc)    return 'create_asset';
@@ -276,6 +278,43 @@ function buildFormInfoQueue(convId: string): QueueItem[] {
   });
   const outro = `You can provide all values in a single message, or I can walk you through them one by one.`;
   q.push(...tokensFrom(outro).map((t, i) => ({ ...t, delayMs: i === 0 ? 200 : t.delayMs })));
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 46 } }, delayMs: 50 });
+  return q;
+}
+
+// ---- Schema-aware form ----
+
+function buildSchemaFormQueue(convId: string): QueueItem[] {
+  const q: QueueItem[] = [];
+  const intro = `Here's the form for Digital Media. Required fields are marked.`;
+  q.push({ event: { event: 'thinking', data: { content: 'Fetching schema...' } }, delayMs: 300 });
+  const tokens = tokensFrom(intro);
+  tokens[0].delayMs = 1000;
+  q.push(...tokens);
+
+  q.push({
+    event: {
+      event: 'form_data',
+      data: {
+        title: 'Create Digital Media Asset',
+        badge: 'DM',
+        submitLabel: 'Create Asset',
+        fields: FORM_FIELDS.map((f) => ({
+          name: f.name,
+          label: f.label,
+          type: f.name === 'description'
+            ? 'textarea' as const
+            : f.options
+              ? 'select' as const
+              : 'text' as const,
+          options: f.options,
+          required: f.required,
+        })),
+      },
+    },
+    delayMs: 200,
+  });
+
   q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 46 } }, delayMs: 50 });
   return q;
 }
@@ -485,6 +524,7 @@ export function runMockScenario(
       case 'overdue':       queue = buildOverdueQueue(convId); break;
       case 'overdue_full':  queue = buildOverdueFullQueue(convId); break;
       case 'form_info':     queue = buildFormInfoQueue(convId); break;
+      case 'schema_form':   queue = buildSchemaFormQueue(convId); break;
       case 'generic':
       default:              queue = buildGenericQueue(convId); break;
     }

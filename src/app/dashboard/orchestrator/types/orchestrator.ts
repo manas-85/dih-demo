@@ -81,6 +81,21 @@ export interface TableEventData {
   rows: Record<string, string | number>[];
 }
 
+export interface FormField {
+  name: string;
+  label: string;
+  type: 'text' | 'select' | 'textarea';
+  options?: string[] | null;
+  required: boolean;
+}
+
+export interface FormEventData {
+  title: string;
+  badge?: string;
+  fields: FormField[];
+  submitLabel: string;
+}
+
 export interface DoneEventData {
   conversation_id: string;
   requires_confirmation: boolean;
@@ -101,6 +116,7 @@ export interface ChatMessage {
   progress?: ProgressEventData | null;
   resultCard?: ResultCardEventData | null;
   tableData?: TableEventData[] | null;
+  formData?: FormEventData | null;
   isStreaming?: boolean;
   requiresConfirmation?: boolean;
 }
@@ -115,6 +131,7 @@ export type SSEEventType =
   | 'progress'
   | 'result_card'
   | 'table_data'
+  | 'form_data'
   | 'done';
 
 export type MockSSEEvent =
@@ -125,4 +142,5 @@ export type MockSSEEvent =
   | { event: 'progress'; data: ProgressEventData }
   | { event: 'result_card'; data: ResultCardEventData }
   | { event: 'table_data'; data: TableEventData }
+  | { event: 'form_data'; data: FormEventData }
   | { event: 'done'; data: DoneEventData };
