@@ -8,11 +8,16 @@ import type {
   DisambiguationOption,
   DoneEventData,
   ErrorEventData,
+  FieldInfoEventData,
   FormEventData,
+  MetadataEventData,
   MockSSEEvent,
   ProgressEventData,
   ResultCardEventData,
+  StatusEventData,
   TableEventData,
+  ToolCallEventData,
+  ToolResultEventData,
   TokenRefreshEventData,
 } from '../types/orchestrator';
 import { runMockScenario } from '../utils/mock-stream';
@@ -41,13 +46,17 @@ export function useOrchestratorChat() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [requiresConfirmation, setRequiresConfirmation] = useState(false);
   const [hasDisambiguation, setHasDisambiguation] = useState(false);
-  const [messagesRemaining, setMessagesRemaining] = useState<number | null>(null);
+  const [messagesRemaining, setMessagesRemaining] = useState<number | null>(50);
 
   /** Rate limit — seconds until retry is allowed. 0 = not limited. */
   const [rateLimitRetryAfter, setRateLimitRetryAfter] = useState(0);
 
   /** Conversation busy flag — another tab has this conversation locked. */
   const [conversationBusy, setConversationBusy] = useState(false);
+
+  /** Cumulative token usage across the session. */
+  const [tokensUsed, setTokensUsed] = useState(0);
+  const TOKEN_LIMIT = 100_000;
 
   /** Track unclear confirmation attempts (max 3 per contract). */
   const unclearAttemptsRef = useRef(0);
@@ -83,11 +92,31 @@ export function useOrchestratorChat() {
         case 'token': {
           fullReplyRef.current += evt.data.content;
           const snapshot = fullReplyRef.current;
-          updateAssistant((msg) => ({ ...msg, content: snapshot, thinking: null }));
+          updateAssistant((msg) => ({ ...msg, content: snapshot }));
           break;
         }
         case 'thinking': {
           updateAssistant((msg) => ({ ...msg, thinking: evt.data.content }));
+          break;
+        }
+        case 'tool_call': {
+          const tc = evt.data as ToolCallEventData;
+          updateAssistant((msg) => ({
+            ...msg,
+            toolCalls: [...(msg.toolCalls || []), tc],
+          }));
+          break;
+        }
+        case 'tool_result': {
+          const tr = evt.data as ToolResultEventData;
+          updateAssistant((msg) => ({
+            ...msg,
+            toolResults: [...(msg.toolResults || []), tr],
+          }));
+          break;
+        }
+        case 'status': {
+          updateAssistant((msg) => ({ ...msg, status: evt.data as StatusEventData }));
           break;
         }
         case 'confirmation': {
@@ -126,6 +155,10 @@ export function useOrchestratorChat() {
           updateAssistant((msg) => ({ ...msg, formData: evt.data as FormEventData }));
           break;
         }
+        case 'field_info': {
+          updateAssistant((msg) => ({ ...msg, fieldInfo: evt.data as FieldInfoEventData }));
+          break;
+        }
         case 'error': {
           const errorData = evt.data as ErrorEventData;
           updateAssistant((msg) => ({ ...msg, error: errorData, isStreaming: false, thinking: null }));
@@ -135,6 +168,12 @@ export function useOrchestratorChat() {
           if (errorData.messages_remaining != null) {
             setMessagesRemaining(errorData.messages_remaining);
           }
+          break;
+        }
+        case 'metadata': {
+          const meta = evt.data as MetadataEventData;
+          updateAssistant((msg) => ({ ...msg, metadata: meta }));
+          setTokensUsed((prev) => prev + meta.total_tokens);
           break;
         }
         case 'token_refresh': {
@@ -157,7 +196,7 @@ export function useOrchestratorChat() {
             ...msg,
             content: done.reply && !done.requires_confirmation ? done.reply : msg.content,
             isStreaming: false,
-            thinking: null,
+            status: null,
             requiresConfirmation: done.requires_confirmation,
           }));
           break;
@@ -171,8 +210,9 @@ export function useOrchestratorChat() {
 
   const sendMessage = useCallback(
     (text: string) => {
-      // Block if rate limited
+      // Block if rate limited or token limit reached
       if (rateLimitRetryAfter > 0) return;
+      if (tokensUsed >= TOKEN_LIMIT) return;
 
       const userMsg: ChatMessage = {
         id: generateId(),
@@ -239,7 +279,7 @@ export function useOrchestratorChat() {
 
       cancelRef.current = handle;
     },
-    [handleEvent, rateLimitRetryAfter],
+    [handleEvent, rateLimitRetryAfter, tokensUsed, TOKEN_LIMIT],
   );
 
   // ---- Stop streaming -----------------------------------------------------
@@ -249,7 +289,7 @@ export function useOrchestratorChat() {
     cancelRef.current = null;
     setMessages((prev) =>
       prev.map((m) =>
-        m.isStreaming ? { ...m, isStreaming: false, thinking: null } : m,
+        m.isStreaming ? { ...m, isStreaming: false } : m,
       ),
     );
     setIsStreaming(false);
@@ -290,8 +330,7 @@ export function useOrchestratorChat() {
     setIsStreaming(false);
     setRequiresConfirmation(false);
     setHasDisambiguation(false);
-    setMessagesRemaining(null);
-    setRateLimitRetryAfter(0);
+    // Keep messagesRemaining, tokensUsed, rateLimitRetryAfter — these are session-level, not per-conversation
     setConversationBusy(false);
   }, []);
 
@@ -308,8 +347,7 @@ export function useOrchestratorChat() {
     setIsStreaming(false);
     setRequiresConfirmation(false);
     setHasDisambiguation(false);
-    setMessagesRemaining(45);
-    setRateLimitRetryAfter(0);
+    // Keep messagesRemaining, tokensUsed, rateLimitRetryAfter — session-level
     setConversationBusy(false);
   }, []);
 
@@ -322,6 +360,8 @@ export function useOrchestratorChat() {
     messagesRemaining,
     rateLimitRetryAfter,
     conversationBusy,
+    tokensUsed,
+    tokenLimit: TOKEN_LIMIT,
     sendMessage,
     stopStreaming,
     confirmAction,

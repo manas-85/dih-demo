@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Box, alpha, type Theme } from '@mui/material';
+import { Box, Typography, alpha, type Theme } from '@mui/material';
 import ThinkingIndicator from './thinking-indicator';
 import ConfirmationCard from './confirmation-card';
 import DisambiguationCard from './disambiguation-card';
@@ -10,6 +10,9 @@ import ResultCard from './result-card';
 import DataTableCard from './data-table-card';
 import FormCard from './form-card';
 import ErrorCard from './error-card';
+import FieldInfoCard from './field-info-card';
+import ToolCallCard from './tool-call-card';
+import StatusIndicator from './status-indicator';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
@@ -60,14 +63,19 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   isDisambiguationActive,
 }) => {
   const hasContent = message.content.length > 0;
-  const hasThinking = message.isStreaming && !!message.thinking;
+  const hasThinking = !!message.thinking;
+  // Thinking is "live" only while streaming AND no text content has arrived yet
+  const isThinkingLive = message.isStreaming && hasThinking && !hasContent;
   const hasConfirmation = !!message.confirmation;
   const hasDisambiguation = !!message.disambiguation;
   const hasProgress = !!message.progress;
   const hasResultCard = !!message.resultCard;
   const hasTableData = !!message.tableData && message.tableData.length > 0;
   const hasFormData = !!message.formData;
+  const hasFieldInfo = !!message.fieldInfo;
   const hasError = !!message.error;
+  const hasToolCalls = !!message.toolCalls && message.toolCalls.length > 0;
+  const hasStatus = message.isStreaming && !!message.status;
 
   return (
     <Box sx={{ display: 'flex', mb: 2.5, gap: 1.25 }}>
@@ -84,10 +92,10 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           justifyContent: 'center',
           background: alpha(theme.palette.primary.main, 0.2),
           color: '#fff',
-          // '@keyframes spin360': {
-          //   '0%': { transform: 'rotate(0deg)' },
-          //   '100%': { transform: 'rotate(360deg)' },
-          // },
+          '@keyframes spin360': {
+            '0%': { transform: 'rotate(0deg)' },
+            '100%': { transform: 'rotate(360deg)' },
+          },
         }}
       >
         <FontAwesomeIcon
@@ -102,26 +110,49 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           <ProgressCard progress={message.progress!} theme={theme} />
         )}
 
-        {/* Text content */}
-        {hasContent && (
+        {/* Response bubble — thinking + text + tool calls all inside */}
+        {(hasContent || hasToolCalls || hasThinking) && (
           <Box
             sx={{
-              mt: hasProgress || hasTableData ? 1.5 : 0,
-              px: 2,
-              py: 1.25,
+              mt: hasProgress ? 1.5 : 0,
               borderRadius: '4px 16px 16px 16px',
               background: theme.palette.background.paper,
               border: `1px solid ${theme.palette.divider}`,
-              fontSize: 14,
-              lineHeight: 1.7,
-              color: theme.palette.text.primary,
-              whiteSpace: 'pre-wrap',
-              wordBreak: 'break-word',
+              overflow: 'hidden',
             }}
           >
-            {message.content}
-            {message.isStreaming && !message.thinking && (
-              <StreamingCursor color={theme.palette.primary.main} />
+            {/* Text content */}
+            {hasContent && (
+              <Box
+                sx={{
+                  px: 2,
+                  py: 1.25,
+                  fontSize: 14,
+                  lineHeight: 1.7,
+                  color: theme.palette.text.primary,
+                  whiteSpace: 'pre-wrap',
+                  wordBreak: 'break-word',
+                }}
+              >
+                {message.content}
+                {message.isStreaming && !hasThinking && (
+                  <StreamingCursor color={theme.palette.primary.main} />
+                )}
+              </Box>
+            )}
+
+            {/* Thinking (collapsible, under text, above tool calls) */}
+            {hasThinking && (
+              <ThinkingIndicator content={message.thinking!} theme={theme} isLive={isThinkingLive} />
+            )}
+
+            {/* Tool calls (collapsible, under thinking — hidden while thinking is live) */}
+            {hasToolCalls && !isThinkingLive && (
+              <ToolCallCard
+                toolCalls={message.toolCalls!}
+                toolResults={message.toolResults || []}
+                theme={theme}
+              />
             )}
           </Box>
         )}
@@ -129,25 +160,36 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
         {/* Data tables */}
         {hasTableData &&
           message.tableData!.map((td, i) => (
-            <DataTableCard key={i} tableData={td} theme={theme} />
+            <DataTableCard
+              key={i}
+              tableData={td}
+              theme={theme}
+              totalCount={td.totalCount}
+              onShowAll={td.totalCount ? () => onFormSubmit('show full list') : undefined}
+            />
           ))}
+
+        {/* Field info table (API-driven) */}
+        {hasFieldInfo && (
+          <FieldInfoCard module={message.fieldInfo!.module} theme={theme} />
+        )}
 
         {/* Schema-aware form */}
         {hasFormData && (
           <FormCard formData={message.formData!} theme={theme} onSubmit={onFormSubmit} />
         )}
 
-        {/* Thinking indicator */}
-        {hasThinking && (
-          <Box sx={{ mt: hasContent || hasProgress ? 1 : 0 }}>
-            <ThinkingIndicator content={message.thinking!} theme={theme} />
+        {/* Status indicator (agent state) */}
+        {hasStatus && (
+          <Box sx={{ mt: hasContent || hasProgress || hasToolCalls ? 1 : 0 }}>
+            <StatusIndicator status={message.status!} theme={theme} />
           </Box>
         )}
 
         {/* Initial loading state */}
-        {!hasContent && !hasThinking && !hasProgress && message.isStreaming && (
+        {!hasContent && !hasThinking && !hasStatus && !hasProgress && !hasToolCalls && message.isStreaming && (
           <Box sx={{ mt: 0.25 }}>
-            <ThinkingIndicator content="Processing..." theme={theme} />
+            <ThinkingIndicator content="Processing..." theme={theme} isLive />
           </Box>
         )}
 

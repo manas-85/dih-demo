@@ -4,6 +4,7 @@ import React from 'react';
 import {
   Box,
   Typography,
+  Button,
   Table,
   TableBody,
   TableCell,
@@ -18,10 +19,14 @@ import type { TableEventData } from '../types/orchestrator';
 interface DataTableCardProps {
   tableData: TableEventData;
   theme: Theme;
+  /** If provided, shows a "Show all (N)" button at the bottom. */
+  totalCount?: number;
+  onShowAll?: () => void;
 }
 
-const DataTableCard: React.FC<DataTableCardProps> = ({ tableData, theme }) => {
+const DataTableCard: React.FC<DataTableCardProps> = ({ tableData, theme, totalCount, onShowAll }) => {
   const { title, columns, rows } = tableData;
+  const hasMore = totalCount != null && totalCount > rows.length && !!onShowAll;
 
   return (
     <Box
@@ -104,6 +109,35 @@ const DataTableCard: React.FC<DataTableCardProps> = ({ tableData, theme }) => {
           </TableBody>
         </Table>
       </TableContainer>
+
+      {/* Show all button */}
+      {hasMore && (
+        <Box
+          sx={{
+            px: 2,
+            py: 1.25,
+            borderTop: `1px solid ${theme.palette.divider}`,
+            display: 'flex',
+            justifyContent: 'center',
+          }}
+        >
+          <Button
+            size="small"
+            onClick={onShowAll}
+            sx={{
+              textTransform: 'none',
+              fontSize: 14,
+              fontWeight: 600,
+              color: theme.palette.primary.main,
+              '&:hover': {
+                background: alpha(theme.palette.primary.main, 0.06),
+              },
+            }}
+          >
+            Show all {totalCount} items
+          </Button>
+        </Box>
+      )}
     </Box>
   );
 };

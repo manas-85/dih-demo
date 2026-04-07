@@ -65,6 +65,13 @@ function nextConvId(): string {
   return `demo-${Date.now()}-${demoConvCounter}`;
 }
 
+/** Session-level request counter — decrements by 1 per call. */
+let remainingRequests = 50;
+function useRequest(): number {
+  if (remainingRequests > 0) remainingRequests -= 1;
+  return remainingRequests;
+}
+
 /** Split text into small chunks that look like LLM token output. */
 function tokenize(text: string): string[] {
   const chunks: string[] = [];
@@ -88,14 +95,74 @@ function tokensFrom(text: string): Array<{ event: MockSSEEvent; delayMs: number 
   }));
 }
 
+let callIdCounter = 0;
+function nextCallId(): string {
+  callIdCounter += 1;
+  return `call_${Date.now()}_${callIdCounter}`;
+}
+
+/** Emit a tool_call → status:calling_tool → status:executing_tool → tool_result sequence. */
+function toolCallSequence(
+  name: string,
+  args: Record<string, unknown>,
+  resultContent: unknown,
+  delayExec = 800,
+): QueueItem[] {
+  const callId = nextCallId();
+  return [
+    { event: { event: 'tool_call', data: { name, args, call_id: callId } }, delayMs: 100 },
+    { event: { event: 'status', data: { state: 'calling_tool', tool: name } }, delayMs: 150 },
+    { event: { event: 'status', data: { state: 'executing_tool', tool: name } }, delayMs: 300 },
+    { event: { event: 'tool_result', data: { name, call_id: callId, content: JSON.stringify(resultContent) } }, delayMs: delayExec },
+  ];
+}
+
+/** Thinking reasoning content per scenario. */
+const THINKING: Record<string, string> = {
+  tickets: `The user wants to see emergency tickets at Anaheim.\nI need to call list_tickets with status=Open, priority=High, and filter by Anaheim locations.\nLet me check what ticket types match "emergency" — that maps to the EMA prefix.`,
+  assets: `The user is asking about digital media assets.\nI should call list_assets filtered by type "Digital Media" to get a summary.\nI'll also compute some aggregate stats from the response.`,
+  create_asset: `The user wants to create a digital media asset called "Test Router" at Anaheim.\nI need to resolve the manufacturer "cisco" to Cisco Systems, and "anaheim" to the Anaheim Distribution Center location.\nLet me build the confirmation payload with all resolved fields.`,
+  create_ticket: `The user wants to create a ticket.\nI need to extract the title, determine priority, and resolve the location.\nThis is a write operation so I'll need confirmation before executing.`,
+  locations: `The user mentioned "Anaheim" which matches multiple locations in the system.\nI should search for all locations matching "anaheim" and present them for disambiguation.\nLet me call list_locations with the search query.`,
+  overdue: `The user is asking about overdue maintenance tasks.\nI need to query tickets with status "overdue" and type "maintenance".\nI'll show the top results first and offer to show the full list.`,
+  form_info: `The user wants to know what fields are needed to create a Digital Media asset.\nI should look up the form configuration for the Digital Media asset type.\nLet me retrieve the required and optional fields.`,
+  generic: `The user's request doesn't match a specific tool.\nI'll provide an overview of what I can help with — tickets, assets, locations, and reports.\nLet me format this as a helpful summary.`,
+};
+
+/** Emit thinking events — streamed in small chunks like real LLM reasoning. */
+function thinkingEvents(scenario: string): QueueItem[] {
+  const text = THINKING[scenario] || THINKING.generic;
+  const lines = text.split('\n');
+  const items: QueueItem[] = [];
+  let accumulated = '';
+  for (const line of lines) {
+    accumulated += (accumulated ? '\n' : '') + line;
+    items.push({
+      event: { event: 'thinking' as const, data: { content: accumulated } },
+      delayMs: 300 + Math.floor(Math.random() * 200),
+    });
+  }
+  return items;
+}
+
+/** Emit metadata event (token usage stats). */
+function metadataEvent(inputTokens = 0, outputTokens = 0): QueueItem {
+  const inp = inputTokens || 2000 + Math.floor(Math.random() * 4000);
+  const out = outputTokens || 50 + Math.floor(Math.random() * 200);
+  return {
+    event: { event: 'metadata', data: { input_tokens: inp, output_tokens: out, total_tokens: inp + out } },
+    delayMs: 20,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Scenario detection
 // ---------------------------------------------------------------------------
 
-const ACTION_WORDS  = /\b(create|add|make|submit|update|change|edit|modify|delete|remove|close|assign|cancel)\b/i;
-const TICKET_WORDS  = /\b(ticket|issue|bug|task|request|incident|emergency|work\s*order)\b/i;
-const ASSET_WORDS   = /\b(asset|device|router|equipment|hardware|part|digital\s*media)\b/i;
-const LOC_WORDS     = /\b(location|site|anaheim|warehouse|building|office|distribution|retail|cell\s*tower)\b/i;
+const ACTION_WORDS  = /\b(creates?|add|make|submit|updates?|change|edit|modify|delete|remove|close|assign|cancel)\b/i;
+const TICKET_WORDS  = /\b(tickets?|issues?|bugs?|tasks?|requests?|incidents?|emergency|work\s*orders?)\b/i;
+const ASSET_WORDS   = /\b(assets?|devices?|routers?|equipment|hardware|parts?|digital\s*media)\b/i;
+const LOC_WORDS     = /\b(locations?|sites?|anaheim|warehouses?|buildings?|offices?|distribution|retail|cell\s*towers?)\b/i;
 const OVERDUE_WORDS = /\b(overdue|maintenance|pending|due|schedule)\b/i;
 const FULL_LIST_WORDS = /\b(full list|show all|see all|view all|show more|see more|9 more|rest)\b/i;
 const FORM_WORDS    = /\b(form|fields|schema|fill|input)\b/i;
@@ -110,7 +177,7 @@ const TOKEN_REFRESH_WORDS = /\b(refresh\s*token|renew\s*session|token\s*refresh)
 
 type Scenario =
   | 'create_asset' | 'create_ticket' | 'tickets' | 'assets' | 'locations'
-  | 'overdue' | 'overdue_full' | 'form_info' | 'schema_form'
+  | 'overdue' | 'overdue_full' | 'field_info_assets' | 'field_info_tickets' | 'field_info_locations' | 'schema_form'
   | 'rate_limit' | 'service_error' | 'auth_error' | 'busy' | 'token_refresh'
   | 'generic';
 
@@ -129,15 +196,19 @@ function detectScenario(message: string): Scenario {
   if (TOKEN_REFRESH_WORDS.test(lower)) return 'token_refresh';
 
   if (SCHEMA_FORM_WORDS.test(lower)) return 'schema_form';
+  if (FORM_WORDS.test(lower)) {
+    if (hasTicket) return 'field_info_tickets';
+    if (hasLoc)    return 'field_info_locations';
+    return 'field_info_assets'; // default to assets
+  }
+  if (FULL_LIST_WORDS.test(lower))  return 'overdue_full';
   if (hasAction && hasAsset)  return 'create_asset';
   if (hasAction && hasTicket) return 'create_ticket';
   if (hasAction && hasLoc)    return 'create_asset';
   if (hasTicket)              return 'tickets';
   if (hasAsset)               return 'assets';
   if (hasLoc)                 return 'locations';
-  if (FULL_LIST_WORDS.test(lower)) return 'overdue_full';
   if (OVERDUE_WORDS.test(lower))   return 'overdue';
-  if (FORM_WORDS.test(lower))      return 'form_info';
   return 'generic';
 }
 
@@ -149,9 +220,14 @@ function buildTicketResultCardQueue(convId: string): QueueItem[] {
   const q: QueueItem[] = [];
   const intro = `Found ${TICKETS.length} emergency tickets across Anaheim locations:`;
 
-  q.push({ event: { event: 'thinking', data: { content: 'Running tools...' } }, delayMs: 300 });
+  q.push(...thinkingEvents('tickets'));
+  q.push(...toolCallSequence(
+    'list_tickets',
+    { status: 'Open', priority: 'High', location: 'Anaheim' },
+    { tickets: TICKETS, total_count: TICKETS.length, page: 1, page_size: 10 },
+  ));
   const tokens = tokensFrom(intro);
-  tokens[0].delayMs = 1200;
+  tokens[0].delayMs = 400;
   q.push(...tokens);
 
   q.push({
@@ -174,7 +250,8 @@ function buildTicketResultCardQueue(convId: string): QueueItem[] {
     delayMs: 100,
   });
 
-  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 47 - Math.floor(Math.random() * 5) } }, delayMs: 50 });
+  q.push(metadataEvent());
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: remainingRequests } }, delayMs: 50 });
   return q;
 }
 
@@ -183,9 +260,10 @@ function buildTicketResultCardQueue(convId: string): QueueItem[] {
 function buildAssetQueue(convId: string): QueueItem[] {
   const q: QueueItem[] = [];
   const intro = `Here's a summary of digital media assets in the system:`;
-  q.push({ event: { event: 'thinking', data: { content: 'Running tools...' } }, delayMs: 300 });
+  q.push(...thinkingEvents('assets'));
+  q.push(...toolCallSequence('list_assets', { type: 'Digital Media' }, { assets: [], total_count: 1247, page: 1, page_size: 10 }));
   const tokens = tokensFrom(intro);
-  tokens[0].delayMs = 1200;
+  tokens[0].delayMs = 400;
   q.push(...tokens);
 
   q.push({
@@ -217,7 +295,8 @@ function buildAssetQueue(convId: string): QueueItem[] {
 
   const outro = `Average asset age is 3.3 years with a fault rate of 7.19%. Would you like to drill into a specific asset type or location?`;
   q.push(...tokensFrom(outro).map((t, i) => ({ ...t, delayMs: i === 0 ? 200 : t.delayMs })));
-  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 47 - Math.floor(Math.random() * 5), reply: intro + '\n\n' + outro } }, delayMs: 50 });
+  q.push(metadataEvent());
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: remainingRequests, reply: intro + '\n\n' + outro } }, delayMs: 50 });
   return q;
 }
 
@@ -253,50 +332,50 @@ const OVERDUE_COLUMNS = [
 function buildOverdueQueue(convId: string): QueueItem[] {
   const q: QueueItem[] = [];
   const intro = `Found 12 overdue maintenance tasks (showing top 3):`;
-  q.push({ event: { event: 'thinking', data: { content: 'Running tools...' } }, delayMs: 300 });
+  q.push(...thinkingEvents('overdue'));
+  q.push(...toolCallSequence('list_tickets', { status: 'overdue', type: 'maintenance' }, { tickets: OVERDUE_ROWS_SHORT, total_count: 12 }));
   const tokens = tokensFrom(intro);
-  tokens[0].delayMs = 1200;
+  tokens[0].delayMs = 400;
   q.push(...tokens);
-  q.push({ event: { event: 'table_data', data: { title: 'Overdue Maintenance Tasks', columns: OVERDUE_COLUMNS, rows: OVERDUE_ROWS_SHORT } }, delayMs: 100 });
+  q.push({ event: { event: 'table_data', data: { title: 'Overdue Maintenance Tasks', columns: OVERDUE_COLUMNS, rows: OVERDUE_ROWS_SHORT, totalCount: 12 } }, delayMs: 100 });
   const outro = `Say "show full list" to see all 12 tasks, or I can assign them to a technician.`;
   q.push(...tokensFrom(outro).map((t, i) => ({ ...t, delayMs: i === 0 ? 200 : t.delayMs })));
-  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 44 } }, delayMs: 50 });
+  q.push(metadataEvent());
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: remainingRequests } }, delayMs: 50 });
   return q;
 }
 
 function buildOverdueFullQueue(convId: string): QueueItem[] {
   const q: QueueItem[] = [];
   const intro = `Here are all 12 overdue maintenance tasks:`;
-  q.push({ event: { event: 'thinking', data: { content: 'Running tools...' } }, delayMs: 300 });
+  q.push(...thinkingEvents('overdue'));
+  q.push(...toolCallSequence('list_tickets', { status: 'overdue', type: 'maintenance', page_size: 50 }, { tickets: OVERDUE_ROWS_FULL, total_count: 12 }));
   const tokens = tokensFrom(intro);
-  tokens[0].delayMs = 800;
+  tokens[0].delayMs = 400;
   q.push(...tokens);
   q.push({ event: { event: 'table_data', data: { title: 'All Overdue Maintenance Tasks', columns: OVERDUE_COLUMNS, rows: OVERDUE_ROWS_FULL } }, delayMs: 100 });
   const outro = `Would you like to assign these to a technician or export the list?`;
   q.push(...tokensFrom(outro).map((t, i) => ({ ...t, delayMs: i === 0 ? 200 : t.delayMs })));
-  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 43 } }, delayMs: 50 });
+  q.push(metadataEvent());
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: remainingRequests } }, delayMs: 50 });
   return q;
 }
 
 // ---- Form info: text + table ----
 
-function buildFormInfoQueue(convId: string): QueueItem[] {
+function buildFieldInfoQueue(module: 'assets' | 'tickets' | 'locations', convId: string): QueueItem[] {
   const q: QueueItem[] = [];
-  const intro = `To create a Digital Media asset I need these fields:`;
-  q.push({ event: { event: 'thinking', data: { content: 'Running tools...' } }, delayMs: 300 });
+  const labels = { assets: 'asset', tickets: 'ticket', locations: 'location' };
+  const intro = `Here are the fields required to create a ${labels[module]}:`;
+  q.push(...thinkingEvents('form_info'));
   const tokens = tokensFrom(intro);
-  tokens[0].delayMs = 1000;
+  tokens[0].delayMs = 800;
   q.push(...tokens);
-  q.push({
-    event: { event: 'table_data', data: {
-      title: 'Required Fields',
-      columns: [{ key: 'field', label: 'Field' }, { key: 'required', label: 'Required' }, { key: 'options', label: 'Options' }],
-      rows: FORM_FIELDS.map((f) => ({ field: f.label, required: f.required ? 'Yes' : 'No', options: f.options ? f.options.join(', ') : '—' })),
-    }}, delayMs: 100,
-  });
+  q.push({ event: { event: 'field_info', data: { module } }, delayMs: 200 });
   const outro = `You can provide all values in a single message, or I can walk you through them one by one.`;
   q.push(...tokensFrom(outro).map((t, i) => ({ ...t, delayMs: i === 0 ? 200 : t.delayMs })));
-  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 46 } }, delayMs: 50 });
+  q.push(metadataEvent());
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: remainingRequests } }, delayMs: 50 });
   return q;
 }
 
@@ -305,7 +384,7 @@ function buildFormInfoQueue(convId: string): QueueItem[] {
 function buildSchemaFormQueue(convId: string): QueueItem[] {
   const q: QueueItem[] = [];
   const intro = `Here's the form for Digital Media. Required fields are marked.`;
-  q.push({ event: { event: 'thinking', data: { content: 'Fetching schema...' } }, delayMs: 300 });
+  q.push(...thinkingEvents('form_info'));
   const tokens = tokensFrom(intro);
   tokens[0].delayMs = 1000;
   q.push(...tokens);
@@ -333,7 +412,7 @@ function buildSchemaFormQueue(convId: string): QueueItem[] {
     delayMs: 200,
   });
 
-  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 46 } }, delayMs: 50 });
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: remainingRequests } }, delayMs: 50 });
   return q;
 }
 
@@ -341,26 +420,62 @@ function buildSchemaFormQueue(convId: string): QueueItem[] {
 
 function buildGenericQueue(convId: string): QueueItem[] {
   const q: QueueItem[] = [];
-  const intro = `I can help you with a variety of tasks across your workspace:`;
-  q.push({ event: { event: 'thinking', data: { content: 'Running tools...' } }, delayMs: 300 });
+  const intro = `Here's everything I can do. Try any of the example queries below:`;
+  q.push(...thinkingEvents('generic'));
   const tokens = tokensFrom(intro);
   tokens[0].delayMs = 800;
   q.push(...tokens);
+
+  // Core actions
   q.push({
     event: { event: 'table_data', data: {
-      title: 'Available Actions',
-      columns: [{ key: 'category', label: 'Category' }, { key: 'description', label: 'What I can do' }],
+      title: 'Core Actions',
+      columns: [{ key: 'action', label: 'Action' }, { key: 'example', label: 'Try typing' }, { key: 'events', label: 'What happens' }],
       rows: [
-        { category: 'Tickets', description: 'Search, create, or update work orders and service requests' },
-        { category: 'Assets', description: 'Look up equipment, check status, or register new assets' },
-        { category: 'Locations', description: 'Browse sites, view capacity, or find nearby facilities' },
-        { category: 'Reports', description: 'Generate summaries, export data, or view dashboards' },
+        { action: 'Search tickets', example: 'Show me open emergency tickets at Anaheim', events: 'Thinking → Tool call → Result cards' },
+        { action: 'Create asset', example: 'Create a digital media asset called Test Router at Anaheim', events: 'Thinking → Confirmation → Progress → Done' },
+        { action: 'Create ticket', example: 'Create a ticket for Login bug', events: 'Thinking → Confirmation card' },
+        { action: 'Browse locations', example: 'Show me all Anaheim locations', events: 'Thinking → Tool call → Disambiguation picker' },
+        { action: 'List assets', example: 'What assets are at the distribution center?', events: 'Thinking → Tool call → Data tables' },
+        { action: 'Overdue tasks', example: 'Show overdue maintenance tasks', events: 'Thinking → Tool call → Table with "Show all" button' },
+        { action: 'Show full list', example: 'Show full list', events: 'Expands partial table to all 12 rows' },
       ],
     }}, delayMs: 100,
   });
-  const outro = `Try something like:\n  "Show me open emergency tickets at Anaheim"\n  "Create a digital media asset called Test Router at Anaheim"\n  "What assets are at the distribution center?"\n\nWhat would you like to do?`;
-  q.push(...tokensFrom(outro).map((t, i) => ({ ...t, delayMs: i === 0 ? 200 : t.delayMs })));
-  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 47 } }, delayMs: 50 });
+
+  // Schema & field info
+  q.push({
+    event: { event: 'table_data', data: {
+      title: 'Schema & Forms',
+      columns: [{ key: 'action', label: 'Action' }, { key: 'example', label: 'Try typing' }, { key: 'events', label: 'What happens' }],
+      rows: [
+        { action: 'Asset field info', example: 'What fields do I need to create an asset?', events: 'Fetches real API → Field info table' },
+        { action: 'Ticket field info', example: 'What fields do I need for a ticket?', events: 'Fetches real API → Field info table' },
+        { action: 'Location field info', example: 'What fields does a location have?', events: 'Fetches real API → Field info table' },
+        { action: 'Schema aware form', example: 'Schema aware form', events: 'Module picker → Type picker → Live form from API' },
+      ],
+    }}, delayMs: 100,
+  });
+
+  // Edge cases & errors
+  q.push({
+    event: { event: 'table_data', data: {
+      title: 'Edge Cases & Error States',
+      columns: [{ key: 'action', label: 'Scenario' }, { key: 'example', label: 'Try typing' }, { key: 'events', label: 'What happens' }],
+      rows: [
+        { action: 'Rate limit', example: 'rate limit', events: 'Error card + 45s retry countdown + input disabled' },
+        { action: 'Service error', example: 'service error', events: 'Error card: upstream unavailable + retry button' },
+        { action: 'Auth error', example: 'auth error', events: 'Error card: session expired' },
+        { action: 'Busy conflict', example: 'busy', events: 'Error card: conversation active in another tab' },
+        { action: 'Token refresh', example: 'refresh token', events: 'Mid-stream token refresh (transparent)' },
+        { action: 'Unclear response', example: 'Type "maybe" after a confirmation', events: 'Reprompt up to 3x then auto-cancel' },
+        { action: 'Confirmation expiry', example: 'Wait 5 min on a confirmation', events: 'Timer runs out → expired badge + buttons removed' },
+      ],
+    }}, delayMs: 100,
+  });
+
+  q.push(metadataEvent());
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: remainingRequests } }, delayMs: 50 });
   return q;
 }
 
@@ -372,18 +487,19 @@ type QueueItem = { event: MockSSEEvent; delayMs: number };
 
 function buildTextQueue(text: string, convId: string): QueueItem[] {
   const q: QueueItem[] = [];
-  q.push({ event: { event: 'thinking', data: { content: 'Running tools...' } }, delayMs: 300 });
+  q.push(...thinkingEvents('generic'));
   q.push(...tokensFrom(text).map((t, i) => ({ ...t, delayMs: i === 0 ? 1200 : t.delayMs })));
-  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 47 - Math.floor(Math.random() * 5), reply: text } }, delayMs: 50 });
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: remainingRequests, reply: text } }, delayMs: 50 });
   return q;
 }
 
 function buildDisambiguationQueue(convId: string): QueueItem[] {
   const q: QueueItem[] = [];
   const intro = `I found multiple locations matching 'anaheim'. Which one did you mean?`;
-  q.push({ event: { event: 'thinking', data: { content: 'Running tools...' } }, delayMs: 300 });
+  q.push(...thinkingEvents('locations'));
+  q.push(...toolCallSequence('list_locations', { search: 'anaheim' }, { locations: LOCATIONS, total_count: 194 }));
   const tokens = tokensFrom(intro);
-  tokens[0].delayMs = 900;
+  tokens[0].delayMs = 400;
   q.push(...tokens);
   q.push({
     event: {
@@ -396,7 +512,8 @@ function buildDisambiguationQueue(convId: string): QueueItem[] {
     },
     delayMs: 100,
   });
-  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 48 } }, delayMs: 50 });
+  q.push(metadataEvent());
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: remainingRequests } }, delayMs: 50 });
   return q;
 }
 
@@ -418,6 +535,7 @@ function progressEvents(title: string, steps: ProgressStep[], stepDelay: number)
 function buildAssetConfirmationQueue(convId: string): QueueItem[] {
   const q: QueueItem[] = [];
   const intro = `I've resolved all the values from your request. Here's what I'll create:`;
+  q.push(...thinkingEvents('create_asset'));
   q.push(...tokensFrom(intro).map((t, i) => ({ ...t, delayMs: i === 0 ? 300 : t.delayMs })));
 
   const args: Record<string, unknown> = {};
@@ -426,6 +544,12 @@ function buildAssetConfirmationQueue(convId: string): QueueItem[] {
     args[key] = f.resolved ? `${f.value} (resolved from "${f.raw}")` : f.value;
     if (f.code) args[`${key}_code`] = f.code;
   }
+
+  // Contract: tool_call → status:calling_tool → status:awaiting_confirmation → confirmation → metadata → done
+  const callId = nextCallId();
+  q.push({ event: { event: 'tool_call', data: { name: 'create_digital_media_asset', args, call_id: callId } }, delayMs: 100 });
+  q.push({ event: { event: 'status', data: { state: 'calling_tool', tool: 'create_digital_media_asset' } }, delayMs: 150 });
+  q.push({ event: { event: 'status', data: { state: 'awaiting_confirmation' } }, delayMs: 300 });
 
   q.push({
     event: {
@@ -446,7 +570,8 @@ function buildAssetConfirmationQueue(convId: string): QueueItem[] {
     delayMs: 200,
   });
 
-  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: true, messages_remaining: 46 } }, delayMs: 50 });
+  q.push(metadataEvent());
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: true, messages_remaining: remainingRequests } }, delayMs: 50 });
   return q;
 }
 
@@ -455,8 +580,17 @@ function buildTicketConfirmationQueue(message: string, convId: string): QueueIte
   const titleMatch = message.match(/(?:called|named|titled|for)\s+"?([^"]+)"?/i);
   const title = titleMatch?.[1]?.trim() || 'Login bug';
   const intro = `I'll create a new ticket. Please confirm the details:`;
+  q.push(...thinkingEvents('create_ticket'));
 
   q.push(...tokensFrom(intro).map((t, i) => ({ ...t, delayMs: i === 0 ? 300 : t.delayMs })));
+
+  // Contract: tool_call → status:awaiting_confirmation → confirmation → metadata → done
+  const ticketCallId = nextCallId();
+  const ticketArgs = { summary: title, priority: 'High', location: 'Anaheim Distribution Center', location_code: 'ANA_CA_DST_001' };
+  q.push({ event: { event: 'tool_call', data: { name: 'create_ticket_Bug', args: ticketArgs, call_id: ticketCallId } }, delayMs: 100 });
+  q.push({ event: { event: 'status', data: { state: 'calling_tool', tool: 'create_ticket_Bug' } }, delayMs: 150 });
+  q.push({ event: { event: 'status', data: { state: 'awaiting_confirmation' } }, delayMs: 300 });
+
   q.push({
     event: {
       event: 'confirmation',
@@ -469,12 +603,13 @@ function buildTicketConfirmationQueue(message: string, convId: string): QueueIte
           { label: 'Type', value: 'Bug' },
           { label: 'Location', value: 'Anaheim Distribution Center', resolved: true, raw: 'anaheim', code: 'ANA_CA_DST_001' },
         ],
-        tool_calls: [{ name: 'create_ticket_Bug', args: { summary: title, priority: 'High', location: 'Anaheim Distribution Center', location_code: 'ANA_CA_DST_001' } }],
+        tool_calls: [{ name: 'create_ticket_Bug', args: ticketArgs }],
       },
     },
-    delayMs: 300,
+    delayMs: 200,
   });
-  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: true, messages_remaining: 48 } }, delayMs: 50 });
+  q.push(metadataEvent());
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: true, messages_remaining: remainingRequests } }, delayMs: 50 });
   return q;
 }
 
@@ -488,7 +623,7 @@ function buildUnclearRepromptQueue(attemptNumber: number, convId: string): Queue
     q.push({ event: { event: 'thinking', data: { content: 'Running tools...' } }, delayMs: 300 });
     const text = `I wasn't able to get a clear confirmation after 3 attempts. The action has been automatically cancelled for safety.\n\nPlease start a new request if you'd like to try again.`;
     q.push(...tokensFrom(text).map((t, i) => ({ ...t, delayMs: i === 0 ? 600 : t.delayMs })));
-    q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 44 } }, delayMs: 50 });
+    q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: remainingRequests } }, delayMs: 50 });
     return q;
   }
 
@@ -522,7 +657,7 @@ function buildUnclearRepromptQueue(attemptNumber: number, convId: string): Queue
     delayMs: 200,
   });
 
-  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: true, messages_remaining: 46 - attemptNumber } }, delayMs: 50 });
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: true, messages_remaining: remainingRequests } }, delayMs: 50 });
   return q;
 }
 
@@ -591,7 +726,7 @@ function buildBusyErrorQueue(convId: string): QueueItem[] {
     },
     delayMs: 300,
   });
-  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 46 } }, delayMs: 50 });
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: remainingRequests } }, delayMs: 50 });
   return q;
 }
 
@@ -617,7 +752,7 @@ function buildTokenRefreshQueue(convId: string): QueueItem[] {
 
   const outro = `Your session was automatically renewed. You have 46 messages remaining in the current window. Everything is working normally.`;
   q.push(...tokensFrom(outro).map((t, i) => ({ ...t, delayMs: i === 0 ? 200 : t.delayMs })));
-  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 46, reply: intro + ' ' + outro } }, delayMs: 50 });
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: remainingRequests, reply: intro + ' ' + outro } }, delayMs: 50 });
   return q;
 }
 
@@ -625,15 +760,22 @@ function buildConfirmationResultQueue(confirmed: boolean, convId: string): Queue
   const q: QueueItem[] = [];
 
   if (confirmed) {
+    // Contract: status:executing_command → tool_result → tokens → metadata → done
+    q.push({ event: { event: 'status', data: { state: 'executing_command', tool: 'create_digital_media_asset' } }, delayMs: 200 });
     q.push(...progressEvents('Creating Digital Media Asset', PROGRESS_STEPS, 600));
+
+    const resultPayload = { asset: { assetId: 'DM-057331', partName: 'Test Router', manufacturer: 'Cisco Systems', location: 'Anaheim Distribution Center', locationCode: 'ANA_CA_DST_001' } };
+    q.push({ event: { event: 'tool_result', data: { name: 'create_digital_media_asset', call_id: `call_confirm_${Date.now()}`, content: JSON.stringify(resultPayload) } }, delayMs: 200 });
+
     const text = `Done! Asset **DM-057331** has been created successfully at **Anaheim Distribution Center** (ANA_CA_DST_001).\n\nSummary:\n  Asset ID:     DM-057331\n  Part Name:    Test Router\n  Manufacturer: Cisco Systems\n  Location:     Anaheim Distribution Center\n  Created:      just now\n\nIs there anything else you'd like me to do?`;
     q.push(...tokensFrom(text).map((t, i) => ({ ...t, delayMs: i === 0 ? 200 : t.delayMs })));
-    q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 45, reply: text } }, delayMs: 50 });
+    q.push(metadataEvent());
+    q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: remainingRequests, reply: text } }, delayMs: 50 });
   } else {
-    q.push({ event: { event: 'thinking', data: { content: 'Running tools...' } }, delayMs: 300 });
     const text = `No problem — the action has been cancelled.\n\nLet me know if you'd like to modify the values and try again, or do something else entirely.`;
     q.push(...tokensFrom(text).map((t, i) => ({ ...t, delayMs: i === 0 ? 600 : t.delayMs })));
-    q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 45, reply: text } }, delayMs: 50 });
+    q.push(metadataEvent());
+    q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: remainingRequests, reply: text } }, delayMs: 50 });
   }
   return q;
 }
@@ -644,10 +786,37 @@ function buildDisambiguationResultQueue(message: string, convId: string): QueueI
   const locName = match?.[1] ?? 'the selected location';
   const locCode = match?.[2] ?? '';
 
-  q.push({ event: { event: 'thinking', data: { content: 'Running tools...' } }, delayMs: 300 });
-  const text = `Got it — using **${locName}** (${locCode}). Proceeding with the asset creation.`;
-  q.push(...tokensFrom(text).map((t, i) => ({ ...t, delayMs: i === 0 ? 600 : t.delayMs })));
-  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 47, reply: text } }, delayMs: 50 });
+  const loc = LOCATIONS.find((l) => l.code === locCode) || LOCATIONS[0];
+
+  q.push(...toolCallSequence(
+    'get_location',
+    { code: locCode },
+    { location: { name: locName, code: locCode, city: loc.city, state: loc.state, type: loc.type } },
+    600,
+  ));
+
+  const text = `Here are the details for **${locName}** (${locCode}):`;
+  q.push(...tokensFrom(text).map((t, i) => ({ ...t, delayMs: i === 0 ? 200 : t.delayMs })));
+
+  q.push({
+    event: { event: 'table_data', data: {
+      title: locName,
+      columns: [{ key: 'field', label: 'Field' }, { key: 'value', label: 'Value' }],
+      rows: [
+        { field: 'Code', value: locCode },
+        { field: 'City', value: loc.city },
+        { field: 'State', value: loc.state },
+        { field: 'Type', value: loc.type },
+        { field: 'Status', value: 'Active' },
+        { field: 'Capacity', value: '85%' },
+      ],
+    }}, delayMs: 100,
+  });
+
+  const outro = `Would you like to view assets at this location, or do something else?`;
+  q.push(...tokensFrom(outro).map((t, i) => ({ ...t, delayMs: i === 0 ? 200 : t.delayMs })));
+  q.push(metadataEvent());
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: remainingRequests, reply: text + '\n\n' + outro } }, delayMs: 50 });
   return q;
 }
 
@@ -666,6 +835,7 @@ export function runMockScenario(
   onComplete: () => void,
 ): { cancel: () => void } {
   const convId = conversationId ?? nextConvId();
+  useRequest(); // decrement session counter once per user message
   let queue: QueueItem[];
 
   // ---- Build event queue based on context ----
@@ -689,7 +859,9 @@ export function runMockScenario(
       case 'assets':        queue = buildAssetQueue(convId); break;
       case 'overdue':       queue = buildOverdueQueue(convId); break;
       case 'overdue_full':  queue = buildOverdueFullQueue(convId); break;
-      case 'form_info':     queue = buildFormInfoQueue(convId); break;
+      case 'field_info_assets':    queue = buildFieldInfoQueue('assets', convId); break;
+      case 'field_info_tickets':   queue = buildFieldInfoQueue('tickets', convId); break;
+      case 'field_info_locations': queue = buildFieldInfoQueue('locations', convId); break;
       case 'schema_form':   queue = buildSchemaFormQueue(convId); break;
       case 'rate_limit':    queue = buildRateLimitErrorQueue(convId); break;
       case 'service_error': queue = buildServiceErrorQueue(convId); break;

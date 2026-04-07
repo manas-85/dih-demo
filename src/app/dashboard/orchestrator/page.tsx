@@ -77,6 +77,8 @@ export default function OrchestratorPage() {
     messagesRemaining,
     rateLimitRetryAfter,
     conversationBusy,
+    tokensUsed,
+    tokenLimit,
     sendMessage,
     stopStreaming,
     confirmAction,
@@ -134,6 +136,7 @@ export default function OrchestratorPage() {
   // ---- Derived ------------------------------------------------------------
 
   const hasMessages = messages.length > 0;
+  const isTokenLimitReached = tokensUsed >= tokenLimit;
 
   const activeConfirmationId = requiresConfirmation
     ? [...messages].reverse().find((m) => m.role === 'assistant' && m.requiresConfirmation)?.id ?? null
@@ -182,6 +185,8 @@ export default function OrchestratorPage() {
           theme={theme}
           messagesRemaining={messagesRemaining}
           quotaColor={quotaColor}
+          tokensUsed={tokensUsed}
+          tokenLimit={tokenLimit}
           onToggleHistory={toggleHistory}
           isHistoryOpen={historyOpen}
           onNewConversation={resetConversation}
@@ -189,7 +194,33 @@ export default function OrchestratorPage() {
 
         {/* Content — landing or chat */}
         {!hasMessages && !isStreaming ? (
-          <LandingHero onSubmit={handleSubmit} theme={theme} isMobile={isMobile} />
+          isTokenLimitReached ? (
+            <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Box
+                sx={{
+                  textAlign: 'center',
+                  px: 4,
+                  py: 5,
+                  borderRadius: 3,
+                  border: `1px solid ${alpha(theme.palette.error.main, 0.2)}`,
+                  background: alpha(theme.palette.error.main, 0.04),
+                  maxWidth: 480,
+                }}
+              >
+                <Typography sx={{ fontSize: 18, fontWeight: 700, color: 'error.main', mb: 1 }}>
+                  Token limit reached (100k)
+                </Typography>
+                <Typography sx={{ fontSize: 14, color: 'text.secondary', lineHeight: 1.6 }}>
+                  Will be refreshed in 8 hrs or contact your administrator to allocate new tokens
+                </Typography>
+                <Typography sx={{ fontSize: 12, color: 'text.disabled', mt: 2 }}>
+                  You can still view your conversation history
+                </Typography>
+              </Box>
+            </Box>
+          ) : (
+            <LandingHero onSubmit={handleSubmit} theme={theme} isMobile={isMobile} />
+          )
         ) : (
           <>
             {/* Messages */}
@@ -235,53 +266,77 @@ export default function OrchestratorPage() {
               </Box>
             </Box>
 
-            {/* Input */}
+            {/* Input area */}
             <Box sx={{ pb: 2, pt: 1, flexShrink: 0 }}>
-              {/* Rate limit banner */}
-              {rateLimitRetryAfter > 0 && (
+              {isTokenLimitReached ? (
+                /* Token limit reached — replace input entirely */
                 <Box
                   sx={{
-                    mb: 1,
                     px: 2,
-                    py: 1,
-                    borderRadius: 2,
-                    background: alpha(theme.palette.error.main, 0.08),
+                    py: 2,
+                    borderRadius: 3,
                     border: `1px solid ${alpha(theme.palette.error.main, 0.2)}`,
+                    background: alpha(theme.palette.error.main, 0.04),
                     textAlign: 'center',
                   }}
                 >
-                  <Typography variant="caption" sx={{ fontSize: 12, color: 'error.main', fontWeight: 600 }}>
-                    Rate limit exceeded — retry in {rateLimitRetryAfter}s
+                  <Typography sx={{ fontSize: 14, fontWeight: 700, color: 'error.main' }}>
+                    Token limit reached ({(tokenLimit / 1000).toFixed(0)}k)
+                  </Typography>
+                  <Typography sx={{ fontSize: 14, color: 'text.secondary', mt: 0.5 }}>
+                    Will be refreshed in 8 hrs or contact your administrator to allocate new tokens
                   </Typography>
                 </Box>
-              )}
+              ) : (
+                /* Normal input */
+                <>
+                  {/* Rate limit banner */}
+                  {rateLimitRetryAfter > 0 && (
+                    <Box
+                      sx={{
+                        mb: 1,
+                        px: 2,
+                        py: 1,
+                        borderRadius: 2,
+                        background: alpha(theme.palette.error.main, 0.08),
+                        border: `1px solid ${alpha(theme.palette.error.main, 0.2)}`,
+                        textAlign: 'center',
+                      }}
+                    >
+                      <Typography variant="caption" sx={{ fontSize: 12, color: 'error.main', fontWeight: 600 }}>
+                        Rate limit exceeded — retry in {rateLimitRetryAfter}s
+                      </Typography>
+                    </Box>
+                  )}
 
-              {/* Conversation busy banner */}
-              {conversationBusy && (
-                <Box
-                  sx={{
-                    mb: 1,
-                    px: 2,
-                    py: 1,
-                    borderRadius: 2,
-                    background: alpha(theme.palette.warning.main, 0.08),
-                    border: `1px solid ${alpha(theme.palette.warning.main, 0.2)}`,
-                    textAlign: 'center',
-                  }}
-                >
-                  <Typography variant="caption" sx={{ fontSize: 12, color: 'warning.main', fontWeight: 600 }}>
-                    This conversation is active in another session
-                  </Typography>
-                </Box>
-              )}
+                  {/* Conversation busy banner */}
+                  {conversationBusy && (
+                    <Box
+                      sx={{
+                        mb: 1,
+                        px: 2,
+                        py: 1,
+                        borderRadius: 2,
+                        background: alpha(theme.palette.warning.main, 0.08),
+                        border: `1px solid ${alpha(theme.palette.warning.main, 0.2)}`,
+                        textAlign: 'center',
+                      }}
+                    >
+                      <Typography variant="caption" sx={{ fontSize: 12, color: 'warning.main', fontWeight: 600 }}>
+                        This conversation is active in another session
+                      </Typography>
+                    </Box>
+                  )}
 
-              <PromptInput
-                onSubmit={handleSubmit}
-                onStop={stopStreaming}
-                isStreaming={isStreaming}
-                disabled={isStreaming || rateLimitRetryAfter > 0}
-                theme={theme}
-              />
+                  <PromptInput
+                    onSubmit={handleSubmit}
+                    onStop={stopStreaming}
+                    isStreaming={isStreaming}
+                    disabled={isStreaming || rateLimitRetryAfter > 0}
+                    theme={theme}
+                  />
+                </>
+              )}
               {messagesRemaining !== null &&
                 messagesRemaining <= 5 &&
                 messagesRemaining > 0 && (

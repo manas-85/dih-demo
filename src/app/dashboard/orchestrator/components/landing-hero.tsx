@@ -41,7 +41,7 @@ const SUGGESTIONS: Suggestion[] = [
   { label: 'Browse Anaheim locations', icon: faLocationDot, color: '#10b981', query: 'Show me all Anaheim locations' },
   { label: 'Overdue maintenance', icon: faWrench, color: '#ef4444', query: 'Show overdue maintenance tasks' },
   { label: 'Schema Aware Form', icon: faClipboardList, color: '#f97316', query: 'I need to create a new digital media asset schema aware form' },
-  { label: 'Get advice', icon: faLightbulb, color: '#06b6d4', query: 'Get advice' },
+  { label: 'Mock Up', icon: faLightbulb, color: '#06b6d4', query: 'Mock Ups' },
 ];
 
 interface LandingHeroProps {

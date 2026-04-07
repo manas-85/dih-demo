@@ -79,6 +79,8 @@ export interface TableEventData {
   title: string;
   columns: TableColumn[];
   rows: Record<string, string | number>[];
+  /** Total count when showing a partial list — enables "Show all" button. */
+  totalCount?: number;
 }
 
 export interface FormField {
@@ -94,6 +96,40 @@ export interface FormEventData {
   badge?: string;
   fields: FormField[];
   submitLabel: string;
+}
+
+// ---- New contract events (tool_call, tool_result, status, metadata) ----
+
+export interface ToolCallEventData {
+  name: string;
+  args: Record<string, unknown>;
+  call_id: string;
+}
+
+export interface ToolResultEventData {
+  name: string;
+  call_id: string;
+  /** JSON string — parse it for structured data. */
+  content: string;
+}
+
+export type StatusState = 'calling_tool' | 'executing_tool' | 'awaiting_confirmation' | 'executing_command';
+
+export interface StatusEventData {
+  state: StatusState;
+  tool?: string;
+}
+
+export interface MetadataEventData {
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+}
+
+export type FieldInfoModule = 'tickets' | 'assets' | 'locations';
+
+export interface FieldInfoEventData {
+  module: FieldInfoModule;
 }
 
 export interface ErrorEventData {
@@ -128,7 +164,12 @@ export interface ChatMessage {
   resultCard?: ResultCardEventData | null;
   tableData?: TableEventData[] | null;
   formData?: FormEventData | null;
+  fieldInfo?: FieldInfoEventData | null;
   error?: ErrorEventData | null;
+  toolCalls?: ToolCallEventData[] | null;
+  toolResults?: ToolResultEventData[] | null;
+  status?: StatusEventData | null;
+  metadata?: MetadataEventData | null;
   /** Timestamp when a confirmation will expire (5-min window). */
   confirmationExpiresAt?: number | null;
   isStreaming?: boolean;
@@ -140,25 +181,35 @@ export interface ChatMessage {
 export type SSEEventType =
   | 'token'
   | 'thinking'
+  | 'tool_call'
+  | 'tool_result'
+  | 'status'
   | 'confirmation'
   | 'disambiguation'
   | 'progress'
   | 'result_card'
   | 'table_data'
   | 'form_data'
+  | 'field_info'
   | 'error'
   | 'token_refresh'
+  | 'metadata'
   | 'done';
 
 export type MockSSEEvent =
   | { event: 'token'; data: TokenEventData }
   | { event: 'thinking'; data: ThinkingEventData }
+  | { event: 'tool_call'; data: ToolCallEventData }
+  | { event: 'tool_result'; data: ToolResultEventData }
+  | { event: 'status'; data: StatusEventData }
   | { event: 'confirmation'; data: ConfirmationEventData }
   | { event: 'disambiguation'; data: DisambiguationEventData }
   | { event: 'progress'; data: ProgressEventData }
   | { event: 'result_card'; data: ResultCardEventData }
   | { event: 'table_data'; data: TableEventData }
   | { event: 'form_data'; data: FormEventData }
+  | { event: 'field_info'; data: FieldInfoEventData }
   | { event: 'error'; data: ErrorEventData }
   | { event: 'token_refresh'; data: TokenRefreshEventData }
+  | { event: 'metadata'; data: MetadataEventData }
   | { event: 'done'; data: DoneEventData };
