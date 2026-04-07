@@ -47,7 +47,7 @@ const PromptInput: React.FC<PromptInputProps> = ({
         gap: 1,
         p: 1.5,
         borderRadius: 3,
-        maxWidth: '900px',
+        maxWidth: '85%',
         mx: 'auto',
         border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
         background: theme.palette.background.paper,

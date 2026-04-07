@@ -166,7 +166,7 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
               icon={faClockRotateLeft as IconProp}
               style={{ fontSize: 15, color: theme.palette.text.secondary }}
             />
-            <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 15 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 16 }}>
               Recent conversations
             </Typography>
           </Stack>
@@ -332,7 +332,7 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
                       </Typography>
                       <Typography
                         variant="caption"
-                        sx={{ fontSize: 11, color: 'text.disabled', mt: 0.25, display: 'block' }}
+                        sx={{ fontSize: 12, color: 'text.disabled', mt: 0.25, display: 'block' }}
                       >
                         {session.age} ago
                       </Typography>
@@ -388,7 +388,7 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
             <Typography
               variant="caption"
               sx={{
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: 0.8,
@@ -423,7 +423,7 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
                       size="small"
                       sx={{
                         height: 22,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: 700,
                         background: alpha(card.statusColor, 0.15),
                         color: card.statusColor,
@@ -464,7 +464,7 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
             flexShrink: 0,
           }}
         >
-          <Typography variant="caption" sx={{ fontSize: 11, color: 'text.disabled' }}>
+          <Typography variant="caption" sx={{ fontSize: 12, color: 'text.disabled' }}>
             {filteredSessions.length} conversation{filteredSessions.length !== 1 ? 's' : ''}
           </Typography>
         </Box>

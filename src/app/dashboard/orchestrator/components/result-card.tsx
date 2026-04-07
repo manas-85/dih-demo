@@ -61,8 +61,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
         <Typography
           variant="caption"
           sx={{
-            fontFamily: 'monospace',
-            fontWeight: 600,
+                        fontWeight: 600,
             color: theme.palette.text.secondary,
             letterSpacing: 0.5,
             textTransform: 'uppercase',
@@ -75,10 +74,9 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
           label="result_card"
           sx={{
             height: 22,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
-            fontFamily: 'monospace',
-            background: alpha(theme.palette.success.main, 0.1),
+                        background: alpha(theme.palette.success.main, 0.1),
             color: theme.palette.success.main,
           }}
         />
@@ -116,8 +114,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
                 <Typography
                   variant="caption"
                   sx={{
-                    fontFamily: 'monospace',
-                    fontWeight: 700,
+                                        fontWeight: 700,
                     color: theme.palette.primary.main,
                     fontSize: 12,
                     flexShrink: 0,
@@ -129,7 +126,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
                   variant="body2"
                   sx={{
                     fontWeight: 600,
-                    fontSize: 13,
+                    fontSize: 14,
                     color: theme.palette.text.primary,
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
@@ -145,14 +142,14 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
                   label={t.priority}
                   color={priorityPalette as any}
                   variant="outlined"
-                  sx={{ height: 22, fontSize: 11, fontWeight: 600 }}
+                  sx={{ height: 22, fontSize: 12, fontWeight: 600 }}
                 />
                 <Chip
                   size="small"
                   label={t.status}
                   color={statusPalette as any}
                   variant="outlined"
-                  sx={{ height: 22, fontSize: 11, fontWeight: 600 }}
+                  sx={{ height: 22, fontSize: 12, fontWeight: 600 }}
                 />
               </Box>
             </Box>
@@ -162,9 +159,8 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
               sx={{
                 display: 'flex',
                 gap: 2.5,
-                fontSize: 11,
-                fontFamily: 'monospace',
-                color: theme.palette.text.secondary,
+                fontSize: 12,
+                                color: theme.palette.text.secondary,
                 flexWrap: 'wrap',
               }}
             >
@@ -200,9 +196,8 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
           variant="outlined"
           sx={{
             textTransform: 'none',
-            fontSize: 11,
-            fontFamily: 'monospace',
-            borderRadius: 1,
+            fontSize: 12,
+                        borderRadius: 1,
             borderColor: theme.palette.divider,
             color: theme.palette.text.secondary,
             px: 1.5,
@@ -217,9 +212,8 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
           variant="outlined"
           sx={{
             textTransform: 'none',
-            fontSize: 11,
-            fontFamily: 'monospace',
-            borderRadius: 1,
+            fontSize: 12,
+                        borderRadius: 1,
             borderColor: theme.palette.divider,
             color: theme.palette.text.secondary,
             px: 1.5,

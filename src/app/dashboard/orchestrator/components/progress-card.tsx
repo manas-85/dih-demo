@@ -50,12 +50,11 @@ const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme }) => {
         <Typography
           variant="caption"
           sx={{
-            fontFamily: 'monospace',
             fontWeight: 700,
             color: theme.palette.text.primary,
             letterSpacing: 0.8,
             textTransform: 'uppercase',
-            fontSize: 12,
+            fontSize: 14,
           }}
         >
           {title}
@@ -65,10 +64,9 @@ const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme }) => {
           label={isComplete ? 'complete' : 'in progress'}
           sx={{
             height: 22,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
-            fontFamily: 'monospace',
-            background: isComplete
+                        background: isComplete
               ? alpha(theme.palette.success.main, 0.1)
               : alpha(theme.palette.warning.main, 0.1),
             color: isComplete
@@ -102,9 +100,8 @@ const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme }) => {
             display: 'block',
             textAlign: 'right',
             mt: 0.5,
-            fontSize: 11,
-            fontFamily: 'monospace',
-            color: theme.palette.text.secondary,
+            fontSize: 12,
+                        color: theme.palette.text.secondary,
           }}
         >
           {percent}%
@@ -141,7 +138,7 @@ const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme }) => {
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0,
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: 700,
                   transition: 'all 0.3s ease',
                   background: isDone
@@ -164,11 +161,11 @@ const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme }) => {
                 }}
               >
                 {isDone ? (
-                  <FontAwesomeIcon icon={faCheck} style={{ fontSize: 11 }} />
+                  <FontAwesomeIcon icon={faCheck} style={{ fontSize: 12 }} />
                 ) : isActive ? (
                   <FontAwesomeIcon
                     icon={faSpinner}
-                    style={{ fontSize: 11 }}
+                    style={{ fontSize: 12 }}
                     className="fa-spin"
                   />
                 ) : null}
@@ -179,7 +176,7 @@ const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme }) => {
                 <Typography
                   component="span"
                   sx={{
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: 600,
                     color: isDone || isActive
                       ? theme.palette.text.primary
@@ -192,9 +189,8 @@ const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme }) => {
                   <Typography
                     component="span"
                     sx={{
-                      fontSize: 11,
-                      fontFamily: 'monospace',
-                      color: theme.palette.text.secondary,
+                      fontSize: 12,
+                                            color: theme.palette.text.secondary,
                       ml: 1,
                     }}
                   >

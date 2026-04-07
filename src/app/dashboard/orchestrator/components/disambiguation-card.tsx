@@ -72,8 +72,7 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
         <Typography
           variant="caption"
           sx={{
-            fontFamily: 'monospace',
-            fontWeight: 600,
+                        fontWeight: 600,
             color: theme.palette.text.secondary,
             letterSpacing: 0.5,
             textTransform: 'uppercase',
@@ -87,10 +86,9 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
           label="disambiguation"
           sx={{
             height: 22,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
-            fontFamily: 'monospace',
-            background: alpha(theme.palette.warning.main, 0.1),
+                        background: alpha(theme.palette.warning.main, 0.1),
             color: theme.palette.warning.main,
           }}
         />
@@ -166,7 +164,7 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
                   variant="body2"
                   sx={{
                     fontWeight: 600,
-                    fontSize: 13,
+                    fontSize: 14,
                     color: theme.palette.text.primary,
                   }}
                 >
@@ -175,8 +173,7 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
                 <Typography
                   variant="caption"
                   sx={{
-                    fontFamily: 'monospace',
-                    fontSize: 11,
+                                        fontSize: 12,
                     color: theme.palette.text.secondary,
                     mt: 0.25,
                     display: 'block',
@@ -192,10 +189,9 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
                 label={opt.type}
                 sx={{
                   height: 22,
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: 500,
-                  fontFamily: 'monospace',
-                  background: alpha(theme.palette.text.primary, 0.05),
+                                    background: alpha(theme.palette.text.primary, 0.05),
                   color: theme.palette.text.secondary,
                   flexShrink: 0,
                 }}

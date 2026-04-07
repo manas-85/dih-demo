@@ -9,6 +9,10 @@ import ProgressCard from './progress-card';
 import ResultCard from './result-card';
 import DataTableCard from './data-table-card';
 import FormCard from './form-card';
+import ErrorCard from './error-card';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
+import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { ChatMessage, DisambiguationOption } from '../types/orchestrator';
 
 /** Blinking cursor shown while assistant tokens stream in. */
@@ -39,6 +43,7 @@ interface AssistantBubbleProps {
   onDecline: () => void;
   onDisambiguationSelect: (option: DisambiguationOption) => void;
   onFormSubmit: (text: string) => void;
+  onRetry?: () => void;
   isConfirmationActive: boolean;
   isDisambiguationActive: boolean;
 }
@@ -50,6 +55,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   onDecline,
   onDisambiguationSelect,
   onFormSubmit,
+  onRetry,
   isConfirmationActive,
   isDisambiguationActive,
 }) => {
@@ -61,26 +67,32 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   const hasResultCard = !!message.resultCard;
   const hasTableData = !!message.tableData && message.tableData.length > 0;
   const hasFormData = !!message.formData;
+  const hasError = !!message.error;
 
   return (
     <Box sx={{ display: 'flex', mb: 2.5, gap: 1.25 }}>
       {/* Avatar */}
       <Box
         sx={{
-          width: 28,
-          height: 28,
+          width: 32,
+          height: 32,
           borderRadius: '50%',
-          overflow: 'hidden',
           flexShrink: 0,
           mt: 0.5,
-          border: `1px solid ${theme.palette.divider}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: alpha(theme.palette.primary.main, 0.2),
+          color: '#fff',
+          // '@keyframes spin360': {
+          //   '0%': { transform: 'rotate(0deg)' },
+          //   '100%': { transform: 'rotate(360deg)' },
+          // },
         }}
       >
-        <Box
-          component="img"
-          src="/assets/augment-logo/tile-icon-logo/T2.png"
-          alt="Augment"
-          sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+        <FontAwesomeIcon
+          icon={faConnectdevelop as IconProp}
+          style={{ fontSize: 18, animation: 'spin360 5s linear infinite' }}
         />
       </Box>
 
@@ -139,6 +151,11 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           </Box>
         )}
 
+        {/* Error card */}
+        {hasError && (
+          <ErrorCard error={message.error!} theme={theme} onRetry={onRetry} />
+        )}
+
         {/* Confirmation card */}
         {hasConfirmation && (
           <ConfirmationCard
@@ -147,6 +164,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             onDecline={onDecline}
             isActive={isConfirmationActive}
             theme={theme}
+            expiresAt={message.confirmationExpiresAt}
           />
         )}
 

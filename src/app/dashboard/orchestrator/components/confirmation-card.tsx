@@ -1,16 +1,18 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Typography,
   Button,
   Chip,
+  LinearProgress,
   alpha,
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCheck, faXmark } from '@fortawesome/pro-regular-svg-icons';
+import { faCheck, faXmark, faClock } from '@fortawesome/pro-regular-svg-icons';
+import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { ConfirmationEventData } from '../types/orchestrator';
 
 interface ConfirmationCardProps {
@@ -19,6 +21,9 @@ interface ConfirmationCardProps {
   onDecline: () => void;
   isActive: boolean;
   theme: Theme;
+  /** Epoch ms when this confirmation expires. */
+  expiresAt?: number | null;
+  isExpired?: boolean;
 }
 
 const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
@@ -27,10 +32,46 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
   onDecline,
   isActive,
   theme,
+  expiresAt,
+  isExpired: isExpiredProp,
 }) => {
-  const badgeColor = isActive
-    ? theme.palette.warning.main
-    : theme.palette.success.main;
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const isExpired = isExpiredProp || (secondsLeft !== null && secondsLeft <= 0);
+
+  // Countdown timer
+  useEffect(() => {
+    if (!expiresAt || !isActive) return;
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [expiresAt, isActive]);
+
+  const badgeColor = isExpired
+    ? theme.palette.error.main
+    : isActive
+      ? theme.palette.warning.main
+      : theme.palette.success.main;
+
+  const badgeLabel = isExpired
+    ? 'expired'
+    : isActive
+      ? 'awaiting confirmation'
+      : 'confirmed';
+
+  const totalSeconds = expiresAt ? 300 : 0; // 5 min
+  const progressPct = secondsLeft != null && totalSeconds > 0
+    ? (secondsLeft / totalSeconds) * 100
+    : 100;
+
+  const formatTime = (s: number) => {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${m}:${sec.toString().padStart(2, '0')}`;
+  };
 
   const hasFields = confirmation.fields && confirmation.fields.length > 0;
 
@@ -68,19 +109,62 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
             {confirmation.title || 'Action Confirmation'}
           </Typography>
         </Box>
-        <Chip
-          size="small"
-          label={isActive ? 'awaiting confirmation' : 'confirmed'}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          {isActive && secondsLeft != null && !isExpired && (
+            <Chip
+              size="small"
+              icon={<FontAwesomeIcon icon={faClock as IconProp} style={{ fontSize: 10 }} />}
+              label={formatTime(secondsLeft)}
+              sx={{
+                height: 22,
+                fontSize: 12,
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                background: alpha(
+                  secondsLeft < 60 ? theme.palette.error.main : theme.palette.warning.main,
+                  0.1,
+                ),
+                color: secondsLeft < 60 ? theme.palette.error.main : theme.palette.warning.main,
+                '& .MuiChip-icon': { fontSize: 10, ml: 0.5, display: 'flex', alignItems: 'center' },
+                '& .MuiChip-label': { display: 'flex', alignItems: 'center' },
+              }}
+            />
+          )}
+          <Chip
+            size="small"
+            label={badgeLabel}
+            sx={{
+              height: 22,
+              fontSize: 12,
+              fontWeight: 600,
+              display: 'inline-flex',
+              alignItems: 'center',
+              background: alpha(badgeColor, 0.12),
+              color: badgeColor,
+              '& .MuiChip-label': { display: 'flex', alignItems: 'center' },
+            }}
+          />
+        </Box>
+      </Box>
+
+      {/* Expiry progress bar */}
+      {isActive && secondsLeft != null && !isExpired && (
+        <LinearProgress
+          variant="determinate"
+          value={progressPct}
           sx={{
-            height: 22,
-            fontSize: 11,
-            fontWeight: 600,
-            fontFamily: 'monospace',
-            background: alpha(badgeColor, 0.12),
-            color: badgeColor,
+            height: 3,
+            background: alpha(theme.palette.divider, 0.3),
+            '& .MuiLinearProgress-bar': {
+              background: secondsLeft < 60
+                ? theme.palette.error.main
+                : theme.palette.warning.main,
+              transition: 'transform 1s linear',
+            },
           }}
         />
-      </Box>
+      )}
 
       {/* Fields table */}
       {hasFields && (
@@ -102,8 +186,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
                   width: 110,
                   flexShrink: 0,
                   textAlign: 'right',
-                  fontFamily: 'monospace',
-                  fontSize: 11,
+                  fontSize: 12,
                   color: theme.palette.text.secondary,
                 }}
               >
@@ -112,7 +195,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
               <Typography
                 variant="body2"
                 sx={{
-                  fontSize: 13,
+                  fontSize: 14,
                   fontWeight: 500,
                   color: theme.palette.text.primary,
                 }}
@@ -123,8 +206,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
                 <Typography
                   variant="caption"
                   sx={{
-                    fontSize: 10,
-                    fontFamily: 'monospace',
+                    fontSize: 12,
                     color: theme.palette.success.main,
                   }}
                 >
@@ -135,8 +217,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
                 <Typography
                   variant="caption"
                   sx={{
-                    fontSize: 10,
-                    fontFamily: 'monospace',
+                    fontSize: 12,
                     color: theme.palette.text.disabled,
                   }}
                 >
@@ -152,14 +233,14 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
       <Box sx={{ px: 2, py: 1.25 }}>
         <Typography
           variant="body2"
-          sx={{ lineHeight: 1.6, color: theme.palette.text.secondary }}
+          sx={{ fontSize: 14, lineHeight: 1.6, color: theme.palette.text.secondary }}
         >
           {confirmation.prompt}
         </Typography>
       </Box>
 
       {/* Actions */}
-      {isActive && (
+      {isActive && !isExpired && (
         <Box
           sx={{
             px: 2,
@@ -204,6 +285,22 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
           >
             Confirm
           </Button>
+        </Box>
+      )}
+
+      {/* Expired notice */}
+      {isExpired && (
+        <Box
+          sx={{
+            px: 2,
+            py: 1.5,
+            borderTop: `1px solid ${alpha(theme.palette.error.main, 0.2)}`,
+            background: alpha(theme.palette.error.main, 0.04),
+          }}
+        >
+          <Typography variant="body2" sx={{ fontSize: 12, color: 'error.main', fontWeight: 500 }}>
+            This action has expired. Please start a new request.
+          </Typography>
         </Box>
       )}
     </Box>

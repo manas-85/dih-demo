@@ -96,6 +96,17 @@ export interface FormEventData {
   submitLabel: string;
 }
 
+export interface ErrorEventData {
+  message: string;
+  retry_after_seconds?: number | null;
+  messages_remaining?: number | null;
+}
+
+export interface TokenRefreshEventData {
+  accessToken?: string | null;
+  refreshToken?: string | null;
+}
+
 export interface DoneEventData {
   conversation_id: string;
   requires_confirmation: boolean;
@@ -117,6 +128,9 @@ export interface ChatMessage {
   resultCard?: ResultCardEventData | null;
   tableData?: TableEventData[] | null;
   formData?: FormEventData | null;
+  error?: ErrorEventData | null;
+  /** Timestamp when a confirmation will expire (5-min window). */
+  confirmationExpiresAt?: number | null;
   isStreaming?: boolean;
   requiresConfirmation?: boolean;
 }
@@ -132,6 +146,8 @@ export type SSEEventType =
   | 'result_card'
   | 'table_data'
   | 'form_data'
+  | 'error'
+  | 'token_refresh'
   | 'done';
 
 export type MockSSEEvent =
@@ -143,4 +159,6 @@ export type MockSSEEvent =
   | { event: 'result_card'; data: ResultCardEventData }
   | { event: 'table_data'; data: TableEventData }
   | { event: 'form_data'; data: FormEventData }
+  | { event: 'error'; data: ErrorEventData }
+  | { event: 'token_refresh'; data: TokenRefreshEventData }
   | { event: 'done'; data: DoneEventData };

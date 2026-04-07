@@ -44,7 +44,7 @@ const DataTableCard: React.FC<DataTableCardProps> = ({ tableData, theme }) => {
         >
           <Typography
             variant="body2"
-            sx={{ fontWeight: 600, color: theme.palette.text.primary }}
+            sx={{ fontWeight: 600, fontSize: 16, color: theme.palette.text.primary }}
           >
             {title}
           </Typography>
@@ -61,8 +61,7 @@ const DataTableCard: React.FC<DataTableCardProps> = ({ tableData, theme }) => {
                   key={col.key}
                   sx={{
                     fontWeight: 700,
-                    fontSize: 11,
-                    fontFamily: 'monospace',
+                    fontSize: 12,
                     color: theme.palette.text.secondary,
                     textTransform: 'uppercase',
                     letterSpacing: 0.5,
@@ -91,7 +90,7 @@ const DataTableCard: React.FC<DataTableCardProps> = ({ tableData, theme }) => {
                   <TableCell
                     key={col.key}
                     sx={{
-                      fontSize: 13,
+                      fontSize: 14,
                       color: theme.palette.text.primary,
                       py: 0.9,
                       borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}`,

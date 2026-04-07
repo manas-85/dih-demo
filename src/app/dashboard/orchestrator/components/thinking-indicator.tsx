@@ -42,7 +42,7 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
         <Typography
           variant="body2"
           sx={{
-            fontSize: 13,
+            fontSize: 14,
             color: theme.palette.text.secondary,
             fontStyle: 'italic',
           }}
@@ -74,7 +74,7 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
         <Typography
           variant="body2"
           sx={{
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: 500,
             color: theme.palette.text.secondary,
           }}
@@ -84,7 +84,7 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
         <FontAwesomeIcon
           icon={faChevronDown}
           style={{
-            fontSize: 10,
+            fontSize: 12,
             color: theme.palette.text.secondary,
             transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
             transition: 'transform 0.2s ease',
@@ -107,8 +107,7 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
             sx={{
               fontSize: 12,
               color: theme.palette.text.secondary,
-              fontFamily: 'monospace',
-              whiteSpace: 'pre-wrap',
+                            whiteSpace: 'pre-wrap',
               lineHeight: 1.6,
             }}
           >

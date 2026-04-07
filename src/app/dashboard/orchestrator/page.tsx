@@ -75,6 +75,8 @@ export default function OrchestratorPage() {
     requiresConfirmation,
     hasDisambiguation,
     messagesRemaining,
+    rateLimitRetryAfter,
+    conversationBusy,
     sendMessage,
     stopStreaming,
     confirmAction,
@@ -207,7 +209,7 @@ export default function OrchestratorPage() {
                 '&::-webkit-scrollbar-track': { background: 'transparent' },
               }}
             >
-              <Box sx={{ maxWidth: 860, mx: 'auto' }}>
+              <Box sx={{ maxWidth: '80%', mx: 'auto' }}>
                 {messages.map((msg) => {
                   if (msg.role === 'user' && msg.content.startsWith('[LOCATION_SELECT]')) {
                     return null;
@@ -223,6 +225,7 @@ export default function OrchestratorPage() {
                       onDecline={declineAction}
                       onDisambiguationSelect={selectDisambiguation}
                       onFormSubmit={handleSubmit}
+                      onRetry={() => handleSubmit('retry')}
                       isConfirmationActive={msg.id === activeConfirmationId}
                       isDisambiguationActive={msg.id === activeDisambiguationId}
                     />
@@ -234,11 +237,49 @@ export default function OrchestratorPage() {
 
             {/* Input */}
             <Box sx={{ pb: 2, pt: 1, flexShrink: 0 }}>
+              {/* Rate limit banner */}
+              {rateLimitRetryAfter > 0 && (
+                <Box
+                  sx={{
+                    mb: 1,
+                    px: 2,
+                    py: 1,
+                    borderRadius: 2,
+                    background: alpha(theme.palette.error.main, 0.08),
+                    border: `1px solid ${alpha(theme.palette.error.main, 0.2)}`,
+                    textAlign: 'center',
+                  }}
+                >
+                  <Typography variant="caption" sx={{ fontSize: 12, color: 'error.main', fontWeight: 600 }}>
+                    Rate limit exceeded — retry in {rateLimitRetryAfter}s
+                  </Typography>
+                </Box>
+              )}
+
+              {/* Conversation busy banner */}
+              {conversationBusy && (
+                <Box
+                  sx={{
+                    mb: 1,
+                    px: 2,
+                    py: 1,
+                    borderRadius: 2,
+                    background: alpha(theme.palette.warning.main, 0.08),
+                    border: `1px solid ${alpha(theme.palette.warning.main, 0.2)}`,
+                    textAlign: 'center',
+                  }}
+                >
+                  <Typography variant="caption" sx={{ fontSize: 12, color: 'warning.main', fontWeight: 600 }}>
+                    This conversation is active in another session
+                  </Typography>
+                </Box>
+              )}
+
               <PromptInput
                 onSubmit={handleSubmit}
                 onStop={stopStreaming}
                 isStreaming={isStreaming}
-                disabled={isStreaming}
+                disabled={isStreaming || rateLimitRetryAfter > 0}
                 theme={theme}
               />
               {messagesRemaining !== null &&
@@ -251,13 +292,28 @@ export default function OrchestratorPage() {
                       textAlign: 'center',
                       mt: 0.75,
                       color: theme.palette.warning.main,
-                      fontSize: 11,
+                      fontSize: 12,
                     }}
                   >
                     {messagesRemaining} message
                     {messagesRemaining !== 1 ? 's' : ''} remaining in this window
                   </Typography>
                 )}
+              {messagesRemaining === 0 && (
+                <Typography
+                  variant="caption"
+                  sx={{
+                    display: 'block',
+                    textAlign: 'center',
+                    mt: 0.75,
+                    color: theme.palette.error.main,
+                    fontSize: 12,
+                    fontWeight: 600,
+                  }}
+                >
+                  No messages remaining — please wait for the rate limit to reset
+                </Typography>
+              )}
             </Box>
           </>
         )}

@@ -7,11 +7,13 @@ import type {
   DisambiguationEventData,
   DisambiguationOption,
   DoneEventData,
+  ErrorEventData,
   FormEventData,
   MockSSEEvent,
   ProgressEventData,
   ResultCardEventData,
   TableEventData,
+  TokenRefreshEventData,
 } from '../types/orchestrator';
 import { runMockScenario } from '../utils/mock-stream';
 
@@ -26,6 +28,9 @@ function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 }
 
+/** 5 minutes in milliseconds — confirmation expiry window per contract. */
+const CONFIRMATION_TTL_MS = 5 * 60 * 1000;
+
 // ---------------------------------------------------------------------------
 // Hook
 // ---------------------------------------------------------------------------
@@ -38,10 +43,31 @@ export function useOrchestratorChat() {
   const [hasDisambiguation, setHasDisambiguation] = useState(false);
   const [messagesRemaining, setMessagesRemaining] = useState<number | null>(null);
 
+  /** Rate limit — seconds until retry is allowed. 0 = not limited. */
+  const [rateLimitRetryAfter, setRateLimitRetryAfter] = useState(0);
+
+  /** Conversation busy flag — another tab has this conversation locked. */
+  const [conversationBusy, setConversationBusy] = useState(false);
+
+  /** Track unclear confirmation attempts (max 3 per contract). */
+  const unclearAttemptsRef = useRef(0);
+
   const conversationIdRef = useRef<string | null>(null);
   const requiresConfirmationRef = useRef(false);
   const hasDisambiguationRef = useRef(false);
   const cancelRef = useRef<{ cancel: () => void } | null>(null);
+
+  // ---- Rate-limit countdown timer ----------------------------------------
+
+  const startRateLimitCountdown = useCallback((seconds: number) => {
+    setRateLimitRetryAfter(seconds);
+    let remaining = seconds;
+    const timer = setInterval(() => {
+      remaining -= 1;
+      setRateLimitRetryAfter(remaining);
+      if (remaining <= 0) clearInterval(timer);
+    }, 1000);
+  }, []);
 
   // ---- Shared event handler -----------------------------------------------
 
@@ -65,7 +91,13 @@ export function useOrchestratorChat() {
           break;
         }
         case 'confirmation': {
-          updateAssistant((msg) => ({ ...msg, confirmation: evt.data as ConfirmationEventData }));
+          const expiresAt = Date.now() + CONFIRMATION_TTL_MS;
+          unclearAttemptsRef.current = 0; // reset reprompt counter on fresh confirmation
+          updateAssistant((msg) => ({
+            ...msg,
+            confirmation: evt.data as ConfirmationEventData,
+            confirmationExpiresAt: expiresAt,
+          }));
           break;
         }
         case 'disambiguation': {
@@ -94,6 +126,25 @@ export function useOrchestratorChat() {
           updateAssistant((msg) => ({ ...msg, formData: evt.data as FormEventData }));
           break;
         }
+        case 'error': {
+          const errorData = evt.data as ErrorEventData;
+          updateAssistant((msg) => ({ ...msg, error: errorData, isStreaming: false, thinking: null }));
+          if (errorData.retry_after_seconds && errorData.retry_after_seconds > 0) {
+            startRateLimitCountdown(errorData.retry_after_seconds);
+          }
+          if (errorData.messages_remaining != null) {
+            setMessagesRemaining(errorData.messages_remaining);
+          }
+          break;
+        }
+        case 'token_refresh': {
+          const refresh = evt.data as TokenRefreshEventData;
+          // In a real app, store the new tokens. For the mockup, log it.
+          if (refresh.accessToken) {
+            console.info('[orchestrator] Token refreshed (mock)');
+          }
+          break;
+        }
         case 'done': {
           const done = evt.data as DoneEventData;
           conversationIdRef.current = done.conversation_id;
@@ -101,6 +152,7 @@ export function useOrchestratorChat() {
           requiresConfirmationRef.current = done.requires_confirmation;
           setRequiresConfirmation(done.requires_confirmation);
           setMessagesRemaining(done.messages_remaining);
+          setConversationBusy(false);
           updateAssistant((msg) => ({
             ...msg,
             content: done.reply && !done.requires_confirmation ? done.reply : msg.content,
@@ -112,13 +164,16 @@ export function useOrchestratorChat() {
         }
       }
     },
-    [],
+    [startRateLimitCountdown],
   );
 
   // ---- Send message -------------------------------------------------------
 
   const sendMessage = useCallback(
     (text: string) => {
+      // Block if rate limited
+      if (rateLimitRetryAfter > 0) return;
+
       const userMsg: ChatMessage = {
         id: generateId(),
         role: 'user',
@@ -137,9 +192,26 @@ export function useOrchestratorChat() {
 
       setMessages((prev) => [...prev, userMsg, assistantMsg]);
       setIsStreaming(true);
+      setConversationBusy(false);
 
       const wasConfirming = requiresConfirmationRef.current;
       const wasDisambiguating = hasDisambiguationRef.current;
+
+      // Track unclear reprompt attempts
+      let unclearCount = 0;
+      if (wasConfirming) {
+        const lower = text.trim().toLowerCase();
+        const YES_WORDS = ['yes', 'y', 'confirm', 'ok', 'sure', 'go ahead', 'proceed', 'do it'];
+        const NO_WORDS = ['no', 'n', 'cancel', 'decline', 'stop', 'nevermind', 'never mind'];
+        const isYes = YES_WORDS.includes(lower);
+        const isNo = NO_WORDS.includes(lower);
+        if (!isYes && !isNo) {
+          unclearAttemptsRef.current += 1;
+          unclearCount = unclearAttemptsRef.current;
+        } else {
+          unclearAttemptsRef.current = 0;
+        }
+      }
 
       // Reset flags for the new response
       setRequiresConfirmation(false);
@@ -160,13 +232,14 @@ export function useOrchestratorChat() {
         conversationIdRef.current,
         wasConfirming,
         wasDisambiguating,
+        unclearCount,
         (evt) => handleEvent(evt, fullReplyRef, updateAssistant),
         () => setIsStreaming(false),
       );
 
       cancelRef.current = handle;
     },
-    [handleEvent],
+    [handleEvent, rateLimitRetryAfter],
   );
 
   // ---- Stop streaming -----------------------------------------------------
@@ -174,7 +247,6 @@ export function useOrchestratorChat() {
   const stopStreaming = useCallback(() => {
     cancelRef.current?.cancel();
     cancelRef.current = null;
-    // Finalize any in-progress assistant message
     setMessages((prev) =>
       prev.map((m) =>
         m.isStreaming ? { ...m, isStreaming: false, thinking: null } : m,
@@ -186,10 +258,12 @@ export function useOrchestratorChat() {
   // ---- Confirmation helpers -----------------------------------------------
 
   const confirmAction = useCallback(() => {
+    unclearAttemptsRef.current = 0;
     sendMessage('yes');
   }, [sendMessage]);
 
   const declineAction = useCallback(() => {
+    unclearAttemptsRef.current = 0;
     sendMessage('no');
   }, [sendMessage]);
 
@@ -210,12 +284,15 @@ export function useOrchestratorChat() {
     conversationIdRef.current = null;
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
+    unclearAttemptsRef.current = 0;
     setMessages([]);
     setConversationId(null);
     setIsStreaming(false);
     setRequiresConfirmation(false);
     setHasDisambiguation(false);
     setMessagesRemaining(null);
+    setRateLimitRetryAfter(0);
+    setConversationBusy(false);
   }, []);
 
   // ---- Load a saved chat (pre-built messages) -----------------------------
@@ -225,12 +302,15 @@ export function useOrchestratorChat() {
     cancelRef.current = null;
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
+    unclearAttemptsRef.current = 0;
     setMessages(chatMessages);
     setConversationId(chatMessages[0]?.id ?? null);
     setIsStreaming(false);
     setRequiresConfirmation(false);
     setHasDisambiguation(false);
     setMessagesRemaining(45);
+    setRateLimitRetryAfter(0);
+    setConversationBusy(false);
   }, []);
 
   return {
@@ -240,6 +320,8 @@ export function useOrchestratorChat() {
     requiresConfirmation,
     hasDisambiguation,
     messagesRemaining,
+    rateLimitRetryAfter,
+    conversationBusy,
     sendMessage,
     stopStreaming,
     confirmAction,

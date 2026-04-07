@@ -101,7 +101,18 @@ const FULL_LIST_WORDS = /\b(full list|show all|see all|view all|show more|see mo
 const FORM_WORDS    = /\b(form|fields|schema|fill|input)\b/i;
 const SCHEMA_FORM_WORDS = /\b(schema\s*aware|schema\s*form)\b/i;
 
-type Scenario = 'create_asset' | 'create_ticket' | 'tickets' | 'assets' | 'locations' | 'overdue' | 'overdue_full' | 'form_info' | 'schema_form' | 'generic';
+// Edge-case trigger words (user can type these to demo error states)
+const RATE_LIMIT_WORDS    = /\b(rate\s*limit|quota\s*exceeded|too\s*many)\b/i;
+const SERVICE_ERROR_WORDS = /\b(service\s*error|server\s*down|503|502|outage)\b/i;
+const AUTH_ERROR_WORDS    = /\b(auth\s*error|session\s*expired|401|unauthorized)\b/i;
+const BUSY_WORDS          = /\b(busy|concurrent|locked|another\s*tab)\b/i;
+const TOKEN_REFRESH_WORDS = /\b(refresh\s*token|renew\s*session|token\s*refresh)\b/i;
+
+type Scenario =
+  | 'create_asset' | 'create_ticket' | 'tickets' | 'assets' | 'locations'
+  | 'overdue' | 'overdue_full' | 'form_info' | 'schema_form'
+  | 'rate_limit' | 'service_error' | 'auth_error' | 'busy' | 'token_refresh'
+  | 'generic';
 
 function detectScenario(message: string): Scenario {
   const lower = message.toLowerCase();
@@ -109,6 +120,13 @@ function detectScenario(message: string): Scenario {
   const hasAsset  = ASSET_WORDS.test(lower);
   const hasTicket = TICKET_WORDS.test(lower);
   const hasLoc    = LOC_WORDS.test(lower);
+
+  // Edge-case demos (check first so they take priority)
+  if (RATE_LIMIT_WORDS.test(lower))    return 'rate_limit';
+  if (SERVICE_ERROR_WORDS.test(lower)) return 'service_error';
+  if (AUTH_ERROR_WORDS.test(lower))    return 'auth_error';
+  if (BUSY_WORDS.test(lower))          return 'busy';
+  if (TOKEN_REFRESH_WORDS.test(lower)) return 'token_refresh';
 
   if (SCHEMA_FORM_WORDS.test(lower)) return 'schema_form';
   if (hasAction && hasAsset)  return 'create_asset';
@@ -460,6 +478,149 @@ function buildTicketConfirmationQueue(message: string, convId: string): QueueIte
   return q;
 }
 
+// ---- Unclear reprompt: re-send confirmation up to 3x, then auto-cancel ----
+
+function buildUnclearRepromptQueue(attemptNumber: number, convId: string): QueueItem[] {
+  const q: QueueItem[] = [];
+
+  if (attemptNumber >= 3) {
+    // Auto-cancel after 3 unclear attempts
+    q.push({ event: { event: 'thinking', data: { content: 'Running tools...' } }, delayMs: 300 });
+    const text = `I wasn't able to get a clear confirmation after 3 attempts. The action has been automatically cancelled for safety.\n\nPlease start a new request if you'd like to try again.`;
+    q.push(...tokensFrom(text).map((t, i) => ({ ...t, delayMs: i === 0 ? 600 : t.delayMs })));
+    q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 44 } }, delayMs: 50 });
+    return q;
+  }
+
+  // Re-send confirmation prompt
+  const text = `I wasn't sure if that was a yes or no. Please confirm with "yes" to proceed or "no" to cancel. (attempt ${attemptNumber}/3)`;
+  q.push(...tokensFrom(text).map((t, i) => ({ ...t, delayMs: i === 0 ? 300 : t.delayMs })));
+
+  const args: Record<string, unknown> = {};
+  for (const f of CONFIRMATION_FIELDS) {
+    const key = f.label.toLowerCase().replace(/\s+/g, '_');
+    args[key] = f.resolved ? `${f.value} (resolved from "${f.raw}")` : f.value;
+    if (f.code) args[`${key}_code`] = f.code;
+  }
+
+  q.push({
+    event: {
+      event: 'confirmation',
+      data: {
+        prompt: `Please confirm with "yes" to proceed or "no" to cancel. (attempt ${attemptNumber}/3)`,
+        title: 'Create Digital Media Asset',
+        fields: CONFIRMATION_FIELDS.map((f) => ({
+          label: f.label,
+          value: f.value,
+          resolved: f.resolved || undefined,
+          raw: f.raw || undefined,
+          code: f.code || undefined,
+        })),
+        tool_calls: [{ name: 'create_digital_media_asset', args }],
+      },
+    },
+    delayMs: 200,
+  });
+
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: true, messages_remaining: 46 - attemptNumber } }, delayMs: 50 });
+  return q;
+}
+
+// ---- Error scenario queues ----
+
+function buildRateLimitErrorQueue(convId: string): QueueItem[] {
+  const q: QueueItem[] = [];
+  q.push({
+    event: {
+      event: 'error',
+      data: {
+        message: 'Rate limit exceeded. You have used all 50 messages in the current window. Please wait before sending more requests.',
+        retry_after_seconds: 45,
+        messages_remaining: 0,
+      },
+    },
+    delayMs: 500,
+  });
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 0 } }, delayMs: 50 });
+  return q;
+}
+
+function buildServiceErrorQueue(convId: string): QueueItem[] {
+  const q: QueueItem[] = [];
+  q.push({ event: { event: 'thinking', data: { content: 'Running tools...' } }, delayMs: 300 });
+  q.push({
+    event: {
+      event: 'error',
+      data: {
+        message: 'The upstream AI service is temporarily unavailable. Our team has been notified and is working to restore service.',
+        retry_after_seconds: null,
+        messages_remaining: null,
+      },
+    },
+    delayMs: 1200,
+  });
+  return q; // No done event — stream ends on error (per contract: "it may end here")
+}
+
+function buildAuthErrorQueue(): QueueItem[] {
+  const q: QueueItem[] = [];
+  q.push({
+    event: {
+      event: 'error',
+      data: {
+        message: 'Your session has expired. Please sign in again to continue.',
+        retry_after_seconds: null,
+        messages_remaining: null,
+      },
+    },
+    delayMs: 300,
+  });
+  return q;
+}
+
+function buildBusyErrorQueue(convId: string): QueueItem[] {
+  const q: QueueItem[] = [];
+  q.push({
+    event: {
+      event: 'error',
+      data: {
+        message: 'This conversation is currently active in another tab or session. Please wait for the other request to complete, or start a new conversation.',
+        retry_after_seconds: 5,
+        messages_remaining: null,
+      },
+    },
+    delayMs: 300,
+  });
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 46 } }, delayMs: 50 });
+  return q;
+}
+
+function buildTokenRefreshQueue(convId: string): QueueItem[] {
+  const q: QueueItem[] = [];
+  const intro = `Sure, here's a quick summary of your session:`;
+  q.push({ event: { event: 'thinking', data: { content: 'Running tools...' } }, delayMs: 300 });
+  const tokens = tokensFrom(intro);
+  tokens[0].delayMs = 800;
+  q.push(...tokens);
+
+  // Mid-stream token refresh — server auto-refreshed the JWT
+  q.push({
+    event: {
+      event: 'token_refresh',
+      data: {
+        accessToken: 'eyJhbGciOiJIUzI1NiJ9.mock-refreshed-token.' + Date.now(),
+        refreshToken: 'mock-refresh-' + Date.now(),
+      },
+    },
+    delayMs: 100,
+  });
+
+  const outro = `Your session was automatically renewed. You have 46 messages remaining in the current window. Everything is working normally.`;
+  q.push(...tokensFrom(outro).map((t, i) => ({ ...t, delayMs: i === 0 ? 200 : t.delayMs })));
+  q.push({ event: { event: 'done', data: { conversation_id: convId, requires_confirmation: false, messages_remaining: 46, reply: intro + ' ' + outro } }, delayMs: 50 });
+  return q;
+}
+
 function buildConfirmationResultQueue(confirmed: boolean, convId: string): QueueItem[] {
   const q: QueueItem[] = [];
 
@@ -499,6 +660,8 @@ export function runMockScenario(
   conversationId: string | null,
   wasConfirming: boolean,
   wasDisambiguating: boolean,
+  /** Number of consecutive unclear confirmation attempts (0 = not unclear). */
+  unclearAttempts: number,
   onEvent: (evt: MockSSEEvent) => void,
   onComplete: () => void,
 ): { cancel: () => void } {
@@ -509,6 +672,9 @@ export function runMockScenario(
 
   if (wasDisambiguating && message.startsWith('[LOCATION_SELECT]')) {
     queue = buildDisambiguationResultQueue(message, convId);
+  } else if (wasConfirming && unclearAttempts > 0) {
+    // Unclear response — reprompt or auto-cancel
+    queue = buildUnclearRepromptQueue(unclearAttempts, convId);
   } else if (wasConfirming) {
     const lower = message.trim().toLowerCase();
     const confirmed = ['yes', 'y', 'confirm', 'ok', 'sure', 'go ahead', 'proceed', 'do it'].includes(lower);
@@ -525,6 +691,11 @@ export function runMockScenario(
       case 'overdue_full':  queue = buildOverdueFullQueue(convId); break;
       case 'form_info':     queue = buildFormInfoQueue(convId); break;
       case 'schema_form':   queue = buildSchemaFormQueue(convId); break;
+      case 'rate_limit':    queue = buildRateLimitErrorQueue(convId); break;
+      case 'service_error': queue = buildServiceErrorQueue(convId); break;
+      case 'auth_error':    queue = buildAuthErrorQueue(); break;
+      case 'busy':          queue = buildBusyErrorQueue(convId); break;
+      case 'token_refresh': queue = buildTokenRefreshQueue(convId); break;
       case 'generic':
       default:              queue = buildGenericQueue(convId); break;
     }
