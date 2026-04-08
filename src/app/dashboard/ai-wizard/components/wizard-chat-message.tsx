@@ -209,9 +209,54 @@ const ToolCallRow: React.FC<{
 interface WizardChatMessageProps {
   msg: RenderedMsg;
   theme: Theme;
+  onActionChoice?: (value: string, label: string) => void;
 }
 
-const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme }) => {
+const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme, onActionChoice }) => {
+  // ---- Action buttons (card-style, matches confirmation card buttons) ----
+  if (msg.type === 'action_buttons' && msg.actions) {
+    return (
+      <Box sx={{ pl: 5.5, mb: 2.5 }}>
+        <Box
+          sx={{
+            mt: 1,
+            borderRadius: 2.5,
+            border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
+            overflow: 'hidden',
+            background: theme.palette.background.paper,
+            maxWidth: '90%',
+          }}
+        >
+          <Box sx={{ px: 2, py: 1.5, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+            {msg.actions.map((action, idx) => (
+              <Button
+                key={action.value}
+                size="small"
+                variant={idx === 0 ? 'contained' : 'outlined'}
+                disableElevation
+                disabled={msg.actionsDisabled}
+                onClick={() => onActionChoice?.(action.value, action.label)}
+                sx={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  borderRadius: 1.5,
+                  px: 2,
+                  ...(idx > 0 && {
+                    borderColor: theme.palette.divider,
+                    color: theme.palette.text.secondary,
+                  }),
+                }}
+              >
+                {action.label}
+              </Button>
+            ))}
+          </Box>
+        </Box>
+      </Box>
+    );
+  }
+
   // ---- User bubble ----
   if (msg.type === 'user') {
     return (
@@ -242,7 +287,13 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme }) => 
     const hasThinking = !!msg.thinking;
     const hasToolCalls = !!msg.toolCalls && msg.toolCalls.length > 0;
     const hasStatus = !!msg.statusLabel;
+    const hasActions = !!msg.actions && msg.actions.length > 0;
     const isThinkingLive = msg.isThinkingLive && !hasContent;
+    const hasBubbleContent = hasContent || hasToolCalls || hasThinking || hasActions;
+    const hasAnything = hasBubbleContent || hasStatus || msg.isStreaming;
+
+    // Don't render empty assistant messages (orphan avatars)
+    if (!hasAnything) return null;
 
     return (
       <Box sx={{ display: 'flex', mb: 2.5, gap: 1.25 }}>
@@ -258,7 +309,7 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme }) => 
             alignItems: 'center',
             justifyContent: 'center',
             background: alpha(theme.palette.primary.main, 0.2),
-            color: '#fff',
+            color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
           }}
         >
           <FontAwesomeIcon
@@ -270,7 +321,7 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme }) => 
 
         <Box sx={{ maxWidth: '85%', minWidth: 0, flex: 1 }}>
           {/* Response bubble */}
-          {(hasContent || hasToolCalls || hasThinking || hasStatus) && (
+          {hasBubbleContent && (
             <Box
               sx={{
                 borderRadius: '4px 16px 16px 16px',
@@ -299,7 +350,36 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme }) => 
                 </Box>
               )}
 
-              {/* Thinking (collapsible, under text) */}
+              {/* Embedded action buttons (above thinking) */}
+              {msg.actions && msg.actions.length > 0 && (
+                <Box sx={{ px: 2, py: 1.25, borderTop: `1px solid ${alpha(theme.palette.divider, 0.5)}`, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                  {msg.actions.map((action, idx) => (
+                    <Button
+                      key={action.value}
+                      size="small"
+                      variant={idx === 0 ? 'contained' : 'outlined'}
+                      disableElevation
+                      disabled={msg.actionsDisabled}
+                      onClick={() => onActionChoice?.(action.value, action.label)}
+                      sx={{
+                        fontSize: 12,
+                        fontWeight: 600,
+                        textTransform: 'none',
+                        borderRadius: 1.5,
+                        px: 2,
+                        ...(idx > 0 && {
+                          borderColor: theme.palette.divider,
+                          color: theme.palette.text.secondary,
+                        }),
+                      }}
+                    >
+                      {action.label}
+                    </Button>
+                  ))}
+                </Box>
+              )}
+
+              {/* Thinking (collapsible) */}
               {hasThinking && (
                 <ThinkingIndicator
                   content={msg.thinking!}
@@ -323,36 +403,12 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme }) => 
             </Box>
           )}
 
-          {/* Status indicator (shown outside bubble, below it) */}
-          {hasStatus && (
-            <StatusIndicator label={msg.statusLabel!} theme={theme} />
-          )}
-
-          {/* Initial loading state (no content yet) */}
-          {!hasContent && !hasThinking && !hasStatus && !hasToolCalls && msg.isStreaming && (
-            <Box sx={{ mt: 0.25 }}>
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 1.5,
-                  px: 2,
-                  py: 1,
-                }}
-              >
-                <CircularProgress
-                  size={14}
-                  thickness={5}
-                  sx={{ color: theme.palette.primary.main }}
-                />
-                <Typography
-                  variant="body2"
-                  sx={{ fontSize: 14, color: 'text.secondary', fontStyle: 'italic' }}
-                >
-                  Processing...
-                </Typography>
-              </Box>
-            </Box>
+          {/* Status indicator or initial loading state */}
+          {!hasBubbleContent && (hasStatus || msg.isStreaming) && (
+            <StatusIndicator
+              label={msg.statusLabel ?? 'Processing'}
+              theme={theme}
+            />
           )}
         </Box>
       </Box>
@@ -423,39 +479,108 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme }) => 
               dangerouslySetInnerHTML={{ __html: msg.detail ?? '' }}
             />
           </Box>
-          {!msg.confirmed && (
+          {!msg.confirmed && msg.actions && msg.actions.length > 0 ? (
+            <Box sx={{ px: 2, pb: 1.25, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+              {msg.actions.map((action, idx) => (
+                <Button
+                  key={action.value}
+                  size="small"
+                  variant={idx === 0 ? 'contained' : 'outlined'}
+                  disableElevation
+                  disabled={msg.actionsDisabled}
+                  onClick={() => onActionChoice?.(action.value, action.label)}
+                  sx={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    textTransform: 'none',
+                    borderRadius: 1.5,
+                    px: 2,
+                    ...(idx > 0 && {
+                      borderColor: theme.palette.divider,
+                      color: theme.palette.text.secondary,
+                    }),
+                  }}
+                >
+                  {action.label}
+                </Button>
+              ))}
+            </Box>
+          ) : !msg.confirmed ? (
             <Box sx={{ px: 2, pb: 1.25, display: 'flex', gap: 1 }}>
-              <Button
-                size="small"
-                variant="contained"
-                disableElevation
-                sx={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  borderRadius: 1.5,
-                  px: 2,
-                }}
-              >
+              <Button size="small" variant="contained" disableElevation sx={{ fontSize: 12, fontWeight: 600, textTransform: 'none', borderRadius: 1.5, px: 2 }}>
                 Confirm
               </Button>
-              <Button
-                size="small"
-                variant="outlined"
-                sx={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  borderRadius: 1.5,
-                  px: 2,
-                  borderColor: theme.palette.divider,
-                  color: theme.palette.text.secondary,
-                }}
-              >
+              <Button size="small" variant="outlined" sx={{ fontSize: 12, fontWeight: 600, textTransform: 'none', borderRadius: 1.5, px: 2, borderColor: theme.palette.divider, color: theme.palette.text.secondary }}>
                 Decline
               </Button>
             </Box>
-          )}
+          ) : null}
+        </Box>
+      </Box>
+    );
+  }
+
+  // ---- Result card (success — ticket type created) ----
+  if (msg.type === 'result_card') {
+    return (
+      <Box sx={{ pl: 5.5, mb: 2.5 }}>
+        <Box
+          sx={{
+            mt: 1.5,
+            borderRadius: 2.5,
+            border: `1px solid ${alpha(theme.palette.success.main, 0.3)}`,
+            background: alpha(theme.palette.success.main, 0.04),
+            overflow: 'hidden',
+            maxWidth: '90%',
+          }}
+        >
+          <Box
+            sx={{
+              px: 2,
+              py: 1.25,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderBottom: `1px solid ${alpha(theme.palette.success.main, 0.15)}`,
+            }}
+          >
+            <Typography
+              variant="caption"
+              sx={{ fontWeight: 700, color: 'text.primary', fontSize: 14 }}
+            >
+              {msg.title}
+            </Typography>
+            <Chip
+              size="small"
+              icon={
+                <FontAwesomeIcon
+                  icon={faCircleCheck as IconProp}
+                  style={{ fontSize: 12 }}
+                />
+              }
+              label="Created"
+              sx={{
+                height: 22,
+                fontSize: 12,
+                fontWeight: 600,
+                background: alpha(theme.palette.success.main, 0.1),
+                color: theme.palette.success.main,
+                '& .MuiChip-icon': { color: theme.palette.success.main },
+              }}
+            />
+          </Box>
+          <Box sx={{ px: 2, py: 1.25 }}>
+            <Typography
+              component="div"
+              sx={{
+                fontSize: 14,
+                color: 'text.secondary',
+                lineHeight: 1.6,
+                '& b': { color: theme.palette.text.primary, fontWeight: 600 },
+              }}
+              dangerouslySetInnerHTML={{ __html: msg.detail ?? '' }}
+            />
+          </Box>
         </Box>
       </Box>
     );

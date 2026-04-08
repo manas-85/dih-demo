@@ -3,7 +3,6 @@
 import React from 'react';
 import {
   Box,
-  Typography,
   IconButton,
   Chip,
   Tooltip,
@@ -15,8 +14,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faWandMagicSparkles,
   faRotateLeft,
-  faExpand,
-  faCompress,
+  faArrowLeft,
+  faSidebar,
+  faSidebarFlip,
 } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 
@@ -31,6 +31,7 @@ interface WizardToolbarProps {
   onTogglePanel: () => void;
   isPanelOpen: boolean;
   isMobile: boolean;
+  onClose?: () => void;
 }
 
 const WizardToolbar: React.FC<WizardToolbarProps> = ({
@@ -38,12 +39,11 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
   currentStep,
   totalSteps,
   stepLabel,
-  progressPct,
-  isComplete,
   onReset,
   onTogglePanel,
   isPanelOpen,
   isMobile,
+  onClose,
 }) => (
   <Box
     sx={{
@@ -54,8 +54,28 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
       flexShrink: 0,
     }}
   >
-    {/* Left: step + progress chips */}
-    <Stack direction="row" gap={1.5} alignItems="center">
+    {/* Left: go back + step chip */}
+    <Stack direction="row" gap={1} alignItems="center">
+      {onClose && (
+        <Tooltip title="Go back to listing">
+          <IconButton
+            size="small"
+            onClick={onClose}
+            sx={{
+              color: 'text.secondary',
+              '&:hover': {
+                color: 'primary.main',
+                background: alpha(theme.palette.primary.main, 0.08),
+              },
+            }}
+          >
+            <FontAwesomeIcon
+              icon={faArrowLeft as IconProp}
+              style={{ fontSize: 18 }}
+            />
+          </IconButton>
+        </Tooltip>
+      )}
       <Chip
         size="small"
         icon={
@@ -75,22 +95,6 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
           '& .MuiChip-icon': { color: theme.palette.primary.main },
         }}
       />
-      {/* <Chip
-        size="small"
-        label={isComplete ? 'Complete' : `${progressPct}%`}
-        sx={{
-          height: 32,
-          px: 1,
-          fontSize: 14,
-          fontWeight: 600,
-          background: isComplete
-            ? alpha(theme.palette.success.main, 0.1)
-            : alpha(theme.palette.warning.main, 0.1),
-          color: isComplete
-            ? theme.palette.success.main
-            : theme.palette.warning.main,
-        }}
-      /> */}
     </Stack>
 
     {/* Right: actions */}
@@ -127,7 +131,7 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
             }}
           >
             <FontAwesomeIcon
-              icon={(isPanelOpen ? faCompress : faExpand) as IconProp}
+              icon={(isPanelOpen ? faSidebarFlip : faSidebar) as IconProp}
               style={{ fontSize: 18 }}
             />
           </IconButton>

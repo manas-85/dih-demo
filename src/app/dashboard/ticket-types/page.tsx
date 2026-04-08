@@ -750,6 +750,10 @@ const Page = () => {
                 theme={theme}
                 isMobile={isMobile}
                 onClose={() => setShowWizard(false)}
+                onDone={() => {
+                  setShowWizard(false);
+                  showSnackbar('success', 'Ticket type created successfully!');
+                }}
               />
             </Suspense>
           </Box>

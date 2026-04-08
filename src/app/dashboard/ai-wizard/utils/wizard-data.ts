@@ -4,7 +4,12 @@
 
 // ---- Message types ----
 
-export type WizardMsgType = 'user' | 'assistant' | 'tool_call' | 'confirmation' | 'error';
+export type WizardMsgType = 'user' | 'assistant' | 'tool_call' | 'confirmation' | 'error' | 'action_buttons' | 'result_card';
+
+export interface ActionButton {
+  label: string;
+  value: string;
+}
 
 export interface WizardMsg {
   type: WizardMsgType;
@@ -16,6 +21,8 @@ export interface WizardMsg {
   detail?: string;
   /** Whether confirmation is auto-confirmed. */
   confirmed?: boolean;
+  /** Action buttons for choice prompts. */
+  actions?: ActionButton[];
 }
 
 export interface WizardPanelConfig {
@@ -61,23 +68,11 @@ export const WIZARD_STEPS: WizardStep[] = [
     chat: [
       {
         type: 'assistant',
-        text: 'What kind of ticket type would you like to create? Describe it in plain language and I\u2019ll set it up for you.',
-      },
-      {
-        type: 'user',
-        text: 'I need a Maintenance Request type for tracking field repair and maintenance work orders across our telecom sites',
-      },
-      { type: 'tool_call', text: 'Analyzing intent\u2026' },
-      {
-        type: 'assistant',
-        text: 'Got it. I\u2019ll create a Maintenance Request type under the Operations category. I\u2019ve picked 8 fields that are commonly used in telecom maintenance workflows. Let me confirm:',
-      },
-      {
-        type: 'confirmation',
-        title: 'Create ticket type',
-        detail:
-          '<b>Name:</b> Maintenance Request<br/><b>Category:</b> Operations<br/><b>Description:</b> Tracks field maintenance and repair work orders across telecom sites',
-        confirmed: true,
+        text: 'Do you want to create a new ticket type or edit an existing ticket type?',
+        actions: [
+          { label: 'Create new ticket type', value: 'create' },
+          { label: 'Edit existing ticket type', value: 'edit' },
+        ],
       },
     ],
     panel: { title: 'Type basics', content: 'basics' },

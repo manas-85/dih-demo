@@ -10,47 +10,75 @@ import {
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCircleCheck } from '@fortawesome/pro-regular-svg-icons';
+import {
+  faCheck,
+  faCircleCheck,
+  faCircle,
+  faRocket,
+  faGear,
+  faShieldCheck,
+  faCircleExclamation,
+  faBell,
+} from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import { SELECTED_FIELDS, AVAILABLE_FIELDS } from '../utils/wizard-data';
+import { SELECTED_FIELDS, AVAILABLE_FIELDS, type WizardStep } from '../utils/wizard-data';
 
 // ---------------------------------------------------------------------------
-// Sub-components
+// Step icons
 // ---------------------------------------------------------------------------
 
-const StatusDot: React.FC<{
+const STEP_ICONS: IconProp[] = [
+  faRocket as IconProp,
+  faGear as IconProp,
+  faCircle as IconProp,
+  faShieldCheck as IconProp,
+  faCircleExclamation as IconProp,
+  faBell as IconProp,
+  faCircleCheck as IconProp,
+];
+
+// ---------------------------------------------------------------------------
+// Sub-components for panel content
+// ---------------------------------------------------------------------------
+
+const StatusChip: React.FC<{
   color: string;
   label: string;
   badge?: string;
   theme: Theme;
 }> = ({ color, label, badge, theme }) => (
-  <Stack direction="row" alignItems="center" gap={1} sx={{ py: 0.5 }}>
-    <Box
-      sx={{
-        width: 10,
-        height: 10,
-        borderRadius: '50%',
-        background: color,
-        flexShrink: 0,
-      }}
-    />
-    <Typography sx={{ fontSize: 13, color: 'text.primary', fontWeight: 500 }}>
-      {label}
-    </Typography>
-    {badge && (
-      <Chip
-        size="small"
-        label={badge}
-        sx={{
-          height: 20,
-          fontSize: 11,
-          fontWeight: 600,
-          background: alpha(theme.palette.text.secondary, 0.08),
-          color: theme.palette.text.secondary,
-        }}
-      />
-    )}
-  </Stack>
+  <Chip
+    size="small"
+    label={
+      <Stack direction="row" alignItems="center" gap={0.75}>
+        <Box sx={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
+        <span>{label}</span>
+        {badge && (
+          <Box
+            component="span"
+            sx={{
+              fontSize: 10,
+              fontWeight: 700,
+              color: alpha(theme.palette.text.secondary, 0.7),
+              textTransform: 'uppercase',
+              letterSpacing: 0.5,
+            }}
+          >
+            {badge}
+          </Box>
+        )}
+      </Stack>
+    }
+    sx={{
+      height: 30,
+      fontSize: 12,
+      fontWeight: 500,
+      background: alpha(color, 0.08),
+      border: `1px solid ${alpha(color, 0.25)}`,
+      color: theme.palette.text.primary,
+      '& .MuiChip-label': { px: 1 },
+    }}
+  />
 );
 
 const RuleRow: React.FC<{
@@ -61,18 +89,25 @@ const RuleRow: React.FC<{
   <Box
     sx={{
       fontSize: 12,
-      px: 1.25,
-      py: 0.75,
+      px: 1.5,
+      py: 1,
       background: highlight
         ? alpha(theme.palette.success.main, 0.04)
         : theme.palette.background.paper,
       border: `1px solid ${highlight ? theme.palette.success.main : theme.palette.divider}`,
       borderRadius: 1.5,
-      mb: 0.75,
+      mb: 1,
       color: theme.palette.text.secondary,
       lineHeight: 1.5,
+      display: 'flex',
+      alignItems: 'center',
+      gap: 1,
     }}
   >
+    <FontAwesomeIcon
+      icon={faShieldCheck as IconProp}
+      style={{ fontSize: 12, color: highlight ? theme.palette.success.main : theme.palette.text.disabled, flexShrink: 0 }}
+    />
     {text}
   </Box>
 );
@@ -110,26 +145,13 @@ const PanelContent: React.FC<{ content: string; theme: Theme }> = ({
 }) => {
   if (content === 'basics') {
     return (
-      <>
-        <InfoCard title="Maintenance Request" theme={theme}>
-          <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.6 }}>
-            Category: Operations
-            <br />
-            Description: Tracks field maintenance and repair work orders
-          </Typography>
-        </InfoCard>
-        <Typography
-          sx={{
-            fontSize: 12,
-            color: theme.palette.primary.main,
-            cursor: 'pointer',
-            fontWeight: 500,
-            '&:hover': { textDecoration: 'underline' },
-          }}
-        >
-          Edit manually &#8599;
+      <InfoCard title="Maintenance Request" theme={theme}>
+        <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.6 }}>
+          Category: Operations
+          <br />
+          Description: Tracks field maintenance and repair work orders
         </Typography>
-      </>
+      </InfoCard>
     );
   }
 
@@ -182,14 +204,16 @@ const PanelContent: React.FC<{ content: string; theme: Theme }> = ({
   if (content === 'statuses') {
     return (
       <>
-        <StatusDot color="#2970FF" label="Open" badge="Initial" theme={theme} />
-        <StatusDot color="#F79009" label="In Progress" theme={theme} />
-        <StatusDot color="#B54708" label="Pending Review" theme={theme} />
-        <StatusDot color="#F04438" label="On Hold" theme={theme} />
-        <StatusDot color="#10B981" label="Completed" badge="Final" theme={theme} />
-        <StatusDot color="#D92D20" label="Cancelled" badge="Final" theme={theme} />
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 2 }}>
+          <StatusChip color="#2970FF" label="Open" badge="Initial" theme={theme} />
+          <StatusChip color="#F79009" label="In Progress" theme={theme} />
+          <StatusChip color="#B54708" label="Pending Review" theme={theme} />
+          <StatusChip color="#F04438" label="On Hold" theme={theme} />
+          <StatusChip color="#10B981" label="Completed" badge="Final" theme={theme} />
+          <StatusChip color="#D92D20" label="Cancelled" badge="Final" theme={theme} />
+        </Box>
         <Typography
-          sx={{ mt: 1.5, fontSize: 12, fontWeight: 600, color: 'text.primary' }}
+          sx={{ fontSize: 12, fontWeight: 600, color: 'text.primary', mb: 1 }}
         >
           Auto-detected rule:
         </Typography>
@@ -205,18 +229,6 @@ const PanelContent: React.FC<{ content: string; theme: Theme }> = ({
         <RuleRow text="Transition → Completed: Supervisor only" theme={theme} />
         <RuleRow text="Cost estimate: hidden from Technician" theme={theme} />
         <RuleRow text="Equipment section: locked at Completed" theme={theme} />
-        <Typography
-          sx={{
-            mt: 1.5,
-            fontSize: 12,
-            color: theme.palette.primary.main,
-            cursor: 'pointer',
-            fontWeight: 500,
-            '&:hover': { textDecoration: 'underline' },
-          }}
-        >
-          View full rule matrix &#8599;
-        </Typography>
       </>
     );
   }
@@ -229,34 +241,20 @@ const PanelContent: React.FC<{ content: string; theme: Theme }> = ({
         <RuleRow text="Cost estimate: hidden from Technician" theme={theme} />
         <RuleRow text="Cost estimate: hidden from Viewer" highlight theme={theme} />
         <RuleRow text="Equipment section: locked at Completed" theme={theme} />
-        <Typography sx={{ mt: 1, fontSize: 12, color: 'text.secondary' }}>
-          Conflict resolved: 2 visibility rules coexist
-        </Typography>
       </>
     );
   }
 
   if (content === 'notifs') {
-    const notifs = [
-      {
-        trigger: 'Pending Review',
-        audience: 'To: Supervisors + Assigned',
-        channels: 'Via: Email, In-app',
-      },
-      {
-        trigger: 'Completed',
-        audience: 'To: Creator',
-        channels: 'Via: Email, In-app, Push',
-      },
-    ];
     return (
       <>
-        {notifs.map((n) => (
+        {[
+          { trigger: 'Pending Review', audience: 'To: Supervisors + Assigned', channels: 'Via: Email, In-app' },
+          { trigger: 'Completed', audience: 'To: Creator', channels: 'Via: Email, In-app, Push' },
+        ].map((n) => (
           <InfoCard key={n.trigger} title={n.trigger} theme={theme}>
             <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.6 }}>
-              {n.audience}
-              <br />
-              {n.channels}
+              {n.audience}<br />{n.channels}
             </Typography>
           </InfoCard>
         ))}
@@ -269,22 +267,17 @@ const PanelContent: React.FC<{ content: string; theme: Theme }> = ({
       <>
         <InfoCard title="Maintenance Request" theme={theme}>
           <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.6 }}>
-            Category: Operations
-            <br />9 fields &middot; 6 statuses &middot; 7 rules &middot; 2 notifications
+            Category: Operations<br />
+            9 fields &middot; 6 statuses &middot; 7 rules &middot; 2 notifications
           </Typography>
         </InfoCard>
         <InfoCard title="What this means" theme={theme}>
           <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.8 }}>
-            &bull; Technicians: create + view only
-            <br />
-            &bull; Cost estimate hidden from Tech + Viewer
-            <br />
-            &bull; Equipment locked after completion
-            <br />
-            &bull; Only Supervisors can close tickets
-            <br />
-            &bull; Supervisors notified at Pending Review
-            <br />
+            &bull; Technicians: create + view only<br />
+            &bull; Cost estimate hidden from Tech + Viewer<br />
+            &bull; Equipment locked after completion<br />
+            &bull; Only Supervisors can close tickets<br />
+            &bull; Supervisors notified at Pending Review<br />
             &bull; Creator notified at Completed
           </Typography>
         </InfoCard>
@@ -316,31 +309,38 @@ const PanelContent: React.FC<{ content: string; theme: Theme }> = ({
 };
 
 // ---------------------------------------------------------------------------
-// Main component
+// Main component — stepper on top + context content below
 // ---------------------------------------------------------------------------
 
 interface WizardContextPanelProps {
   open: boolean;
   theme: Theme;
+  steps: WizardStep[];
+  currentStep: number;
   panelTitle: string;
   panelContent: string;
+  /** Context content only shows after the step's chat finishes streaming. */
+  isStepComplete: boolean;
 }
-
-const PANEL_WIDTH = 300;
 
 const WizardContextPanel: React.FC<WizardContextPanelProps> = ({
   open,
   theme,
+  steps,
+  currentStep,
   panelTitle,
   panelContent,
+  isStepComplete,
 }) => {
   const isDark = theme.palette.mode === 'dark';
+  const isLastStep = currentStep === steps.length - 1;
 
   return (
     <Box
       sx={{
-        width: open ? PANEL_WIDTH : 0,
-        minWidth: open ? PANEL_WIDTH : 0,
+        width: open ? '22%' : 0,
+        minWidth: open ? 280 : 0,
+        maxWidth: 400,
         flexShrink: 0,
         height: '100%',
         overflow: 'hidden',
@@ -351,7 +351,7 @@ const WizardContextPanel: React.FC<WizardContextPanelProps> = ({
     >
       <Box
         sx={{
-          width: PANEL_WIDTH,
+          width: '100%',
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
@@ -361,39 +361,164 @@ const WizardContextPanel: React.FC<WizardContextPanelProps> = ({
           backdropFilter: 'blur(12px)',
         }}
       >
-        {/* Header */}
-        <Box sx={{ px: 2.5, pt: 2.5, pb: 1.5 }}>
+        {/* ---- Step tracker (top section) ---- */}
+        <Box
+          sx={{
+            px: 2.5,
+            pt: 2,
+            pb: 2,
+            borderBottom: `1px solid ${theme.palette.divider}`,
+            flexShrink: 0,
+          }}
+        >
           <Typography
             variant="overline"
             sx={{
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 600,
               color: 'text.secondary',
-              letterSpacing: 0.8,
+              letterSpacing: 1,
+              mb: 1,
+              display: 'block',
             }}
           >
-            {panelTitle}
+            Steps to follow
           </Typography>
+
+          {/* Vertical stepper with connector lines */}
+          {steps.map((st, i) => {
+            const isDone = i < currentStep || (isLastStep && i === currentStep);
+            const isActive = i === currentStep && !isLastStep;
+            const isPending = i > currentStep;
+
+            return (
+              <Box key={i} sx={{ display: 'flex', gap: 1.5 }}>
+                {/* Icon column + connector line */}
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  {/* Step circle */}
+                  <Box
+                    sx={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: '50%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontWeight: 700,
+                      flexShrink: 0,
+                      transition: 'all 0.3s ease',
+                      ...(isDone
+                        ? {
+                            background: alpha(theme.palette.success.main, 0.15),
+                            color: theme.palette.success.main,
+                            border: `2px solid ${theme.palette.success.main}`,
+                          }
+                        : isActive
+                          ? {
+                              background: alpha(theme.palette.primary.main, 0.15),
+                              color: theme.palette.primary.main,
+                              border: `2px solid ${theme.palette.primary.main}`,
+                            }
+                          : {
+                              background: 'transparent',
+                              color: theme.palette.text.disabled,
+                              border: `2px solid ${alpha(theme.palette.divider, 0.6)}`,
+                            }),
+                    }}
+                  >
+                    {isDone ? (
+                      <FontAwesomeIcon icon={faCheck} style={{ fontSize: 13 }} />
+                    ) : (
+                      <FontAwesomeIcon
+                        icon={STEP_ICONS[i] ?? (faCircle as IconProp)}
+                        style={{ fontSize: 13 }}
+                      />
+                    )}
+                  </Box>
+
+                  {/* Connector line (skip for last step) */}
+                  {i < steps.length - 1 && (
+                    <Box
+                      sx={{
+                        width: 2,
+                        flex: 1,
+                        minHeight: 16,
+                        background: isDone
+                          ? theme.palette.success.main
+                          : alpha(theme.palette.divider, 0.4),
+                        transition: 'background 0.3s ease',
+                      }}
+                    />
+                  )}
+                </Box>
+
+                {/* Label */}
+                <Box sx={{ py: 0.25, pb: i < steps.length - 1 ? 1.5 : 0 }}>
+                  <Typography
+                    sx={{
+                      fontSize: 14,
+                      fontWeight: isActive ? 600 : isDone ? 500 : 400,
+                      lineHeight: '28px',
+                      color: isDone
+                        ? theme.palette.success.main
+                        : isActive
+                          ? theme.palette.primary.main
+                          : theme.palette.text.disabled,
+                      transition: 'color 0.3s ease',
+                    }}
+                  >
+                    {st.label}
+                  </Typography>
+                </Box>
+              </Box>
+            );
+          })}
         </Box>
 
-        {/* Scrollable content */}
-        <Box
-          sx={{
-            flex: 1,
-            overflowY: 'auto',
-            overflowX: 'hidden',
-            px: 2.5,
-            pb: 2,
-            '&::-webkit-scrollbar': { width: 4 },
-            '&::-webkit-scrollbar-thumb': {
-              borderRadius: 2,
-              background: alpha(theme.palette.text.primary, 0.1),
-            },
-            '&::-webkit-scrollbar-track': { background: 'transparent' },
-          }}
-        >
-          <PanelContent content={panelContent} theme={theme} />
-        </Box>
+        {/* ---- Context content (only after step chat completes) ---- */}
+        {isStepComplete && (
+          <>
+            <Box sx={{ px: 2.5, pt: 2, flexShrink: 0 }}>
+              <Typography
+                variant="overline"
+                sx={{
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: 'text.secondary',
+                  letterSpacing: 1,
+                  mb: 1,
+                  display: 'block',
+                }}
+              >
+                {panelTitle}
+              </Typography>
+            </Box>
+            <Box
+              sx={{
+                flex: 1,
+                overflowY: 'auto',
+                overflowX: 'hidden',
+                px: 2.5,
+                pb: 2,
+                '&::-webkit-scrollbar': { width: 4 },
+                '&::-webkit-scrollbar-thumb': {
+                  borderRadius: 2,
+                  background: alpha(theme.palette.text.primary, 0.1),
+                },
+                '&::-webkit-scrollbar-track': { background: 'transparent' },
+              }}
+            >
+              <PanelContent content={panelContent} theme={theme} />
+            </Box>
+          </>
+        )}
       </Box>
     </Box>
   );
