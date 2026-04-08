@@ -42,7 +42,7 @@ interface UserOption {
   email: string;
 }
 
-const Page = () => {
+const PageContent = () => {
   const isMounted = useMounted();
   const loading = useLoadingDelay(1000);
   const { setComponent } = useUI<UiContextType>();
@@ -139,9 +139,11 @@ const Page = () => {
       await rolesApi.assignUsersToRole(roleId, { userIds });
       setInitialSelectedUsers([...selectedUsers]);
       setSuccessDialogOpen(true);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to assign users:', error);
-      showSnackbar('error', error?.error?.errors?.[0] || 'Failed to assign users to role');
+      const message =
+        error instanceof Error ? error.message : 'Failed to assign users to role';
+      showSnackbar('error', message);
     } finally {
       setIsSubmitting(false);
     }
@@ -169,6 +171,13 @@ const Page = () => {
     setSuccessDialogOpen(false);
     setCancelDialogOpen(false);
   };
+
+  const handleUsersChange = useCallback(
+    (_event: React.SyntheticEvent, newValue: UserOption[]) => {
+      setSelectedUsers(newValue);
+    },
+    []
+  );
 
   const isDataLoading = loading || isLoadingRole || isFetchingUsers || isFetchingRoleUsers;
 
@@ -214,12 +223,11 @@ const Page = () => {
   return (
     <AdminPermissionGuard>
       <Box
-        sx={(theme) => ({
+        sx={{
           borderBottom: '1px solid',
-          borderBottomColor:
-            theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-          marginTop: '8px',
-        })}
+          borderBottomColor: 'divider',
+          mt: 1,
+        }}
       />
       <Scrollbar
         sx={{
@@ -265,9 +273,7 @@ const Page = () => {
                           value={selectedUsers}
                           isOptionEqualToValue={(option, value) => option.id === value.id}
                           getOptionLabel={(option) => option.label}
-                          onChange={(_event, newValue) => {
-                            setSelectedUsers(newValue);
-                          }}
+                          onChange={handleUsersChange}
                           renderOption={(props, option) => (
                             <li {...props} key={option.id}>
                               <Stack>
@@ -314,8 +320,7 @@ const Page = () => {
           position: 'sticky',
           bottom: 0,
           width: '100%',
-          backgroundColor: (theme) =>
-            theme.palette.mode === 'dark' ? '#0B0F19' : 'neutral.50',
+          backgroundColor: 'background.default',
           zIndex: 1,
         }}
       >
@@ -354,7 +359,7 @@ const Page = () => {
         isOpen={isSuccessDialogOpen}
         onClose={handleDialogClose}
         icon={faMemoCircleCheck}
-        iconBackgroundColor="#16B364"
+        iconBackgroundColor="success.main"
         title="Success"
         content="Users have been successfully assigned to the role."
         button1Text="OK"
@@ -364,7 +369,7 @@ const Page = () => {
         isOpen={isCancelDialogOpen}
         onClose={handleDialogClose}
         icon={faTriangleExclamation}
-        iconBackgroundColor="#f79009"
+        iconBackgroundColor="warning.main"
         title="Discard"
         content="Are you sure you want to discard your changes? All unsaved changes will be lost."
         button1Text="No"
@@ -375,5 +380,11 @@ const Page = () => {
     </AdminPermissionGuard>
   );
 };
+
+const Page = () => (
+  <Suspense>
+    <PageContent />
+  </Suspense>
+);
 
 export default Page;
