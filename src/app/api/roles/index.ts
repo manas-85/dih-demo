@@ -29,7 +29,7 @@ class RolesApi {
    * @param {string} roleId
    * @returns {Promise<RoleDTO>}
    */
-  async getRoleById(roleId: string): Promise<RoleDTO> {
+  async getRoleById(roleId: string, signal?: AbortSignal): Promise<RoleDTO> {
     const environmentPassing = env.api().baseUrl;
     const environmentTimeout = env.config().timeout;
     const apiVersion = env.config().apiVersion;
@@ -40,6 +40,7 @@ class RolesApi {
       axios.get(apiURL, {
         timeout: parseInt(environmentTimeout),
         headers: getHeaders(),
+        signal,
       })
     );
   }
@@ -111,7 +112,7 @@ class RolesApi {
    * @param {string} roleId
    * @returns {Promise<RoleUserDTO[]>}
    */
-  async getRoleUsers(roleId: string): Promise<RoleUserDTO[]> {
+  async getRoleUsers(roleId: string, signal?: AbortSignal): Promise<RoleUserDTO[]> {
     const environmentPassing = env.api().baseUrl;
     const environmentTimeout = env.config().timeout;
     const apiVersion = env.config().apiVersion;
@@ -122,6 +123,7 @@ class RolesApi {
       axios.get(apiURL, {
         timeout: parseInt(environmentTimeout),
         headers: getHeaders(),
+        signal,
       })
     );
   }
