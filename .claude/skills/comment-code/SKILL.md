@@ -28,6 +28,18 @@ Follow these principles in order of priority:
 4. **Never include secrets** — Do not add API keys, credentials, tokens, or internal URLs in comments.
 5. **Minimal and purposeful** — Every comment must earn its place. Do not add noise.
 
+## Mandatory Coverage Targets (Default Behavior)
+
+Unless explicitly constrained by `--scope`, the skill should treat the following as **required coverage checks** on every run:
+
+1. Add a file-level module documentation block for major module files that are missing one.
+2. Add concise JSDoc/TSDoc for exported components, hooks, and functions that lack it.
+3. For files with 100+ lines and multiple logical regions, add section separators to improve scanability.
+4. Review non-obvious query/debounce/selection logic and add "why" comments where intent is currently implicit.
+5. Strengthen API-contract type/interface docs, especially for DTOs and request/response payload shapes.
+
+If an item is already well-covered, explicitly mark it as "already sufficient" in dry-run output instead of adding redundant comments.
+
 ## Step 1: Read and Understand the File
 
 1. **Read the target file** in full using the Read tool.
@@ -48,6 +60,8 @@ Add a file-level JSDoc block at the top of the file (after imports) if the file:
 - Exports a major component, hook, or service
 - Has a non-obvious purpose that isn't clear from the filename alone
 - Is part of a complex module with multiple related files
+
+For major module files (pages, layouts, feature entry components, API services, large hooks/stores), treat this as a default expectation; missing module docs should normally be filled.
 
 Format:
 ```typescript
@@ -87,6 +101,7 @@ export function ProjectTaskGrid({ projectId, onRowClick }: ProjectTaskGridProps)
 - For React components: mention key integrations (data source, state management, UI library).
 - For hooks: document what the hook provides and when to use it.
 - For API services: include the HTTP method and endpoint path.
+- Default posture: if an exported symbol has no useful doc and isn't trivially obvious, add concise JSDoc.
 
 ### Category C: Inline Comments — "Why" Explanations
 
@@ -112,6 +127,9 @@ controller.abort();
 - Magic numbers or non-obvious constants
 - Conditional logic that handles edge cases
 - Intentional fallthrough in switch statements
+- Query lifecycle behavior (trigger conditions, invalidation rationale, key composition trade-offs)
+- Debounce/throttle behavior (why delay value was chosen, race-condition prevention, UX impact)
+- Selection flows (single vs bulk semantics, persisted selection rules, cross-page selection caveats)
 
 **Do NOT add inline comments for:**
 - Obvious operations (`// increment counter` before `count++`)
@@ -139,6 +157,7 @@ return ( ... );
 ```
 
 **Skip section separators** for files under 100 lines or files with a single logical flow.
+For files over 100 lines, this is a strong default and should only be skipped if separators would be purely cosmetic noise.
 
 ### Category E: Interface / Type Documentation
 
@@ -146,6 +165,7 @@ Add JSDoc to exported interfaces and types when:
 - The type represents a DTO or API contract
 - Field names are ambiguous or domain-specific
 - The type has optional fields whose usage conditions aren't obvious
+- The type is used by query/mutation APIs and field semantics are not immediately obvious from names
 
 ```typescript
 /** Request payload for fetching paginated project grid data */
@@ -206,6 +226,13 @@ Only add these if you identify genuine issues in the code. Do not fabricate TODO
 ### Type Documentation
 - `InterfaceName` (line XX): <proposed JSDoc>
 
+### Coverage Check
+- File-level module doc: <added | already sufficient | not applicable>
+- Exported symbol JSDoc: <added N | already sufficient | not applicable>
+- Section separators (100+ lines): <added N | already sufficient | not applicable>
+- Query/debounce/selection inline comments: <added N | already sufficient | not applicable>
+- API-contract type docs: <added N | already sufficient | not applicable>
+
 ### Tags
 - Line XX: <TODO/FIXME/HACK and reason>
 ```
@@ -255,6 +282,7 @@ When commenting files in the Augment-UI codebase, respect these patterns:
 ### Types / DTOs
 - Document the API contract — which endpoint produces or consumes the type.
 - Note fields that map to specific backend schemas or have non-obvious formats.
+- Prefer field-level docs on ambiguous contract fields (filters, cursor/pagination metadata, selection payloads, debounce/search parameters).
 
 ### Path References
 - When referencing other files in comments, use the `@/` path alias format (e.g., `@/lib/hooks/use-router`).
@@ -271,3 +299,4 @@ When commenting files in the Augment-UI codebase, respect these patterns:
 - **Security: never include secrets, credentials, API keys, internal URLs, or PII in comments.**
 - **If `--scope` is provided**, only comment the specified function/component — do not touch the rest of the file.
 - **If the file is well-commented already**, say so and only add what's genuinely missing. Do not pad the output.
+- **When `--scope` is not provided**, run and report the Mandatory Coverage Targets checklist explicitly.
