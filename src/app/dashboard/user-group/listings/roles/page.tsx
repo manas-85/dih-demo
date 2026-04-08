@@ -90,20 +90,10 @@ const Page = () => {
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: string) => {
     setAnchorProjectBtn(event.currentTarget);
     setSelectedRoleId(rowId);
-    const currentRow = document.querySelector('[data-id="' + rowId + '"]');
-    setTimeout(() => {
-      if (currentRow) {
-        currentRow.classList.add('Mui-hovered');
-      }
-    }, 0);
   };
 
   const handleClose = () => {
     setAnchorProjectBtn(null);
-    const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
-      row.classList.remove('Mui-hovered');
-    });
   };
 
   const handleDeleteRole = async () => {
@@ -348,6 +338,9 @@ const Page = () => {
             rows={roles}
             columns={columns}
             getRowId={(row) => row.id}
+            getRowClassName={(params) =>
+              params.id === selectedRoleId && openProjectBtn ? 'Mui-hovered' : ''
+            }
             density="standard"
             sx={dataGridStylesListView}
             pagination={showPagination}
