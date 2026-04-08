@@ -11,7 +11,7 @@ import Skeleton from '@mui/material/Skeleton';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { GridColDef, GridRenderCellParams } from '@mui/x-data-grid-pro';
+import { GridColDef, GridDensity, GridRenderCellParams } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEllipsisStrokeVertical, faPlus, faTrash } from '@fortawesome/pro-light-svg-icons';
 import { paths } from 'src/paths';
@@ -56,6 +56,7 @@ const Page = () => {
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
   const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
   const [rowSelectionModel, setRowSelectionModel] = useState(false);
+  const [density, setDensity] = useState<GridDensity>('standard');
 
   const [anchorRoleMenu, setAnchorRoleMenu] = useState<HTMLElement | null>(null);
   const openRoleMenu = Boolean(anchorRoleMenu);
@@ -414,7 +415,8 @@ const Page = () => {
             getRowId={row => row.id}
             getRowClassName={params => (params.id === selectedRoleId && openRoleMenu ? 'Mui-hovered' : '')}
             loading={isLoading}
-            density='standard'
+            density={density}
+            onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
             sx={dataGridStylesListView}
             pagination={showPagination}
             initialState={{
@@ -436,7 +438,7 @@ const Page = () => {
             slotProps={{
               panel: {
                 anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-                ...(isFilterActive === false && { placement: 'bottom-end' }),
+                placement: 'bottom-end',
               },
               toolbar: {
                 setFilterButtonEl,
@@ -444,7 +446,7 @@ const Page = () => {
                 setFilterActive,
                 loadingState: isLoading,
                 showCreateButton: true,
-                showFilterButton: false,
+                showFilterButton: true,
                 buttonText: 'Create',
                 singleButtonIcon: faPlus,
                 onCreateButtonClick: handleCreateButtonClick,
