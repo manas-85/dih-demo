@@ -34,9 +34,6 @@ export interface RoleUserDTO {
 }
 
 export interface PermissionDTO {
-  key: string;
-  name?: string;
-  description?: string | string[];
-  module?: string;
-  permissions?: string[];
+  moduleId: string;
+  permissions: string[];
 }
