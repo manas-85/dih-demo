@@ -25,7 +25,12 @@ import { rolesApi } from '@/app/api/roles';
 import { CreateRoleRequest, UpdateRoleRequest } from '@/types/role';
 import { useSearchParams } from 'next/navigation';
 
+/**
+ * Module: Create Role Page
+ * Client page for both creating and editing roles using the same form flow, selected by `roleId` query param.
+ */
 const Page = () => {
+  // ── State, refs & responsive helpers ─────────────────────────────
   const isMounted = useMounted();
   const loading = useLoadingDelay(1000);
   const { setComponent } = useUI<UiContextType>();
@@ -41,6 +46,7 @@ const Page = () => {
   const tabletSize = useMediaQuery(theme.breakpoints.down(1200));
   const mobileSize = useMediaQuery(theme.breakpoints.down(500));
 
+  // The page enters edit mode when navigated with `?roleId=<id>`.
   const searchParams = useSearchParams();
   const roleId = searchParams.get('roleId');
   const isEditMode = Boolean(roleId);
@@ -48,6 +54,7 @@ const Page = () => {
   const [editValues, setEditValues] = useState<{ name: string; description: string; permissions: string[]; moduleId: string } | null>(null);
   const [isFetchingRole, setIsFetchingRole] = useState(false);
 
+  // ── Data bootstrap (edit mode) ───────────────────────────────────
   useEffect(() => {
     if (!roleId) return;
     let cancelled = false;
@@ -56,6 +63,7 @@ const Page = () => {
         setIsFetchingRole(true);
         const role = await rolesApi.getRoleById(roleId);
         if (!cancelled) {
+          // Normalize nullable API fields so the form always receives controlled values.
           setEditValues({
             name: role.name,
             description: role.description || '',
@@ -74,6 +82,10 @@ const Page = () => {
     return () => { cancelled = true; };
   }, [roleId, showSnackbar, router]);
 
+  /**
+   * Persists role data for both create and edit flows.
+   * In create mode it also supports the "Save and Create Another" loop.
+   */
   const handleSubmitRole = async (values: any) => {
     try {
       setIsSubmitting(true);
@@ -140,6 +152,8 @@ const Page = () => {
     router.push(paths.dashboard.users.roles.index);
   };
 
+  // ── Header/nav metadata injection ────────────────────────────────
+  // Registers page-level nav info in the shared UI shell once the component is mounted on the client.
   useEffect(() => {
     if (isMounted()) {
       setComponent(
@@ -180,7 +194,8 @@ const Page = () => {
     }
   }, [isMounted, setComponent, isEditMode]);
 
-  // Monitor form validity
+  // ── Form validity sync ────────────────────────────────────────────
+  // The child form exposes validity through a ref; polling keeps footer actions in sync without prop-drilling form internals.
   useEffect(() => {
     const checkFormValidity = () => {
       if (formRef.current) {

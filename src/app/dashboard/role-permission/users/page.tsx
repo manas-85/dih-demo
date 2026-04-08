@@ -43,7 +43,12 @@ interface UserOption {
   email: string;
 }
 
+/**
+ * Module: Role Permission - Assign Users
+ * Client page for managing user-to-role assignments with autocomplete search and diff-aware save/cancel behavior.
+ */
 const PageContent = () => {
+  // ── State, navigation & responsive helpers ───────────────────────
   const isMounted = useMounted();
   const loading = useLoadingDelay(1000);
   const { setComponent } = useUI<UiContextType>();
@@ -70,7 +75,8 @@ const PageContent = () => {
     }
   }, [roleId, showSnackbar, router]);
 
-  // Fetch role details
+  // ── Data fetching ────────────────────────────────────────────────
+  // Role metadata is needed for contextual title/subtitle and assignment endpoint targeting.
   const { data: role, isLoading: isLoadingRole } = useQuery({
     queryKey: ['roles', roleId],
     queryFn: () => rolesApi.getRoleById(roleId!),
@@ -85,7 +91,7 @@ const PageContent = () => {
     }
   }, [role, showSnackbar, router]);
 
-  // Fetch all users
+  // Prefetch a broad user list to keep most autocomplete interactions local and fast.
   const { data: allUsers = [], isLoading: isFetchingUsers } = useQuery({
     queryKey: ['users', 'grid'],
     queryFn: async () => {
@@ -98,7 +104,7 @@ const PageContent = () => {
     },
   });
 
-  // Server-side search: triggers when typed input has no local match
+  // Server-side search is a fallback only when local options cannot satisfy the typed query.
   const [inputValue, setInputValue] = useState('');
   const [debouncedInput, setDebouncedInput] = useState('');
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -129,6 +135,7 @@ const PageContent = () => {
         email: user.email,
       }));
     },
+    // Avoid extra API traffic while users type when local matches already exist.
     enabled: !hasLocalMatch && debouncedInput.length >= 2,
   });
 
@@ -147,7 +154,7 @@ const PageContent = () => {
     enabled: !!roleId,
   });
 
-  // Derive enriched role users by joining with full user data
+  // Rehydrate role users with richer labels from user grid data for clearer autocomplete chips/options.
   const userMap = useMemo(
     () => new Map(combinedOptions.map((u) => [u.id, u])),
     [combinedOptions]
@@ -156,6 +163,7 @@ const PageContent = () => {
   const enrichedRoleUsers = useMemo(() => {
     return rawRoleUsers.map((u: RoleUserDTO): UserOption => {
       const full = userMap.get(u.id);
+      // Keep assignment intact even if a user is not present in the current option payload.
       return full || { id: u.id, label: u.name || u.email || u.id, email: u.email || '' };
     });
   }, [rawRoleUsers, userMap]);
@@ -168,6 +176,7 @@ const PageContent = () => {
   }, [enrichedRoleUsers, isFetchingUsers, isFetchingRoleUsers]);
 
   const hasChanges = useMemo(() => {
+    // Compare sorted ID snapshots so ordering differences do not count as logical changes.
     const currentIds = selectedUsers.map((u) => u.id).sort();
     const initialIds = initialSelectedUsers.map((u) => u.id).sort();
     if (currentIds.length !== initialIds.length) return true;
@@ -231,7 +240,8 @@ const PageContent = () => {
 
   const isDataLoading = loading || isLoadingRole || isFetchingUsers || isFetchingRoleUsers;
 
-  // Set up breadcrumb nav
+  // ── Shared UI shell metadata ─────────────────────────────────────
+  // Inject breadcrumb/header info into the global dashboard shell once mounted.
   useEffect(() => {
     if (isMounted()) {
       setComponent(

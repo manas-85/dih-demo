@@ -59,7 +59,12 @@ const subtitleSkeletonSx = { marginTop: 1, maxWidth: '430px' } as const;
 const fieldSkeletonSx = { maxWidth: '450px' } as const;
 const wideSkeletonSx = { maxWidth: '930px' } as const;
 
+/**
+ * Module: Role Create Form
+ * Client form used by role create/edit pages, including permission retrieval and imperative submit/reset controls.
+ */
 export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>(({ onFormSubmit, isSubmitting = false, isEditMode = false, editValues }, ref) => {
+  // ── Data fetching ────────────────────────────────────────────────
   const { data: permissions = [], isLoading: loading, error: permissionsError } = useQuery<string[]>({
     queryKey: ['roles', 'permissions'],
     queryFn: async () => {
@@ -70,11 +75,13 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
 
   useEffect(() => {
     if (permissionsError) {
+      // Surface query failures immediately so users understand why permission options are empty.
       console.error('Failed to fetch permissions:', permissionsError);
       toast.error('Failed to load permissions');
     }
   }, [permissionsError]);
 
+  // ── Form state & validation ──────────────────────────────────────
   const formik = useFormik({
     initialValues: editValues ? { ...editValues, submit: null } : initialValues,
     enableReinitialize: true,
@@ -100,7 +107,8 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
   // Check if form is valid for submit button
   const isFormValid = formik.values.name.trim().length > 0 && formik.isValid;
 
-  // Expose form methods to parent component
+  // ── Imperative bridge for parent page actions ────────────────────
+  // Parent footers live outside this form; exposing methods allows centralized save/cancel controls.
   useImperativeHandle(ref, () => ({
     submitForm: () => {
       formik.handleSubmit();

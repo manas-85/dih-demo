@@ -35,9 +35,19 @@ import { rolesApi } from 'src/app/api/roles';
 import { RoleDTO } from '@/types/role';
 import useDateTimeFormats from '@/custom-hooks/useDateTimeFormats';
 
+/**
+ * Module: Roles Listing Page
+ * Renders the roles management grid with bulk actions, export, and role-level navigation.
+ * Coordinates DataGrid interactions with role API operations and drawer-based detail views.
+ */
 const ellipsisStyle = { overflow: 'hidden', textOverflow: 'ellipsis' } as const;
 
+/**
+ * Displays the roles list with selection-based actions and contextual row actions.
+ * Integrates MUI DataGrid, role APIs, and shared UI feedback (snackbar/dialog/drawer).
+ */
 const Page = () => {
+  // ── Grid, Routing, and Shared UI ─────────────────────────
   const apiRef = useGridApiRef();
   const router = useRouter();
   const loading = useLoadingDelay(1000);
@@ -64,7 +74,7 @@ const Page = () => {
   const [anchorRoleMenu, setAnchorRoleMenu] = useState<HTMLElement | null>(null);
   const openRoleMenu = Boolean(anchorRoleMenu);
 
-  // Drawer ref
+  // Imperative bridge for opening drawer tabs from grid chips.
   const drawerRef = useRef<RoleDetailDrawerRef>(null);
 
   const handleChipClick = useCallback((roleId: string, roleName: string, type: 'permissions' | 'users') => {
@@ -91,6 +101,7 @@ const Page = () => {
 
   const handleDialogClose = () => {
     setDialogOpen(false);
+    // Delay cleanup to avoid visual state jumps while the dialog close animation completes.
     setTimeout(() => {
       setRowLevelAction(false);
       setSelectedRoleId(null);
@@ -112,6 +123,7 @@ const Page = () => {
         await rolesApi.deleteRole(selectedRoleId);
         showSnackbar('success', 'Role deleted successfully');
       } else if (selectedRowIds.length > 0) {
+        // Preserve successful deletions even if some requests fail, then report partial failure.
         const results = await Promise.allSettled(selectedRowIds.map(id => rolesApi.deleteRole(id)));
         const failed = results.filter(r => r.status === 'rejected');
         if (failed.length === 0) {
@@ -205,6 +217,7 @@ const Page = () => {
     [storedDateFormat, storedTimeFormat]
   );
 
+  // ── Grid Columns ──────────────────────────────────────────
   const columns: GridColDef[] = useMemo(
     () => [
       {
@@ -449,6 +462,7 @@ const Page = () => {
     [isLoading, formatDateTimeDisplay, handleChipClick]
   );
 
+  // ── Render ────────────────────────────────────────────────
   return (
     <AdminPermissionGuard>
       <Card sx={{ minHeight: 'calc(100vh - 142px)' }}>
@@ -474,6 +488,7 @@ const Page = () => {
             disableRowSelectionOnClick
             disableAggregation
             disableRowGrouping
+            // Keeps all rows mounted so dynamic row content behaves consistently during loading toggles.
             disableVirtualization
             slots={{
               toolbar: CustomToolbar,
@@ -579,6 +594,7 @@ const Page = () => {
         button2Text='Yes'
         Button1={() => {
           setDialogOpen(false);
+          // Mirror dialog-close cleanup timing to keep row-level actions from leaking into next open.
           setTimeout(() => {
             setRowLevelAction(false);
             setSelectedRoleId(null);
