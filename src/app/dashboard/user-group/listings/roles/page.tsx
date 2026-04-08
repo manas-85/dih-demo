@@ -120,6 +120,15 @@ const Page = () => {
 
   const isLoading = loading || isFetching;
 
+  const handleCreateButtonClick = useCallback(() => {
+    router.push(paths.dashboard.users.createRole.index);
+  }, [router]);
+
+  const handleRowSelectionModelChange = useCallback((newRowSelectionModel: any) => {
+    setSelectedRowIds(newRowSelectionModel as string[]);
+    setRowSelectionModel(newRowSelectionModel.length > 0);
+  }, []);
+
   const columns: GridColDef[] = useMemo(() => [
     {
       field: 'name',
@@ -374,9 +383,7 @@ const Page = () => {
                 showFilterButton: false,
                 buttonText: 'Create',
                 singleButtonIcon: faPlus,
-                onCreateButtonClick: () => {
-                  router.push(paths.dashboard.users.createRole.index);
-                },
+                onCreateButtonClick: handleCreateButtonClick,
                 RowSelectionModel: rowSelectionModel,
                 onTrashButtonClick: () => {
                   setDialogOpen(true);
@@ -391,12 +398,7 @@ const Page = () => {
                 },
               },
             }}
-            onRowSelectionModelChange={(newRowSelectionModel) => {
-              setSelectedRowIds(newRowSelectionModel as string[]);
-              newRowSelectionModel.length > 0
-                ? setRowSelectionModel(true)
-                : setRowSelectionModel(false);
-            }}
+            onRowSelectionModelChange={handleRowSelectionModelChange}
           />
         </div>
       </Card>
