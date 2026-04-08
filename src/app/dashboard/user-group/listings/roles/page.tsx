@@ -11,9 +11,9 @@ import Skeleton from '@mui/material/Skeleton';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { GridColDef, GridDensity, GridRenderCellParams } from '@mui/x-data-grid-pro';
+import { GridColDef, GridDensity, GridRenderCellParams, useGridApiRef } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEllipsisStrokeVertical, faPlus, faTrash } from '@fortawesome/pro-light-svg-icons';
+import { faArrowsRotate, faDownload, faEllipsisStrokeVertical, faPlus, faTrash } from '@fortawesome/pro-light-svg-icons';
 import { paths } from 'src/paths';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -26,6 +26,7 @@ import {
   CustomNoRowsOverlay,
   formatCustomCompleteDate,
   formatCustomTime,
+  formatExportTimestamp,
 } from 'src/custom-components/reusable-functions/functions';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { AdminPermissionGuard } from 'src/components/guards/admin-permission-guard';
@@ -37,6 +38,7 @@ import useDateTimeFormats from '@/custom-hooks/useDateTimeFormats';
 const ellipsisStyle = { overflow: 'hidden', textOverflow: 'ellipsis' } as const;
 
 const Page = () => {
+  const apiRef = useGridApiRef();
   const router = useRouter();
   const loading = useLoadingDelay(1000);
   const { showSnackbar } = useUI();
@@ -57,6 +59,7 @@ const Page = () => {
   const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
   const [rowSelectionModel, setRowSelectionModel] = useState(false);
   const [density, setDensity] = useState<GridDensity>('standard');
+  const [exportAnchorEl, setExportAnchorEl] = useState<null | HTMLElement>(null);
 
   const [anchorRoleMenu, setAnchorRoleMenu] = useState<HTMLElement | null>(null);
   const openRoleMenu = Boolean(anchorRoleMenu);
@@ -138,28 +141,69 @@ const Page = () => {
     router.push(paths.dashboard.users.createRole.index);
   }, [router]);
 
+  const handleExportMenuClose = useCallback(() => {
+    setExportAnchorEl(null);
+  }, []);
+
+  const handleExport = useCallback(
+    async (format: 'CSV' | 'Print' = 'CSV') => {
+      try {
+        const timestamp = formatExportTimestamp();
+        const fileName = `Roles Export - ${timestamp}`;
+        const fields = ['name', 'description', 'permissionCount', 'userCount', 'createdAt', 'updatedAt'];
+
+        if (format === 'CSV') {
+          apiRef.current.exportDataAsCsv({
+            fileName,
+            includeHeaders: true,
+            includeColumnGroupsHeaders: false,
+            allColumns: false,
+            fields,
+            delimiter: ',',
+            utf8WithBom: true,
+          });
+          showSnackbar('success', 'Roles exported successfully');
+          return;
+        }
+
+        apiRef.current.exportDataAsPrint({
+          fileName,
+          allColumns: false,
+          fields,
+        });
+        showSnackbar('success', 'Print preview opened successfully');
+      } catch {
+        showSnackbar('error', 'Failed to export roles');
+      }
+    },
+    [apiRef, showSnackbar]
+  );
+
   const handleRowSelectionModelChange = useCallback((newRowSelectionModel: any) => {
     setSelectedRowIds(newRowSelectionModel as string[]);
     setRowSelectionModel(newRowSelectionModel.length > 0);
   }, []);
 
-  const formatDateTimeDisplay = useCallback((value: string | undefined) => {
-    if (!value) return '—';
+  const formatDateTimeDisplay = useCallback(
+    (value: string | undefined) => {
+      if (!value) return '—';
 
-    const dateObj = new Date(value);
-    if (isNaN(dateObj.getTime())) return '—';
+      const dateObj = new Date(value);
+      if (isNaN(dateObj.getTime())) return '—';
 
-    const formattedDate = formatCustomCompleteDate(dateObj, storedDateFormat);
-    const localeTime = dateObj.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: true,
-    });
-    const formattedTime = formatCustomTime(localeTime, storedTimeFormat);
+      const formattedDate = formatCustomCompleteDate(dateObj, storedDateFormat);
+      const localeTime = dateObj.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+      });
+      const formattedTime = formatCustomTime(localeTime, storedTimeFormat);
 
-    return `${formattedDate} - ${formattedTime}`;
-  }, [storedDateFormat, storedTimeFormat]);
+      return `${formattedDate} - ${formattedTime}`;
+    },
+    [storedDateFormat, storedTimeFormat]
+  );
 
   const columns: GridColDef[] = useMemo(
     () => [
@@ -410,6 +454,7 @@ const Page = () => {
       <Card sx={{ minHeight: 'calc(100vh - 142px)' }}>
         <div style={{ height: 'calc(100vh - 142px)' }}>
           <StyledDataGrid
+            apiRef={apiRef}
             rows={roles}
             columns={columns}
             getRowId={row => row.id}
@@ -450,6 +495,8 @@ const Page = () => {
                 buttonText: 'Create',
                 singleButtonIcon: faPlus,
                 onCreateButtonClick: handleCreateButtonClick,
+                showExportButton: true,
+                onExportButtonClick: (event: React.MouseEvent<HTMLButtonElement>) => setExportAnchorEl(event.currentTarget),
                 RowSelectionModel: rowSelectionModel,
                 onTrashButtonClick: () => {
                   setDialogOpen(true);
@@ -497,6 +544,27 @@ const Page = () => {
           }}
         >
           Delete
+        </MenuItem>
+      </Menu>
+
+      <Menu id='export-options-menu' anchorEl={exportAnchorEl} open={Boolean(exportAnchorEl)} onClose={handleExportMenuClose}>
+        <MenuItem
+          onClick={() => {
+            handleExport('CSV');
+            handleExportMenuClose();
+          }}
+        >
+          <FontAwesomeIcon icon={faDownload} style={{ marginRight: '8px' }} />
+          Export
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            handleExport('Print');
+            handleExportMenuClose();
+          }}
+        >
+          <FontAwesomeIcon icon={faArrowsRotate} style={{ marginRight: '8px' }} />
+          Print
         </MenuItem>
       </Menu>
 
