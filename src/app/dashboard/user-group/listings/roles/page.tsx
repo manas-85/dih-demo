@@ -13,11 +13,7 @@ import Typography from '@mui/material/Typography';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GridColDef, GridRenderCellParams } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faEllipsisStrokeVertical,
-  faPlus,
-  faTrash,
-} from '@fortawesome/pro-light-svg-icons';
+import { faEllipsisStrokeVertical, faPlus, faTrash } from '@fortawesome/pro-light-svg-icons';
 import { paths } from 'src/paths';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -29,12 +25,14 @@ import {
   CustomNoResultOverlay,
   CustomNoRowsOverlay,
   formatCustomCompleteDate,
+  formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { AdminPermissionGuard } from 'src/components/guards/admin-permission-guard';
 import RoleDetailDrawer, { RoleDetailDrawerRef } from 'src/sections/dashboard/roles/role-detail-drawer';
 import { rolesApi } from 'src/app/api/roles';
 import { RoleDTO } from '@/types/role';
+import useDateTimeFormats from '@/custom-hooks/useDateTimeFormats';
 
 const ellipsisStyle = { overflow: 'hidden', textOverflow: 'ellipsis' } as const;
 
@@ -48,11 +46,9 @@ const Page = () => {
   const [isFilterActive, setFilterActive] = useState(true);
   const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
 
-  const [storedDateFormat] = useState(() =>
-    typeof window !== 'undefined'
-      ? localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'
-      : 'USA (MM/DD/YYYY)'
-  );
+  // const [storedDateFormat] = useState(() => (typeof window !== 'undefined' ? localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)' : 'USA (MM/DD/YYYY)'));
+
+  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
 
   const [roles, setRoles] = useState<RoleDTO[]>([]);
   const [isFetching, setIsFetching] = useState(true);
@@ -112,10 +108,8 @@ const Page = () => {
         await rolesApi.deleteRole(selectedRoleId);
         showSnackbar('success', 'Role deleted successfully');
       } else if (selectedRowIds.length > 0) {
-        const results = await Promise.allSettled(
-          selectedRowIds.map((id) => rolesApi.deleteRole(id))
-        );
-        const failed = results.filter((r) => r.status === 'rejected');
+        const results = await Promise.allSettled(selectedRowIds.map(id => rolesApi.deleteRole(id)));
+        const failed = results.filter(r => r.status === 'rejected');
         if (failed.length === 0) {
           showSnackbar('success', 'Role(s) deleted successfully');
         } else if (failed.length < selectedRowIds.length) {
@@ -148,219 +142,267 @@ const Page = () => {
     setRowSelectionModel(newRowSelectionModel.length > 0);
   }, []);
 
-  const columns: GridColDef[] = useMemo(() => [
-    {
-      field: 'name',
-      headerName: 'Role Name',
-      minWidth: 160,
-      flex: 0.5,
-      display: 'flex',
-      renderHeader: () => (
-        <>
-          {isLoading ? (
-            <Skeleton animation="wave" variant="rounded" width={250} />
-          ) : (
-            <Typography variant="subtitle2" fontWeight={600}>
-              ROLE NAME
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: GridRenderCellParams) => (
-        <>
-          {isLoading ? (
-            <Skeleton animation="wave" variant="rounded" width={200} />
-          ) : (
-            <Box
-              sx={{
-                '& a': {
-                  color: 'text.primary',
-                  textDecoration: 'none',
-                  fontWeight: '500',
-                  '&:hover': { textDecoration: 'underline' },
-                },
-              }}
-            >
-              <Link href={`${paths.dashboard.users.createRole.index}?roleId=${params.row.id}`}>
-                {params.value}
-              </Link>
-            </Box>
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'description',
-      headerName: 'Description',
-      type: 'string',
-      editable: false,
-      minWidth: 300,
-      flex: 0.5,
-      display: 'flex',
-      renderHeader: () => (
-        <>
-          {isLoading ? (
-            <Skeleton animation="wave" variant="rounded" width={200} />
-          ) : (
-            <Typography variant="subtitle2" fontWeight={600}>
-              DESCRIPTION
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: GridRenderCellParams) => (
-        <>
-          {isLoading ? (
-            <Skeleton animation="wave" variant="rounded" width={180} />
-          ) : (
-            <Tooltip title={params.value}>
-              <span style={ellipsisStyle}>{params.value}</span>
-            </Tooltip>
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'permissionCount',
-      headerName: 'Permissions',
-      type: 'number',
-      editable: false,
-      minWidth: 140,
-      flex: 0.3,
-      align: 'left',
-      headerAlign: 'left',
-      display: 'flex',
-      renderHeader: () => (
-        <>
-          {isLoading ? (
-            <Skeleton animation="wave" variant="rounded" width={150} />
-          ) : (
-            <Typography variant="subtitle2" fontWeight={600}>
-              PERMISSIONS
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: GridRenderCellParams) => (
-        <>
-          {isLoading ? (
-            <Skeleton animation="wave" variant="rounded" width={130} />
-          ) : (
-            <Chip
-              label={`${params.value ?? 0} Permissions`}
-              size="small"
-              variant="outlined"
-              clickable
-              onClick={() => handleChipClick(params.row.id, params.row.name, 'permissions')}
-            />
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'userCount',
-      headerName: 'User Counts',
-      type: 'number',
-      editable: false,
-      minWidth: 140,
-      flex: 0.3,
-      align: 'left',
-      headerAlign: 'left',
-      display: 'flex',
-      renderHeader: () => (
-        <>
-          {isLoading ? (
-            <Skeleton animation="wave" variant="rounded" width={150} />
-          ) : (
-            <Typography variant="subtitle2" fontWeight={600}>
-              USER COUNTS
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: GridRenderCellParams) => (
-        <>
-          {isLoading ? (
-            <Skeleton animation="wave" variant="rounded" width={130} />
-          ) : (
-            <Chip
-              label={`${params.value ?? 0} Users`}
-              size="small"
-              variant="outlined"
-              clickable
-              onClick={() => handleChipClick(params.row.id, params.row.name, 'users')}
-            />
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'createdAt',
-      headerName: 'Created At',
-      type: 'string',
-      editable: false,
-      minWidth: 160,
-      flex: 0.4,
-      display: 'flex',
-      renderHeader: () => (
-        <>
-          {isLoading ? (
-            <Skeleton animation="wave" variant="rounded" width={200} />
-          ) : (
-            <Typography variant="subtitle2" fontWeight={600}>
-              CREATED AT
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: GridRenderCellParams) => (
-        <>
-          {isLoading ? (
-            <Skeleton animation="wave" variant="rounded" width={180} />
-          ) : (
-            <Tooltip title={params.value ? formatCustomCompleteDate(params.value, storedDateFormat) : ''}>
-              <span style={ellipsisStyle}>
-                {params.value ? formatCustomCompleteDate(params.value, storedDateFormat) : '—'}
-              </span>
-            </Tooltip>
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'Actions',
-      filterable: false,
-      hideable: false,
-      headerName: '',
-      type: 'string',
-      editable: false,
-      disableColumnMenu: true,
-      sortable: false,
-      minWidth: 60,
-      maxWidth: 60,
-      flex: 0.1,
-      align: 'center',
-      cellClassName: 'option-cell',
-      display: 'flex',
-      renderCell: (params: GridRenderCellParams) => (
-        <>
-          {isLoading ? (
-            <Skeleton animation="wave" variant="rounded" width={30} height={30} />
-          ) : (
-            <IconButton
-              aria-label="role-menu"
-              sx={{ width: '34px' }}
-              onClick={(e) => {
-                handleRoleMenuBtn(e, params.row.id);
-              }}
-            >
-              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize="18px" />
-            </IconButton>
-          )}
-        </>
-      ),
-    },
-  ], [isLoading, storedDateFormat, handleChipClick]);
+  const formatDateTimeDisplay = useCallback((value: string | undefined) => {
+    if (!value) return '—';
+
+    const dateObj = new Date(value);
+    if (isNaN(dateObj.getTime())) return '—';
+
+    const formattedDate = formatCustomCompleteDate(dateObj, storedDateFormat);
+    const localeTime = dateObj.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    });
+    const formattedTime = formatCustomTime(localeTime, storedTimeFormat);
+
+    return `${formattedDate} - ${formattedTime}`;
+  }, [storedDateFormat, storedTimeFormat]);
+
+  const columns: GridColDef[] = useMemo(
+    () => [
+      {
+        field: 'name',
+        headerName: 'Role Name',
+        minWidth: 160,
+        flex: 0.5,
+        display: 'flex',
+        renderHeader: () => (
+          <>
+            {isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={250} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                ROLE NAME
+              </Typography>
+            )}
+          </>
+        ),
+        renderCell: (params: GridRenderCellParams) => (
+          <>
+            {isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={200} />
+            ) : (
+              <Box
+                sx={{
+                  '& a': {
+                    color: 'text.primary',
+                    textDecoration: 'none',
+                    fontWeight: '500',
+                    '&:hover': { textDecoration: 'underline' },
+                  },
+                }}
+              >
+                <Link href={`${paths.dashboard.users.createRole.index}?roleId=${params.row.id}`}>{params.value}</Link>
+              </Box>
+            )}
+          </>
+        ),
+      },
+      {
+        field: 'description',
+        headerName: 'Description',
+        type: 'string',
+        editable: false,
+        minWidth: 300,
+        flex: 0.5,
+        display: 'flex',
+        renderHeader: () => (
+          <>
+            {isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={200} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                DESCRIPTION
+              </Typography>
+            )}
+          </>
+        ),
+        renderCell: (params: GridRenderCellParams) => (
+          <>
+            {isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={180} />
+            ) : (
+              <Tooltip title={params.value}>
+                <span style={ellipsisStyle}>{params.value}</span>
+              </Tooltip>
+            )}
+          </>
+        ),
+      },
+      {
+        field: 'permissionCount',
+        headerName: 'Permissions',
+        type: 'number',
+        editable: false,
+        minWidth: 140,
+        flex: 0.3,
+        align: 'left',
+        headerAlign: 'left',
+        display: 'flex',
+        renderHeader: () => (
+          <>
+            {isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={150} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                PERMISSIONS
+              </Typography>
+            )}
+          </>
+        ),
+        renderCell: (params: GridRenderCellParams) => (
+          <>
+            {isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={130} />
+            ) : (
+              <Chip
+                label={`${params.value ?? 0} Permissions`}
+                size='small'
+                variant='outlined'
+                clickable
+                onClick={() => handleChipClick(params.row.id, params.row.name, 'permissions')}
+              />
+            )}
+          </>
+        ),
+      },
+      {
+        field: 'userCount',
+        headerName: 'User Counts',
+        type: 'number',
+        editable: false,
+        minWidth: 140,
+        flex: 0.3,
+        align: 'left',
+        headerAlign: 'left',
+        display: 'flex',
+        renderHeader: () => (
+          <>
+            {isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={150} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                USER COUNTS
+              </Typography>
+            )}
+          </>
+        ),
+        renderCell: (params: GridRenderCellParams) => (
+          <>
+            {isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={130} />
+            ) : (
+              <Chip
+                label={`${params.value ?? 0} Users`}
+                size='small'
+                variant='outlined'
+                clickable
+                onClick={() => handleChipClick(params.row.id, params.row.name, 'users')}
+              />
+            )}
+          </>
+        ),
+      },
+      {
+        field: 'createdAt',
+        headerName: 'Created At',
+        type: 'string',
+        editable: false,
+        minWidth: 160,
+        flex: 0.4,
+        display: 'flex',
+        renderHeader: () => (
+          <>
+            {isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={200} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                CREATED AT
+              </Typography>
+            )}
+          </>
+        ),
+        renderCell: (params: GridRenderCellParams) => (
+          <>
+            {isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={180} />
+            ) : (
+              <Tooltip title={params.value ? formatDateTimeDisplay(params.value) : ''}>
+                <span style={ellipsisStyle}>{formatDateTimeDisplay(params.value)}</span>
+              </Tooltip>
+            )}
+          </>
+        ),
+      },
+      {
+        field: 'updatedAt',
+        headerName: 'Updated At',
+        type: 'string',
+        editable: false,
+        minWidth: 160,
+        flex: 0.4,
+        display: 'flex',
+        renderHeader: () => (
+          <>
+            {isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={200} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                UPDATED AT
+              </Typography>
+            )}
+          </>
+        ),
+        renderCell: (params: GridRenderCellParams) => (
+          <>
+            {isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={180} />
+            ) : (
+              <Tooltip title={params.value ? formatDateTimeDisplay(params.value) : ''}>
+                <span style={ellipsisStyle}>{formatDateTimeDisplay(params.value)}</span>
+              </Tooltip>
+            )}
+          </>
+        ),
+      },
+      {
+        field: 'Actions',
+        filterable: false,
+        hideable: false,
+        headerName: '',
+        type: 'string',
+        editable: false,
+        disableColumnMenu: true,
+        sortable: false,
+        minWidth: 60,
+        maxWidth: 60,
+        flex: 0.1,
+        align: 'center',
+        cellClassName: 'option-cell',
+        display: 'flex',
+        renderCell: (params: GridRenderCellParams) => (
+          <>
+            {isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={30} height={30} />
+            ) : (
+              <IconButton
+                aria-label='role-menu'
+                sx={{ width: '34px' }}
+                onClick={e => {
+                  handleRoleMenuBtn(e, params.row.id);
+                }}
+              >
+                <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
+              </IconButton>
+            )}
+          </>
+        ),
+      },
+    ],
+    [isLoading, formatDateTimeDisplay, handleChipClick]
+  );
 
   return (
     <AdminPermissionGuard>
@@ -369,12 +411,10 @@ const Page = () => {
           <StyledDataGrid
             rows={roles}
             columns={columns}
-            getRowId={(row) => row.id}
-            getRowClassName={(params) =>
-              params.id === selectedRoleId && openRoleMenu ? 'Mui-hovered' : ''
-            }
+            getRowId={row => row.id}
+            getRowClassName={params => (params.id === selectedRoleId && openRoleMenu ? 'Mui-hovered' : '')}
             loading={isLoading}
-            density="standard"
+            density='standard'
             sx={dataGridStylesListView}
             pagination={showPagination}
             initialState={{
@@ -417,8 +457,7 @@ const Page = () => {
               } as any,
               columnsPanel: {
                 sx: {
-                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                    { display: 'none' },
+                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: { display: 'none' },
                 },
               },
             }}
@@ -427,20 +466,12 @@ const Page = () => {
         </div>
       </Card>
 
-      <Menu
-        id="role-menu"
-        anchorEl={anchorRoleMenu}
-        open={openRoleMenu}
-        onClose={handleClose}
-        MenuListProps={{ 'aria-labelledby': 'role-menu' }}
-      >
+      <Menu id='role-menu' anchorEl={anchorRoleMenu} open={openRoleMenu} onClose={handleClose} MenuListProps={{ 'aria-labelledby': 'role-menu' }}>
         <MenuItem
           onClick={() => {
             handleClose();
             if (selectedRoleId) {
-              router.push(
-                `${paths.dashboard.users.createRole.index}?roleId=${selectedRoleId}`
-              );
+              router.push(`${paths.dashboard.users.createRole.index}?roleId=${selectedRoleId}`);
             }
           }}
         >
@@ -450,9 +481,7 @@ const Page = () => {
           onClick={() => {
             handleClose();
             if (selectedRoleId) {
-              router.push(
-                `${paths.dashboard.rolePermission.createRole.users}?roleId=${selectedRoleId}`
-              );
+              router.push(`${paths.dashboard.rolePermission.createRole.users}?roleId=${selectedRoleId}`);
             }
           }}
         >
@@ -473,15 +502,11 @@ const Page = () => {
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor="error.main"
+        iconBackgroundColor='error.main'
         title={isRowLevelAction ? 'Delete Role' : 'Delete Role(s)'}
-        content={
-          isRowLevelAction
-            ? 'Are you sure you want to delete this role?'
-            : 'Are you sure you want to delete the selected role(s)?'
-        }
-        button1Text="No"
-        button2Text="Yes"
+        content={isRowLevelAction ? 'Are you sure you want to delete this role?' : 'Are you sure you want to delete the selected role(s)?'}
+        button1Text='No'
+        button2Text='Yes'
         Button1={() => {
           setDialogOpen(false);
           setTimeout(() => {
@@ -492,10 +517,7 @@ const Page = () => {
         Button2={handleDeleteRole}
       />
 
-      <RoleDetailDrawer
-        ref={drawerRef}
-        onError={(msg) => showSnackbar('error', msg)}
-      />
+      <RoleDetailDrawer ref={drawerRef} onError={msg => showSnackbar('error', msg)} />
     </AdminPermissionGuard>
   );
 };

@@ -68,7 +68,7 @@ export const GroupTabLayout: FC<GroupTabLayoutProps> = props => {
         />
       );
     }
-  }, [isMounted, setComponent]);
+  }, [isMounted, setComponent, pathname]);
   return (
     <>
       <Box
