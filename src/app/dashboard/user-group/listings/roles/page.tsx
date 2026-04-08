@@ -11,7 +11,7 @@ import Skeleton from '@mui/material/Skeleton';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { GridColDef } from '@mui/x-data-grid-pro';
+import { GridColDef, GridRenderCellParams } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faEllipsisStrokeVertical,
@@ -35,15 +35,17 @@ import { AdminPermissionGuard } from 'src/components/guards/admin-permission-gua
 import { rolesApi } from 'src/app/api/roles';
 import { RoleDTO } from '@/types/role';
 
+const ellipsisStyle = { overflow: 'hidden', textOverflow: 'ellipsis' } as const;
+
 const Page = () => {
   const router = useRouter();
   const loading = useLoadingDelay(1000);
   const { showSnackbar } = useUI();
-  const [isDialogOpen, setDialogOpen] = React.useState(false);
+  const [isDialogOpen, setDialogOpen] = useState(false);
 
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
+  const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
+  const [isFilterActive, setFilterActive] = useState(true);
+  const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
 
   const [storedDateFormat] = useState(() =>
     typeof window !== 'undefined'
@@ -53,12 +55,12 @@ const Page = () => {
 
   const [roles, setRoles] = useState<RoleDTO[]>([]);
   const [isFetching, setIsFetching] = useState(true);
-  const [isRowLevelAction, setRowLevelAction] = React.useState<boolean>(false);
+  const [isRowLevelAction, setRowLevelAction] = useState(false);
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
   const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
-  const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
+  const [rowSelectionModel, setRowSelectionModel] = useState(false);
 
-  const [anchorRoleMenu, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
+  const [anchorRoleMenu, setAnchorRoleMenu] = useState<HTMLElement | null>(null);
   const openRoleMenu = Boolean(anchorRoleMenu);
 
   const fetchRoles = useCallback(async () => {
@@ -88,12 +90,12 @@ const Page = () => {
   };
 
   const handleRoleMenuBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: string) => {
-    setAnchorProjectBtn(event.currentTarget);
+    setAnchorRoleMenu(event.currentTarget);
     setSelectedRoleId(rowId);
   };
 
   const handleClose = () => {
-    setAnchorProjectBtn(null);
+    setAnchorRoleMenu(null);
   };
 
   const handleDeleteRole = async () => {
@@ -156,7 +158,7 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {isLoading ? (
             <Skeleton animation="wave" variant="rounded" width={200} />
@@ -171,7 +173,7 @@ const Page = () => {
                 },
               }}
             >
-              <Link href={`${paths.dashboard.rolePermission.createRole.permissions}?roleId=${params.row.id}`}>
+              <Link href={`${paths.dashboard.users.createRole.index}?roleId=${params.row.id}`}>
                 {params.value}
               </Link>
             </Box>
@@ -198,13 +200,13 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {isLoading ? (
             <Skeleton animation="wave" variant="rounded" width={180} />
           ) : (
             <Tooltip title={params.value}>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{params.value}</span>
+              <span style={ellipsisStyle}>{params.value}</span>
             </Tooltip>
           )}
         </>
@@ -231,7 +233,7 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {isLoading ? (
             <Skeleton animation="wave" variant="rounded" width={130} />
@@ -266,7 +268,7 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {isLoading ? (
             <Skeleton animation="wave" variant="rounded" width={130} />
@@ -299,13 +301,13 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {isLoading ? (
             <Skeleton animation="wave" variant="rounded" width={180} />
           ) : (
             <Tooltip title={params.value ? formatCustomCompleteDate(params.value, storedDateFormat) : ''}>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <span style={ellipsisStyle}>
                 {params.value ? formatCustomCompleteDate(params.value, storedDateFormat) : '—'}
               </span>
             </Tooltip>
@@ -328,7 +330,7 @@ const Page = () => {
       align: 'center',
       cellClassName: 'option-cell',
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {isLoading ? (
             <Skeleton animation="wave" variant="rounded" width={30} height={30} />
@@ -425,12 +427,24 @@ const Page = () => {
             handleClose();
             if (selectedRoleId) {
               router.push(
-                `${paths.dashboard.rolePermission.createRole.permissions}?roleId=${selectedRoleId}`
+                `${paths.dashboard.users.createRole.index}?roleId=${selectedRoleId}`
               );
             }
           }}
         >
           Edit
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            handleClose();
+            if (selectedRoleId) {
+              router.push(
+                `${paths.dashboard.rolePermission.createRole.users}?roleId=${selectedRoleId}`
+              );
+            }
+          }}
+        >
+          Assign User
         </MenuItem>
         <MenuItem
           onClick={() => {
