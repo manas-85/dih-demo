@@ -88,7 +88,7 @@ const PageContent = () => {
   const { data: allUsers = [], isLoading: isFetchingUsers } = useQuery({
     queryKey: ['users', 'grid'],
     queryFn: async () => {
-      const response = await userApi.GetUserGridData({ pageSize: 10000 });
+      const response = await userApi.GetUserGridData({ pageSize: 1000 });
       return response.data.map((user: UserGridDTO): UserOption => ({
         id: user.id,
         label: user.fullName || `${user.firstName} ${user.lastName}`.trim(),
