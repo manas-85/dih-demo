@@ -68,7 +68,8 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme }) => 
         >
           <FontAwesomeIcon
             icon={faConnectdevelop as IconProp}
-            style={{ fontSize: 16, color: theme.palette.primary.main }}
+            spin
+            style={{ fontSize: 20, color: 'inherit', animationDuration: '5s' }}
           />
         </Box>
         <Box

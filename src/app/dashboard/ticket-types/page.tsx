@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, lazy, Suspense } from 'react';
 import { faEllipsisStrokeVertical, faPlus, faTrash, faDownload, faArrowsRotate } from '@fortawesome/pro-light-svg-icons';
 import { faWandMagicSparkles } from '@fortawesome/pro-regular-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Button, Card, Menu, MenuItem, Typography, IconButton, Skeleton, Table, TableBody, TableRow, TableCell, TextField, Avatar, Snackbar, SnackbarContent, LinearProgress, SvgIcon, alpha, useTheme, useMediaQuery } from '@mui/material';
+import { Button, Card, Menu, MenuItem, Typography, IconButton, Skeleton, Table, TableBody, TableRow, TableCell, TextField, Avatar, Snackbar, SnackbarContent, LinearProgress, SvgIcon, alpha, useTheme, useMediaQuery, CircularProgress } from '@mui/material';
 import { Box, Stack } from '@mui/system';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import WizardLayout from '../ai-wizard/components/wizard-layout';
+
+const WizardLayout = lazy(() => import('../ai-wizard/components/wizard-layout'));
 import { useRouter } from 'next/navigation';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
 import { useGridApiRef } from '@mui/x-data-grid-premium';
@@ -729,7 +730,7 @@ const Page = () => {
           })}
         ></Box>
 
-        {/* AI Wizard — takes over the full page area */}
+        {/* AI Wizard — takes over the full page area (lazy-loaded) */}
         {showWizard ? (
           <Box
             sx={{
@@ -738,11 +739,19 @@ const Page = () => {
               background: getHeroGradient(theme),
             }}
           >
-            <WizardLayout
-              theme={theme}
-              isMobile={isMobile}
-              onClose={() => setShowWizard(false)}
-            />
+            <Suspense
+              fallback={
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                  <CircularProgress size={32} />
+                </Box>
+              }
+            >
+              <WizardLayout
+                theme={theme}
+                isMobile={isMobile}
+                onClose={() => setShowWizard(false)}
+              />
+            </Suspense>
           </Box>
         ) : (
           <>

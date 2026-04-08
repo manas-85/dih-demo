@@ -103,13 +103,13 @@ const WizardSidebar: React.FC<WizardSidebarProps> = ({
               sx={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 1.25,
-                px: 2,
-                py: 1.25,
+                gap: 1.5,
+                px: 1.5,
+                py: 1,
                 cursor: 'pointer',
-                borderRight: `3px solid ${
-                  isActive ? theme.palette.primary.main : 'transparent'
-                }`,
+                // borderRight: `3px solid ${
+                //   isActive ? theme.palette.primary.main : 'transparent'
+                // }`,
                 color: isDone
                   ? theme.palette.success.main
                   : isActive
@@ -120,55 +120,58 @@ const WizardSidebar: React.FC<WizardSidebarProps> = ({
                   ? alpha(theme.palette.primary.main, 0.06)
                   : 'transparent',
                 transition: 'all 0.2s ease',
+                borderRadius: '12px',
                 '&:hover': {
                   background: alpha(theme.palette.action.hover, 0.04),
+                  borderRadius: '12px',
                 },
               }}
             >
               {/* Step circle */}
               <Box
                 sx={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: '50%',
+
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: 700,
                   flexShrink: 0,
                   transition: 'all 0.3s ease',
                   ...(isDone
                     ? {
-                        background: alpha(theme.palette.success.main, 0.12),
-                        color: theme.palette.success.main,
-                        border: `1.5px solid ${theme.palette.success.main}`,
-                      }
+                      background: alpha(theme.palette.success.main, 0.12),
+                      color: theme.palette.success.main,
+                      border: `1.5px solid ${theme.palette.success.main}`,
+                      width: 20,
+                      height: 20,
+                      borderRadius: '50%',
+                    }
                     : isActive
                       ? {
-                          background: alpha(theme.palette.primary.main, 0.12),
-                          color: theme.palette.primary.main,
-                          border: `1.5px solid ${theme.palette.primary.main}`,
-                        }
+                        // background: alpha(theme.palette.primary.main, 0.12),
+                        color: theme.palette.primary.main,
+                        // border: `1.5px solid ${theme.palette.primary.main}`,
+                      }
                       : {
-                          background: 'transparent',
-                          color: theme.palette.text.disabled,
-                          border: `1.5px solid ${theme.palette.divider}`,
-                        }),
+                        background: 'transparent',
+                        color: theme.palette.text.disabled,
+                        // border: `1.5px solid ${theme.palette.divider}`,
+                      }),
                 }}
               >
                 {isDone ? (
-                  <FontAwesomeIcon icon={faCheck} style={{ fontSize: 12 }} />
+                  <FontAwesomeIcon icon={faCheck} style={{ fontSize: 14 }} />
                 ) : (
                   <FontAwesomeIcon
                     icon={STEP_ICONS[i] ?? (faCircle as IconProp)}
-                    style={{ fontSize: 12 }}
+                    style={{ fontSize: 18 }}
                   />
                 )}
               </Box>
 
               <Typography
-                sx={{ fontSize: 13, fontWeight: 'inherit', color: 'inherit' }}
+                sx={{ fontSize: 14, fontWeight: 'inherit', color: 'inherit' }}
               >
                 {st.label}
               </Typography>
@@ -178,7 +181,7 @@ const WizardSidebar: React.FC<WizardSidebarProps> = ({
       </Box>
 
       {/* Progress footer */}
-      <Box
+      {/* <Box
         sx={{
           px: 2.5,
           py: 1.5,
@@ -217,7 +220,7 @@ const WizardSidebar: React.FC<WizardSidebarProps> = ({
             },
           }}
         />
-      </Box>
+      </Box> */}
     </Box>
   );
 };

@@ -204,38 +204,6 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           >
             {step.title}
           </Typography>
-          <Box
-            sx={{
-              display: 'flex',
-              border: `1px solid ${theme.palette.divider}`,
-              borderRadius: 1.5,
-              overflow: 'hidden',
-            }}
-          >
-            <Box
-              sx={{
-                fontSize: 12,
-                fontWeight: 600,
-                px: 1.5,
-                py: 0.5,
-                background: theme.palette.primary.main,
-                color: theme.palette.primary.contrastText,
-              }}
-            >
-              AI mode
-            </Box>
-            <Box
-              sx={{
-                fontSize: 12,
-                fontWeight: 500,
-                px: 1.5,
-                py: 0.5,
-                color: theme.palette.text.secondary,
-              }}
-            >
-              Manual
-            </Box>
-          </Box>
         </Box>
 
         {/* Messages — scrollable area */}
@@ -271,71 +239,12 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
 
         {/* Input + navigation footer */}
         <Box sx={{ pb: 2, pt: 1, flexShrink: 0 }}>
-          {/* Prompt input */}
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'flex-end',
-              gap: 1,
-              p: 1.5,
-              borderRadius: 3,
-              maxWidth: '85%',
-              mx: 'auto',
-              border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
-              background: theme.palette.background.paper,
-              transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
-              '&:focus-within': {
-                borderColor: theme.palette.primary.main,
-                boxShadow: `0 0 0 2px ${alpha(theme.palette.primary.main, 0.12)}`,
-              },
-            }}
-          >
-            <InputBase
-              placeholder={nextUserMsg?.text ?? 'Describe what you need...'}
-              multiline
-              maxRows={4}
-              sx={{
-                flex: 1,
-                fontSize: 14,
-                lineHeight: 1.6,
-                '& .MuiInputBase-input': {
-                  p: '4px 8px',
-                  '&::placeholder': {
-                    color: theme.palette.text.disabled,
-                    opacity: 1,
-                  },
-                },
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  advance();
-                }
-              }}
-            />
-            <IconButton
-              onClick={advance}
-              size="small"
-              sx={{
-                width: 36,
-                height: 36,
-                borderRadius: 2,
-                background: theme.palette.primary.main,
-                color: '#fff',
-                '&:hover': { background: theme.palette.primary.dark },
-                transition: 'all 0.2s ease',
-              }}
-            >
-              <FontAwesomeIcon icon={faArrowUp} style={{ fontSize: 14 }} />
-            </IconButton>
-          </Box>
-
           {/* Back / Continue */}
           <Stack
             direction="row"
             justifyContent="space-between"
             alignItems="center"
-            sx={{ maxWidth: '85%', mx: 'auto', mt: 1.5 }}
+            sx={{ maxWidth: '82%', mx: 'auto', mb: 1 }}
           >
             <Button
               size="small"
@@ -361,7 +270,6 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
               Back
             </Button>
 
-            {/* Mobile step dots */}
             {isMobile && (
               <Stack direction="row" gap={0.5}>
                 {WIZARD_STEPS.map((_, i) => (
@@ -411,6 +319,63 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
               {currentStep === totalSteps - 1 ? 'Done' : 'Continue'}
             </Button>
           </Stack>
+          {/* Prompt input */}
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'flex-end',
+              gap: 1,
+              p: 1.5,
+              borderRadius: 3,
+              maxWidth: '85%',
+              mx: 'auto',
+              border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
+              background: theme.palette.background.paper,
+              transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
+              '&:focus-within': {
+                borderColor: theme.palette.primary.main,
+                boxShadow: `0 0 0 2px ${alpha(theme.palette.primary.main, 0.12)}`,
+              },
+            }}
+          >
+            <InputBase
+              placeholder={nextUserMsg?.text ?? 'Describe what you need...'}
+              multiline
+              maxRows={4}
+              sx={{
+                flex: 1,
+                fontSize: 14,
+                lineHeight: 1.6,
+                '& .MuiInputBase-input': {
+                  p: '4px 8px',
+                  '&::placeholder': {
+                    color: theme.palette.text.disabled,
+                    opacity: 1,
+                  },
+                },
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  advance();
+                }
+              }}
+            />
+            <IconButton
+              onClick={advance}
+              size="small"
+              sx={{
+                width: 36,
+                height: 36,
+                borderRadius: 2,
+                // background: theme.palette.primary.main,
+                color: '#fff',
+              }}
+            >
+              <FontAwesomeIcon icon={faArrowUp} style={{ fontSize: 14 }} />
+            </IconButton>
+          </Box>
+
         </Box>
       </Box>
 

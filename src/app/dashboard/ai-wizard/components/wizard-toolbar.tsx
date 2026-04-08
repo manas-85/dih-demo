@@ -61,7 +61,7 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
         icon={
           <FontAwesomeIcon
             icon={faWandMagicSparkles as IconProp}
-            style={{ fontSize: 13 }}
+            style={{ fontSize: 14 }}
           />
         }
         label={`Step ${currentStep + 1} of ${totalSteps}: ${stepLabel}`}
@@ -75,7 +75,7 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
           '& .MuiChip-icon': { color: theme.palette.primary.main },
         }}
       />
-      <Chip
+      {/* <Chip
         size="small"
         label={isComplete ? 'Complete' : `${progressPct}%`}
         sx={{
@@ -90,7 +90,7 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
             ? theme.palette.success.main
             : theme.palette.warning.main,
         }}
-      />
+      /> */}
     </Stack>
 
     {/* Right: actions */}
