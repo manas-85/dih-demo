@@ -102,8 +102,17 @@ const Page = () => {
         await rolesApi.deleteRole(selectedRoleId);
         showSnackbar('success', 'Role deleted successfully');
       } else if (selectedRowIds.length > 0) {
-        await Promise.all(selectedRowIds.map((id) => rolesApi.deleteRole(id)));
-        showSnackbar('success', 'Role(s) deleted successfully');
+        const results = await Promise.allSettled(
+          selectedRowIds.map((id) => rolesApi.deleteRole(id))
+        );
+        const failed = results.filter((r) => r.status === 'rejected');
+        if (failed.length === 0) {
+          showSnackbar('success', 'Role(s) deleted successfully');
+        } else if (failed.length < selectedRowIds.length) {
+          showSnackbar('warning', `${failed.length} role(s) failed to delete`);
+        } else {
+          showSnackbar('error', 'Failed to delete role(s)');
+        }
       }
       fetchRoles();
     } catch {
