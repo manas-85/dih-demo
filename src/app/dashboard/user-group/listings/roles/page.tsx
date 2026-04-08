@@ -47,9 +47,11 @@ const Page = () => {
   const [isFilterActive, setFilterActive] = React.useState(true);
   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
 
-  const storedDateFormat = typeof window !== 'undefined'
-    ? localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'
-    : 'USA (MM/DD/YYYY)';
+  const [storedDateFormat] = useState(() =>
+    typeof window !== 'undefined'
+      ? localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'
+      : 'USA (MM/DD/YYYY)'
+  );
 
   const [roles, setRoles] = useState<RoleDTO[]>([]);
   const [isFetching, setIsFetching] = useState(true);
