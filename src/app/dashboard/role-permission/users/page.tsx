@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Stack from '@mui/material/Stack';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -11,6 +11,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import Autocomplete from '@mui/material/Autocomplete';
 import TextField from '@mui/material/TextField';
+import CircularProgress from '@mui/material/CircularProgress';
 import Chip from '@mui/material/Chip';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -97,6 +98,48 @@ const PageContent = () => {
     },
   });
 
+  // Server-side search: triggers when typed input has no local match
+  const [inputValue, setInputValue] = useState('');
+  const [debouncedInput, setDebouncedInput] = useState('');
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    debounceRef.current = setTimeout(() => setDebouncedInput(inputValue), 300);
+    return () => clearTimeout(debounceRef.current);
+  }, [inputValue]);
+
+  const hasLocalMatch = useMemo(() => {
+    if (!debouncedInput || debouncedInput.length < 2) return true;
+    const lower = debouncedInput.toLowerCase();
+    return allUsers.some(
+      (u) => u.label.toLowerCase().includes(lower) || u.email.toLowerCase().includes(lower)
+    );
+  }, [debouncedInput, allUsers]);
+
+  const { data: searchResults = [], isFetching: isSearching } = useQuery({
+    queryKey: ['users', 'search', debouncedInput],
+    queryFn: async () => {
+      const response = await userApi.GetUserGridData({
+        pageSize: 100,
+        searchQuery: debouncedInput,
+      });
+      return response.data.map((user: UserGridDTO): UserOption => ({
+        id: user.id,
+        label: user.fullName || `${user.firstName} ${user.lastName}`.trim(),
+        email: user.email,
+      }));
+    },
+    enabled: !hasLocalMatch && debouncedInput.length >= 2,
+  });
+
+  // Combine base users + search results (deduped)
+  const combinedOptions = useMemo(() => {
+    if (searchResults.length === 0) return allUsers;
+    const existingIds = new Set(allUsers.map((u) => u.id));
+    const newUsers = searchResults.filter((u) => !existingIds.has(u.id));
+    return [...allUsers, ...newUsers];
+  }, [allUsers, searchResults]);
+
   // Fetch users already assigned to this role
   const { data: rawRoleUsers = [], isLoading: isFetchingRoleUsers } = useQuery({
     queryKey: ['roles', roleId, 'users'],
@@ -106,8 +149,8 @@ const PageContent = () => {
 
   // Derive enriched role users by joining with full user data
   const userMap = useMemo(
-    () => new Map(allUsers.map((u) => [u.id, u])),
-    [allUsers]
+    () => new Map(combinedOptions.map((u) => [u.id, u])),
+    [combinedOptions]
   );
 
   const enrichedRoleUsers = useMemo(() => {
@@ -175,6 +218,13 @@ const PageContent = () => {
   const handleUsersChange = useCallback(
     (_event: React.SyntheticEvent, newValue: UserOption[]) => {
       setSelectedUsers(newValue);
+    },
+    []
+  );
+
+  const handleInputChange = useCallback(
+    (_event: React.SyntheticEvent, value: string, reason: string) => {
+      if (reason !== 'reset') setInputValue(value);
     },
     []
   );
@@ -269,11 +319,14 @@ const PageContent = () => {
                         <Autocomplete
                           fullWidth
                           multiple
-                          options={allUsers}
+                          filterSelectedOptions
+                          options={combinedOptions}
                           value={selectedUsers}
+                          loading={isSearching}
                           isOptionEqualToValue={(option, value) => option.id === value.id}
                           getOptionLabel={(option) => option.label}
                           onChange={handleUsersChange}
+                          onInputChange={handleInputChange}
                           renderOption={(props, option) => (
                             <li {...props} key={option.id}>
                               <Stack>
@@ -299,6 +352,15 @@ const PageContent = () => {
                               {...params}
                               label="Users"
                               placeholder="Search and select users"
+                              InputProps={{
+                                ...params.InputProps,
+                                endAdornment: (
+                                  <>
+                                    {isSearching ? <CircularProgress color="inherit" size={20} /> : null}
+                                    {params.InputProps.endAdornment}
+                                  </>
+                                ),
+                              }}
                             />
                           )}
                         />
