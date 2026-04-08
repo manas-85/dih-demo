@@ -12,7 +12,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { GridColDef } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -130,7 +130,7 @@ const Page = () => {
 
   const isLoading = loading || isFetching;
 
-  const columns: GridColDef[] = [
+  const columns: GridColDef[] = useMemo(() => [
     {
       field: 'name',
       headerName: 'Role Name',
@@ -338,7 +338,7 @@ const Page = () => {
         </>
       ),
     },
-  ];
+  ], [isLoading, storedDateFormat]);
 
   return (
     <AdminPermissionGuard>
