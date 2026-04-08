@@ -1,8 +1,10 @@
+'use client';
+
 import React from 'react';
-import { useState, useEffect, forwardRef, useImperativeHandle, useRef } from 'react';
+import { useEffect, forwardRef, useImperativeHandle } from 'react';
 import * as Yup from 'yup';
 import { useFormik } from 'formik';
-import { Skeleton } from '@mui/material';
+import Skeleton from '@mui/material/Skeleton';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -14,6 +16,7 @@ import Chip from '@mui/material/Chip';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { rolesApi } from '@/app/api/roles';
 import toast from 'react-hot-toast';
+import { useQuery } from '@tanstack/react-query';
 
 interface Values {
   name: string;
@@ -51,33 +54,21 @@ const validationSchema = Yup.object({
 
 export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>(({ onFormSubmit, isSubmitting = false }, ref) => {
   const loading = useLoadingDelay(1000);
-  const [permissions, setPermissions] = useState<string[]>([]);
-  const [permissionsLoading, setPermissionsLoading] = useState(true);
-  const hasFetchedPermissions = useRef(false);
 
-  // Fetch permissions on component mount
+  const { data: permissions = [], isLoading: permissionsLoading, error: permissionsError } = useQuery<string[]>({
+    queryKey: ['roles', 'permissions'],
+    queryFn: async () => {
+      const response = await rolesApi.getPermissions();
+      return response.permissions ?? [];
+    },
+  });
+
   useEffect(() => {
-    if (hasFetchedPermissions.current) return;
-
-    const fetchPermissions = async () => {
-      try {
-        hasFetchedPermissions.current = true;
-        setPermissionsLoading(true);
-        const response = await rolesApi.getPermissions() as any;
-        const data = Array.isArray(response) ? response : [response];
-        const allPermissions = data.flatMap((item: any) => item.permissions || []);
-        setPermissions(allPermissions);
-      } catch (error) {
-        console.error('Failed to fetch permissions:', error);
-        toast.error('Failed to load permissions');
-        hasFetchedPermissions.current = false;
-      } finally {
-        setPermissionsLoading(false);
-      }
-    };
-
-    fetchPermissions();
-  }, []);
+    if (permissionsError) {
+      console.error('Failed to fetch permissions:', permissionsError);
+      toast.error('Failed to load permissions');
+    }
+  }, [permissionsError]);
 
   const formik = useFormik({
     initialValues,
@@ -91,16 +82,17 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
         }
       } catch (err) {
         console.error(err);
+        const message = err instanceof Error ? err.message : 'Something went wrong!';
         toast.error('Something went wrong!');
         helpers.setStatus({ success: false });
-        helpers.setErrors({ submit: err.message });
+        helpers.setErrors({ submit: message });
         helpers.setSubmitting(false);
       }
     },
   });
 
   // Check if form is valid for submit button
-  const isFormValid = formik.values.name.trim().length > 0 && !formik.errors.name && formik.isValid;
+  const isFormValid = formik.values.name.trim().length > 0 && formik.isValid;
 
   // Expose form methods to parent component
   useImperativeHandle(ref, () => ({
