@@ -97,8 +97,10 @@ const Page = () => {
     fetchRoles();
   }, [fetchRoles]);
 
+  // Keep pagination hidden for small datasets to reduce toolbar/control noise.
   const showPagination = roles.length >= 100;
 
+  // ── Dialog and Row Action State ──────────────────────────
   const handleDialogClose = () => {
     setDialogOpen(false);
     // Delay cleanup to avoid visual state jumps while the dialog close animation completes.
@@ -117,6 +119,7 @@ const Page = () => {
     setAnchorRoleMenu(null);
   };
 
+  // ── Delete Workflows (Row + Bulk) ────────────────────────
   const handleDeleteRole = async () => {
     try {
       if (isRowLevelAction && selectedRoleId) {
@@ -149,6 +152,7 @@ const Page = () => {
 
   const isLoading = loading || isFetching;
 
+  // ── Toolbar and Export Actions ───────────────────────────
   const handleCreateButtonClick = useCallback(() => {
     router.push(paths.dashboard.users.createRole.index);
   }, [router]);
@@ -162,6 +166,7 @@ const Page = () => {
       try {
         const timestamp = formatExportTimestamp();
         const fileName = `Roles Export - ${timestamp}`;
+        // Limit exports to business-facing fields and exclude internal/action columns.
         const fields = ['name', 'description', 'permissionCount', 'userCount', 'createdAt', 'updatedAt'];
 
         if (format === 'CSV') {
@@ -193,9 +198,11 @@ const Page = () => {
 
   const handleRowSelectionModelChange = useCallback((newRowSelectionModel: any) => {
     setSelectedRowIds(newRowSelectionModel as string[]);
+    // Toolbar expects a simple "has selection" flag for bulk-action button visibility.
     setRowSelectionModel(newRowSelectionModel.length > 0);
   }, []);
 
+  // ── Date/Time Formatting ─────────────────────────────────
   const formatDateTimeDisplay = useCallback(
     (value: string | undefined) => {
       if (!value) return '—';
@@ -530,6 +537,7 @@ const Page = () => {
         </div>
       </Card>
 
+      {/* ── Contextual Menus ─────────────────────────────────── */}
       <Menu id='role-menu' anchorEl={anchorRoleMenu} open={openRoleMenu} onClose={handleClose} MenuListProps={{ 'aria-labelledby': 'role-menu' }}>
         <MenuItem
           onClick={() => {
@@ -583,6 +591,7 @@ const Page = () => {
         </MenuItem>
       </Menu>
 
+      {/* ── Destructive Action Confirmation ─────────────────── */}
       <CustomDialog
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
@@ -603,6 +612,7 @@ const Page = () => {
         Button2={handleDeleteRole}
       />
 
+      {/* ── Drawer (Permissions/Users Detail) ───────────────── */}
       <RoleDetailDrawer ref={drawerRef} onError={msg => showSnackbar('error', msg)} />
     </AdminPermissionGuard>
   );
