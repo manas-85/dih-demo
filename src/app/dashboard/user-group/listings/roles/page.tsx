@@ -10,8 +10,13 @@ import MenuItem from '@mui/material/MenuItem';
 import Skeleton from '@mui/material/Skeleton';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GridColDef, GridRenderCellParams } from '@mui/x-data-grid-pro';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemText from '@mui/material/ListItemText';
+import CircularProgress from '@mui/material/CircularProgress';
+import Button from '@mui/material/Button';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faEllipsisStrokeVertical,
@@ -32,8 +37,9 @@ import {
 } from 'src/custom-components/reusable-functions/functions';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { AdminPermissionGuard } from 'src/components/guards/admin-permission-guard';
+import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { rolesApi } from 'src/app/api/roles';
-import { RoleDTO } from '@/types/role';
+import { RoleDTO, RoleUserDTO } from '@/types/role';
 
 const ellipsisStyle = { overflow: 'hidden', textOverflow: 'ellipsis' } as const;
 
@@ -62,6 +68,53 @@ const Page = () => {
 
   const [anchorRoleMenu, setAnchorRoleMenu] = useState<HTMLElement | null>(null);
   const openRoleMenu = Boolean(anchorRoleMenu);
+
+  // Drawer state
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerType, setDrawerType] = useState<'permissions' | 'users' | null>(null);
+  const [drawerRoleName, setDrawerRoleName] = useState('');
+  const [drawerPermissions, setDrawerPermissions] = useState<string[]>([]);
+  const [drawerUsers, setDrawerUsers] = useState<RoleUserDTO[]>([]);
+  const [isDrawerLoading, setIsDrawerLoading] = useState(false);
+  const drawerRequestRef = useRef(0);
+
+  const handleChipClick = useCallback(async (roleId: string, roleName: string, type: 'permissions' | 'users') => {
+    setDrawerType(type);
+    setDrawerRoleName(roleName);
+    setDrawerOpen(true);
+    setIsDrawerLoading(true);
+
+    const requestId = ++drawerRequestRef.current;
+
+    try {
+      if (type === 'permissions') {
+        const role = await rolesApi.getRoleById(roleId);
+        if (requestId === drawerRequestRef.current) {
+          setDrawerPermissions(role.permissions || []);
+        }
+      } else {
+        const users = await rolesApi.getRoleUsers(roleId);
+        if (requestId === drawerRequestRef.current) {
+          setDrawerUsers(users);
+        }
+      }
+    } catch {
+      if (requestId === drawerRequestRef.current) {
+        showSnackbar('error', `Failed to load ${type}`);
+      }
+    } finally {
+      if (requestId === drawerRequestRef.current) {
+        setIsDrawerLoading(false);
+      }
+    }
+  }, [showSnackbar]);
+
+  const handleDrawerClose = useCallback(() => {
+    setDrawerOpen(false);
+    setDrawerType(null);
+    setDrawerPermissions([]);
+    setDrawerUsers([]);
+  }, []);
 
   const fetchRoles = useCallback(async () => {
     try {
@@ -242,6 +295,8 @@ const Page = () => {
               label={`${params.value ?? 0} Permissions`}
               size="small"
               variant="outlined"
+              clickable
+              onClick={() => handleChipClick(params.row.id, params.row.name, 'permissions')}
             />
           )}
         </>
@@ -277,6 +332,8 @@ const Page = () => {
               label={`${params.value ?? 0} Users`}
               size="small"
               variant="outlined"
+              clickable
+              onClick={() => handleChipClick(params.row.id, params.row.name, 'users')}
             />
           )}
         </>
@@ -348,7 +405,7 @@ const Page = () => {
         </>
       ),
     },
-  ], [isLoading, storedDateFormat]);
+  ], [isLoading, storedDateFormat, handleChipClick]);
 
   return (
     <AdminPermissionGuard>
@@ -478,6 +535,60 @@ const Page = () => {
           }, 1000);
         }}
         Button2={handleDeleteRole}
+      />
+
+      <CustomDrawer
+        isOpen={drawerOpen}
+        onClose={handleDrawerClose}
+        title="Roles"
+        subTitle={drawerType === 'permissions'
+          ? `Permissions — ${drawerRoleName}`
+          : `Users — ${drawerRoleName}`
+        }
+        drawerWidth={480}
+        actionButton={
+          <Button onClick={handleDrawerClose} variant="text" sx={{ color: 'inherit' }}>
+            Dismiss
+          </Button>
+        }
+        content={
+          isDrawerLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+              <CircularProgress />
+            </Box>
+          ) : drawerType === 'permissions' ? (
+            drawerPermissions.length === 0 ? (
+              <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>
+                No permissions assigned to this role.
+              </Typography>
+            ) : (
+              <List dense disablePadding>
+                {drawerPermissions.map((permission) => (
+                  <ListItem key={permission} divider>
+                    <ListItemText primary={permission} />
+                  </ListItem>
+                ))}
+              </List>
+            )
+          ) : (
+            drawerUsers.length === 0 ? (
+              <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>
+                No users assigned to this role.
+              </Typography>
+            ) : (
+              <List dense disablePadding>
+                {drawerUsers.map((user) => (
+                  <ListItem key={user.id} divider>
+                    <ListItemText
+                      primary={user.name || user.email || user.id}
+                      secondary={user.email}
+                    />
+                  </ListItem>
+                ))}
+              </List>
+            )
+          )
+        }
       />
     </AdminPermissionGuard>
   );
