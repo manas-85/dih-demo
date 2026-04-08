@@ -58,8 +58,8 @@ const Page = () => {
   const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
 
-  const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
-  const openProjectBtn = Boolean(anchorProjectBtn);
+  const [anchorRoleMenu, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
+  const openRoleMenu = Boolean(anchorRoleMenu);
 
   const fetchRoles = useCallback(async () => {
     try {
@@ -87,7 +87,7 @@ const Page = () => {
     }, 1000);
   };
 
-  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: string) => {
+  const handleRoleMenuBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: string) => {
     setAnchorProjectBtn(event.currentTarget);
     setSelectedRoleId(rowId);
   };
@@ -337,7 +337,7 @@ const Page = () => {
               aria-label="project-menu"
               sx={{ width: '34px' }}
               onClick={(e) => {
-                handleProjectBtn(e, params.row.id);
+                handleRoleMenuBtn(e, params.row.id);
               }}
             >
               <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize="18px" />
@@ -357,7 +357,7 @@ const Page = () => {
             columns={columns}
             getRowId={(row) => row.id}
             getRowClassName={(params) =>
-              params.id === selectedRoleId && openProjectBtn ? 'Mui-hovered' : ''
+              params.id === selectedRoleId && openRoleMenu ? 'Mui-hovered' : ''
             }
             loading={isLoading}
             density="standard"
@@ -415,8 +415,8 @@ const Page = () => {
 
       <Menu
         id="role-menu"
-        anchorEl={anchorProjectBtn}
-        open={openProjectBtn}
+        anchorEl={anchorRoleMenu}
+        open={openRoleMenu}
         onClose={handleClose}
         MenuListProps={{ 'aria-labelledby': 'role-menu' }}
       >
