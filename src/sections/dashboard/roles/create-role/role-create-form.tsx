@@ -13,7 +13,6 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import Autocomplete from '@mui/material/Autocomplete';
 import Chip from '@mui/material/Chip';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { rolesApi } from '@/app/api/roles';
 import toast from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
@@ -52,10 +51,14 @@ const validationSchema = Yup.object({
   moduleId: Yup.string(),
 });
 
-export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>(({ onFormSubmit, isSubmitting = false }, ref) => {
-  const loading = useLoadingDelay(1000);
+const gridOuterSx = { mt: 0.25 } as const;
+const gridCenteredSx = { margin: '0 auto' } as const;
+const subtitleSkeletonSx = { marginTop: 1, maxWidth: '430px' } as const;
+const fieldSkeletonSx = { maxWidth: '450px' } as const;
+const wideSkeletonSx = { maxWidth: '930px' } as const;
 
-  const { data: permissions = [], isLoading: permissionsLoading, error: permissionsError } = useQuery<string[]>({
+export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>(({ onFormSubmit, isSubmitting = false }, ref) => {
+  const { data: permissions = [], isLoading: loading, error: permissionsError } = useQuery<string[]>({
     queryKey: ['roles', 'permissions'],
     queryFn: async () => {
       const response = await rolesApi.getPermissions();
@@ -107,8 +110,8 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
 
   return (
     <form onSubmit={formik.handleSubmit}>
-      <Grid container spacing={4} sx={{ mt: '2px' }}>
-        <Grid xl={11} lg={12} sx={{ margin: '0 auto' }}>
+      <Grid container spacing={4} sx={gridOuterSx}>
+        <Grid xl={11} lg={12} sx={gridCenteredSx}>
           <Card>
             <CardContent>
               <Grid container spacing={3}>
@@ -116,7 +119,7 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
                   <Typography variant='h6'>{loading ? <Skeleton width={270} height={25} animation='wave' variant='rounded' /> : 'Create Role'}</Typography>
                   <Typography variant='body2'>
                     {loading ? (
-                      <Skeleton height={10} animation='wave' variant='rounded' sx={{ marginTop: 1, maxWidth: '430px' }} />
+                      <Skeleton height={10} animation='wave' variant='rounded' sx={subtitleSkeletonSx} />
                     ) : (
                       'Enter role details to create a new role'
                     )}
@@ -127,7 +130,7 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
                     <Grid container spacing={3}>
                       <Grid lg={6} md={12} xs={12}>
                         {loading ? (
-                          <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '450px' }} />
+                          <Skeleton height={53} animation='wave' variant='rounded' sx={fieldSkeletonSx} />
                         ) : (
                           <TextField
                             error={!!(formik.touched.name && formik.errors.name)}
@@ -145,7 +148,7 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
                       </Grid>
                       <Grid lg={6} md={12} xs={12}>
                         {loading ? (
-                          <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '450px' }} />
+                          <Skeleton height={53} animation='wave' variant='rounded' sx={fieldSkeletonSx} />
                         ) : (
                           <TextField
                             error={!!(formik.touched.moduleId && formik.errors.moduleId)}
@@ -161,7 +164,7 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
                       </Grid>
                       <Grid lg={12} md={12} xs={12}>
                         {loading ? (
-                          <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '930px' }} />
+                          <Skeleton height={53} animation='wave' variant='rounded' sx={wideSkeletonSx} />
                         ) : (
                           <TextField
                             error={!!(formik.touched.description && formik.errors.description)}
@@ -180,7 +183,7 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
                       </Grid>
                       <Grid lg={12} md={12} xs={12}>
                         {loading ? (
-                          <Skeleton height={60} animation='wave' variant='rounded' sx={{ maxWidth: '930px' }} />
+                          <Skeleton height={60} animation='wave' variant='rounded' sx={wideSkeletonSx} />
                         ) : (
                           <Autocomplete
                             fullWidth
@@ -190,7 +193,7 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
                             onChange={(event, newValue) => {
                               formik.setFieldValue('permissions', newValue || []);
                             }}
-                            loading={permissionsLoading}
+                            loading={loading}
                             renderTags={(value, getTagProps) =>
                               value.map((option, index) => (
                                 <Chip variant='outlined' label={option} {...getTagProps({ index })} key={option} />
