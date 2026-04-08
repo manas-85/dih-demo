@@ -36,6 +36,8 @@ const initialValues: Values = {
 interface RoleCreateFormProps {
   onFormSubmit?: (values: Values) => Promise<void>;
   isSubmitting?: boolean;
+  isEditMode?: boolean;
+  editValues?: Omit<Values, 'submit'> | null;
 }
 
 export interface RoleCreateFormRef {
@@ -57,12 +59,12 @@ const subtitleSkeletonSx = { marginTop: 1, maxWidth: '430px' } as const;
 const fieldSkeletonSx = { maxWidth: '450px' } as const;
 const wideSkeletonSx = { maxWidth: '930px' } as const;
 
-export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>(({ onFormSubmit, isSubmitting = false }, ref) => {
+export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>(({ onFormSubmit, isSubmitting = false, isEditMode = false, editValues }, ref) => {
   const { data: permissions = [], isLoading: loading, error: permissionsError } = useQuery<string[]>({
     queryKey: ['roles', 'permissions'],
     queryFn: async () => {
       const response = await rolesApi.getPermissions();
-      return response.permissions ?? [];
+      return response.flatMap((module) => module.permissions);
     },
   });
 
@@ -74,7 +76,8 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
   }, [permissionsError]);
 
   const formik = useFormik({
-    initialValues,
+    initialValues: editValues ? { ...editValues, submit: null } : initialValues,
+    enableReinitialize: true,
     validationSchema,
     validateOnChange: true,
     validateOnBlur: true,
@@ -116,10 +119,12 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
             <CardContent>
               <Grid container spacing={3}>
                 <Grid xs={12} md={4}>
-                  <Typography variant='h6'>{loading ? <Skeleton width={270} height={25} animation='wave' variant='rounded' /> : 'Create Role'}</Typography>
+                  <Typography variant='h6'>{loading ? <Skeleton width={270} height={25} animation='wave' variant='rounded' /> : isEditMode ? 'Edit Role' : 'Create Role'}</Typography>
                   <Typography variant='body2'>
                     {loading ? (
                       <Skeleton height={10} animation='wave' variant='rounded' sx={subtitleSkeletonSx} />
+                    ) : isEditMode ? (
+                      'Update the role details below'
                     ) : (
                       'Enter role details to create a new role'
                     )}

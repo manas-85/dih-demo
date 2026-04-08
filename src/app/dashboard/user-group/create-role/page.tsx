@@ -22,7 +22,8 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { AdminPermissionGuard } from 'src/components/guards/admin-permission-guard';
 import { rolesApi } from '@/app/api/roles';
-import { CreateRoleRequest } from '@/types/role';
+import { CreateRoleRequest, UpdateRoleRequest } from '@/types/role';
+import { useSearchParams } from 'next/navigation';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -40,29 +41,71 @@ const Page = () => {
   const tabletSize = useMediaQuery(theme.breakpoints.down(1200));
   const mobileSize = useMediaQuery(theme.breakpoints.down(500));
 
-  const handleCreateRole = async (values: any) => {
+  const searchParams = useSearchParams();
+  const roleId = searchParams.get('roleId');
+  const isEditMode = Boolean(roleId);
+
+  const [editValues, setEditValues] = useState<{ name: string; description: string; permissions: string[]; moduleId: string } | null>(null);
+  const [isFetchingRole, setIsFetchingRole] = useState(false);
+
+  useEffect(() => {
+    if (!roleId) return;
+    let cancelled = false;
+    const fetchRole = async () => {
+      try {
+        setIsFetchingRole(true);
+        const role = await rolesApi.getRoleById(roleId);
+        if (!cancelled) {
+          setEditValues({
+            name: role.name,
+            description: role.description || '',
+            permissions: role.permissions || [],
+            moduleId: role.moduleId || '',
+          });
+        }
+      } catch {
+        showSnackbar('error', 'Failed to load role details');
+        router.push(paths.dashboard.users.roles.index);
+      } finally {
+        if (!cancelled) setIsFetchingRole(false);
+      }
+    };
+    fetchRole();
+    return () => { cancelled = true; };
+  }, [roleId, showSnackbar, router]);
+
+  const handleSubmitRole = async (values: any) => {
     try {
       setIsSubmitting(true);
 
-      const createRoleRequest: CreateRoleRequest = {
-        name: values.name,
-        description: values.description || '',
-        permissions: values.permissions || [],
-        moduleId: values.moduleId ? values.moduleId : null,
-      };
-
-      await rolesApi.createRole(createRoleRequest);
-
-      if (createAnother) {
-        formRef.current?.resetForm();
-        setCreateAnother(false);
-        showSnackbar('success', 'Role created successfully. You can create another role.');
-      } else {
+      if (isEditMode && roleId) {
+        const updateRoleRequest: UpdateRoleRequest = {
+          name: values.name,
+          description: values.description || '',
+          permissions: values.permissions || [],
+        };
+        await rolesApi.updateRole(roleId, updateRoleRequest);
         setDialogOpen(true);
+      } else {
+        const createRoleRequest: CreateRoleRequest = {
+          name: values.name,
+          description: values.description || '',
+          permissions: values.permissions || [],
+          moduleId: values.moduleId ? values.moduleId : null,
+        };
+        await rolesApi.createRole(createRoleRequest);
+
+        if (createAnother) {
+          formRef.current?.resetForm();
+          setCreateAnother(false);
+          showSnackbar('success', 'Role created successfully. You can create another role.');
+        } else {
+          setDialogOpen(true);
+        }
       }
-    } catch (error) {
-      console.error('Failed to create role:', error);
-      showSnackbar('error', error?.error?.errors?.[0] || 'Failed to create role');
+    } catch (error: any) {
+      console.error(`Failed to ${isEditMode ? 'update' : 'create'} role:`, error);
+      showSnackbar('error', error?.error?.errors?.[0] || `Failed to ${isEditMode ? 'update' : 'create'} role`);
     } finally {
       setIsSubmitting(false);
     }
@@ -93,7 +136,7 @@ const Page = () => {
   };
 
   const handleYesOnCancel = () => {
-    showSnackbar('error', 'Role information has been discarded!');
+    showSnackbar('error', isEditMode ? 'Changes have been discarded!' : 'Role information has been discarded!');
     router.push(paths.dashboard.users.roles.index);
   };
 
@@ -124,18 +167,18 @@ const Page = () => {
                       fontWeight: 'bold',
                     }}
                   >
-                    Create Role
+                    {isEditMode ? 'Edit Role' : 'Create Role'}
                   </Link>
                 </Breadcrumbs>
               </Stack>
             </>
           }
-          subTitle="Initiate the role creation process by providing the required details below"
+          subTitle={isEditMode ? 'Update the role details below' : 'Initiate the role creation process by providing the required details below'}
           showProjectInfo={true}
         />
       );
     }
-  }, [isMounted, setComponent]);
+  }, [isMounted, setComponent, isEditMode]);
 
   // Monitor form validity
   useEffect(() => {
@@ -175,8 +218,10 @@ const Page = () => {
       >
         <RoleCreateForm
           ref={formRef}
-          onFormSubmit={handleCreateRole}
+          onFormSubmit={handleSubmitRole}
           isSubmitting={isSubmitting}
+          isEditMode={isEditMode}
+          editValues={editValues}
         />
       </Scrollbar>
       <Grid
@@ -231,13 +276,14 @@ const Page = () => {
               <Button
                 type="submit"
                 variant="contained"
+                color={isEditMode ? 'success' : 'primary'}
                 onClick={handleSave}
-                disabled={isSubmitting || !isFormValid}
+                disabled={isSubmitting || !isFormValid || isFetchingRole}
               >
-                {isSubmitting ? 'Saving...' : 'Save'}
+                {isSubmitting ? 'Saving...' : isEditMode ? 'Update' : 'Save'}
               </Button>
             )}
-            {loading ? (
+            {!isEditMode && (loading ? (
               <Skeleton
                 width={209}
                 height={42}
@@ -254,7 +300,7 @@ const Page = () => {
               >
                 {isSubmitting ? 'Saving...' : 'Save and Create Another'}
               </Button>
-            )}
+            ))}
           </Stack>
         </Grid>
       </Grid>
@@ -264,14 +310,17 @@ const Page = () => {
         icon={faMemoCircleCheck}
         iconBackgroundColor="#16B364"
         title="Success"
-        content="The new role has been successfully created. You can now manage this role and assign relevant permissions as needed."
-        button1Text="Create Another"
-        button2Text="OK"
-        Button1={() => {
+        content={isEditMode
+          ? 'The role has been successfully updated.'
+          : 'The new role has been successfully created. You can now manage this role and assign relevant permissions as needed.'
+        }
+        button1Text={isEditMode ? 'OK' : 'Create Another'}
+        button2Text={isEditMode ? undefined : 'OK'}
+        Button1={isEditMode ? handleOnOK : () => {
           handleDialogClose();
           formRef.current?.resetForm();
         }}
-        Button2={handleOnOK}
+        Button2={isEditMode ? undefined : handleOnOK}
       />
       <CustomDialog
         isOpen={isCancelDialogOpen}
@@ -279,7 +328,10 @@ const Page = () => {
         icon={faTriangleExclamation}
         iconBackgroundColor="#f79009"
         title="Discard"
-        content="Are you sure you want to discard this role creation. All entered information will be lost."
+        content={isEditMode
+          ? 'Are you sure you want to discard your changes? All unsaved changes will be lost.'
+          : 'Are you sure you want to discard this role creation. All entered information will be lost.'
+        }
         button1Text="No"
         button2Text="Yes"
         Button1={handleDialogClose}
