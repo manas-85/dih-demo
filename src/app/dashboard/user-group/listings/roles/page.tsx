@@ -55,6 +55,7 @@ const Page = () => {
   const [isFetching, setIsFetching] = useState(true);
   const [isRowLevelAction, setRowLevelAction] = React.useState<boolean>(false);
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
+  const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
 
   const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
@@ -106,20 +107,20 @@ const Page = () => {
   };
 
   const handleDeleteRole = async () => {
-    if (!selectedRoleId && !isRowLevelAction) return;
-
     try {
       if (isRowLevelAction && selectedRoleId) {
         await rolesApi.deleteRole(selectedRoleId);
         showSnackbar('success', 'Role deleted successfully');
-      } else {
+      } else if (selectedRowIds.length > 0) {
+        await Promise.all(selectedRowIds.map((id) => rolesApi.deleteRole(id)));
         showSnackbar('success', 'Role(s) deleted successfully');
       }
       fetchRoles();
     } catch {
-      showSnackbar('error', 'Failed to delete role');
+      showSnackbar('error', 'Failed to delete role(s)');
     } finally {
       setDialogOpen(false);
+      setSelectedRowIds([]);
       setTimeout(() => {
         setRowLevelAction(false);
         setSelectedRoleId(null);
@@ -398,6 +399,7 @@ const Page = () => {
               },
             }}
             onRowSelectionModelChange={(newRowSelectionModel) => {
+              setSelectedRowIds(newRowSelectionModel as string[]);
               newRowSelectionModel.length > 0
                 ? setRowSelectionModel(true)
                 : setRowSelectionModel(false);
