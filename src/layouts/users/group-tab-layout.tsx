@@ -23,25 +23,21 @@ interface GroupTabLayoutProps {
 const tabs = [
   { label: 'General', value: 'general', href: paths.dashboard.users.createGroups.general },
   { label: 'Users', value: 'users', href: paths.dashboard.users.createGroups.user },
+  { label: 'Roles', value: 'roles', href: paths.dashboard.users.createGroups.roles },
 ];
 
-export const GroupTabLayout: FC<GroupTabLayoutProps> = (props) => {
+export const GroupTabLayout: FC<GroupTabLayoutProps> = props => {
   const { children } = props;
   const pathname = usePathname();
-  let selectedTab = tabs.find((tab) => tab.href === pathname);
-  const [currentTab, setCurrentTab] = useState<UsersTabsValueType>(
-    (selectedTab?.value as UsersTabsValueType) ?? 'general'
-  );
+  let selectedTab = tabs.find(tab => tab.href === pathname);
+  const [currentTab, setCurrentTab] = useState<UsersTabsValueType>((selectedTab?.value as UsersTabsValueType) ?? 'general');
   const router = useRouter();
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
 
-  const handleTabsChange = useCallback(
-    (event: ChangeEvent<any>, value: UsersTabsValueType): void => {
-      setCurrentTab(value);
-    },
-    []
-  );
+  const handleTabsChange = useCallback((event: ChangeEvent<any>, value: UsersTabsValueType): void => {
+    setCurrentTab(value);
+  }, []);
 
   useEffect(() => {
     if (isMounted()) {
@@ -49,25 +45,14 @@ export const GroupTabLayout: FC<GroupTabLayoutProps> = (props) => {
         <NavInfo
           title={
             <>
-              <Stack
-                direction="row"
-                gap={1}
-              >
-                <Breadcrumbs
-                  maxItems={2}
-                  separator={<NavigateNextIcon fontSize="small" />}
-                >
-                  <Link
-                    color="text.primary"
-                    component={RouterLink}
-                    href={paths.dashboard.users.groups.index}
-                    variant="h2"
-                  >
+              <Stack direction='row' gap={1}>
+                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
+                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.users.groups.index} variant='h2'>
                     Users & Groups
                   </Link>
                   <Link
-                    color="text.primary"
-                    variant="h2"
+                    color='text.primary'
+                    variant='h2'
                     sx={{
                       textDecoration: 'none !important',
                       fontWeight: 'bold',
@@ -87,24 +72,24 @@ export const GroupTabLayout: FC<GroupTabLayoutProps> = (props) => {
   return (
     <>
       <Box
-        sx={(theme) => ({
+        sx={theme => ({
           borderBottom: 1,
           borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
           mx: 3,
         })}
       >
         <Tabs
-          indicatorColor="primary"
+          indicatorColor='primary'
           onChange={handleTabsChange}
-          scrollButtons="auto"
-          textColor="primary"
+          scrollButtons='auto'
+          textColor='primary'
           value={currentTab}
-          variant="scrollable"
+          variant='scrollable'
           sx={{
             minHeight: '36px',
           }}
         >
-          {tabs.map((tab) => (
+          {tabs.map(tab => (
             <Tab
               onClick={() => router.push(tab.href)}
               key={tab.value}

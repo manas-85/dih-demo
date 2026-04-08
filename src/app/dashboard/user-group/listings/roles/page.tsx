@@ -1,0 +1,465 @@
+'use client';
+
+import {
+  Box,
+  Card,
+  Chip,
+  IconButton,
+  Link,
+  Menu,
+  MenuItem,
+  Skeleton,
+  Tooltip,
+  Typography,
+} from '@mui/material';
+import React, { useCallback, useEffect, useState } from 'react';
+import { GridColDef } from '@mui/x-data-grid-pro';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faEllipsisStrokeVertical,
+  faPlus,
+  faTrash,
+} from '@fortawesome/pro-light-svg-icons';
+import { paths } from 'src/paths';
+import { useRouter } from 'src/lib/hooks/use-router';
+import { useUI } from 'src/lib/hooks/use-ui';
+import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
+import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
+import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
+import {
+  StyledDataGrid,
+  CustomNoResultOverlay,
+  CustomNoRowsOverlay,
+  formatCustomCompleteDate,
+} from 'src/custom-components/reusable-functions/functions';
+import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { AdminPermissionGuard } from 'src/components/guards/admin-permission-guard';
+import { rolesApi } from 'src/app/api/roles';
+import { RoleDTO } from '@/types/role';
+
+const Page = () => {
+  const router = useRouter();
+  const loading = useLoadingDelay(1000);
+  const { showSnackbar } = useUI();
+  const [isDialogOpen, setDialogOpen] = React.useState(false);
+
+  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
+  const [isFilterActive, setFilterActive] = React.useState(true);
+  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
+
+  const storedDateFormat = typeof window !== 'undefined'
+    ? localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'
+    : 'USA (MM/DD/YYYY)';
+
+  const [roles, setRoles] = useState<RoleDTO[]>([]);
+  const [isFetching, setIsFetching] = useState(true);
+  const [isRowLevelAction, setRowLevelAction] = React.useState<boolean>(false);
+  const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
+  const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
+
+  const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
+  const openProjectBtn = Boolean(anchorProjectBtn);
+
+  const fetchRoles = useCallback(async () => {
+    try {
+      setIsFetching(true);
+      const data = await rolesApi.getRoles();
+      setRoles(data);
+    } catch {
+      showSnackbar('error', 'Failed to fetch roles');
+    } finally {
+      setIsFetching(false);
+    }
+  }, [showSnackbar]);
+
+  useEffect(() => {
+    fetchRoles();
+  }, [fetchRoles]);
+
+  const showPagination = roles.length >= 100;
+
+  const handleDialogClose = () => {
+    setDialogOpen(false);
+    setTimeout(() => {
+      setRowLevelAction(false);
+      setSelectedRoleId(null);
+    }, 1000);
+  };
+
+  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: string) => {
+    setAnchorProjectBtn(event.currentTarget);
+    setSelectedRoleId(rowId);
+    const currentRow = document.querySelector('[data-id="' + rowId + '"]');
+    setTimeout(() => {
+      if (currentRow) {
+        currentRow.classList.add('Mui-hovered');
+      }
+    }, 0);
+  };
+
+  const handleClose = () => {
+    setAnchorProjectBtn(null);
+    const hoveredRow = document.querySelectorAll('.Mui-hovered');
+    hoveredRow.forEach((row) => {
+      row.classList.remove('Mui-hovered');
+    });
+  };
+
+  const handleDeleteRole = async () => {
+    if (!selectedRoleId && !isRowLevelAction) return;
+
+    try {
+      if (isRowLevelAction && selectedRoleId) {
+        await rolesApi.deleteRole(selectedRoleId);
+        showSnackbar('success', 'Role deleted successfully');
+      } else {
+        showSnackbar('success', 'Role(s) deleted successfully');
+      }
+      fetchRoles();
+    } catch {
+      showSnackbar('error', 'Failed to delete role');
+    } finally {
+      setDialogOpen(false);
+      setTimeout(() => {
+        setRowLevelAction(false);
+        setSelectedRoleId(null);
+      }, 1000);
+    }
+  };
+
+  const isLoading = loading || isFetching;
+
+  const columns: GridColDef[] = [
+    {
+      field: 'name',
+      headerName: 'Role Name',
+      minWidth: 160,
+      flex: 0.5,
+      display: 'flex',
+      renderHeader: () => (
+        <>
+          {isLoading ? (
+            <Skeleton animation="wave" variant="rounded" width={250} />
+          ) : (
+            <Typography variant="subtitle2" fontWeight={600}>
+              ROLE NAME
+            </Typography>
+          )}
+        </>
+      ),
+      renderCell: (params: any) => (
+        <>
+          {isLoading ? (
+            <Skeleton animation="wave" variant="rounded" width={200} />
+          ) : (
+            <Box
+              sx={{
+                '& a': {
+                  color: 'text.primary',
+                  textDecoration: 'none',
+                  fontWeight: '500',
+                  '&:hover': { textDecoration: 'underline' },
+                },
+              }}
+            >
+              <Link href={`${paths.dashboard.rolePermission.createRole.permissions}?roleId=${params.row.id}`}>
+                {params.value}
+              </Link>
+            </Box>
+          )}
+        </>
+      ),
+    },
+    {
+      field: 'description',
+      headerName: 'Description',
+      type: 'string',
+      editable: false,
+      minWidth: 300,
+      flex: 0.5,
+      display: 'flex',
+      renderHeader: () => (
+        <>
+          {isLoading ? (
+            <Skeleton animation="wave" variant="rounded" width={200} />
+          ) : (
+            <Typography variant="subtitle2" fontWeight={600}>
+              DESCRIPTION
+            </Typography>
+          )}
+        </>
+      ),
+      renderCell: (params: any) => (
+        <>
+          {isLoading ? (
+            <Skeleton animation="wave" variant="rounded" width={180} />
+          ) : (
+            <Tooltip title={params.value}>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{params.value}</span>
+            </Tooltip>
+          )}
+        </>
+      ),
+    },
+    {
+      field: 'permissionCount',
+      headerName: 'Permissions',
+      type: 'number',
+      editable: false,
+      minWidth: 140,
+      flex: 0.3,
+      align: 'left',
+      headerAlign: 'left',
+      display: 'flex',
+      renderHeader: () => (
+        <>
+          {isLoading ? (
+            <Skeleton animation="wave" variant="rounded" width={150} />
+          ) : (
+            <Typography variant="subtitle2" fontWeight={600}>
+              PERMISSIONS
+            </Typography>
+          )}
+        </>
+      ),
+      renderCell: (params: any) => (
+        <>
+          {isLoading ? (
+            <Skeleton animation="wave" variant="rounded" width={130} />
+          ) : (
+            <Chip
+              label={`${params.value ?? 0} Permissions`}
+              size="small"
+              variant="outlined"
+            />
+          )}
+        </>
+      ),
+    },
+    {
+      field: 'userCount',
+      headerName: 'User Counts',
+      type: 'number',
+      editable: false,
+      minWidth: 140,
+      flex: 0.3,
+      align: 'left',
+      headerAlign: 'left',
+      display: 'flex',
+      renderHeader: () => (
+        <>
+          {isLoading ? (
+            <Skeleton animation="wave" variant="rounded" width={150} />
+          ) : (
+            <Typography variant="subtitle2" fontWeight={600}>
+              USER COUNTS
+            </Typography>
+          )}
+        </>
+      ),
+      renderCell: (params: any) => (
+        <>
+          {isLoading ? (
+            <Skeleton animation="wave" variant="rounded" width={130} />
+          ) : (
+            <Chip
+              label={`${params.value ?? 0} Users`}
+              size="small"
+              variant="outlined"
+            />
+          )}
+        </>
+      ),
+    },
+    {
+      field: 'createdAt',
+      headerName: 'Created At',
+      type: 'string',
+      editable: false,
+      minWidth: 160,
+      flex: 0.4,
+      display: 'flex',
+      renderHeader: () => (
+        <>
+          {isLoading ? (
+            <Skeleton animation="wave" variant="rounded" width={200} />
+          ) : (
+            <Typography variant="subtitle2" fontWeight={600}>
+              CREATED AT
+            </Typography>
+          )}
+        </>
+      ),
+      renderCell: (params: any) => (
+        <>
+          {isLoading ? (
+            <Skeleton animation="wave" variant="rounded" width={180} />
+          ) : (
+            <Tooltip title={params.value ? formatCustomCompleteDate(params.value, storedDateFormat) : ''}>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {params.value ? formatCustomCompleteDate(params.value, storedDateFormat) : '—'}
+              </span>
+            </Tooltip>
+          )}
+        </>
+      ),
+    },
+    {
+      field: 'Actions',
+      filterable: false,
+      hideable: false,
+      headerName: '',
+      type: 'string',
+      editable: false,
+      disableColumnMenu: true,
+      sortable: false,
+      minWidth: 60,
+      maxWidth: 60,
+      flex: 0.1,
+      align: 'center',
+      cellClassName: 'option-cell',
+      display: 'flex',
+      renderCell: (params: any) => (
+        <>
+          {isLoading ? (
+            <Skeleton animation="wave" variant="rounded" width={30} height={30} />
+          ) : (
+            <IconButton
+              aria-label="project-menu"
+              sx={{ width: '34px' }}
+              onClick={(e) => {
+                handleProjectBtn(e, params.row.id);
+              }}
+            >
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize="18px" />
+            </IconButton>
+          )}
+        </>
+      ),
+    },
+  ];
+
+  return (
+    <AdminPermissionGuard>
+      <Card sx={{ minHeight: 'calc(100vh - 142px)' }}>
+        <div style={{ height: 'calc(100vh - 142px)' }}>
+          <StyledDataGrid
+            rows={roles}
+            columns={columns}
+            getRowId={(row) => row.id}
+            density="standard"
+            sx={dataGridStylesListView}
+            pagination={showPagination}
+            initialState={{
+              pagination: {
+                paginationModel: { pageSize: 100 },
+              },
+            }}
+            pageSizeOptions={[25, 50, 100]}
+            checkboxSelection
+            disableRowSelectionOnClick
+            disableAggregation
+            disableRowGrouping
+            disableVirtualization
+            slots={{
+              toolbar: CustomToolbar,
+              noRowsOverlay: CustomNoRowsOverlay,
+              noResultsOverlay: CustomNoResultOverlay,
+            }}
+            slotProps={{
+              panel: {
+                anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+                ...(isFilterActive === false && { placement: 'bottom-end' }),
+              },
+              toolbar: {
+                setFilterButtonEl,
+                setColumnsButtonEl,
+                setFilterActive,
+                loadingState: isLoading,
+                showCreateButton: true,
+                showFilterButton: false,
+                buttonText: 'Create',
+                singleButtonIcon: faPlus,
+                onCreateButtonClick: () => {
+                  router.push(paths.dashboard.users.createRole.index);
+                },
+                RowSelectionModel: rowSelectionModel,
+                onTrashButtonClick: () => {
+                  setDialogOpen(true);
+                },
+                showEllipsisButton: false,
+                showEllipsisMenuButton: false,
+              } as any,
+              columnsPanel: {
+                sx: {
+                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
+                    { display: 'none' },
+                },
+              },
+            }}
+            onRowSelectionModelChange={(newRowSelectionModel) => {
+              newRowSelectionModel.length > 0
+                ? setRowSelectionModel(true)
+                : setRowSelectionModel(false);
+            }}
+          />
+        </div>
+      </Card>
+
+      <Menu
+        id="role-menu"
+        anchorEl={anchorProjectBtn}
+        open={openProjectBtn}
+        onClose={handleClose}
+        MenuListProps={{ 'aria-labelledby': 'role-menu' }}
+      >
+        <MenuItem
+          onClick={() => {
+            handleClose();
+            if (selectedRoleId) {
+              router.push(
+                `${paths.dashboard.rolePermission.createRole.permissions}?roleId=${selectedRoleId}`
+              );
+            }
+          }}
+        >
+          Edit
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setRowLevelAction(true);
+            setDialogOpen(true);
+            handleClose();
+          }}
+        >
+          Delete
+        </MenuItem>
+      </Menu>
+
+      <CustomDialog
+        isOpen={isDialogOpen}
+        onClose={handleDialogClose}
+        icon={faTrash}
+        iconBackgroundColor="error.main"
+        title={isRowLevelAction ? 'Delete Role' : 'Delete Role(s)'}
+        content={
+          isRowLevelAction
+            ? 'Are you sure you want to delete this role?'
+            : 'Are you sure you want to delete the selected role(s)?'
+        }
+        button1Text="No"
+        button2Text="Yes"
+        Button1={() => {
+          setDialogOpen(false);
+          setTimeout(() => {
+            setRowLevelAction(false);
+            setSelectedRoleId(null);
+          }, 1000);
+        }}
+        Button2={handleDeleteRole}
+      />
+    </AdminPermissionGuard>
+  );
+};
+
+export default Page;

@@ -170,16 +170,16 @@ class RolesApi {
 
   /**
    * List all available permissions
-   * @returns {Promise<PermissionDTO[]>}
+   * @returns {Promise<PermissionDTO>}
    */
-  async getPermissions(): Promise<PermissionDTO[]> {
+  async getPermissions(): Promise<PermissionDTO> {
     const environmentPassing = env.api().baseUrl;
     const environmentTimeout = env.config().timeout;
     const apiVersion = env.config().apiVersion;
 
     const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'permissions', apiVersion);
 
-    return handleApiCall<PermissionDTO[]>(() =>
+    return handleApiCall<PermissionDTO>(() =>
       axios.get(apiURL, {
         timeout: parseInt(environmentTimeout),
         headers: getHeaders(),

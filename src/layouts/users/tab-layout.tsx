@@ -11,7 +11,7 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import { Avatar, Box, Card, Grid, Stack, SvgIcon, Typography } from '@mui/material';
 
-type UsersTabsValueType = 'users' | 'groups';
+type UsersTabsValueType = 'users' | 'groups' | 'roles';
 
 interface TabLayoutProps {
   children: ReactNode;
@@ -19,7 +19,8 @@ interface TabLayoutProps {
 
 const tabs = [
   { label: 'Users', value: 'users', href: paths.dashboard.users.index },
-  { label: 'Groups', value: 'groups', href: paths.dashboard.users.groups.index }, //TODO: Add groups tab
+  { label: 'Groups', value: 'groups', href: paths.dashboard.users.groups.index },
+  { label: 'Roles', value: 'roles', href: paths.dashboard.users.roles.index },
 ];
 
 export const TabLayout: FC<TabLayoutProps> = (props) => {
