@@ -350,6 +350,7 @@ const Page = () => {
             getRowClassName={(params) =>
               params.id === selectedRoleId && openProjectBtn ? 'Mui-hovered' : ''
             }
+            loading={isLoading}
             density="standard"
             sx={dataGridStylesListView}
             pagination={showPagination}
