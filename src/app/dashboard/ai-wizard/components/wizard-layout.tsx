@@ -12,9 +12,10 @@ import {
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUp, faArrowLeft, faArrowRight, faXmark } from '@fortawesome/pro-regular-svg-icons';
+import { faArrowUp, faArrowLeft, faArrowRight, faXmark, faStop } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { WIZARD_STEPS } from '../utils/wizard-data';
+import { useWizardStream } from '../hooks/use-wizard-stream';
 import WizardToolbar from './wizard-toolbar';
 import WizardSidebar from './wizard-sidebar';
 import WizardChatMessage from './wizard-chat-message';
@@ -27,9 +28,7 @@ import WizardContextPanel from './wizard-context-panel';
 interface WizardLayoutProps {
   theme: Theme;
   isMobile?: boolean;
-  /** When provided, a close button appears and calls this handler. */
   onClose?: () => void;
-  /** Optional background. Defaults to transparent. */
   background?: string;
 }
 
@@ -42,8 +41,22 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
   // ---- Wizard state -------------------------------------------------------
 
   const [currentStep, setCurrentStep] = useState(0);
-  const [revealedCount, setRevealedCount] = useState(WIZARD_STEPS[0].chat.length);
   const [panelOpen, setPanelOpen] = useState(!isMobile);
+
+  const {
+    renderedMsgs,
+    isStreaming,
+    isStepComplete,
+    playStep,
+    skipToEnd,
+    stopStreaming,
+  } = useWizardStream();
+
+  // Play the first step on mount
+  useEffect(() => {
+    playStep(WIZARD_STEPS[0].chat, WIZARD_STEPS[0].label);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ---- Auto-scroll --------------------------------------------------------
 
@@ -52,11 +65,12 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
   const userScrolledRef = useRef(false);
   const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Scroll on every rendered message change (streaming tokens trigger this)
   useEffect(() => {
     if (!userScrolledRef.current) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [revealedCount, currentStep]);
+  }, [renderedMsgs]);
 
   const handleScroll = useCallback(() => {
     const el = containerRef.current;
@@ -73,52 +87,59 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
 
   // ---- Navigation ---------------------------------------------------------
 
+  const goToStep = useCallback(
+    (idx: number, animate = true) => {
+      setCurrentStep(idx);
+      userScrolledRef.current = false;
+      if (animate) {
+        playStep(WIZARD_STEPS[idx].chat, WIZARD_STEPS[idx].label);
+      } else {
+        skipToEnd(WIZARD_STEPS[idx].chat);
+      }
+    },
+    [playStep, skipToEnd],
+  );
+
   const advance = useCallback(() => {
-    userScrolledRef.current = false;
-    const step = WIZARD_STEPS[currentStep];
-    if (revealedCount < step.chat.length) {
-      setRevealedCount((c) => c + 1);
+    if (isStreaming) {
+      // If streaming, skip to end of current step
+      stopStreaming();
+      skipToEnd(WIZARD_STEPS[currentStep].chat);
       return;
     }
     if (currentStep < WIZARD_STEPS.length - 1) {
-      const next = currentStep + 1;
-      setCurrentStep(next);
-      setRevealedCount(1);
+      goToStep(currentStep + 1, true);
     }
-  }, [currentStep, revealedCount]);
+  }, [isStreaming, currentStep, goToStep, stopStreaming, skipToEnd]);
 
   const goBack = useCallback(() => {
     if (currentStep > 0) {
-      const prev = currentStep - 1;
-      setCurrentStep(prev);
-      setRevealedCount(WIZARD_STEPS[prev].chat.length);
+      goToStep(currentStep - 1, false); // show instantly when going back
     }
-  }, [currentStep]);
+  }, [currentStep, goToStep]);
 
-  const jumpTo = useCallback((idx: number) => {
-    setCurrentStep(idx);
-    setRevealedCount(WIZARD_STEPS[idx].chat.length);
-  }, []);
+  const jumpTo = useCallback(
+    (idx: number) => {
+      // Jump: animate forward steps, show instantly for back/same
+      goToStep(idx, idx > currentStep);
+    },
+    [currentStep, goToStep],
+  );
 
   const reset = useCallback(() => {
-    setCurrentStep(0);
-    setRevealedCount(1);
-  }, []);
+    goToStep(0, true);
+  }, [goToStep]);
 
   // ---- Derived ------------------------------------------------------------
 
   const step = WIZARD_STEPS[currentStep];
   const totalSteps = WIZARD_STEPS.length;
   const progressPct = Math.round((currentStep / (totalSteps - 1)) * 100);
-  const isComplete =
-    currentStep === totalSteps - 1 && revealedCount >= step.chat.length;
-
-  const nextUserMsg = step.chat.find(
-    (m, i) => i >= revealedCount && m.type === 'user',
-  );
+  const isDone =
+    currentStep === totalSteps - 1 && isStepComplete;
 
   // ========================================================================
-  //  Render — flat Orchestrator-style layout
+  //  Render
   // ========================================================================
 
   return (
@@ -131,14 +152,14 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
         background: background ?? 'transparent',
       }}
     >
-      {/* Left sidebar — step navigation */}
+      {/* Left sidebar */}
       {!isMobile && (
         <WizardSidebar
           theme={theme}
           steps={WIZARD_STEPS}
           currentStep={currentStep}
           progressPct={progressPct}
-          isComplete={isComplete}
+          isComplete={isDone}
           onJumpTo={jumpTo}
         />
       )}
@@ -162,7 +183,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
               totalSteps={totalSteps}
               stepLabel={step.label}
               progressPct={progressPct}
-              isComplete={isComplete}
+              isComplete={isDone}
               onReset={reset}
               onTogglePanel={() => setPanelOpen((p) => !p)}
               isPanelOpen={panelOpen}
@@ -189,7 +210,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           )}
         </Box>
 
-        {/* Step title bar */}
+        {/* Step title */}
         <Box
           sx={{
             display: 'flex',
@@ -206,7 +227,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           </Typography>
         </Box>
 
-        {/* Messages — scrollable area */}
+        {/* Messages — scrollable */}
         <Box
           ref={containerRef}
           onScroll={handleScroll}
@@ -224,15 +245,13 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           }}
         >
           <Box sx={{ maxWidth: '80%', mx: 'auto' }}>
-            {step.chat.map((m, i) =>
-              i < revealedCount ? (
-                <WizardChatMessage
-                  key={`${currentStep}-${i}`}
-                  msg={m}
-                  theme={theme}
-                />
-              ) : null,
-            )}
+            {renderedMsgs.map((m, i) => (
+              <WizardChatMessage
+                key={`${currentStep}-${i}`}
+                msg={m}
+                theme={theme}
+              />
+            ))}
             <div ref={messagesEndRef} />
           </Box>
         </Box>
@@ -256,6 +275,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
                 />
               }
               onClick={goBack}
+              disabled={isStreaming}
               sx={{
                 fontSize: 13,
                 fontWeight: 600,
@@ -275,12 +295,12 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
                 {WIZARD_STEPS.map((_, i) => (
                   <Box
                     key={i}
-                    onClick={() => jumpTo(i)}
+                    onClick={() => !isStreaming && jumpTo(i)}
                     sx={{
                       width: 8,
                       height: 8,
                       borderRadius: '50%',
-                      cursor: 'pointer',
+                      cursor: isStreaming ? 'default' : 'pointer',
                       background:
                         i === currentStep
                           ? theme.palette.primary.main
@@ -300,7 +320,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
               variant="contained"
               disableElevation
               endIcon={
-                currentStep < totalSteps - 1 ? (
+                !isStreaming && currentStep < totalSteps - 1 ? (
                   <FontAwesomeIcon
                     icon={faArrowRight as IconProp}
                     style={{ fontSize: 12 }}
@@ -314,11 +334,20 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
                 textTransform: 'none',
                 borderRadius: 1.5,
                 px: 2.5,
+                ...(isStreaming && {
+                  background: theme.palette.warning.main,
+                  '&:hover': { background: theme.palette.warning.dark },
+                }),
               }}
             >
-              {currentStep === totalSteps - 1 ? 'Done' : 'Continue'}
+              {isStreaming
+                ? 'Skip'
+                : isDone
+                  ? 'Done'
+                  : 'Continue'}
             </Button>
           </Stack>
+
           {/* Prompt input */}
           <Box
             sx={{
@@ -339,9 +368,10 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
             }}
           >
             <InputBase
-              placeholder={nextUserMsg?.text ?? 'Describe what you need...'}
+              placeholder="Describe what you need..."
               multiline
               maxRows={4}
+              disabled={isStreaming}
               sx={{
                 flex: 1,
                 fontSize: 14,
@@ -361,21 +391,42 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
                 }
               }}
             />
-            <IconButton
-              onClick={advance}
-              size="small"
-              sx={{
-                width: 36,
-                height: 36,
-                borderRadius: 2,
-                // background: theme.palette.primary.main,
-                color: '#fff',
-              }}
-            >
-              <FontAwesomeIcon icon={faArrowUp} style={{ fontSize: 14 }} />
-            </IconButton>
+            {isStreaming ? (
+              <IconButton
+                onClick={() => {
+                  stopStreaming();
+                  skipToEnd(WIZARD_STEPS[currentStep].chat);
+                }}
+                size="small"
+                sx={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 2,
+                  background: theme.palette.error.main,
+                  color: '#fff',
+                  '&:hover': { background: theme.palette.error.dark },
+                }}
+              >
+                <FontAwesomeIcon icon={faStop} style={{ fontSize: 14 }} />
+              </IconButton>
+            ) : (
+              <IconButton
+                onClick={advance}
+                size="small"
+                sx={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 2,
+                  background: theme.palette.primary.main,
+                  color: '#fff',
+                  '&:hover': { background: theme.palette.primary.dark },
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                <FontAwesomeIcon icon={faArrowUp} style={{ fontSize: 14 }} />
+              </IconButton>
+            )}
           </Box>
-
         </Box>
       </Box>
 

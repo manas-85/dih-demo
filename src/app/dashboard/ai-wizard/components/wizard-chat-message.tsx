@@ -1,12 +1,14 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Typography,
   Chip,
   Button,
   Stack,
+  Collapse,
+  CircularProgress,
   alpha,
   type Theme,
 } from '@mui/material';
@@ -14,18 +16,203 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faGear,
   faCircleExclamation,
+  faCircleCheck,
+  faChevronDown,
+  faBrain,
+  faSpinner,
 } from '@fortawesome/pro-regular-svg-icons';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import type { WizardMsg } from '../utils/wizard-data';
+import type { RenderedMsg } from '../hooks/use-wizard-stream';
+
+// ---------------------------------------------------------------------------
+// StreamingCursor — identical to Orchestrator's assistant-bubble.tsx
+// ---------------------------------------------------------------------------
+
+const StreamingCursor = ({ color }: { color: string }) => (
+  <Box
+    component="span"
+    sx={{
+      display: 'inline-block',
+      width: 2,
+      height: '1em',
+      ml: 0.5,
+      background: color,
+      borderRadius: 0.5,
+      verticalAlign: 'text-bottom',
+      '@keyframes cursorBlink': {
+        '0%, 100%': { opacity: 1 },
+        '50%': { opacity: 0 },
+      },
+      animation: 'cursorBlink 1s step-end infinite',
+    }}
+  />
+);
+
+// ---------------------------------------------------------------------------
+// ThinkingIndicator — identical to Orchestrator's thinking-indicator.tsx
+// ---------------------------------------------------------------------------
+
+const ThinkingIndicator: React.FC<{
+  content: string;
+  theme: Theme;
+  isLive?: boolean;
+}> = ({ content, theme, isLive }) => {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <Box>
+      <Box
+        onClick={() => setExpanded((p) => !p)}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          px: 2,
+          py: 1,
+          cursor: 'pointer',
+          borderTop: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+          '&:hover': { background: alpha(theme.palette.action.hover, 0.04) },
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          {isLive ? (
+            <CircularProgress
+              size={12}
+              thickness={5}
+              sx={{ color: theme.palette.text.secondary }}
+            />
+          ) : (
+            <FontAwesomeIcon
+              icon={faBrain as IconProp}
+              style={{ fontSize: 14, color: theme.palette.text.secondary }}
+            />
+          )}
+          <Typography
+            variant="body2"
+            sx={{ fontSize: 14, fontWeight: 600, color: 'text.secondary' }}
+          >
+            {isLive ? 'Thinking\u2026' : 'Thought process'}
+          </Typography>
+        </Box>
+        <FontAwesomeIcon
+          icon={faChevronDown as IconProp}
+          style={{
+            fontSize: 12,
+            color: theme.palette.text.disabled,
+            transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
+            transition: 'transform 0.2s ease',
+          }}
+        />
+      </Box>
+
+      <Collapse in={expanded}>
+        <Box
+          sx={{
+            mx: 2,
+            my: 1.5,
+            p: 1.5,
+            borderRadius: 1.5,
+            background: alpha(theme.palette.text.primary, 0.03),
+            border: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+          }}
+        >
+          <Typography
+            variant="body2"
+            sx={{
+              fontSize: 12,
+              color: 'text.secondary',
+              whiteSpace: 'pre-wrap',
+              lineHeight: 1.6,
+            }}
+          >
+            {content}
+          </Typography>
+        </Box>
+      </Collapse>
+    </Box>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// StatusIndicator — identical to Orchestrator's status-indicator.tsx
+// ---------------------------------------------------------------------------
+
+const StatusIndicator: React.FC<{ label: string; theme: Theme }> = ({
+  label,
+  theme,
+}) => (
+  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 0.75 }}>
+    <CircularProgress
+      size={14}
+      thickness={5}
+      sx={{ color: theme.palette.primary.main }}
+    />
+    <Typography
+      variant="body2"
+      sx={{ fontSize: 14, color: 'text.secondary', fontStyle: 'italic' }}
+    >
+      {label}&hellip;
+    </Typography>
+  </Box>
+);
+
+// ---------------------------------------------------------------------------
+// ToolCallRow — matches Orchestrator's tool-call-card.tsx inline style
+// ---------------------------------------------------------------------------
+
+const ToolCallRow: React.FC<{
+  name: string;
+  text: string;
+  isDone: boolean;
+  theme: Theme;
+}> = ({ name, text, isDone, theme }) => (
+  <Box
+    sx={{
+      px: 2,
+      py: 0.75,
+      display: 'flex',
+      alignItems: 'center',
+      gap: 1,
+      borderTop: `1px solid ${alpha(theme.palette.divider, 0.4)}`,
+    }}
+  >
+    {isDone ? (
+      <FontAwesomeIcon
+        icon={faCircleCheck as IconProp}
+        style={{ fontSize: 12, color: theme.palette.success.main }}
+      />
+    ) : (
+      <CircularProgress size={12} thickness={5} sx={{ color: theme.palette.primary.main }} />
+    )}
+    <Chip
+      size="small"
+      label={name}
+      sx={{
+        height: 22,
+        fontSize: 12,
+        fontWeight: 600,
+        background: alpha(theme.palette.primary.main, 0.1),
+        color: theme.palette.primary.main,
+      }}
+    />
+    <Typography sx={{ fontSize: 13, color: 'text.secondary', fontStyle: 'italic', flex: 1 }}>
+      {text}
+    </Typography>
+  </Box>
+);
+
+// ---------------------------------------------------------------------------
+// Main component
+// ---------------------------------------------------------------------------
 
 interface WizardChatMessageProps {
-  msg: WizardMsg;
+  msg: RenderedMsg;
   theme: Theme;
 }
 
 const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme }) => {
-  // User bubble — matches Orchestrator user-bubble.tsx
+  // ---- User bubble ----
   if (msg.type === 'user') {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2.5 }}>
@@ -49,80 +236,130 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme }) => 
     );
   }
 
-  // Assistant bubble — matches Orchestrator assistant-bubble.tsx
+  // ---- Assistant bubble (single container — thinking + text + tool calls) ----
   if (msg.type === 'assistant') {
+    const hasContent = !!msg.text && msg.text.length > 0;
+    const hasThinking = !!msg.thinking;
+    const hasToolCalls = !!msg.toolCalls && msg.toolCalls.length > 0;
+    const hasStatus = !!msg.statusLabel;
+    const isThinkingLive = msg.isThinkingLive && !hasContent;
+
     return (
-      <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', mb: 2.5 }}>
+      <Box sx={{ display: 'flex', mb: 2.5, gap: 1.25 }}>
+        {/* Avatar */}
         <Box
           sx={{
             width: 32,
             height: 32,
             borderRadius: '50%',
-            background: alpha(theme.palette.primary.main, 0.2),
+            flexShrink: 0,
+            mt: 0.5,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            flexShrink: 0,
-            mt: 0.25,
+            background: alpha(theme.palette.primary.main, 0.2),
+            color: '#fff',
           }}
         >
           <FontAwesomeIcon
             icon={faConnectdevelop as IconProp}
             spin
-            style={{ fontSize: 20, color: 'inherit', animationDuration: '5s' }}
+            style={{ fontSize: 18, animationDuration: '5s' }}
           />
         </Box>
-        <Box
-          sx={{
-            maxWidth: '85%',
-            px: 2,
-            py: 1.25,
-            borderRadius: '4px 16px 16px 16px',
-            border: `1px solid ${theme.palette.divider}`,
-            background: theme.palette.background.paper,
-            fontSize: 14,
-            lineHeight: 1.6,
-            color: theme.palette.text.primary,
-          }}
-        >
-          {msg.text}
+
+        <Box sx={{ maxWidth: '85%', minWidth: 0, flex: 1 }}>
+          {/* Response bubble */}
+          {(hasContent || hasToolCalls || hasThinking || hasStatus) && (
+            <Box
+              sx={{
+                borderRadius: '4px 16px 16px 16px',
+                background: theme.palette.background.paper,
+                border: `1px solid ${theme.palette.divider}`,
+                overflow: 'hidden',
+              }}
+            >
+              {/* Text content */}
+              {hasContent && (
+                <Box
+                  sx={{
+                    px: 2,
+                    py: 1.25,
+                    fontSize: 14,
+                    lineHeight: 1.7,
+                    color: theme.palette.text.primary,
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-word',
+                  }}
+                >
+                  {msg.text}
+                  {msg.isStreaming && (
+                    <StreamingCursor color={theme.palette.primary.main} />
+                  )}
+                </Box>
+              )}
+
+              {/* Thinking (collapsible, under text) */}
+              {hasThinking && (
+                <ThinkingIndicator
+                  content={msg.thinking!}
+                  theme={theme}
+                  isLive={isThinkingLive}
+                />
+              )}
+
+              {/* Tool calls (under thinking) */}
+              {hasToolCalls &&
+                !isThinkingLive &&
+                msg.toolCalls!.map((tc, i) => (
+                  <ToolCallRow
+                    key={`${tc.name}-${i}`}
+                    name={tc.name}
+                    text={tc.text}
+                    isDone={tc.isDone}
+                    theme={theme}
+                  />
+                ))}
+            </Box>
+          )}
+
+          {/* Status indicator (shown outside bubble, below it) */}
+          {hasStatus && (
+            <StatusIndicator label={msg.statusLabel!} theme={theme} />
+          )}
+
+          {/* Initial loading state (no content yet) */}
+          {!hasContent && !hasThinking && !hasStatus && !hasToolCalls && msg.isStreaming && (
+            <Box sx={{ mt: 0.25 }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  px: 2,
+                  py: 1,
+                }}
+              >
+                <CircularProgress
+                  size={14}
+                  thickness={5}
+                  sx={{ color: theme.palette.primary.main }}
+                />
+                <Typography
+                  variant="body2"
+                  sx={{ fontSize: 14, color: 'text.secondary', fontStyle: 'italic' }}
+                >
+                  Processing...
+                </Typography>
+              </Box>
+            </Box>
+          )}
         </Box>
       </Box>
     );
   }
 
-  // Tool call indicator — matches Orchestrator status-indicator / tool-call-card
-  if (msg.type === 'tool_call') {
-    return (
-      <Stack
-        direction="row"
-        alignItems="center"
-        gap={1}
-        sx={{ pl: 5.5, mb: 1 }}
-      >
-        <Box
-          sx={{
-            width: 7,
-            height: 7,
-            borderRadius: '50%',
-            background: theme.palette.success.main,
-            flexShrink: 0,
-          }}
-        />
-        <FontAwesomeIcon
-          icon={faGear as IconProp}
-          style={{ fontSize: 12, color: theme.palette.text.disabled }}
-        />
-        <Typography
-          sx={{ fontSize: 14, color: 'text.secondary', fontStyle: 'italic' }}
-        >
-          {msg.text}
-        </Typography>
-      </Stack>
-    );
-  }
-
-  // Confirmation card — matches Orchestrator confirmation-card.tsx
+  // ---- Confirmation card ----
   if (msg.type === 'confirmation') {
     return (
       <Box sx={{ pl: 5.5, mb: 2.5 }}>
@@ -136,7 +373,6 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme }) => 
             maxWidth: '90%',
           }}
         >
-          {/* Header */}
           <Box
             sx={{
               px: 2,
@@ -175,7 +411,6 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme }) => 
               }}
             />
           </Box>
-          {/* Detail */}
           <Box sx={{ px: 2, py: 1.25 }}>
             <Typography
               component="div"
@@ -188,7 +423,6 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme }) => 
               dangerouslySetInnerHTML={{ __html: msg.detail ?? '' }}
             />
           </Box>
-          {/* Action buttons for non-confirmed */}
           {!msg.confirmed && (
             <Box sx={{ px: 2, pb: 1.25, display: 'flex', gap: 1 }}>
               <Button
@@ -227,7 +461,7 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme }) => 
     );
   }
 
-  // Error card — matches Orchestrator error-card.tsx
+  // ---- Error card ----
   if (msg.type === 'error') {
     return (
       <Box sx={{ pl: 5.5, mb: 2.5 }}>
@@ -257,11 +491,7 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme }) => 
             />
             <Typography
               variant="caption"
-              sx={{
-                fontWeight: 700,
-                color: 'error.main',
-                fontSize: 14,
-              }}
+              sx={{ fontWeight: 700, color: 'error.main', fontSize: 14 }}
             >
               {msg.title}
             </Typography>
