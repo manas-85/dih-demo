@@ -2,7 +2,7 @@
 import { uuidv7 } from 'uuidv7';
 import React, { useCallback, useEffect, useState, useRef, RefObject, useMemo } from 'react';
 import * as Yup from 'yup';
-import { useFormik, FormikHelpers, FormikValues } from 'formik';
+import { useFormik, FormikHelpers } from 'formik';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -118,9 +118,25 @@ type FieldRefs = {
   longitude: RefObject<HTMLInputElement>;
 };
 
-interface FormikValuesExtended extends FormikValues {
-  [key: string]: any;
-}
+type FormValue = string | number | boolean | null | undefined | DropdownSelection | ApiSearchOption | ApiSearchOption[] | MediaFile[];
+
+type FormikValuesExtended = Record<string, FormValue>;
+
+type FormikTouchedSetter = {
+  setTouched: (touched: Record<string, boolean>) => void;
+};
+
+type ErrorDataShape = {
+  errors?: string[];
+  message?: string;
+  error?: string;
+};
+
+type ApiErrorShape = {
+  status?: number;
+  error?: ErrorDataShape | string;
+  message?: ErrorDataShape | string;
+};
 
 /**
  * SOFT LOCK MECHANISM - Lock State Types
@@ -252,7 +268,7 @@ const Page = () => {
     window.location.reload();
   };
 
-  const handleTypeChange = useCallback((_event: any, newValue: LocationType | null) => {
+  const handleTypeChange = useCallback((_event: React.SyntheticEvent, newValue: LocationType | null) => {
     setSelectedType(newValue);
     // Auto-select category when the type has exactly one option,
     // saving the user an extra click; otherwise reset to force a choice
@@ -263,7 +279,7 @@ const Page = () => {
     }
   }, []);
 
-  const handleCategoryChange = useCallback((_event: any, newValue: LocationTypeCategory | null) => {
+  const handleCategoryChange = useCallback((_event: React.SyntheticEvent, newValue: LocationTypeCategory | null) => {
     setSelectedCategory(newValue);
   }, []);
 
@@ -294,9 +310,9 @@ const Page = () => {
     router.push(paths.dashboard.locations.detailspages.index + '/' + newLocationId + '/' + newLocationCode + '/summary');
   };
   /** Marks every field in `fields` as touched so Formik displays validation errors immediately. */
-  const setAllFieldsTouched = (fields: any, formikInstance: any) => {
+  const setAllFieldsTouched = (fields: Array<{ name: string }>, formikInstance: FormikTouchedSetter) => {
     const touchedFields = fields.reduce(
-      (acc: any, field: any) => ({
+      (acc: Record<string, boolean>, field: { name: string }) => ({
         ...acc,
         [field.name]: true,
       }),
@@ -500,8 +516,9 @@ const Page = () => {
    * Extracts a displayable message from API error responses, which may
    * arrive as a string, an `errors` array, or a nested `message` field.
    */
-  const extractErrorMessage = (error: any): string => {
-    const errorData = error?.error || error?.message;
+  const extractErrorMessage = (error: unknown): string => {
+    const parsedError = error as ApiErrorShape;
+    const errorData = parsedError?.error || parsedError?.message;
 
     if (errorData?.errors && Array.isArray(errorData.errors)) {
       return errorData.errors.join(', ');
@@ -727,7 +744,7 @@ const Page = () => {
     }
   };
 
-  const onSubmit = async (values: any, helpers: FormikHelpers<any>) => {
+  const onSubmit = async (_values: FormikValuesExtended, _helpers: FormikHelpers<FormikValuesExtended>): Promise<void> => {
     return;
   };
 
