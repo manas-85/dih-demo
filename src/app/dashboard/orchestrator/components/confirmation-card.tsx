@@ -10,6 +10,8 @@ import {
   alpha,
   type Theme,
 } from '@mui/material';
+import Markdown from 'react-markdown';
+import MarkdownBody from './markdown-body';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faXmark, faClock } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
@@ -230,13 +232,10 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
       )}
 
       {/* Prompt text */}
-      <Box sx={{ px: 2, py: 1.25 }}>
-        <Typography
-          variant="body2"
-          sx={{ fontSize: 14, lineHeight: 1.6, color: theme.palette.text.secondary }}
-        >
-          {confirmation.prompt}
-        </Typography>
+      <Box sx={{ px: 2, py: 1.25, color: theme.palette.text.secondary }}>
+        <MarkdownBody>
+          <Markdown>{confirmation.prompt}</Markdown>
+        </MarkdownBody>
       </Box>
 
       {/* Actions */}
