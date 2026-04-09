@@ -8,26 +8,13 @@ import { UiContextType } from 'src/providers/ui';
 import NavInfo from '@/sections/dashboard/orchestrator/nav-info';
 import { useOrchestratorChat } from './hooks/use-orchestrator-chat';
 import { getHeroGradient } from './utils/theme-helpers';
-import { SAVED_CHATS } from './utils/saved-chats';
+import type { ChatMessage } from './types/orchestrator';
 import PromptInput from './components/prompt-input';
 import LandingHero from './components/landing-hero';
 import UserBubble from './components/user-bubble';
 import AssistantBubble from './components/assistant-bubble';
 import ChatToolbar from './components/chat-toolbar';
 import RecentConversationsPanel from './components/recent-conversations-panel';
-
-// ---------------------------------------------------------------------------
-// Demo conversation history
-// ---------------------------------------------------------------------------
-
-const INITIAL_HISTORY_SESSIONS = [
-  { id: 's1', title: 'Show open emergency tickets at Anaheim', age: '1h' },
-  { id: 's2', title: 'Create a digital media asset called Test Router', age: '3h' },
-  { id: 's3', title: 'Browse Anaheim locations and distribution centers', age: '1d' },
-  { id: 's4', title: 'Show overdue maintenance tasks at all sites', age: '2d' },
-  { id: 's5', title: 'What assets are at the distribution center?', age: '3d' },
-  { id: 's6', title: 'What fields do I need to create an asset?', age: '5d' },
-];
 
 // ---------------------------------------------------------------------------
 // Main page
@@ -56,7 +43,8 @@ export default function OrchestratorPage() {
 
   // ---- History state ------------------------------------------------------
 
-  const [historySessions, setHistorySessions] = useState(INITIAL_HISTORY_SESSIONS);
+  const [historySessions, setHistorySessions] = useState<Array<{ id: string; title: string; age: string }>>([]);
+  const sessionSnapshotsRef = useRef<Record<string, ChatMessage[]>>({});
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const toggleHistory = useCallback(() => {
@@ -65,12 +53,14 @@ export default function OrchestratorPage() {
 
   const deleteSession = useCallback((id: string) => {
     setHistorySessions((prev) => prev.filter((s) => s.id !== id));
+    delete sessionSnapshotsRef.current[id];
   }, []);
 
   // ---- Chat hook ----------------------------------------------------------
 
   const {
     messages,
+    conversationId,
     isStreaming,
     requiresConfirmation,
     hasDisambiguation,
@@ -87,6 +77,20 @@ export default function OrchestratorPage() {
     resetConversation,
     loadChat,
   } = useOrchestratorChat();
+
+  // ---- Track completed conversations in history --------------------------
+
+  useEffect(() => {
+    if (!conversationId || isStreaming || messages.length === 0) return;
+    const title =
+      messages.find((m) => m.role === 'user')?.content.slice(0, 60) ?? 'Conversation';
+    setHistorySessions((prev) => {
+      if (prev.some((s) => s.id === conversationId)) return prev;
+      return [{ id: conversationId, title, age: 'just now' }, ...prev];
+    });
+    sessionSnapshotsRef.current[conversationId] = messages;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId, isStreaming]);
 
   // ---- Auto-scroll --------------------------------------------------------
 
@@ -124,7 +128,7 @@ export default function OrchestratorPage() {
 
   const handleSessionClick = useCallback(
     (sessionId: string) => {
-      const snapshot = SAVED_CHATS[sessionId];
+      const snapshot = sessionSnapshotsRef.current[sessionId];
       if (snapshot) {
         loadChat(snapshot);
         setHistoryOpen(false);

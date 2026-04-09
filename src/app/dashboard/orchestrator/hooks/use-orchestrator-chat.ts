@@ -1,6 +1,10 @@
 'use client';
 
 import { useState, useRef, useCallback } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { useAuthStore } from '@/lib/stores/auth-store';
+import { orchestratorApi } from '@/app/api/orchestrator';
+import type { OrchestratorSSEEvent } from '@/app/api/orchestrator';
 import type {
   ChatMessage,
   ConfirmationEventData,
@@ -11,7 +15,7 @@ import type {
   FieldInfoEventData,
   FormEventData,
   MetadataEventData,
-  MockSSEEvent,
+  SSEEvent,
   ProgressEventData,
   ResultCardEventData,
   StatusEventData,
@@ -20,7 +24,6 @@ import type {
   ToolResultEventData,
   TokenRefreshEventData,
 } from '../types/orchestrator';
-import { runMockScenario } from '../utils/mock-stream';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -36,6 +39,21 @@ function generateId(): string {
 /** 5 minutes in milliseconds — confirmation expiry window per contract. */
 const CONFIRMATION_TTL_MS = 5 * 60 * 1000;
 
+/**
+ * Cast a raw OrchestratorSSEEvent (event: string, data: unknown) to the
+ * typed SSEEvent discriminated union. Unknown event names are dropped.
+ */
+function toSSEEvent(raw: OrchestratorSSEEvent): SSEEvent | null {
+  const knownEvents = [
+    'token', 'thinking', 'tool_call', 'tool_result', 'status',
+    'confirmation', 'disambiguation', 'progress', 'result_card',
+    'table_data', 'form_data', 'field_info', 'error', 'token_refresh',
+    'metadata', 'done',
+  ];
+  if (!knownEvents.includes(raw.event)) return null;
+  return raw as unknown as SSEEvent;
+}
+
 // ---------------------------------------------------------------------------
 // Hook
 // ---------------------------------------------------------------------------
@@ -46,7 +64,7 @@ export function useOrchestratorChat() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [requiresConfirmation, setRequiresConfirmation] = useState(false);
   const [hasDisambiguation, setHasDisambiguation] = useState(false);
-  const [messagesRemaining, setMessagesRemaining] = useState<number | null>(50);
+  const [messagesRemaining, setMessagesRemaining] = useState<number | null>(null);
 
   /** Rate limit — seconds until retry is allowed. 0 = not limited. */
   const [rateLimitRetryAfter, setRateLimitRetryAfter] = useState(0);
@@ -64,7 +82,7 @@ export function useOrchestratorChat() {
   const conversationIdRef = useRef<string | null>(null);
   const requiresConfirmationRef = useRef(false);
   const hasDisambiguationRef = useRef(false);
-  const cancelRef = useRef<{ cancel: () => void } | null>(null);
+  const cancelRef = useRef<AbortController | null>(null);
 
   // ---- Rate-limit countdown timer ----------------------------------------
 
@@ -84,7 +102,7 @@ export function useOrchestratorChat() {
 
   const handleEvent = useCallback(
     (
-      evt: MockSSEEvent,
+      evt: SSEEvent,
       fullReplyRef: { current: string },
       updateAssistant: AssistantUpdater,
     ) => {
@@ -121,7 +139,7 @@ export function useOrchestratorChat() {
         }
         case 'confirmation': {
           const expiresAt = Date.now() + CONFIRMATION_TTL_MS;
-          unclearAttemptsRef.current = 0; // reset reprompt counter on fresh confirmation
+          unclearAttemptsRef.current = 0;
           updateAssistant((msg) => ({
             ...msg,
             confirmation: evt.data as ConfirmationEventData,
@@ -178,9 +196,16 @@ export function useOrchestratorChat() {
         }
         case 'token_refresh': {
           const refresh = evt.data as TokenRefreshEventData;
-          // In a real app, store the new tokens. For the mockup, log it.
           if (refresh.accessToken) {
-            console.info('[orchestrator] Token refreshed (mock)');
+            const authState = useAuthStore.getState();
+            if (authState.user && authState.sessionExpiry) {
+              void authState.setAuth({
+                token: refresh.accessToken,
+                refreshToken: refresh.refreshToken ?? (authState.refreshToken ?? ''),
+                expiresAt: authState.sessionExpiry,
+                user: authState.user,
+              });
+            }
           }
           break;
         }
@@ -206,11 +231,54 @@ export function useOrchestratorChat() {
     [startRateLimitCountdown],
   );
 
+  // ---- TanStack Query mutation --------------------------------------------
+
+  const chatMutation = useMutation({
+    mutationKey: ['orchestrator', 'chat'],
+    mutationFn: async ({
+      message,
+      conversationId: convId,
+      signal,
+      onEvent,
+    }: {
+      message: string;
+      conversationId: string | null;
+      signal: AbortSignal;
+      onEvent: (evt: SSEEvent) => void;
+    }) => {
+      const { token, getRefreshToken } = useAuthStore.getState();
+      if (!token) throw new Error('Not authenticated');
+      const refreshToken = await getRefreshToken();
+
+      await orchestratorApi.streamChat(
+        { message, conversationId: convId, accessToken: token, refreshToken },
+        (raw) => {
+          const typed = toSSEEvent(raw);
+          if (typed) onEvent(typed);
+        },
+        signal,
+      );
+    },
+    onSettled: () => {
+      setIsStreaming(false);
+    },
+    onError: (error, variables) => {
+      // Network or auth error before SSE even started — surface it as an error card.
+      const message = error instanceof Error ? error.message : 'Connection failed';
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.isStreaming
+            ? { ...m, isStreaming: false, error: { message }, thinking: null }
+            : m,
+        ),
+      );
+    },
+  });
+
   // ---- Send message -------------------------------------------------------
 
   const sendMessage = useCallback(
     (text: string) => {
-      // Block if rate limited or token limit reached
       if (rateLimitRetryAfter > 0) return;
       if (tokensUsed >= TOKEN_LIMIT) return;
 
@@ -234,12 +302,8 @@ export function useOrchestratorChat() {
       setIsStreaming(true);
       setConversationBusy(false);
 
-      const wasConfirming = requiresConfirmationRef.current;
-      const wasDisambiguating = hasDisambiguationRef.current;
-
-      // Track unclear reprompt attempts
-      let unclearCount = 0;
-      if (wasConfirming) {
+      // Track unclear reprompt attempts client-side (backend enforces max 3)
+      if (requiresConfirmationRef.current) {
         const lower = text.trim().toLowerCase();
         const YES_WORDS = ['yes', 'y', 'confirm', 'ok', 'sure', 'go ahead', 'proceed', 'do it'];
         const NO_WORDS = ['no', 'n', 'cancel', 'decline', 'stop', 'nevermind', 'never mind'];
@@ -247,7 +311,6 @@ export function useOrchestratorChat() {
         const isNo = NO_WORDS.includes(lower);
         if (!isYes && !isNo) {
           unclearAttemptsRef.current += 1;
-          unclearCount = unclearAttemptsRef.current;
         } else {
           unclearAttemptsRef.current = 0;
         }
@@ -267,25 +330,23 @@ export function useOrchestratorChat() {
         );
       };
 
-      const handle = runMockScenario(
-        text,
-        conversationIdRef.current,
-        wasConfirming,
-        wasDisambiguating,
-        unclearCount,
-        (evt) => handleEvent(evt, fullReplyRef, updateAssistant),
-        () => setIsStreaming(false),
-      );
+      const abortController = new AbortController();
+      cancelRef.current = abortController;
 
-      cancelRef.current = handle;
+      chatMutation.mutate({
+        message: text,
+        conversationId: conversationIdRef.current,
+        signal: abortController.signal,
+        onEvent: (evt) => handleEvent(evt, fullReplyRef, updateAssistant),
+      });
     },
-    [handleEvent, rateLimitRetryAfter, tokensUsed, TOKEN_LIMIT],
+    [handleEvent, rateLimitRetryAfter, tokensUsed, TOKEN_LIMIT, chatMutation],
   );
 
   // ---- Stop streaming -----------------------------------------------------
 
   const stopStreaming = useCallback(() => {
-    cancelRef.current?.cancel();
+    cancelRef.current?.abort();
     cancelRef.current = null;
     setMessages((prev) =>
       prev.map((m) =>
@@ -319,7 +380,7 @@ export function useOrchestratorChat() {
   // ---- Reset --------------------------------------------------------------
 
   const resetConversation = useCallback(() => {
-    cancelRef.current?.cancel();
+    cancelRef.current?.abort();
     cancelRef.current = null;
     conversationIdRef.current = null;
     requiresConfirmationRef.current = false;
@@ -330,14 +391,13 @@ export function useOrchestratorChat() {
     setIsStreaming(false);
     setRequiresConfirmation(false);
     setHasDisambiguation(false);
-    // Keep messagesRemaining, tokensUsed, rateLimitRetryAfter — these are session-level, not per-conversation
     setConversationBusy(false);
   }, []);
 
-  // ---- Load a saved chat (pre-built messages) -----------------------------
+  // ---- Load a saved chat (in-session snapshot) ----------------------------
 
   const loadChat = useCallback((chatMessages: ChatMessage[]) => {
-    cancelRef.current?.cancel();
+    cancelRef.current?.abort();
     cancelRef.current = null;
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
@@ -347,7 +407,6 @@ export function useOrchestratorChat() {
     setIsStreaming(false);
     setRequiresConfirmation(false);
     setHasDisambiguation(false);
-    // Keep messagesRemaining, tokensUsed, rateLimitRetryAfter — session-level
     setConversationBusy(false);
   }, []);
 

@@ -196,7 +196,7 @@ export type SSEEventType =
   | 'metadata'
   | 'done';
 
-export type MockSSEEvent =
+export type SSEEvent =
   | { event: 'token'; data: TokenEventData }
   | { event: 'thinking'; data: ThinkingEventData }
   | { event: 'tool_call'; data: ToolCallEventData }
