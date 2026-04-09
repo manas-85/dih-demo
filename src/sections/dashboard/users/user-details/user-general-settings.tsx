@@ -1008,21 +1008,7 @@ export const UserGeneralSettings = ({
                                   name='department'
                                   defaultValue={user?.team || ''}
                                   InputProps={{ readOnly: true }}
-                                  sx={{
-                                    flexGrow: 1,
-                                    '&.MuiFormControl-root': {
-                                      pointerEvents: isEdit ? 'auto' : 'none',
-                                    },
-                                    '& .MuiOutlinedInput-notchedOutline': {
-                                      borderStyle: isEdit ? 'solid' : 'dashed',
-                                    },
-                                    '&.MuiTextField-root .MuiInputBase-root': {
-                                      borderColor: isEdit ? '' : 'transparent',
-                                    },
-                                    '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                      borderColor: 'neutral.200',
-                                    },
-                                  }}
+                                  sx={readOnlyFieldSx}
                                 />
                               )}
                             </>
@@ -1053,7 +1039,7 @@ export const UserGeneralSettings = ({
                               {loading ? (
                                 <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '350px' }} />
                               ) : (
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, px: 1.5 }}>
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                   <Typography variant='body2' sx={{ fontWeight: 400, color: 'text.secondary' }}>
                                     Workspaces
                                   </Typography>
@@ -1090,15 +1076,7 @@ export const UserGeneralSettings = ({
                               {loading ? (
                                 <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '350px' }} />
                               ) : (
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, px: 1.5 }}>
-                                  <Typography variant='body2' sx={{ fontWeight: 400, color: 'text.secondary' }}>
-                                    Workspaces
-                                    {!isCurrentUserSystemAdmin && (
-                                      <Typography component='span' variant='caption' sx={{ color: 'text.disabled', marginLeft: 1 }}>
-                                        (System Admin only)
-                                      </Typography>
-                                    )}
-                                  </Typography>
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                   <Autocomplete
                                     fullWidth
                                     multiple
@@ -1113,7 +1091,14 @@ export const UserGeneralSettings = ({
                                     renderTags={(value, getTagProps) =>
                                       value.map((option, index) => <Chip variant='outlined' label={option.name} {...getTagProps({ index })} key={option.id} />)
                                     }
-                                    renderInput={params => <TextField {...params} label='Select Workspaces' placeholder='Select workspaces' />}
+                                    renderInput={params => (
+                                      <TextField
+                                        {...params}
+                                        label='Workspaces'
+                                        placeholder='Select workspaces'
+                                        helperText={!isCurrentUserSystemAdmin ? 'Only system admins can update workspaces' : undefined}
+                                      />
+                                    )}
                                   />
                                 </Box>
                               )}
@@ -1122,13 +1107,13 @@ export const UserGeneralSettings = ({
                         </Grid>
 
                         {/* System Admin Checkbox */}
-                        <Grid lg={6} md={12} xs={12}>
+                        <Grid lg={12} md={12} xs={12}>
                           {!isEdit && (
                             <>
                               {loading ? (
                                 <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '200px' }} />
                               ) : (
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, px: 1.5 }}>
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                   <Typography variant='body2' sx={{ fontWeight: 400, color: 'text.secondary' }}>
                                     System Admin
                                   </Typography>
@@ -1154,7 +1139,7 @@ export const UserGeneralSettings = ({
                               {loading ? (
                                 <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '200px' }} />
                               ) : (
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, px: 1.5 }}>
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                   <Typography variant='body2' sx={{ fontWeight: 400, color: 'text.secondary' }}>
                                     System Admin
                                     {!isCurrentUserSystemAdmin && (
@@ -1163,7 +1148,7 @@ export const UserGeneralSettings = ({
                                       </Typography>
                                     )}
                                   </Typography>
-                                  <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 40, transform: 'translateX(-12px)' }}>
+                                  <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 40 }}>
                                     <Switch
                                       checked={formData.isSystemAdmin || false}
                                       onChange={e => handleCheckboxChange('isSystemAdmin', e.target.checked)}

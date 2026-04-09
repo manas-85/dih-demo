@@ -81,6 +81,8 @@ const emails = [
   },
 ];
 
+const existingEmailSet = new Set(emails.map(item => item.email.toLowerCase()));
+
 const validationSchema = Yup.object({
   email: Yup.string()
     .matches(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, 'Enter a valid email address')
@@ -113,57 +115,78 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
   const [rolesLoading, setRolesLoading] = useState(true);
   const hasFetchedRoles = useRef(false);
 
-  console.log('UserCreateForm component mounted');
-
   // Fetch workspaces on component mount
   useEffect(() => {
     // Prevent duplicate calls
     if (hasFetchedWorkspaces.current) {
-      console.log('Workspaces already fetched, skipping...');
       return;
     }
 
+    let isMounted = true;
+
     const fetchWorkspaces = async () => {
       try {
-        console.log('Starting to fetch workspaces...');
         hasFetchedWorkspaces.current = true;
-        setWorkspacesLoading(true);
+        if (isMounted) {
+          setWorkspacesLoading(true);
+        }
         const response = await WorkspacesApiInstance.getWorkspaces();
-        console.log('Workspaces response:', response);
-        setWorkspaces(response.workspaces);
+        if (isMounted) {
+          setWorkspaces(response.workspaces);
+        }
       } catch (error) {
-        console.error('Failed to fetch workspaces:', error);
-        toast.error('Failed to load workspaces');
+        if (isMounted) {
+          toast.error('Failed to load workspaces');
+        }
         // Reset the flag on error so it can be retried
         hasFetchedWorkspaces.current = false;
       } finally {
-        setWorkspacesLoading(false);
+        if (isMounted) {
+          setWorkspacesLoading(false);
+        }
       }
     };
 
     fetchWorkspaces();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   // Fetch roles on component mount
   useEffect(() => {
     if (hasFetchedRoles.current) return;
 
+    let isMounted = true;
+
     const fetchRoles = async () => {
       try {
         hasFetchedRoles.current = true;
-        setRolesLoading(true);
+        if (isMounted) {
+          setRolesLoading(true);
+        }
         const response = await rolesApi.getRoles();
-        setRoles(response);
+        if (isMounted) {
+          setRoles(response);
+        }
       } catch (error) {
-        console.error('Failed to fetch roles:', error);
-        toast.error('Failed to load roles');
+        if (isMounted) {
+          toast.error('Failed to load roles');
+        }
         hasFetchedRoles.current = false;
       } finally {
-        setRolesLoading(false);
+        if (isMounted) {
+          setRolesLoading(false);
+        }
       }
     };
 
     fetchRoles();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const formik = useFormik({
@@ -174,7 +197,8 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     onSubmit: async (values, helpers): Promise<void> => {
       try {
         // Check for duplicate email
-        const isDuplicateEmail = emails.some(email => email.email.toLowerCase() === values.email.toLowerCase());
+        const normalizedEmail = values.email.trim().toLowerCase();
+        const isDuplicateEmail = normalizedEmail.length > 0 && existingEmailSet.has(normalizedEmail);
 
         if (isDuplicateEmail) {
           helpers.setFieldError('email', 'This user already exists');
@@ -200,7 +224,6 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
           toast.success('User created successfully.');
         }
       } catch (err) {
-        console.error(err);
         toast.error('Something went wrong!');
         helpers.setStatus({ success: false });
         helpers.setErrors({ submit: err.message });
@@ -260,12 +283,14 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
           break;
         }
         default: {
-          console.log('default : ', value);
           break;
         }
       }
     }
   };
+
+  const normalizedEmail = formik.values.email.trim().toLowerCase();
+  const isDuplicateEmail = normalizedEmail.length > 0 && existingEmailSet.has(normalizedEmail);
 
   // Check if form is valid for submit button
   const isFormValid =
@@ -273,7 +298,7 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     formik.values.firstName &&
     !formik.errors.email &&
     !formik.errors.firstName &&
-    !emails.some(email => email.email.toLowerCase() === formik.values.email.toLowerCase()) &&
+    !isDuplicateEmail &&
     formik.isValid;
 
   return (
@@ -355,12 +380,12 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
                               value={formik.values.email}
                               error={
                                 !!(formik.errors.email && (formik.touched.email || formik.values.email.length > 0)) ||
-                                (formik.values.email.length > 0 && emails.some(email => email.email.toLowerCase() === formik.values.email.toLowerCase()))
+                                isDuplicateEmail
                               }
                               helperText={
                                 formik.errors.email && (formik.touched.email || formik.values.email.length > 0)
                                   ? formik.errors.email
-                                  : formik.values.email.length > 0 && emails.some(email => email.email.toLowerCase() === formik.values.email.toLowerCase())
+                                  : isDuplicateEmail
                                     ? 'This user already exists'
                                     : ''
                               }
