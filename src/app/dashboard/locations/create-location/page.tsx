@@ -258,15 +258,23 @@ const Page = () => {
    */
   const handleCreateAnother = () => {
     handleDialogClose();
-    // Full reload instead of state reset — ensures Formik, field config,
-    // section instances, and file uploads all return to a clean slate
-    window.location.reload();
+    resetPageData();
   };
 
-  // Full page reload to guarantee all nested state is cleared
-  const resetPageData = () => {
-    window.location.reload();
-  };
+  // Reset all page data without forcing a full browser reload
+  function resetPageData() {
+    setSelectedType(null);
+    setSelectedCategory(null);
+    setIsFormSaved(false);
+    setNewLocationId(null);
+    setNewLocationCode(null);
+    setInputValue('');
+    setSearchInputValue('');
+    setChangeTemplateDialogOpen(false);
+    setPendingTemplateChange(null);
+    setOnEmptySave(false);
+    resetFormData();
+  }
 
   const handleTypeChange = useCallback((_event: React.SyntheticEvent, newValue: LocationType | null) => {
     setSelectedType(newValue);
