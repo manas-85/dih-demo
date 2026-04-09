@@ -2,7 +2,7 @@ import { createAPIString, createMultiOptionAPIStringNoMethodName, getHeaders } f
 import { handleApiCall } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
-import { RoleDTO, CreateRoleRequest, UpdateRoleRequest, AssignUsersToRoleRequest, RoleUserDTO, PermissionDTO } from '@/types/role';
+import { RoleDTO, CreateRoleRequest, UpdateRoleRequest, AssignUsersToRoleRequest, RoleUserDTO, PermissionDTO, RoleUserSearchDTO } from '@/types/role';
 
 class RolesApi {
   /**
@@ -166,6 +166,47 @@ class RolesApi {
       axios.delete(apiURL, {
         timeout: parseInt(environmentTimeout),
         headers: getHeaders(),
+      })
+    );
+  }
+
+  /**
+   * Search users for role assignment
+   * @param {string} roleId
+   * @param {string} search
+   * @param {number} take
+   * @returns {Promise<RoleUserSearchDTO[]>}
+   */
+  async searchRoleUsers(
+    roleId: string,
+    options?: {
+      search?: string;
+      take?: number;
+    },
+    signal?: AbortSignal
+  ): Promise<RoleUserSearchDTO[]> {
+    const environmentPassing = env.api().baseUrl;
+    const environmentTimeout = env.config().timeout;
+    const apiVersion = env.config().apiVersion;
+
+    const searchParams = new URLSearchParams();
+
+    if (options?.search) {
+      searchParams.set('search', options.search);
+    }
+
+    if (typeof options?.take === 'number') {
+      searchParams.set('take', options.take.toString());
+    }
+
+    const queryString = searchParams.toString();
+    const apiURL = `${environmentPassing}/api/${apiVersion}/roles/${roleId}/users/search${queryString ? `?${queryString}` : ''}`;
+
+    return handleApiCall<RoleUserSearchDTO[]>(() =>
+      axios.get(apiURL, {
+        timeout: parseInt(environmentTimeout),
+        headers: getHeaders(),
+        signal,
       })
     );
   }
