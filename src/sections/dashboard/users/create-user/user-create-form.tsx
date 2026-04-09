@@ -19,10 +19,13 @@ import { AddOption } from './add-option';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { userApi } from '@/app/api/Users';
 import { WorkspacesApiInstance } from '@/app/api/workspaces';
+import { rolesApi } from '@/app/api/roles';
+import { RoleDTO } from '@/types/role';
 
 interface Values {
   email: string;
-  systemDefined: boolean;
+  // systemDefined: boolean;
+  role: RoleDTO | null;
   firstName: string;
   lastName: string;
   workspace: Workspace[];
@@ -32,7 +35,8 @@ interface Values {
 
 const initialValues: Values = {
   email: '',
-  systemDefined: false,
+  // systemDefined: false,
+  role: null,
   firstName: '',
   lastName: '',
   workspace: [],
@@ -48,7 +52,7 @@ interface UserCreateFormProps {
 
 export interface UserCreateFormRef {
   submitForm: () => void;
-  resetForm: (retainFields?: { systemDefined?: boolean; workspace?: boolean }) => void;
+  resetForm: (retainFields?: { role?: boolean; workspace?: boolean }) => void;
   isFormValid: boolean;
 }
 
@@ -77,7 +81,13 @@ const validationSchema = Yup.object({
   email: Yup.string()
     .matches(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, 'Enter a valid email address')
     .required('Enter a valid email address'),
-  systemDefined: Yup.boolean(),
+  // systemDefined: Yup.boolean(),
+  role: Yup.object()
+    .shape({
+      id: Yup.string().required(),
+      name: Yup.string().required(),
+    })
+    .nullable(),
   firstName: Yup.string()
     .required('First name is required')
     .matches(/^[a-zA-Z\s\-']+$/, 'First name can only contain letters, spaces, hyphens, and apostrophes')
@@ -100,6 +110,9 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [workspacesLoading, setWorkspacesLoading] = useState(true);
   const hasFetchedWorkspaces = useRef(false);
+  const [roles, setRoles] = useState<RoleDTO[]>([]);
+  const [rolesLoading, setRolesLoading] = useState(true);
+  const hasFetchedRoles = useRef(false);
 
   console.log('UserCreateForm component mounted');
 
@@ -132,6 +145,28 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     fetchWorkspaces();
   }, []);
 
+  // Fetch roles on component mount
+  useEffect(() => {
+    if (hasFetchedRoles.current) return;
+
+    const fetchRoles = async () => {
+      try {
+        hasFetchedRoles.current = true;
+        setRolesLoading(true);
+        const response = await rolesApi.getRoles();
+        setRoles(response);
+      } catch (error) {
+        console.error('Failed to fetch roles:', error);
+        toast.error('Failed to load roles');
+        hasFetchedRoles.current = false;
+      } finally {
+        setRolesLoading(false);
+      }
+    };
+
+    fetchRoles();
+  }, []);
+
   const formik = useFormik({
     initialValues,
     validationSchema,
@@ -156,7 +191,8 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
             firstName: values.firstName,
             lastName: values.lastName,
             email: values.email,
-            isSystemAdmin: values.systemDefined,
+            // isSystemAdmin: values.systemDefined,
+            roleId: values.role?.id || null,
             shouldInvite: values.sendInvite,
             workspaces: values.workspace.length > 0 ? values.workspace.map(w => ({ id: w.id })) : null,
           };
@@ -179,18 +215,18 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     submitForm: () => {
       formik.handleSubmit();
     },
-    resetForm: (retainFields?: { systemDefined?: boolean; workspace?: boolean }) => {
+    resetForm: (retainFields?: { role?: boolean; workspace?: boolean }) => {
       if (retainFields) {
         // Store current values for fields to retain
-        const currentSystemDefined = retainFields.systemDefined ? formik.values.systemDefined : initialValues.systemDefined;
+        const currentRole = retainFields.role ? formik.values.role : initialValues.role;
         const currentWorkspace = retainFields.workspace ? formik.values.workspace : initialValues.workspace;
 
         // Reset form to initial values
         formik.resetForm();
 
         // Restore retained field values
-        if (retainFields.systemDefined) {
-          formik.setFieldValue('systemDefined', currentSystemDefined);
+        if (retainFields.role) {
+          formik.setFieldValue('role', currentRole);
         }
         if (retainFields.workspace) {
           formik.setFieldValue('workspace', currentWorkspace);
@@ -335,6 +371,24 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
                           {loading ? (
                             <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '450px' }} />
                           ) : (
+                            <Autocomplete
+                              fullWidth
+                              options={roles}
+                              getOptionLabel={option => option.name}
+                              isOptionEqualToValue={(option, value) => option.id === value.id}
+                              value={formik.values.role ?? null}
+                              onChange={(event, newValue) => {
+                                formik.setFieldValue('role', newValue);
+                              }}
+                              loading={rolesLoading}
+                              renderInput={params => <TextField {...params} label='Roles' placeholder='Select a role' />}
+                            />
+                          )}
+                        </Grid>
+                        {/* <Grid lg={6} md={12} xs={12}>
+                          {loading ? (
+                            <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '450px' }} />
+                          ) : (
                             <>
                               <FormControlLabel
                                 control={
@@ -349,7 +403,7 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
                               />
                             </>
                           )}
-                        </Grid>
+                        </Grid> */}
                         <Grid lg={12} md={12} xs={12}>
                           {loading ? (
                             <Skeleton height={60} animation='wave' variant='rounded' sx={{ maxWidth: '930px' }} />
