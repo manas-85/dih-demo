@@ -1,8 +1,10 @@
 /**
  * Orchestrator API Service
  * Handles SSE streaming for the AI orchestrator chat endpoint.
- * Uses native fetch() — axios does not support ReadableStream.
+ * Uses @microsoft/fetch-event-source for robust SSE parsing.
  */
+
+import { fetchEventSource } from '@microsoft/fetch-event-source';
 
 export interface OrchestratorSSEEvent {
   event: string;
@@ -23,69 +25,6 @@ interface ProblemDetail {
   status?: number;
   detail?: string;
   instance?: string;
-}
-
-// ---------------------------------------------------------------------------
-// SSE frame parser
-// ---------------------------------------------------------------------------
-
-function parseSSEFrame(frame: string): OrchestratorSSEEvent | null {
-  let eventName = '';
-  let dataStr = '';
-
-  for (const line of frame.split('\n')) {
-    if (line.startsWith('event:')) {
-      eventName = line.slice(6).trim();
-    } else if (line.startsWith('data:')) {
-      dataStr = line.slice(5).trim();
-    }
-  }
-
-  if (!eventName || !dataStr) return null;
-
-  try {
-    return { event: eventName, data: JSON.parse(dataStr) };
-  } catch {
-    console.warn('[orchestrator] Failed to parse SSE frame data:', dataStr);
-    return null;
-  }
-}
-
-async function parseSSEStream(
-  response: Response,
-  onEvent: (evt: OrchestratorSSEEvent) => void,
-  signal: AbortSignal,
-): Promise<void> {
-  const reader = response.body?.getReader();
-  if (!reader) throw new Error('Response body is not readable');
-
-  const decoder = new TextDecoder();
-  let buffer = '';
-
-  try {
-    while (true) {
-      if (signal.aborted) break;
-
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
-
-      // SSE frames are separated by a blank line (\n\n)
-      const frames = buffer.split('\n\n');
-      // Keep any incomplete frame in the buffer
-      buffer = frames.pop() ?? '';
-
-      for (const frame of frames) {
-        const trimmed = frame.trim();
-        if (!trimmed) continue;
-        const evt = parseSSEFrame(trimmed);
-        if (evt) onEvent(evt);
-      }
-    }
-  } finally {
-    reader.releaseLock();
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -125,7 +64,7 @@ class OrchestratorApi {
       headers['X-Refresh-Token'] = refreshToken;
     }
 
-    // Build a combined abort controller: fires on user cancel OR 30s timeout.
+    // Build a combined abort controller: fires on user cancel OR 30s connection timeout.
     const connectController = new AbortController();
 
     const timeoutId = setTimeout(
@@ -133,7 +72,6 @@ class OrchestratorApi {
       CONNECTION_TIMEOUT_MS,
     );
 
-    // Forward the caller's abort into the connection controller.
     const onCallerAbort = () => connectController.abort(signal.reason);
     if (signal.aborted) {
       connectController.abort(signal.reason);
@@ -141,13 +79,43 @@ class OrchestratorApi {
       signal.addEventListener('abort', onCallerAbort, { once: true });
     }
 
-    let response: Response;
     try {
-      response = await fetch(`${this.getBaseUrl()}/chat`, {
+      await fetchEventSource(`${this.getBaseUrl()}/chat`, {
         method: 'POST',
         headers,
         body: JSON.stringify({ conversation_id: conversationId, message }),
         signal: connectController.signal,
+
+        async onopen(response) {
+          // Clear the connection timeout once headers arrive.
+          clearTimeout(timeoutId);
+          signal.removeEventListener('abort', onCallerAbort);
+
+          if (response.ok) return;
+
+          // Non-2xx: parse RFC 7807 error body and throw.
+          let problem: ProblemDetail = {};
+          try {
+            problem = (await response.json()) as ProblemDetail;
+          } catch {
+            // ignore parse failure
+          }
+          throw new Error(problem.detail ?? problem.title ?? `HTTP ${response.status}`);
+        },
+
+        onmessage(ev) {
+          if (!ev.event || !ev.data) return;
+          try {
+            onEvent({ event: ev.event, data: JSON.parse(ev.data) });
+          } catch {
+            console.warn('[orchestrator] Failed to parse SSE event data:', ev.data);
+          }
+        },
+
+        onerror(err) {
+          // Re-throw to stop the stream — fetchEventSource retries by default otherwise.
+          throw err;
+        },
       });
     } catch (err) {
       // Surface a clear message when the 30s timeout fires.
@@ -156,32 +124,9 @@ class OrchestratorApi {
       }
       throw err;
     } finally {
-      // Timeout no longer needed once headers arrive.
       clearTimeout(timeoutId);
       signal.removeEventListener('abort', onCallerAbort);
     }
-
-    const contentType = response.headers.get('content-type') ?? '';
-
-    if (!response.ok) {
-      // HTTP 429 with text/event-stream body — rate limit error via SSE
-      if (contentType.includes('text/event-stream')) {
-        await parseSSEStream(response, onEvent, signal);
-        return;
-      }
-
-      // All other non-2xx responses return RFC 7807 JSON
-      let problem: ProblemDetail = {};
-      try {
-        problem = (await response.json()) as ProblemDetail;
-      } catch {
-        // ignore parse failure
-      }
-      throw new Error(problem.detail ?? problem.title ?? `HTTP ${response.status}`);
-    }
-
-    // Stream reading uses the original caller signal — no timeout here.
-    await parseSSEStream(response, onEvent, signal);
   }
 }
 

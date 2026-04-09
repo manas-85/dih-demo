@@ -53,6 +53,7 @@
     "@googlemaps/markerclusterer": "^2.5.3",
     "@hookform/resolvers": "^5.2.2",
     "@mapbox/mapbox-gl-geocoder": "^5.0.2",
+    "@microsoft/fetch-event-source": "^2.0.1",
     "@microsoft/signalr": "^9.0.6",
     "@mui/icons-material": "^5.15.0",
     "@mui/lab": "^5.0.0-alpha.170",
