@@ -12,6 +12,10 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import Autocomplete from '@mui/material/Autocomplete';
+import FormControl from '@mui/material/FormControl';
+import InputLabel from '@mui/material/InputLabel';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
 import { Chip, Divider, Checkbox, FormControlLabel } from '@mui/material';
@@ -25,7 +29,7 @@ import { RoleDTO } from '@/types/role';
 interface Values {
   email: string;
   // systemDefined: boolean;
-  role: RoleDTO | null;
+  roleId: string;
   firstName: string;
   lastName: string;
   workspace: Workspace[];
@@ -36,7 +40,7 @@ interface Values {
 const initialValues: Values = {
   email: '',
   // systemDefined: false,
-  role: null,
+  roleId: '',
   firstName: '',
   lastName: '',
   workspace: [],
@@ -52,7 +56,7 @@ interface UserCreateFormProps {
 
 export interface UserCreateFormRef {
   submitForm: () => void;
-  resetForm: (retainFields?: { role?: boolean; workspace?: boolean }) => void;
+  resetForm: (retainFields?: { role?: boolean; roleId?: boolean; workspace?: boolean }) => void;
   isFormValid: boolean;
 }
 
@@ -82,12 +86,7 @@ const validationSchema = Yup.object({
     .matches(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, 'Enter a valid email address')
     .required('Enter a valid email address'),
   // systemDefined: Yup.boolean(),
-  role: Yup.object()
-    .shape({
-      id: Yup.string().required(),
-      name: Yup.string().required(),
-    })
-    .nullable(),
+  roleId: Yup.string(),
   firstName: Yup.string()
     .required('First name is required')
     .matches(/^[a-zA-Z\s\-']+$/, 'First name can only contain letters, spaces, hyphens, and apostrophes')
@@ -192,7 +191,7 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
             lastName: values.lastName,
             email: values.email,
             // isSystemAdmin: values.systemDefined,
-            roleId: values.role?.id || null,
+            roleId: values.roleId || null,
             shouldInvite: values.sendInvite,
             workspaces: values.workspace.length > 0 ? values.workspace.map(w => ({ id: w.id })) : null,
           };
@@ -215,18 +214,19 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     submitForm: () => {
       formik.handleSubmit();
     },
-    resetForm: (retainFields?: { role?: boolean; workspace?: boolean }) => {
+    resetForm: (retainFields?: { role?: boolean; roleId?: boolean; workspace?: boolean }) => {
       if (retainFields) {
         // Store current values for fields to retain
-        const currentRole = retainFields.role ? formik.values.role : initialValues.role;
+        const retainRole = retainFields.role || retainFields.roleId;
+        const currentRoleId = retainRole ? formik.values.roleId : initialValues.roleId;
         const currentWorkspace = retainFields.workspace ? formik.values.workspace : initialValues.workspace;
 
         // Reset form to initial values
         formik.resetForm();
 
         // Restore retained field values
-        if (retainFields.role) {
-          formik.setFieldValue('role', currentRole);
+        if (retainRole) {
+          formik.setFieldValue('roleId', currentRoleId);
         }
         if (retainFields.workspace) {
           formik.setFieldValue('workspace', currentWorkspace);
@@ -371,18 +371,41 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
                           {loading ? (
                             <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '450px' }} />
                           ) : (
-                            <Autocomplete
-                              fullWidth
-                              options={roles}
-                              getOptionLabel={option => option.name}
-                              isOptionEqualToValue={(option, value) => option.id === value.id}
-                              value={formik.values.role ?? null}
-                              onChange={(event, newValue) => {
-                                formik.setFieldValue('role', newValue);
-                              }}
-                              loading={rolesLoading}
-                              renderInput={params => <TextField {...params} label='Roles' placeholder='Select a role' />}
-                            />
+                            <>
+                              {/* <Autocomplete
+                                fullWidth
+                                options={roles}
+                                getOptionLabel={option => option.name}
+                                isOptionEqualToValue={(option, value) => option.id === value.id}
+                                value={formik.values.role ?? null}
+                                onChange={(event, newValue) => {
+                                  formik.setFieldValue('role', newValue);
+                                }}
+                                loading={rolesLoading}
+                                renderInput={params => <TextField {...params} label='Roles' placeholder='Select a role' />}
+                              /> */}
+                              <FormControl fullWidth>
+                                <InputLabel id='role-select-label'>Roles</InputLabel>
+                                <Select
+                                  labelId='role-select-label'
+                                  id='role-select'
+                                  name='roleId'
+                                  value={formik.values.roleId}
+                                  label='Roles'
+                                  onChange={e => formik.setFieldValue('roleId', e.target.value)}
+                                  disabled={rolesLoading}
+                                >
+                                  <MenuItem value=''>
+                                    <em>None</em>
+                                  </MenuItem>
+                                  {roles.map(role => (
+                                    <MenuItem key={role.id} value={role.id}>
+                                      {role.name}
+                                    </MenuItem>
+                                  ))}
+                                </Select>
+                              </FormControl>
+                            </>
                           )}
                         </Grid>
                         {/* <Grid lg={6} md={12} xs={12}>
