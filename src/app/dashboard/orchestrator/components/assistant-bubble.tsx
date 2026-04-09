@@ -2,6 +2,37 @@
 
 import React from 'react';
 import { Box, Typography, alpha, type Theme } from '@mui/material';
+import { styled } from '@mui/material/styles';
+import Markdown from 'react-markdown';
+
+const MarkdownBody = styled('div')(({ theme }) => ({
+  fontSize: 14,
+  lineHeight: 1.7,
+  color: 'inherit',
+  wordBreak: 'break-word',
+  '& p': { margin: '0 0 8px 0', '&:last-child': { marginBottom: 0 } },
+  '& strong': { fontWeight: 600 },
+  '& em': { fontStyle: 'italic' },
+  '& ul, & ol': { paddingLeft: 20, margin: '0 0 8px 0' },
+  '& li': { marginBottom: 2 },
+  '& code': {
+    fontFamily: "Inconsolata, Monaco, Consolas, 'Courier New', Courier, monospace",
+    fontSize: 12,
+    background: theme.palette.action.hover,
+    borderRadius: 3,
+    padding: '1px 4px',
+  },
+  '& pre': {
+    background: theme.palette.action.hover,
+    borderRadius: 6,
+    padding: '8px 12px',
+    overflowX: 'auto',
+    marginBottom: 8,
+    '& code': { background: 'none', padding: 0 },
+  },
+  '& a': { color: theme.palette.primary.main },
+  '& h1, & h2, & h3': { fontWeight: 600, margin: '12px 0 4px' },
+}));
 import ThinkingIndicator from './thinking-indicator';
 import ConfirmationCard from './confirmation-card';
 import DisambiguationCard from './disambiguation-card';
@@ -123,18 +154,10 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           >
             {/* Text content */}
             {hasContent && (
-              <Box
-                sx={{
-                  px: 2,
-                  py: 1.25,
-                  fontSize: 14,
-                  lineHeight: 1.7,
-                  color: theme.palette.text.primary,
-                  whiteSpace: 'pre-wrap',
-                  wordBreak: 'break-word',
-                }}
-              >
-                {message.content}
+              <Box sx={{ px: 2, py: 1.25, color: theme.palette.text.primary }}>
+                <MarkdownBody>
+                  <Markdown>{message.content}</Markdown>
+                </MarkdownBody>
                 {message.isStreaming && !hasThinking && (
                   <StreamingCursor color={theme.palette.primary.main} />
                 )}
