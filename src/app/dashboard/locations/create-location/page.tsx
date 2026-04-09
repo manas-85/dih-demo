@@ -1280,39 +1280,68 @@ const Page = () => {
 
   // Fetch location types on page load
   useEffect(() => {
+    let isActive = true;
+
     const fetchLocationTypes = async () => {
       try {
-        setIsLoadingTypes(true);
+        if (isActive) {
+          setIsLoadingTypes(true);
+        }
         const types = await locationsApi.getAllLocationTypes();
+        if (!isActive) {
+          return;
+        }
         setLocationTypes(types);
-      } catch (error) {
+      } catch {
+        if (!isActive) {
+          return;
+        }
         showSnackbar('error', 'Failed to load location types');
       } finally {
-        setIsLoadingTypes(false);
+        if (isActive) {
+          setIsLoadingTypes(false);
+        }
       }
     };
 
     fetchLocationTypes();
-  }, []);
+
+    return () => {
+      isActive = false;
+    };
+  }, [showSnackbar]);
 
   // Fetch category configuration when a category is selected
   useEffect(() => {
+    let isActive = true;
+
     const fetchCategoryConfiguration = async () => {
       if (!selectedCategory?.id) {
-        setCategoryConfiguration(null);
+        if (isActive) {
+          setCategoryConfiguration(null);
+          setSystemDefinedFields([]);
+          setUserDefinedSections([]);
+          setUserDefinedFields([]);
+          setSectionInstances({});
+        }
         return;
       }
 
       try {
-        setIsLoadingConfiguration(true);
+        if (isActive) {
+          setIsLoadingConfiguration(true);
+        }
         const configData = (await LocationTypeAPI.FetchCategoryConfigurationData(selectedCategory.id, true)) as CategoryConfigurationDTO;
+        if (!isActive) {
+          return;
+        }
         setCategoryConfiguration(configData);
 
-        const systemDefinedSection = configData.sections.find(x => x.isSystemDefined == true);
-        const systemDefinedFields = systemDefinedSection.fields;
-        const visibleSystemDefinedFields = systemDefinedFields.filter(x => x.isActive == true);
+        const systemDefinedSection = configData.sections.find(x => x.isSystemDefined === true);
+        const systemDefinedFields = systemDefinedSection?.fields ?? [];
+        const visibleSystemDefinedFields = systemDefinedFields.filter(x => x.isActive === true);
         setSystemDefinedFields(mapFieldsToFieldsMapper(visibleSystemDefinedFields));
-        const userDefinedSections = configData.sections.filter(x => x.isSystemDefined != true);
+        const userDefinedSections = configData.sections.filter(x => x.isSystemDefined !== true);
 
         // Process user-defined sections and their fields
         const allUserDefinedFields: FieldsMapperWithInstance[] = [];
@@ -1341,15 +1370,24 @@ const Page = () => {
         setUserDefinedFields(allUserDefinedFields);
         setSectionInstances(initialSectionInstances);
 
-      } catch (error) {
+      } catch {
+        if (!isActive) {
+          return;
+        }
         showSnackbar('error', 'Failed to load category configuration');
       } finally {
-        setIsLoadingConfiguration(false);
+        if (isActive) {
+          setIsLoadingConfiguration(false);
+        }
       }
     };
 
     fetchCategoryConfiguration();
-  }, [selectedCategory]);
+
+    return () => {
+      isActive = false;
+    };
+  }, [selectedCategory?.id, showSnackbar]);
 
   // Sync memoized validation results into state so the validation sidebar
   // can display the current list of empty/invalid fields
