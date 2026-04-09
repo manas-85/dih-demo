@@ -106,6 +106,12 @@ export function useOrchestratorChat() {
       fullReplyRef: { current: string },
       updateAssistant: AssistantUpdater,
     ) => {
+      if (evt.event === 'token') {
+        console.debug('[SSE] token chunk:', evt.data.content);
+      } else {
+        console.log(`[SSE] ${evt.event}`, evt.data);
+      }
+
       switch (evt.event) {
         case 'token': {
           fullReplyRef.current += evt.data.content;
@@ -131,6 +137,48 @@ export function useOrchestratorChat() {
             ...msg,
             toolResults: [...(msg.toolResults || []), tr],
           }));
+          // Detect result shape by tool name and populate the matching rich component.
+          // No extra SSE events needed — the raw tool_result content IS the data.
+          try {
+            const parsed = JSON.parse(tr.content);
+            if (parsed && typeof parsed === 'object') {
+              if (Array.isArray(parsed.tickets) && parsed.total_count != null) {
+                // Ticket list result → ResultCard (uses raw API field names)
+                updateAssistant((msg) => ({
+                  ...msg,
+                  resultCard: {
+                    label: tr.name,
+                    total: parsed.total_count,
+                    tickets: parsed.tickets,
+                  },
+                }));
+              } else if (Array.isArray(parsed.assets) && parsed.total_count != null) {
+                const cols = parsed.assets.length
+                  ? Object.keys(parsed.assets[0]).map((k) => ({ key: k, label: k.replace(/_/g, ' ') }))
+                  : [];
+                updateAssistant((msg) => ({
+                  ...msg,
+                  tableData: [
+                    ...(msg.tableData || []),
+                    { title: tr.name, columns: cols, rows: parsed.assets, totalCount: parsed.total_count },
+                  ],
+                }));
+              } else if (Array.isArray(parsed.locations) && parsed.total_count != null) {
+                const cols = parsed.locations.length
+                  ? Object.keys(parsed.locations[0]).map((k) => ({ key: k, label: k.replace(/_/g, ' ') }))
+                  : [];
+                updateAssistant((msg) => ({
+                  ...msg,
+                  tableData: [
+                    ...(msg.tableData || []),
+                    { title: tr.name, columns: cols, rows: parsed.locations, totalCount: parsed.total_count },
+                  ],
+                }));
+              }
+            }
+          } catch {
+            // content is not JSON — no rich component to render
+          }
           break;
         }
         case 'status': {
