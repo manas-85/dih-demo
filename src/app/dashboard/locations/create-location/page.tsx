@@ -2,7 +2,7 @@
 import { uuidv7 } from 'uuidv7';
 import React, { useCallback, useEffect, useState, useRef, RefObject, useMemo } from 'react';
 import * as Yup from 'yup';
-import { useFormik, FormikHelpers, FormikValues } from 'formik';
+import { useFormik, FormikHelpers } from 'formik';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -59,6 +59,21 @@ import { HttpStatusCode } from 'axios';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { ApiSearchOption, CustomApiSearchDropdown } from '@/custom-components/custom-api-search-dropdown';
 
+/**
+ * Module: CreateLocation
+ *
+ * Location creation page with a template-driven form system. Users select a
+ * Location Type and Category, which loads a dynamic field configuration
+ * (system-defined + user-defined sections) from the backend. Implements a
+ * progressive "soft lock" mechanism that guards template changes based on
+ * whether the user has entered data, preventing accidental data loss.
+ *
+ * @see {@link @/types/location-types} for DTO shapes (CategoryConfigurationDTO, CreateLocationRequest)
+ * @see {@link @/app/api/locations} for the creation API (`locationsApi.createLocation`)
+ */
+
+// ── Formik Initial Values & Validation ────────────────────
+
 // Initial values for the system defined fields
 const systemDefinedInitialValues = {
   locationID: '',
@@ -103,9 +118,25 @@ type FieldRefs = {
   longitude: RefObject<HTMLInputElement>;
 };
 
-interface FormikValuesExtended extends FormikValues {
-  [key: string]: any;
-}
+type FormValue = string | number | boolean | null | undefined | DropdownSelection | ApiSearchOption | ApiSearchOption[] | MediaFile[];
+
+type FormikValuesExtended = Record<string, FormValue>;
+
+type FormikTouchedSetter = {
+  setTouched: (touched: Record<string, boolean>) => void;
+};
+
+type ErrorDataShape = {
+  errors?: string[];
+  message?: string;
+  error?: string;
+};
+
+type ApiErrorShape = {
+  status?: number;
+  error?: ErrorDataShape | string;
+  message?: ErrorDataShape | string;
+};
 
 /**
  * SOFT LOCK MECHANISM - Lock State Types
@@ -146,6 +177,7 @@ type LockState = 'unlocked' | 'soft-locked' | 'hard-locked' | 'permanently-locke
  * Quick test: Select Type → Select Category → Enter data → Try changing Type → Verify warning dialog
  */
 const Page = () => {
+  // ── Hooks & Context ───────────────────────────────────────
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   // const loading = useLoadingDelay();
@@ -156,6 +188,8 @@ const Page = () => {
   // const locationIDRef = useRef<HTMLInputElement>(null);
   // const latitudeRef = useRef<HTMLInputElement>(null);
   // const longitudeRef = useRef<HTMLInputElement>(null);
+
+  // ── Dialog State ──────────────────────────────────────────
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [isCancelDialogOpen, setCancelDialogOpen] = React.useState(false);
 
@@ -207,6 +241,8 @@ const Page = () => {
 
   // const [userDefinedFields, setUserDefinedFields] = useState([]);
 
+  // ── Event Handlers ────────────────────────────────────────
+
   /**
    * SOFT LOCK - CREATE ANOTHER LOCATION
    *
@@ -222,17 +258,28 @@ const Page = () => {
    */
   const handleCreateAnother = () => {
     handleDialogClose();
-    window.location.reload();
+    resetPageData();
   };
 
-  // Function to refresh/reset the page data
-  const resetPageData = () => {
-    window.location.reload();
-  };
+  // Reset all page data without forcing a full browser reload
+  function resetPageData() {
+    setSelectedType(null);
+    setSelectedCategory(null);
+    setIsFormSaved(false);
+    setNewLocationId(null);
+    setNewLocationCode(null);
+    setInputValue('');
+    setSearchInputValue('');
+    setChangeTemplateDialogOpen(false);
+    setPendingTemplateChange(null);
+    setOnEmptySave(false);
+    resetFormData();
+  }
 
-  const handleTypeChange = useCallback((_event: any, newValue: LocationType | null) => {
+  const handleTypeChange = useCallback((_event: React.SyntheticEvent, newValue: LocationType | null) => {
     setSelectedType(newValue);
-    // Clear category when type changes
+    // Auto-select category when the type has exactly one option,
+    // saving the user an extra click; otherwise reset to force a choice
     if (newValue && newValue.categories.length === 1) {
       setSelectedCategory(newValue.categories[0]);
     } else {
@@ -240,7 +287,7 @@ const Page = () => {
     }
   }, []);
 
-  const handleCategoryChange = useCallback((_event: any, newValue: LocationTypeCategory | null) => {
+  const handleCategoryChange = useCallback((_event: React.SyntheticEvent, newValue: LocationTypeCategory | null) => {
     setSelectedCategory(newValue);
   }, []);
 
@@ -270,9 +317,10 @@ const Page = () => {
     handleDialogClose();
     router.push(paths.dashboard.locations.detailspages.index + '/' + newLocationId + '/' + newLocationCode + '/summary');
   };
-  const setAllFieldsTouched = (fields: any, formikInstance: any) => {
+  /** Marks every field in `fields` as touched so Formik displays validation errors immediately. */
+  const setAllFieldsTouched = (fields: Array<{ name: string }>, formikInstance: FormikTouchedSetter) => {
     const touchedFields = fields.reduce(
-      (acc: any, field: any) => ({
+      (acc: Record<string, boolean>, field: { name: string }) => ({
         ...acc,
         [field.name]: true,
       }),
@@ -280,6 +328,7 @@ const Page = () => {
     );
     formikInstance.setTouched(touchedFields);
   };
+  /** Moves a field from the "empty" list to the "filled" list for the validation sidebar. */
   const handleFieldFilled = (label: string, isUserDefined: boolean) => {
     if (isUserDefined) {
       setEmptyUserDefinedFields(prevEmptyFields => prevEmptyFields.filter(field => field.label !== label));
@@ -289,6 +338,10 @@ const Page = () => {
       setFilledFields(prevFilledFields => [...prevFilledFields, label]);
     }
   };
+  /**
+   * Returns a keydown handler that, on Enter, persists the current value and
+   * advances focus to the next empty field — enabling rapid keyboard-only data entry.
+   */
   const handleEnterPress = (label: string, value: any, index: number, isUserDefined: boolean) => (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
       if (value) {
@@ -319,6 +372,8 @@ const Page = () => {
           const nextEmptyField = fieldsArray[nextEmptyIndex];
           const nextEmptyFieldName = nextEmptyField.name;
 
+          // Defer focus to the next tick so React can flush the state
+          // update above before we move DOM focus to the next empty field
           setTimeout(() => {
             const nextFieldInput = document.getElementsByName(nextEmptyFieldName)[0];
             if (nextFieldInput) {
@@ -358,6 +413,7 @@ const Page = () => {
     }
   };
 
+  /** Persists the field value on blur and updates the filled/empty field tracking. */
   const handleFieldBlur = (label: string, value: any, index: number, isUserDefined: boolean) => {
     if (value) {
       handleFieldFilled(label, isUserDefined);
@@ -402,6 +458,8 @@ const Page = () => {
     }
   };
 
+  // ── Memoized Derived Data ─────────────────────────────────
+
   // Memoize section fields grouping
   const sectionFieldsBySection = useMemo(() => {
     const map = new Map<string, FieldsMapperWithInstance[]>();
@@ -439,7 +497,19 @@ const Page = () => {
     return result;
   }, [sectionFieldsBySection]);
 
-  // Helper function to create field lookup map for O(1) access
+  // O(1) index lookup for user-defined fields during render
+  const userDefinedFieldIndexMap = useMemo(() => {
+    const fieldIndexMap = new Map<string, number>();
+
+    userDefinedFields.forEach((field, index) => {
+      const mapKey = `${field.name}::${field.instanceNumber ?? 1}`;
+      fieldIndexMap.set(mapKey, index);
+    });
+
+    return fieldIndexMap;
+  }, [userDefinedFields]);
+
+  /** Builds a name-keyed lookup map from a field array for O(1) access during payload construction. */
   const createFieldLookupMap = (fields: FieldsMapper[]) => {
     return fields.reduce(
       (map, field) => {
@@ -450,9 +520,13 @@ const Page = () => {
     );
   };
 
-  // Helper function to extract error message from error object
-  const extractErrorMessage = (error: any): string => {
-    const errorData = error?.error || error?.message;
+  /**
+   * Extracts a displayable message from API error responses, which may
+   * arrive as a string, an `errors` array, or a nested `message` field.
+   */
+  const extractErrorMessage = (error: unknown): string => {
+    const parsedError = error as ApiErrorShape;
+    const errorData = parsedError?.error || parsedError?.message;
 
     if (errorData?.errors && Array.isArray(errorData.errors)) {
       return errorData.errors.join(', ');
@@ -470,7 +544,10 @@ const Page = () => {
     return 'Unknown error occurred';
   };
 
-  // Helper function to populate payload with system defined fields
+  /**
+   * Maps system-defined field values into the flat payload keys expected by the
+   * create-location API (e.g. `LocationCode` field -> `payload.locationCode`).
+   */
   const populateSystemDefinedPayload = (payload: CreateLocationRequest, fieldMap: Record<string, FieldsMapper>) => {
     const fieldMappings = [
       {
@@ -530,10 +607,12 @@ const Page = () => {
       const field = fieldMap[fieldName];
       const fieldValue = field?.value;
 
-      // Always set the payload key, either with transformed value or null
+      // Dynamic key assignment — cast needed because payloadKey is computed at runtime
       (payload as any)[payloadKey] = fieldValue !== undefined && fieldValue !== null && fieldValue !== '' ? transform(fieldValue) : null;
     });
   };
+
+  // ── Form Submission ────────────────────────────────────────
 
   const handleCreate = async () => {
     if (hasEmptyFields) {
@@ -673,9 +752,11 @@ const Page = () => {
     }
   };
 
-  const onSubmit = async (values: any, helpers: FormikHelpers<any>) => {
+  const onSubmit = async (_values: FormikValuesExtended, _helpers: FormikHelpers<FormikValuesExtended>): Promise<void> => {
     return;
   };
+
+  // ── Formik Instances ───────────────────────────────────────
 
   const formikSystemDefined = useFormik({
     initialValues: systemDefinedInitialValues,
@@ -688,7 +769,10 @@ const Page = () => {
     onSubmit,
   });
 
-  // Memoize validation regex patterns to avoid recompilation
+  // ── Validation Logic ──────────────────────────────────────
+
+  // Stable cache across renders — RegExp compilation is expensive and
+  // patterns don't change, so we cache compiled instances for reuse
   const validationPatternCache = useMemo(() => new Map<string, RegExp>(), []);
 
   const getValidationRegex = useCallback(
@@ -772,6 +856,8 @@ const Page = () => {
     () => emptySystemDefinedFields.length > 0 || emptyUserDefinedFieldsMemo.length > 0,
     [emptySystemDefinedFields.length, emptyUserDefinedFieldsMemo.length]
   );
+
+  // ── Soft Lock Logic ────────────────────────────────────────
 
   /**
    * SOFT LOCK - DATA DETECTION LOGIC
@@ -1055,7 +1141,9 @@ const Page = () => {
     setPendingTemplateChange(null);
   }, []);
 
-  // Mapper function to transform form data to API payload format
+  // ── Payload Mapping ────────────────────────────────────────
+
+  /** Transforms form state into the `CreateLocationRequest` shape expected by the API. */
   const mapFormDataToPayload = useCallback((): CreateLocationRequest => {
     const sections = userDefinedSections.map(section => {
       const instanceGroups = instanceGroupsBySection.get(section.id!);
@@ -1121,7 +1209,10 @@ const Page = () => {
     };
   }, [userDefinedSections, instanceGroupsBySection, formikUserDefined.values]);
 
-  // Mapper function to transform Field[] to FieldsMapper[]
+  /**
+   * Converts raw `Field[]` from the category configuration API into the
+   * `FieldsMapperWithInstance[]` shape consumed by Formik and the input components.
+   */
   const mapFieldsToFieldsMapper = (fields: Field[], instanceNumber?: number, instanceUlid?: string): FieldsMapperWithInstance[] => {
     return fields.map(field => ({
       id: instanceNumber ? instanceUlid : field.id,
@@ -1151,6 +1242,8 @@ const Page = () => {
   };
 
   const [searchInputValue, setSearchInputValue] = useState('');
+
+  /** Normalises the dropdown search API response into the shape expected by `CustomApiSearchDropdown`. */
   const transformDropdownResponse = (response: any) => {
     if (response.values && Array.isArray(response.values)) {
       return {
@@ -1176,7 +1269,7 @@ const Page = () => {
     }
   };
 
-  // Function to create a new instance of a section
+  /** Duplicates a repeatable section's fields as a new instance and appends them to the form. */
   const createSectionInstance = (sectionId: string, section: Section) => {
     const currentInstanceCount = sectionInstances[sectionId] || 1;
     const newInstanceNumber = currentInstanceCount + 1;
@@ -1187,7 +1280,9 @@ const Page = () => {
     //   return;
     // }
 
-    // Check repeat limit
+    // HACK: Hard-coded cap of 10 instances regardless of backend repeatLimit.
+    // Backend repeatLimit values are unreliable — use a fixed ceiling until
+    // the API contract is stabilised.
     // if (section.repeatLimit && newInstanceNumber > section.repeatLimit) {
     if (section.repeatLimit && newInstanceNumber > 10) {
       // showSnackbar('warning', `Maximum of ${section.repeatLimit} instances allowed for this section.`);
@@ -1218,41 +1313,72 @@ const Page = () => {
     setUserDefinedFields(prev => [...prev, ...newInstanceFields]);
   };
 
+  // ── Side Effects ───────────────────────────────────────────
+
   // Fetch location types on page load
   useEffect(() => {
+    let isActive = true;
+
     const fetchLocationTypes = async () => {
       try {
-        setIsLoadingTypes(true);
+        if (isActive) {
+          setIsLoadingTypes(true);
+        }
         const types = await locationsApi.getAllLocationTypes();
+        if (!isActive) {
+          return;
+        }
         setLocationTypes(types);
-      } catch (error) {
+      } catch {
+        if (!isActive) {
+          return;
+        }
         showSnackbar('error', 'Failed to load location types');
       } finally {
-        setIsLoadingTypes(false);
+        if (isActive) {
+          setIsLoadingTypes(false);
+        }
       }
     };
 
     fetchLocationTypes();
-  }, []);
+
+    return () => {
+      isActive = false;
+    };
+  }, [showSnackbar]);
 
   // Fetch category configuration when a category is selected
   useEffect(() => {
+    let isActive = true;
+
     const fetchCategoryConfiguration = async () => {
       if (!selectedCategory?.id) {
-        setCategoryConfiguration(null);
+        if (isActive) {
+          setCategoryConfiguration(null);
+          setSystemDefinedFields([]);
+          setUserDefinedSections([]);
+          setUserDefinedFields([]);
+          setSectionInstances({});
+        }
         return;
       }
 
       try {
-        setIsLoadingConfiguration(true);
+        if (isActive) {
+          setIsLoadingConfiguration(true);
+        }
         const configData = (await LocationTypeAPI.FetchCategoryConfigurationData(selectedCategory.id, true)) as CategoryConfigurationDTO;
+        if (!isActive) {
+          return;
+        }
         setCategoryConfiguration(configData);
 
-        const systemDefinedSection = configData.sections.find(x => x.isSystemDefined == true);
-        const systemDefinedFields = systemDefinedSection.fields;
-        const visibleSystemDefinedFields = systemDefinedFields.filter(x => x.isActive == true);
+        const systemDefinedSection = configData.sections.find(x => x.isSystemDefined === true);
+        const systemDefinedFields = systemDefinedSection?.fields ?? [];
+        const visibleSystemDefinedFields = systemDefinedFields.filter(x => x.isActive === true);
         setSystemDefinedFields(mapFieldsToFieldsMapper(visibleSystemDefinedFields));
-        const userDefinedSections = configData.sections.filter(x => x.isSystemDefined != true);
+        const userDefinedSections = configData.sections.filter(x => x.isSystemDefined !== true);
 
         // Process user-defined sections and their fields
         const allUserDefinedFields: FieldsMapperWithInstance[] = [];
@@ -1281,17 +1407,27 @@ const Page = () => {
         setUserDefinedFields(allUserDefinedFields);
         setSectionInstances(initialSectionInstances);
 
-      } catch (error) {
+      } catch {
+        if (!isActive) {
+          return;
+        }
         showSnackbar('error', 'Failed to load category configuration');
       } finally {
-        setIsLoadingConfiguration(false);
+        if (isActive) {
+          setIsLoadingConfiguration(false);
+        }
       }
     };
 
     fetchCategoryConfiguration();
-  }, [selectedCategory]);
 
-  // Update state only when computed values change
+    return () => {
+      isActive = false;
+    };
+  }, [selectedCategory?.id, showSnackbar]);
+
+  // Sync memoized validation results into state so the validation sidebar
+  // can display the current list of empty/invalid fields
   useEffect(() => {
     setEmptyFields(emptySystemDefinedFields);
   }, [emptySystemDefinedFields]);
@@ -1308,7 +1444,7 @@ const Page = () => {
     }
   }, [hasEmptyFields, onEmptySave]);
 
-  // Separate useEffect for NavInfo (only runs when mounted)
+  // Sets up the page breadcrumb header in the shared nav bar via useUI context
   useEffect(() => {
     if (isMounted()) {
       setComponent(
@@ -1341,8 +1477,10 @@ const Page = () => {
     }
   }, [isMounted, setComponent]);
 
+  // ── Render ─────────────────────────────────────────────────
   return (
     <>
+      {/* Sticky sub-header divider — sits below the main app bar */}
       <Box
         sx={theme => ({
           borderBottom: 1,
@@ -1645,10 +1783,12 @@ const Page = () => {
                                           <Stack spacing={2}>
                                             <Grid container spacing={3}>
                                               {instanceFields.map((field, fieldIndex) => {
-                                                // Calculate the global index for this field
-                                                const globalIndex = userDefinedFields.findIndex(
-                                                  f => f.name === field.name && f.instanceNumber === field.instanceNumber
-                                                );
+                                                const globalIndex =
+                                                  userDefinedFieldIndexMap.get(`${field.name}::${field.instanceNumber ?? 1}`) ?? -1;
+
+                                                if (globalIndex < 0) {
+                                                  return null;
+                                                }
 
                                                 return (
                                                   <React.Fragment key={`${section.id}-${field.id}-instance-${instanceNumber}-${fieldIndex}`}>
@@ -1841,6 +1981,8 @@ const Page = () => {
                   </Grid>
                 )}
               </Grid>
+              {/* Sticky action bar pinned to the viewport bottom so Create/Cancel
+                  buttons stay visible while scrolling long forms */}
               <Grid
                 container
                 mt={1}
@@ -1855,6 +1997,8 @@ const Page = () => {
                   // width: '100%',
                   backgroundColor: theme => (theme.palette.mode === 'dark' ? '#0B0F19' : 'neutral.50'),
                   zIndex: 1,
+                  // Negative margin compensates for CardContent padding so the
+                  // bar stretches flush to the page edge
                   marginBottom: '-24px',
                 }}
               >

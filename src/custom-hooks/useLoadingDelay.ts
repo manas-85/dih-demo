@@ -6,7 +6,7 @@ export const useLoadingDelay = (delay: number = 2000): boolean => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    console.log('Setting loading timeout');
+    // console.log('Setting loading timeout');
     const timer = setTimeout(() => {
       setLoading(false);
     }, delay);

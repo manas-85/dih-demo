@@ -11,7 +11,7 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import { Avatar, Box, Card, Grid, Stack, SvgIcon, Typography } from '@mui/material';
 
-type UsersTabsValueType = 'users' | 'groups';
+type UsersTabsValueType = 'users' | 'groups' | 'roles';
 
 interface TabLayoutProps {
   children: ReactNode;
@@ -19,53 +19,44 @@ interface TabLayoutProps {
 
 const tabs = [
   { label: 'Users', value: 'users', href: paths.dashboard.users.index },
-  { label: 'Groups', value: 'groups', href: paths.dashboard.users.groups.index }, //TODO: Add groups tab
+  { label: 'Groups', value: 'groups', href: paths.dashboard.users.groups.index },
+  { label: 'Roles', value: 'roles', href: paths.dashboard.users.roles.index },
 ];
 
-export const TabLayout: FC<TabLayoutProps> = (props) => {
+export const TabLayout: FC<TabLayoutProps> = props => {
   const { children } = props;
   const pathname = usePathname();
-  let selectedTab = tabs.find((tab) => tab.href === pathname);
-  const [currentTab, setCurrentTab] = useState<UsersTabsValueType>(
-    (selectedTab?.value as UsersTabsValueType) ?? 'users'
-  );
+  let selectedTab = tabs.find(tab => tab.href === pathname);
+  const [currentTab, setCurrentTab] = useState<UsersTabsValueType>((selectedTab?.value as UsersTabsValueType) ?? 'users');
   const router = useRouter();
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
 
-  const handleTabsChange = useCallback(
-    (event: ChangeEvent<any>, value: UsersTabsValueType): void => {
-      setCurrentTab(value);
-    },
-    []
-  );
+  const handleTabsChange = useCallback((event: ChangeEvent<any>, value: UsersTabsValueType): void => {
+    setCurrentTab(value);
+  }, []);
 
   useEffect(() => {
     if (isMounted()) {
-      setComponent(
-        <NavInfo
-          title="Users & Groups"
-          showProjectInfo={false}
-        />
-      );
+      setComponent(<NavInfo title='Users & Groups' showProjectInfo={false} />);
     }
-  }, [isMounted, setComponent]);
+  }, [isMounted, setComponent, pathname]);
   return (
     <>
       <Box
-        sx={(theme) => ({
+        sx={theme => ({
           borderBottom: 1,
           borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
           mx: 3,
         })}
       >
         <Tabs
-          indicatorColor="primary"
+          indicatorColor='primary'
           onChange={handleTabsChange}
-          scrollButtons="auto"
-          textColor="primary"
+          scrollButtons='auto'
+          textColor='primary'
           value={currentTab}
-          variant="scrollable"
+          variant='scrollable'
           sx={{
             minHeight: '36px',
             '& .MuiTab-root': {
@@ -75,7 +66,7 @@ export const TabLayout: FC<TabLayoutProps> = (props) => {
             },
           }}
         >
-          {tabs.map((tab) => (
+          {tabs.map(tab => (
             <Tab
               onClick={() => router.push(tab.href)}
               key={tab.value}
