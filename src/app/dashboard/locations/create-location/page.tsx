@@ -2,7 +2,7 @@
 import { uuidv7 } from 'uuidv7';
 import React, { useCallback, useEffect, useState, useRef, RefObject, useMemo } from 'react';
 import * as Yup from 'yup';
-import { useFormik, FormikHelpers } from 'formik';
+import { useFormik } from 'formik';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -118,7 +118,17 @@ type FieldRefs = {
   longitude: RefObject<HTMLInputElement>;
 };
 
-type FormValue = string | number | boolean | null | undefined | DropdownSelection | ApiSearchOption | ApiSearchOption[] | MediaFile[];
+type FormValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | Record<string, unknown>
+  | DropdownSelection
+  | ApiSearchOption
+  | ApiSearchOption[]
+  | MediaFile[];
 
 type FormikValuesExtended = Record<string, FormValue>;
 
@@ -318,14 +328,13 @@ const Page = () => {
     router.push(paths.dashboard.locations.detailspages.index + '/' + newLocationId + '/' + newLocationCode + '/summary');
   };
   /** Marks every field in `fields` as touched so Formik displays validation errors immediately. */
-  const setAllFieldsTouched = (fields: Array<{ name: string }>, formikInstance: FormikTouchedSetter) => {
-    const touchedFields = fields.reduce(
-      (acc: Record<string, boolean>, field: { name: string }) => ({
-        ...acc,
-        [field.name]: true,
-      }),
-      {}
-    );
+  const setAllFieldsTouched = (fields: Array<{ name?: string }>, formikInstance: FormikTouchedSetter) => {
+    const touchedFields = fields.reduce((acc: Record<string, boolean>, field: { name?: string }) => {
+      if (typeof field.name === 'string' && field.name.trim() !== '') {
+        acc[field.name] = true;
+      }
+      return acc;
+    }, {});
     formikInstance.setTouched(touchedFields);
   };
   /** Moves a field from the "empty" list to the "filled" list for the validation sidebar. */
@@ -528,17 +537,20 @@ const Page = () => {
     const parsedError = error as ApiErrorShape;
     const errorData = parsedError?.error || parsedError?.message;
 
-    if (errorData?.errors && Array.isArray(errorData.errors)) {
-      return errorData.errors.join(', ');
-    }
-    if (errorData?.message) {
-      return errorData.message;
-    }
     if (typeof errorData === 'string') {
       return errorData;
     }
-    if (typeof errorData?.error === 'string') {
-      return errorData.error;
+
+    if (errorData && typeof errorData === 'object') {
+      if (Array.isArray(errorData.errors)) {
+        return errorData.errors.join(', ');
+      }
+      if (typeof errorData.message === 'string') {
+        return errorData.message;
+      }
+      if (typeof errorData.error === 'string') {
+        return errorData.error;
+      }
     }
 
     return 'Unknown error occurred';
@@ -752,7 +764,7 @@ const Page = () => {
     }
   };
 
-  const onSubmit = async (_values: FormikValuesExtended, _helpers: FormikHelpers<FormikValuesExtended>): Promise<void> => {
+  const onSubmit = async (): Promise<void> => {
     return;
   };
 
@@ -808,6 +820,7 @@ const Page = () => {
 
         const isOutOfRange =
           !isEmpty &&
+          typeof formikValue === 'number' &&
           typeof field.maxValue === 'number' &&
           typeof field.minValue === 'number' &&
           field.maxValue !== field.minValue &&
@@ -835,6 +848,7 @@ const Page = () => {
 
         const isOutOfRange =
           !isEmpty &&
+          typeof formikValue === 'number' &&
           typeof field.maxValue === 'number' &&
           typeof field.minValue === 'number' &&
           field.maxValue !== field.minValue &&
@@ -1163,14 +1177,18 @@ const Page = () => {
             const fieldValue = (formikUserDefined.values as FormikValuesExtended)[field.name];
             const isDropdownField = field.options && field.options.length > 0;
             const isMediaField = field.typeId === DataTypeEnum.Document.toString() || field.typeId === DataTypeEnum.Image.toString();
+            const dropdownValueId =
+              fieldValue && typeof fieldValue === 'object' && 'id' in fieldValue ? String((fieldValue as { id: string | number }).id) : null;
+            const normalizedFieldValue =
+              fieldValue === null || fieldValue === undefined || fieldValue === '' ? null : typeof fieldValue === 'string' ? fieldValue : String(fieldValue);
 
             return {
               locationFieldTemplateId: field.locationFieldTemplateId,
               id: uuidv7(),
               originalId: uuidv7(),
-              value: isDropdownField || isMediaField ? null : fieldValue || null,
+              value: isDropdownField || isMediaField ? null : normalizedFieldValue,
               isNotApplicable: false,
-              dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
+              dropdownValueIds: isDropdownField && dropdownValueId !== null ? [dropdownValueId] : null,
             };
           });
 
