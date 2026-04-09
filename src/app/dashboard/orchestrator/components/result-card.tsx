@@ -11,22 +11,24 @@ import {
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faLocationDot,
+  faTag,
   faUser,
   faClock,
 } from '@fortawesome/pro-regular-svg-icons';
 import type { ResultCardEventData } from '../types/orchestrator';
 
 const PRIORITY_COLOR: Record<string, string> = {
-  High: 'error',
-  Medium: 'warning',
-  Low: 'info',
+  high: 'error',
+  medium: 'warning',
+  low: 'info',
 };
 
 const STATUS_COLOR: Record<string, string> = {
-  'In Progress': 'secondary',
-  Open: 'success',
-  Closed: 'default',
+  'in progress': 'secondary',
+  'to do': 'default',
+  open: 'success',
+  closed: 'default',
+  done: 'success',
 };
 
 interface ResultCardProps {
@@ -61,7 +63,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
         <Typography
           variant="caption"
           sx={{
-                        fontWeight: 600,
+            fontWeight: 600,
             color: theme.palette.text.secondary,
             letterSpacing: 0.5,
             textTransform: 'uppercase',
@@ -69,27 +71,16 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
         >
           {total} results &middot; {label}
         </Typography>
-        <Chip
-          size="small"
-          label="result_card"
-          sx={{
-            height: 22,
-            fontSize: 12,
-            fontWeight: 600,
-                        background: alpha(theme.palette.success.main, 0.1),
-            color: theme.palette.success.main,
-          }}
-        />
       </Box>
 
       {/* Ticket rows */}
       {tickets.map((t, i) => {
-        const priorityPalette = PRIORITY_COLOR[t.priority] || 'default';
-        const statusPalette = STATUS_COLOR[t.status] || 'default';
+        const priorityPalette = PRIORITY_COLOR[t.priority_name?.toLowerCase() ?? ''] || 'default';
+        const statusPalette = STATUS_COLOR[t.current_status_name?.toLowerCase() ?? ''] || 'default';
 
         return (
           <Box
-            key={t.id}
+            key={t.ticket_id || t.id}
             sx={{
               px: 2,
               py: 1.5,
@@ -99,7 +90,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
                   : 'none',
             }}
           >
-            {/* Top row — ID, summary, badges */}
+            {/* Top row — ticket_id, summary, badges */}
             <Box
               sx={{
                 display: 'flex',
@@ -114,13 +105,13 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
                 <Typography
                   variant="caption"
                   sx={{
-                                        fontWeight: 700,
+                    fontWeight: 700,
                     color: theme.palette.primary.main,
                     fontSize: 12,
                     flexShrink: 0,
                   }}
                 >
-                  {t.id}
+                  {t.ticket_id}
                 </Typography>
                 <Typography
                   variant="body2"
@@ -137,16 +128,18 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
                 </Typography>
               </Box>
               <Box sx={{ display: 'flex', gap: 0.75, flexShrink: 0 }}>
+                {t.priority_name && (
+                  <Chip
+                    size="small"
+                    label={t.priority_name}
+                    color={priorityPalette as any}
+                    variant="outlined"
+                    sx={{ height: 22, fontSize: 12, fontWeight: 600 }}
+                  />
+                )}
                 <Chip
                   size="small"
-                  label={t.priority}
-                  color={priorityPalette as any}
-                  variant="outlined"
-                  sx={{ height: 22, fontSize: 12, fontWeight: 600 }}
-                />
-                <Chip
-                  size="small"
-                  label={t.status}
+                  label={t.current_status_name}
                   color={statusPalette as any}
                   variant="outlined"
                   sx={{ height: 22, fontSize: 12, fontWeight: 600 }}
@@ -160,28 +153,32 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
                 display: 'flex',
                 gap: 2.5,
                 fontSize: 12,
-                                color: theme.palette.text.secondary,
+                color: theme.palette.text.secondary,
                 flexWrap: 'wrap',
               }}
             >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <FontAwesomeIcon icon={faLocationDot} style={{ fontSize: 10 }} />
-                {t.location}
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <FontAwesomeIcon icon={faUser} style={{ fontSize: 10 }} />
-                {t.assignee}
-              </Box>
+              {t.ticket_type_name && (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <FontAwesomeIcon icon={faTag} style={{ fontSize: 10 }} />
+                  {t.ticket_type_name}
+                </Box>
+              )}
+              {t.created_by_user_name && (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <FontAwesomeIcon icon={faUser} style={{ fontSize: 10 }} />
+                  {t.created_by_user_name}
+                </Box>
+              )}
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <FontAwesomeIcon icon={faClock} style={{ fontSize: 10 }} />
-                {t.updated}
+                {t.updated_at}
               </Box>
             </Box>
           </Box>
         );
       })}
 
-      {/* Footer actions */}
+      {/* Footer */}
       <Box
         sx={{
           px: 2,
@@ -197,7 +194,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
           sx={{
             textTransform: 'none',
             fontSize: 12,
-                        borderRadius: 1,
+            borderRadius: 1,
             borderColor: theme.palette.divider,
             color: theme.palette.text.secondary,
             px: 1.5,
@@ -213,7 +210,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
           sx={{
             textTransform: 'none',
             fontSize: 12,
-                        borderRadius: 1,
+            borderRadius: 1,
             borderColor: theme.palette.divider,
             color: theme.palette.text.secondary,
             px: 1.5,

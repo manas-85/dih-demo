@@ -56,12 +56,13 @@ export interface ProgressEventData {
 
 export interface ResultCardTicket {
   id: string;
+  ticket_id: string;
   summary: string;
-  status: string;
-  priority: string;
-  assignee: string;
-  location: string;
-  updated: string;
+  current_status_name: string;
+  priority_name?: string;
+  ticket_type_name?: string;
+  created_by_user_name?: string;
+  updated_at: string;
 }
 
 export interface ResultCardEventData {
