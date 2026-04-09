@@ -14,11 +14,12 @@ import { alpha } from '@mui/system/colorManipulator';
 import Camera01Icon from '@untitled-ui/icons-react/build/esm/Camera01';
 import { RouterLink } from 'src/components/router-link';
 import ChevronDownIcon from '@untitled-ui/icons-react/build/esm/ChevronDown';
-import { Chip, Menu, MenuItem, Skeleton, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
+import { Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, Menu, MenuItem, Select, Skeleton } from '@mui/material';
+import type { SelectChangeEvent } from '@mui/material/Select';
 import { paths } from 'src/paths';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPenToSquare } from '@fortawesome/pro-regular-svg-icons';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { GetUserDetailsResponse, UpdateUserRequest, Workspace, WorkspaceChange } from '@/types/user';
@@ -29,11 +30,39 @@ import Autocomplete from '@mui/material/Autocomplete';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { useUpdateUserDetails, useDeleteUser } from '@/lib/hooks/use-user-details';
 import { USER_DETAILS_MESSAGES } from '@/lib/constants/profile-messages';
+import { rolesApi } from '@/app/api/roles';
+import type { RoleDTO } from '@/types/role';
 
 // Module-level cache to persist across component remounts
 const downloadedProfilePictures = new Map<string, string>();
 // Track ongoing downloads to prevent duplicate requests
 const ongoingDownloads = new Map<string, Promise<string>>();
+
+const readOnlyFieldSx = {
+  flexGrow: 1,
+  '&.MuiFormControl-root': {
+    pointerEvents: 'none',
+  },
+  '& .MuiOutlinedInput-notchedOutline': {
+    borderStyle: 'dashed',
+  },
+  '&.MuiTextField-root .MuiInputBase-root': {
+    borderColor: 'transparent',
+  },
+  '&.MuiTextField-root .MuiInputBase-root:hover': {
+    borderColor: 'neutral.200',
+  },
+} as const;
+
+const editableFieldSx = {
+  flexGrow: 1,
+  '& .MuiOutlinedInput-notchedOutline': {
+    borderStyle: 'dashed',
+  },
+  '&.MuiTextField-root .MuiInputBase-root:hover': {
+    borderColor: 'neutral.200',
+  },
+} as const;
 
 interface UserGeneralSettingsProps {
   user?: GetUserDetailsResponse | null;
@@ -67,6 +96,8 @@ export const UserGeneralSettings = ({
   const [isUploadingFile, setIsUploadingFile] = useState<boolean>(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  const [roles, setRoles] = useState<RoleDTO[]>([]);
+  const [isRolesLoading, setIsRolesLoading] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { showSnackbar } = useUI();
@@ -86,10 +117,18 @@ export const UserGeneralSettings = ({
     jobTitle: '',
     team: '',
     phoneNo: '',
+    roleId: null,
     profilePicture: '',
     workspaces: [],
     isSystemAdmin: false,
   };
+  const selectedWorkspaceIds = (formData.workspaces as number[]) || [];
+  const workspaceById = useMemo(() => new Map(workspaces.map(workspace => [workspace.id, workspace])), [workspaces]);
+  const selectedWorkspaceIdSet = useMemo(() => new Set(selectedWorkspaceIds), [selectedWorkspaceIds]);
+  const selectedWorkspaceOptions = useMemo(
+    () => workspaces.filter(workspace => selectedWorkspaceIdSet.has(workspace.id)),
+    [workspaces, selectedWorkspaceIdSet]
+  );
 
   const handleClose = () => {
     setAnchorEl(null);
@@ -138,12 +177,56 @@ export const UserGeneralSettings = ({
   };
 
   useEffect(() => {
-    // Only download if user has a profile picture and no new file has been selected
-    if (user?.profilePicture && !propHasNewFileSelected) {
-      downloadProfilePicture(user.profilePicture);
-    }
+    let isActive = true;
+
+    const fetchRoles = async () => {
+      try {
+        setIsRolesLoading(true);
+        const response = await rolesApi.getRoles();
+        if (isActive) {
+          setRoles(response);
+        }
+      } catch (error) {
+        if (isActive) {
+          showSnackbar('error', 'Failed to load roles');
+        }
+      } finally {
+        if (isActive) {
+          setIsRolesLoading(false);
+        }
+      }
+    };
+
+    fetchRoles();
+
+    return () => {
+      isActive = false;
+    };
+  }, [showSnackbar]);
+
+  useEffect(() => {
+    let isActive = true;
+
+    const loadProfilePicture = async () => {
+      // Only download if user has a profile picture and no new file has been selected
+      if (user?.profilePicture && !propHasNewFileSelected) {
+        try {
+          await downloadProfilePicture(user.profilePicture);
+        } catch (error) {
+          if (isActive) {
+            showSnackbar('error', USER_DETAILS_MESSAGES.UPLOAD_ERROR);
+          }
+        }
+      }
+    };
+
+    loadProfilePicture();
+
+    return () => {
+      isActive = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.profilePicture, propHasNewFileSelected]);
+  }, [user?.profilePicture, propHasNewFileSelected, showSnackbar]);
 
   const handleSave = async () => {
     if (!user?.id) {
@@ -183,8 +266,9 @@ export const UserGeneralSettings = ({
 
       onEditChange?.(false);
       handleClose();
-    } catch (error: any) {
-      showSnackbar('error', error?.error?.error || USER_DETAILS_MESSAGES.UPDATE_ERROR);
+    } catch (error: unknown) {
+      const errorMessage = typeof error === 'object' && error !== null && 'error' in error ? (error as { error?: { error?: string } }).error?.error : undefined;
+      showSnackbar('error', errorMessage || USER_DETAILS_MESSAGES.UPDATE_ERROR);
     } finally {
       setIsSaving(false);
     }
@@ -201,6 +285,7 @@ export const UserGeneralSettings = ({
         lastName: user.lastName || '',
         jobTitle: user.jobTitle || '',
         team: user.team || '',
+        roleId: user.roleId || null,
         phoneNo: user.phoneNo || '',
         profilePicture: user.profilePicture || '',
         workspaces: user.workspaces || [],
@@ -234,25 +319,34 @@ export const UserGeneralSettings = ({
     });
   };
 
+  const handleRoleChange = (event: SelectChangeEvent<string>) => {
+    onFormDataChange?.({
+      ...formData,
+      roleId: event.target.value || null,
+    });
+  };
+
   // Helper function to calculate workspace changes
   const getWorkspaceChanges = (): WorkspaceChange[] => {
     if (!user?.workspaces) return [];
 
     const originalWorkspaces = user.workspaces;
     const currentWorkspaces = (formData.workspaces as number[]) || [];
+    const originalSet = new Set(originalWorkspaces);
+    const currentSet = new Set(currentWorkspaces);
 
     const changes: WorkspaceChange[] = [];
 
     // Find removed workspaces (in original but not in current)
-    originalWorkspaces.forEach(workspaceId => {
-      if (!currentWorkspaces.includes(workspaceId)) {
+    originalSet.forEach(workspaceId => {
+      if (!currentSet.has(workspaceId)) {
         changes.push({ id: workspaceId, isDeleted: true });
       }
     });
 
     // Find added workspaces (in current but not in original)
-    currentWorkspaces.forEach(workspaceId => {
-      if (!originalWorkspaces.includes(workspaceId)) {
+    currentSet.forEach(workspaceId => {
+      if (!originalSet.has(workspaceId)) {
         changes.push({ id: workspaceId, isDeleted: false });
       }
     });
@@ -260,7 +354,7 @@ export const UserGeneralSettings = ({
     return changes;
   };
 
-  const handleFileChange = async (event: any) => {
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files[0];
     if (file) {
       try {
@@ -523,21 +617,7 @@ export const UserGeneralSettings = ({
                                     label='First Name'
                                     name='fName'
                                     InputProps={{ readOnly: true }}
-                                    sx={{
-                                      flexGrow: 1,
-                                      '&.MuiFormControl-root': {
-                                        pointerEvents: isEdit ? 'auto' : 'none',
-                                      },
-                                      '& .MuiOutlinedInput-notchedOutline': {
-                                        borderStyle: isEdit ? 'solid' : 'dashed',
-                                      },
-                                      '&.MuiTextField-root .MuiInputBase-root': {
-                                        borderColor: isEdit ? '' : 'transparent',
-                                      },
-                                      '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                        borderColor: 'neutral.200',
-                                      },
-                                    }}
+                                    sx={readOnlyFieldSx}
                                   />
                                 )}
                               </>
@@ -554,15 +634,7 @@ export const UserGeneralSettings = ({
                                     label='First Name'
                                     name='fName'
                                     InputProps={{ readOnly: false }}
-                                    sx={{
-                                      flexGrow: 1,
-                                      '& .MuiOutlinedInput-notchedOutline': {
-                                        borderStyle: 'dashed',
-                                      },
-                                      '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                        borderColor: 'neutral.200',
-                                      },
-                                    }}
+                                    sx={editableFieldSx}
                                   />
                                 )}
                               </>
@@ -580,21 +652,7 @@ export const UserGeneralSettings = ({
                                     label='Last Name'
                                     name='lName'
                                     InputProps={{ readOnly: true }}
-                                    sx={{
-                                      flexGrow: 1,
-                                      '&.MuiFormControl-root': {
-                                        pointerEvents: isEdit ? 'auto' : 'none',
-                                      },
-                                      '& .MuiOutlinedInput-notchedOutline': {
-                                        borderStyle: isEdit ? 'solid' : 'dashed',
-                                      },
-                                      '&.MuiTextField-root .MuiInputBase-root': {
-                                        borderColor: isEdit ? '' : 'transparent',
-                                      },
-                                      '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                        borderColor: 'neutral.200',
-                                      },
-                                    }}
+                                    sx={readOnlyFieldSx}
                                   />
                                 )}
                               </>
@@ -611,15 +669,7 @@ export const UserGeneralSettings = ({
                                     label='Last Name'
                                     name='lName'
                                     InputProps={{ readOnly: false }}
-                                    sx={{
-                                      flexGrow: 1,
-                                      '& .MuiOutlinedInput-notchedOutline': {
-                                        borderStyle: 'dashed',
-                                      },
-                                      '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                        borderColor: 'neutral.200',
-                                      },
-                                    }}
+                                    sx={editableFieldSx}
                                   />
                                 )}
                               </>
@@ -637,21 +687,7 @@ export const UserGeneralSettings = ({
                                     label='Email Address'
                                     name='email'
                                     InputProps={{ readOnly: true }}
-                                    sx={{
-                                      flexGrow: 1,
-                                      '&.MuiFormControl-root': {
-                                        pointerEvents: isEdit ? 'auto' : 'none',
-                                      },
-                                      '& .MuiOutlinedInput-notchedOutline': {
-                                        borderStyle: isEdit ? 'solid' : 'dashed',
-                                      },
-                                      '&.MuiTextField-root .MuiInputBase-root': {
-                                        borderColor: isEdit ? '' : 'transparent',
-                                      },
-                                      '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                        borderColor: 'neutral.200',
-                                      },
-                                    }}
+                                    sx={readOnlyFieldSx}
                                   />
                                 )}
                               </>
@@ -667,15 +703,7 @@ export const UserGeneralSettings = ({
                                     label='Email Address'
                                     name='email'
                                     InputProps={{ readOnly: true }}
-                                    sx={{
-                                      flexGrow: 1,
-                                      '& .MuiOutlinedInput-notchedOutline': {
-                                        borderStyle: 'dashed',
-                                      },
-                                      '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                        borderColor: 'neutral.200',
-                                      },
-                                    }}
+                                    sx={editableFieldSx}
                                   />
                                 )}
                               </>
@@ -693,21 +721,7 @@ export const UserGeneralSettings = ({
                                     label='Phone Number *'
                                     name='phone'
                                     InputProps={{ readOnly: true }}
-                                    sx={{
-                                      flexGrow: 1,
-                                      '&.MuiFormControl-root': {
-                                        pointerEvents: isEdit ? 'auto' : 'none',
-                                      },
-                                      '& .MuiOutlinedInput-notchedOutline': {
-                                        borderStyle: isEdit ? 'solid' : 'dashed',
-                                      },
-                                      '&.MuiTextField-root .MuiInputBase-root': {
-                                        borderColor: isEdit ? '' : 'transparent',
-                                      },
-                                      '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                        borderColor: 'neutral.200',
-                                      },
-                                    }}
+                                    sx={readOnlyFieldSx}
                                   />
                                 )}
                               </>
@@ -724,15 +738,7 @@ export const UserGeneralSettings = ({
                                     label='Phone Number *'
                                     name='phone'
                                     InputProps={{ readOnly: false }}
-                                    sx={{
-                                      flexGrow: 1,
-                                      '& .MuiOutlinedInput-notchedOutline': {
-                                        borderStyle: 'dashed',
-                                      },
-                                      '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                        borderColor: 'neutral.200',
-                                      },
-                                    }}
+                                    sx={editableFieldSx}
                                   />
                                 )}
                               </>
@@ -841,21 +847,7 @@ export const UserGeneralSettings = ({
                                   label='Employee ID'
                                   name='employeeID'
                                   InputProps={{ readOnly: true }}
-                                  sx={{
-                                    flexGrow: 1,
-                                    '&.MuiFormControl-root': {
-                                      pointerEvents: isEdit ? 'auto' : 'none',
-                                    },
-                                    '& .MuiOutlinedInput-notchedOutline': {
-                                      borderStyle: isEdit ? 'solid' : 'dashed',
-                                    },
-                                    '&.MuiTextField-root .MuiInputBase-root': {
-                                      borderColor: isEdit ? '' : 'transparent',
-                                    },
-                                    '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                      borderColor: 'neutral.200',
-                                    },
-                                  }}
+                                  sx={readOnlyFieldSx}
                                 />
                               )}
                             </>
@@ -871,15 +863,7 @@ export const UserGeneralSettings = ({
                                   label='Employee ID'
                                   name='employeeID'
                                   InputProps={{ readOnly: false }}
-                                  sx={{
-                                    flexGrow: 1,
-                                    '& .MuiOutlinedInput-notchedOutline': {
-                                      borderStyle: 'dashed',
-                                    },
-                                    '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                      borderColor: 'neutral.200',
-                                    },
-                                  }}
+                                  sx={editableFieldSx}
                                 />
                               )}
                             </>
@@ -897,21 +881,7 @@ export const UserGeneralSettings = ({
                                   label='Job Title'
                                   name='role'
                                   InputProps={{ readOnly: true }}
-                                  sx={{
-                                    flexGrow: 1,
-                                    '&.MuiFormControl-root': {
-                                      pointerEvents: isEdit ? 'auto' : 'none',
-                                    },
-                                    '& .MuiOutlinedInput-notchedOutline': {
-                                      borderStyle: isEdit ? 'solid' : 'dashed',
-                                    },
-                                    '&.MuiTextField-root .MuiInputBase-root': {
-                                      borderColor: isEdit ? '' : 'transparent',
-                                    },
-                                    '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                      borderColor: 'neutral.200',
-                                    },
-                                  }}
+                                  sx={readOnlyFieldSx}
                                 />
                               )}
                             </>
@@ -928,16 +898,55 @@ export const UserGeneralSettings = ({
                                   label='Job Title'
                                   name='role'
                                   InputProps={{ readOnly: false }}
-                                  sx={{
-                                    flexGrow: 1,
-                                    '& .MuiOutlinedInput-notchedOutline': {
-                                      borderStyle: 'dashed',
-                                    },
-                                    '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                      borderColor: 'neutral.200',
-                                    },
-                                  }}
+                                  sx={editableFieldSx}
                                 />
+                              )}
+                            </>
+                          )}
+                        </Grid>
+
+                        <Grid lg={6} md={12} xs={12}>
+                          {!isEdit && (
+                            <>
+                              {loading ? (
+                                <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '495px' }} />
+                              ) : (
+                                <TextField
+                                  fullWidth
+                                  defaultValue={user?.roleName || roles.find(role => role.id === user?.roleId)?.name || ''}
+                                  label='Role'
+                                  name='roleId'
+                                  InputProps={{ readOnly: true }}
+                                  sx={readOnlyFieldSx}
+                                />
+                              )}
+                            </>
+                          )}
+                          {isEdit && (
+                            <>
+                              {loading ? (
+                                <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '495px' }} />
+                              ) : (
+                                <FormControl fullWidth>
+                                  <InputLabel id='user-role-select-label'>Role</InputLabel>
+                                  <Select
+                                    labelId='user-role-select-label'
+                                    value={formData.roleId || ''}
+                                    label='Role'
+                                    name='roleId'
+                                    onChange={handleRoleChange}
+                                    disabled={isRolesLoading}
+                                  >
+                                    <MenuItem value=''>
+                                      <em>None</em>
+                                    </MenuItem>
+                                    {roles.map(role => (
+                                      <MenuItem key={role.id} value={role.id}>
+                                        {role.name}
+                                      </MenuItem>
+                                    ))}
+                                  </Select>
+                                </FormControl>
                               )}
                             </>
                           )}
@@ -1030,15 +1039,7 @@ export const UserGeneralSettings = ({
                                   value={formData.team}
                                   onChange={e => handleInputChange('team', e.target.value)}
                                   InputProps={{ readOnly: false }}
-                                  sx={{
-                                    flexGrow: 1,
-                                    '& .MuiOutlinedInput-notchedOutline': {
-                                      borderStyle: 'dashed',
-                                    },
-                                    '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                      borderColor: 'neutral.200',
-                                    },
-                                  }}
+                                  sx={editableFieldSx}
                                 />
                               )}
                             </>
@@ -1059,7 +1060,7 @@ export const UserGeneralSettings = ({
                                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, minHeight: 40, alignItems: 'center' }}>
                                     {user?.workspaces && user.workspaces.length > 0 ? (
                                       user.workspaces.map(workspaceId => {
-                                        const workspace = workspaces.find(w => w.id === workspaceId);
+                                        const workspace = workspaceById.get(workspaceId);
                                         return workspace ? (
                                           <Chip
                                             key={workspaceId}
@@ -1103,10 +1104,10 @@ export const UserGeneralSettings = ({
                                     multiple
                                     options={workspaces}
                                     getOptionLabel={option => option.name}
-                                    value={workspaces.filter(workspace => (formData.workspaces as number[])?.includes(workspace.id))}
+                                    value={selectedWorkspaceOptions}
                                     onChange={(event, newValue) => {
-                                      const selectedWorkspaceIds = newValue?.map(workspace => workspace.id) || [];
-                                      handleWorkspaceChange(selectedWorkspaceIds);
+                                      const nextSelectedWorkspaceIds = newValue?.map(workspace => workspace.id) || [];
+                                      handleWorkspaceChange(nextSelectedWorkspaceIds);
                                     }}
                                     disabled={!isCurrentUserSystemAdmin}
                                     renderTags={(value, getTagProps) =>
