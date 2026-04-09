@@ -473,6 +473,18 @@ const Page = () => {
     return result;
   }, [sectionFieldsBySection]);
 
+  // O(1) index lookup for user-defined fields during render
+  const userDefinedFieldIndexMap = useMemo(() => {
+    const fieldIndexMap = new Map<string, number>();
+
+    userDefinedFields.forEach((field, index) => {
+      const mapKey = `${field.name}::${field.instanceNumber ?? 1}`;
+      fieldIndexMap.set(mapKey, index);
+    });
+
+    return fieldIndexMap;
+  }, [userDefinedFields]);
+
   /** Builds a name-keyed lookup map from a field array for O(1) access during payload construction. */
   const createFieldLookupMap = (fields: FieldsMapper[]) => {
     return fields.reduce(
@@ -1746,10 +1758,12 @@ const Page = () => {
                                           <Stack spacing={2}>
                                             <Grid container spacing={3}>
                                               {instanceFields.map((field, fieldIndex) => {
-                                                // Calculate the global index for this field
-                                                const globalIndex = userDefinedFields.findIndex(
-                                                  f => f.name === field.name && f.instanceNumber === field.instanceNumber
-                                                );
+                                                const globalIndex =
+                                                  userDefinedFieldIndexMap.get(`${field.name}::${field.instanceNumber ?? 1}`) ?? -1;
+
+                                                if (globalIndex < 0) {
+                                                  return null;
+                                                }
 
                                                 return (
                                                   <React.Fragment key={`${section.id}-${field.id}-instance-${instanceNumber}-${fieldIndex}`}>
