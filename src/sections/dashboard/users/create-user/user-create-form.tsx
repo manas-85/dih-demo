@@ -26,6 +26,11 @@ import { WorkspacesApiInstance } from '@/app/api/workspaces';
 import { rolesApi } from '@/app/api/roles';
 import { RoleDTO } from '@/types/role';
 
+/**
+ * Module: UserCreateForm
+ * Collects and validates new user details, loads role/workspace options,
+ * and submits user-creation requests for the dashboard user-management flow.
+ */
 interface Values {
   email: string;
   // systemDefined: boolean;
@@ -54,6 +59,9 @@ interface UserCreateFormProps {
   isSubmitting?: boolean;
 }
 
+/**
+ * Imperative form API exposed to parent containers for external submit/reset control.
+ */
 export interface UserCreateFormRef {
   submitForm: () => void;
   resetForm: (retainFields?: { role?: boolean; roleId?: boolean; workspace?: boolean }) => void;
@@ -105,7 +113,13 @@ const validationSchema = Yup.object({
   sendInvite: Yup.boolean(),
 });
 
+/**
+ * Client-side user creation form with inline validation and async option loading.
+ *
+ * @param props - Optional callbacks for cancel and submit orchestration.
+ */
 export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>(({ handleCancel, onFormSubmit, isSubmitting = false }, ref) => {
+  // ── Navigation & Async State ─────────────────────────────────────────────
   const router = useRouter();
   const loading = useLoadingDelay(1000);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -115,6 +129,7 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
   const [rolesLoading, setRolesLoading] = useState(true);
   const hasFetchedRoles = useRef(false);
 
+  // ── Initial Data Fetching ────────────────────────────────────────────────
   // Fetch workspaces on component mount
   useEffect(() => {
     // Prevent duplicate calls
@@ -189,6 +204,7 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     };
   }, []);
 
+  // ── Form State & Submission ──────────────────────────────────────────────
   const formik = useFormik({
     initialValues,
     validationSchema,
@@ -196,7 +212,8 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     validateOnBlur: true,
     onSubmit: async (values, helpers): Promise<void> => {
       try {
-        // Check for duplicate email
+        // Keep duplicate detection normalization identical to field-level validation
+        // so submit-time checks match what the user sees while typing.
         const normalizedEmail = values.email.trim().toLowerCase();
         const isDuplicateEmail = normalizedEmail.length > 0 && existingEmailSet.has(normalizedEmail);
 
@@ -239,7 +256,7 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     },
     resetForm: (retainFields?: { role?: boolean; roleId?: boolean; workspace?: boolean }) => {
       if (retainFields) {
-        // Store current values for fields to retain
+        // Cache selected values before reset so partial reset preserves cross-field defaults.
         const retainRole = retainFields.role || retainFields.roleId;
         const currentRoleId = retainRole ? formik.values.roleId : initialValues.roleId;
         const currentWorkspace = retainFields.workspace ? formik.values.workspace : initialValues.workspace;
@@ -262,6 +279,7 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     isFormValid: isFormValid,
   }));
 
+  // ── Dialog State ─────────────────────────────────────────────────────────
   const [isOpen, setIsOpen] = React.useState(false);
   const [isHeader, setHeader] = React.useState<string>('');
 
@@ -275,7 +293,8 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     if (value !== undefined) {
       switch (isHeader) {
         case 'Workspace': {
-          // Find the workspace object by name and add it to the array
+          // Resolve the selected label back to its source object so persisted form state
+          // always stores the canonical id/name pair returned by the API.
           const workspaceToAdd = workspaces.find(w => w.name === value);
           if (workspaceToAdd && !formik.values.workspace.find(w => w.id === workspaceToAdd.id)) {
             formik.setFieldValue('workspace', [...formik.values.workspace, workspaceToAdd]);
@@ -289,6 +308,7 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     }
   };
 
+  // ── Derived Validation State ─────────────────────────────────────────────
   const normalizedEmail = formik.values.email.trim().toLowerCase();
   const isDuplicateEmail = normalizedEmail.length > 0 && existingEmailSet.has(normalizedEmail);
 
@@ -301,6 +321,7 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     !isDuplicateEmail &&
     formik.isValid;
 
+  // ── Render ───────────────────────────────────────────────────────────────
   return (
     <>
       <form onSubmit={formik.handleSubmit}>

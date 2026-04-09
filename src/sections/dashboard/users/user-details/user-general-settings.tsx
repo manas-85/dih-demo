@@ -33,6 +33,11 @@ import { USER_DETAILS_MESSAGES } from '@/lib/constants/profile-messages';
 import { rolesApi } from '@/app/api/roles';
 import type { RoleDTO } from '@/types/role';
 
+/**
+ * Module: UserGeneralSettings
+ * Renders the user profile settings panel with edit flows for personal fields,
+ * role/workspace assignments, avatar upload, and destructive delete actions.
+ */
 // Module-level cache to persist across component remounts
 const downloadedProfilePictures = new Map<string, string>();
 // Track ongoing downloads to prevent duplicate requests
@@ -78,6 +83,10 @@ interface UserGeneralSettingsProps {
   onFormDataChange?: (formData: UpdateUserRequest) => void;
 }
 
+/**
+ * Displays and edits a user's general profile settings.
+ * Integrates storage upload/download, role lookup, and guarded admin-only fields.
+ */
 export const UserGeneralSettings = ({
   user,
   workspaces = [],
@@ -91,6 +100,7 @@ export const UserGeneralSettings = ({
   formData: propFormData,
   onFormDataChange,
 }: UserGeneralSettingsProps) => {
+  // ── Local UI State & External Hooks ───────────────────────────────────────
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isUploadingFile, setIsUploadingFile] = useState<boolean>(false);
@@ -130,6 +140,7 @@ export const UserGeneralSettings = ({
     [workspaces, selectedWorkspaceIdSet]
   );
 
+  // ── Menu Actions ───────────────────────────────────────────────────────────
   const handleClose = () => {
     setAnchorEl(null);
   };
@@ -143,6 +154,7 @@ export const UserGeneralSettings = ({
     handleClose();
   };
 
+  // ── Data Loading & Cross-Remount Caching ──────────────────────────────────
   const downloadProfilePicture = async (profilePath: string) => {
     // Check module-level cache to prevent duplicate downloads across remounts
     if (downloadedProfilePictures.has(profilePath)) {
@@ -228,6 +240,7 @@ export const UserGeneralSettings = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.profilePicture, propHasNewFileSelected, showSnackbar]);
 
+  // ── Form Submission & Mutation Handlers ───────────────────────────────────
   const handleSave = async () => {
     if (!user?.id) {
       showSnackbar('error', USER_DETAILS_MESSAGES.USER_ID_NOT_FOUND);
@@ -244,7 +257,7 @@ export const UserGeneralSettings = ({
       const { workspaces, isSystemAdmin, ...otherFormData } = formData;
       const updateData = {
         ...otherFormData,
-        // Clean phone number by removing spaces and brackets
+        // Backend expects a normalized phone token; strip common formatting chars to avoid validation mismatches.
         phoneNo: otherFormData.phoneNo ? otherFormData.phoneNo.replace(/[\s\(\)\-]/g, '') : otherFormData.phoneNo,
         // Only include workspace changes if current user is system admin
         ...(isCurrentUserSystemAdmin && workspaceChanges.length > 0 && { workspaces: workspaceChanges }),
@@ -430,6 +443,7 @@ export const UserGeneralSettings = ({
     setIsDeleteModalOpen(false);
   };
 
+  // ── Render ────────────────────────────────────────────────────────────────
   return (
     <>
       <Grid container spacing={2}>
@@ -1087,6 +1101,7 @@ export const UserGeneralSettings = ({
                                       const nextSelectedWorkspaceIds = newValue?.map(workspace => workspace.id) || [];
                                       handleWorkspaceChange(nextSelectedWorkspaceIds);
                                     }}
+                                    // Non-admin editors can review assignments but cannot change authorization scope.
                                     disabled={!isCurrentUserSystemAdmin}
                                     renderTags={(value, getTagProps) =>
                                       value.map((option, index) => <Chip variant='outlined' label={option.name} {...getTagProps({ index })} key={option.id} />)
@@ -1096,6 +1111,7 @@ export const UserGeneralSettings = ({
                                         {...params}
                                         label='Workspaces'
                                         placeholder='Select workspaces'
+                                        // Keep rationale visible in-context so restricted users understand why input is locked.
                                         helperText={!isCurrentUserSystemAdmin ? 'Only system admins can update workspaces' : undefined}
                                       />
                                     )}
@@ -1153,6 +1169,7 @@ export const UserGeneralSettings = ({
                                       checked={formData.isSystemAdmin || false}
                                       onChange={e => handleCheckboxChange('isSystemAdmin', e.target.checked)}
                                       color='primary'
+                                      // Prevent privilege escalation from users who can edit profile fields but are not admins.
                                       disabled={!isCurrentUserSystemAdmin}
                                     />
                                     <Typography variant='body2' sx={{ marginLeft: 1 }}>
