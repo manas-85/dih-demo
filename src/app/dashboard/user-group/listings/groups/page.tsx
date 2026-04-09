@@ -47,15 +47,7 @@ import {
 import CloseIcon from '@mui/icons-material/Close';
 import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faEllipsisStrokeVertical,
-  faFileExport,
-  faPlus,
-  faTableColumns,
-  faBars,
-  faMagnifyingGlass,
-  faTrash,
-} from '@fortawesome/pro-light-svg-icons';
+import { faEllipsisStrokeVertical, faFileExport, faPlus, faTableColumns, faBars, faMagnifyingGlass, faTrash } from '@fortawesome/pro-light-svg-icons';
 import { paths } from 'src/paths';
 import { padding } from '@mui/system';
 import { useRouter } from 'src/lib/hooks/use-router';
@@ -64,12 +56,7 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import {
-  StyledDataGrid,
-  CustomNoResultOverlay,
-  CustomNoRowsOverlay,
-  formatCustomCompleteDate,
-} from 'src/custom-components/reusable-functions/functions';
+import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay, formatCustomCompleteDate } from 'src/custom-components/reusable-functions/functions';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { AdminPermissionGuard } from 'src/components/guards/admin-permission-guard';
 
@@ -254,14 +241,14 @@ const Page = () => {
   const [selectedUsersCount, setSelectedUsersCount] = useState<number>(0);
 
   function handleAssigneeToggle(assignee: string) {
-    setSelectedAssignee((prevSelectedAssignee) => {
+    setSelectedAssignee(prevSelectedAssignee => {
       let updatedSelectedAssignee = [...prevSelectedAssignee];
 
       if (prevSelectedAssignee.includes(assignee)) {
-        setSelectedUsersCount((prevCount) => prevCount - 1);
-        updatedSelectedAssignee = prevSelectedAssignee.filter((selected) => selected !== assignee);
+        setSelectedUsersCount(prevCount => prevCount - 1);
+        updatedSelectedAssignee = prevSelectedAssignee.filter(selected => selected !== assignee);
       } else {
-        setSelectedUsersCount((prevCount) => prevCount + 1);
+        setSelectedUsersCount(prevCount => prevCount + 1);
         updatedSelectedAssignee.push(assignee);
       }
       const allAssigneesSelected = updatedSelectedAssignee.length === yourAssigneesArray.length;
@@ -276,7 +263,7 @@ const Page = () => {
       setSelectedAssignee([]);
       setSelectedUsersCount(0);
     } else {
-      const allUserNames = yourAssigneesArray.map((user) => user.name);
+      const allUserNames = yourAssigneesArray.map(user => user.name);
       setSelectedAssignee(allUserNames);
       setSelectedUsersCount(allUserNames.length);
     }
@@ -308,7 +295,7 @@ const Page = () => {
   const handleClose = () => {
     setAnchorProjectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
   };
@@ -324,16 +311,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={250}
-              />
+              <Skeleton animation='wave' variant='rounded' width={250} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 GROUP NAME
               </Typography>
             )}
@@ -343,11 +323,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={200}
-            />
+            <Skeleton animation='wave' variant='rounded' width={200} />
           ) : (
             <Box
               sx={{
@@ -384,16 +360,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={150}
-              />
+              <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 USERS
               </Typography>
             )}
@@ -403,11 +372,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={130}
-            />
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : (
             <Box
               sx={{
@@ -439,16 +404,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={200}
-              />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 MODIFIED ON
               </Typography>
             )}
@@ -458,11 +416,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={180}
-            />
+            <Skeleton animation='wave' variant='rounded' width={180} />
           ) : (
             <Tooltip title={params.value}>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{params.value}</span>
@@ -483,16 +437,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={200}
-              />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 DESCRIPTION
               </Typography>
             )}
@@ -502,11 +449,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={180}
-            />
+            <Skeleton animation='wave' variant='rounded' width={180} />
           ) : (
             <Tooltip title={params.value}>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{params.value}</span>
@@ -533,24 +476,16 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={30}
-              height={30}
-            />
+            <Skeleton animation='wave' variant='rounded' width={30} height={30} />
           ) : (
             <IconButton
-              aria-label="project-menu"
+              aria-label='project-menu'
               sx={{ width: '34px' }}
-              onClick={(e) => {
+              onClick={e => {
                 handleProjectBtn(e, params.row.id);
               }}
             >
-              <FontAwesomeIcon
-                icon={faEllipsisStrokeVertical}
-                fontSize="18px"
-              />
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
           )}
         </>
@@ -579,7 +514,7 @@ const Page = () => {
           <StyledDataGrid
             rows={rows}
             columns={columns}
-            density="standard"
+            density='standard'
             sx={dataGridStylesListView}
             pagination={showPagination}
             initialState={{
@@ -626,10 +561,9 @@ const Page = () => {
               } as any,
               columnsPanel: {
                 sx: {
-                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                    {
-                      display: 'none',
-                    },
+                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                    display: 'none',
+                  },
                 },
               },
             }}
@@ -660,18 +594,16 @@ const Page = () => {
             //     },
             //   },
             // }}
-            onRowSelectionModelChange={(newRowSelectionModel) => {
+            onRowSelectionModelChange={newRowSelectionModel => {
               {
-                newRowSelectionModel.length > 0
-                  ? setRowSelectionModel(true)
-                  : setRowSelectionModel(false);
+                newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
               }
             }}
           />
         </div>
       </Card>
       <Menu
-        id="project-menu"
+        id='project-menu'
         anchorEl={anchorProjectBtn}
         open={openProjectBtn}
         onClose={() => {
@@ -708,67 +640,46 @@ const Page = () => {
         drawerWidth={600}
         actionButton={
           <>
-            <Button
-              onClick={userModalClose}
-              variant="text"
-              sx={{ color: 'inherit' }}
-            >
+            <Button onClick={userModalClose} variant='text' sx={{ color: 'inherit' }}>
               Cancel
             </Button>
             <Button
               onClick={() => {
                 userAssignCloseOpen();
               }}
-              variant="contained"
+              variant='contained'
             >
               Continue
             </Button>
           </>
         }
         content={
-          <Box
-            component="form"
-            sx={{ flexGrow: 1, height: 'auto' }}
-          >
-            <Typography
-              variant="subtitle1"
-              mb={1}
-            >
+          <Box component='form' sx={{ flexGrow: 1, height: 'auto' }}>
+            <Typography variant='subtitle1' mb={1}>
               Group Name
             </Typography>
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              mb={1.5}
-            >
+            <Typography variant='body2' color='text.secondary' mb={1.5}>
               Type a name to create a new group
             </Typography>
             <TextField
               fullWidth
               required
-              label="Group Name"
-              name="gname"
+              label='Group Name'
+              name='gname'
               sx={{
                 mb: 3,
               }}
             />
-            <Typography
-              variant="subtitle1"
-              mb={1}
-            >
+            <Typography variant='subtitle1' mb={1}>
               Description
             </Typography>
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              mb={1.5}
-            >
+            <Typography variant='body2' color='text.secondary' mb={1.5}>
               Type a description to create a new group
             </Typography>
             <TextField
               fullWidth
-              label="Description"
-              name="description"
+              label='Description'
+              name='description'
               multiline
               rows={3}
               sx={{
@@ -783,24 +694,18 @@ const Page = () => {
         isOpen={openAssign}
         onClose={userAssignClose}
         title={'Users & Groups'}
-        subTitle={'Select Users'}
+        subTitle={'Select Groups'}
         drawerWidth={600}
         actionButton={
           <>
-            <Button
-              onClick={userAssignClose}
-              variant="text"
-              sx={{ color: 'inherit' }}
-            >
+            <Button onClick={userAssignClose} variant='text' sx={{ color: 'inherit' }}>
               Back
             </Button>
             <Button
               onClick={() => {
-                userAssignClose(),
-                  userModalClose(),
-                  showSnackbar('success', 'Group created successfully');
+                (userAssignClose(), userModalClose(), showSnackbar('success', 'Group created successfully'));
               }}
-              variant="contained"
+              variant='contained'
             >
               Save
             </Button>
@@ -808,19 +713,16 @@ const Page = () => {
         }
         content={
           <>
-            <Box
-              component="form"
-              sx={{ flexGrow: 1, height: 'auto' }}
-            >
+            <Box component='form' sx={{ flexGrow: 1, height: 'auto' }}>
               <OutlinedInput
-                defaultValue=""
+                defaultValue=''
                 fullWidth
-                placeholder="Search User"
+                placeholder='Search User'
                 sx={{
                   mb: 2,
                 }}
                 startAdornment={
-                  <InputAdornment position="start">
+                  <InputAdornment position='start'>
                     <SvgIcon>
                       <SearchMdIcon />
                     </SvgIcon>
@@ -833,16 +735,16 @@ const Page = () => {
                     width: '100%',
                     height: '100%',
                     '& .simplebar-scrollbar:before': {
-                      background: (theme) => theme.palette.neutral[400],
+                      background: theme => theme.palette.neutral[400],
                     },
                   }}
                 >
                   <Stack
-                    alignItems="center"
-                    direction="row"
+                    alignItems='center'
+                    direction='row'
                     spacing={1}
-                    minWidth="100%"
-                    maxWidth="fit-content"
+                    minWidth='100%'
+                    maxWidth='fit-content'
                     sx={{
                       height: '70px',
                       marginBottom: '10px',
@@ -860,7 +762,7 @@ const Page = () => {
                         }}
                       >
                         <IconButton
-                          aria-label="close"
+                          aria-label='close'
                           onClick={() => handleAssigneeToggle(assignee)}
                           sx={{
                             position: 'absolute',
@@ -890,11 +792,7 @@ const Page = () => {
                           }}
                         >
                           <Avatar {...stringAvatar(assignee as string)} />
-                          <Typography
-                            variant="caption"
-                            color="text.secondary"
-                            sx={{ fontSize: 12, textAlign: 'center' }}
-                          >
+                          <Typography variant='caption' color='text.secondary' sx={{ fontSize: 12, textAlign: 'center' }}>
                             {(assignee as string).split(' ')[0]}
                           </Typography>
                         </div>
@@ -907,46 +805,29 @@ const Page = () => {
             <Box>
               <Scrollbar
                 sx={{
-                  maxHeight:
-                    isSelectedAssignee.length > 0 ? 'calc(100vh - 268px)' : 'calc(100vh - 188px)',
+                  maxHeight: isSelectedAssignee.length > 0 ? 'calc(100vh - 268px)' : 'calc(100vh - 188px)',
                   '& .simplebar-content': {
                     height: '100%',
                   },
                   '& .simplebar-scrollbar:before': {
-                    background: (theme) => theme.palette.neutral[400],
+                    background: theme => theme.palette.neutral[400],
                   },
                 }}
               >
                 <List sx={{ pt: 0 }}>
-                  <Stack
-                    pr={0.5}
-                    pl={1.5}
-                    direction="row"
-                    justifyContent="space-between"
-                    alignItems="center"
-                    flexGrow={1}
-                    sx={{ borderRadius: '10px' }}
-                  >
-                    <Typography variant="subtitle2">
+                  <Stack pr={0.5} pl={1.5} direction='row' justifyContent='space-between' alignItems='center' flexGrow={1} sx={{ borderRadius: '10px' }}>
+                    <Typography variant='subtitle2'>
                       {selectAll
                         ? `${totalUsersCount} Users Selected`
                         : selectedUsersCount === 0
-                        ? `${totalUsersCount} Users`
-                        : `${selectedUsersCount} of ${totalUsersCount} Users Selected`}
+                          ? `${totalUsersCount} Users`
+                          : `${selectedUsersCount} of ${totalUsersCount} Users Selected`}
                     </Typography>
-                    <Checkbox
-                      size="small"
-                      checked={selectAll}
-                      onChange={handleSelectAll}
-                    />
+                    <Checkbox size='small' checked={selectAll} onChange={handleSelectAll} />
                   </Stack>
                   <Divider />
-                  {yourAssigneesArray.map((assignee) => (
-                    <ListItem
-                      key={assignee.id}
-                      divider
-                      sx={{ py: 0.5, px: 0.5 }}
-                    >
+                  {yourAssigneesArray.map(assignee => (
+                    <ListItem key={assignee.id} divider sx={{ py: 0.5, px: 0.5 }}>
                       <ListItemAvatar>
                         <Avatar {...stringAvatar(assignee.name)} />
                       </ListItemAvatar>
@@ -955,7 +836,7 @@ const Page = () => {
                         primary={
                           <Link
                             component={RouterLink}
-                            href=""
+                            href=''
                             sx={{
                               textDecoration: 'none',
                               fontSize: '14px',
@@ -977,7 +858,7 @@ const Page = () => {
                         }
                       />
                       <Checkbox
-                        size="small"
+                        size='small'
                         checked={isSelectedAssignee.includes(assignee.name)}
                         onChange={() => {
                           handleAssigneeToggle(assignee.name);
@@ -995,13 +876,9 @@ const Page = () => {
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor="error.main"
+        iconBackgroundColor='error.main'
         title={isRowLevelAction ? 'Delete Group' : 'Delete Group(s)'}
-        content={
-          isRowLevelAction
-            ? 'Are you sure you want to delete this group?'
-            : 'Are you sure you want to delete the selected group(s)?'
-        }
+        content={isRowLevelAction ? 'Are you sure you want to delete this group?' : 'Are you sure you want to delete the selected group(s)?'}
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
@@ -1011,10 +888,7 @@ const Page = () => {
           }, 1000);
         }}
         Button2={() => {
-          showSnackbar(
-            'success',
-            isRowLevelAction ? 'Group deleted successfully' : 'Group(s) deleted successfully'
-          );
+          showSnackbar('success', isRowLevelAction ? 'Group deleted successfully' : 'Group(s) deleted successfully');
           setDialogOpen(false);
           setTimeout(() => {
             setRowLevelAction(false);

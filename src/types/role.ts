@@ -28,14 +28,14 @@ export interface AssignUsersToRoleRequest {
 }
 
 export interface RoleUserDTO {
+  fullName?: string;
   id: string;
   name?: string;
   email?: string;
+  assignedAt?: string;
 }
 
 export interface PermissionDTO {
-  key: string;
-  name?: string;
-  description?: string;
-  module?: string;
+  moduleId: string;
+  permissions: string[];
 }
