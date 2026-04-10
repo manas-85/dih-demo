@@ -10,6 +10,10 @@ description:
 
 Generate fast, design-system-aligned mockups for feature requests while exploring multiple interaction patterns.
 
+## Design System Authority
+
+All mockups **MUST** comply with `docs/DESIGN_SPECIFICATION_GUIDELINE.md`. Before generating any iteration, read that file to pick up the latest tokens and component specs. The sections below summarize the most critical constraints — but the guideline is the canonical source.
+
 ## Inputs
 
 User provides a natural language UI request, for example:
@@ -27,8 +31,9 @@ For every request:
 3. Base outputs on:
    - MUI components and MUI X patterns used in this repo
    - Existing custom components under `src/custom-components/**`
-   - Existing theme/tokens from `src/theme/**`
+   - Existing theme/tokens from `src/lib/theme/**`
    - Layering rules from `docs/FOLDER_BLUEPRINT.md`
+   - **Design tokens and component specs from `docs/DESIGN_SPECIFICATION_GUIDELINE.md`**
 4. For each iteration include:
    - Mockup representation (component tree or TSX-style skeleton)
    - Design rationale in **under 100 words**
@@ -55,6 +60,168 @@ Minimum expected artifacts:
 5. `src/app/dashboard/ui-mockups/<feature>/page.tsx`
 
 If similarly named files already exist, update them safely instead of duplicating.
+
+## Design System Compliance (Mandatory)
+
+Every generated mockup must follow these token-level rules from the design specification:
+
+### Colors
+
+- **Brand palette**: Default preset is Dogwood Rose (`main: #DC0069`). Use `theme.palette.primary.*` — never hard-code brand hex values.
+- **Neutral palette**: Use `neutral[50]`–`neutral[900]` for text, backgrounds, borders, and UI chrome (see guideline §1.2).
+- **Semantic colors**: Success `#10B981`, Warning `#F79009`, Error `#F04438`, Info `#06AED4` — always via `theme.palette.{status}.*`.
+- **Surface colors**: Respect light/dark mode surface tokens (guideline §1.4). Use `theme.palette.background.*` and `theme.palette.text.*`.
+
+### Typography
+
+- **Font family**: Inter (primary), Roboto Mono (monospace). Loaded via `@fontsource/inter`.
+- **Type scale**: Follow the variant–size–weight mapping in guideline §2.2 exactly. Key rules:
+  - Page titles use `h2` (3rem, weight 500) via `NavInfo`.
+  - Section headers use `h3` (2.25rem, weight 700).
+  - Card headers use `h6` (1rem, weight 500).
+  - Body text uses `body1` (1rem) or `body2` (0.875rem).
+  - Buttons use weight 600, no uppercase transform.
+  - Column headers / overline text use weight 600, uppercase.
+- **Font weights**: Light 300, Regular 400, Medium 500, SemiBold 600, Bold 700.
+
+### Spacing, Shape & Elevation
+
+- **Spacing base**: 8px. All padding/margin/gap values must be multiples of 8 using `theme.spacing(n)`.
+- **Card content padding**: `32px 24px` (block / inline).
+- **Border radius**: Global 8px, Buttons 12px, Cards 20px, Inputs 8px, Rounded tabs 14px, DataGrid toolbar inputs 12px.
+- **Shadows**: Light mode `rgba(0,0,0,0.08)`, dark mode `rgba(0,0,0,0.24)`. Menu shadow: `0px 3px 14px 0px rgba(0,0,0,0.08)` + `1px solid #D2D6DB`.
+
+### Breakpoints & Responsive
+
+- `xs`: 0px, `sm`: 600px, `md`: 900px, `lg`: 1200px, `xl`: 1440px.
+- Sidebar toggles at `lg` (1200px). Sidebar: 280px open, 64px collapsed. Top nav: 60px.
+- Use responsive `sx` prop: `padding: { xs: 1, sm: 2, md: 3 }`.
+- Use `Grid2` for responsive column layouts: `<Grid xs={12} md={6}>`.
+
+### Component Specs
+
+Apply these exact values — do not deviate:
+
+| Component | Key Properties |
+|-----------|---------------|
+| **Buttons** | radius 12px, text-transform none, weight 600, sizes: small `6px 16px`, medium `8px 20px`, large `11px 24px` |
+| **Form Inputs** | variant `filled`, font 14px weight 500, radius 8px, border `neutral[200]` (light) / `neutral[700]` (dark), required asterisk `#F04438` |
+| **Cards** | radius 20px, content padding `32px 24px`, header padding `32px 24px 16px`, header title `h6`, subtitle `body2` |
+| **DataGrid** | header uppercase 12px weight 600, cell padding `11px 16px`, row hover `rgb(252,232,240)`, scrollbar 7px |
+| **Menus** | min-width 200px, shadow + `1px solid #D2D6DB`, item padding `6px 20px`, item min-height 36px |
+| **Tooltips** | white bg, text `#111927`, padding 12px, font 12px |
+| **Tabs** | font 14px weight 500, text-transform none, spacing `margin-left: 24px`, rounded variant: 88px min-width, 44px height, radius 14px |
+| **Dialogs** | radius 20px, max-width `sm` (600px), full width, stack with padding 3 |
+| **Drawers** | anchor right, default width 1000px, scrollable content, title + optional subtitle + action button |
+| **Toast** | bottom-right, `neutral[900]` at 80% opacity + `blur(6px)`, white text |
+| **SeverityPill** | background at palette alpha12, text color palette `main` (dark) or `dark` (light) |
+
+### Checkboxes
+
+Use the project's custom SVG checkbox icons (rounded rectangle stroke, `rx="5"`, `strokeWidth="2"`), not default MUI checkboxes. Default color: `primary`.
+
+### Iconography
+
+- **Preferred libraries** (in order): MUI Icons, FontAwesome Pro (solid/regular/light/thin), Untitled UI, custom SVGs.
+- **Sizing**: Small 18px (toolbar/DataGrid actions), Medium 24px (default/nav), Large 28–32px (stat cards/dialogs).
+- **Color**: Inherit from theme palette. Use `theme.palette.primary.main` for brand accent, `theme.palette.text.secondary` for muted chrome.
+
+## Interaction States (Mandatory)
+
+Every interactive element in mockups must account for these states:
+
+| State | Requirement |
+|-------|------------|
+| **Default** | Standard resting appearance |
+| **Hover** | Desktop-only. DataGrid rows: light pink `rgb(252,232,240)`. Tab hover: black text. |
+| **Disabled** | Reduced opacity, `pointer-events: none`. Buttons disable during loading. |
+| **Loading** | Buttons: `CircularProgress` + optional text. Page-level: centered `CircularProgress`. Data: `Skeleton` components. |
+| **Error** | DataGrid cells: `#FFE7E5` bg + `#FF2D1E` text. Form fields: `helperText` + `error` prop. Required asterisks: `#F04438`. |
+| **Empty** | `CustomNoRowsOverlay` with SVG illustration + "No records found" + optional description. |
+| **No Results** | `CustomNoResultOverlay` — "Sorry, no results found" + filter guidance. |
+
+## System Feedback States
+
+Include appropriate feedback in each mockup:
+
+- **Empty state**: Use existing overlay components (`CustomNoRowsOverlay`, `CustomNoMediaOverlay`, `CustomNoDocumentOverlay`, `CustomNoVideoOverlay`).
+- **Loading (page)**: Centered `CircularProgress` in `calc(100vh - 146px)` container.
+- **Loading (data)**: `Skeleton variant="rounded"` for async content.
+- **Error (page)**: `error.tsx` boundary with retry button.
+- **Error (component)**: `<ErrorBoundary>` wrapper with custom fallback.
+
+## Layout Architecture
+
+Mockups must follow the standard page anatomy:
+
+1. **Top Navigation Bar** (60px) — account button, notifications, search, tenant switcher
+2. **Breadcrumbs** — auto-generated from URL path
+3. **Tab Bar** (optional) — MUI `Tabs` with router integration
+4. **Toolbar / Action Bar** — `CustomToolbar` with search, create, filter, export, density controls
+5. **Content Area** — DataGrid, cards, forms, or detail views
+6. **Drawers / Dialogs** — Right-anchored drawers or centered dialogs
+
+### Layout Modes
+
+- **Vertical** (default): Left sidebar 280px + main content.
+- **Horizontal**: Top nav + full-width content.
+
+Default settings: `colorPreset: 'dogwoodRose'`, `contrast: 'high'`, `layout: 'vertical'`, `navColor: 'blend-in'`, `paletteMode: 'light'`, `stretch: true`.
+
+## DataGrid Toolbar (`CustomToolbar`)
+
+For list/grid page mockups, use the standard toolbar composition:
+
+| Feature | Prop | Notes |
+|---------|------|-------|
+| Search bar | `showSearchBar` | |
+| Create button | `showCreateButton` + `onCreateButtonClick` | |
+| Filter button | `showFilterButton` | |
+| Columns visibility | `GridToolbarColumnsButton` | Always present |
+| Density selector | `GridToolbarDensitySelector` | Always present |
+| Export | `GridToolbarExport` | Always present |
+| Refresh | `showRefreshButton` | |
+| Bulk update | `showBulkUpdate` | |
+| Approve / Reject | `showApproveButton` / `showRejectButton` | |
+
+## Form Patterns
+
+- **Primary pattern**: `useFormik` + Yup schema validation.
+- **Modern alternative**: `useForm` (React Hook Form) + `zodResolver`.
+- All form fields use MUI `TextField` with `variant="filled"`.
+- Error display: `error={!!(formik.touched.field && formik.errors.field)}` + `helperText`.
+- Success/error feedback via `toast.success()` / `toast.error()`.
+- Required field indicators: red asterisk `#F04438`.
+
+## Confirmation Dialog Pattern
+
+Destructive actions use a config-map approach:
+
+```
+DIALOG_CONFIG: {
+  delete:     { icon: faTrash,     color: 'error.main',   title: 'Delete {Entity}' }
+  deactivate: { icon: faUserSlash, color: 'warning.main', title: 'Deactivate {Entity}' }
+}
+```
+
+Each config supports singular/plural variants for single vs. bulk operations. Use `CustomDialog` (radius 20px, max-width `sm`).
+
+## Content Realism
+
+- **No Lorem Ipsum**. Use realistic data that reveals layout edge cases.
+- **Edge case testing**: Verify with longest possible strings — DataGrid cells use `text-overflow: ellipsis` with `overflow: hidden`.
+- **Motion**: Drawers slide from right, page changes use fade + NProgress bar, inputs transition border-color smoothly.
+- **Escape hatch**: Every flow must have a clear way to go back, cancel, or close.
+
+## Accessibility (Mandatory)
+
+| Requirement | Standard |
+|-------------|----------|
+| Color contrast | WCAG 2.1 AA — minimum 4.5:1 for normal text |
+| Touch targets | Minimum 44x44px for interactive elements |
+| Font smoothing | Anti-aliased |
+| Focus management | Visible focus indicators on interactive elements |
+| Keyboard navigation | Full keyboard support via MUI defaults |
 
 ## Human-Centric UX Principles (Mandatory)
 
@@ -171,24 +338,33 @@ Before finalizing, verify:
 - [ ] A final comparison table includes pros/cons.
 - [ ] Mockup files were actually created in the repository.
 - [ ] A local preview route exists and is shared with the user.
+- [ ] **Design tokens** (colors, spacing, radii, typography) match `docs/DESIGN_SPECIFICATION_GUIDELINE.md`.
+- [ ] **Component specs** (button sizes, input variants, card padding, DataGrid styling) follow guideline values exactly.
+- [ ] **Interaction states** (hover, disabled, loading, error, empty) are addressed.
+- [ ] **Accessibility** requirements (contrast, touch targets, focus indicators) are met.
+- [ ] **Realistic content** is used — no Lorem Ipsum.
 
 ## Recommended Building Blocks
 
 Prefer these building blocks when relevant:
 
-- Layout: `Box`, `Stack`, `Grid`, `Card`, `Paper`, `Container`
-- Form: `TextField`, `Select`, `Autocomplete`, `FormControl`, `FormHelperText`
+- Layout: `Box`, `Stack`, `Grid2`, `Card` (radius 20px), `Paper`, `Container`
+- Form: `TextField` (variant `filled`), `Select`, `Autocomplete`, `FormControl`, `FormHelperText`
 - Wizard patterns: `Stepper`, `Step`, `StepLabel`, `Tabs`, `Timeline`
-- Data-heavy screens: `DataGridPremium` plus existing custom DataGrid wrappers
-- Feedback: `Alert`, `Snackbar`, `Dialog`, loading/skeleton states
+- Data-heavy screens: `DataGridPremium` plus existing custom DataGrid wrappers, `CustomToolbar`
+- Feedback: `Alert`, `Snackbar`, `CustomDialog` (radius 20px), loading/skeleton states, `SeverityPill`
+- Overlays: `CustomDrawer` (right-anchored, 1000px), `CustomDialog`
+- Status: `SeverityPill` for status badges
+- Icons: MUI Icons (primary), FontAwesome Pro, Untitled UI
+- Empty states: `CustomNoRowsOverlay`, `CustomNoResultOverlay`
+- Toast: `react-hot-toast` (bottom-right, dark backdrop)
 
 ## Example (Compressed)
 
 User request: "I need a wizard with a multi-step form for onboarding users."
 
-- Iteration 1: Linear `Stepper` with strict step validation and final review step.
-- Iteration 2: Left-side step navigation + right-side editable form panel with draft autosave.
-- Iteration 3: Tabbed sections with completion badges and persistent summary drawer.
+- Iteration 1: Linear `Stepper` with strict step validation and final review step. Card (radius 20px) wraps each step. Buttons (radius 12px, weight 600) for navigation. `TextField variant="filled"` for all inputs.
+- Iteration 2: Left-side step navigation + right-side editable form panel with draft autosave. Split layout via `Grid2 xs={12} md={4}` / `md={8}`. Progress indicators using `SeverityPill`.
+- Iteration 3: Tabbed sections with completion badges and persistent summary drawer (`CustomDrawer`, 1000px). `Tabs` with 14px font, no text-transform.
 
 Each iteration should provide TSX-style structure plus a short rationale and then a pros/cons comparison.
-```
