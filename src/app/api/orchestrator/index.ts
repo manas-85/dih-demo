@@ -85,6 +85,7 @@ class OrchestratorApi {
         headers,
         body: JSON.stringify({ conversation_id: conversationId, message }),
         signal: connectController.signal,
+        openWhenHidden: true,
 
         async onopen(response) {
           // Clear the connection timeout once headers arrive.
