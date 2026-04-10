@@ -11,8 +11,20 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRadar, faCamera, faTrash, faCheckCircle } from '@fortawesome/pro-light-svg-icons';
 import { getJwtToken } from 'src/lib/utils/api-helpers';
 
+/**
+ * Module: Assets Detection Page
+ * Client-side dashboard page for uploading an asset image and displaying
+ * AI-extracted asset metadata returned by the vision upload endpoint.
+ */
+/**
+ * Renders the Assets Detection dashboard workflow.
+ * Handles image upload, API processing state, and extracted result presentation.
+ */
 const Page = () => {
+  // Register page-specific top navigation metadata in the shared dashboard UI context.
   const { setComponent } = useUI<UiContextType>();
+
+  // ── Local State & Refs ──────────────────────────────────
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [results, setResults] = useState<any>(null);
@@ -23,6 +35,7 @@ const Page = () => {
     setComponent(<NavInfo title='Assets Detection' showProjectInfo={false} />);
   }, [setComponent]);
 
+  // ── Handlers ────────────────────────────────────────────
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -42,7 +55,7 @@ const Page = () => {
     };
     reader.readAsDataURL(file);
 
-    // Auto-process image with real API
+    // Process immediately after selection to keep this flow single-step for users.
     setIsProcessing(true);
     try {
       const formData = new FormData();
@@ -68,6 +81,7 @@ const Page = () => {
       const result = await response.json();
 
       if (result.results && result.results.length > 0) {
+        // Backend returns a list; this UI is intentionally scoped to the primary detected asset.
         setResults(result.results[0].extracted_data);
       }
     } catch (err: any) {
@@ -82,10 +96,12 @@ const Page = () => {
     setResults(null);
     setError(null);
     if (fileInputRef.current) {
+      // Reset native input value so re-selecting the same file still triggers onChange.
       fileInputRef.current.value = '';
     }
   };
 
+  // ── Render ──────────────────────────────────────────────
   return (
     <Box component='main' sx={{ flexGrow: 1, py: 3, px: 3, minHeight: 'calc(100vh - 100px)', position: 'relative' }}>
       {/* Module Switcher */}

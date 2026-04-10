@@ -59,6 +59,21 @@ import { HttpStatusCode } from 'axios';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { ApiSearchOption, CustomApiSearchDropdown } from '@/custom-components/custom-api-search-dropdown';
 
+/**
+ * Module: CreateLocation
+ *
+ * Location creation page with a template-driven form system. Users select a
+ * Location Type and Category, which loads a dynamic field configuration
+ * (system-defined + user-defined sections) from the backend. Implements a
+ * progressive "soft lock" mechanism that guards template changes based on
+ * whether the user has entered data, preventing accidental data loss.
+ *
+ * @see {@link @/types/location-types} for DTO shapes (CategoryConfigurationDTO, CreateLocationRequest)
+ * @see {@link @/app/api/locations} for the creation API (`locationsApi.createLocation`)
+ */
+
+// ── Formik Initial Values & Validation ────────────────────
+
 // Initial values for the system defined fields
 const systemDefinedInitialValues = {
   locationID: '',
@@ -76,13 +91,13 @@ const systemDefinedInitialValues = {
 const systemDefinedValidationSchema = Yup.object().shape({
   locationID: Yup.string().required('Location ID is required').max(40),
   latitude: Yup.number()
-    .required('Latitude is required')
-    .min(-90, 'Latitude must be greater than or equal to -90')
-    .max(90, 'Latitude must be less than or equal to 90'),
+      .required('Latitude is required')
+      .min(-90, 'Latitude must be greater than or equal to -90')
+      .max(90, 'Latitude must be less than or equal to 90'),
   longitude: Yup.number()
-    .required('Longitude is required')
-    .min(-180, 'Longitude must be greater than or equal to -180')
-    .max(180, 'Longitude must be less than or equal to 180'),
+      .required('Longitude is required')
+      .min(-180, 'Longitude must be greater than or equal to -180')
+      .max(180, 'Longitude must be less than or equal to 180'),
 });
 
 const userDefinedInitialValues = {
@@ -146,6 +161,7 @@ type LockState = 'unlocked' | 'soft-locked' | 'hard-locked' | 'permanently-locke
  * Quick test: Select Type → Select Category → Enter data → Try changing Type → Verify warning dialog
  */
 const Page = () => {
+  // ── Hooks & Context ───────────────────────────────────────
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   // const loading = useLoadingDelay();
@@ -156,6 +172,8 @@ const Page = () => {
   // const locationIDRef = useRef<HTMLInputElement>(null);
   // const latitudeRef = useRef<HTMLInputElement>(null);
   // const longitudeRef = useRef<HTMLInputElement>(null);
+
+  // ── Dialog State ──────────────────────────────────────────
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [isCancelDialogOpen, setCancelDialogOpen] = React.useState(false);
 
@@ -207,6 +225,8 @@ const Page = () => {
 
   // const [userDefinedFields, setUserDefinedFields] = useState([]);
 
+  // ── Event Handlers ────────────────────────────────────────
+
   /**
    * SOFT LOCK - CREATE ANOTHER LOCATION
    *
@@ -222,17 +242,20 @@ const Page = () => {
    */
   const handleCreateAnother = () => {
     handleDialogClose();
+    // Full reload instead of state reset — ensures Formik, field config,
+    // section instances, and file uploads all return to a clean slate
     window.location.reload();
   };
 
-  // Function to refresh/reset the page data
+  // Full page reload to guarantee all nested state is cleared
   const resetPageData = () => {
     window.location.reload();
   };
 
   const handleTypeChange = useCallback((_event: any, newValue: LocationType | null) => {
     setSelectedType(newValue);
-    // Clear category when type changes
+    // Auto-select category when the type has exactly one option,
+    // saving the user an extra click; otherwise reset to force a choice
     if (newValue && newValue.categories.length === 1) {
       setSelectedCategory(newValue.categories[0]);
     } else {
@@ -270,16 +293,18 @@ const Page = () => {
     handleDialogClose();
     router.push(paths.dashboard.locations.detailspages.index + '/' + newLocationId + '/' + newLocationCode + '/summary');
   };
+  /** Marks every field in `fields` as touched so Formik displays validation errors immediately. */
   const setAllFieldsTouched = (fields: any, formikInstance: any) => {
     const touchedFields = fields.reduce(
-      (acc: any, field: any) => ({
-        ...acc,
-        [field.name]: true,
-      }),
-      {}
+        (acc: any, field: any) => ({
+          ...acc,
+          [field.name]: true,
+        }),
+        {}
     );
     formikInstance.setTouched(touchedFields);
   };
+  /** Moves a field from the "empty" list to the "filled" list for the validation sidebar. */
   const handleFieldFilled = (label: string, isUserDefined: boolean) => {
     if (isUserDefined) {
       setEmptyUserDefinedFields(prevEmptyFields => prevEmptyFields.filter(field => field.label !== label));
@@ -289,6 +314,10 @@ const Page = () => {
       setFilledFields(prevFilledFields => [...prevFilledFields, label]);
     }
   };
+  /**
+   * Returns a keydown handler that, on Enter, persists the current value and
+   * advances focus to the next empty field — enabling rapid keyboard-only data entry.
+   */
   const handleEnterPress = (label: string, value: any, index: number, isUserDefined: boolean) => (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
       if (value) {
@@ -319,6 +348,8 @@ const Page = () => {
           const nextEmptyField = fieldsArray[nextEmptyIndex];
           const nextEmptyFieldName = nextEmptyField.name;
 
+          // Defer focus to the next tick so React can flush the state
+          // update above before we move DOM focus to the next empty field
           setTimeout(() => {
             const nextFieldInput = document.getElementsByName(nextEmptyFieldName)[0];
             if (nextFieldInput) {
@@ -358,6 +389,7 @@ const Page = () => {
     }
   };
 
+  /** Persists the field value on blur and updates the filled/empty field tracking. */
   const handleFieldBlur = (label: string, value: any, index: number, isUserDefined: boolean) => {
     if (value) {
       handleFieldFilled(label, isUserDefined);
@@ -402,6 +434,8 @@ const Page = () => {
     }
   };
 
+  // ── Memoized Derived Data ─────────────────────────────────
+
   // Memoize section fields grouping
   const sectionFieldsBySection = useMemo(() => {
     const map = new Map<string, FieldsMapperWithInstance[]>();
@@ -439,18 +473,21 @@ const Page = () => {
     return result;
   }, [sectionFieldsBySection]);
 
-  // Helper function to create field lookup map for O(1) access
+  /** Builds a name-keyed lookup map from a field array for O(1) access during payload construction. */
   const createFieldLookupMap = (fields: FieldsMapper[]) => {
     return fields.reduce(
-      (map, field) => {
-        map[field.name] = field;
-        return map;
-      },
-      {} as Record<string, FieldsMapper>
+        (map, field) => {
+          map[field.name] = field;
+          return map;
+        },
+        {} as Record<string, FieldsMapper>
     );
   };
 
-  // Helper function to extract error message from error object
+  /**
+   * Extracts a displayable message from API error responses, which may
+   * arrive as a string, an `errors` array, or a nested `message` field.
+   */
   const extractErrorMessage = (error: any): string => {
     const errorData = error?.error || error?.message;
 
@@ -470,7 +507,10 @@ const Page = () => {
     return 'Unknown error occurred';
   };
 
-  // Helper function to populate payload with system defined fields
+  /**
+   * Maps system-defined field values into the flat payload keys expected by the
+   * create-location API (e.g. `LocationCode` field -> `payload.locationCode`).
+   */
   const populateSystemDefinedPayload = (payload: CreateLocationRequest, fieldMap: Record<string, FieldsMapper>) => {
     const fieldMappings = [
       {
@@ -530,10 +570,12 @@ const Page = () => {
       const field = fieldMap[fieldName];
       const fieldValue = field?.value;
 
-      // Always set the payload key, either with transformed value or null
+      // Dynamic key assignment — cast needed because payloadKey is computed at runtime
       (payload as any)[payloadKey] = fieldValue !== undefined && fieldValue !== null && fieldValue !== '' ? transform(fieldValue) : null;
     });
   };
+
+  // ── Form Submission ────────────────────────────────────────
 
   const handleCreate = async () => {
     if (hasEmptyFields) {
@@ -557,9 +599,9 @@ const Page = () => {
       }
 
       const allMediaFiles = incomingFields
-        .filter(x => x?.typeId === DataTypeEnum.Document.toString() || x?.typeId === DataTypeEnum.Image.toString())
-        .map(x => x.value)
-        .filter(value => value && typeof value != 'string' && typeof value == 'object');
+          .filter(x => x?.typeId === DataTypeEnum.Document.toString() || x?.typeId === DataTypeEnum.Image.toString())
+          .map(x => x.value)
+          .filter(value => value && typeof value != 'string' && typeof value == 'object');
 
       const concatenatedArray: MediaFile[] = allMediaFiles.flat().filter(Boolean);
 
@@ -677,6 +719,8 @@ const Page = () => {
     return;
   };
 
+  // ── Formik Instances ───────────────────────────────────────
+
   const formikSystemDefined = useFormik({
     initialValues: systemDefinedInitialValues,
     validationSchema: systemDefinedValidationSchema,
@@ -688,90 +732,95 @@ const Page = () => {
     onSubmit,
   });
 
-  // Memoize validation regex patterns to avoid recompilation
+  // ── Validation Logic ──────────────────────────────────────
+
+  // Stable cache across renders — RegExp compilation is expensive and
+  // patterns don't change, so we cache compiled instances for reuse
   const validationPatternCache = useMemo(() => new Map<string, RegExp>(), []);
 
   const getValidationRegex = useCallback(
-    (pattern: string | undefined): RegExp | null => {
-      if (!pattern || typeof pattern !== 'string' || pattern.trim() === '') {
-        return null;
-      }
-
-      if (!validationPatternCache.has(pattern)) {
-        try {
-          validationPatternCache.set(pattern, new RegExp(pattern));
-        } catch {
+      (pattern: string | undefined): RegExp | null => {
+        if (!pattern || typeof pattern !== 'string' || pattern.trim() === '') {
           return null;
         }
-      }
 
-      return validationPatternCache.get(pattern)!;
-    },
-    [validationPatternCache]
+        if (!validationPatternCache.has(pattern)) {
+          try {
+            validationPatternCache.set(pattern, new RegExp(pattern));
+          } catch {
+            return null;
+          }
+        }
+
+        return validationPatternCache.get(pattern)!;
+      },
+      [validationPatternCache]
   );
 
   // Memoize empty field validation for system defined fields
   const emptySystemDefinedFields = useMemo(() => {
     return systemDefinedFields
-      .filter(field => {
-        const formikValue = (formikSystemDefined.values as FormikValuesExtended)[field.name];
+        .filter(field => {
+          const formikValue = (formikSystemDefined.values as FormikValuesExtended)[field.name];
 
-        const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
+          const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
 
-        if (!field.required && isEmpty) {
-          return false; // Non-required empty fields are valid
-        }
+          if (!field.required && isEmpty) {
+            return false; // Non-required empty fields are valid
+          }
 
-        const isOutOfRange =
-          !isEmpty &&
-          typeof field.maxValue === 'number' &&
-          typeof field.minValue === 'number' &&
-          field.maxValue !== field.minValue &&
-          (formikValue > field.maxValue || formikValue < field.minValue);
+          const isOutOfRange =
+              !isEmpty &&
+              typeof field.maxValue === 'number' &&
+              typeof field.minValue === 'number' &&
+              field.maxValue !== field.minValue &&
+              (formikValue > field.maxValue || formikValue < field.minValue);
 
-        const regex = getValidationRegex(field.validationPattern);
-        const isInvalidPattern = !isEmpty && regex && !regex.test(String(formikValue));
+          const regex = getValidationRegex(field.validationPattern);
+          const isInvalidPattern = !isEmpty && regex && !regex.test(String(formikValue));
 
-        return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
-      })
-      .map(field => field.label);
+          return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
+        })
+        .map(field => field.label);
   }, [systemDefinedFields, formikSystemDefined.values, getValidationRegex]);
 
   // Memoize empty field validation for user defined fields
   const emptyUserDefinedFieldsMemo = useMemo(() => {
     return userDefinedFields
-      .filter(field => {
-        const formikValue = (formikUserDefined.values as FormikValuesExtended)[field.name];
+        .filter(field => {
+          const formikValue = (formikUserDefined.values as FormikValuesExtended)[field.name];
 
-        const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
+          const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
 
-        if (!field.required && isEmpty) {
-          return false;
-        }
+          if (!field.required && isEmpty) {
+            return false;
+          }
 
-        const isOutOfRange =
-          !isEmpty &&
-          typeof field.maxValue === 'number' &&
-          typeof field.minValue === 'number' &&
-          field.maxValue !== field.minValue &&
-          (formikValue > field.maxValue || formikValue < field.minValue);
+          const isOutOfRange =
+              !isEmpty &&
+              typeof field.maxValue === 'number' &&
+              typeof field.minValue === 'number' &&
+              field.maxValue !== field.minValue &&
+              (formikValue > field.maxValue || formikValue < field.minValue);
 
-        const regex = getValidationRegex(field.validationPattern);
-        const isInvalidPattern = !isEmpty && regex && !regex.test(String(formikValue));
+          const regex = getValidationRegex(field.validationPattern);
+          const isInvalidPattern = !isEmpty && regex && !regex.test(String(formikValue));
 
-        return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
-      })
-      .map(field => ({
-        label: field.label,
-        sectionName: field.sectionName,
-        instanceNumber: field.instanceNumber,
-      }));
+          return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
+        })
+        .map(field => ({
+          label: field.label,
+          sectionName: field.sectionName,
+          instanceNumber: field.instanceNumber,
+        }));
   }, [userDefinedFields, formikUserDefined.values, getValidationRegex]);
 
   const hasEmptyFields = useMemo(
-    () => emptySystemDefinedFields.length > 0 || emptyUserDefinedFieldsMemo.length > 0,
-    [emptySystemDefinedFields.length, emptyUserDefinedFieldsMemo.length]
+      () => emptySystemDefinedFields.length > 0 || emptyUserDefinedFieldsMemo.length > 0,
+      [emptySystemDefinedFields.length, emptyUserDefinedFieldsMemo.length]
   );
+
+  // ── Soft Lock Logic ────────────────────────────────────────
 
   /**
    * SOFT LOCK - DATA DETECTION LOGIC
@@ -883,8 +932,8 @@ const Page = () => {
       const value = (formikUserDefined.values as FormikValuesExtended)[field.name];
       if (value !== '' && value !== null && value !== undefined) {
         const sectionInfo = field.sectionName
-          ? ` (${field.sectionName}${field.instanceNumber && field.instanceNumber > 1 ? ` - Instance ${field.instanceNumber}` : ''})`
-          : '';
+            ? ` (${field.sectionName}${field.instanceNumber && field.instanceNumber > 1 ? ` - Instance ${field.instanceNumber}` : ''})`
+            : '';
         fieldsWithData.push({
           label: `${field.label}${sectionInfo}`,
           value: String(value),
@@ -951,22 +1000,22 @@ const Page = () => {
    * 6. Confirm dialog → verify Type changes and data clears
    */
   const handleTypeChangeWithConfirmation = useCallback(
-    (_event: any, newValue: LocationType | null) => {
-      if (lockState === 'permanently-locked') {
-        return; // Cannot change
-      }
+      (_event: any, newValue: LocationType | null) => {
+        if (lockState === 'permanently-locked') {
+          return; // Cannot change
+        }
 
-      if (lockState === 'unlocked') {
-        // No confirmation needed
-        handleTypeChange(_event, newValue);
-        return;
-      }
+        if (lockState === 'unlocked') {
+          // No confirmation needed
+          handleTypeChange(_event, newValue);
+          return;
+        }
 
-      // Show confirmation dialog
-      setPendingTemplateChange({ type: 'type', value: newValue });
-      setChangeTemplateDialogOpen(true);
-    },
-    [lockState, handleTypeChange]
+        // Show confirmation dialog
+        setPendingTemplateChange({ type: 'type', value: newValue });
+        setChangeTemplateDialogOpen(true);
+      },
+      [lockState, handleTypeChange]
   );
 
   /**
@@ -984,22 +1033,22 @@ const Page = () => {
    * 6. Change Category when Type has single category → verify auto-selection works
    */
   const handleCategoryChangeWithConfirmation = useCallback(
-    (_event: any, newValue: LocationTypeCategory | null) => {
-      if (lockState === 'permanently-locked') {
-        return; // Cannot change
-      }
+      (_event: any, newValue: LocationTypeCategory | null) => {
+        if (lockState === 'permanently-locked') {
+          return; // Cannot change
+        }
 
-      if (lockState === 'unlocked') {
-        // No confirmation needed
-        handleCategoryChange(_event, newValue);
-        return;
-      }
+        if (lockState === 'unlocked') {
+          // No confirmation needed
+          handleCategoryChange(_event, newValue);
+          return;
+        }
 
-      // Show confirmation dialog
-      setPendingTemplateChange({ type: 'category', value: newValue });
-      setChangeTemplateDialogOpen(true);
-    },
-    [lockState, handleCategoryChange]
+        // Show confirmation dialog
+        setPendingTemplateChange({ type: 'category', value: newValue });
+        setChangeTemplateDialogOpen(true);
+      },
+      [lockState, handleCategoryChange]
   );
 
   /**
@@ -1055,7 +1104,9 @@ const Page = () => {
     setPendingTemplateChange(null);
   }, []);
 
-  // Mapper function to transform form data to API payload format
+  // ── Payload Mapping ────────────────────────────────────────
+
+  /** Transforms form state into the `CreateLocationRequest` shape expected by the API. */
   const mapFormDataToPayload = useCallback((): CreateLocationRequest => {
     const sections = userDefinedSections.map(section => {
       const instanceGroups = instanceGroupsBySection.get(section.id!);
@@ -1069,31 +1120,31 @@ const Page = () => {
       }
 
       const instances = Array.from(instanceGroups.entries())
-        .sort(([a], [b]) => a - b)
-        .map(([instanceNumber, instanceFields]) => {
-          const fields = instanceFields.map(field => {
-            const fieldValue = (formikUserDefined.values as FormikValuesExtended)[field.name];
-            const isDropdownField = field.options && field.options.length > 0;
-            const isMediaField = field.typeId === DataTypeEnum.Document.toString() || field.typeId === DataTypeEnum.Image.toString();
+          .sort(([a], [b]) => a - b)
+          .map(([instanceNumber, instanceFields]) => {
+            const fields = instanceFields.map(field => {
+              const fieldValue = (formikUserDefined.values as FormikValuesExtended)[field.name];
+              const isDropdownField = field.options && field.options.length > 0;
+              const isMediaField = field.typeId === DataTypeEnum.Document.toString() || field.typeId === DataTypeEnum.Image.toString();
+
+              return {
+                locationFieldTemplateId: field.locationFieldTemplateId,
+                id: uuidv7(),
+                originalId: uuidv7(),
+                value: isDropdownField || isMediaField ? null : fieldValue || null,
+                isNotApplicable: false,
+                dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
+              };
+            });
 
             return {
-              locationFieldTemplateId: field.locationFieldTemplateId,
+              instanceNumber,
               id: uuidv7(),
-              originalId: uuidv7(),
-              value: isDropdownField || isMediaField ? null : fieldValue || null,
+              instanceName: instanceNumber > 1 ? `Instance ${instanceNumber}` : null,
               isNotApplicable: false,
-              dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
+              fields,
             };
           });
-
-          return {
-            instanceNumber,
-            id: uuidv7(),
-            instanceName: instanceNumber > 1 ? `Instance ${instanceNumber}` : null,
-            isNotApplicable: false,
-            fields,
-          };
-        });
 
       return {
         locationSectionTemplateId: section.id!,
@@ -1121,7 +1172,10 @@ const Page = () => {
     };
   }, [userDefinedSections, instanceGroupsBySection, formikUserDefined.values]);
 
-  // Mapper function to transform Field[] to FieldsMapper[]
+  /**
+   * Converts raw `Field[]` from the category configuration API into the
+   * `FieldsMapperWithInstance[]` shape consumed by Formik and the input components.
+   */
   const mapFieldsToFieldsMapper = (fields: Field[], instanceNumber?: number, instanceUlid?: string): FieldsMapperWithInstance[] => {
     return fields.map(field => ({
       id: instanceNumber ? instanceUlid : field.id,
@@ -1151,6 +1205,8 @@ const Page = () => {
   };
 
   const [searchInputValue, setSearchInputValue] = useState('');
+
+  /** Normalises the dropdown search API response into the shape expected by `CustomApiSearchDropdown`. */
   const transformDropdownResponse = (response: any) => {
     if (response.values && Array.isArray(response.values)) {
       return {
@@ -1176,7 +1232,7 @@ const Page = () => {
     }
   };
 
-  // Function to create a new instance of a section
+  /** Duplicates a repeatable section's fields as a new instance and appends them to the form. */
   const createSectionInstance = (sectionId: string, section: Section) => {
     const currentInstanceCount = sectionInstances[sectionId] || 1;
     const newInstanceNumber = currentInstanceCount + 1;
@@ -1187,7 +1243,9 @@ const Page = () => {
     //   return;
     // }
 
-    // Check repeat limit
+    // HACK: Hard-coded cap of 10 instances regardless of backend repeatLimit.
+    // Backend repeatLimit values are unreliable — use a fixed ceiling until
+    // the API contract is stabilised.
     // if (section.repeatLimit && newInstanceNumber > section.repeatLimit) {
     if (section.repeatLimit && newInstanceNumber > 10) {
       // showSnackbar('warning', `Maximum of ${section.repeatLimit} instances allowed for this section.`);
@@ -1217,6 +1275,8 @@ const Page = () => {
     // Add new fields to userDefinedFields
     setUserDefinedFields(prev => [...prev, ...newInstanceFields]);
   };
+
+  // ── Side Effects ───────────────────────────────────────────
 
   // Fetch location types on page load
   useEffect(() => {
@@ -1291,7 +1351,8 @@ const Page = () => {
     fetchCategoryConfiguration();
   }, [selectedCategory]);
 
-  // Update state only when computed values change
+  // Sync memoized validation results into state so the validation sidebar
+  // can display the current list of empty/invalid fields
   useEffect(() => {
     setEmptyFields(emptySystemDefinedFields);
   }, [emptySystemDefinedFields]);
@@ -1308,683 +1369,689 @@ const Page = () => {
     }
   }, [hasEmptyFields, onEmptySave]);
 
-  // Separate useEffect for NavInfo (only runs when mounted)
+  // Sets up the page breadcrumb header in the shared nav bar via useUI context
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title={
-            <>
-              <Stack direction='row' gap={1}>
-                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
-                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.index} variant='h2'>
-                    Locations
-                  </Link>
-                  <Link
-                    color='text.primary'
-                    variant='h2'
-                    sx={{
-                      textDecoration: 'none !important',
-                      fontWeight: 500,
-                    }}
-                  >
-                    Create Location
-                  </Link>
-                </Breadcrumbs>
-              </Stack>
-            </>
-          }
-          showProjectInfo={true}
-          subTitle='Provide the details below to create a location within the system'
-        />
+          <NavInfo
+              title={
+                <>
+                  <Stack direction='row' gap={1}>
+                    <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
+                      <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.index} variant='h2'>
+                        Locations
+                      </Link>
+                      <Link
+                          color='text.primary'
+                          variant='h2'
+                          sx={{
+                            textDecoration: 'none !important',
+                            fontWeight: 500,
+                          }}
+                      >
+                        Create Location
+                      </Link>
+                    </Breadcrumbs>
+                  </Stack>
+                </>
+              }
+              showProjectInfo={true}
+              subTitle='Provide the details below to create a location within the system'
+          />
       );
     }
   }, [isMounted, setComponent]);
 
+  // ── Render ─────────────────────────────────────────────────
   return (
-    <>
-      <Box
-        sx={theme => ({
-          borderBottom: 1,
-          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-          backdropFilter: 'blur(6px)',
-          backgroundColor: theme => alpha(theme.palette.background.default, 0.8),
-          position: 'sticky',
-          paddingTop: '8px',
-          top: '76px',
-          zIndex: theme => theme.zIndex.appBar,
-        })}
-      />
-      <Grid container mt={2}>
-        <Grid xl={12} lg={12} xs={12} sx={{ margin: '0 auto' }}>
-          <Card>
-            <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
-              <Stack>
-                <Typography variant='h6'>Select Location Template</Typography>
-                <Typography variant='body2'>Select the desired location template to proceed with location creation</Typography>
-              </Stack>
-              <Grid mt={1} container spacing={2}>
-                <Stack width='100%'>
-                  <Grid xs={12} md={12}>
-                    <Stack spacing={2}>
-                      <Autocomplete
-                        id='types'
-                        fullWidth
-                        loading={isLoadingTypes}
-                        /**
-                         * SOFT LOCK - LOCATION TYPE FIELD ENABLEMENT
-                         *
-                         * Disabled only when permanently-locked (form saved).
-                         * In all other states, field is enabled and shows confirmation when needed.
-                         *
-                         * Testing:
-                         * - Initial state: enabled
-                         * - After category selection: enabled (soft-locked)
-                         * - After data entry: enabled (hard-locked)
-                         * - After form save: disabled (permanently-locked)
-                         */
-                        disabled={lockState === 'permanently-locked'}
-                        options={locationTypes}
-                        getOptionLabel={option => option.name}
-                        onChange={handleTypeChangeWithConfirmation}
-                        value={selectedType}
-                        filterSelectedOptions
-                        sx={{
-                          '& .MuiFilledInput-root': {
-                            pt: 1,
-                            pb: 0,
-                          },
-                          '& .MuiInputBase-input': { marginTop: '8px' },
-                        }}
-                        renderInput={params => <TextField {...params} fullWidth label='Location Type' />}
-                      />
-
-                      <Autocomplete
-                        id='categories'
-                        fullWidth
-                        loading={isLoadingConfiguration}
-                        /**
-                         * SOFT LOCK - CATEGORY FIELD ENABLEMENT
-                         *
-                         * Disabled when: no Type selected OR permanently-locked (form saved).
-                         * Enabled in soft-locked and hard-locked states with confirmation dialogs.
-                         *
-                         * Testing:
-                         * - No Type selected: disabled
-                         * - Type selected: enabled
-                         * - After category selection: enabled (soft-locked)
-                         * - After data entry: enabled (hard-locked)
-                         * - After form save: disabled (permanently-locked)
-                         */
-                        disabled={!selectedType || lockState === 'permanently-locked'}
-                        options={selectedType?.categories || []}
-                        getOptionLabel={option => option.name || ''}
-                        onChange={handleCategoryChangeWithConfirmation}
-                        value={selectedCategory}
-                        filterSelectedOptions
-                        sx={{
-                          '& .MuiFilledInput-root': {
-                            pt: 1,
-                            pb: 0,
-                          },
-                          '& .MuiInputBase-input': { marginTop: '8px' },
-                        }}
-                        renderInput={params => <TextField {...params} fullWidth label='Category' />}
-                      />
-                      <Typography variant='caption' color='text.secondary' sx={{ mb: 1, ml: 1 }}>
-                        Select the desired category to proceed with location creation.
-                      </Typography>
-                      {/**
-                       * SOFT LOCK - VISUAL INDICATORS
-                       *
-                       * Purpose: Provides clear feedback about current lock state and consequences of changes.
-                       *
-                       * Soft-locked: Info message (blue) - fields loaded but no data loss risk
-                       * Hard-locked: Warning message (orange) - data will be lost if changed
-                       *
-                       * Testing:
-                       * 1. Select Category → verify info message appears below Category field
-                       * 2. Enter data → verify warning message replaces info message
-                       * 3. Clear all data → verify message changes back to info
-                       * 4. Verify message styling (colors, icons) are correct
-                       * 5. Test responsive behavior (mobile/tablet)
-                       */}
-                      {lockState === 'soft-locked' && (
-                        <Typography variant='caption' color='info.main' sx={{ mb: 1, ml: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                          💡 You can still change the template, but it will clear the field configuration.
-                        </Typography>
-                      )}
-                      {lockState === 'hard-locked' && (
-                        <Typography variant='caption' color='warning.main' sx={{ mb: 1, ml: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                          ⚠️ Changing the template will clear all entered data. Use with caution.
-                        </Typography>
-                      )}
-                    </Stack>
-                  </Grid>
-                </Stack>
-              </Grid>
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
-
-      {isLoadingConfiguration ? (
+      <>
+        {/* Sticky sub-header divider — sits below the main app bar */}
         <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: 'center',
-            minHeight: '50vh',
-            gap: 2,
-          }}
-        >
-          <CircularProgress size={40} />
-          <Typography variant='body2' color='text.secondary'>
-            Please wait while we load the category configurations...
-          </Typography>
-        </Box>
-      ) : (
-        <>
-          {selectedType && selectedCategory && systemDefinedFields.length > 0 && (
-            <>
-              <Grid container spacing={2}>
-                <Grid lg={onEmptySave ? 9 : 12}>
-                  <Stack sx={{ width: '100%' }}>
-                    <Grid container mt={2}>
-                      <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
-                        <Card>
-                          <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
-                            <Stack>
-                              <Typography variant='h6'>System Defined</Typography>
-                              <Typography variant='body2'>The system-defined fields containing essential location details</Typography>
-                            </Stack>
-                            <Grid mt={1} container spacing={2}>
-                              <Stack spacing={2} sx={{ width: '100%' }}>
-                                <Grid container spacing={3}>
-                                  {/*<>{JSON.stringify(formikSystemDefined)}</>*/}
-                                  {systemDefinedFields.map((field, index) => {
-                                    return (
-                                      <React.Fragment key={field.id || field.name || `system-field-${index}`}>
-                                        {field.isSearchable ? (
-                                          <Grid xs={12} md={6} lg={4}>
-                                            <CustomApiSearchDropdown
-                                              apiEndpoint={`locations/types/fields/${field.id}/dropdown-values/search`}
-                                              searchParam='searchText'
-                                              label={field.label}
-                                              placeholder={field.hintText}
-                                              value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
-                                              onChange={(value: ApiSearchOption | ApiSearchOption[] | null) => {
-                                                // Set the value in Formik for the specific field
-                                                formikSystemDefined.setFieldValue(field.name, value, false);
-                                                handleFieldBlur(field.label, value, index, false);
-                                              }}
-                                              onBlur={() => {
-                                                // Mark the field as touched when user leaves the dropdown
-                                                formikSystemDefined.setFieldTouched(field.name, true);
-                                              }}
-                                              onInputChange={value => {
-                                                setSearchInputValue(value);
-                                              }}
-                                              defaultOptions={field.options?.map(option => ({
-                                                id: option.id,
-                                                label: option.name,
-                                                value: option.id,
-                                              }))}
-                                              minSearchLength={2}
-                                              debounceMs={500}
-                                              maxResults={20}
-                                              onError={error => console.error('Search error:', error)}
-                                              error={
-                                                !!(formikSystemDefined.touched as FormikValuesExtended)[field.name] &&
-                                                !!(formikSystemDefined.errors as FormikValuesExtended)[field.name]
-                                              }
-                                              required={field.required}
-                                              helperText={field.hintText}
-                                              showSearchIcon={true}
-                                              transformResponse={transformDropdownResponse}
-                                            />
-                                          </Grid>
-                                        ) : (
-                                          <CustomEditableInputFields
-                                            id={field.id}
-                                            isSystemDefined={true}
-                                            locationFieldTemplateId={field.locationFieldTemplateId}
-                                            loadingState={false}
-                                            maxValue={field?.maxValue}
-                                            minValue={field?.minValue}
-                                            key={index}
-                                            inputLabel={field.label}
-                                            value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
-                                            inputFieldName={field.name}
-                                            required={field.required}
-                                            maxLength={field.maxLength}
-                                            isMaxLength={!!field.maxLength}
-                                            validationPattern={field?.validationPattern}
-                                            fileExtension={field?.fileExtension}
-                                            maxFileSize={field?.fileSize}
-                                            readOnly={true}
-                                            gridWidthLG={4}
-                                            gridWidthMD={6}
-                                            gridWidthXS={12}
-                                            onEnterPress={handleEnterPress(
-                                              field.label,
-                                              (formikSystemDefined.values as FormikValuesExtended)[field.name],
-                                              index,
-                                              false
-                                            )}
-                                            onChange={event => {
-                                              formikSystemDefined.handleChange(event);
-                                              handleFieldBlur(field.label, event.target.value, index, false);
-                                            }}
-                                            onBlur={formikSystemDefined.handleBlur}
-                                            error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
-                                            options={field?.options} // Add this line to pass options
-                                            freeSolo={field?.freeSolo} // Optional: Add this line to allow free input
-                                            helperText={field?.hintText}
-                                            onInputChange={field?.freeSolo ? handleInputChange : undefined}
-                                            onClearInput={field?.freeSolo ? handleClearInput : undefined}
-                                            type={field.type}
-                                            typeId={field?.typeId}
-                                          />
-                                        )}
-                                      </React.Fragment>
-                                    );
-                                  })}
-                                </Grid>
-                              </Stack>
-                            </Grid>
-                          </CardContent>
-                        </Card>
-                      </Grid>
+            sx={theme => ({
+              borderBottom: 1,
+              borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
+              backdropFilter: 'blur(6px)',
+              backgroundColor: theme => alpha(theme.palette.background.default, 0.8),
+              position: 'sticky',
+              paddingTop: '8px',
+              top: '76px',
+              zIndex: theme => theme.zIndex.appBar,
+            })}
+        />
+        <Grid container mt={2}>
+          <Grid xl={12} lg={12} xs={12} sx={{ margin: '0 auto' }}>
+            <Card>
+              <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
+                <Stack>
+                  <Typography variant='h6'>Select Location Template</Typography>
+                  <Typography variant='body2'>Select the desired location template to proceed with location creation</Typography>
+                </Stack>
+                <Grid mt={1} container spacing={2}>
+                  <Stack width='100%'>
+                    <Grid xs={12} md={12}>
+                      <Stack spacing={2}>
+                        <Autocomplete
+                            id='types'
+                            fullWidth
+                            loading={isLoadingTypes}
+                            /**
+                             * SOFT LOCK - LOCATION TYPE FIELD ENABLEMENT
+                             *
+                             * Disabled only when permanently-locked (form saved).
+                             * In all other states, field is enabled and shows confirmation when needed.
+                             *
+                             * Testing:
+                             * - Initial state: enabled
+                             * - After category selection: enabled (soft-locked)
+                             * - After data entry: enabled (hard-locked)
+                             * - After form save: disabled (permanently-locked)
+                             */
+                            disabled={lockState === 'permanently-locked'}
+                            options={locationTypes}
+                            getOptionLabel={option => option.name}
+                            onChange={handleTypeChangeWithConfirmation}
+                            value={selectedType}
+                            filterSelectedOptions
+                            sx={{
+                              '& .MuiFilledInput-root': {
+                                pt: 1,
+                                pb: 0,
+                              },
+                              '& .MuiInputBase-input': { marginTop: '8px' },
+                            }}
+                            renderInput={params => <TextField {...params} fullWidth label='Location Type' />}
+                        />
+
+                        <Autocomplete
+                            id='categories'
+                            fullWidth
+                            loading={isLoadingConfiguration}
+                            /**
+                             * SOFT LOCK - CATEGORY FIELD ENABLEMENT
+                             *
+                             * Disabled when: no Type selected OR permanently-locked (form saved).
+                             * Enabled in soft-locked and hard-locked states with confirmation dialogs.
+                             *
+                             * Testing:
+                             * - No Type selected: disabled
+                             * - Type selected: enabled
+                             * - After category selection: enabled (soft-locked)
+                             * - After data entry: enabled (hard-locked)
+                             * - After form save: disabled (permanently-locked)
+                             */
+                            disabled={!selectedType || lockState === 'permanently-locked'}
+                            options={selectedType?.categories || []}
+                            getOptionLabel={option => option.name || ''}
+                            onChange={handleCategoryChangeWithConfirmation}
+                            value={selectedCategory}
+                            filterSelectedOptions
+                            sx={{
+                              '& .MuiFilledInput-root': {
+                                pt: 1,
+                                pb: 0,
+                              },
+                              '& .MuiInputBase-input': { marginTop: '8px' },
+                            }}
+                            renderInput={params => <TextField {...params} fullWidth label='Category' />}
+                        />
+                        <Typography variant='caption' color='text.secondary' sx={{ mb: 1, ml: 1 }}>
+                          Select the desired category to proceed with location creation.
+                        </Typography>
+                        {/**
+                         * SOFT LOCK - VISUAL INDICATORS
+                         *
+                         * Purpose: Provides clear feedback about current lock state and consequences of changes.
+                         *
+                         * Soft-locked: Info message (blue) - fields loaded but no data loss risk
+                         * Hard-locked: Warning message (orange) - data will be lost if changed
+                         *
+                         * Testing:
+                         * 1. Select Category → verify info message appears below Category field
+                         * 2. Enter data → verify warning message replaces info message
+                         * 3. Clear all data → verify message changes back to info
+                         * 4. Verify message styling (colors, icons) are correct
+                         * 5. Test responsive behavior (mobile/tablet)
+                         */}
+                        {lockState === 'soft-locked' && (
+                            <Typography variant='caption' color='info.main' sx={{ mb: 1, ml: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                              💡 You can still change the template, but it will clear the field configuration.
+                            </Typography>
+                        )}
+                        {lockState === 'hard-locked' && (
+                            <Typography variant='caption' color='warning.main' sx={{ mb: 1, ml: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                              ⚠️ Changing the template will clear all entered data. Use with caution.
+                            </Typography>
+                        )}
+                      </Stack>
                     </Grid>
                   </Stack>
-                  {/* Render user-defined sections */}
+                </Grid>
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
 
-                  {userDefinedSections.map((section, sectionIndex) => {
-                    const instanceGroups = instanceGroupsBySection.get(section.id!);
+        {isLoadingConfiguration ? (
+            <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  minHeight: '50vh',
+                  gap: 2,
+                }}
+            >
+              <CircularProgress size={40} />
+              <Typography variant='body2' color='text.secondary'>
+                Please wait while we load the category configurations...
+              </Typography>
+            </Box>
+        ) : (
+            <>
+              {selectedType && selectedCategory && systemDefinedFields.length > 0 && (
+                  <>
+                    <Grid container spacing={2}>
+                      <Grid lg={onEmptySave ? 9 : 12}>
+                        <Stack sx={{ width: '100%' }}>
+                          <Grid container mt={2}>
+                            <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
+                              <Card>
+                                <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
+                                  <Stack>
+                                    <Typography variant='h6'>System Defined</Typography>
+                                    <Typography variant='body2'>The system-defined fields containing essential location details</Typography>
+                                  </Stack>
+                                  <Grid mt={1} container spacing={2}>
+                                    <Stack spacing={2} sx={{ width: '100%' }}>
+                                      <Grid container spacing={3}>
+                                        {/*<>{JSON.stringify(formikSystemDefined)}</>*/}
+                                        {systemDefinedFields.map((field, index) => {
+                                          return (
+                                              <React.Fragment key={field.id || field.name || `system-field-${index}`}>
+                                                {field.isSearchable ? (
+                                                    <Grid xs={12} md={6} lg={4}>
+                                                      <CustomApiSearchDropdown
+                                                          apiEndpoint={`locations/types/fields/${field.id}/dropdown-values/search`}
+                                                          searchParam='searchText'
+                                                          label={field.label}
+                                                          placeholder={field.hintText}
+                                                          value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
+                                                          onChange={(value: ApiSearchOption | ApiSearchOption[] | null) => {
+                                                            // Set the value in Formik for the specific field
+                                                            formikSystemDefined.setFieldValue(field.name, value, false);
+                                                            handleFieldBlur(field.label, value, index, false);
+                                                          }}
+                                                          onBlur={() => {
+                                                            // Mark the field as touched when user leaves the dropdown
+                                                            formikSystemDefined.setFieldTouched(field.name, true);
+                                                          }}
+                                                          onInputChange={value => {
+                                                            setSearchInputValue(value);
+                                                          }}
+                                                          defaultOptions={field.options?.map(option => ({
+                                                            id: option.id,
+                                                            label: option.name,
+                                                            value: option.id,
+                                                          }))}
+                                                          minSearchLength={2}
+                                                          debounceMs={500}
+                                                          maxResults={20}
+                                                          onError={error => console.error('Search error:', error)}
+                                                          error={
+                                                              !!(formikSystemDefined.touched as FormikValuesExtended)[field.name] &&
+                                                              !!(formikSystemDefined.errors as FormikValuesExtended)[field.name]
+                                                          }
+                                                          required={field.required}
+                                                          helperText={field.hintText}
+                                                          showSearchIcon={true}
+                                                          transformResponse={transformDropdownResponse}
+                                                      />
+                                                    </Grid>
+                                                ) : (
+                                                    <CustomEditableInputFields
+                                                        id={field.id}
+                                                        isSystemDefined={true}
+                                                        locationFieldTemplateId={field.locationFieldTemplateId}
+                                                        loadingState={false}
+                                                        maxValue={field?.maxValue}
+                                                        minValue={field?.minValue}
+                                                        key={index}
+                                                        inputLabel={field.label}
+                                                        value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
+                                                        inputFieldName={field.name}
+                                                        required={field.required}
+                                                        maxLength={field.maxLength}
+                                                        isMaxLength={!!field.maxLength}
+                                                        validationPattern={field?.validationPattern}
+                                                        fileExtension={field?.fileExtension}
+                                                        maxFileSize={field?.fileSize}
+                                                        readOnly={true}
+                                                        gridWidthLG={4}
+                                                        gridWidthMD={6}
+                                                        gridWidthXS={12}
+                                                        onEnterPress={handleEnterPress(
+                                                            field.label,
+                                                            (formikSystemDefined.values as FormikValuesExtended)[field.name],
+                                                            index,
+                                                            false
+                                                        )}
+                                                        onChange={event => {
+                                                          formikSystemDefined.handleChange(event);
+                                                          handleFieldBlur(field.label, event.target.value, index, false);
+                                                        }}
+                                                        onBlur={formikSystemDefined.handleBlur}
+                                                        error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
+                                                        options={field?.options} // Add this line to pass options
+                                                        freeSolo={field?.freeSolo} // Optional: Add this line to allow free input
+                                                        helperText={field?.hintText}
+                                                        onInputChange={field?.freeSolo ? handleInputChange : undefined}
+                                                        onClearInput={field?.freeSolo ? handleClearInput : undefined}
+                                                        type={field.type}
+                                                        typeId={field?.typeId}
+                                                    />
+                                                )}
+                                              </React.Fragment>
+                                          );
+                                        })}
+                                      </Grid>
+                                    </Stack>
+                                  </Grid>
+                                </CardContent>
+                              </Card>
+                            </Grid>
+                          </Grid>
+                        </Stack>
+                        {/* Render user-defined sections */}
 
-                    if (!instanceGroups || instanceGroups.size === 0) return null;
+                        {userDefinedSections.map((section, sectionIndex) => {
+                          const instanceGroups = instanceGroupsBySection.get(section.id!);
 
-                    const instances = Array.from(instanceGroups.keys()).sort((a, b) => a - b);
+                          if (!instanceGroups || instanceGroups.size === 0) return null;
 
-                    return (
-                      <React.Fragment key={section.id}>
-                        {instances.map((instanceNumber, instanceIndex) => {
-                          const instanceFields = instanceGroups.get(instanceNumber) || [];
-                          const isFirstInstance = instanceNumber === 1;
+                          const instances = Array.from(instanceGroups.keys()).sort((a, b) => a - b);
 
                           return (
-                            <Grid container mt={2} key={`${section.id}-instance-${instanceNumber}`}>
-                              <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
-                                <Card>
-                                  <CardContent
-                                    sx={{
-                                      padding: 3,
-                                      paddingBottom: '24px !important',
-                                    }}
-                                  >
-                                    <Stack>
-                                      <Typography variant='h6'>
-                                        {section.displayName || section.sectionName}
-                                        {instanceNumber > 1 && ` - Instance ${instanceNumber}`}
-                                        {section.isRepeatable && isFirstInstance ? (
-                                          <IconButton onClick={() => createSectionInstance(section.id!, section)} aria-label='add section' size='small'>
-                                            <AddCircleOutlineOutlinedIcon fontSize='inherit' />
-                                          </IconButton>
-                                        ) : null}
-                                      </Typography>
+                              <React.Fragment key={section.id}>
+                                {instances.map((instanceNumber, instanceIndex) => {
+                                  const instanceFields = instanceGroups.get(instanceNumber) || [];
+                                  const isFirstInstance = instanceNumber === 1;
 
-                                      <Typography variant='body2'>
-                                        {section.description || 'Customized location details based on specific requirements'}
-                                      </Typography>
-                                    </Stack>
-                                    <Grid mt={1} container spacing={2}>
-                                      <Stack width='100%'>
-                                        <Grid xs={12} md={12}>
-                                          <Stack spacing={2}>
-                                            <Grid container spacing={3}>
-                                              {instanceFields.map((field, fieldIndex) => {
-                                                // Calculate the global index for this field
-                                                const globalIndex = userDefinedFields.findIndex(
-                                                  f => f.name === field.name && f.instanceNumber === field.instanceNumber
-                                                );
+                                  return (
+                                      <Grid container mt={2} key={`${section.id}-instance-${instanceNumber}`}>
+                                        <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
+                                          <Card>
+                                            <CardContent
+                                                sx={{
+                                                  padding: 3,
+                                                  paddingBottom: '24px !important',
+                                                }}
+                                            >
+                                              <Stack>
+                                                <Typography variant='h6'>
+                                                  {section.displayName || section.sectionName}
+                                                  {instanceNumber > 1 && ` - Instance ${instanceNumber}`}
+                                                  {section.isRepeatable && isFirstInstance ? (
+                                                      <IconButton onClick={() => createSectionInstance(section.id!, section)} aria-label='add section' size='small'>
+                                                        <AddCircleOutlineOutlinedIcon fontSize='inherit' />
+                                                      </IconButton>
+                                                  ) : null}
+                                                </Typography>
 
-                                                return (
-                                                  <React.Fragment key={`${section.id}-${field.id}-instance-${instanceNumber}-${fieldIndex}`}>
-                                                    <CustomEditableInputFields
-                                                      loadingState={false}
-                                                      id={field.id}
-                                                      locationFieldTemplateId={field.locationFieldTemplateId}
-                                                      maxValue={field?.maxValue}
-                                                      minValue={field?.minValue}
-                                                      key={`${section.id}-${field.id}-instance-${instanceNumber}`}
-                                                      inputLabel={field.label}
-                                                      value={(formikUserDefined.values as FormikValuesExtended)[field.name]}
-                                                      inputFieldName={field.name}
-                                                      required={field.required}
-                                                      readOnly={true}
-                                                      gridWidthLG={4}
-                                                      gridWidthMD={6}
-                                                      gridWidthXS={12}
-                                                      onEnterPress={handleEnterPress(
-                                                        field.label,
-                                                        (formikUserDefined.values as FormikValuesExtended)[field.name],
-                                                        globalIndex,
-                                                        true
-                                                      )}
-                                                      onChange={event => {
-                                                        formikUserDefined.handleChange(event);
-                                                        handleFieldBlur(field.label, event.target.value, globalIndex, true);
-                                                      }}
-                                                      onBlur={formikUserDefined.handleBlur}
-                                                      error={(formikUserDefined.touched as FormikValuesExtended)[field.name]}
-                                                      options={field.options}
-                                                      maxLength={field.maxLength}
-                                                      isMaxLength={!!field.maxLength}
-                                                      validationPattern={field?.validationPattern}
-                                                      type={field.type}
-                                                      typeId={field?.typeId}
-                                                      fileExtension={field?.fileExtension}
-                                                      maxFileSize={field?.fileSize}
-                                                    />
-                                                  </React.Fragment>
-                                                );
-                                              })}
-                                            </Grid>
-                                          </Stack>
+                                                <Typography variant='body2'>
+                                                  {section.description || 'Customized location details based on specific requirements'}
+                                                </Typography>
+                                              </Stack>
+                                              <Grid mt={1} container spacing={2}>
+                                                <Stack width='100%'>
+                                                  <Grid xs={12} md={12}>
+                                                    <Stack spacing={2}>
+                                                      <Grid container spacing={3}>
+                                                        {instanceFields.map((field, fieldIndex) => {
+                                                          // Calculate the global index for this field
+                                                          const globalIndex = userDefinedFields.findIndex(
+                                                              f => f.name === field.name && f.instanceNumber === field.instanceNumber
+                                                          );
+
+                                                          return (
+                                                              <React.Fragment key={`${section.id}-${field.id}-instance-${instanceNumber}-${fieldIndex}`}>
+                                                                <CustomEditableInputFields
+                                                                    loadingState={false}
+                                                                    id={field.id}
+                                                                    locationFieldTemplateId={field.locationFieldTemplateId}
+                                                                    maxValue={field?.maxValue}
+                                                                    minValue={field?.minValue}
+                                                                    key={`${section.id}-${field.id}-instance-${instanceNumber}`}
+                                                                    inputLabel={field.label}
+                                                                    value={(formikUserDefined.values as FormikValuesExtended)[field.name]}
+                                                                    inputFieldName={field.name}
+                                                                    required={field.required}
+                                                                    readOnly={true}
+                                                                    gridWidthLG={4}
+                                                                    gridWidthMD={6}
+                                                                    gridWidthXS={12}
+                                                                    onEnterPress={handleEnterPress(
+                                                                        field.label,
+                                                                        (formikUserDefined.values as FormikValuesExtended)[field.name],
+                                                                        globalIndex,
+                                                                        true
+                                                                    )}
+                                                                    onChange={event => {
+                                                                      formikUserDefined.handleChange(event);
+                                                                      handleFieldBlur(field.label, event.target.value, globalIndex, true);
+                                                                    }}
+                                                                    onBlur={formikUserDefined.handleBlur}
+                                                                    error={(formikUserDefined.touched as FormikValuesExtended)[field.name]}
+                                                                    options={field.options}
+                                                                    maxLength={field.maxLength}
+                                                                    isMaxLength={!!field.maxLength}
+                                                                    validationPattern={field?.validationPattern}
+                                                                    type={field.type}
+                                                                    typeId={field?.typeId}
+                                                                    fileExtension={field?.fileExtension}
+                                                                    maxFileSize={field?.fileSize}
+                                                                />
+                                                              </React.Fragment>
+                                                          );
+                                                        })}
+                                                      </Grid>
+                                                    </Stack>
+                                                  </Grid>
+                                                </Stack>
+                                              </Grid>
+                                            </CardContent>
+                                          </Card>
                                         </Grid>
-                                      </Stack>
-                                    </Grid>
-                                  </CardContent>
-                                </Card>
-                              </Grid>
-                            </Grid>
+                                      </Grid>
+                                  );
+                                })}
+                              </React.Fragment>
                           );
                         })}
-                      </React.Fragment>
-                    );
-                  })}
-                </Grid>
+                      </Grid>
 
-                {onEmptySave && (
-                  <Grid lg={3}>
-                    <Card
-                      sx={{
-                        width: '100%',
-                        height: 'calc(100% - 16px)',
-                        backgroundColor: theme => (theme.palette.mode === 'dark' ? theme.palette.neutral[800] : '#FFF8E8'),
-                        marginTop: 2,
-                      }}
-                    >
-                      <CardContent sx={{ padding: 3 }}>
-                        <Stack gap={3}>
-                          <Stack gap={1}>
-                            <SvgIcon sx={{ height: '54px', width: '66px', color: '#FF4242' }}>
-                              <FontAwesomeIcon icon={faTriangleExclamation} />
-                            </SvgIcon>
-                            <Stack>
-                              <Typography variant='h6' color={'#F04438'}>
-                                Required Data / Corrupt Data
-                              </Typography>
-                              <Typography
-                                variant='body2'
+                      {onEmptySave && (
+                          <Grid lg={3}>
+                            <Card
                                 sx={{
-                                  color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
+                                  width: '100%',
+                                  height: 'calc(100% - 16px)',
+                                  backgroundColor: theme => (theme.palette.mode === 'dark' ? theme.palette.neutral[800] : '#FFF8E8'),
+                                  marginTop: 2,
                                 }}
-                              >
-                                Please check all mandatory fields are filled and fields have correct data.
-                              </Typography>
-                              <Typography variant='body2' sx={{ mt: '5px' }}>
-                                Missing data:
-                              </Typography>
-                            </Stack>
-                          </Stack>
-                          <Scrollbar
-                            sx={{
-                              maxHeight: 'calc(100vh - 400px)',
-                              overflowX: 'hidden',
-                            }}
-                            autoHide={true}
-                          >
-                            <Stack gap={1.5}>
-                              {emptyFields.map(field => (
-                                // <CustomRouterLink key={field} href={`#${field}`}>
-                                <Stack key={field} direction='row' gap={1} justifyItems='center' alignItems='center'>
-                                  <Typography
-                                    variant='body1'
-                                    sx={{
-                                      //fontWeight: filledFields.includes(field) ? 300 : 500,
-                                      fontWeight: 500,
-                                      textDecoration: 'none !important',
-                                      color: theme => (theme.palette.mode === 'dark' ? theme.palette.neutral[200] : theme.palette.common.black),
-                                      '& .MuiTypography-root': { textDecoration: 'none !important' },
-                                    }}
-                                  >
-                                    {' '}
-                                    {field}
-                                  </Typography>
-                                </Stack>
-                                // </CustomRouterLink>
-                              ))}
-                              {emptyUserDefinedFields.map((fieldInfo, index) => {
-                                const displayText = fieldInfo.sectionName
-                                  ? `${fieldInfo.label} (${fieldInfo.sectionName}${fieldInfo.instanceNumber && fieldInfo.instanceNumber > 1 ? ` - Instance ${fieldInfo.instanceNumber}` : ''})`
-                                  : fieldInfo.label;
-
-                                return (
-                                  // <CustomRouterLink key={`${fieldInfo.label}-${index}`} href={`#${fieldInfo.label}`}>
-                                  <Stack key={`${fieldInfo.label}-${index}`} direction='row' gap={1} justifyItems='center' alignItems='center'>
-                                    <Typography
-                                      variant='body1'
-                                      sx={{
-                                        fontWeight: 500,
-                                        textDecoration: 'none !important',
-                                        color: theme => (theme.palette.mode === 'dark' ? theme.palette.neutral[200] : theme.palette.common.black),
-                                        '& .MuiTypography-root': { textDecoration: 'none !important' },
-                                      }}
-                                    >
-                                      {' '}
-                                      {displayText}
-                                    </Typography>
+                            >
+                              <CardContent sx={{ padding: 3 }}>
+                                <Stack gap={3}>
+                                  <Stack gap={1}>
+                                    <SvgIcon sx={{ height: '54px', width: '66px', color: '#FF4242' }}>
+                                      <FontAwesomeIcon icon={faTriangleExclamation} />
+                                    </SvgIcon>
+                                    <Stack>
+                                      <Typography variant='h6' color={'#F04438'}>
+                                        Required Data / Corrupt Data
+                                      </Typography>
+                                      <Typography
+                                          variant='body2'
+                                          sx={{
+                                            color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
+                                          }}
+                                      >
+                                        Please check all mandatory fields are filled and fields have correct data.
+                                      </Typography>
+                                      <Typography variant='body2' sx={{ mt: '5px' }}>
+                                        Missing data:
+                                      </Typography>
+                                    </Stack>
                                   </Stack>
-                                  // </CustomRouterLink>
-                                );
-                              })}
-                            </Stack>
-                          </Scrollbar>
-                          <Stack direction='row' justifyContent='space-between' alignItems='center'>
-                            <Box
-                              sx={{
-                                cursor: 'pointer',
-                                color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
-                              }}
-                            >
-                              <Stack direction='row' gap={0} justifyContent='center' alignItems='center'>
-                                <IconButton>
-                                  <FontAwesomeIcon icon={faChevronLeft} fontSize='18px' />
-                                </IconButton>
-                                <Typography
-                                  variant='caption'
-                                  sx={{
-                                    color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
-                                  }}
-                                >
-                                  Previous
-                                </Typography>
-                              </Stack>
-                            </Box>
-                            <Box
-                              sx={{
-                                cursor: 'pointer',
-                                color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
-                              }}
-                            >
-                              <Stack direction='row' gap={0} justifyContent='center' alignItems='center'>
-                                <Typography
-                                  variant='caption'
-                                  sx={{
-                                    color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
-                                  }}
-                                >
-                                  Next
-                                </Typography>
-                                <IconButton>
-                                  <FontAwesomeIcon icon={faChevronRight} fontSize='18px' />
-                                </IconButton>
-                              </Stack>
-                            </Box>
-                          </Stack>
-                        </Stack>
-                      </CardContent>
-                    </Card>
-                  </Grid>
-                )}
-              </Grid>
-              <Grid
-                container
-                mt={1}
-                pt={1}
-                pb={2}
-                xl={12}
-                lg={12}
-                sx={{
-                  margin: '8px auto',
-                  position: 'sticky',
-                  bottom: 0,
-                  // width: '100%',
-                  backgroundColor: theme => (theme.palette.mode === 'dark' ? '#0B0F19' : 'neutral.50'),
-                  zIndex: 1,
-                  marginBottom: '-24px',
-                }}
-              >
-                <Stack mb={1} display='flex' direction='row' width='100%' spacing={2} justifyContent='flex-end'>
-                  <Button
-                    variant='text'
-                    color='inherit'
-                    onClick={() => {
-                      resetPageData();
-                    }}
-                  >
-                    Discard
-                  </Button>
+                                  <Scrollbar
+                                      sx={{
+                                        maxHeight: 'calc(100vh - 400px)',
+                                        overflowX: 'hidden',
+                                      }}
+                                      autoHide={true}
+                                  >
+                                    <Stack gap={1.5}>
+                                      {emptyFields.map(field => (
+                                          // <CustomRouterLink key={field} href={`#${field}`}>
+                                          <Stack key={field} direction='row' gap={1} justifyItems='center' alignItems='center'>
+                                            <Typography
+                                                variant='body1'
+                                                sx={{
+                                                  //fontWeight: filledFields.includes(field) ? 300 : 500,
+                                                  fontWeight: 500,
+                                                  textDecoration: 'none !important',
+                                                  color: theme => (theme.palette.mode === 'dark' ? theme.palette.neutral[200] : theme.palette.common.black),
+                                                  '& .MuiTypography-root': { textDecoration: 'none !important' },
+                                                }}
+                                            >
+                                              {' '}
+                                              {field}
+                                            </Typography>
+                                          </Stack>
+                                          // </CustomRouterLink>
+                                      ))}
+                                      {emptyUserDefinedFields.map((fieldInfo, index) => {
+                                        const displayText = fieldInfo.sectionName
+                                            ? `${fieldInfo.label} (${fieldInfo.sectionName}${fieldInfo.instanceNumber && fieldInfo.instanceNumber > 1 ? ` - Instance ${fieldInfo.instanceNumber}` : ''})`
+                                            : fieldInfo.label;
 
-                  <Button
-                    variant='text'
-                    color='inherit'
-                    onClick={() => {
-                      setCancelDialogOpen(true);
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type='submit'
-                    variant='contained'
-                    disabled={isLoadingCreation}
-                    onClick={() => {
-                      handleCreate();
-                      // setDialogOpen(true);
-                    }}
-                    startIcon={isLoadingCreation ? <CircularProgress size={20} color='inherit' /> : null}
-                  >
-                    {isLoadingCreation ? 'Creating...' : 'Create'}
-                  </Button>
-                </Stack>
-              </Grid>
+                                        return (
+                                            // <CustomRouterLink key={`${fieldInfo.label}-${index}`} href={`#${fieldInfo.label}`}>
+                                            <Stack key={`${fieldInfo.label}-${index}`} direction='row' gap={1} justifyItems='center' alignItems='center'>
+                                              <Typography
+                                                  variant='body1'
+                                                  sx={{
+                                                    fontWeight: 500,
+                                                    textDecoration: 'none !important',
+                                                    color: theme => (theme.palette.mode === 'dark' ? theme.palette.neutral[200] : theme.palette.common.black),
+                                                    '& .MuiTypography-root': { textDecoration: 'none !important' },
+                                                  }}
+                                              >
+                                                {' '}
+                                                {displayText}
+                                              </Typography>
+                                            </Stack>
+                                            // </CustomRouterLink>
+                                        );
+                                      })}
+                                    </Stack>
+                                  </Scrollbar>
+                                  <Stack direction='row' justifyContent='space-between' alignItems='center'>
+                                    <Box
+                                        sx={{
+                                          cursor: 'pointer',
+                                          color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
+                                        }}
+                                    >
+                                      <Stack direction='row' gap={0} justifyContent='center' alignItems='center'>
+                                        <IconButton>
+                                          <FontAwesomeIcon icon={faChevronLeft} fontSize='18px' />
+                                        </IconButton>
+                                        <Typography
+                                            variant='caption'
+                                            sx={{
+                                              color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
+                                            }}
+                                        >
+                                          Previous
+                                        </Typography>
+                                      </Stack>
+                                    </Box>
+                                    <Box
+                                        sx={{
+                                          cursor: 'pointer',
+                                          color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
+                                        }}
+                                    >
+                                      <Stack direction='row' gap={0} justifyContent='center' alignItems='center'>
+                                        <Typography
+                                            variant='caption'
+                                            sx={{
+                                              color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
+                                            }}
+                                        >
+                                          Next
+                                        </Typography>
+                                        <IconButton>
+                                          <FontAwesomeIcon icon={faChevronRight} fontSize='18px' />
+                                        </IconButton>
+                                      </Stack>
+                                    </Box>
+                                  </Stack>
+                                </Stack>
+                              </CardContent>
+                            </Card>
+                          </Grid>
+                      )}
+                    </Grid>
+                    {/* Sticky action bar pinned to the viewport bottom so Create/Cancel
+                  buttons stay visible while scrolling long forms */}
+                    <Grid
+                        container
+                        mt={1}
+                        pt={1}
+                        pb={2}
+                        xl={12}
+                        lg={12}
+                        sx={{
+                          margin: '8px auto',
+                          position: 'sticky',
+                          bottom: 0,
+                          // width: '100%',
+                          backgroundColor: theme => (theme.palette.mode === 'dark' ? '#0B0F19' : 'neutral.50'),
+                          zIndex: 1,
+                          // Negative margin compensates for CardContent padding so the
+                          // bar stretches flush to the page edge
+                          marginBottom: '-24px',
+                        }}
+                    >
+                      <Stack mb={1} display='flex' direction='row' width='100%' spacing={2} justifyContent='flex-end'>
+                        <Button
+                            variant='text'
+                            color='inherit'
+                            onClick={() => {
+                              resetPageData();
+                            }}
+                        >
+                          Discard
+                        </Button>
 
-              <CustomDialog
-                isOpen={isDialogOpen}
-                onClose={handleDialogClose}
-                icon={faLocationCheck}
-                iconBackgroundColor='#16B364'
-                title='Success'
-                content='The location has been successfully created.'
-                button1Text='Create Another Location'
-                button2Text='OK'
-                Button1={handleCreateAnother}
-                Button2={handleOnOK}
-              />
-              <CustomDialog
-                isOpen={isCancelDialogOpen}
-                onClose={handleDialogClose}
-                icon={faTriangleExclamation}
-                iconBackgroundColor='#f79009'
-                title='Discard'
-                content='Are you sure you want to discard this location creation? All entered information will be lost.'
-                button1Text='No'
-                button2Text='Yes'
-                Button1={handleDialogClose}
-                Button2={handleYesOnCancel}
-              />
-              {/**
-               * SOFT LOCK - TEMPLATE CHANGE CONFIRMATION DIALOG
-               *
-               * Purpose: Shows appropriate warning/info dialog based on lock state when user attempts
-               * to change Location Type or Category.
-               *
-               * Soft-locked Dialog (Info):
-               * - Blue icon, info message
-               * - Explains field configuration will clear
-               * - No data loss (no data entered yet)
-               *
-               * Hard-locked Dialog (Warning):
-               * - Orange warning icon
-               * - Shows list of fields with data (≤5 fields) or count (>5 fields)
-               * - Strong warning about data loss
-               * - Destructive action button
-               *
-               * Testing Scenarios:
-               * A. SOFT-LOCKED:
-               *    1. Select Category (no data) → change Type → verify info dialog appears
-               *    2. Verify dialog shows correct message about field configuration
-               *    3. Click "Cancel" → verify dialog closes, template unchanged
-               *    4. Click "Change Template" → verify data clears, new template loads
-               *
-               * B. HARD-LOCKED:
-               *    1. Enter data in 3 fields → change Type → verify warning dialog
-               *    2. Verify dialog lists all 3 fields with their values
-               *    3. Enter data in 10+ fields → verify shows count instead of list
-               *    4. Click "Keep Current Template" → verify data preserved
-               *    5. Click "Clear Data & Change Template" → verify data cleared, template changed
-               *    6. Verify dialog icon and colors are correct (orange for warning)
-               *
-               * C. EDGE CASES:
-               *    1. Rapid template switching → verify dialogs handle correctly
-               *    2. Change Type when Category has single option → verify auto-selection
-               *    3. Network error during change → verify error handling
-               *    4. Dialog keyboard navigation (Enter, Escape) → verify works
-               */}
-              {isChangeTemplateDialogOpen && (
-                <CustomDialog
-                  isOpen={isChangeTemplateDialogOpen}
-                  onClose={handleTemplateChangeCancel}
-                  icon={lockState === 'hard-locked' ? faTriangleExclamation : undefined}
-                  iconBackgroundColor={lockState === 'hard-locked' ? '#f79009' : '#1976d2'}
-                  title={lockState === 'hard-locked' ? 'Warning: Data Will Be Lost' : 'Change Location Template?'}
-                  content={
-                    lockState === 'hard-locked'
-                      ? (() => {
-                          const fieldsWithData = getFieldsWithData();
-                          const fieldsList =
-                            fieldsWithData.length <= 5
-                              ? fieldsWithData.map(f => `• ${f.label}: "${f.value}"`).join('\n')
-                              : `${fieldsWithData.length} fields with data will be cleared.`;
-                          return `Changing the location type or category will clear all entered data. This action cannot be undone.\n\n${fieldsList}`;
-                        })()
-                      : "Changing the location type or category will clear the field configuration. You haven't entered any data yet, so no information will be lost. Do you want to continue?"
-                  }
-                  button1Text={lockState === 'hard-locked' ? 'Keep Current Template' : 'Cancel'}
-                  button2Text={lockState === 'hard-locked' ? 'Clear Data & Change Template' : 'Change Template'}
-                  Button1={handleTemplateChangeCancel}
-                  Button2={handleTemplateChangeConfirm}
-                />
+                        <Button
+                            variant='text'
+                            color='inherit'
+                            onClick={() => {
+                              setCancelDialogOpen(true);
+                            }}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                            type='submit'
+                            variant='contained'
+                            disabled={isLoadingCreation}
+                            onClick={() => {
+                              handleCreate();
+                              // setDialogOpen(true);
+                            }}
+                            startIcon={isLoadingCreation ? <CircularProgress size={20} color='inherit' /> : null}
+                        >
+                          {isLoadingCreation ? 'Creating...' : 'Create'}
+                        </Button>
+                      </Stack>
+                    </Grid>
+
+                    <CustomDialog
+                        isOpen={isDialogOpen}
+                        onClose={handleDialogClose}
+                        icon={faLocationCheck}
+                        iconBackgroundColor='#16B364'
+                        title='Success'
+                        content='The location has been successfully created.'
+                        button1Text='Create Another Location'
+                        button2Text='OK'
+                        Button1={handleCreateAnother}
+                        Button2={handleOnOK}
+                    />
+                    <CustomDialog
+                        isOpen={isCancelDialogOpen}
+                        onClose={handleDialogClose}
+                        icon={faTriangleExclamation}
+                        iconBackgroundColor='#f79009'
+                        title='Discard'
+                        content='Are you sure you want to discard this location creation? All entered information will be lost.'
+                        button1Text='No'
+                        button2Text='Yes'
+                        Button1={handleDialogClose}
+                        Button2={handleYesOnCancel}
+                    />
+                    {/**
+                     * SOFT LOCK - TEMPLATE CHANGE CONFIRMATION DIALOG
+                     *
+                     * Purpose: Shows appropriate warning/info dialog based on lock state when user attempts
+                     * to change Location Type or Category.
+                     *
+                     * Soft-locked Dialog (Info):
+                     * - Blue icon, info message
+                     * - Explains field configuration will clear
+                     * - No data loss (no data entered yet)
+                     *
+                     * Hard-locked Dialog (Warning):
+                     * - Orange warning icon
+                     * - Shows list of fields with data (≤5 fields) or count (>5 fields)
+                     * - Strong warning about data loss
+                     * - Destructive action button
+                     *
+                     * Testing Scenarios:
+                     * A. SOFT-LOCKED:
+                     *    1. Select Category (no data) → change Type → verify info dialog appears
+                     *    2. Verify dialog shows correct message about field configuration
+                     *    3. Click "Cancel" → verify dialog closes, template unchanged
+                     *    4. Click "Change Template" → verify data clears, new template loads
+                     *
+                     * B. HARD-LOCKED:
+                     *    1. Enter data in 3 fields → change Type → verify warning dialog
+                     *    2. Verify dialog lists all 3 fields with their values
+                     *    3. Enter data in 10+ fields → verify shows count instead of list
+                     *    4. Click "Keep Current Template" → verify data preserved
+                     *    5. Click "Clear Data & Change Template" → verify data cleared, template changed
+                     *    6. Verify dialog icon and colors are correct (orange for warning)
+                     *
+                     * C. EDGE CASES:
+                     *    1. Rapid template switching → verify dialogs handle correctly
+                     *    2. Change Type when Category has single option → verify auto-selection
+                     *    3. Network error during change → verify error handling
+                     *    4. Dialog keyboard navigation (Enter, Escape) → verify works
+                     */}
+                    {isChangeTemplateDialogOpen && (
+                        <CustomDialog
+                            isOpen={isChangeTemplateDialogOpen}
+                            onClose={handleTemplateChangeCancel}
+                            icon={lockState === 'hard-locked' ? faTriangleExclamation : undefined}
+                            iconBackgroundColor={lockState === 'hard-locked' ? '#f79009' : '#1976d2'}
+                            title={lockState === 'hard-locked' ? 'Warning: Data Will Be Lost' : 'Change Location Template?'}
+                            content={
+                              lockState === 'hard-locked'
+                                  ? (() => {
+                                    const fieldsWithData = getFieldsWithData();
+                                    const fieldsList =
+                                        fieldsWithData.length <= 5
+                                            ? fieldsWithData.map(f => `• ${f.label}: "${f.value}"`).join('\n')
+                                            : `${fieldsWithData.length} fields with data will be cleared.`;
+                                    return `Changing the location type or category will clear all entered data. This action cannot be undone.\n\n${fieldsList}`;
+                                  })()
+                                  : "Changing the location type or category will clear the field configuration. You haven't entered any data yet, so no information will be lost. Do you want to continue?"
+                            }
+                            button1Text={lockState === 'hard-locked' ? 'Keep Current Template' : 'Cancel'}
+                            button2Text={lockState === 'hard-locked' ? 'Clear Data & Change Template' : 'Change Template'}
+                            Button1={handleTemplateChangeCancel}
+                            Button2={handleTemplateChangeConfirm}
+                        />
+                    )}
+                  </>
               )}
             </>
-          )}
-        </>
-      )}
-    </>
+        )}
+      </>
   );
 };
 

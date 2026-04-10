@@ -108,6 +108,7 @@ export interface UpdateUserRequest {
   jobTitle?: string;
   team?: string;
   phoneNo?: string;
+  roleId?: string | null;
   workspaces?: number[] | WorkspaceChange[];
   isSystemAdmin?: boolean;
 }
@@ -139,6 +140,8 @@ export interface GetUserDetailsResponse {
   isSystemAdmin: boolean;
   createdAt: string;
   updatedAt: string;
+  roleId: string | null;
+  roleName: string | null;
 }
 
 export interface CreateUserRequest {
@@ -168,9 +171,9 @@ export interface GetWorkspacesResponse {
 }
 
 export interface UserStatsWidgetDTO {
-    totalUsers?:             number;
-    activeCount?:            number;
-    pendingActivationCount?: number;
-    deactivatedCount?:       number;
-    generatedAt?:            Date;
+  totalUsers?: number;
+  activeCount?: number;
+  pendingActivationCount?: number;
+  deactivatedCount?: number;
+  generatedAt?: Date;
 }

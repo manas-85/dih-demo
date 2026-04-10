@@ -1,6 +1,6 @@
 ---
 name: create-pr
-description: Create a GitHub pull request with automatic code review scoring. Detects if new components/modules were created or existing code was modified, runs code-review on changed files, and includes the quality score in the PR body.
+description: Create a GitHub pull request with automatic code review and documentation quality scoring. Detects if new components/modules were created or existing code was modified, runs code-review on changed files, evaluates documentation against comment-code standards (file docs, JSDoc, inline why-comments, section separators, type docs, tags), and includes both quality scores in the PR body.
 argument-hint: [--base <branch>] [--title <title>] [--no-review] [--fix]
 ---
 
@@ -139,6 +139,75 @@ For each modified component, page, hook, or service (`.tsx` or `.ts` file modifi
   - 3-4: Poor
   - 0-2: Critical
 
+## Step 3b: Documentation Quality Review (unless --no-review)
+
+For each file already selected in Step 3 (same max-5 pool), evaluate documentation quality using the `comment-code` skill criteria. Read each file and score it against these six categories:
+
+### Category A: File-Level Documentation (0-2 points)
+
+- **2** — Has a file-level JSDoc block (`/** Module: ... */`) after imports for files that export a major component, hook, or service.
+- **1** — Has a partial file-level comment (e.g., only a one-liner or misplaced).
+- **0** — Missing file-level documentation on a file that needs it (non-trivial exports, complex module, non-obvious purpose). Files under 30 lines with a single obvious export are exempt.
+
+### Category B: Component / Function JSDoc (0-2 points)
+
+- **2** — All exported components, hooks, and functions have JSDoc with a 1-3 line description. `@param` used when parameter purpose is not obvious from name/type. Hooks document the return shape. API services include HTTP method and endpoint path.
+- **1** — Some exported functions/components have JSDoc but coverage is incomplete, or docs are superficial.
+- **0** — No JSDoc on exported functions/components.
+
+### Category C: Inline "Why" Comments (0-2 points)
+
+- **2** — Non-obvious logic has inline comments explaining **why** (workarounds, performance optimizations, business rules, regex patterns, magic numbers, type assertions with reasons, abort/race-condition handling). No redundant comments on obvious code.
+- **1** — Some inline comments exist but miss key non-obvious sections, or include redundant "what" comments.
+- **0** — No inline comments where they are clearly needed, or only noise comments (e.g., `// set state` before `setState`).
+
+### Category D: Section Separators (0-1 point)
+
+- **1** — Files 100+ lines use section separators (e.g., `// ── State & Refs ──`, `// ── Data Fetching ──`, `// ── Render ──`) to delineate logical sections. Files under 100 lines are exempt.
+- **0** — File is 100+ lines with distinct sections but no separators.
+
+### Category E: Interface / Type Documentation (0-2 points)
+
+- **2** — Exported DTOs and API-contract types have JSDoc. Ambiguous or domain-specific fields are annotated. Fields whose name+type are self-evident (e.g., `id: string`) are left alone.
+- **1** — Partial type documentation — some types annotated, others not.
+- **0** — No documentation on exported types/interfaces that need it. Files with no exported types are exempt (score 2 by default).
+
+### Category F: Standard Tags (0-1 point)
+
+- **1** — `TODO`, `FIXME`, or `HACK` tags are used appropriately for genuine issues/planned work with context. No fabricated or stale tags.
+- **0** — Obvious issues or known workarounds exist in the code with no tags. OR existing tags are stale/misleading. If there are simply no issues warranting tags, score 1 by default.
+
+### Scoring
+
+Each file gets a **Documentation Score out of 10**:
+
+```
+Raw total = Category A + B + C + D + E + F  (max 10)
+```
+
+Determine the documentation quality tier per file:
+- **9-10**: Excellent — comprehensive, accurate docs
+- **7-8**: Good — solid documentation with minor gaps
+- **5-6**: Fair — key docs present but incomplete
+- **3-4**: Poor — sparse or superficial comments
+- **0-2**: Critical — effectively undocumented
+
+### Codebase-Specific Checks
+
+When scoring, apply these Augment-UI conventions:
+- **Client vs Server Component** — Is `'use client'` noted/documented where relevant?
+- **Navigation setup** — Components using `useUI` / `setComponent` in `useEffect`: is the nav info setup commented?
+- **Theme-dependent styling** — Non-obvious MUI `sx` callbacks using theme: commented?
+- **TanStack Query hooks** — `staleTime`, `enabled`, `placeholderData` choices documented?
+- **Zustand stores** — Store responsibility and middleware choices documented?
+- **DTOs** — API contract (which endpoint produces/consumes the type) noted?
+- **Path references in comments** — Use `@/` alias format (e.g., `@/lib/hooks/use-router`)?
+
+### Aggregate Documentation Score
+
+- Calculate the **average documentation score** across all reviewed files.
+- Determine the overall documentation tier using the same scale as above.
+
 ## Step 4: Generate PR Title and Description
 
 ### PR Title
@@ -188,13 +257,33 @@ Build the PR body with the following structure:
 
 - <top 2-3 recommendations>
 
+## Documentation Quality Review
+
+| File                 | A (File Doc) | B (JSDoc) | C (Inline Why) | D (Separators) | E (Type Docs) | F (Tags) | Total   | Rating   |
+| -------------------- | ------------ | --------- | --------------- | -------------- | ------------- | -------- | ------- | -------- |
+| `dashboard/page.tsx` | 2            | 1         | 2               | 1              | 2             | 1        | 9/10    | Excellent|
+| `hooks/use-auth.ts`  | 0            | 1         | 1               | 0              | 1             | 1        | 4/10    | Poor     |
+| **Average**          |              |           |                 |                |               |          |**6.5/10**| **Fair**|
+
+### Documentation Findings
+
+- <top 3-5 documentation gaps or strengths>
+  - e.g., "Missing JSDoc on 3 exported hooks in `use-auth.ts`"
+  - e.g., "No section separators in 150-line component `page.tsx`"
+  - e.g., "Non-obvious date transform on line 42 lacks a why comment"
+
+### Documentation Recommendations
+
+- <top 2-3 actionable documentation improvements>
+  - e.g., "Run `/comment-code src/lib/hooks/use-auth.ts` to auto-add missing docs"
+
 ## Test Plan
 
 - [ ] <testing checklist items based on the changes>
 
 ---
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code) 📊 Code quality score: **X.X / 10** — <Rating>
+🤖 Generated with [Claude Code](https://claude.com/claude-code) 📊 Code quality: **X.X / 10** — <Rating> | 📝 Documentation: **X.X / 10** — <Rating>
 ```
 
 If `--no-review` was used, omit the "Code Quality Review" section entirely.
@@ -230,12 +319,18 @@ After PR creation, display:
 - **Branch:** <branch> → <base>
 - **Files Changed:** N new, M modified, D deleted
 - **Code Quality:** X.X / 10 — <Rating>
+- **Documentation Quality:** X.X / 10 — <Rating>
 - **Review Coverage:** N/M files reviewed
 
-### Score Breakdown
+### Code Quality Breakdown
 | File | Score |
 |------|-------|
 | ... | ... |
+
+### Documentation Quality Breakdown
+| File | A | B | C | D | E | F | Total |
+|------|---|---|---|---|---|---|-------|
+| ... | . | . | . | . | . | . | .../10|
 ```
 
 ## Important Rules

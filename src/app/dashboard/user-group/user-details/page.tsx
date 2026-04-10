@@ -1,35 +1,41 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
-import NavInfo from 'src/sections/dashboard/users/create-user/nav-info';
-import { UiContextType } from 'src/providers/ui';
+import NavigateNextIcon from '@mui/icons-material/NavigateNext';
+import { Box, Breadcrumbs, Link, Stack, Tab, Tabs } from '@mui/material';
+import { useSearchParams } from 'next/navigation';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import type { SyntheticEvent } from 'react';
+import { RouterLink } from 'src/components/router-link';
+import { AdminPermissionGuard } from 'src/components/guards/admin-permission-guard';
 import { useMounted } from 'src/lib/hooks/use-mounted';
+import { usePageView } from 'src/lib/hooks/use-page-view';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { Box, Stack, Tab, Tabs, Breadcrumbs, Link } from '@mui/material';
+import { paths } from 'src/paths';
+import type { UiContextType } from 'src/providers/ui';
+import NavInfo from 'src/sections/dashboard/users/create-user/nav-info';
 import { UserGeneralSettings } from 'src/sections/dashboard/users/user-details/user-general-settings';
 import { UserSecuritySettings } from 'src/sections/dashboard/users/user-details/user-security-settings';
-import { usePageView } from 'src/lib/hooks/use-page-view';
-import NavigateNextIcon from '@mui/icons-material/NavigateNext';
-import { RouterLink } from 'src/components/router-link';
-import { paths } from 'src/paths';
-import type { ChangeEvent } from 'react';
-import { AdminPermissionGuard } from 'src/components/guards/admin-permission-guard';
-import { useSearchParams } from 'next/navigation';
 import { useUserDetails, useResetPassword } from '@/lib/hooks/use-user-details';
 import { useWorkspaces } from '@/lib/hooks/use-workspaces';
-import { UpdateUserRequest } from '@/types/user';
 import { useAuthStore } from '@/lib/stores/auth-store';
+import type { UpdateUserRequest } from '@/types/user';
 
 const tabs = [
   { label: 'General', value: 'general' },
   { label: 'Security', value: 'security' },
-];
+] as const;
+
+const DEFAULT_TAB = 'general';
+const TAB_VALUES = new Set(tabs.map(tab => tab.value));
+
+const resolveInitialTab = (tabParam: string | null): string =>
+  tabParam && TAB_VALUES.has(tabParam as (typeof tabs)[number]['value']) ? tabParam : DEFAULT_TAB;
 
 const Page = () => {
   const searchParams = useSearchParams();
   const userId = searchParams.get('userId');
   const tabParam = searchParams.get('tab');
-  const [currentTab, setCurrentTab] = useState<string>(tabParam || 'general');
+  const [currentTab, setCurrentTab] = useState<string>(resolveInitialTab(tabParam));
   const [isEdit, setIsEdit] = useState<boolean>(false);
   const [profilePicture, setProfilePicture] = useState<string | null>(null);
   const [hasNewFileSelected, setHasNewFileSelected] = useState<boolean>(false);
@@ -39,6 +45,7 @@ const Page = () => {
     jobTitle: '',
     team: '',
     phoneNo: '',
+    roleId: null,
     profilePicture: '',
     workspaces: [],
     isSystemAdmin: false,
@@ -55,10 +62,11 @@ const Page = () => {
 
   // Check if current user is viewing their own profile
   const isViewingOwnProfile = currentUserId && userId && currentUserId === userId;
+  const highlightPassword = useMemo(() => searchParams.get('highlight') === 'password', [searchParams]);
 
   usePageView();
 
-  const handleTabsChange = useCallback((event: ChangeEvent<any>, value: string): void => {
+  const handleTabsChange = useCallback((event: SyntheticEvent, value: string): void => {
     setCurrentTab(value);
   }, []);
 
@@ -76,6 +84,7 @@ const Page = () => {
         jobTitle: user.jobTitle || '',
         team: user.team || '',
         phoneNo: user.phoneNo || '',
+        roleId: user.roleId || null,
         profilePicture: user.profilePicture || '',
         workspaces: user.workspaces || [],
         isSystemAdmin: user.isSystemAdmin || false,
@@ -173,7 +182,7 @@ const Page = () => {
             user={user ?? null}
             loading={loading}
             onResetPassword={handleResetPassword}
-            highlightPassword={searchParams.get('highlight') === 'password'}
+            highlightPassword={highlightPassword}
           />
         )}
       </Stack>
