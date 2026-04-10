@@ -19,11 +19,15 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { formConfigurationsApi } from '@/app/api/ticket-types/forms';
 import { FormConfiguration } from '@/types/ticket-type-form-configurations';
 import { TicketFormJiraStyle } from './tickets-tabs/TicketFormJIRAStyle';
+import { TicketRulesTabs } from './tickets-tabs/TicketRulesTabs';
 
 const tabs = [
   { label: 'Field Bank', value: 'field-bank' },
   { label: 'Forms', value: 'forms' },
   { label: 'Workflow', value: 'workflow' },
+  { label: 'Permissions', value: 'rules' },
+  { label: 'Notifications', value: 'notifications' },
+  { label: 'Review & Publish', value: 'review-publish' },
 ];
 
 interface TicketFieldSetupProps {
@@ -173,6 +177,8 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
               );
             case 'workflow': // Workflow
               return <WorkFlowTabs key='workflow' ticketTypeId={ticketTypeId} />;
+            case 'rules': // Rules
+              return <TicketRulesTabs key='rules' ticketTypeId={ticketTypeId} />;
             default:
               return <TicketFormJiraStyle key='field-bank' ticketTypeId={ticketTypeId} />;
           }
