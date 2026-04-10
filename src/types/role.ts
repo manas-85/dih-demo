@@ -35,6 +35,14 @@ export interface RoleUserDTO {
   assignedAt?: string;
 }
 
+export interface RoleUserSearchDTO {
+  id: string;
+  fullName: string;
+  email: string;
+  status: string;
+  profilePictureUrl: string;
+}
+
 export interface PermissionDTO {
   moduleId: string;
   permissions: string[];
