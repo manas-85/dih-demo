@@ -181,7 +181,9 @@ class RolesApi {
     roleId: string,
     options?: {
       search?: string;
+      skip?: number;
       take?: number;
+      excludeAssigned?: boolean;
     },
     signal?: AbortSignal
   ): Promise<RoleUserSearchDTO[]> {
@@ -195,8 +197,16 @@ class RolesApi {
       searchParams.set('search', options.search);
     }
 
+    if (typeof options?.skip === 'number') {
+      searchParams.set('skip', options.skip.toString());
+    }
+
     if (typeof options?.take === 'number') {
       searchParams.set('take', options.take.toString());
+    }
+
+    if (typeof options?.excludeAssigned === 'boolean') {
+      searchParams.set('excludeAssigned', options.excludeAssigned.toString());
     }
 
     const queryString = searchParams.toString();
