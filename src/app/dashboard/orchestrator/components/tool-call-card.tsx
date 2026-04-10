@@ -53,9 +53,9 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({ toolCalls, toolResults, the
       </Stack>
 
       {/* One chip per tool name */}
-      {toolCalls.map((tc) => (
+      {toolCalls.map((tc, idx) => (
         <Chip
-          key={tc.call_id}
+          key={tc.call_id ?? idx}
           size="small"
           label={tc.name}
           sx={{
