@@ -93,7 +93,7 @@ const PageContent = () => {
   const { data: allUsers = [], isLoading: isFetchingUsers } = useQuery({
     queryKey: ['roles', roleId, 'users', 'search'],
     queryFn: async () => {
-      const results = await rolesApi.searchRoleUsers(roleId!, { take: 100, skip: 0, excludeAssigned: false });
+      const results = await rolesApi.searchRoleUsers(roleId!, { take: 100, skip: 0, excludeAssigned: true });
       return results.map(
         (user: RoleUserSearchDTO): UserOption => ({
           id: user.id,
@@ -173,9 +173,16 @@ const PageContent = () => {
     });
   }, [rawRoleUsers, userMap]);
 
-  // Sync selectedUsers/initialSelectedUsers when enriched data is ready
+  // Sync selectedUsers/initialSelectedUsers once when initial data is ready.
+  // A ref guard prevents re-running when enrichedRoleUsers recomputes due to
+  // search results merging into combinedOptions — without this, the effect would
+  // overwrite user selections and reset the autocomplete input mid-typing.
+  const hasHydrated = useRef(false);
+
   useEffect(() => {
-    if (isFetchingUsers || isFetchingRoleUsers || enrichedRoleUsers.length === 0) return;
+    if (hasHydrated.current) return;
+    if (isFetchingUsers || isFetchingRoleUsers) return;
+    hasHydrated.current = true;
     setSelectedUsers(enrichedRoleUsers);
     setInitialSelectedUsers(enrichedRoleUsers);
   }, [enrichedRoleUsers, isFetchingUsers, isFetchingRoleUsers]);
@@ -233,7 +240,12 @@ const PageContent = () => {
   }, []);
 
   const handleInputChange = useCallback((_event: React.SyntheticEvent, value: string, reason: string) => {
-    if (reason !== 'reset') setInputValue(value);
+    // Allow 'input' (typing) and 'clear' always.
+    // For 'reset': only accept empty-string resets (triggered after selecting an option
+    // in multiple mode). Ignore non-empty resets caused by value/options reference changes
+    // so the typed query isn't wiped mid-search.
+    if (reason === 'reset' && value !== '') return;
+    setInputValue(value);
   }, []);
 
   const isDataLoading = loading || isLoadingRole || isFetchingUsers || isFetchingRoleUsers;
@@ -314,6 +326,7 @@ const PageContent = () => {
                           filterSelectedOptions
                           options={combinedOptions}
                           value={selectedUsers}
+                          inputValue={inputValue}
                           loading={isSearching}
                           isOptionEqualToValue={(option, value) => option.id === value.id}
                           getOptionLabel={option => option.label}
