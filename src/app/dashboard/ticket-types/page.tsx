@@ -736,7 +736,7 @@ const Page = () => {
             sx={{
               height: 'calc(100vh - 90px)',
               width: '100%',
-              background: getHeroGradient(theme),
+              // background: getHeroGradient(theme),
             }}
           >
             <Suspense

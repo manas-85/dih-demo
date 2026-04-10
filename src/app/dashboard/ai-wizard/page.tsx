@@ -39,10 +39,10 @@ export default function AIWizardPage() {
         flexDirection: 'column',
         height: 'calc(100vh - 74px)',
         width: '100%',
-        background: bgGradient,
+        // background: bgGradient,
       }}
     >
-      <WizardLayout theme={theme} isMobile={isMobile} background={bgGradient} />
+      <WizardLayout theme={theme} isMobile={isMobile} />
     </Box>
   );
 }

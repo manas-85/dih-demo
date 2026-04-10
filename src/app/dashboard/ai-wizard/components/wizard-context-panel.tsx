@@ -312,16 +312,42 @@ const PanelContent: React.FC<{ content: string; theme: Theme }> = ({
 // Main component — stepper on top + context content below
 // ---------------------------------------------------------------------------
 
+export type ActionType = 'create' | 'update' | 'delete' | 'read';
+
+export interface PerformingAction {
+  type: ActionType;
+  /** What step/entity is being acted on (e.g. "Intent", "Fields") */
+  target: string;
+  /** Detail text (e.g. "Maintenance Request") */
+  detail?: string;
+}
+
+export interface SubStepState {
+  parentIndex: number;
+  current: number;
+  skipped: Set<number>;
+  expanded: boolean;
+}
+
 interface WizardContextPanelProps {
   open: boolean;
   theme: Theme;
   steps: WizardStep[];
   currentStep: number;
+  skippedSteps?: Set<number>;
+  subStepState?: SubStepState | null;
   panelTitle: string;
   panelContent: string;
-  /** Context content only shows after the step's chat finishes streaming. */
   isStepComplete: boolean;
+  performingAction?: PerformingAction | null;
 }
+
+const ACTION_CONFIG: Record<ActionType, { label: string; color: string; icon: IconProp }> = {
+  create: { label: 'Creating', color: '#2970FF', icon: faRocket as IconProp },
+  update: { label: 'Updating', color: '#F79009', icon: faGear as IconProp },
+  delete: { label: 'Deleting', color: '#F04438', icon: faCircleExclamation as IconProp },
+  read:   { label: 'Viewing',  color: '#10B981', icon: faCircleCheck as IconProp },
+};
 
 const WizardContextPanel: React.FC<WizardContextPanelProps> = ({
   open,
@@ -331,6 +357,9 @@ const WizardContextPanel: React.FC<WizardContextPanelProps> = ({
   panelTitle,
   panelContent,
   isStepComplete,
+  performingAction,
+  skippedSteps = new Set(),
+  subStepState,
 }) => {
   const isDark = theme.palette.mode === 'dark';
   const isLastStep = currentStep === steps.length - 1;
@@ -387,100 +416,304 @@ const WizardContextPanel: React.FC<WizardContextPanelProps> = ({
 
           {/* Vertical stepper with connector lines */}
           {steps.map((st, i) => {
-            const isDone = i < currentStep || (isLastStep && i === currentStep);
-            const isActive = i === currentStep && !isLastStep;
-            const isPending = i > currentStep;
+            const isSkipped = skippedSteps.has(i);
+            const hasSubSteps = !!st.subSteps && st.subSteps.length > 0;
+            const isSubStepParent = subStepState?.parentIndex === i;
+            // Parent with sub-steps is "active" when user is inside its sub-steps
+            const parentDone = !isSkipped && !isSubStepParent && (i < currentStep || (isLastStep && i === currentStep));
+            const isDone = hasSubSteps ? parentDone : (!isSkipped && (i < currentStep || (isLastStep && i === currentStep)));
+            const isActive = hasSubSteps
+              ? isSubStepParent
+              : (i === currentStep && !isLastStep && !isSkipped);
 
             return (
-              <Box key={i} sx={{ display: 'flex', gap: 1.5 }}>
-                {/* Icon column + connector line */}
-                <Box
-                  sx={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  {/* Step circle */}
+              <React.Fragment key={i}>
+                <Box sx={{ display: 'flex', gap: 1.5 }}>
+                  {/* Icon column + connector line */}
                   <Box
                     sx={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: '50%',
                       display: 'flex',
+                      flexDirection: 'column',
                       alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 700,
                       flexShrink: 0,
-                      transition: 'all 0.3s ease',
-                      ...(isDone
-                        ? {
-                            background: alpha(theme.palette.success.main, 0.15),
-                            color: theme.palette.success.main,
-                            border: `2px solid ${theme.palette.success.main}`,
-                          }
-                        : isActive
-                          ? {
-                              background: alpha(theme.palette.primary.main, 0.15),
-                              color: theme.palette.primary.main,
-                              border: `2px solid ${theme.palette.primary.main}`,
-                            }
-                          : {
-                              background: 'transparent',
-                              color: theme.palette.text.disabled,
-                              border: `2px solid ${alpha(theme.palette.divider, 0.6)}`,
-                            }),
                     }}
                   >
-                    {isDone ? (
-                      <FontAwesomeIcon icon={faCheck} style={{ fontSize: 13 }} />
-                    ) : (
-                      <FontAwesomeIcon
-                        icon={STEP_ICONS[i] ?? (faCircle as IconProp)}
-                        style={{ fontSize: 13 }}
+                    {/* Step circle */}
+                    <Box
+                      sx={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 700,
+                        flexShrink: 0,
+                        transition: 'all 0.3s ease',
+                        ...(isSkipped
+                          ? {
+                              background: 'transparent',
+                              color: theme.palette.text.disabled,
+                              border: `1px dashed ${alpha(theme.palette.text.disabled, 0.4)}`,
+                            }
+                          : isDone
+                            ? {
+                                background: alpha(theme.palette.success.main, 0.15),
+                                color: theme.palette.success.main,
+                                border: `1px solid ${theme.palette.success.main}`,
+                              }
+                            : isActive
+                              ? {
+                                  background: alpha(theme.palette.primary.main, 0.15),
+                                  color: theme.palette.primary.main,
+                                  border: `1px solid ${theme.palette.primary.main}`,
+                                }
+                              : {
+                                  background: 'transparent',
+                                  color: theme.palette.text.secondary,
+                                  border: `1px solid ${alpha(theme.palette.text.secondary, 0.6)}`,
+                                }),
+                      }}
+                    >
+                      {isDone ? (
+                        <FontAwesomeIcon icon={faCheck} style={{ fontSize: 14 }} />
+                      ) : (
+                        <FontAwesomeIcon
+                          icon={STEP_ICONS[i] ?? (faCircle as IconProp)}
+                          style={{ fontSize: 14, ...(isSkipped && { opacity: 0.4 }) }}
+                        />
+                      )}
+                    </Box>
+
+                    {/* Connector line (hidden when sub-steps are expanded — sub-steps provide their own) */}
+                    {i < steps.length - 1 && !(isSubStepParent && subStepState?.expanded) && (
+                      <Box
+                        sx={{
+                          width: 2,
+                          flex: 1,
+                          minHeight: 12,
+                          background: isDone
+                            ? theme.palette.success.main
+                            : isSkipped
+                              ? alpha(theme.palette.text.disabled, 0.2)
+                              : alpha(theme.palette.text.secondary, 0.4),
+                          transition: 'background 0.3s ease',
+                        }}
                       />
                     )}
                   </Box>
 
-                  {/* Connector line (skip for last step) */}
-                  {i < steps.length - 1 && (
-                    <Box
+                  {/* Label */}
+                  <Box sx={{ py: 0.25, pb: (i < steps.length - 1 && !(isSubStepParent && subStepState?.expanded)) ? 1.5 : 0 }}>
+                    <Typography
                       sx={{
-                        width: 2,
-                        flex: 1,
-                        minHeight: 16,
-                        background: isDone
-                          ? theme.palette.success.main
-                          : alpha(theme.palette.divider, 0.4),
-                        transition: 'background 0.3s ease',
+                        fontSize: 14,
+                        fontWeight: isActive ? 600 : isDone ? 500 : 400,
+                        lineHeight: '28px',
+                        transition: 'color 0.3s ease',
+                        ...(isSkipped
+                          ? {
+                              color: theme.palette.text.disabled,
+                              textDecoration: 'line-through',
+                              fontStyle: 'italic',
+                            }
+                          : {
+                              color: isDone
+                                ? theme.palette.success.main
+                                : isActive
+                                  ? theme.palette.primary.main
+                                  : theme.palette.text.secondary,
+                            }),
                       }}
-                    />
-                  )}
+                    >
+                      {st.label}{isSkipped && ' (skipped)'}
+                    </Typography>
+                  </Box>
                 </Box>
 
-                {/* Label */}
-                <Box sx={{ py: 0.25, pb: i < steps.length - 1 ? 1.5 : 0 }}>
-                  <Typography
-                    sx={{
-                      fontSize: 14,
-                      fontWeight: isActive ? 600 : isDone ? 500 : 400,
-                      lineHeight: '28px',
-                      color: isDone
-                        ? theme.palette.success.main
-                        : isActive
-                          ? theme.palette.primary.main
-                          : theme.palette.text.disabled,
-                      transition: 'color 0.3s ease',
-                    }}
-                  >
-                    {st.label}
-                  </Typography>
-                </Box>
-              </Box>
+                {/* Sub-steps (nested under parent) */}
+                {hasSubSteps && isSubStepParent && subStepState?.expanded && (
+                  <Box sx={{ ml: 3.5, borderLeft: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`, pl: 1.5, mb: 1 }}>
+                    {st.subSteps!.map((sub, si) => {
+                      const subSkipped = subStepState.skipped.has(si);
+                      const subDone = !subSkipped && si < subStepState.current;
+                      const subActive = si === subStepState.current && !subSkipped;
+                      const subPending = si > subStepState.current && !subSkipped;
+
+                      return (
+                        <Box key={si} sx={{ display: 'flex', gap: 1, py: 0.5 }}>
+                          {/* Sub-step dot */}
+                          <Box
+                            sx={{
+                              width: 20,
+                              height: 20,
+                              borderRadius: '50%',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                              mt: 0.25,
+                              transition: 'all 0.3s ease',
+                              ...(subSkipped
+                                ? {
+                                    background: 'transparent',
+                                    border: `1px dashed ${alpha(theme.palette.text.disabled, 0.4)}`,
+                                    color: theme.palette.text.disabled,
+                                  }
+                                : subDone
+                                  ? {
+                                      background: alpha(theme.palette.success.main, 0.15),
+                                      border: `1px solid ${theme.palette.success.main}`,
+                                      color: theme.palette.success.main,
+                                    }
+                                  : subActive
+                                    ? {
+                                        background: alpha(theme.palette.primary.main, 0.15),
+                                        border: `1px solid ${theme.palette.primary.main}`,
+                                        color: theme.palette.primary.main,
+                                      }
+                                    : {
+                                        background: 'transparent',
+                                        border: `1px solid ${alpha(theme.palette.text.secondary, 0.3)}`,
+                                        color: theme.palette.text.disabled,
+                                      }),
+                            }}
+                          >
+                            {subDone ? (
+                              <FontAwesomeIcon icon={faCheck} style={{ fontSize: 9 }} />
+                            ) : (
+                              <Typography sx={{ fontSize: 9, fontWeight: 700, color: 'inherit' }}>
+                                {si + 1}
+                              </Typography>
+                            )}
+                          </Box>
+
+                          {/* Sub-step label */}
+                          <Typography
+                            sx={{
+                              fontSize: 12,
+                              lineHeight: '20px',
+                              fontWeight: subActive ? 600 : 400,
+                              transition: 'color 0.3s ease',
+                              ...(subSkipped
+                                ? {
+                                    color: theme.palette.text.disabled,
+                                    textDecoration: 'line-through',
+                                    fontStyle: 'italic',
+                                  }
+                                : {
+                                    color: subDone
+                                      ? theme.palette.success.main
+                                      : subActive
+                                        ? theme.palette.primary.main
+                                        : theme.palette.text.secondary,
+                                  }),
+                              ...(subPending && { opacity: 0.5 }),
+                            }}
+                          >
+                            {sub.label}{subSkipped && ' (skipped)'}
+                          </Typography>
+                        </Box>
+                      );
+                    })}
+
+                    {/* Connector from sub-steps to next main step */}
+                    {i < steps.length - 1 && (
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-start', ml: -2.75, mt: 0.5 }}>
+                        <Box
+                          sx={{
+                            width: 2,
+                            height: 16,
+                            background: alpha(theme.palette.text.secondary, 0.4),
+                          }}
+                        />
+                      </Box>
+                    )}
+                  </Box>
+                )}
+              </React.Fragment>
             );
           })}
         </Box>
+
+        {/* ---- Performing Action section ---- */}
+        {/* {performingAction && (
+          <Box
+            sx={{
+              px: 2.5,
+              py: 1,
+              borderBottom: `1px solid ${theme.palette.divider}`,
+              flexShrink: 0,
+            }}
+          >
+            <Typography
+              variant="overline"
+              sx={{
+                fontSize: 12,
+                fontWeight: 700,
+                color: 'text.secondary',
+                letterSpacing: 1,
+                mb: 1,
+                display: 'block',
+              }}
+            >
+              Performing Action
+            </Typography>
+
+            
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.5,
+                p: 1.5,
+                borderRadius: 2,
+                background: alpha(ACTION_CONFIG[performingAction.type].color, 0.06),
+                border: `1px solid ${alpha(ACTION_CONFIG[performingAction.type].color, 0.2)}`,
+              }}
+            >
+              <Box
+                sx={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: alpha(ACTION_CONFIG[performingAction.type].color, 0.12),
+                  color: ACTION_CONFIG[performingAction.type].color,
+                  flexShrink: 0,
+                }}
+              >
+                <FontAwesomeIcon
+                  icon={ACTION_CONFIG[performingAction.type].icon}
+                  style={{ fontSize: 14 }}
+                />
+              </Box>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'text.primary', lineHeight: 1.3 }}>
+                  {ACTION_CONFIG[performingAction.type].label}
+                </Typography>
+                <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.4 }}>
+                  {performingAction.target}
+                  {performingAction.detail && ` — ${performingAction.detail}`}
+                </Typography>
+              </Box>
+              <Chip
+                size="small"
+                label={ACTION_CONFIG[performingAction.type].label}
+                sx={{
+                  height: 22,
+                  fontSize: 11,
+                  fontWeight: 600,
+                  background: alpha(ACTION_CONFIG[performingAction.type].color, 0.1),
+                  color: ACTION_CONFIG[performingAction.type].color,
+                  flexShrink: 0,
+                }}
+              />
+            </Box>
+          </Box>
+        )} */}
 
         {/* ---- Context content (only after step chat completes) ---- */}
         {isStepComplete && (

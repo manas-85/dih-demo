@@ -30,11 +30,18 @@ export interface WizardPanelConfig {
   content: string;
 }
 
+export interface WizardSubStep {
+  label: string;
+  chat: WizardMsg[];
+  panel: WizardPanelConfig;
+}
+
 export interface WizardStep {
   title: string;
   label: string;
   chat: WizardMsg[];
   panel: WizardPanelConfig;
+  subSteps?: WizardSubStep[];
 }
 
 // ---- Field banks ----
@@ -138,38 +145,180 @@ export const WIZARD_STEPS: WizardStep[] = [
     chat: [
       {
         type: 'assistant',
-        text: 'Let\u2019s set up access and visibility rules. Who should be able to use this ticket type, and are there any fields that should be restricted?',
-      },
-      {
-        type: 'user',
-        text: 'Technicians can create and view but not edit or delete. Hide Cost estimate from technicians. Lock the equipment section once a ticket is completed.',
-      },
-      { type: 'tool_call', text: 'Called add_rule \u2014 RBAC rule created' },
-      { type: 'tool_call', text: 'Called add_rule \u2014 field visibility rule created' },
-      { type: 'tool_call', text: 'Called add_rule \u2014 section edit rule created' },
-      {
-        type: 'confirmation',
-        title: 'Add RBAC rule',
-        detail:
-          '<b>Technician:</b> Create \u2713, View \u2713, Edit \u2717, Delete \u2717<br/><b>Supervisor:</b> Create \u2713, View \u2713, Edit \u2713, Delete \u2717<br/><b>Admin:</b> Full access',
-        confirmed: true,
-      },
-      {
-        type: 'confirmation',
-        title: 'Add field visibility rule',
-        detail:
-          '<b>Field:</b> Cost estimate<br/><b>Action:</b> Hidden<br/><b>When:</b> Role = Technician, any status',
-        confirmed: true,
-      },
-      {
-        type: 'confirmation',
-        title: 'Add section edit rule',
-        detail:
-          '<b>Section:</b> Equipment details<br/><b>Action:</b> Locked (read-only)<br/><b>When:</b> Status = Completed, all roles',
-        confirmed: true,
+        text: 'Let\u2019s set up access and visibility rules. I\u2019ll walk you through 8 rules one by one. You can skip any rule or skip all remaining rules at any time.',
       },
     ],
-    panel: { title: 'Active rules (4)', content: 'rules4' },
+    panel: { title: 'Active rules', content: 'rules4' },
+    subSteps: [
+      {
+        label: 'Rule 1: RBAC',
+        chat: [
+          {
+            type: 'assistant',
+            text: 'Rule 1: Role-based access control. Who should be able to create, view, edit, and delete tickets of this type?',
+          },
+          {
+            type: 'user',
+            text: 'Technicians can create and view but not edit or delete.',
+          },
+          { type: 'tool_call', text: 'Called add_rule \u2014 RBAC rule created' },
+          {
+            type: 'confirmation',
+            title: 'Add RBAC rule',
+            detail: '<b>Technician:</b> Create \u2713, View \u2713, Edit \u2717, Delete \u2717<br/><b>Supervisor:</b> Create \u2713, View \u2713, Edit \u2713, Delete \u2717<br/><b>Admin:</b> Full access',
+            confirmed: true,
+          },
+        ],
+        panel: { title: 'Rule 1: RBAC', content: 'rules4' },
+      },
+      {
+        label: 'Rule 2: Transition',
+        chat: [
+          {
+            type: 'assistant',
+            text: 'Rule 2: Status transition restrictions. Should any status transitions be restricted to specific roles?',
+          },
+          {
+            type: 'user',
+            text: 'Only supervisors can close tickets.',
+          },
+          { type: 'tool_call', text: 'Called add_rule \u2014 transition restriction created' },
+          {
+            type: 'confirmation',
+            title: 'Add transition rule',
+            detail: '<b>Rule:</b> Only Supervisor and Admin can transition to Completed<br/><b>Comment:</b> Required',
+            confirmed: true,
+          },
+        ],
+        panel: { title: 'Rule 2: Transition', content: 'rules4' },
+      },
+      {
+        label: 'Rule 3: Field visibility',
+        chat: [
+          {
+            type: 'assistant',
+            text: 'Rule 3: Field visibility. Should any fields be hidden from certain roles?',
+          },
+          {
+            type: 'user',
+            text: 'Hide Cost estimate from technicians.',
+          },
+          { type: 'tool_call', text: 'Called add_rule \u2014 field visibility rule created' },
+          {
+            type: 'confirmation',
+            title: 'Add field visibility rule',
+            detail: '<b>Field:</b> Cost estimate<br/><b>Action:</b> Hidden<br/><b>When:</b> Role = Technician, any status',
+            confirmed: true,
+          },
+        ],
+        panel: { title: 'Rule 3: Visibility', content: 'rules4' },
+      },
+      {
+        label: 'Rule 4: Section lock',
+        chat: [
+          {
+            type: 'assistant',
+            text: 'Rule 4: Section locking. Should any form sections become read-only at certain statuses?',
+          },
+          {
+            type: 'user',
+            text: 'Lock the equipment section once a ticket is completed.',
+          },
+          { type: 'tool_call', text: 'Called add_rule \u2014 section edit rule created' },
+          {
+            type: 'confirmation',
+            title: 'Add section edit rule',
+            detail: '<b>Section:</b> Equipment details<br/><b>Action:</b> Locked (read-only)<br/><b>When:</b> Status = Completed, all roles',
+            confirmed: true,
+          },
+        ],
+        panel: { title: 'Rule 4: Section lock', content: 'rules4' },
+      },
+      {
+        label: 'Rule 5: Viewer visibility',
+        chat: [
+          {
+            type: 'assistant',
+            text: 'Rule 5: Additional visibility restrictions. Should any fields be hidden from Viewer roles as well?',
+          },
+          {
+            type: 'user',
+            text: 'Hide Cost estimate from Viewers at all statuses.',
+          },
+          { type: 'tool_call', text: 'Called add_rule \u2014 field visibility rule created' },
+          {
+            type: 'confirmation',
+            title: 'Add field visibility rule',
+            detail: '<b>Field:</b> Cost estimate<br/><b>Action:</b> Hidden<br/><b>When:</b> Role = Viewer, all statuses',
+            confirmed: true,
+          },
+        ],
+        panel: { title: 'Rule 5: Viewer visibility', content: 'rules5' },
+      },
+      {
+        label: 'Rule 6: Required fields',
+        chat: [
+          {
+            type: 'assistant',
+            text: 'Rule 6: Required fields. Should any fields be mandatory when creating or updating tickets?',
+          },
+          {
+            type: 'user',
+            text: 'Description should be required at creation.',
+          },
+          { type: 'tool_call', text: 'Called add_rule \u2014 required field rule created' },
+          {
+            type: 'confirmation',
+            title: 'Add required field rule',
+            detail: '<b>Field:</b> Description<br/><b>Required at:</b> Creation<br/><b>Applies to:</b> All roles',
+            confirmed: true,
+          },
+        ],
+        panel: { title: 'Rule 6: Required fields', content: 'rules4' },
+      },
+      {
+        label: 'Rule 7: Auto-assignment',
+        chat: [
+          {
+            type: 'assistant',
+            text: 'Rule 7: Automatic assignment. Should tickets be auto-assigned to someone when created?',
+          },
+          {
+            type: 'user',
+            text: 'Assign to the site manager by default.',
+          },
+          { type: 'tool_call', text: 'Called add_rule \u2014 auto-assignment rule created' },
+          {
+            type: 'confirmation',
+            title: 'Add auto-assignment rule',
+            detail: '<b>Action:</b> Auto-assign<br/><b>Assign to:</b> Site manager<br/><b>Trigger:</b> On creation',
+            confirmed: true,
+          },
+        ],
+        panel: { title: 'Rule 7: Auto-assignment', content: 'rules4' },
+      },
+      {
+        label: 'Rule 8: SLA enforcement',
+        chat: [
+          {
+            type: 'assistant',
+            text: 'Rule 8: SLA enforcement. Should tickets be escalated if they exceed their due date?',
+          },
+          {
+            type: 'user',
+            text: 'Escalate to supervisor if past due date.',
+          },
+          { type: 'tool_call', text: 'Called add_rule \u2014 SLA enforcement rule created' },
+          {
+            type: 'confirmation',
+            title: 'Add SLA enforcement rule',
+            detail: '<b>Trigger:</b> Due date exceeded<br/><b>Action:</b> Escalate to Supervisor<br/><b>Notification:</b> Email + In-app',
+            confirmed: true,
+          },
+        ],
+        panel: { title: 'Rule 8: SLA enforcement', content: 'rules4' },
+      },
+    ],
   },
   {
     title: 'Step 5: Error handling & corrections',

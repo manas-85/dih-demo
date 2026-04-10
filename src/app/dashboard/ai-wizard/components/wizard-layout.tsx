@@ -46,6 +46,17 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
 }) => {
   const [currentStep, setCurrentStep] = useState(0);
   const [panelOpen, setPanelOpen] = useState(!isMobile);
+  const [skippedSteps, setSkippedSteps] = useState<Set<number>>(new Set());
+
+  // Sub-step tracking (null when not inside a step with sub-steps)
+  const [subStepState, setSubStepState] = useState<{
+    parentIndex: number;
+    current: number;
+    skipped: Set<number>;
+    expanded: boolean;
+  } | null>(null);
+
+  const inSubSteps = subStepState !== null;
 
   const [inputValue, setInputValue] = useState('');
 
@@ -53,6 +64,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     renderedMsgs,
     isStreaming,
     isStepComplete,
+    performingAction,
     playStep,
     skipToEnd,
     stopStreaming,
@@ -99,28 +111,141 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
   const totalSteps = WIZARD_STEPS.length;
   const progressPct = Math.round((currentStep / (totalSteps - 1)) * 100);
   const isDone = currentStep === totalSteps - 1 && isStepComplete;
+  const subSteps = step.subSteps;
+  const currentSubStep = subStepState ? subSteps?.[subStepState.current] : null;
 
-  // ---- Navigation ---------------------------------------------------------
+  // Step label for toolbar — includes sub-step info when active
+  const toolbarStepLabel = inSubSteps && currentSubStep
+    ? `${step.label} \u2014 ${currentSubStep.label}`
+    : step.label;
 
-  const advance = useCallback(() => {
+  // ---- Helpers ------------------------------------------------------------
+
+  const advanceToNextMainStep = useCallback(() => {
     if (currentStep < WIZARD_STEPS.length - 1) {
       const next = currentStep + 1;
       setCurrentStep(next);
+      setSubStepState(null);
       userScrolledRef.current = false;
       playStep(WIZARD_STEPS[next].chat, WIZARD_STEPS[next].label);
     }
   }, [currentStep, playStep]);
+
+  const enterSubSteps = useCallback((stepIndex: number) => {
+    const subs = WIZARD_STEPS[stepIndex].subSteps;
+    if (!subs || subs.length === 0) return;
+    setSubStepState({ parentIndex: stepIndex, current: 0, skipped: new Set(), expanded: true });
+    userScrolledRef.current = false;
+    playStep(subs[0].chat, subs[0].label);
+  }, [playStep]);
+
+  // ---- Navigation ---------------------------------------------------------
+
+  const advance = useCallback(() => {
+    if (inSubSteps && subSteps) {
+      // Inside sub-steps: advance to next sub-step or exit
+      const nextSub = subStepState!.current + 1;
+      if (nextSub < subSteps.length) {
+        setSubStepState((prev) => prev ? { ...prev, current: nextSub } : prev);
+        userScrolledRef.current = false;
+        playStep(subSteps[nextSub].chat, subSteps[nextSub].label);
+      } else {
+        // All sub-steps done → advance to next main step
+        advanceToNextMainStep();
+      }
+    } else if (step.subSteps && step.subSteps.length > 0 && isStepComplete) {
+      // Current step has sub-steps and intro is complete → enter sub-step mode
+      enterSubSteps(currentStep);
+    } else if (currentStep < WIZARD_STEPS.length - 1) {
+      // Normal main step advance
+      const next = currentStep + 1;
+      setCurrentStep(next);
+      userScrolledRef.current = false;
+      // If the next step has sub-steps, play its intro first
+      playStep(WIZARD_STEPS[next].chat, WIZARD_STEPS[next].label);
+    }
+  }, [currentStep, step, subSteps, inSubSteps, subStepState, isStepComplete, playStep, advanceToNextMainStep, enterSubSteps]);
+
+  const skipStep = useCallback(() => {
+    if (inSubSteps && subSteps && subStepState) {
+      // Inside sub-steps: skip current sub-step, move to next
+      const newSkippedSubs = new Set(subStepState.skipped);
+      newSkippedSubs.add(subStepState.current);
+      const nextSub = subStepState.current + 1;
+      if (nextSub < subSteps.length) {
+        setSubStepState({ ...subStepState, current: nextSub, skipped: newSkippedSubs });
+        userScrolledRef.current = false;
+        playStep(subSteps[nextSub].chat, subSteps[nextSub].label);
+      } else {
+        // Last sub-step skipped → check if all skipped
+        const allSkipped = newSkippedSubs.size === subSteps.length;
+        if (allSkipped) {
+          setSkippedSteps((prev) => new Set(prev).add(currentStep));
+        }
+        setSubStepState(null);
+        advanceToNextMainStep();
+      }
+    } else {
+      // Main step skip (existing logic)
+      const newSkipped = new Set(skippedSteps);
+      if (!isStepComplete) newSkipped.add(currentStep);
+      let next = currentStep + 1;
+      if (next < WIZARD_STEPS.length - 1) {
+        newSkipped.add(next);
+        next += 1;
+      }
+      if (next >= WIZARD_STEPS.length) next = WIZARD_STEPS.length - 1;
+      setSkippedSteps(newSkipped);
+      setCurrentStep(next);
+      setSubStepState(null);
+      userScrolledRef.current = false;
+      playStep(WIZARD_STEPS[next].chat, WIZARD_STEPS[next].label);
+    }
+  }, [currentStep, skippedSteps, isStepComplete, inSubSteps, subSteps, subStepState, playStep, advanceToNextMainStep]);
+
+  const skipAll = useCallback(() => {
+    if (inSubSteps && subSteps && subStepState) {
+      // Inside sub-steps: skip all remaining sub-steps, exit to next main step
+      const newSkippedSubs = new Set(subStepState.skipped);
+      for (let i = subStepState.current; i < subSteps.length; i++) {
+        newSkippedSubs.add(i);
+      }
+      // Check if all sub-steps are now skipped
+      const allSkipped = newSkippedSubs.size === subSteps.length;
+      if (allSkipped) {
+        setSkippedSteps((prev) => new Set(prev).add(currentStep));
+      }
+      setSubStepState(null);
+      advanceToNextMainStep();
+    } else {
+      // Main step skip all (existing logic)
+      const last = WIZARD_STEPS.length - 1;
+      const newSkipped = new Set(skippedSteps);
+      if (!isStepComplete) newSkipped.add(currentStep);
+      for (let i = currentStep + 1; i < last; i++) {
+        newSkipped.add(i);
+      }
+      setSkippedSteps(newSkipped);
+      setCurrentStep(last);
+      setSubStepState(null);
+      userScrolledRef.current = false;
+      playStep(WIZARD_STEPS[last].chat, WIZARD_STEPS[last].label);
+    }
+  }, [currentStep, skippedSteps, isStepComplete, inSubSteps, subSteps, subStepState, playStep, advanceToNextMainStep]);
 
   const handleSendMessage = useCallback(() => {
     const trimmed = inputValue.trim();
     if (!trimmed || isStreaming) return;
     setInputValue('');
     userScrolledRef.current = false;
-    sendUserMessage(trimmed, step.label);
-  }, [inputValue, isStreaming, sendUserMessage, step]);
+    const label = inSubSteps && currentSubStep ? currentSubStep.label : step.label;
+    sendUserMessage(trimmed, label);
+  }, [inputValue, isStreaming, sendUserMessage, step, inSubSteps, currentSubStep]);
 
   const reset = useCallback(() => {
     setCurrentStep(0);
+    setSkippedSteps(new Set());
+    setSubStepState(null);
     resetAll();
     playStep(WIZARD_STEPS[0].chat, WIZARD_STEPS[0].label);
   }, [resetAll, playStep]);
@@ -154,7 +279,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           theme={theme}
           currentStep={currentStep}
           totalSteps={totalSteps}
-          stepLabel={step.label}
+          stepLabel={toolbarStepLabel}
           progressPct={progressPct}
           isComplete={isDone}
           onReset={reset}
@@ -198,15 +323,48 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
 
         {/* Input + navigation footer */}
         <Box sx={{ pb: 2, pt: 1, flexShrink: 0 }}>
-          {/* Back / Continue */}
+          {/* Navigation buttons */}
           <Stack
             direction="row"
-            justifyContent="space-between"
+            justifyContent="flex-end"
             alignItems="center"
+            gap={1}
             sx={{ maxWidth: '82%', mx: 'auto', mb: 1 }}
           >
-            <Box />
-            {/* Only show when current step is complete (chat finished) */}
+            {/* Skip buttons — visible after step 1, or when inside sub-steps */}
+            {(inSubSteps || (currentStep > 0 && currentStep < totalSteps - 1)) && (
+              <>
+                <Button
+                  size="small"
+                  variant="text"
+                  onClick={skipStep}
+                  sx={{
+                    fontSize: 12,
+                    fontWeight: 500,
+                    textTransform: 'none',
+                    color: theme.palette.text.secondary,
+                    '&:hover': { color: theme.palette.text.primary },
+                  }}
+                >
+                  {inSubSteps ? 'Skip rule' : 'Skip'}
+                </Button>
+                <Button
+                  size="small"
+                  variant="text"
+                  onClick={skipAll}
+                  sx={{
+                    fontSize: 12,
+                    fontWeight: 500,
+                    textTransform: 'none',
+                    color: theme.palette.text.secondary,
+                    '&:hover': { color: theme.palette.text.primary },
+                  }}
+                >
+                  {inSubSteps ? 'Skip remaining rules' : 'Skip all'}
+                </Button>
+              </>
+            )}
+            {/* Continue / Done — only when step is complete */}
             {isStepComplete && (
               <Button
                 size="small"
@@ -263,17 +421,12 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
               placeholder="Ask a question or click Continue to proceed..."
               multiline
               maxRows={4}
-              disabled={isStreaming}
               sx={{
                 flex: 1,
                 fontSize: 14,
                 lineHeight: 1.6,
                 '& .MuiInputBase-input': {
                   p: '4px 8px',
-                  '&::placeholder': {
-                    color: theme.palette.text.disabled,
-                    opacity: 1,
-                  },
                 },
               }}
               onKeyDown={(e) => {
@@ -311,15 +464,11 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
                   width: 36,
                   height: 36,
                   borderRadius: 2,
-                  background: inputValue.trim()
-                    ? theme.palette.primary.main
-                    : alpha(theme.palette.primary.main, 0.6),
-                  color: '#fff',
-                  '&:hover': { background: theme.palette.primary.dark },
+                  color: theme.palette.text.secondary,
                   transition: 'all 0.2s ease',
                 }}
               >
-                <FontAwesomeIcon icon={faArrowUp} style={{ fontSize: 14 }} />
+                <FontAwesomeIcon icon={faArrowUp} style={{ fontSize: 14}} />
               </IconButton>
             )}
           </Box>
@@ -333,9 +482,12 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           theme={theme}
           steps={WIZARD_STEPS}
           currentStep={currentStep}
-          panelTitle={step.panel.title}
-          panelContent={step.panel.content}
+          skippedSteps={skippedSteps}
+          subStepState={subStepState}
+          panelTitle={currentSubStep?.panel.title ?? step.panel.title}
+          panelContent={currentSubStep?.panel.content ?? step.panel.content}
           isStepComplete={isStepComplete}
+          performingAction={performingAction}
         />
       )}
     </Box>
