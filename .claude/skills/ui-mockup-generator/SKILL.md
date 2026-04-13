@@ -26,32 +26,37 @@ User provides a natural language UI request, for example:
 
 For every request:
 
-1. Produce **at least 3 distinct iterations**.
-2. Ensure each iteration differs in **layout, structure, or interaction pattern** (not color-only changes).
+1. **Default: Produce 1 deeply-researched, production-ready mockup.** Only generate multiple iterations if the user's prompt explicitly asks for alternatives/variations/multiple options.
+2. When multiple iterations are requested, ensure each differs in **layout, structure, or interaction pattern** (not color-only changes).
 3. Base outputs on:
    - MUI components and MUI X patterns used in this repo
    - Existing custom components under `src/custom-components/**`
    - Existing theme/tokens from `src/lib/theme/**`
    - Layering rules from `docs/FOLDER_BLUEPRINT.md`
    - **Design tokens and component specs from `docs/DESIGN_SPECIFICATION_GUIDELINE.md`**
-4. For each iteration include:
-   - Mockup representation (component tree or TSX-style skeleton)
-   - Design rationale in **under 100 words**
-5. Ensure each design is **modern and practical** for production-oriented enterprise UI.
-6. Explicitly apply **human-centric UI/UX principles** in all iterations.
-7. **Generate real mockup files in the codebase** for the proposed iterations (not chat-only suggestions).
-8. Create or update a **local preview route** so the user can view all iterations in-browser.
-9. End with a **comparison section** listing pros and cons of each approach.
+4. For the mockup include:
+   - Full, production-quality TSX implementation (not a skeleton — real, runnable code)
+   - Deep codebase alignment: reuse existing components, hooks, and patterns found in the repo
+   - Thorough design rationale explaining layout decisions, component choices, and UX reasoning
+5. Ensure the design is **modern and practical** for production-oriented enterprise UI.
+6. Explicitly apply **human-centric UI/UX principles**.
+7. **Generate real mockup files in the codebase** (not chat-only suggestions).
+8. Create or update a **local preview route** so the user can view the mockup in-browser.
+9. Only include a **comparison section** when multiple iterations are generated.
 
 ## Mandatory File Generation
 
-When this skill is used, always generate files for the mockups:
+When this skill is used, always generate files for the mockup(s):
 
 - Create section components under `src/sections/dashboard/<feature>/`.
-- Create a showcase container component that renders all iterations.
 - Create a thin route page under `src/app/dashboard/ui-mockups/<feature>/page.tsx`.
 
-Minimum expected artifacts:
+### Single mockup (default):
+
+1. `src/sections/dashboard/<feature>/<feature>-mockup.tsx` — the full, production-quality implementation
+2. `src/app/dashboard/ui-mockups/<feature>/page.tsx` — thin route page
+
+### Multiple mockups (only when explicitly requested):
 
 1. `src/sections/dashboard/<feature>/<feature>-iteration-1.tsx`
 2. `src/sections/dashboard/<feature>/<feature>-iteration-2.tsx`
@@ -248,6 +253,14 @@ Do not invent a parallel architecture that conflicts with `docs/FOLDER_BLUEPRINT
 
 ## Iteration Strategy
 
+### Single mockup (default):
+Invest all effort into producing the **best possible implementation**:
+1. Research the codebase deeply — find existing components, patterns, and conventions to reuse.
+2. Pick the most appropriate interaction model for the use case.
+3. Implement it fully with production-quality code, not a skeleton.
+4. Ensure it is visually and structurally compatible with MUI and the existing theme system.
+
+### Multiple mockups (when requested):
 Use this strategy to guarantee meaningful variation:
 
 1. Pick one baseline interaction model (example: stepper wizard).
@@ -260,9 +273,36 @@ Use this strategy to guarantee meaningful variation:
 3. Keep all iterations visually and structurally compatible with MUI and the existing theme system.
 4. Keep patterns modern and practical (avoid novelty-only UI patterns that hurt usability).
 
-## Output Format (Always)
+## Output Format
 
-Use this exact structure:
+### Single mockup (default):
+
+````markdown
+## Request Understanding
+
+<1-2 sentences>
+
+## Mockup — <name>
+
+### Design Rationale
+
+<Thorough explanation of layout decisions, component choices, UX reasoning, and how it aligns with the codebase>
+
+### Implementation
+
+```tsx
+// Full, production-quality TSX — not a skeleton
+```
+
+## Generated Files
+- `src/sections/dashboard/<feature>/<feature>-mockup.tsx`
+- `src/app/dashboard/ui-mockups/<feature>/page.tsx`
+
+## Local Preview URL
+- `http://localhost:3000/dashboard/ui-mockups/<feature>`
+````
+
+### Multiple mockups (only when requested):
 
 ````markdown
 ## Request Understanding
@@ -274,37 +314,15 @@ Use this exact structure:
 ### Mockup
 
 ```tsx
-// component structure / skeleton
+// component structure
 ```
-````
 
 ### Rationale
 
 <under 100 words>
 
 ## Iteration 2 - <name>
-
-### Mockup
-
-```tsx
-// component structure / skeleton
-```
-
-### Rationale
-
-<under 100 words>
-
-## Iteration 3 - <name>
-
-### Mockup
-
-```tsx
-// component structure / skeleton
-```
-
-### Rationale
-
-<under 100 words>
+...
 
 ## Comparison (Pros/Cons)
 
@@ -312,7 +330,6 @@ Use this exact structure:
 | ----------- | ---- | ---- | -------- |
 | Iteration 1 | ...  | ...  | ...      |
 | Iteration 2 | ...  | ...  | ...      |
-| Iteration 3 | ...  | ...  | ...      |
 
 ## Generated Files
 - `src/sections/dashboard/<feature>/...`
@@ -320,22 +337,20 @@ Use this exact structure:
 
 ## Local Preview URL
 - `http://localhost:3000/dashboard/ui-mockups/<feature>`
-
-```
+````
 
 ## Mockup Quality Checklist
 
 Before finalizing, verify:
 
-- [ ] At least 3 iterations are present.
-- [ ] Variations are substantial, not cosmetic.
+- [ ] Mockup is production-quality (full implementation, not a skeleton).
+- [ ] Deep codebase research was done — existing components, hooks, and patterns are reused.
 - [ ] MUI-first component choices are clear.
 - [ ] Custom component reuse opportunities are explicit where relevant.
 - [ ] Structure respects `app -> sections -> hooks -> api -> types`.
-- [ ] Each rationale is below 100 words.
-- [ ] Modern and practical UX patterns are used in every iteration.
-- [ ] Human-centric principles (clarity, control, accessibility, recovery, efficiency) are visible in each concept.
-- [ ] A final comparison table includes pros/cons.
+- [ ] Design rationale thoroughly explains layout decisions, component choices, and UX reasoning.
+- [ ] Modern and practical UX patterns are used.
+- [ ] Human-centric principles (clarity, control, accessibility, recovery, efficiency) are visible.
 - [ ] Mockup files were actually created in the repository.
 - [ ] A local preview route exists and is shared with the user.
 - [ ] **Design tokens** (colors, spacing, radii, typography) match `docs/DESIGN_SPECIFICATION_GUIDELINE.md`.
@@ -343,6 +358,7 @@ Before finalizing, verify:
 - [ ] **Interaction states** (hover, disabled, loading, error, empty) are addressed.
 - [ ] **Accessibility** requirements (contrast, touch targets, focus indicators) are met.
 - [ ] **Realistic content** is used — no Lorem Ipsum.
+- [ ] (Multi-iteration only) At least 3 iterations present, variations are substantial, comparison table included.
 
 ## Recommended Building Blocks
 
@@ -361,10 +377,18 @@ Prefer these building blocks when relevant:
 
 ## Example (Compressed)
 
+### Single mockup (default):
+
 User request: "I need a wizard with a multi-step form for onboarding users."
 
-- Iteration 1: Linear `Stepper` with strict step validation and final review step. Card (radius 20px) wraps each step. Buttons (radius 12px, weight 600) for navigation. `TextField variant="filled"` for all inputs.
-- Iteration 2: Left-side step navigation + right-side editable form panel with draft autosave. Split layout via `Grid2 xs={12} md={4}` / `md={8}`. Progress indicators using `SeverityPill`.
-- Iteration 3: Tabbed sections with completion badges and persistent summary drawer (`CustomDrawer`, 1000px). `Tabs` with 14px font, no text-transform.
+Produces one deeply-researched implementation: Linear `Stepper` with strict step validation and final review step. Card (radius 20px) wraps each step. Buttons (radius 12px, weight 600) for navigation. `TextField variant="filled"` for all inputs. Full production-quality TSX with all form fields, validation, state management, and transitions implemented.
 
-Each iteration should provide TSX-style structure plus a short rationale and then a pros/cons comparison.
+### Multiple mockups (when user asks for alternatives):
+
+User request: "I need a wizard for onboarding users — show me 3 different approaches."
+
+- Iteration 1: Linear `Stepper` with strict step validation and final review step.
+- Iteration 2: Left-side step navigation + right-side editable form panel with draft autosave.
+- Iteration 3: Tabbed sections with completion badges and persistent summary drawer.
+
+Each iteration provides TSX structure plus a short rationale and then a pros/cons comparison.
