@@ -223,7 +223,27 @@ Standard dashboard page anatomy (top to bottom):
 5. **Content Area** -- DataGrid, cards, forms, or detail views
 6. **Drawers / Dialogs** -- Slide-in from right (drawers) or centered overlay (dialogs)
 
-### 6.3 Navigation Components
+### 6.3 Content Area Padding
+
+The dashboard layout (`VerticalLayoutContainer`) does **not** add padding to the main content area -- each page is responsible for its own spacing. When a page is rendered inside a module layout (e.g., `TabLayout` for Users & Groups), that layout wrapper provides the padding. **Standalone pages** (such as those under `ui-mockups/`) must add the padding themselves.
+
+**Standard content padding** (matches `TabLayout` pattern):
+
+```tsx
+<Box sx={{ px: 3, pt: 2, pb: 3 }}>
+  {/* Page content */}
+</Box>
+```
+
+| Property | Value | Pixels (8px base) |
+|----------|-------|--------------------|
+| `px` (horizontal) | `3` | 24px |
+| `pt` (top) | `2` | 16px |
+| `pb` (bottom) | `3` | 24px |
+
+**When to use:** Any page that is **not** wrapped by a module layout (`TabLayout`, `GroupTabLayout`, etc.) and lives directly under the dashboard route tree -- especially `ui-mockups/*` pages and other standalone mockup/demo routes.
+
+### 6.4 Navigation Components
 
 | Component | Location | Behavior |
 |-----------|----------|----------|
@@ -288,6 +308,31 @@ Standard dashboard page anatomy (top to bottom):
 | Editable cell hover | `1px solid #6366F1` outline |
 | Error cell | Background `#FFE7E5`, text `#FF2D1E` |
 | Column headers | `borderRadius: 0`, uppercase text |
+
+#### 7.4.1 Server-Side Pagination
+
+All listing pages use **server-side pagination** (`paginationMode="server"`). The grid sends `page` and `pageSize` to the backend and receives only the current page of rows plus a `totalCount` (see `UserGridResponseDTO` pattern).
+
+| Property | Value |
+|----------|-------|
+| Default page size | `100` |
+| Page size options | `[100, 250, 500]` |
+| Pagination model | `{ page: number; pageSize: number }` |
+| Row count source | `totalCount` from server response |
+| Sorting mode | `server` -- sort model sent as query param |
+| Filter mode | `server` -- filter model sent as query param |
+
+**Mockup / clone pages** that do not connect to a real API must still implement pagination over their mock data to maintain behavioral parity. Slice the mock dataset using the pagination model:
+
+```tsx
+const paginatedRows = useMemo(() => {
+  const { page, pageSize } = gridState.paginationModel;
+  const start = page * pageSize;
+  return allMockData.slice(start, start + pageSize);
+}, [gridState.paginationModel]);
+```
+
+Ensure the mock dataset is large enough to exceed the default page size (100) so that pagination controls are exercised. A total of ~250 mock rows is a reasonable target.
 
 ### 7.5 Menus & Dropdowns
 
@@ -421,6 +466,10 @@ The standard toolbar composition for list/grid pages:
 | Bulk update | `showBulkUpdate` | -- |
 | Approve / Reject | `showApproveButton` / `showRejectButton` | -- |
 
+Many pages also render **custom menu buttons** alongside the standard toolbar controls (e.g., an export dropdown with "Export as CSV" and "Print" items, or quick-filter checklist buttons for entity types). These are passed via the `menuButtons` or `customMenuButtons` toolbar prop or rendered as siblings to `CustomToolbar`.
+
+**Mockup / clone parity:** When duplicating a page, the toolbar must be replicated control-for-control. Every button, menu, icon, label, tooltip, and conditional visibility rule in the source toolbar must appear in the clone. Omitting toolbar controls (especially export and bulk-action triggers) is a common duplication gap. Use mock handlers (e.g., show a toast on click) where the source uses API calls.
+
 ### 9.2 Confirmation Dialog Pattern
 
 Destructive actions use a config-map approach for consistency:
@@ -434,7 +483,23 @@ DIALOG_CONFIG: {
 
 Each config supports singular/plural variants for single vs. bulk operations.
 
-### 9.3 File Upload (`FileDropzone`)
+**Mockup / clone parity:** When duplicating a page with destructive actions, every confirmation dialog must be replicated — including the dialog icon, color, title text (with singular/plural), description, confirm/cancel button labels, and the loading spinner on the confirm button during the async operation. The confirm handler should remove the item(s) from the mock dataset or display a success toast. Do not omit confirmation dialogs just because the clone has no real API — the dialog itself is part of the UI contract.
+
+### 9.3 Export Menu Pattern
+
+Pages with data export functionality typically render a dropdown menu triggered from the toolbar:
+
+| Element | Detail |
+|---------|--------|
+| Trigger | Icon button or text button (commonly `faDownload` icon) in the toolbar action area |
+| Menu items | "Export as CSV" (with download icon) and "Print" (with print/refresh icon) |
+| Anchor pattern | `anchorEl` state + `Menu` component with `open` / `onClose` |
+| Async flow | Export may trigger a background job with polling (`pollExportJobStatus`) and progress feedback |
+| Success feedback | Toast notification or file download on completion |
+
+**Mockup / clone parity:** When duplicating a page with export functionality, the export trigger button, dropdown menu, menu items (with icons and labels), and the open/close interaction must all be replicated. Mock handlers should simulate the export flow with a brief delay and a success toast. Do not silently omit the export menu because there is no real backend — the menu UI and interaction are part of the page's behavioral contract.
+
+### 9.4 File Upload (`FileDropzone`)
 
 | Feature | Description |
 |---------|-------------|
@@ -443,6 +508,41 @@ Each config supports singular/plural variants for single vs. bulk operations.
 | Upload progress | Linear progress bar |
 | Processing rules | Optional rule list display |
 | Max files | Configurable limit |
+
+### 9.5 Kanban / Board-View Components
+
+Board-view pages (e.g., ticket board, project board) are composed of a tree of sub-components that collectively define the interaction surface. When duplicating a board-view page, every sub-component must be audited and carried over.
+
+**Component checklist:**
+
+| Component | File | Purpose |
+|-----------|------|---------|
+| Board view | `board-view.tsx` | Top-level DragDropContext, column layout, scrollbar, task modal |
+| Column card | `column-card.tsx` | Single column — header, droppable area, task list, task-add |
+| Column header | `column-header.tsx` | Column name, rename, clear, delete actions |
+| Column add | `column-add.tsx` | "Add Column" affordance at end of column row |
+| Task card | `task-card.tsx` | Individual task — name, assignees, indicators, metadata |
+| Task add | `task-add.tsx` | Inline "Add Task" input at bottom of each column |
+| Task modal | `task-modal.tsx` | Full task detail overlay (description, checklists, comments, status) |
+| Task status | `task-status.tsx` | Status selector within task modal |
+| Task labels | `task-labels.tsx` | Label management within task modal |
+| Task checklist | `task-checklist.tsx` | Checklist section with progress |
+| Task check item | `task-check-item.tsx` | Individual checklist item (toggle, rename, delete) |
+| Task check item add | `task-check-item-add.tsx` | Add new check item input |
+| Task comment | `task-comment.tsx` | Individual comment display |
+| Task comment add | `task-comment-add.tsx` | Add new comment input |
+
+**Task card indicators** (frequently missed during duplication):
+
+| Indicator | Condition | Rendering |
+|-----------|-----------|-----------|
+| Attachment preview | `task.attachments.length > 0` | `CardMedia` thumbnail of first attachment |
+| Label chips | `task.labels.length > 0` | `Chip` components with `variant="outlined"` |
+| Checklist progress | `task.checklists.length > 0` | Icon + completed/total count |
+| Comment count | `task.comments.length > 0` | Icon + count |
+| Assignee avatars | `task.assigneesIds.length > 0` | `AvatarGroup` with initials |
+
+**Mockup / clone parity:** When duplicating a board-view page, all sub-components listed above must be present in the clone. The column-add and task-add components must be actively rendered (not commented out). All task-card indicators must compute their boolean flags (`hasAttachments`, `hasChecklists`, `hasComments`, `hasLabels`) and render conditionally. Mock data must include varied values for these fields so that indicators are visible on at least some cards.
 
 ---
 
