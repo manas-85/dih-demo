@@ -6,6 +6,7 @@ import {
   Typography,
   Button,
   Chip,
+  Collapse,
   LinearProgress,
   alpha,
   type Theme,
@@ -13,7 +14,7 @@ import {
 import Markdown from 'react-markdown';
 import MarkdownBody from './markdown-body';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCheck, faXmark, faClock } from '@fortawesome/pro-regular-svg-icons';
+import { faCheck, faXmark, faClock, faChevronDown, faChevronRight } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { ConfirmationEventData } from '../types/orchestrator';
 
@@ -38,6 +39,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
   isExpired: isExpiredProp,
 }) => {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(true);
   const isExpired = isExpiredProp || (secondsLeft !== null && secondsLeft <= 0);
 
   // Countdown timer
@@ -231,12 +233,35 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
         </Box>
       )}
 
-      {/* Prompt text */}
-      <Box sx={{ px: 2, py: 1.25, color: theme.palette.text.secondary }}>
-        <MarkdownBody>
-          <Markdown>{confirmation.prompt}</Markdown>
-        </MarkdownBody>
+      {/* Prompt text — collapsible */}
+      <Box
+        onClick={() => setDetailsOpen((prev) => !prev)}
+        sx={{
+          px: 2,
+          py: 1,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 0.75,
+          cursor: 'pointer',
+          userSelect: 'none',
+          '&:hover': { background: alpha(theme.palette.action.hover, 0.04) },
+        }}
+      >
+        <FontAwesomeIcon
+          icon={(detailsOpen ? faChevronDown : faChevronRight) as IconProp}
+          style={{ fontSize: 10, color: theme.palette.text.secondary }}
+        />
+        <Typography variant="caption" sx={{ fontSize: 12, color: theme.palette.text.secondary, fontWeight: 500 }}>
+          {detailsOpen ? 'Hide details' : 'Show details'}
+        </Typography>
       </Box>
+      <Collapse in={detailsOpen}>
+        <Box sx={{ px: 2, pb: 1.25, color: theme.palette.text.secondary }}>
+          <MarkdownBody>
+            <Markdown>{confirmation.prompt}</Markdown>
+          </MarkdownBody>
+        </Box>
+      </Collapse>
 
       {/* Actions */}
       {isActive && !isExpired && (
