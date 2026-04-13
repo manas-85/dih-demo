@@ -1,31 +1,27 @@
 'use client';
 
-import React, { useRef, useEffect, useCallback, useState } from 'react';
+import React, { useRef, useCallback, useState, useReducer } from 'react';
 import {
   Box,
-  Typography,
   Button,
-  InputBase,
-  IconButton,
   Stack,
   alpha,
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUp, faArrowRight, faStop } from '@fortawesome/pro-regular-svg-icons';
+import { faArrowRight } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { WIZARD_STEPS } from '../utils/wizard-data';
 import { useWizardStream } from '../hooks/use-wizard-stream';
 import WizardToolbar from './wizard-toolbar';
-import WizardChatMessage from './wizard-chat-message';
 import WizardContextPanel from './wizard-context-panel';
+import OrchestratorChat from '../../orchestrator/components/orchestrator-chat';
 
 // ---------------------------------------------------------------------------
 // Reusable wizard layout
-// - No sidebar — step tracker lives in right panel
-// - Continuous chat — messages append across steps
-// - Steps are display-only (not navigatable)
-// - User clicks Continue to advance, can ask questions freely
+// - Wizard toolbar + step context panel wrap the orchestrator chat
+// - The actual AI conversation runs through the orchestrator in wizard mode
+// - Navigation buttons (skip/continue/done) control step progression
 // ---------------------------------------------------------------------------
 
 interface WizardLayoutProps {
@@ -58,52 +54,14 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
 
   const inSubSteps = subStepState !== null;
 
-  const [inputValue, setInputValue] = useState('');
-
   const {
-    renderedMsgs,
-    isStreaming,
     isStepComplete,
     performingAction,
-    playStep,
-    skipToEnd,
-    stopStreaming,
     resetAll,
-    sendUserMessage,
-    handleActionChoice,
+    playStep,
   } = useWizardStream();
 
-  // Play step 1 on mount
-  useEffect(() => {
-    playStep(WIZARD_STEPS[0].chat, WIZARD_STEPS[0].label);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // ---- Auto-scroll --------------------------------------------------------
-
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
   const userScrolledRef = useRef(false);
-  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (!userScrolledRef.current) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [renderedMsgs]);
-
-  const handleScroll = useCallback(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
-    userScrolledRef.current = gap > 100;
-    if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
-    if (userScrolledRef.current) {
-      scrollTimeoutRef.current = setTimeout(() => {
-        userScrolledRef.current = false;
-      }, 10_000);
-    }
-  }, []);
 
   // ---- Derived ------------------------------------------------------------
 
@@ -212,7 +170,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       setSubStepState(null);
       advanceToNextMainStep();
     } else {
-      // Main step skip all (existing logic)
+      // Main step skip all
       const last = WIZARD_STEPS.length - 1;
       const newSkipped = new Set(skippedSteps);
       if (!isStepComplete) newSkipped.add(currentStep);
@@ -227,20 +185,15 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     }
   }, [currentStep, skippedSteps, isStepComplete, inSubSteps, subSteps, subStepState, playStep, advanceToNextMainStep]);
 
-  const handleSendMessage = useCallback(() => {
-    const trimmed = inputValue.trim();
-    if (!trimmed || isStreaming) return;
-    setInputValue('');
-    userScrolledRef.current = false;
-    const label = inSubSteps && currentSubStep ? currentSubStep.label : step.label;
-    sendUserMessage(trimmed, label);
-  }, [inputValue, isStreaming, sendUserMessage, step, inSubSteps, currentSubStep]);
+  /** Incrementing key forces OrchestratorChat to remount and reset all internal state. */
+  const [chatResetKey, bumpChatResetKey] = useReducer((c: number) => c + 1, 0);
 
   const reset = useCallback(() => {
     setCurrentStep(0);
     setSkippedSteps(new Set());
     setSubStepState(null);
     resetAll();
+    bumpChatResetKey();
     playStep(WIZARD_STEPS[0].chat, WIZARD_STEPS[0].label);
   }, [resetAll, playStep]);
 
@@ -258,7 +211,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
         background: background ?? 'transparent',
       }}
     >
-      {/* Main content area — takes full width */}
+      {/* Main content area */}
       <Box
         sx={{
           flex: 1,
@@ -283,190 +236,93 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           onClose={onClose}
         />
 
-        {/* Messages — continuous scrollable chat */}
-        <Box
-          ref={containerRef}
-          onScroll={handleScroll}
-          sx={{
-            flex: 1,
-            overflowY: 'auto',
-            overflowX: 'hidden',
-            pb: 2,
-            '&::-webkit-scrollbar': { width: 6 },
-            '&::-webkit-scrollbar-thumb': {
-              borderRadius: 3,
-              background: alpha(theme.palette.text.primary, 0.12),
-            },
-            '&::-webkit-scrollbar-track': { background: 'transparent' },
-          }}
-        >
-          <Box sx={{ maxWidth: '80%', mx: 'auto' }}>
-            {renderedMsgs.map((m, i) => (
-              <WizardChatMessage
-                key={`msg-${i}`}
-                msg={m}
-                theme={theme}
-                onActionChoice={(value, label) =>
-                  handleActionChoice(value, label, step.label)
-                }
-              />
-            ))}
-            <div ref={messagesEndRef} />
-          </Box>
-        </Box>
+        {/* Orchestrator chat — reusable message feed + input */}
+        <OrchestratorChat
+          key={chatResetKey}
+          initialMode="wizard"
+          lockMode
+          showToolbar={false}
+          showHistory={false}
+          showLandingHero={false}
+          initialAssistantMessage="Welcome to the AI-Native ticket type builder. Do you want to create a new ticket type or edit an existing one?"
+          initialActions={[
+            { label: 'Create new ticket type', value: 'create' },
+            { label: 'Edit existing ticket type', value: 'edit' },
+          ]}
+        />
 
-        {/* Input + navigation footer */}
-        <Box sx={{ pb: 2, pt: 1, flexShrink: 0 }}>
-          {/* Navigation buttons */}
-          <Stack
-            direction="row"
-            justifyContent="flex-end"
-            alignItems="center"
-            gap={1}
-            sx={{ maxWidth: '82%', mx: 'auto', mb: 1 }}
-          >
-            {/* Skip buttons — visible after step 1, or when inside sub-steps */}
-            {(inSubSteps || (currentStep > 0 && currentStep < totalSteps - 1)) && (
-              <>
-                <Button
-                  size="small"
-                  variant="text"
-                  onClick={skipStep}
-                  sx={{
-                    fontSize: 12,
-                    fontWeight: 500,
-                    textTransform: 'none',
-                    color: theme.palette.text.secondary,
-                    '&:hover': { color: theme.palette.text.primary },
-                  }}
-                >
-                  {inSubSteps ? 'Skip' : 'Skip'}
-                </Button>
-                <Button
-                  size="small"
-                  variant="text"
-                  onClick={skipAll}
-                  sx={{
-                    fontSize: 12,
-                    fontWeight: 500,
-                    textTransform: 'none',
-                    color: theme.palette.text.secondary,
-                    '&:hover': { color: theme.palette.text.primary },
-                  }}
-                >
-                  {inSubSteps ? 'Skip remaining' : 'Skip all'}
-                </Button>
-              </>
-            )}
-            {/* Continue / Done — only when step is complete */}
-            {isStepComplete && (
+        {/* Navigation buttons */}
+        <Stack
+          direction="row"
+          justifyContent="flex-end"
+          alignItems="center"
+          gap={1}
+          sx={{ maxWidth: '82%', mx: 'auto', mb: 1, py: 1, flexShrink: 0 }}
+        >
+          {/* Skip buttons — visible after step 1, or when inside sub-steps */}
+          {(inSubSteps || (currentStep > 0 && currentStep < totalSteps - 1)) && (
+            <>
               <Button
                 size="small"
-                variant="contained"
-                disableElevation
-                endIcon={
-                  currentStep < totalSteps - 1 ? (
-                    <FontAwesomeIcon
-                      icon={faArrowRight as IconProp}
-                      style={{ fontSize: 12 }}
-                    />
-                  ) : undefined
-                }
-                onClick={isDone ? onDone : advance}
+                variant="text"
+                onClick={skipStep}
                 sx={{
-                  fontSize: 13,
-                  fontWeight: 600,
+                  fontSize: 12,
+                  fontWeight: 500,
                   textTransform: 'none',
-                  borderRadius: 1.5,
-                  px: 2.5,
-                  ...(isDone && {
-                    background: theme.palette.success.main,
-                    '&:hover': { background: theme.palette.success.dark },
-                  }),
-                }}
-              >
-                {isDone ? 'Done' : 'Continue'}
-              </Button>
-            )}
-          </Stack>
-
-          {/* Prompt input */}
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'flex-end',
-              gap: 1,
-              p: 1.5,
-              borderRadius: 3,
-              maxWidth: '85%',
-              mx: 'auto',
-              border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
-              background: theme.palette.background.paper,
-              transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
-              '&:focus-within': {
-                borderColor: theme.palette.primary.main,
-                boxShadow: `0 0 0 2px ${alpha(theme.palette.primary.main, 0.12)}`,
-              },
-            }}
-          >
-            <InputBase
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              placeholder="Ask a question or click Continue to proceed..."
-              multiline
-              maxRows={4}
-              sx={{
-                flex: 1,
-                fontSize: 14,
-                lineHeight: 1.6,
-                '& .MuiInputBase-input': {
-                  p: '4px 8px',
-                },
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  if (inputValue.trim()) {
-                    handleSendMessage();
-                  } else {
-                    advance();
-                  }
-                }
-              }}
-            />
-            {isStreaming ? (
-              <IconButton
-                onClick={stopStreaming}
-                size="small"
-                sx={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 2,
-                  background: theme.palette.error.main,
-                  color: '#fff',
-                  '&:hover': { background: theme.palette.error.dark },
-                }}
-              >
-                <FontAwesomeIcon icon={faStop} style={{ fontSize: 14 }} />
-              </IconButton>
-            ) : (
-              <IconButton
-                onClick={inputValue.trim() ? handleSendMessage : advance}
-                disabled={isDone && !inputValue.trim()}
-                size="small"
-                sx={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 2,
                   color: theme.palette.text.secondary,
-                  transition: 'all 0.2s ease',
+                  '&:hover': { color: theme.palette.text.primary },
                 }}
               >
-                <FontAwesomeIcon icon={faArrowUp} style={{ fontSize: 14}} />
-              </IconButton>
-            )}
-          </Box>
-        </Box>
+                {inSubSteps ? 'Skip' : 'Skip'}
+              </Button>
+              <Button
+                size="small"
+                variant="text"
+                onClick={skipAll}
+                sx={{
+                  fontSize: 12,
+                  fontWeight: 500,
+                  textTransform: 'none',
+                  color: theme.palette.text.secondary,
+                  '&:hover': { color: theme.palette.text.primary },
+                }}
+              >
+                {inSubSteps ? 'Skip remaining' : 'Skip all'}
+              </Button>
+            </>
+          )}
+          {/* Continue / Done — only when step is complete */}
+          {isStepComplete && (
+            <Button
+              size="small"
+              variant="contained"
+              disableElevation
+              endIcon={
+                currentStep < totalSteps - 1 ? (
+                  <FontAwesomeIcon
+                    icon={faArrowRight as IconProp}
+                    style={{ fontSize: 12 }}
+                  />
+                ) : undefined
+              }
+              onClick={isDone ? onDone : advance}
+              sx={{
+                fontSize: 13,
+                fontWeight: 600,
+                textTransform: 'none',
+                borderRadius: 1.5,
+                px: 2.5,
+                ...(isDone && {
+                  background: theme.palette.success.main,
+                  '&:hover': { background: theme.palette.success.dark },
+                }),
+              }}
+            >
+              {isDone ? 'Done' : 'Continue'}
+            </Button>
+          )}
+        </Stack>
       </Box>
 
       {/* Right panel — stepper + context */}
