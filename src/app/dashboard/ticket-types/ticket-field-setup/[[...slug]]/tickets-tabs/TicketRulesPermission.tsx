@@ -533,7 +533,7 @@ export const TicketRulesPermission = () => {
           </Grid>
         </Grid>
       ) : (
-        <Card sx={{ borderRadius: 2, mt: 2 }}>
+        <Card sx={{ borderRadius: 2, mt: 2, height: 'calc(100vh - 176px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <CardContent sx={{ padding: '16px !important' }}>
             <Stack justifyContent='center' gap={2} width={'100%'}>
               <Box display='flex' alignItems='center' flexDirection='column' gap={2}>

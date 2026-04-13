@@ -43,6 +43,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Skeleton } from '@mui/material';
 import { TicketRulesPermission } from './TicketRulesPermission';
 import { TicketRulesFieldsVisibility } from './TicketRulesFields';
+import { TicketRulesFieldsVisibilityWithFilters } from './TicketRulesFieldsWithFilters';
 
 interface TicketRulesTabsProps {
   ticketTypeId: string;
@@ -435,7 +436,7 @@ export const TicketRulesTabs = ({ ticketTypeId }: TicketRulesTabsProps) => {
             </Stack>
           </Stack>
           {selectedSection === 'permissions' && <TicketRulesPermission />}
-          {selectedSection === 'field-visibility' && <TicketRulesFieldsVisibility />}
+          {selectedSection === 'field-visibility' && <TicketRulesFieldsVisibilityWithFilters />}
           {selectedSection === 'sections' && (
             <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: '600', fontSize: '1.25rem' }}>
               Section Control
