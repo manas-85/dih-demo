@@ -16,6 +16,7 @@ export interface StreamChatParams {
   conversationId: string | null;
   accessToken: string;
   refreshToken: string | null;
+  mode?: 'chat' | 'wizard';
 }
 
 /** RFC 7807 error shape returned by the backend for non-SSE HTTP errors. */
@@ -54,11 +55,12 @@ class OrchestratorApi {
     onEvent: (evt: OrchestratorSSEEvent) => void,
     signal: AbortSignal,
   ): Promise<void> {
-    const { message, conversationId, accessToken, refreshToken } = params;
+    const { message, conversationId, accessToken, refreshToken, mode } = params;
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${accessToken}`,
+      'X-Correlation-ID': crypto.randomUUID(),
     };
     if (refreshToken) {
       headers['X-Refresh-Token'] = refreshToken;
@@ -83,7 +85,7 @@ class OrchestratorApi {
       await fetchEventSource(`${this.getBaseUrl()}/chat`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ conversation_id: conversationId, message }),
+        body: JSON.stringify({ conversation_id: conversationId, message, mode: mode ?? 'chat' }),
         signal: connectController.signal,
         openWhenHidden: true,
 
@@ -101,7 +103,20 @@ class OrchestratorApi {
           } catch {
             // ignore parse failure
           }
-          throw new Error(problem.detail ?? problem.title ?? `HTTP ${response.status}`);
+
+          const fallback = problem.detail ?? problem.title;
+          switch (response.status) {
+            case 401:
+              throw new Error(fallback ?? 'Authentication failed — please sign in again');
+            case 409:
+              throw new Error(fallback ?? 'Conversation conflict — this conversation is active elsewhere');
+            case 429:
+              throw new Error(fallback ?? `Rate limited — retry after ${response.headers.get('Retry-After') ?? '?'}s`);
+            case 503:
+              throw new Error(fallback ?? 'The AI service is temporarily unavailable — please try again shortly');
+            default:
+              throw new Error(fallback ?? `HTTP ${response.status}`);
+          }
         },
 
         onmessage(ev) {

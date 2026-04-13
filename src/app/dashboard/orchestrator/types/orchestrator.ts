@@ -1,3 +1,7 @@
+// ---- Chat Mode ----
+
+export type ChatMode = 'chat' | 'wizard';
+
 // ---- SSE Event Payloads ----
 
 export interface TokenEventData {
