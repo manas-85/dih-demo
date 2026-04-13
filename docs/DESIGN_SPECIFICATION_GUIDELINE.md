@@ -565,3 +565,376 @@ The following external libraries have custom theme CSS integrated:
 | **Mapbox GL / Leaflet** | Map visualization |
 | **LightGallery** | Image gallery overlays (z-index 1300--1350) |
 | **ApexCharts / ECharts** | Data visualization |
+
+---
+
+## 15. Custom Component Library (`src/custom-components`)
+
+Reusable, domain-aware components that extend the base MUI system. These are the building blocks used across dashboard pages.
+
+### 15.1 Widget / KPI Card (`CustomWidgetCard`)
+
+**Path:** `src/custom-components/custom-card/widgets-cards-component/custom-widget-card.tsx`
+
+| Property | Value |
+|----------|-------|
+| Border radius | 20px |
+| Default height | 118px |
+| Avatar size | 48x48px |
+| Avatar icon size | 24x24px (default) |
+| Badge color | `#2ED61E` (green dot) |
+| Title color | `text.secondary` |
+| Amount color | `inherit.main` |
+| Selected border | `primary.main` |
+| Background | `inherit.main` (default) |
+
+**Sizes:** `'small'` or `'large'` (controls grid width). Supports left/right avatar, badge overlay, dotted avatar border, clickable selection state.
+
+### 15.2 Chart Card (`CustomChartCard`)
+
+**Path:** `src/custom-components/custom-card/charts-cards-component/custom-chart-card.tsx`
+
+| Property | Value |
+|----------|-------|
+| Width / Height | 100% (fills parent) |
+| Content padding | 16px |
+| Header padding | 32px top/bottom |
+| Tab height | 42px |
+| Status background (light) | `primary.lightest` |
+| Status background (dark) | `neutral.700` |
+| Loading skeleton | 100px wide, 30px tall (title) |
+
+Supports tabbed content with toggle button groups, optional status section, and configurable content padding (X/Y).
+
+### 15.3 Gallery Card (`GalleryCard`)
+
+**Path:** `src/custom-components/gallery-cards/card-item.tsx`
+
+| Property | Value |
+|----------|-------|
+| Image min-height | 231px |
+| Image fit | `object-fit: cover` |
+| Border (default) | 2px solid transparent |
+| Border (hover) | 2px solid `primary.main` |
+| Checkbox opacity (image) | 0.6 |
+| Transition | 200ms ease-in-out |
+
+Three content types: **Document** (file icon + link + size + date + checkbox + menu), **Image** (full preview with overlay controls), **Video** (same as image with play indicator).
+
+### 15.4 Group Button (`CustomGroupButton`)
+
+**Path:** `src/custom-components/custom-group-button/custom-group-button.tsx`
+
+| Property | Value |
+|----------|-------|
+| Menu min-width | 210px |
+| Menu icon (xs) | 14px |
+| Menu icon (lg) | 16px |
+| Disabled items | Gray text, `not-allowed` cursor |
+
+Split button layout: left action button + right caret dropdown. Supports divider items (`title: 'divider'`), custom content items (`title: 'custom'`), and icon + title + optional text per item.
+
+### 15.5 Menu Button (`CustomMenuButton`)
+
+**Path:** `src/custom-components/custom-menu-button/custom-menu-button.tsx`
+
+| Property | Value |
+|----------|-------|
+| Icon button size | 34px |
+| Button icon (xs) | 20px |
+| Button icon (lg) | 24px |
+| Menu icon (xs) | 20px |
+| Menu icon (lg) | 24px |
+
+Two variants: **Text Button** (full width with optional subtitle) and **Icon Button** (compact 34px). Supports external open state control via `customMenuOpen`.
+
+### 15.6 Checklist Button (`CustomChecklistButton`)
+
+**Path:** `src/custom-components/custom-checklist-button/custom-checklist-button.tsx`
+
+| Property | Value |
+|----------|-------|
+| Menu item font weight | 500 |
+| Menu item font size | 14--16px |
+| Button colors | `'black'`, `'primary'`, `'inherit'`, `'white'` |
+
+Dropdown button with checkbox-selectable menu items. Supports single-select (legacy `selectedValue`) and multi-select (`multiSelectSelectedValues`). Special "All" option via `allSelected` prop.
+
+### 15.7 Accordion (`AccordianComponent`)
+
+**Path:** `src/custom-components/custom-accordian/AccordianComponent.tsx`
+
+| Property | Value |
+|----------|-------|
+| Summary height | 70px |
+| Summary background | `rgba(99, 102, 241, 0.125)` (indigo alpha) |
+| Item height (default) | 30px |
+| Item height (expanded) | 48px |
+| Selected chips visible | Max 3 + "+X more" chip |
+
+Used for permission management. Parent accordion with switch toggle, child items with checkbox groups (`GenericCheckboxGroup`). Scrollable content area.
+
+### 15.8 API Search Dropdown (`CustomApiSearchDropdown`)
+
+**Path:** `src/custom-components/custom-api-search-dropdown/custom-api-search-dropdown.tsx`
+
+| Property | Value |
+|----------|-------|
+| Min search length | 2 characters (default) |
+| Debounce delay | 300ms (default) |
+| Max results | 50 (default) |
+| Sizes | `'small'` or `'medium'` |
+| Variants | `'outlined'` (default), `'filled'`, `'standard'` |
+
+Autocomplete with API-backed search. Uses AbortController for request cancellation. Supports single/multi-select, custom rendering (`renderOption`, `renderTags`), and response transformation.
+
+### 15.9 Async Search Filter Input (`AsyncSearchFilterInput`)
+
+**Path:** `src/custom-components/async-search-filter-input/async-search-filter-input.tsx`
+
+| Property | Value |
+|----------|-------|
+| Min search length | 2 characters (default) |
+| Debounce delay | 300ms (default) |
+| Max results | 50 (default) |
+
+DataGrid column filter input with async search and label persistence. Stores `_label` / `_labels` alongside filter values for cross-session display. Supports entity-aware search endpoints.
+
+### 15.10 Assignee Edit Cell (`CustomAssigneeEditComponent`)
+
+**Path:** `src/custom-components/custom-assignee-edit/custom-assignee-edit.tsx`
+
+| Property | Value |
+|----------|-------|
+| Avatar size | 25x25px |
+| Avatar font size | 12px |
+| AvatarGroup max | 3 (multi-select) |
+| TextField variant | `standard` |
+
+DataGrid inline edit cell for assignee selection. Single mode shows Autocomplete with avatar startAdornment. Multi mode shows AvatarGroup with overflow indicator.
+
+### 15.11 Custom Input Fields (`CustomEditableInputFields`)
+
+**Path:** `src/custom-components/custom-input-fields/custom-editable-input-fields.tsx`
+
+Multi-type input component supporting: **text**, **number**, **date** (DatePicker), **dropdown** (Autocomplete), and **file upload** (with cloud icon). Domain-specific variants exist for locations, move requests, and projects.
+
+| Feature | Details |
+|---------|---------|
+| Validation | Regex patterns, min/max range, required fields |
+| File upload icon | Cloud upload (FontAwesome) |
+| File list | Collapsible, removable items |
+| Date input | MUI X DatePicker integration |
+| Dropdown | Autocomplete with `freeSolo` option |
+| Grid defaults | lg=4, responsive md/xs widths |
+
+### 15.12 Advanced Filters Panel (`AdvancedFiltersPanel`)
+
+**Path:** `src/custom-components/custom-filter-view/custom-filter-view.tsx`
+
+| Property | Value |
+|----------|-------|
+| Panel position | Dockable left or right |
+| Filter types | Text (checkbox), Date, DateRange, DateTime, Dropdown (Autocomplete) |
+| Quick filters | Labeled visual indicators |
+| Pagination | "Show more" toggle for large lists |
+
+Tabbed filter panel with categories, search within filters, expand/collapse toggles. Supports both drawer and inline panel modes. Exposes ref methods `handleClearAll()` and `resetTabValue()`.
+
+### 15.13 DataGrid Style Presets
+
+**Path:** `src/custom-components/custom-datagridpro/dataGridStyles.tsx`
+
+Five reusable `SxProps` style objects for consistent DataGrid presentation:
+
+| Preset | Use Case |
+|--------|----------|
+| `dataGridStylesListView` | Standard list view (compact) |
+| `dataGridStylesDrawerFullpage` | Full-page within a drawer |
+| `dataGridStylesDrawerListView` | List view within a drawer |
+| `dataGridStylesMediaView` | Media/gallery grid view |
+| `dataGridStylesDrawerMediaView` | Media view within a drawer |
+
+**Performance optimizations:** `contentVisibility: 'auto'` (skip off-screen rows), `containIntrinsicSize: '0 52px'` (estimated row height). Hover effects toggle action button opacity. Column separators show on hover.
+
+### 15.14 Manufacturer Selector (`ManufacturerSelector`)
+
+**Path:** `src/custom-components/manufacturer-management/ManufacturerSelector.tsx`
+
+Compound component combining Autocomplete selection + creation drawer. Auto-selects newly created manufacturers. Drawer form fields: name (required), email (format validated), phone, address (max 500 chars). Drawer width defaults to `50vw`.
+
+### 15.15 Recursive / Nested Menu (`RecursiveMenuItem`)
+
+**Path:** `src/custom-components/multilevel-menu/RecursiveMenuItem.jsx`
+
+Recursive menu item renderer for nested menus of arbitrary depth. Caret icon indicates submenus. Submenus open on hover/click; click-outside closes submenus.
+
+### 15.16 Password Tooltip (`PasswordTooltipContent`)
+
+**Path:** `src/custom-components/password-tooltip-content/password-tooltip-content.tsx`
+
+| Property | Value |
+|----------|-------|
+| Valid color | `#5aba8a` (green) |
+| Invalid color | `#cdcdcd` (gray) |
+
+Renders a checklist of password requirements with check icons. Each requirement has `text` and `valid` boolean.
+
+### 15.17 TopNav Favorite / Action Icons
+
+**Path:** `src/custom-components/topnav-fav-icon/`
+
+Domain-specific top-navigation action menus for Assets, Projects, Tickets, and Locations. Each includes a star checkbox (favorite toggle) and an ellipsis menu with contextual actions (Edit, Delete, Archive, Print, Export). Destructive actions trigger confirmation dialogs with cascading-delete warnings.
+
+### 15.18 Avatar Background Colors
+
+**Path:** `src/custom-components/avatar-background-color/avatarBgColor.tsx`
+
+A palette of **25 color pairs** (dark + lighter variant) for consistent avatar backgrounds:
+
+| Examples | Hex |
+|----------|-----|
+| Peach | `#FFDDC1` |
+| Light Yellow | `#F9EBB2` |
+| Light Pink | `#FFD1DC` |
+| Mint Green | `#B5EAD7` |
+| Powder Blue | `#B5D8EB` |
+
+Utilities: `getRandomColor()`, `getColorByIndex(index)` (cyclic), `getLighterColorByIndex(index)`.
+
+### 15.19 Custom Snackbar
+
+**Path:** `src/sections/components/custom-snackbar/custom-snackbar.tsx`
+
+| Property | Value |
+|----------|-------|
+| Position | Bottom-left |
+| Min width | 300px |
+| Auto-hide | 4000ms |
+| Transition | Slide from right |
+
+Integrates with `useUI()` hook to map and display a snackbar queue from UI context.
+
+---
+
+## 16. Utility Functions (`src/custom-components/reusable-functions/functions.tsx`)
+
+Shared utility functions and styled components used across the application.
+
+### 16.1 Color & Styling Utilities
+
+| Function | Purpose | Signature |
+|----------|---------|-----------|
+| `convertHexToRGBA` | Hex to RGBA with opacity | `(hexCode: string, opacity?: number) => string` |
+| `stringAvatar` | Extract initials from a name | `(name: string) => { children: string }` |
+
+`convertHexToRGBA` handles 3-digit (`#RGB`) and 6-digit (`#RRGGBB`) hex formats. Normalizes opacity values > 1 by dividing by 100.
+
+### 16.2 Date & Time Formatters
+
+| Function | Purpose | Output Example |
+|----------|---------|----------------|
+| `formatCustomDate` | Short date | `"Jan 15"` |
+| `formatCustomCompleteDate` | Multi-format date | See formats below |
+| `formatCustomTime` | Multi-format time | `"14:30:45"` or `"02:30 PM"` |
+| `formatExportTimestamp` | Filename-safe timestamp | `"15-01-2024 02:30 PM"` |
+
+**Supported date formats:** EUR (`DD/MM/YYYY`, `DD.MM.YYYY`), USA (`MM/DD/YYYY`), JIS (`YYYY/MM/DD`, `YYYY-MM-DD`), DMY (`Monday, 15 Jan 2024`), MDY (`Jan 15, 2024`), YMD (`2024, Jan 15`), JUL (`YYYY - DDD`), ISO (`YYYY-MM-DD`).
+
+**Supported time formats:** HMS/EUR/JIS/ISO (`HH:MM:SS` 24h), USA (`HH:MM:SS AM/PM`, `HH:MM AM/PM`), Short (`HH:MM`).
+
+### 16.3 Styled DataGrid Components
+
+| Component | Purpose |
+|-----------|---------|
+| `StyledDataGrid` | DataGridPremium with custom inactive-row styling (muted colors via `convertHexToRGBA`) |
+| `StyledGridOverlay` | Theme-aware empty state container with SVG fill colors for dark/light modes |
+
+### 16.4 Empty State Overlay Components
+
+| Component | Default Text | Props |
+|-----------|-------------|-------|
+| `CustomNoRowsOverlay` | "No records found" | `text?`, `description?` |
+| `CustomNoMediaOverlay` | "No media attached" | None |
+| `CustomNoDocumentOverlay` | "No documents attached" | None |
+| `CustomNoVideoOverlay` | "No videos attached" | None |
+| `CustomNoResultOverlay` | "Sorry, no results found" | None |
+| `NoRowsProjectLocations` | "No Rows" | `loadingState`, `buttonText1/2`, `buttonVariant1/2`, `noRowsMessage`, `buttononClick1/2` |
+| `NoRowsWithMsg` | "No Rows" | `loadingState`, `noRowsMessage` |
+
+All overlay components render a centered SVG briefcase/document illustration above the message text. Loading-capable variants show `Skeleton` components when `loadingState` is true.
+
+### 16.5 Navigation & Links
+
+| Component/Function | Purpose |
+|---------------------|---------|
+| `CustomRouterLink` | Next.js `Link` wrapper with `passHref`, no text-decoration, Box-wrapped children |
+| `replaceWithAnchorTag` | Replaces substring in text with a bold `<a>` tag (`target="_blank"`, `rel="noreferrer"`) |
+
+---
+
+## 17. Showcase Component Library (`src/sections/components`)
+
+A library of **~99 presentational demo components** organized by category. These serve as reference implementations of the design system and are used for visual regression testing and developer onboarding.
+
+### 17.1 Categories
+
+| Category | Count | Description |
+|----------|-------|-------------|
+| **Buttons** | 3 | Variant showcase (contained/outlined/text), icon buttons, dropdown button groups |
+| **Charts** | 13 | ApexCharts: bar, line, area, pie, donut, radialBar. Heights: 280--375px |
+| **Colors** | 2 | Theme palette swatches (46x46px, border-radius 10px) |
+| **Custom Snackbar** | 1 | Notification queue with slide transition |
+| **Detail Lists** | 8 | Key-value displays: asset balance, contact details, order info |
+| **FF Checkbox Dropdown** | 1 | Dropdown with delete workflow and confirmation dialog |
+| **Forms** | 16 | Login, registration, checkout, profile, filters, WYSIWYG editor, multi-step |
+| **Grid Lists** | 6 | Card grids: blog posts, products (xs:12 md:4 layout) |
+| **Grouped Lists** | 11 | Activity feeds, user lists with avatars and timestamps |
+| **Inputs** | 5 | Checkbox groups, radio cards, switches, text fields, date+select combos |
+| **Modals** | 10 | Email composer (600px wide, 500px min-height), notifications panel (320px max-width) |
+| **Page Not Found** | 1 | 404 page with 200x200px illustration, `min-height: calc(100vh - 162px)` |
+| **Quick Stats** | 9 | KPI cards with donut charts, sparklines, linear progress, severity pills |
+| **Tables** | 11 | Orders, projects, products with sort, pagination, search, bulk actions |
+| **Typography** | 1 | Full type scale showcase (h1--h6, subtitle, body, caption, overline) |
+
+### 17.2 Chart Type Reference
+
+| Type | Components | Key Dimensions |
+|------|-----------|----------------|
+| Bar (vertical) | Chart1, Chart5, Chart12 | columnWidth 40%, real-time updates (3s interval) |
+| Bar (horizontal) | Chart11 | barHeight 45, distributed colors |
+| Bar (stacked) | Chart6, Chart12 | Min-width 700px (scrollable), alpha gradient fills |
+| Line | Chart2, Chart7 | Dual Y-axis, smooth curve, markers 6px |
+| Area | Chart4, Chart9, Chart13 | Gradient fill (0.5 to 0 opacity), straight/smooth curves |
+| Donut | Chart8 | No stroke, expandOnClick false |
+| Pie | Chart10 | Numeral-formatted legend items |
+| Radial Bar | Chart3 | Hollow center 60%, single-value gauge |
+
+### 17.3 Form Pattern Reference
+
+| Pattern | Components | Key Features |
+|---------|-----------|--------------|
+| Profile/CRUD | Form1, Form5 | Grid md:6, TextField + Switch combos |
+| Filter/Search | Form2 | Chips with delete, MultiSelect dropdowns |
+| Settings | Form3 | Grouped checkboxes by category |
+| Password | Form4 | Grid md:4, confirmation field |
+| Event/Date | Form6 | DateTimePicker, all-day switch |
+| Contact | Form7 | OutlinedInput, multiline 6 rows, full-width CTA |
+| Multi-step | Form13 | Numbered circle steps (1, 2, 3), RadioGroup payment |
+| Order Summary | Form14 | ListItem with 100x100px image, quantity select |
+| Auth (Login) | Form15 | Container maxWidth sm, Card with logo |
+| Auth (Register) | Form16 | Same as login structure + policy checkbox |
+| Rich Text | Form10 | QuillEditor 400px height |
+
+### 17.4 Common Demo Patterns
+
+All showcase components share these conventions:
+
+- **Data:** Hardcoded realistic mock data (no Lorem Ipsum)
+- **Theme-aware:** `useTheme()` with dark/light conditional styling
+- **Grid layout:** `xs={12} md={6} lg={3}` responsive breakpoints
+- **Card structure:** `CardHeader` + `Divider` + `CardContent` + `CardActions`
+- **Number formatting:** `numeral` library (`$0,0.00` format)
+- **Date formatting:** `date-fns` (`format`, `formatDistanceToNowStrict`)
+- **Icons:** Primarily `@untitled-ui/icons-react`
+- **Status mapping:** `{ complete: 'success', pending: 'warning', rejected: 'error' }`
