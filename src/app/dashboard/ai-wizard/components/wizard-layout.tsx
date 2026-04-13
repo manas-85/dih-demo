@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useCallback, useState, useReducer } from 'react';
+import React, { useRef, useEffect, useCallback, useState, useReducer } from 'react';
 import {
   Box,
   Button,
@@ -59,9 +59,17 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     performingAction,
     resetAll,
     playStep,
+    skipToEnd,
   } = useWizardStream();
 
   const userScrolledRef = useRef(false);
+
+  // Mark step 1 as complete on mount — the initial greeting + action
+  // buttons are rendered by OrchestratorChat, not the wizard stream.
+  useEffect(() => {
+    skipToEnd([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ---- Derived ------------------------------------------------------------
 
@@ -249,80 +257,80 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
             { label: 'Create new ticket type', value: 'create' },
             { label: 'Edit existing ticket type', value: 'edit' },
           ]}
-        />
-
-        {/* Navigation buttons */}
-        <Stack
-          direction="row"
-          justifyContent="flex-end"
-          alignItems="center"
-          gap={1}
-          sx={{ maxWidth: '82%', mx: 'auto', mb: 1, py: 1, flexShrink: 0 }}
-        >
-          {/* Skip buttons — visible after step 1, or when inside sub-steps */}
-          {(inSubSteps || (currentStep > 0 && currentStep < totalSteps - 1)) && (
-            <>
-              <Button
-                size="small"
-                variant="text"
-                onClick={skipStep}
-                sx={{
-                  fontSize: 12,
-                  fontWeight: 500,
-                  textTransform: 'none',
-                  color: theme.palette.text.secondary,
-                  '&:hover': { color: theme.palette.text.primary },
-                }}
-              >
-                {inSubSteps ? 'Skip' : 'Skip'}
-              </Button>
-              <Button
-                size="small"
-                variant="text"
-                onClick={skipAll}
-                sx={{
-                  fontSize: 12,
-                  fontWeight: 500,
-                  textTransform: 'none',
-                  color: theme.palette.text.secondary,
-                  '&:hover': { color: theme.palette.text.primary },
-                }}
-              >
-                {inSubSteps ? 'Skip remaining' : 'Skip all'}
-              </Button>
-            </>
-          )}
-          {/* Continue / Done — only when step is complete */}
-          {isStepComplete && (
-            <Button
-              size="small"
-              variant="contained"
-              disableElevation
-              endIcon={
-                currentStep < totalSteps - 1 ? (
-                  <FontAwesomeIcon
-                    icon={faArrowRight as IconProp}
-                    style={{ fontSize: 12 }}
-                  />
-                ) : undefined
-              }
-              onClick={isDone ? onDone : advance}
-              sx={{
-                fontSize: 13,
-                fontWeight: 600,
-                textTransform: 'none',
-                borderRadius: 1.5,
-                px: 2.5,
-                ...(isDone && {
-                  background: theme.palette.success.main,
-                  '&:hover': { background: theme.palette.success.dark },
-                }),
-              }}
+          beforeInput={
+            <Stack
+              direction="row"
+              justifyContent="flex-end"
+              alignItems="center"
+              gap={1}
+              sx={{ maxWidth: '82%', mx: 'auto', py: 1, flexShrink: 0 }}
             >
-              {isDone ? 'Done' : 'Continue'}
-            </Button>
-          )}
-        </Stack>
+              {/* Skip buttons — visible after step 1, or when inside sub-steps */}
+              {(inSubSteps || (currentStep > 0 && currentStep < totalSteps - 1)) && (
+                <>
+                  <Button
+                    size="small"
+                    variant="text"
+                    onClick={skipStep}
+                    sx={{
+                      fontSize: 12,
+                      fontWeight: 500,
+                      textTransform: 'none',
+                      color: theme.palette.text.secondary,
+                      '&:hover': { color: theme.palette.text.primary },
+                    }}
+                  >
+                    {inSubSteps ? 'Skip' : 'Skip'}
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="text"
+                    onClick={skipAll}
+                    sx={{
+                      fontSize: 12,
+                      fontWeight: 500,
+                      textTransform: 'none',
+                      color: theme.palette.text.secondary,
+                      '&:hover': { color: theme.palette.text.primary },
+                    }}
+                  >
+                    {inSubSteps ? 'Skip remaining' : 'Skip all'}
+                  </Button>
+                </>
+              )}
+              {/* Continue / Done — only when step is complete */}
+              {isStepComplete && (
+                <Button
+                  size="small"
+                  variant="contained"
+                  disableElevation
+                  endIcon={
+                    currentStep < totalSteps - 1 ? (
+                      <FontAwesomeIcon
+                        icon={faArrowRight as IconProp}
+                        style={{ fontSize: 12 }}
+                      />
+                    ) : undefined
+                  }
+                  onClick={isDone ? onDone : advance}
+                  sx={{
+                    fontSize: 13,
+                    fontWeight: 600,
+                    textTransform: 'none',
+                    borderRadius: 1.5,
+                    px: 2.5,
+                    ...(isDone && {
+                      background: theme.palette.success.main,
+                      '&:hover': { background: theme.palette.success.dark },
+                    }),
+                  }}
+                >
+                  {isDone ? 'Done' : 'Continue'}
+                </Button>
+              )}
+            </Stack>
+          }
+        />
       </Box>
 
       {/* Right panel — stepper + context */}
