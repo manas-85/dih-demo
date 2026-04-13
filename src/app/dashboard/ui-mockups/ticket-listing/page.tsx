@@ -40,7 +40,7 @@ import {
   RadioGroup,
 } from '@mui/material';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
-import React, { useEffect, ElementRef, useState, useCallback, useRef } from 'react';
+import React, { Fragment, useEffect, ElementRef, useState, useCallback, useRef } from 'react';
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -773,7 +773,7 @@ const Page = () => {
         );
       },
       renderCell: (params: any) => (
-        <>
+        <span>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={180} />
           ) : (
@@ -859,7 +859,7 @@ const Page = () => {
               </Tooltip>
             </Box>
           )}
-        </>
+        </span>
       ),
     },
     {
@@ -881,7 +881,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: any) => <span>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</span>,
     },
     {
       field: 'type',
@@ -890,7 +890,7 @@ const Page = () => {
       flex: 1,
       display: 'flex',
       renderCell: (params: any) => {
-        return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
+        return <span>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</span>;
       },
       renderHeader: () => {
         return (
@@ -913,7 +913,7 @@ const Page = () => {
       flex: 1,
       display: 'flex',
       renderCell: (params: any) => {
-        return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
+        return <span>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</span>;
       },
       renderHeader: () => {
         return (
@@ -985,7 +985,7 @@ const Page = () => {
         }
 
         return (
-          <>
+          <span>
             {loading ? (
               <Skeleton animation='wave' variant='rounded' width={80} />
             ) : (
@@ -1001,7 +1001,7 @@ const Page = () => {
                 {params.value}
               </SeverityPill>
             )}
-          </>
+          </span>
         );
       },
     },
@@ -1044,7 +1044,7 @@ const Page = () => {
         }
 
         return (
-          <>
+          <span>
             {loading ? (
               <Skeleton animation='wave' variant='rounded' width={80} />
             ) : (
@@ -1062,7 +1062,7 @@ const Page = () => {
                 </Typography>
               </Stack>
             )}
-          </>
+          </span>
         );
       },
     },
@@ -1087,7 +1087,7 @@ const Page = () => {
       },
 
       renderCell: (params: any) => (
-        <>
+        <span>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={130} />
           ) : (
@@ -1102,50 +1102,42 @@ const Page = () => {
                     },
                   }}
                 >
-                  {params.value.map((user: any, index: number) => {
-                    return (
-                      <>
-                        <Tooltip title={user}>
-                          <Avatar
-                            className={'Class-' + index}
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                        </Tooltip>
-                      </>
-                    );
-                  })}
+                  {params.value.map((user: any, index: number) => (
+                    <Tooltip title={user} key={index}>
+                      <Avatar
+                        className={'Class-' + index}
+                        sx={{
+                          width: '25px',
+                          height: '25px',
+                          fontSize: '12px',
+                          backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
+                        }}
+                        {...stringAvatar(user)}
+                      />
+                    </Tooltip>
+                  ))}
                 </AvatarGroup>
               ) : (
-                params.value.map((user: any, index: number) => {
-                  return (
-                    <>
-                      <Box>
-                        <Stack direction='row' gap={1} alignItems='center'>
-                          <Avatar
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                          {user}
-                        </Stack>
-                      </Box>
-                    </>
-                  );
-                })
+                params.value.map((user: any, index: number) => (
+                  <Box key={index}>
+                    <Stack direction='row' gap={1} alignItems='center'>
+                      <Avatar
+                        sx={{
+                          width: '25px',
+                          height: '25px',
+                          fontSize: '12px',
+                          backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
+                        }}
+                        {...stringAvatar(user)}
+                      />
+                      {user}
+                    </Stack>
+                  </Box>
+                ))
               )}
             </>
           )}
-        </>
+        </span>
       ),
     },
     {
@@ -1168,9 +1160,7 @@ const Page = () => {
         );
       },
       renderCell: (params: any) => (
-        <>
-          <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
-        </>
+        <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
       ),
     },
     {
@@ -1193,9 +1183,7 @@ const Page = () => {
         );
       },
       renderCell: (params: any) => (
-        <>
-          <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
-        </>
+        <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
       ),
     },
     {
@@ -1218,9 +1206,7 @@ const Page = () => {
         );
       },
       renderCell: (params: any) => (
-        <>
-          <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
-        </>
+        <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
       ),
     },
     {
@@ -1242,7 +1228,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: any) => <span>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</span>,
     },
     {
       field: 'Actions',
@@ -1259,7 +1245,7 @@ const Page = () => {
       flex: 1,
       display: 'flex',
       renderCell: (params: any) => (
-        <>
+        <span>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' height={30} width={30} />
           ) : (
@@ -1273,7 +1259,7 @@ const Page = () => {
               <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
           )}
-        </>
+        </span>
       ),
     },
   ];
@@ -1783,9 +1769,8 @@ const Page = () => {
               ) : (
                 <Stack direction='row' alignItems='center' gap={1}>
                   {selectedValues[field].map((item: any, index: number) => (
-                    <>
+                    <Fragment key={index}>
                       <Avatar
-                        key={index}
                         sx={{
                           width: '25px',
                           height: '25px',
@@ -1796,7 +1781,7 @@ const Page = () => {
                         {generateAvatarInitials(item)}
                       </Avatar>
                       {item}
-                    </>
+                    </Fragment>
                   ))}
                 </Stack>
               )}
@@ -1974,7 +1959,7 @@ const Page = () => {
         );
       },
       renderCell: (params: any) => (
-        <>
+        <span>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={100} />
           ) : (
@@ -1993,7 +1978,7 @@ const Page = () => {
               <NextLink href={paths.dashboard.locations.summary.index}>{params.value}</NextLink>
             </Box>
           )}
-        </>
+        </span>
       ),
     },
     {
@@ -2002,7 +1987,7 @@ const Page = () => {
       minWidth: 200,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <span>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</span>,
       renderHeader: () => {
         return (
           <>
@@ -2036,7 +2021,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <span>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</span>,
     },
     {
       field: 'state',
@@ -2044,7 +2029,7 @@ const Page = () => {
       minWidth: 100,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <span>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</span>,
       renderHeader: () => {
         return (
           <>
@@ -2065,7 +2050,7 @@ const Page = () => {
       minWidth: 120,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <span>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</span>,
       renderHeader: () => {
         return (
           <>
@@ -2575,22 +2560,19 @@ const Page = () => {
                                     </AvatarGroup>
                                   ) : (
                                     value.map((user, index) => (
-                                      <>
-                                        <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                          <Avatar
-                                            key={index}
-                                            sx={{
-                                              width: 24,
-                                              height: 24,
-                                              marginRight: '6px !important',
-                                              backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                            }}
-                                          >
-                                            {generateAvatarInitials(user.name)}
-                                          </Avatar>
-                                          {user.name}
-                                        </Stack>
-                                      </>
+                                      <Stack key={index} mr={2} flexDirection={'row'} alignItems={'center'}>
+                                        <Avatar
+                                          sx={{
+                                            width: 24,
+                                            height: 24,
+                                            marginRight: '6px !important',
+                                            backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
+                                          }}
+                                        >
+                                          {generateAvatarInitials(user.name)}
+                                        </Avatar>
+                                        {user.name}
+                                      </Stack>
                                     ))
                                   )}
                                 </div>
@@ -2773,22 +2755,19 @@ const Page = () => {
                                     </AvatarGroup>
                                   ) : (
                                     value.map((user, index) => (
-                                      <>
-                                        <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                          <Avatar
-                                            key={index}
-                                            sx={{
-                                              width: 24,
-                                              height: 24,
-                                              marginRight: '6px !important',
-                                              backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                            }}
-                                          >
-                                            {generateAvatarInitials(user.name)}
-                                          </Avatar>
-                                          {user.name}
-                                        </Stack>
-                                      </>
+                                      <Stack key={index} mr={2} flexDirection={'row'} alignItems={'center'}>
+                                        <Avatar
+                                          sx={{
+                                            width: 24,
+                                            height: 24,
+                                            marginRight: '6px !important',
+                                            backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
+                                          }}
+                                        >
+                                          {generateAvatarInitials(user.name)}
+                                        </Avatar>
+                                        {user.name}
+                                      </Stack>
                                     ))
                                   )}
                                 </div>
@@ -2997,22 +2976,19 @@ const Page = () => {
                                 </AvatarGroup>
                               ) : (
                                 value.map((user, index) => (
-                                  <>
-                                    <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                      <Avatar
-                                        key={index}
-                                        sx={{
-                                          width: 24,
-                                          height: 24,
-                                          marginRight: '6px !important',
-                                          backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                        }}
-                                      >
-                                        {generateAvatarInitials(user.name)}
-                                      </Avatar>
-                                      {user.name}
-                                    </Stack>
-                                  </>
+                                  <Stack key={index} mr={2} flexDirection={'row'} alignItems={'center'}>
+                                    <Avatar
+                                      sx={{
+                                        width: 24,
+                                        height: 24,
+                                        marginRight: '6px !important',
+                                        backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
+                                      }}
+                                    >
+                                      {generateAvatarInitials(user.name)}
+                                    </Avatar>
+                                    {user.name}
+                                  </Stack>
                                 ))
                               )}
                             </div>
@@ -3157,22 +3133,19 @@ const Page = () => {
                                 </AvatarGroup>
                               ) : (
                                 value.map((user, index) => (
-                                  <>
-                                    <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                      <Avatar
-                                        key={index}
-                                        sx={{
-                                          width: 24,
-                                          height: 24,
-                                          marginRight: '6px !important',
-                                          backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                        }}
-                                      >
-                                        {generateAvatarInitials(user.name)}
-                                      </Avatar>
-                                      {user.name}
-                                    </Stack>
-                                  </>
+                                  <Stack key={index} mr={2} flexDirection={'row'} alignItems={'center'}>
+                                    <Avatar
+                                      sx={{
+                                        width: 24,
+                                        height: 24,
+                                        marginRight: '6px !important',
+                                        backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
+                                      }}
+                                    >
+                                      {generateAvatarInitials(user.name)}
+                                    </Avatar>
+                                    {user.name}
+                                  </Stack>
                                 ))
                               )}
                             </div>
@@ -3290,22 +3263,19 @@ const Page = () => {
                             </AvatarGroup>
                           ) : (
                             value.map((user, index) => (
-                              <>
-                                <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                  <Avatar
-                                    key={index}
-                                    sx={{
-                                      width: 24,
-                                      height: 24,
-                                      marginRight: '6px !important',
-                                      backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                    }}
-                                  >
-                                    {generateAvatarInitials(user.name)}
-                                  </Avatar>
-                                  {user.name}
-                                </Stack>
-                              </>
+                              <Stack key={index} mr={2} flexDirection={'row'} alignItems={'center'}>
+                                <Avatar
+                                  sx={{
+                                    width: 24,
+                                    height: 24,
+                                    marginRight: '6px !important',
+                                    backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
+                                  }}
+                                >
+                                  {generateAvatarInitials(user.name)}
+                                </Avatar>
+                                {user.name}
+                              </Stack>
                             ))
                           )}
                         </div>
