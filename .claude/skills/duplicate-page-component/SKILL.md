@@ -63,6 +63,7 @@ List every interactive element and behavior:
 - **Toolbar composition**: Inventory every button, menu, and control rendered in the page toolbar or action bar. This includes create buttons, filter toggles, export triggers, refresh buttons, bulk-action buttons, density selectors, column-visibility toggles, and any custom menu buttons. Reference `docs/DESIGN_SPECIFICATION_GUIDELINE.md` section 9.1 for the full `CustomToolbar` prop surface.
 - **Export menu**: If the source has an export/download feature (CSV export, print, or any download action), document the menu trigger, menu items, icons, click handlers, and any async job polling or progress feedback. These are frequently omitted in clones.
 - **Confirmation dialogs**: If the source has destructive or irreversible actions (delete, deactivate, archive, bulk delete), document every confirmation dialog — its trigger condition, dialog config (icon, color, title, singular/plural variants), confirm/cancel handlers, and loading state during the async operation. Reference `docs/DESIGN_SPECIFICATION_GUIDELINE.md` section 9.2 for the `DIALOG_CONFIG` pattern.
+- **Kanban / board-view components**: If the source is a Kanban board, audit every sub-component in the board's component tree — column cards, task cards, column-add, task-add, task modals, column headers, and any inline indicators (attachment previews, label chips, checklist progress, comment counts). Each sub-component file must be carried over and wired into the board. Do not silently drop "add column" or "add task" affordances just because they are commented out in the source — include them in the clone (uncommented) so the mockup demonstrates the full interaction surface. Reference `docs/DESIGN_SPECIFICATION_GUIDELINE.md` section 9.5 for the Kanban board component checklist.
 
 #### 3) Data Dependency Map
 
@@ -208,6 +209,25 @@ If the source has destructive or irreversible actions:
 
 Reference: `docs/DESIGN_SPECIFICATION_GUIDELINE.md` section 9.2.
 
+##### Kanban / Board-View Component Parity
+
+If the source is a Kanban board (drag-and-drop columns with task cards), every sub-component must be carried over with full fidelity:
+
+1. **Column Add** (`column-add.tsx`): Include the "Add Column" affordance at the end of the column row. Wire it to the mock store's `createColumn` action. If the source has this component (even if commented out in the board JSX), the clone must render it as active.
+2. **Task Add** (`task-add.tsx`): Include the inline "Add Task" input at the bottom of each column card. Wire it to the mock store's `createTask` action. If the source imports `TaskAdd` in `column-card.tsx`, the clone must do the same.
+3. **Task Card indicators**: Replicate every visual indicator on the task card:
+   - **Attachment preview** — `CardMedia` thumbnail when `task.attachments.length > 0`.
+   - **Label chips** — `Chip` components rendered from `task.labels` array.
+   - **Checklist progress** — icon + completed/total count from `task.checklists`.
+   - **Comment count** — icon + `task.comments.length`.
+   - Compute `hasAttachments`, `hasChecklists`, `hasComments`, `hasLabels` booleans and render each conditionally.
+4. **Task Modal**: Full task detail modal with all sections (description, checklists, comments, status, labels).
+5. **Column Header**: Rename, clear, and delete actions with their handlers.
+
+Do not silently remove sub-components or indicators just because they add complexity — the board's interaction surface is defined by the sum of its parts.
+
+Reference: `docs/DESIGN_SPECIFICATION_GUIDELINE.md` section 9.5.
+
 #### Component Architecture
 
 - Preserve clean module structure and naming conventions of the project.
@@ -270,6 +290,7 @@ Before finalizing, verify all are true:
 - [ ] Toolbar buttons/controls match source composition exactly (see "Toolbar, Export Menu & Confirmation Dialog Parity")
 - [ ] Export menu replicated with mock handlers if source has export/download feature
 - [ ] Confirmation dialogs replicated for all destructive actions (delete, deactivate, archive) with single/bulk variants
+- [ ] Kanban board sub-components fully carried over if source is a board view (column-add, task-add, task-card indicators)
 - [ ] Existing utilities reused where appropriate
 - [ ] No real server integration in clone path
 - [ ] Loading/error/empty states implemented

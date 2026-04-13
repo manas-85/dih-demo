@@ -509,6 +509,41 @@ Pages with data export functionality typically render a dropdown menu triggered 
 | Processing rules | Optional rule list display |
 | Max files | Configurable limit |
 
+### 9.5 Kanban / Board-View Components
+
+Board-view pages (e.g., ticket board, project board) are composed of a tree of sub-components that collectively define the interaction surface. When duplicating a board-view page, every sub-component must be audited and carried over.
+
+**Component checklist:**
+
+| Component | File | Purpose |
+|-----------|------|---------|
+| Board view | `board-view.tsx` | Top-level DragDropContext, column layout, scrollbar, task modal |
+| Column card | `column-card.tsx` | Single column — header, droppable area, task list, task-add |
+| Column header | `column-header.tsx` | Column name, rename, clear, delete actions |
+| Column add | `column-add.tsx` | "Add Column" affordance at end of column row |
+| Task card | `task-card.tsx` | Individual task — name, assignees, indicators, metadata |
+| Task add | `task-add.tsx` | Inline "Add Task" input at bottom of each column |
+| Task modal | `task-modal.tsx` | Full task detail overlay (description, checklists, comments, status) |
+| Task status | `task-status.tsx` | Status selector within task modal |
+| Task labels | `task-labels.tsx` | Label management within task modal |
+| Task checklist | `task-checklist.tsx` | Checklist section with progress |
+| Task check item | `task-check-item.tsx` | Individual checklist item (toggle, rename, delete) |
+| Task check item add | `task-check-item-add.tsx` | Add new check item input |
+| Task comment | `task-comment.tsx` | Individual comment display |
+| Task comment add | `task-comment-add.tsx` | Add new comment input |
+
+**Task card indicators** (frequently missed during duplication):
+
+| Indicator | Condition | Rendering |
+|-----------|-----------|-----------|
+| Attachment preview | `task.attachments.length > 0` | `CardMedia` thumbnail of first attachment |
+| Label chips | `task.labels.length > 0` | `Chip` components with `variant="outlined"` |
+| Checklist progress | `task.checklists.length > 0` | Icon + completed/total count |
+| Comment count | `task.comments.length > 0` | Icon + count |
+| Assignee avatars | `task.assigneesIds.length > 0` | `AvatarGroup` with initials |
+
+**Mockup / clone parity:** When duplicating a board-view page, all sub-components listed above must be present in the clone. The column-add and task-add components must be actively rendered (not commented out). All task-card indicators must compute their boolean flags (`hasAttachments`, `hasChecklists`, `hasComments`, `hasLabels`) and render conditionally. Mock data must include varied values for these fields so that indicators are visible on at least some cards.
+
 ---
 
 ## 10. Form Patterns
