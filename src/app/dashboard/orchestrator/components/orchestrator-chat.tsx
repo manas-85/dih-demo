@@ -35,6 +35,8 @@ export interface OrchestratorChatProps {
   initialAssistantMessage?: string;
   /** Action buttons shown below the initial assistant message. Clicking sends the value as a user message. */
   initialActions?: InitialAction[];
+  /** Content rendered between messages and the prompt input (e.g. navigation buttons). */
+  beforeInput?: React.ReactNode;
   /** Render a close button in the toolbar when provided. */
   onClose?: () => void;
   /** Container height. Default: '100%'. */
@@ -55,6 +57,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   showLandingHero = true,
   initialAssistantMessage,
   initialActions,
+  beforeInput,
   onClose,
   height = '100%',
   background = 'transparent',
@@ -245,8 +248,11 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           showLandingHero ? (
             <LandingHero onSubmit={handleSubmit} theme={theme} isMobile={isMobile} />
           ) : (
-            /* No landing hero — show empty state with just the input */
-            <Box sx={{ flex: 1 }} />
+            <>
+              {/* No landing hero — show empty state with just the input */}
+              <Box sx={{ flex: 1 }} />
+              {beforeInput}
+            </>
           )
         ) : (
           <>
@@ -334,6 +340,9 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 <div ref={messagesEndRef} />
               </Box>
             </Box>
+
+            {/* Before-input slot (e.g. wizard navigation buttons) */}
+            {beforeInput}
 
             {/* Input area */}
             <Box sx={{ pb: 2, pt: 1, flexShrink: 0 }}>
