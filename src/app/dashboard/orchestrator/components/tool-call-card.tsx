@@ -21,10 +21,9 @@ interface ToolCallCardProps {
 }
 
 const ToolCallCard: React.FC<ToolCallCardProps> = ({ toolCalls, toolResults, theme }) => {
-  if (toolCalls.length === 0) return null;
+  if (toolResults.length === 0) return null;
 
-  const completedIds = new Set(toolResults.map((r) => r.call_id));
-  const allDone = toolCalls.every((tc) => completedIds.has(tc.call_id));
+  const allDone = toolCalls.length > 0 && toolCalls.every((tc) => toolResults.some((r) => r.call_id === tc.call_id));
 
   return (
     <Box
@@ -48,16 +47,16 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({ toolCalls, toolResults, the
           }}
         />
         <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'text.secondary' }}>
-          {toolCalls.length} tool call{toolCalls.length !== 1 ? 's' : ''}
+          {toolResults.length} tool result{toolResults.length !== 1 ? 's' : ''}
         </Typography>
       </Stack>
 
-      {/* One chip per tool name */}
-      {toolCalls.map((tc, idx) => (
+      {/* One chip per tool result name */}
+      {toolResults.map((tr, idx) => (
         <Chip
-          key={tc.call_id ?? idx}
+          key={tr.call_id ?? idx}
           size="small"
-          label={tc.name}
+          label={tr.name}
           sx={{
             height: 22,
             fontSize: 12,
