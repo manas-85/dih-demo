@@ -9,6 +9,7 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import { TaskModal } from './task-modal';
 import { ColumnCard } from './column-card';
+import { ColumnAdd } from './column-add';
 import { useMockKanbanStore } from '../mock-store';
 import { Scrollbar } from 'src/components/scrollbar';
 
@@ -224,6 +225,7 @@ const TicketBoardView: FC<TicketBoardViewProps> = ({
                     onAttachmentClick={onAttachmentClick}
                   />
                 ))}
+                <ColumnAdd onAdd={handleColumnAdd} />
               </Stack>
             </Box>
           </Scrollbar>

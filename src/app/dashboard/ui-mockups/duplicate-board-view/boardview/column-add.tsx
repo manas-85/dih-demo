@@ -114,7 +114,7 @@ export const ColumnAdd: FC<ColumnAddProps> = (props) => {
             color="text.secondary"
             variant="subtitle1"
           >
-            Add Column 1
+            Add Column
           </Typography>
         </Stack>
       )}

@@ -1,9 +1,15 @@
 import { forwardRef } from 'react';
+import EyeIcon from '@untitled-ui/icons-react/build/esm/Eye';
+import FileCheck03Icon from '@untitled-ui/icons-react/build/esm/FileCheck03';
+import MessageDotsCircleIcon from '@untitled-ui/icons-react/build/esm/MessageDotsCircle';
 import Avatar from '@mui/material/Avatar';
 import AvatarGroup from '@mui/material/AvatarGroup';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
+import CardMedia from '@mui/material/CardMedia';
+import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
+import SvgIcon from '@mui/material/SvgIcon';
 import Typography from '@mui/material/Typography';
 import LinearProgress from '@mui/material/LinearProgress';
 
@@ -86,6 +92,10 @@ export const TaskCard = forwardRef<HTMLDivElement, TaskCardProps>(function TaskC
   };
 
   const hasAssignees = task.assigneesIds.length > 0;
+  const hasAttachments = task.attachments.length > 0;
+  const hasChecklists = task.checklists.length > 0;
+  const hasComments = task.comments.length > 0;
+  const hasLabels = task.labels.length > 0;
 
   return (
     <Card
@@ -110,6 +120,37 @@ export const TaskCard = forwardRef<HTMLDivElement, TaskCardProps>(function TaskC
       }}
       {...other}
     >
+      {hasAttachments && (
+        <CardMedia
+          image={task.attachments[0].url}
+          sx={{
+            borderRadius: 1.5,
+            height: 120,
+            mb: 1,
+          }}
+        />
+      )}
+      {hasLabels && (
+        <Box
+          sx={{
+            alignItems: 'center',
+            display: 'flex',
+            flexWrap: 'wrap',
+            m: -0.5,
+            mb: 1,
+          }}
+        >
+          {task.labels.map((label) => (
+            <Chip
+              key={label}
+              label={label}
+              size="small"
+              sx={{ m: 0.5 }}
+              variant="outlined"
+            />
+          ))}
+        </Box>
+      )}
       <Stack
         flexDirection="row"
         justifyContent="space-between"
@@ -262,6 +303,81 @@ export const TaskCard = forwardRef<HTMLDivElement, TaskCardProps>(function TaskC
           {task.status}
         </Stack>
       </Stack>
+
+      {(hasAttachments || hasChecklists || hasComments) && (
+        <Stack
+          alignItems="center"
+          direction="row"
+          spacing={2}
+          sx={{ mt: 1 }}
+        >
+          {hasAttachments && (
+            <Stack
+              alignItems="center"
+              direction="row"
+              spacing={0.5}
+            >
+              <SvgIcon
+                color="action"
+                fontSize="small"
+              >
+                <EyeIcon />
+              </SvgIcon>
+              <Typography
+                color="text.secondary"
+                variant="caption"
+              >
+                {task.attachments.length}
+              </Typography>
+            </Stack>
+          )}
+          {hasChecklists && (
+            <Stack
+              alignItems="center"
+              direction="row"
+              spacing={0.5}
+            >
+              <SvgIcon
+                color="action"
+                fontSize="small"
+              >
+                <FileCheck03Icon />
+              </SvgIcon>
+              <Typography
+                color="text.secondary"
+                variant="caption"
+              >
+                {task.checklists.reduce(
+                  (acc, checklist) =>
+                    acc + checklist.checkItems.filter((item) => item.state === 'complete').length,
+                  0
+                )}
+                /{task.checklists.reduce((acc, checklist) => acc + checklist.checkItems.length, 0)}
+              </Typography>
+            </Stack>
+          )}
+          {hasComments && (
+            <Stack
+              alignItems="center"
+              direction="row"
+              spacing={0.5}
+            >
+              <SvgIcon
+                color="action"
+                fontSize="small"
+              >
+                <MessageDotsCircleIcon />
+              </SvgIcon>
+              <Typography
+                color="text.secondary"
+                variant="caption"
+              >
+                {task.comments.length}
+              </Typography>
+            </Stack>
+          )}
+        </Stack>
+      )}
     </Card>
   );
 });
