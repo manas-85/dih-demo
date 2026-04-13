@@ -1,0 +1,20 @@
+---
+alwaysApply: false
+description: Automate atomic git commits (status/diff → group → stage → commit)
+---
+
+# Atomic git commits (skill)
+
+When asked to commit changes, follow the atomic commit workflow described in
+[.claude/commands/atomic-commits.md](mdc:.claude/commands/atomic-commits.md).
+
+Key constraints to enforce:
+- Run `git status` + `git diff` (and `git diff --staged` if needed) before any
+  staging/committing.
+- Never bundle unrelated changes into one commit.
+- Conventional prefixes only: `feat:`, `fix:`, `refactor:`, `chore:`, `docs:`,
+  `test:`, `style:`, `perf:`, `ci:`, `build:`.
+- Ask for confirmation before committing if **more than 5 files** are involved.
+- No `--no-verify`, no `Co-authored-by`, no `Signed-off-by`, no AI attribution.
+- Summary output required: `hash | prefix | title`.
+

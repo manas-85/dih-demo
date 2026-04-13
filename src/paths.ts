@@ -276,10 +276,17 @@ export const paths = {
       groups: {
         index: '/dashboard/user-group/listings/groups',
       },
+      roles: {
+        index: '/dashboard/user-group/listings/roles',
+      },
+      createRole: {
+        index: '/dashboard/user-group/create-role',
+      },
       createGroups: {
         index: '/dashboard/user-group/create-group',
         general: '/dashboard/user-group/create-group/general',
         user: '/dashboard/user-group/create-group/user',
+        roles: '/dashboard/user-group/create-group/roles',
       },
       bulkUsers: {
         index: '/dashboard/user-group/create-user-bulk',

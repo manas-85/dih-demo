@@ -1,10 +1,14 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, lazy, Suspense } from 'react';
 import { faEllipsisStrokeVertical, faPlus, faTrash, faDownload, faArrowsRotate } from '@fortawesome/pro-light-svg-icons';
+import { faWandMagicSparkles } from '@fortawesome/pro-regular-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Button, Card, Menu, MenuItem, Typography, IconButton, Skeleton, Table, TableBody, TableRow, TableCell, TextField, Avatar, Snackbar, SnackbarContent, LinearProgress, SvgIcon } from '@mui/material';
+import { Button, Card, Menu, MenuItem, Typography, IconButton, Skeleton, Table, TableBody, TableRow, TableCell, TextField, Avatar, Snackbar, SnackbarContent, LinearProgress, SvgIcon, alpha, useTheme, useMediaQuery, CircularProgress } from '@mui/material';
 import { Box, Stack } from '@mui/system';
+import type { IconProp } from '@fortawesome/fontawesome-svg-core';
+
+const WizardLayout = lazy(() => import('../ai-wizard/components/wizard-layout'));
 import { useRouter } from 'next/navigation';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
 import { useGridApiRef } from '@mui/x-data-grid-premium';
@@ -31,11 +35,15 @@ import { formatTimestampForExport, formatLastModifiedDate } from '@/lib/utils/he
 import { createExcelPreProcess, createExcelPostProcess } from '@/lib/utils/excel-export-helpers';
 import { DataGridId } from '@/types/dataGridState';
 import { usePersistentDataGridState } from '@/lib/hooks/use-persistent-data-grid-state';
+import { getHeroGradient } from '@/custom-components/reusable-functions/functions';
 
 const Page = () => {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const { showSnackbar } = useUI();
+  const [showWizard, setShowWizard] = useState(false);
   const apiRef = useGridApiRef();
   const loading = useLoadingDelay(1000);
   const [isDialogOpen, setDialogOpen] = React.useState(false);
@@ -66,10 +74,10 @@ const Page = () => {
   const [deleteProgress, setDeleteProgress] = useState<number>(0);
   const [progressMessage, setProgressMessage] = useState<string>('');
   const [typeNameError, setTypeNameError] = useState<string>('');
-  
+
   // Prefix validation regex: only capital letters, numbers, and hyphens
   const prefixRegex = /^[A-Z0-9-]*$/;
-  
+
   // Helper function to validate prefix
   const isValidPrefix = (prefix: string): boolean => {
     if (!prefix) return true; // Prefix is optional
@@ -79,16 +87,16 @@ const Page = () => {
   // Helper function to check if type name is unique
   const isTypeNameUnique = (name: string): boolean => {
     if (!name.trim()) return true; // Empty names are handled by required validation
-    
+
     const trimmedName = name.trim().toLowerCase();
-    
+
     // When editing, exclude the current ticket type from the check
     if (isEditMode && editingTicketType) {
       return !ticketTypes.some(
         tt => tt.id !== editingTicketType.id && tt.typeName?.toLowerCase() === trimmedName
       );
     }
-    
+
     // When creating, check against all existing ticket types
     return !ticketTypes.some(
       tt => tt.typeName?.toLowerCase() === trimmedName
@@ -98,7 +106,7 @@ const Page = () => {
   // Handle type name change with validation
   const handleTypeNameChange = (value: string) => {
     setTypeName(value);
-    
+
     // Validate uniqueness in real-time (only if name is not empty)
     if (value.trim()) {
       if (!isTypeNameUnique(value)) {
@@ -134,7 +142,7 @@ const Page = () => {
   // Function to check if form has changes
   const hasFormChanges = () => {
     if (!isEditMode || !originalFormValues) return false;
-    
+
     return (
       typeName.trim() !== originalFormValues.typeName ||
       isDescriptionValue.trim() !== originalFormValues.description ||
@@ -154,7 +162,7 @@ const Page = () => {
       const description = ticketType.description?.toLowerCase() || '';
       const prefix = ticketType.ticketIdPrefix?.toLowerCase() || '';
       const createdBy = ticketType.createdByFullName.toLowerCase();
-      
+
       return (
         typeName.includes(searchTerm) ||
         description.includes(searchTerm) ||
@@ -218,18 +226,18 @@ const Page = () => {
       };
 
       const response = await ticketTypesApi.createTicketType(request);
-      
+
       showSnackbar('success', 'Ticket Type has been Created!');
       setCreateDrawer(false);
-      
+
       // Reset form
       setTypeName('');
       setDescriptionValue('');
       setPrefixValue('');
-      
+
       // Reload ticket types
       await loadTicketTypes();
-      
+
       router.push(`${paths.dashboard.ticketTypes.ticketFieldSetup.index}/${response.ticketTypeId}/${encodeURI(response.typeName)}`);
     } catch (error: any) {
       console.error('Error creating ticket type:', error);
@@ -246,14 +254,14 @@ const Page = () => {
     setDescriptionValue(ticketType.description || '');
     setPrefixValue(ticketType.ticketIdPrefix);
     setTypeNameError(''); // Reset error when opening edit mode
-    
+
     // Store original values for comparison
     setOriginalFormValues({
       typeName: ticketType.typeName,
       description: ticketType.description || '',
       prefix: ticketType.ticketIdPrefix,
     });
-    
+
     setCreateDrawer(true);
   };
 
@@ -299,10 +307,10 @@ const Page = () => {
       };
 
       await ticketTypesApi.updateTicketType(editingTicketType.id, request);
-      
+
       showSnackbar('success', 'Ticket Type has been Updated!');
       setCreateDrawer(false);
-      
+
       // Reset form
       setTypeName('');
       setDescriptionValue('');
@@ -310,7 +318,7 @@ const Page = () => {
       setIsEditMode(false);
       setEditingTicketType(null);
       setOriginalFormValues(null);
-      
+
       // Reload ticket types
       await loadTicketTypes();
     } catch (error: any) {
@@ -325,7 +333,7 @@ const Page = () => {
     try {
       await ticketTypesApi.deleteTicketType(ticketTypeId);
       showSnackbar('success', 'Ticket Type has been Deleted!');
-      
+
       // Reload ticket types
       await loadTicketTypes();
     } catch (error: any) {
@@ -579,7 +587,7 @@ const Page = () => {
       valueGetter: (value: any, row: any) => {
         const dateValue = value || row?.createdAt;
         const updatedByFullName = row?.updatedByFullName || '';
-        
+
         if (updatedByFullName && dateValue) {
           return `${updatedByFullName} | ${formatLastModifiedDate(dateValue)}`;
         } else if (dateValue) {
@@ -604,7 +612,7 @@ const Page = () => {
         // Use raw date from row, not params.value (which is formatted by valueGetter)
         const dateValue = params.row?.updatedAt || params.row?.createdAt;
         const updatedByFullName = params.row?.updatedByFullName || '';
-        
+
         return (
           <>
             {loading ? (
@@ -627,8 +635,8 @@ const Page = () => {
                     {updatedByFullName && dateValue
                       ? `${updatedByFullName} | ${formatLastModifiedDate(dateValue)}`
                       : dateValue
-                      ? formatLastModifiedDate(dateValue)
-                      : '--'}
+                        ? formatLastModifiedDate(dateValue)
+                        : '--'}
                   </Typography>
                 </Stack>
               </Box>
@@ -721,176 +729,288 @@ const Page = () => {
             marginTop: '8px',
           })}
         ></Box>
-        <Card
-          sx={{
-            mt: 2,
-            minHeight: 'calc(100vh - 134px)',
-            position: 'relative',
-            marginLeft: 2,
-            marginRight: 2,
-          }}
-        >
-          <div style={{ height: 'calc(100vh - 118px)' }}>
-            <StyledDataGrid
-              apiRef={apiRef}
-              rows={rows}
-              columns={columns}
-              density={density}
-              onDensityChange={handleDensityChange}
-              filterModel={filterModel}
-              onFilterModelChange={handleFilterModelChange}
-              sortModel={sortModel}
-              onSortModelChange={handleSortModelChange}
-              columnVisibilityModel={columnVisibilityModel}
-              onColumnVisibilityModelChange={handleColumnVisibilityModelChange}
+
+        {/* AI Wizard — takes over the full page area (lazy-loaded) */}
+        {showWizard ? (
+          <Box
+            sx={{
+              height: 'calc(100vh - 90px)',
+              width: '100%',
+              // background: getHeroGradient(theme),
+            }}
+          >
+            <Suspense
+              fallback={
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                  <CircularProgress size={32} />
+                </Box>
+              }
+            >
+              <WizardLayout
+                theme={theme}
+                isMobile={isMobile}
+                onClose={() => setShowWizard(false)}
+                onDone={() => {
+                  setShowWizard(false);
+                  showSnackbar('success', 'Ticket type created successfully!');
+                }}
+              />
+            </Suspense>
+          </Box>
+        ) : (
+          <>
+            {/* AI Wizard CTA */}
+            <Box
               sx={{
-                ...dataGridStylesListView,
-                '& .MuiDataGrid-row': {
-                  backgroundColor: 'transparent',
-                },
-                '& .MuiDataGrid-row:nth-of-type(odd)': {
-                  backgroundColor: 'transparent',
-                },
-                '& .MuiDataGrid-row:nth-of-type(even)': {
-                  backgroundColor: 'transparent',
-                },
-              }}
-              loading={loading || isLoading}
-              pagination={showPagination}
-              initialState={{
-                pagination: {
-                  paginationModel: {
-                    pageSize: 100,
-                  },
-                },
-                pinnedColumns: {
-                  left: ['__check__', 'Template'],
+                mx: 2,
+                mt: 2,
+                mb: -0.5,
+                p: 1.5,
+                borderRadius: '16px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.08)} 0%, ${alpha('#a855f7', 0.06)} 50%, ${alpha('#ec4899', 0.04)} 100%)`,
+                border: `1px solid ${alpha(theme.palette.primary.main, 0.15)}`,
+                transition: 'all 0.3s ease',
+                '&:hover': {
+                  border: `1px solid ${alpha(theme.palette.primary.main, 0.3)}`,
+                  boxShadow: `0 4px 20px ${alpha(theme.palette.primary.main, 0.1)}`,
                 },
               }}
-              slots={{
-                toolbar: CustomToolbar,
-                noRowsOverlay: () =>
-                  searchValue.trim() ? (
-                    <CustomNoResultOverlay />
-                  ) : (
-                    <CustomNoRowsOverlay
-                      text='No Ticket Types have been created yet.'
-                      description='Use the + Create button to create the first ticket type in the system.'
-                    />
-                  ),
-                noResultsOverlay: CustomNoResultOverlay,
+            >
+              <Stack direction="row" alignItems="center" gap={1.5}>
+                <Box
+                  sx={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: '10px',
+                    background: `linear-gradient(135deg, ${theme.palette.primary.main}, #a855f7)`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <FontAwesomeIcon
+                    icon={faWandMagicSparkles as IconProp}
+                    style={{ fontSize: 16, color: '#fff' }}
+                  />
+                </Box>
+                <Box>
+                  <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.primary', lineHeight: 1.3 }}>
+                    Create with AI Wizard
+                  </Typography>
+                  <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.4 }}>
+                    Describe your ticket type in plain language — AI handles fields, statuses, rules, and permissions
+                  </Typography>
+                </Box>
+              </Stack>
+              <Button
+                variant="contained"
+                disableElevation
+                size="small"
+                startIcon={
+                  <FontAwesomeIcon
+                    icon={faWandMagicSparkles as IconProp}
+                    style={{ fontSize: 13 }}
+                  />
+                }
+                onClick={() => setShowWizard(true)}
+                sx={{
+                  fontSize: 13,
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  borderRadius: 2,
+                  px: 2.5,
+                  py: 0.75,
+                  background: `linear-gradient(135deg, ${theme.palette.primary.main}, #a855f7)`,
+                  whiteSpace: 'nowrap',
+                  '&:hover': {
+                    background: `linear-gradient(135deg, ${theme.palette.primary.dark}, #9333ea)`,
+                  },
+                }}
+              >
+                Launch Wizard
+              </Button>
+            </Box>
+
+            <Card
+              sx={{
+                mt: 2,
+                minHeight: 'calc(100vh - 134px)',
+                position: 'relative',
+                marginLeft: 2,
+                marginRight: 2,
               }}
-              slotProps={{
-                panel: {
-                  anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-                  ...(isFilterActive === false && {
-                    placement: 'bottom-end',
-                  }),
-                },
-                toolbar: {
-                  setFilterButtonEl,
-                  setColumnsButtonEl,
-                  setFilterActive,
-                  loadingState: loading || isLoading,
-                  showCreateButton: true,
-                  buttonText: 'Create',
-                  singleButtonIcon: faPlus,
-                  onCreateButtonClick: () => {
-                    setTypeNameError('');
-                    setCreateDrawer(true);
-                  },
-                  RowSelectionModel: rowSelectionModel,
-                  showCustomMenuButton: selectedRows.length > 0,
-                  onTrashButtonClick: () => {
-                    if (selectedRows.length === 1) {
-                      const ticketType = ticketTypes.find(tt => tt.id === selectedRows[0]);
-                      if (ticketType) {
-                        setEditingTicketType(ticketType);
-                        setDialogOpen(true);
-                      }
-                    } else if (selectedRows.length > 1) {
-                      // For multiple selections, show bulk delete confirmation
-                      setEditingTicketType({
-                        id: 'bulk',
-                        typeName: `${selectedRows.length} Ticket Types`,
-                        description: '',
-                        ticketIdPrefix: '',
-                        isActive: true,
-                        CreatedByFullName: '',
-                        createdAt: '',
-                        updatedAt: null,
-                      } as any);
-                      setDialogOpen(true);
-                    }
-                  },
-                  showEllipsisButton: false,
-                  menuItems: [
-                    {
-                      onClick: () => {
-                        handleClose();
+            >
+              <div style={{ height: 'calc(100vh - 118px)' }}>
+                <StyledDataGrid
+                  apiRef={apiRef}
+                  rows={rows}
+                  columns={columns}
+                  density={density}
+                  onDensityChange={handleDensityChange}
+                  filterModel={filterModel}
+                  onFilterModelChange={handleFilterModelChange}
+                  sortModel={sortModel}
+                  onSortModelChange={handleSortModelChange}
+                  columnVisibilityModel={columnVisibilityModel}
+                  onColumnVisibilityModelChange={handleColumnVisibilityModelChange}
+                  sx={{
+                    ...dataGridStylesListView,
+                    '& .MuiDataGrid-row': {
+                      backgroundColor: 'transparent',
+                    },
+                    '& .MuiDataGrid-row:nth-of-type(odd)': {
+                      backgroundColor: 'transparent',
+                    },
+                    '& .MuiDataGrid-row:nth-of-type(even)': {
+                      backgroundColor: 'transparent',
+                    },
+                  }}
+                  loading={loading || isLoading}
+                  pagination={showPagination}
+                  initialState={{
+                    pagination: {
+                      paginationModel: {
+                        pageSize: 100,
                       },
                     },
-                  ],
-                  showEllipsisMenuButton: false,
-                  showSearchBar: true,
-                  searchPlaceholder: 'Search',
-                  enableRealTimeFiltering: false,
-                  onSearchSubmit: (searchValue: string) => {
-                    setSearchValue(searchValue);
-                  },
-                  showExportButton: true,
-                  onExportButtonClick: handleExportButtonClick,
-                  exportButtonText: 'Export',
-                  exportButtonIcon: faDownload,
-                  csvOptions: {
-                    fileName: `Ticket Types - ${formatTimestampForExport()}`,
-                    delimiter: ',',
-                    utf8WithBom: true,
-                  },
-                  printOptions: {
-                    allColumns: false,
-                  fields: ['typeName', 'description', 'createdByFullName', 'updatedAt'],
-                  },
-                  exportMenuItems: [
-                    {
-                      label: 'Export',
-                      icon: faDownload,
-                      onClick: () => {
-                        handleExport('Excel');
-                        handleExportMenuClose();
+                    pinnedColumns: {
+                      left: ['__check__', 'Template'],
+                    },
+                  }}
+                  slots={{
+                    toolbar: CustomToolbar,
+                    noRowsOverlay: () =>
+                      searchValue.trim() ? (
+                        <CustomNoResultOverlay />
+                      ) : (
+                        <CustomNoRowsOverlay
+                          text='No Ticket Types have been created yet.'
+                          description='Use the + Create button to create the first ticket type in the system.'
+                        />
+                      ),
+                    noResultsOverlay: CustomNoResultOverlay,
+                  }}
+                  slotProps={{
+                    panel: {
+                      anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+                      ...(isFilterActive === false && {
+                        placement: 'bottom-end',
+                      }),
+                    },
+                    toolbar: {
+                      setFilterButtonEl,
+                      setColumnsButtonEl,
+                      setFilterActive,
+                      loadingState: loading || isLoading,
+                      showCreateButton: true,
+                      buttonText: 'Create',
+                      singleButtonIcon: faPlus,
+                      showInviteButton: true,
+                      inviteButtonIcon: faWandMagicSparkles,
+                      inviteButtonText: 'Create with orchestrator',
+                      onInviteButtonClick: () => setShowWizard(true),
+                      onCreateButtonClick: () => {
+                        setTypeNameError('');
+                        setCreateDrawer(true);
+                      },
+                      RowSelectionModel: rowSelectionModel,
+                      showCustomMenuButton: selectedRows.length > 0,
+                      onTrashButtonClick: () => {
+                        if (selectedRows.length === 1) {
+                          const ticketType = ticketTypes.find(tt => tt.id === selectedRows[0]);
+                          if (ticketType) {
+                            setEditingTicketType(ticketType);
+                            setDialogOpen(true);
+                          }
+                        } else if (selectedRows.length > 1) {
+                          // For multiple selections, show bulk delete confirmation
+                          setEditingTicketType({
+                            id: 'bulk',
+                            typeName: `${selectedRows.length} Ticket Types`,
+                            description: '',
+                            ticketIdPrefix: '',
+                            isActive: true,
+                            CreatedByFullName: '',
+                            createdAt: '',
+                            updatedAt: null,
+                          } as any);
+                          setDialogOpen(true);
+                        }
+                      },
+                      showEllipsisButton: false,
+                      menuItems: [
+                        {
+                          onClick: () => {
+                            handleClose();
+                          },
+                        },
+                      ],
+                      showEllipsisMenuButton: false,
+                      showSearchBar: true,
+                      searchPlaceholder: 'Search',
+                      enableRealTimeFiltering: false,
+                      onSearchSubmit: (searchValue: string) => {
+                        setSearchValue(searchValue);
+                      },
+                      showExportButton: true,
+                      onExportButtonClick: handleExportButtonClick,
+                      exportButtonText: 'Export',
+                      exportButtonIcon: faDownload,
+                      csvOptions: {
+                        fileName: `Ticket Types - ${formatTimestampForExport()}`,
+                        delimiter: ',',
+                        utf8WithBom: true,
+                      },
+                      printOptions: {
+                        allColumns: false,
+                        fields: ['typeName', 'description', 'createdByFullName', 'updatedAt'],
+                      },
+                      exportMenuItems: [
+                        {
+                          label: 'Export',
+                          icon: faDownload,
+                          onClick: () => {
+                            handleExport('Excel');
+                            handleExportMenuClose();
+                          },
+                        },
+                        {
+                          label: 'Print',
+                          icon: faArrowsRotate,
+                          onClick: () => {
+                            handleExport('Print');
+                            handleExportMenuClose();
+                          },
+                        },
+                      ],
+                    },
+                    columnsPanel: {
+                      sx: {
+                        [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                          display: 'none',
+                        },
                       },
                     },
-                    {
-                      label: 'Print',
-                      icon: faArrowsRotate,
-                      onClick: () => {
-                        handleExport('Print');
-                        handleExportMenuClose();
-                      },
-                    },
-                  ],
-                },
-                columnsPanel: {
-                  sx: {
-                    [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
-                      display: 'none',
-                    },
-                  },
-                },
-              }}
-              pageSizeOptions={[25, 50, 100]}
-              checkboxSelection
-              disableRowSelectionOnClick
-              disableAggregation
-              disableRowGrouping
-              disableVirtualization
-              onRowSelectionModelChange={newRowSelectionModel => {
-                setSelectedRows(newRowSelectionModel as string[]);
-                setRowSelectionModel(newRowSelectionModel.length > 0);
-              }}
-            />
-          </div>
-        </Card>
+                  }}
+                  pageSizeOptions={[25, 50, 100]}
+                  checkboxSelection
+                  disableRowSelectionOnClick
+                  disableAggregation
+                  disableRowGrouping
+                  disableVirtualization
+                  onRowSelectionModelChange={newRowSelectionModel => {
+                    setSelectedRows(newRowSelectionModel as string[]);
+                    setRowSelectionModel(newRowSelectionModel.length > 0);
+                  }}
+                />
+              </div>
+            </Card>
+          </>
+        )}
         <Menu
           id='project-menu'
           anchorEl={anchorProjectBtn}
@@ -991,8 +1111,8 @@ const Page = () => {
                 color='primary'
                 variant='contained'
                 disabled={
-                  (isCreating || isUpdating) || 
-                  !typeName.trim() || 
+                  (isCreating || isUpdating) ||
+                  !typeName.trim() ||
                   !!typeNameError ||
                   (isEditMode && !hasFormChanges()) ||
                   (isPrefixValue && !isValidPrefix(isPrefixValue))

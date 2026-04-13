@@ -42,7 +42,7 @@ export function useUpdateUserDetails() {
 
   return useMutation({
     mutationFn: ({ userId, data }: UpdateUserDetailsParams) => userApi.updateUser(userId, data),
-    onSuccess: (response: UpdateUserResponse, { userId }) => {
+    onSuccess: async (response: UpdateUserResponse, { userId }) => {
       // Update the query cache with new data
       queryClient.setQueryData<GetUserDetailsResponse>(userDetailsKeys.detail(userId), oldData => {
         if (!oldData) return oldData;
@@ -59,8 +59,10 @@ export function useUpdateUserDetails() {
           updatedAt: response.updatedAt,
         };
       });
+      // Force a fresh fetch so server-computed/related fields (e.g. roleName) are reflected immediately
+      await queryClient.invalidateQueries({ queryKey: userDetailsKeys.detail(userId) });
       // Invalidate user grid cache so changes reflect in the users list
-      queryClient.invalidateQueries({ queryKey: userGridKeys.all });
+      await queryClient.invalidateQueries({ queryKey: userGridKeys.all });
     },
   });
 }

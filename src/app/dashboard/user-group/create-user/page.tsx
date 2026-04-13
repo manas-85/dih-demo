@@ -57,7 +57,8 @@ const Page = () => {
         firstName: values.firstName,
         lastName: values.lastName,
         email: values.email,
-        isSystemAdmin: values.systemDefined,
+        // isSystemAdmin: values.systemDefined,
+        roleId: values.role?.id || null,
         shouldInvite: values.sendInvite,
         workspaces: formattedWorkspaces,
       };
@@ -70,7 +71,7 @@ const Page = () => {
 
       if (createAnother) {
         // Reset form for "Create another" functionality, retaining systemDefined and workspace values
-        formRef.current?.resetForm({ systemDefined: true, workspace: true });
+        formRef.current?.resetForm({ role: true, workspace: true });
         setCreateAnother(false);
         showSnackbar('success', 'User created successfully. You can create another user.');
       } else {
