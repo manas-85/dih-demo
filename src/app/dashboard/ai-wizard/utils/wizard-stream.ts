@@ -89,7 +89,8 @@ function tokensFrom(text: string): QueueItem[] {
 // ---------------------------------------------------------------------------
 
 const THINKING_PER_STEP: Record<string, string> = {
-  Intent:
+  // Main steps
+  'Type basics':
     'The user wants to create a new ticket type.\n' +
     'I need to understand the category and purpose.\n' +
     'Let me classify this as a Maintenance Request under Operations.',
@@ -97,51 +98,57 @@ const THINKING_PER_STEP: Record<string, string> = {
     'I need to determine the right fields for a maintenance workflow.\n' +
     'Standard fields include site, priority, assignee, dates, and equipment.\n' +
     'The user wants GPS and SLA added, Photos removed.',
-  Statuses:
-    'I need to create a status workflow for maintenance tickets.\n' +
-    'Standard flow: Open → In Progress → Review → Complete.\n' +
-    'The user also wants On Hold and Cancelled as alternate paths.\n' +
-    'I detected a supervisor-only restriction for the Completed transition.',
-  Rules:
-    'Setting up access control and visibility rules.\n' +
-    'I\'ll walk through 8 rules one by one.\n' +
-    'The user can skip any rule or skip all remaining.',
-  'Rule 1: RBAC':
-    'Configuring role-based access control.\n' +
-    'Defining create, view, edit, delete permissions per role.',
-  'Rule 2: Transition':
-    'Setting up status transition restrictions.\n' +
-    'Determining which roles can move tickets to specific statuses.',
-  'Rule 3: Field visibility':
-    'Configuring field-level visibility rules.\n' +
-    'Hiding sensitive fields from certain roles.',
-  'Rule 4: Section lock':
-    'Setting up section locking rules.\n' +
-    'Making form sections read-only at certain statuses.',
-  'Rule 5: Viewer visibility':
-    'Adding visibility restrictions for Viewer roles.\n' +
-    'Extending field hiding beyond Technician.',
-  'Rule 6: Required fields':
-    'Configuring mandatory field requirements.\n' +
-    'Setting which fields must be filled at creation or update.',
-  'Rule 7: Auto-assignment':
-    'Setting up automatic ticket assignment.\n' +
-    'Determining default assignee based on site or role.',
-  'Rule 8: SLA enforcement':
-    'Configuring SLA enforcement rules.\n' +
-    'Setting escalation triggers for overdue tickets.',
-  Corrections:
-    'The user wants to extend visibility rules to Viewers.\n' +
-    'I detect a potential conflict with existing Technician rule.\n' +
-    'Need to clarify scope: all statuses vs. specific status only.',
+  Forms:
+    'Setting up dynamic form behaviour.\n' +
+    'I\'ll walk through conditions (show/hide) and validations (data quality).\n' +
+    'Auto-detecting patterns from field names and types.',
+  Workflow:
+    'Defining the ticket lifecycle.\n' +
+    'I\'ll help set up statuses first, then transition rules between them.\n' +
+    'SLA timers and gating rules will be auto-configured.',
+  Permissions:
+    'Reading the workflow to auto-generate permission rules.\n' +
+    'I\'ll cover access control, field visibility, and section control.\n' +
+    'Each role sees exactly what they need — no more, no less.',
   Notifications:
-    'Setting up notification rules for status transitions.\n' +
+    'Auto-generating notification rules from workflow transitions.\n' +
     'Pending Review → notify supervisors + assigned user.\n' +
-    'Completed → notify the ticket creator.',
-  Review:
+    'Completed → notify the ticket creator.\n' +
+    'Recurring reminder for QC Review stalls.',
+  'Review & Publish':
     'All configuration is complete. Compiling summary.\n' +
-    '9 fields, 6 statuses, 7 rules, 2 notification triggers.\n' +
+    '9 fields, 6 statuses, 9 form rules, 2 transitions, 4 permissions, 3 notifications.\n' +
     'Publishing to the system...',
+
+  // Sub-steps
+  Conditions:
+    'Analysing field relationships for show/hide patterns.\n' +
+    'Equipment type drives antenna vs. electrical sections.\n' +
+    'Priority drives SLA tier requirements.',
+  Validations:
+    'Setting up data quality rules.\n' +
+    'Non-negative costs, required descriptions, valid GPS format.\n' +
+    'Cross-field check: cost vs. budget threshold.',
+  Statuses:
+    'Creating status workflow for maintenance tickets.\n' +
+    'Standard flow: Open → In Progress → Review → Complete.\n' +
+    'Alternate paths: On Hold, Cancelled.',
+  Transitions:
+    'Configuring transition restrictions.\n' +
+    'Only Supervisors can close tickets.\n' +
+    'Field Engineers limited to Open → In Progress.',
+  'Access Control':
+    'Configuring role-based access for 4 roles.\n' +
+    'Field Engineer, Supervisor, QC Reviewer, Regional Manager.\n' +
+    'Scoping: own tickets, group, or all.',
+  'Field Visibility':
+    'Configuring field-level visibility by role and status.\n' +
+    'Cost estimate hidden from 3 roles.\n' +
+    'GPS coordinates read-only after submission.',
+  'Section Control':
+    'Setting up section locking and visibility.\n' +
+    'Equipment locked at Completed. Review section at Pending Review+.\n' +
+    'All sections locked at Cancelled.',
 };
 
 function thinkingEvents(stepLabel: string): QueueItem[] {
@@ -328,20 +335,34 @@ export function runWizardStep(
 // ---------------------------------------------------------------------------
 
 const CONTEXTUAL_RESPONSES: Record<string, string> = {
-  Intent:
-    'Great question! A ticket type defines the category and configuration for a specific kind of work order. For example, "Maintenance Request" covers field repair and upkeep tasks. Each type gets its own fields, statuses, and rules. Would you like to proceed with the current setup, or would you like to change anything?',
+  'Type basics':
+    'A ticket type defines the category and configuration for a specific kind of work order. For example, "Maintenance Request" covers field repair and upkeep tasks. Each type gets its own fields, statuses, forms, permissions, and notifications. Would you like to proceed?',
   Fields:
-    'Fields are the data points captured on each ticket. I\'ve selected 9 fields based on typical maintenance workflows — things like site name, priority, assignee, and equipment type. You can add custom fields later too. Click Continue when you\'re happy with the selection.',
+    'Fields are the data points captured on each ticket. I\'ve selected 9 fields based on typical maintenance workflows — things like site name, priority, assignee, and equipment type. You can upload an Excel checklist or describe fields in plain English. Click Continue when ready.',
+  Forms:
+    'Forms define dynamic behaviour — conditions control which fields appear based on other values, and validations enforce data quality before submission. I auto-detect patterns from field names and types.',
+  Conditions:
+    'Conditions control show/hide logic. For example, selecting "Antenna" as equipment type reveals antenna diagnostic fields. These rules run locally on the device — no server round-trip needed.',
+  Validations:
+    'Validations ensure data quality. Non-negative costs, required descriptions, valid GPS format, and cross-field checks like cost vs. budget limits. Field workers see real-time feedback as they fill the form.',
+  Workflow:
+    'Workflow defines the ticket lifecycle — statuses and the transition rules between them. SLA timers, gating rules, and role restrictions are all configured here.',
   Statuses:
-    'Statuses define the lifecycle of a ticket — from creation to completion. The workflow I\'ve set up moves tickets through Open → In Progress → Pending Review → Completed, with On Hold and Cancelled as alternate paths. Each transition can have rules attached to it.',
-  Rules:
-    'Rules control who can do what. Right now, technicians can create and view tickets but not edit or delete them. Cost estimate is hidden from technicians, and the equipment section locks once a ticket is completed. These rules ensure data integrity and proper access control.',
-  Corrections:
-    'I caught a potential conflict with your visibility rules and resolved it. Both Technician and Viewer roles now have Cost estimate hidden across all statuses. This prevents accidental data exposure while keeping the rules clean and maintainable.',
+    'Statuses define the lifecycle stages. The workflow moves tickets through Open → In Progress → Pending Review → Completed, with On Hold and Cancelled as alternate paths.',
+  Transitions:
+    'Transitions control who can move tickets between statuses. Gating rules ensure required fields are filled before submission. Only Supervisors can close tickets.',
+  Permissions:
+    'Permissions control who can do what. Access is role-based with scoping (own, group, all). Field visibility and section control ensure each role sees exactly what they need.',
+  'Access Control':
+    'Access control defines create, view, edit, delete permissions per role. Field Engineers see only their own tickets; Supervisors see their group; Regional Managers see everything.',
+  'Field Visibility':
+    'Field visibility hides sensitive data from specific roles. Cost estimate is hidden from 3 roles. GPS coordinates become read-only after submission.',
+  'Section Control':
+    'Section control locks or hides entire form sections at certain statuses. Equipment details lock at Completed. All sections lock at Cancelled.',
   Notifications:
-    'Notifications keep your team informed at critical workflow transitions. Supervisors get alerted when tickets need review, and creators get notified when their tickets are completed. You can add more notification rules or change channels (email, in-app, push) anytime.',
-  Review:
-    'Everything is configured and published! Your Maintenance Request type has 9 fields, 6 statuses, 7 rules, and 2 notification triggers. Your team can start creating tickets immediately. You can always come back to modify the configuration later.',
+    'Notifications auto-generate from workflow transitions. Supervisors get alerted at Pending Review, creators at Completed, and recurring reminders fire for QC Review stalls. You don\'t write templates — the system generates them.',
+  'Review & Publish':
+    'Everything is configured! Your Maintenance Request type has 9 fields, 6 statuses, 9 form rules, 2 transitions, 4 permissions, and 3 notifications. Changes can be made anytime — just tell me what to update.',
 };
 
 // ---------------------------------------------------------------------------
@@ -467,10 +488,10 @@ function detectCrossStepAction(userText: string): DetectedAction | null {
   }
   if (STATUS_WORDS.test(lower)) {
     const statusMatch = lower.match(/\b(open|closed|in\s*progress|pending|on\s*hold|completed|cancelled)\b/i);
-    return { actionType, target: 'Statuses', detail: statusMatch ? statusMatch[0] : 'statuses' };
+    return { actionType, target: 'Workflow', detail: statusMatch ? statusMatch[0] : 'statuses' };
   }
   if (RULE_WORDS.test(lower)) {
-    return { actionType, target: 'Rules', detail: 'rules' };
+    return { actionType, target: 'Permissions', detail: 'rules' };
   }
   if (NOTIF_WORDS.test(lower)) {
     return { actionType, target: 'Notifications', detail: 'notifications' };
@@ -636,7 +657,7 @@ export function runUserResponse(
   onComplete: () => void,
 ): { cancel: () => void } {
   // Intent step: create/update flow
-  const queue = stepLabel === 'Intent'
+  const queue = stepLabel === 'Type basics'
     ? buildIntentCreateQueue(userText, actionType)
     : buildUserResponseQueue(userText, stepLabel);
 

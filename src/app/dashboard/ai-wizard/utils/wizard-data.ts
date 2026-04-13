@@ -1,5 +1,14 @@
 /**
- * Wizard journey step definitions — all hardcoded chat/panel data.
+ * Wizard journey step definitions — aligned with AI-Native Tickets Product Narrative.
+ *
+ * Steps:
+ *   1. Type basics
+ *   2. Fields
+ *   3. Forms          → Conditions, Validations
+ *   4. Workflow        → Statuses, Transitions
+ *   5. Permissions     → Access Control, Field Visibility, Section Control
+ *   6. Notifications
+ *   7. Review & Publish
  */
 
 // ---- Message types ----
@@ -13,15 +22,10 @@ export interface ActionButton {
 
 export interface WizardMsg {
   type: WizardMsgType;
-  /** Chat text (user / assistant messages). */
   text?: string;
-  /** Confirmation / error card title. */
   title?: string;
-  /** HTML detail for confirmation / error cards. */
   detail?: string;
-  /** Whether confirmation is auto-confirmed. */
   confirmed?: boolean;
-  /** Action buttons for choice prompts. */
   actions?: ActionButton[];
 }
 
@@ -69,13 +73,14 @@ export const AVAILABLE_FIELDS = [
 // ---- Steps ----
 
 export const WIZARD_STEPS: WizardStep[] = [
+  // ===== Step 1: Type basics =====
   {
-    title: 'Step 1: What are you building?',
-    label: 'Intent',
+    title: 'Step 1: Type basics',
+    label: 'Type basics',
     chat: [
       {
         type: 'assistant',
-        text: 'Do you want to create a new ticket type or edit an existing ticket type?',
+        text: 'Welcome to the AI-Native ticket type builder. Do you want to create a new ticket type or edit an existing one?',
         actions: [
           { label: 'Create new ticket type', value: 'create' },
           { label: 'Edit existing ticket type', value: 'edit' },
@@ -84,13 +89,15 @@ export const WIZARD_STEPS: WizardStep[] = [
     ],
     panel: { title: 'Type basics', content: 'basics' },
   },
+
+  // ===== Step 2: Fields =====
   {
     title: 'Step 2: Fields',
     label: 'Fields',
     chat: [
       {
         type: 'assistant',
-        text: 'I\u2019ve selected 8 fields based on typical maintenance workflows. Review them in the panel on the right. Want to add, remove, or change any?',
+        text: 'I\u2019ve analysed typical maintenance workflows and selected 8 fields. You can upload an Excel checklist or describe your fields in plain English. Review the panel on the right \u2014 want to add, remove, or change any?',
       },
       {
         type: 'user',
@@ -99,274 +106,256 @@ export const WIZARD_STEPS: WizardStep[] = [
       { type: 'tool_call', text: 'Called manage_fields \u2014 updated field bank' },
       {
         type: 'assistant',
-        text: 'Done. Added GPS coordinates and SLA tier, removed Photos. You now have 9 fields. The panel on the right shows the updated list.',
+        text: 'Done. Added GPS coordinates and SLA tier, removed Photos. You now have 9 fields. The panel shows the updated list.',
       },
     ],
     panel: { title: 'Selected fields (9)', content: 'fields' },
   },
+
+  // ===== Step 3: Forms (Conditions + Validations) =====
   {
-    title: 'Step 3: Statuses & workflow',
-    label: 'Statuses',
+    title: 'Step 3: Forms',
+    label: 'Forms',
     chat: [
       {
         type: 'assistant',
-        text: 'What statuses should this ticket type have? Describe the workflow stages.',
-      },
-      {
-        type: 'user',
-        text: 'Open, In Progress, Pending Review, On Hold, Completed, and Cancelled. Only supervisors can close tickets.',
-      },
-      { type: 'tool_call', text: 'Called manage_statuses \u2014 created 6 statuses' },
-      { type: 'tool_call', text: 'Called add_rule \u2014 transition restriction created' },
-      {
-        type: 'confirmation',
-        title: 'Create 6 statuses',
-        detail:
-          '<b>Flow:</b> Open \u2192 In Progress \u2192 Pending Review \u2192 Completed<br/><b>Alternate:</b> On Hold, Cancelled<br/><b>Initial:</b> Open <b>Final:</b> Completed, Cancelled',
-        confirmed: true,
-      },
-      {
-        type: 'confirmation',
-        title: 'Add transition rule',
-        detail:
-          '<b>Rule:</b> Only Supervisor and Admin can transition to Completed<br/><b>Comment:</b> Required',
-        confirmed: true,
-      },
-      {
-        type: 'assistant',
-        text: 'I created the statuses and also caught that you want to restrict who can close tickets. I\u2019ve added a transition rule for that automatically.',
+        text: 'Now let\u2019s define dynamic form behaviour. I\u2019ll walk you through conditions (show/hide rules, cascading dropdowns) and then validations (required checks, cross-field formulas). You can skip either section.',
       },
     ],
-    panel: { title: 'Status workflow', content: 'statuses' },
-  },
-  {
-    title: 'Step 4: Rules & permissions',
-    label: 'Rules',
-    chat: [
-      {
-        type: 'assistant',
-        text: 'Let\u2019s set up access and visibility rules. I\u2019ll walk you through 8 rules one by one. You can skip any rule or skip all remaining rules at any time.',
-      },
-    ],
-    panel: { title: 'Active rules', content: 'rules4' },
+    panel: { title: 'Form behaviour', content: 'conditions' },
     subSteps: [
+      // ---- 3a: Conditions ----
       {
-        label: 'Rule 1: RBAC',
+        label: 'Conditions',
         chat: [
           {
             type: 'assistant',
-            text: 'Rule 1: Role-based access control. Who should be able to create, view, edit, and delete tickets of this type?',
+            text: 'Conditions control which fields appear based on other field values. I\u2019ve auto-detected some patterns from your field names:\n\n\u2022 When Equipment type is "Antenna", show antenna diagnostic fields\n\u2022 When Equipment type is "Electrical", show wiring fields instead\n\u2022 When Priority is "Critical", require SLA tier to be filled\n\nWant to enable these or add your own?',
           },
           {
             type: 'user',
-            text: 'Technicians can create and view but not edit or delete.',
+            text: 'Enable all three. Also hide GPS coordinates when equipment type is Electrical.',
           },
-          { type: 'tool_call', text: 'Called add_rule \u2014 RBAC rule created' },
+          { type: 'tool_call', text: 'Called add_condition \u2014 4 show/hide rules created' },
           {
             type: 'confirmation',
-            title: 'Add RBAC rule',
-            detail: '<b>Technician:</b> Create \u2713, View \u2713, Edit \u2717, Delete \u2717<br/><b>Supervisor:</b> Create \u2713, View \u2713, Edit \u2713, Delete \u2717<br/><b>Admin:</b> Full access',
+            title: 'Add 4 conditional rules',
+            detail:
+              '<b>1.</b> When Equipment type = Antenna \u2192 Show antenna diagnostics<br/><b>2.</b> When Equipment type = Electrical \u2192 Show wiring fields<br/><b>3.</b> When Priority = Critical \u2192 Require SLA tier<br/><b>4.</b> When Equipment type = Electrical \u2192 Hide GPS coordinates',
             confirmed: true,
           },
+          {
+            type: 'assistant',
+            text: 'All 4 conditions are active. The form will dynamically adapt as field workers fill it in \u2014 no server round-trip needed.',
+          },
         ],
-        panel: { title: 'Rule 1: RBAC', content: 'rules4' },
+        panel: { title: 'Conditions (4)', content: 'conditions' },
       },
+      // ---- 3b: Validations ----
       {
-        label: 'Rule 2: Transition',
+        label: 'Validations',
         chat: [
           {
             type: 'assistant',
-            text: 'Rule 2: Status transition restrictions. Should any status transitions be restricted to specific roles?',
+            text: 'Validations enforce data quality before submission. I\u2019ve proposed these based on field types:\n\n\u2022 Cost estimate must be \u2265 0\n\u2022 Description is required at creation\n\u2022 GPS coordinates must match lat/long format\n\u2022 Due date cannot be in the past\n\nWant to adjust any of these?',
           },
           {
             type: 'user',
-            text: 'Only supervisors can close tickets.',
+            text: 'Add a rule: Cost estimate cannot exceed 90% of budget. Keep the rest.',
           },
-          { type: 'tool_call', text: 'Called add_rule \u2014 transition restriction created' },
+          { type: 'tool_call', text: 'Called add_validation \u2014 5 validation rules created' },
           {
             type: 'confirmation',
-            title: 'Add transition rule',
-            detail: '<b>Rule:</b> Only Supervisor and Admin can transition to Completed<br/><b>Comment:</b> Required',
+            title: 'Add 5 validation rules',
+            detail:
+              '<b>1.</b> Cost estimate \u2265 0<br/><b>2.</b> Description required at creation<br/><b>3.</b> GPS coordinates: valid lat/long format<br/><b>4.</b> Due date \u2265 today<br/><b>5.</b> Cost estimate \u2264 budget \u00d7 0.9 (warn if exceeded)',
             confirmed: true,
           },
-        ],
-        panel: { title: 'Rule 2: Transition', content: 'rules4' },
-      },
-      {
-        label: 'Rule 3: Field visibility',
-        chat: [
           {
             type: 'assistant',
-            text: 'Rule 3: Field visibility. Should any fields be hidden from certain roles?',
-          },
-          {
-            type: 'user',
-            text: 'Hide Cost estimate from technicians.',
-          },
-          { type: 'tool_call', text: 'Called add_rule \u2014 field visibility rule created' },
-          {
-            type: 'confirmation',
-            title: 'Add field visibility rule',
-            detail: '<b>Field:</b> Cost estimate<br/><b>Action:</b> Hidden<br/><b>When:</b> Role = Technician, any status',
-            confirmed: true,
+            text: 'All validation rules are set. Field workers will see real-time feedback as they fill the form.',
           },
         ],
-        panel: { title: 'Rule 3: Visibility', content: 'rules4' },
-      },
-      {
-        label: 'Rule 4: Section lock',
-        chat: [
-          {
-            type: 'assistant',
-            text: 'Rule 4: Section locking. Should any form sections become read-only at certain statuses?',
-          },
-          {
-            type: 'user',
-            text: 'Lock the equipment section once a ticket is completed.',
-          },
-          { type: 'tool_call', text: 'Called add_rule \u2014 section edit rule created' },
-          {
-            type: 'confirmation',
-            title: 'Add section edit rule',
-            detail: '<b>Section:</b> Equipment details<br/><b>Action:</b> Locked (read-only)<br/><b>When:</b> Status = Completed, all roles',
-            confirmed: true,
-          },
-        ],
-        panel: { title: 'Rule 4: Section lock', content: 'rules4' },
-      },
-      {
-        label: 'Rule 5: Viewer visibility',
-        chat: [
-          {
-            type: 'assistant',
-            text: 'Rule 5: Additional visibility restrictions. Should any fields be hidden from Viewer roles as well?',
-          },
-          {
-            type: 'user',
-            text: 'Hide Cost estimate from Viewers at all statuses.',
-          },
-          { type: 'tool_call', text: 'Called add_rule \u2014 field visibility rule created' },
-          {
-            type: 'confirmation',
-            title: 'Add field visibility rule',
-            detail: '<b>Field:</b> Cost estimate<br/><b>Action:</b> Hidden<br/><b>When:</b> Role = Viewer, all statuses',
-            confirmed: true,
-          },
-        ],
-        panel: { title: 'Rule 5: Viewer visibility', content: 'rules5' },
-      },
-      {
-        label: 'Rule 6: Required fields',
-        chat: [
-          {
-            type: 'assistant',
-            text: 'Rule 6: Required fields. Should any fields be mandatory when creating or updating tickets?',
-          },
-          {
-            type: 'user',
-            text: 'Description should be required at creation.',
-          },
-          { type: 'tool_call', text: 'Called add_rule \u2014 required field rule created' },
-          {
-            type: 'confirmation',
-            title: 'Add required field rule',
-            detail: '<b>Field:</b> Description<br/><b>Required at:</b> Creation<br/><b>Applies to:</b> All roles',
-            confirmed: true,
-          },
-        ],
-        panel: { title: 'Rule 6: Required fields', content: 'rules4' },
-      },
-      {
-        label: 'Rule 7: Auto-assignment',
-        chat: [
-          {
-            type: 'assistant',
-            text: 'Rule 7: Automatic assignment. Should tickets be auto-assigned to someone when created?',
-          },
-          {
-            type: 'user',
-            text: 'Assign to the site manager by default.',
-          },
-          { type: 'tool_call', text: 'Called add_rule \u2014 auto-assignment rule created' },
-          {
-            type: 'confirmation',
-            title: 'Add auto-assignment rule',
-            detail: '<b>Action:</b> Auto-assign<br/><b>Assign to:</b> Site manager<br/><b>Trigger:</b> On creation',
-            confirmed: true,
-          },
-        ],
-        panel: { title: 'Rule 7: Auto-assignment', content: 'rules4' },
-      },
-      {
-        label: 'Rule 8: SLA enforcement',
-        chat: [
-          {
-            type: 'assistant',
-            text: 'Rule 8: SLA enforcement. Should tickets be escalated if they exceed their due date?',
-          },
-          {
-            type: 'user',
-            text: 'Escalate to supervisor if past due date.',
-          },
-          { type: 'tool_call', text: 'Called add_rule \u2014 SLA enforcement rule created' },
-          {
-            type: 'confirmation',
-            title: 'Add SLA enforcement rule',
-            detail: '<b>Trigger:</b> Due date exceeded<br/><b>Action:</b> Escalate to Supervisor<br/><b>Notification:</b> Email + In-app',
-            confirmed: true,
-          },
-        ],
-        panel: { title: 'Rule 8: SLA enforcement', content: 'rules4' },
+        panel: { title: 'Validations (5)', content: 'validations' },
       },
     ],
   },
+
+  // ===== Step 4: Workflow (Statuses + Transitions) =====
   {
-    title: 'Step 5: Error handling & corrections',
-    label: 'Corrections',
+    title: 'Step 4: Workflow',
+    label: 'Workflow',
     chat: [
       {
-        type: 'user',
-        text: 'Also hide Cost estimate from Viewers when status is Pending Review',
-      },
-      { type: 'tool_call', text: 'Called add_rule \u2014 validating\u2026' },
-      {
-        type: 'error',
-        title: 'Rule conflict detected',
-        detail:
-          'Cost estimate is already hidden from Technician (all statuses). Adding a separate rule for Viewers at Pending Review is valid but consider: do you want to hide it from Viewers at <b>all</b> statuses, or only Pending Review?',
-      },
-      {
-        type: 'user',
-        text: 'Good catch. Hide it from Viewers at all statuses.',
-      },
-      { type: 'tool_call', text: 'Called add_rule \u2014 field visibility rule created' },
-      {
-        type: 'confirmation',
-        title: 'Add field visibility rule',
-        detail:
-          '<b>Field:</b> Cost estimate<br/><b>Action:</b> Hidden<br/><b>When:</b> Role = Viewer, all statuses',
-        confirmed: true,
-      },
-      {
         type: 'assistant',
-        text: 'Done. Cost estimate is now hidden from both Technician and Viewer roles across all statuses.',
+        text: 'Let\u2019s define the ticket lifecycle. I\u2019ll help you set up statuses first, then the transition rules between them. Describe your workflow in plain English or let me propose one.',
       },
     ],
-    panel: { title: 'Active rules (5)', content: 'rules5' },
+    panel: { title: 'Workflow', content: 'statuses' },
+    subSteps: [
+      // ---- 4a: Statuses ----
+      {
+        label: 'Statuses',
+        chat: [
+          {
+            type: 'assistant',
+            text: 'What statuses should this ticket type have? Describe the workflow stages.',
+          },
+          {
+            type: 'user',
+            text: 'Open, In Progress, Pending Review, On Hold, Completed, and Cancelled.',
+          },
+          { type: 'tool_call', text: 'Called manage_statuses \u2014 created 6 statuses' },
+          {
+            type: 'confirmation',
+            title: 'Create 6 statuses',
+            detail:
+              '<b>Flow:</b> Open \u2192 In Progress \u2192 Pending Review \u2192 Completed<br/><b>Alternate:</b> On Hold, Cancelled<br/><b>Initial:</b> Open <b>Final:</b> Completed, Cancelled',
+            confirmed: true,
+          },
+          {
+            type: 'assistant',
+            text: 'Created 6 statuses with Open as the initial status and Completed/Cancelled as final statuses. The workflow diagram is in the right panel.',
+          },
+        ],
+        panel: { title: 'Statuses (6)', content: 'statuses' },
+      },
+      // ---- 4b: Transitions ----
+      {
+        label: 'Transitions',
+        chat: [
+          {
+            type: 'assistant',
+            text: 'Now let\u2019s define who can move tickets between statuses. I\u2019ve auto-generated transitions based on your workflow. Should any transitions be restricted to specific roles?',
+          },
+          {
+            type: 'user',
+            text: 'Only supervisors can close tickets. Field engineers can only move from Open to In Progress.',
+          },
+          { type: 'tool_call', text: 'Called add_rule \u2014 2 transition restrictions created' },
+          {
+            type: 'confirmation',
+            title: 'Add transition rules',
+            detail:
+              '<b>1.</b> Only Supervisor and Admin can transition to Completed<br/><b>2.</b> Field Engineer can only: Open \u2192 In Progress<br/><b>Gating:</b> Required fields must be filled before submission',
+            confirmed: true,
+          },
+          {
+            type: 'assistant',
+            text: 'Transition restrictions are set. I\u2019ve also auto-configured gating rules: required fields must be filled before engineers can submit for review.',
+          },
+        ],
+        panel: { title: 'Transitions', content: 'transitions' },
+      },
+    ],
   },
+
+  // ===== Step 5: Permissions (Access Control + Field Visibility + Section Control) =====
+  {
+    title: 'Step 5: Permissions',
+    label: 'Permissions',
+    chat: [
+      {
+        type: 'assistant',
+        text: 'I\u2019ve read your workflow and auto-generated permission rules. Let me walk you through access control, field visibility, and section control. You can adjust or skip any.',
+      },
+    ],
+    panel: { title: 'Permissions', content: 'permissions' },
+    subSteps: [
+      // ---- 5a: Access Control ----
+      {
+        label: 'Access Control',
+        chat: [
+          {
+            type: 'assistant',
+            text: 'Access control determines who can create, view, edit, and delete tickets. Based on your workflow, here\u2019s what I propose:\n\n\u2022 Field Engineers: Create + View own tickets\n\u2022 Supervisors: Full access to group tickets\n\u2022 QC Reviewers: View all + Edit at QC Review status\n\u2022 Regional Managers: View all + Approve\n\nAdjust?',
+          },
+          {
+            type: 'user',
+            text: 'Field engineers should also be able to edit their own tickets at Draft status. Otherwise looks good.',
+          },
+          { type: 'tool_call', text: 'Called add_rule \u2014 RBAC rules created' },
+          {
+            type: 'confirmation',
+            title: 'Set access control rules',
+            detail:
+              '<b>Field Engineer:</b> Create \u2713, View Own \u2713, Edit Own (Draft) \u2713<br/><b>Supervisor:</b> Full access (group scope)<br/><b>QC Reviewer:</b> View All, Edit at QC Review<br/><b>Regional Manager:</b> View All, Approve',
+            confirmed: true,
+          },
+          {
+            type: 'assistant',
+            text: 'Access control is configured. Each role sees exactly what they need \u2014 no more, no less.',
+          },
+        ],
+        panel: { title: 'Access Control', content: 'permissions' },
+      },
+      // ---- 5b: Field Visibility ----
+      {
+        label: 'Field Visibility',
+        chat: [
+          {
+            type: 'assistant',
+            text: 'Field visibility controls which fields each role sees at each status. I propose:\n\n\u2022 Cost estimate: hidden from Field Engineers and Viewers\n\u2022 SLA tier: visible only to Supervisors and above\n\u2022 GPS coordinates: read-only after submission\n\nAdjust?',
+          },
+          {
+            type: 'user',
+            text: 'Also hide Cost estimate from QC Reviewers. Keep the rest.',
+          },
+          { type: 'tool_call', text: 'Called add_rule \u2014 field visibility rules created' },
+          {
+            type: 'confirmation',
+            title: 'Set field visibility rules',
+            detail:
+              '<b>Cost estimate:</b> Hidden from Field Engineer, Viewer, QC Reviewer<br/><b>SLA tier:</b> Visible to Supervisor + Regional Manager only<br/><b>GPS coordinates:</b> Read-only after submission (all roles)',
+            confirmed: true,
+          },
+        ],
+        panel: { title: 'Field Visibility', content: 'field_visibility' },
+      },
+      // ---- 5c: Section Control ----
+      {
+        label: 'Section Control',
+        chat: [
+          {
+            type: 'assistant',
+            text: 'Section control determines which form sections are editable, read-only, or hidden at each status. I propose:\n\n\u2022 Equipment section: locked at Completed status\n\u2022 Review section: visible only at Pending Review and later\n\u2022 Approval section: visible only to Regional Managers\n\nAdjust?',
+          },
+          {
+            type: 'user',
+            text: 'Looks good. Add one more: lock the entire form at Cancelled status.',
+          },
+          { type: 'tool_call', text: 'Called add_rule \u2014 section control rules created' },
+          {
+            type: 'confirmation',
+            title: 'Set section control rules',
+            detail:
+              '<b>1.</b> Equipment section: locked at Completed<br/><b>2.</b> Review section: visible at Pending Review+<br/><b>3.</b> Approval section: visible to Regional Managers only<br/><b>4.</b> All sections: locked at Cancelled',
+            confirmed: true,
+          },
+          {
+            type: 'assistant',
+            text: 'Section control is set. Field-level and section-level visibility are unified \u2014 no conflicts possible.',
+          },
+        ],
+        panel: { title: 'Section Control', content: 'section_control' },
+      },
+    ],
+  },
+
+  // ===== Step 6: Notifications =====
   {
     title: 'Step 6: Notifications',
     label: 'Notifications',
     chat: [
       {
         type: 'assistant',
-        text: 'Want to set up notifications? Tell me when people should be alerted and through which channels.',
+        text: 'I\u2019ve auto-generated notification rules from your workflow transitions. Each transition is a potential trigger. Review and adjust:',
       },
       {
         type: 'user',
-        text: 'Notify supervisors by email and in-app when a ticket moves to Pending Review. Notify the creator when it\u2019s completed.',
+        text: 'Notify supervisors by email and in-app when a ticket moves to Pending Review. Notify the creator when it\u2019s completed. Add a recurring reminder every 4 hours if a ticket stays at QC Review too long.',
       },
-      { type: 'tool_call', text: 'Called add_rule \u2014 2 notification rules created' },
+      { type: 'tool_call', text: 'Called add_rule \u2014 3 notification rules created' },
       {
         type: 'confirmation',
         title: 'Add notification: Pending Review',
@@ -381,23 +370,36 @@ export const WIZARD_STEPS: WizardStep[] = [
           '<b>Trigger:</b> Status \u2192 Completed<br/><b>Audience:</b> Ticket creator<br/><b>Channels:</b> Email, In-app, Push',
         confirmed: true,
       },
+      {
+        type: 'confirmation',
+        title: 'Add notification: QC Review reminder',
+        detail:
+          '<b>Trigger:</b> Ticket at QC Review > 4 hours<br/><b>Audience:</b> Assigned reviewer<br/><b>Channels:</b> Email, Push<br/><b>Recurrence:</b> Every 4 hours until actioned',
+        confirmed: true,
+      },
+      {
+        type: 'assistant',
+        text: '3 notification rules configured. The system will auto-generate message templates with ticket details. You don\u2019t need to write them manually.',
+      },
     ],
-    panel: { title: 'Notification rules (2)', content: 'notifs' },
+    panel: { title: 'Notification rules (3)', content: 'notifs' },
   },
+
+  // ===== Step 7: Review & Publish =====
   {
-    title: 'Step 7: Review & publish',
-    label: 'Review',
+    title: 'Step 7: Review & Publish',
+    label: 'Review & Publish',
     chat: [
       {
         type: 'assistant',
-        text: 'Here\u2019s your complete configuration. Review the summary in the right panel. Everything look good?',
+        text: 'Here\u2019s your complete configuration. Every rule shows a confidence indicator \u2014 green for high confidence, amber for rules you should double-check. Review the summary in the right panel.',
       },
       { type: 'user', text: 'Looks perfect. Publish it.' },
       { type: 'tool_call', text: 'Called configure_ticket_type \u2014 publishing\u2026' },
       { type: 'tool_call', text: 'Published successfully' },
       {
         type: 'assistant',
-        text: 'Maintenance Request is now live. 9 fields, 6 statuses, 7 rules, 2 notification triggers. Your team can start creating tickets immediately.',
+        text: 'Maintenance Request is now live. 9 fields, 6 statuses, 9 conditions & validations, 2 transition rules, 4 permission rules, 3 notification triggers. Your field workers can start creating tickets immediately. Changes can be made at any time \u2014 just tell me what to update.',
       },
     ],
     panel: { title: 'Configuration summary', content: 'summary' },
