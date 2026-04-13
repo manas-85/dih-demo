@@ -51,6 +51,8 @@ interface AssistantBubbleProps {
   onRetry?: () => void;
   isConfirmationActive: boolean;
   isDisambiguationActive: boolean;
+  /** Optional content rendered inside the response bubble card, after text and before thinking. */
+  inlineExtra?: React.ReactNode;
 }
 
 const AssistantBubble: React.FC<AssistantBubbleProps> = ({
@@ -63,6 +65,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   onRetry,
   isConfirmationActive,
   isDisambiguationActive,
+  inlineExtra,
 }) => {
   const hasContent = message.content.length > 0;
   const hasThinking = !!message.thinking;
@@ -134,6 +137,9 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                 )}
               </Box>
             )}
+
+            {/* Inline extra (e.g. action buttons injected by parent) */}
+            {inlineExtra}
 
             {/* Thinking (collapsible, under text, above tool calls) */}
             {hasThinking && (

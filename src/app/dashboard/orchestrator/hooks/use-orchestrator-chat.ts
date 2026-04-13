@@ -7,6 +7,7 @@ import { orchestratorApi } from '@/app/api/orchestrator';
 import type { OrchestratorSSEEvent } from '@/app/api/orchestrator';
 import type {
   ChatMessage,
+  ChatMode,
   ConfirmationEventData,
   DisambiguationEventData,
   DisambiguationOption,
@@ -58,23 +59,38 @@ function toSSEEvent(raw: OrchestratorSSEEvent): SSEEvent | null {
 // Hook
 // ---------------------------------------------------------------------------
 
-export function useOrchestratorChat() {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+export interface UseOrchestratorChatOptions {
+  initialMode?: ChatMode;
+  /** Seed an assistant greeting that appears immediately on mount. */
+  initialAssistantMessage?: string;
+}
+
+export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    if (options?.initialAssistantMessage) {
+      return [{
+        id: generateId(),
+        role: 'assistant' as const,
+        content: options.initialAssistantMessage,
+        timestamp: new Date(),
+      }];
+    }
+    return [];
+  });
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [requiresConfirmation, setRequiresConfirmation] = useState(false);
   const [hasDisambiguation, setHasDisambiguation] = useState(false);
   const [messagesRemaining, setMessagesRemaining] = useState<number | null>(null);
 
+  /** Chat mode — "chat" (default) or "wizard". */
+  const [mode, setMode] = useState<ChatMode>(options?.initialMode ?? 'chat');
+
   /** Rate limit — seconds until retry is allowed. 0 = not limited. */
   const [rateLimitRetryAfter, setRateLimitRetryAfter] = useState(0);
 
   /** Conversation busy flag — another tab has this conversation locked. */
   const [conversationBusy, setConversationBusy] = useState(false);
-
-  /** Cumulative token usage across the session. */
-  const [tokensUsed, setTokensUsed] = useState(0);
-  const TOKEN_LIMIT = 100_000;
 
   /** Track unclear confirmation attempts (max 3 per contract). */
   const unclearAttemptsRef = useRef(0);
@@ -239,7 +255,6 @@ export function useOrchestratorChat() {
         case 'metadata': {
           const meta = evt.data as MetadataEventData;
           updateAssistant((msg) => ({ ...msg, metadata: meta }));
-          setTokensUsed((prev) => prev + meta.total_tokens);
           break;
         }
         case 'token_refresh': {
@@ -286,11 +301,13 @@ export function useOrchestratorChat() {
     mutationFn: async ({
       message,
       conversationId: convId,
+      chatMode,
       signal,
       onEvent,
     }: {
       message: string;
       conversationId: string | null;
+      chatMode: ChatMode;
       signal: AbortSignal;
       onEvent: (evt: SSEEvent) => void;
     }) => {
@@ -299,7 +316,7 @@ export function useOrchestratorChat() {
       const refreshToken = await getRefreshToken();
 
       await orchestratorApi.streamChat(
-        { message, conversationId: convId, accessToken: token, refreshToken },
+        { message, conversationId: convId, accessToken: token, refreshToken, mode: chatMode },
         (raw) => {
           const typed = toSSEEvent(raw);
           if (typed) onEvent(typed);
@@ -328,7 +345,6 @@ export function useOrchestratorChat() {
   const sendMessage = useCallback(
     (text: string) => {
       if (rateLimitRetryAfter > 0) return;
-      if (tokensUsed >= TOKEN_LIMIT) return;
 
       const userMsg: ChatMessage = {
         id: generateId(),
@@ -384,11 +400,12 @@ export function useOrchestratorChat() {
       chatMutation.mutate({
         message: text,
         conversationId: conversationIdRef.current,
+        chatMode: mode,
         signal: abortController.signal,
         onEvent: (evt) => handleEvent(evt, fullReplyRef, updateAssistant),
       });
     },
-    [handleEvent, rateLimitRetryAfter, tokensUsed, TOKEN_LIMIT, chatMutation],
+    [handleEvent, rateLimitRetryAfter, chatMutation, mode],
   );
 
   // ---- Stop streaming -----------------------------------------------------
@@ -467,8 +484,8 @@ export function useOrchestratorChat() {
     messagesRemaining,
     rateLimitRetryAfter,
     conversationBusy,
-    tokensUsed,
-    tokenLimit: TOKEN_LIMIT,
+    mode,
+    setMode,
     sendMessage,
     stopStreaming,
     confirmAction,

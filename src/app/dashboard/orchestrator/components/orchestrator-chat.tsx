@@ -1,0 +1,437 @@
+'use client';
+
+import React, { useRef, useEffect, useCallback, useState } from 'react';
+import { Box, Typography, Button, alpha, useTheme, useMediaQuery } from '@mui/material';
+import { useOrchestratorChat } from '../hooks/use-orchestrator-chat';
+import type { ChatMessage, ChatMode } from '../types/orchestrator';
+import PromptInput from './prompt-input';
+import LandingHero from './landing-hero';
+import UserBubble from './user-bubble';
+import AssistantBubble from './assistant-bubble';
+import ChatToolbar from './chat-toolbar';
+import RecentConversationsPanel from './recent-conversations-panel';
+
+// ---------------------------------------------------------------------------
+// Props
+// ---------------------------------------------------------------------------
+
+export interface InitialAction {
+  label: string;
+  value: string;
+}
+
+export interface OrchestratorChatProps {
+  /** Fixed initial mode. Default: 'chat'. */
+  initialMode?: ChatMode;
+  /** Lock the mode — hides the mode toggle chip. */
+  lockMode?: boolean;
+  /** Show the ChatToolbar (quota, mode, new-conversation, history). Default: true. */
+  showToolbar?: boolean;
+  /** Enable the history side panel and toggle button. Default: true. */
+  showHistory?: boolean;
+  /** Show the LandingHero when no messages exist. Default: true. */
+  showLandingHero?: boolean;
+  /** Seed an assistant greeting that appears immediately on mount. */
+  initialAssistantMessage?: string;
+  /** Action buttons shown below the initial assistant message. Clicking sends the value as a user message. */
+  initialActions?: InitialAction[];
+  /** Render a close button in the toolbar when provided. */
+  onClose?: () => void;
+  /** Container height. Default: '100%'. */
+  height?: string;
+  /** Background CSS value. Default: 'transparent'. */
+  background?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Component
+// ---------------------------------------------------------------------------
+
+const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
+  initialMode = 'chat',
+  lockMode = false,
+  showToolbar = true,
+  showHistory = true,
+  showLandingHero = true,
+  initialAssistantMessage,
+  initialActions,
+  onClose,
+  height = '100%',
+  background = 'transparent',
+}) => {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
+  // ---- Chat hook ----------------------------------------------------------
+
+  const {
+    messages,
+    conversationId,
+    isStreaming,
+    requiresConfirmation,
+    hasDisambiguation,
+    messagesRemaining,
+    rateLimitRetryAfter,
+    conversationBusy,
+    mode,
+    setMode,
+    sendMessage,
+    stopStreaming,
+    confirmAction,
+    declineAction,
+    selectDisambiguation,
+    resetConversation,
+    loadChat,
+  } = useOrchestratorChat({ initialMode, initialAssistantMessage });
+
+  // ---- Initial actions state -----------------------------------------------
+
+  const [initialActionsUsed, setInitialActionsUsed] = useState(false);
+  const initialMessageId = useRef<string | null>(
+    initialAssistantMessage && messages.length > 0 ? messages[0].id : null,
+  );
+
+  const handleInitialAction = useCallback(
+    (action: InitialAction) => {
+      setInitialActionsUsed(true);
+      sendMessage(action.label);
+    },
+    [sendMessage],
+  );
+
+  // ---- History state (only when showHistory is true) ----------------------
+
+  const [historySessions, setHistorySessions] = useState<
+    Array<{ id: string; title: string; age: string }>
+  >([]);
+  const sessionSnapshotsRef = useRef<Record<string, ChatMessage[]>>({});
+  const [historyOpen, setHistoryOpen] = useState(false);
+
+  const toggleHistory = useCallback(() => {
+    setHistoryOpen((prev) => !prev);
+  }, []);
+
+  const deleteSession = useCallback((id: string) => {
+    setHistorySessions((prev) => prev.filter((s) => s.id !== id));
+    delete sessionSnapshotsRef.current[id];
+  }, []);
+
+  // Track completed conversations in history
+  useEffect(() => {
+    if (!showHistory) return;
+    if (!conversationId || isStreaming || messages.length === 0) return;
+    const title =
+      messages.find((m) => m.role === 'user')?.content.slice(0, 60) ?? 'Conversation';
+    setHistorySessions((prev) => {
+      if (prev.some((s) => s.id === conversationId)) return prev;
+      return [{ id: conversationId, title, age: 'just now' }, ...prev];
+    });
+    sessionSnapshotsRef.current[conversationId] = messages;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId, isStreaming, showHistory]);
+
+  const handleSessionClick = useCallback(
+    (sessionId: string) => {
+      const snapshot = sessionSnapshotsRef.current[sessionId];
+      if (snapshot) {
+        loadChat(snapshot);
+        setHistoryOpen(false);
+      }
+    },
+    [loadChat],
+  );
+
+  // ---- Auto-scroll --------------------------------------------------------
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const userScrolledRef = useRef(false);
+  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!userScrolledRef.current) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages]);
+
+  const handleScroll = useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
+    userScrolledRef.current = gap > 100;
+    if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+    if (userScrolledRef.current) {
+      scrollTimeoutRef.current = setTimeout(() => {
+        userScrolledRef.current = false;
+      }, 10_000);
+    }
+  }, []);
+
+  const handleSubmit = useCallback(
+    (text: string) => {
+      userScrolledRef.current = false;
+      sendMessage(text);
+    },
+    [sendMessage],
+  );
+
+  // ---- Derived ------------------------------------------------------------
+
+  const hasMessages = messages.length > 0;
+
+  const activeConfirmationId = requiresConfirmation
+    ? [...messages].reverse().find((m) => m.role === 'assistant' && m.requiresConfirmation)?.id ?? null
+    : null;
+
+  const activeDisambiguationId = hasDisambiguation
+    ? [...messages].reverse().find((m) => m.role === 'assistant' && m.disambiguation)?.id ?? null
+    : null;
+
+  const quotaColor =
+    messagesRemaining === null
+      ? theme.palette.text.secondary
+      : messagesRemaining > 10
+        ? theme.palette.success.main
+        : messagesRemaining > 0
+          ? theme.palette.warning.main
+          : theme.palette.error.main;
+
+  // ========================================================================
+  //  Render
+  // ========================================================================
+
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'row',
+        height,
+        width: '100%',
+        background,
+        flex: 1,
+        minHeight: 0,
+        overflow: 'hidden',
+      }}
+    >
+      {/* Main content area */}
+      <Box
+        sx={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          minWidth: 0,
+          px: isMobile ? 1.5 : 3,
+        }}
+      >
+        {/* Toolbar */}
+        {showToolbar && (
+          <ChatToolbar
+            theme={theme}
+            messagesRemaining={messagesRemaining}
+            quotaColor={quotaColor}
+            mode={mode}
+            onModeChange={setMode}
+            onToggleHistory={toggleHistory}
+            isHistoryOpen={historyOpen}
+            onNewConversation={resetConversation}
+            hideModeToggle={lockMode}
+            hideHistory={!showHistory}
+            onClose={onClose}
+          />
+        )}
+
+        {/* Content — landing or chat */}
+        {!hasMessages && !isStreaming ? (
+          showLandingHero ? (
+            <LandingHero onSubmit={handleSubmit} theme={theme} isMobile={isMobile} />
+          ) : (
+            /* No landing hero — show empty state with just the input */
+            <Box sx={{ flex: 1 }} />
+          )
+        ) : (
+          <>
+            {/* Messages */}
+            <Box
+              ref={containerRef}
+              onScroll={handleScroll}
+              sx={{
+                flex: 1,
+                overflowY: 'auto',
+                overflowX: 'hidden',
+                pb: 2,
+                '&::-webkit-scrollbar': { width: 6 },
+                '&::-webkit-scrollbar-thumb': {
+                  borderRadius: 3,
+                  background: alpha(theme.palette.text.primary, 0.12),
+                },
+                '&::-webkit-scrollbar-track': { background: 'transparent' },
+              }}
+            >
+              <Box sx={{ maxWidth: '80%', mx: 'auto' }}>
+                {messages.map((msg) => {
+                  if (msg.role === 'user' && msg.content.startsWith('[LOCATION_SELECT]')) {
+                    return null;
+                  }
+
+                  const isInitialMsg = msg.id === initialMessageId.current;
+                  const showActions = isInitialMsg && initialActions && initialActions.length > 0;
+
+                  return msg.role === 'user' ? (
+                    <UserBubble key={msg.id} content={msg.content} theme={theme} />
+                  ) : (
+                    <AssistantBubble
+                      key={msg.id}
+                      message={msg}
+                      theme={theme}
+                      onConfirm={confirmAction}
+                      onDecline={declineAction}
+                      onDisambiguationSelect={selectDisambiguation}
+                      onFormSubmit={handleSubmit}
+                      onRetry={() => handleSubmit('retry')}
+                      isConfirmationActive={msg.id === activeConfirmationId}
+                      isDisambiguationActive={msg.id === activeDisambiguationId}
+                      inlineExtra={
+                        showActions ? (
+                          <Box
+                            sx={{
+                              px: 2,
+                              py: 1.5,
+                              borderTop: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+                              display: 'flex',
+                              gap: 1,
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            {initialActions!.map((action, idx) => (
+                              <Button
+                                key={action.value}
+                                size="small"
+                                variant={idx === 0 ? 'contained' : 'outlined'}
+                                disableElevation
+                                disabled={initialActionsUsed}
+                                onClick={() => handleInitialAction(action)}
+                                sx={{
+                                  fontSize: 12,
+                                  fontWeight: 600,
+                                  textTransform: 'none',
+                                  borderRadius: 1.5,
+                                  px: 2,
+                                  ...(idx > 0 && {
+                                    borderColor: theme.palette.divider,
+                                    color: theme.palette.text.secondary,
+                                  }),
+                                }}
+                              >
+                                {action.label}
+                              </Button>
+                            ))}
+                          </Box>
+                        ) : undefined
+                      }
+                    />
+                  );
+                })}
+                <div ref={messagesEndRef} />
+              </Box>
+            </Box>
+
+            {/* Input area */}
+            <Box sx={{ pb: 2, pt: 1, flexShrink: 0 }}>
+              {/* Rate limit banner */}
+              {rateLimitRetryAfter > 0 && (
+                <Box
+                  sx={{
+                    mb: 1,
+                    px: 2,
+                    py: 1,
+                    borderRadius: 2,
+                    background: alpha(theme.palette.error.main, 0.08),
+                    border: `1px solid ${alpha(theme.palette.error.main, 0.2)}`,
+                    textAlign: 'center',
+                  }}
+                >
+                  <Typography variant="caption" sx={{ fontSize: 12, color: 'error.main', fontWeight: 600 }}>
+                    Rate limit exceeded — retry in {rateLimitRetryAfter}s
+                  </Typography>
+                </Box>
+              )}
+
+              {/* Conversation busy banner */}
+              {conversationBusy && (
+                <Box
+                  sx={{
+                    mb: 1,
+                    px: 2,
+                    py: 1,
+                    borderRadius: 2,
+                    background: alpha(theme.palette.warning.main, 0.08),
+                    border: `1px solid ${alpha(theme.palette.warning.main, 0.2)}`,
+                    textAlign: 'center',
+                  }}
+                >
+                  <Typography variant="caption" sx={{ fontSize: 12, color: 'warning.main', fontWeight: 600 }}>
+                    This conversation is active in another session
+                  </Typography>
+                </Box>
+              )}
+
+              <PromptInput
+                onSubmit={handleSubmit}
+                onStop={stopStreaming}
+                isStreaming={isStreaming}
+                disabled={isStreaming || rateLimitRetryAfter > 0}
+                theme={theme}
+              />
+              {messagesRemaining !== null &&
+                messagesRemaining <= 5 &&
+                messagesRemaining > 0 && (
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      display: 'block',
+                      textAlign: 'center',
+                      mt: 0.75,
+                      color: theme.palette.warning.main,
+                      fontSize: 12,
+                    }}
+                  >
+                    {messagesRemaining} message
+                    {messagesRemaining !== 1 ? 's' : ''} remaining in this window
+                  </Typography>
+                )}
+              {messagesRemaining === 0 && (
+                <Typography
+                  variant="caption"
+                  sx={{
+                    display: 'block',
+                    textAlign: 'center',
+                    mt: 0.75,
+                    color: theme.palette.error.main,
+                    fontSize: 12,
+                    fontWeight: 600,
+                  }}
+                >
+                  No messages remaining — please wait for the rate limit to reset
+                </Typography>
+              )}
+            </Box>
+          </>
+        )}
+      </Box>
+
+      {/* Right-side recent conversations panel */}
+      {showHistory && (
+        <RecentConversationsPanel
+          open={historyOpen}
+          theme={theme}
+          historySessions={historySessions}
+          onClose={toggleHistory}
+          onDeleteSession={deleteSession}
+          onSessionClick={handleSessionClick}
+        />
+      )}
+    </Box>
+  );
+};
+
+export default React.memo(OrchestratorChat);
