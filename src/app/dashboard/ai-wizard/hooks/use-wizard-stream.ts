@@ -47,15 +47,18 @@ export function useWizardStream() {
   const [performingAction, setPerformingAction] = useState<PerformingAction | null>(null);
   const baseActionRef = useRef<PerformingAction | null>(null);
   const cancelRef = useRef<{ cancel: () => void } | null>(null);
+  /** When true, the next assistant event creates a fresh message instead of updating the last one. */
+  const forceNewAssistantRef = useRef(false);
 
   const upsertAssistant = (
     prev: RenderedMsg[],
     updater: (msg: RenderedMsg) => RenderedMsg,
   ): RenderedMsg[] => {
     const last = prev[prev.length - 1];
-    if (last?.type === 'assistant') {
+    if (last?.type === 'assistant' && !forceNewAssistantRef.current) {
       return [...prev.slice(0, -1), updater(last)];
     }
+    forceNewAssistantRef.current = false;
     return [...prev, updater({ type: 'assistant', text: '', thinking: null, toolCalls: [] })];
   };
 
@@ -268,9 +271,31 @@ export function useWizardStream() {
 
   const playStep = useCallback((messages: WizardMsg[], stepLabel: string) => {
     cancelRef.current?.cancel();
+    forceNewAssistantRef.current = true;
     setIsStreaming(true);
     setIsStepComplete(false);
     // Update performing action target to current step
+    setPerformingAction((prev) => {
+      const updated = prev ? { ...prev, target: stepLabel } : prev;
+      baseActionRef.current = updated;
+      return updated;
+    });
+
+    const tokenBufferRef = { current: '' };
+    const handle = runWizardStep(
+      messages, stepLabel,
+      (evt) => handleEvent(evt, tokenBufferRef),
+      () => setIsStreaming(false),
+    );
+    cancelRef.current = handle;
+  }, []);
+
+  /** Clear all messages then play — used when entering a new step or substep. */
+  const clearAndPlayStep = useCallback((messages: WizardMsg[], stepLabel: string) => {
+    cancelRef.current?.cancel();
+    setRenderedMsgs([]);
+    setIsStreaming(true);
+    setIsStepComplete(false);
     setPerformingAction((prev) => {
       const updated = prev ? { ...prev, target: stepLabel } : prev;
       baseActionRef.current = updated;
@@ -347,6 +372,6 @@ export function useWizardStream() {
 
   return {
     renderedMsgs, isStreaming, isStepComplete, performingAction,
-    playStep, skipToEnd, stopStreaming, resetAll, sendUserMessage, handleActionChoice,
+    playStep, clearAndPlayStep, skipToEnd, stopStreaming, resetAll, sendUserMessage, handleActionChoice,
   };
 }

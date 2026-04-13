@@ -161,7 +161,6 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       const next = currentStep + 1;
       setCurrentStep(next);
       userScrolledRef.current = false;
-      // If the next step has sub-steps, play its intro first
       playStep(WIZARD_STEPS[next].chat, WIZARD_STEPS[next].label);
     }
   }, [currentStep, step, subSteps, inSubSteps, subStepState, isStepComplete, playStep, advanceToNextMainStep, enterSubSteps]);
@@ -186,22 +185,17 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
         advanceToNextMainStep();
       }
     } else {
-      // Main step skip (existing logic)
+      // Main step skip — mark current as skipped, move to next
       const newSkipped = new Set(skippedSteps);
-      if (!isStepComplete) newSkipped.add(currentStep);
-      let next = currentStep + 1;
-      if (next < WIZARD_STEPS.length - 1) {
-        newSkipped.add(next);
-        next += 1;
-      }
-      if (next >= WIZARD_STEPS.length) next = WIZARD_STEPS.length - 1;
+      newSkipped.add(currentStep);
+      const next = Math.min(currentStep + 1, WIZARD_STEPS.length - 1);
       setSkippedSteps(newSkipped);
       setCurrentStep(next);
       setSubStepState(null);
       userScrolledRef.current = false;
       playStep(WIZARD_STEPS[next].chat, WIZARD_STEPS[next].label);
     }
-  }, [currentStep, skippedSteps, isStepComplete, inSubSteps, subSteps, subStepState, playStep, advanceToNextMainStep]);
+  }, [currentStep, skippedSteps, inSubSteps, subSteps, subStepState, playStep, advanceToNextMainStep]);
 
   const skipAll = useCallback(() => {
     if (inSubSteps && subSteps && subStepState) {
@@ -346,7 +340,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
                     '&:hover': { color: theme.palette.text.primary },
                   }}
                 >
-                  {inSubSteps ? 'Skip rule' : 'Skip'}
+                  {inSubSteps ? 'Skip' : 'Skip'}
                 </Button>
                 <Button
                   size="small"
@@ -360,7 +354,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
                     '&:hover': { color: theme.palette.text.primary },
                   }}
                 >
-                  {inSubSteps ? 'Skip remaining rules' : 'Skip all'}
+                  {inSubSteps ? 'Skip remaining' : 'Skip all'}
                 </Button>
               </>
             )}

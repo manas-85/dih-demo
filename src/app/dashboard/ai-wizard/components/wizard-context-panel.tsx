@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Typography,
@@ -14,11 +14,14 @@ import {
   faCheck,
   faCircleCheck,
   faCircle,
+  faCircleExclamation,
   faRocket,
   faGear,
+  faFileLines,
+  faDiagramProject,
   faShieldCheck,
-  faCircleExclamation,
   faBell,
+  faChevronDown,
 } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { SELECTED_FIELDS, AVAILABLE_FIELDS, type WizardStep } from '../utils/wizard-data';
@@ -28,13 +31,13 @@ import { SELECTED_FIELDS, AVAILABLE_FIELDS, type WizardStep } from '../utils/wiz
 // ---------------------------------------------------------------------------
 
 const STEP_ICONS: IconProp[] = [
-  faRocket as IconProp,
-  faGear as IconProp,
-  faCircle as IconProp,
-  faShieldCheck as IconProp,
-  faCircleExclamation as IconProp,
-  faBell as IconProp,
-  faCircleCheck as IconProp,
+  faRocket as IconProp,         // Type basics
+  faGear as IconProp,           // Fields
+  faFileLines as IconProp,      // Forms
+  faDiagramProject as IconProp, // Workflow
+  faShieldCheck as IconProp,    // Permissions
+  faBell as IconProp,           // Notifications
+  faCircleCheck as IconProp,    // Review & Publish
 ];
 
 // ---------------------------------------------------------------------------
@@ -222,6 +225,71 @@ const PanelContent: React.FC<{ content: string; theme: Theme }> = ({
     );
   }
 
+  if (content === 'conditions') {
+    return (
+      <>
+        <RuleRow text="Equipment = Antenna → Show antenna diagnostics" theme={theme} />
+        <RuleRow text="Equipment = Electrical → Show wiring fields" theme={theme} />
+        <RuleRow text="Priority = Critical → Require SLA tier" theme={theme} />
+        <RuleRow text="Equipment = Electrical → Hide GPS coordinates" theme={theme} />
+      </>
+    );
+  }
+
+  if (content === 'validations') {
+    return (
+      <>
+        <RuleRow text="Cost estimate ≥ 0" theme={theme} />
+        <RuleRow text="Description required at creation" theme={theme} />
+        <RuleRow text="GPS: valid lat/long format" theme={theme} />
+        <RuleRow text="Due date ≥ today" theme={theme} />
+        <RuleRow text="Cost estimate ≤ budget × 0.9" highlight theme={theme} />
+      </>
+    );
+  }
+
+  if (content === 'transitions') {
+    return (
+      <>
+        <RuleRow text="Completed: Supervisor + Admin only" theme={theme} />
+        <RuleRow text="Field Engineer: Open → In Progress only" theme={theme} />
+        <RuleRow text="Gating: required fields before submission" theme={theme} />
+      </>
+    );
+  }
+
+  if (content === 'permissions') {
+    return (
+      <>
+        <RuleRow text="Field Engineer: Create + View Own + Edit Own (Draft)" theme={theme} />
+        <RuleRow text="Supervisor: Full access (group scope)" theme={theme} />
+        <RuleRow text="QC Reviewer: View All + Edit at QC Review" theme={theme} />
+        <RuleRow text="Regional Manager: View All + Approve" theme={theme} />
+      </>
+    );
+  }
+
+  if (content === 'field_visibility') {
+    return (
+      <>
+        <RuleRow text="Cost estimate: hidden from Engineer, Viewer, QC" theme={theme} />
+        <RuleRow text="SLA tier: Supervisor + Manager only" theme={theme} />
+        <RuleRow text="GPS coordinates: read-only after submission" theme={theme} />
+      </>
+    );
+  }
+
+  if (content === 'section_control') {
+    return (
+      <>
+        <RuleRow text="Equipment section: locked at Completed" theme={theme} />
+        <RuleRow text="Review section: visible at Pending Review+" theme={theme} />
+        <RuleRow text="Approval section: Regional Manager only" theme={theme} />
+        <RuleRow text="All sections: locked at Cancelled" highlight theme={theme} />
+      </>
+    );
+  }
+
   if (content === 'rules4') {
     return (
       <>
@@ -251,6 +319,7 @@ const PanelContent: React.FC<{ content: string; theme: Theme }> = ({
         {[
           { trigger: 'Pending Review', audience: 'To: Supervisors + Assigned', channels: 'Via: Email, In-app' },
           { trigger: 'Completed', audience: 'To: Creator', channels: 'Via: Email, In-app, Push' },
+          { trigger: 'QC Review > 4hrs', audience: 'To: Assigned reviewer', channels: 'Via: Email, Push (every 4hrs)' },
         ].map((n) => (
           <InfoCard key={n.trigger} title={n.trigger} theme={theme}>
             <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.6 }}>
@@ -268,17 +337,17 @@ const PanelContent: React.FC<{ content: string; theme: Theme }> = ({
         <InfoCard title="Maintenance Request" theme={theme}>
           <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.6 }}>
             Category: Operations<br />
-            9 fields &middot; 6 statuses &middot; 7 rules &middot; 2 notifications
+            9 fields &middot; 6 statuses &middot; 9 form rules &middot; 2 transitions &middot; 4 permissions &middot; 3 notifications
           </Typography>
         </InfoCard>
         <InfoCard title="What this means" theme={theme}>
           <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.8 }}>
-            &bull; Technicians: create + view only<br />
-            &bull; Cost estimate hidden from Tech + Viewer<br />
-            &bull; Equipment locked after completion<br />
-            &bull; Only Supervisors can close tickets<br />
-            &bull; Supervisors notified at Pending Review<br />
-            &bull; Creator notified at Completed
+            &bull; 4 conditions + 5 validations on form<br />
+            &bull; Supervisors only can close tickets<br />
+            &bull; Role-based access for 4 roles<br />
+            &bull; Cost estimate hidden from 3 roles<br />
+            &bull; All sections locked at Cancelled<br />
+            &bull; 3 notification triggers with auto-templates
           </Typography>
         </InfoCard>
         <Box
@@ -364,6 +433,31 @@ const WizardContextPanel: React.FC<WizardContextPanelProps> = ({
   const isDark = theme.palette.mode === 'dark';
   const isLastStep = currentStep === steps.length - 1;
 
+  // Accordion state — which step indices have their substeps expanded
+  const [expandedSteps, setExpandedSteps] = useState<Set<number>>(new Set());
+
+  // Auto-expand the active parent when subStepState changes
+  useEffect(() => {
+    if (subStepState?.parentIndex != null) {
+      setExpandedSteps((prev) => {
+        if (prev.has(subStepState.parentIndex)) return prev;
+        return new Set(prev).add(subStepState.parentIndex);
+      });
+    }
+  }, [subStepState?.parentIndex]);
+
+  const toggleExpand = useCallback((stepIndex: number) => {
+    setExpandedSteps((prev) => {
+      const next = new Set(prev);
+      if (next.has(stepIndex)) {
+        next.delete(stepIndex);
+      } else {
+        next.add(stepIndex);
+      }
+      return next;
+    });
+  }, []);
+
   return (
     <Box
       sx={{
@@ -425,6 +519,7 @@ const WizardContextPanel: React.FC<WizardContextPanelProps> = ({
             const isActive = hasSubSteps
               ? isSubStepParent
               : (i === currentStep && !isLastStep && !isSkipped);
+            const isExpanded = hasSubSteps && expandedSteps.has(i);
 
             return (
               <React.Fragment key={i}>
@@ -486,7 +581,7 @@ const WizardContextPanel: React.FC<WizardContextPanelProps> = ({
                     </Box>
 
                     {/* Connector line (hidden when sub-steps are expanded — sub-steps provide their own) */}
-                    {i < steps.length - 1 && !(isSubStepParent && subStepState?.expanded) && (
+                    {i < steps.length - 1 && !isExpanded && (
                       <Box
                         sx={{
                           width: 2,
@@ -503,8 +598,20 @@ const WizardContextPanel: React.FC<WizardContextPanelProps> = ({
                     )}
                   </Box>
 
-                  {/* Label */}
-                  <Box sx={{ py: 0.25, pb: (i < steps.length - 1 && !(isSubStepParent && subStepState?.expanded)) ? 1.5 : 0 }}>
+                  {/* Label + accordion chevron */}
+                  <Box
+                    onClick={hasSubSteps ? () => toggleExpand(i) : undefined}
+                    sx={{
+                      py: 0.25,
+                      pb: (i < steps.length - 1 && !isExpanded) ? 1.5 : 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 0.75,
+                      cursor: hasSubSteps ? 'pointer' : 'default',
+                      userSelect: 'none',
+                      '&:hover': hasSubSteps ? { opacity: 0.8 } : {},
+                    }}
+                  >
                     <Typography
                       sx={{
                         fontSize: 14,
@@ -528,107 +635,142 @@ const WizardContextPanel: React.FC<WizardContextPanelProps> = ({
                     >
                       {st.label}{isSkipped && ' (skipped)'}
                     </Typography>
+                    {hasSubSteps && (
+                      <FontAwesomeIcon
+                        icon={faChevronDown as IconProp}
+                        style={{
+                          fontSize: 10,
+                          color: isDone
+                            ? theme.palette.success.main
+                            : isActive
+                              ? theme.palette.primary.main
+                              : theme.palette.text.disabled,
+                          transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                          transition: 'transform 0.25s ease',
+                        }}
+                      />
+                    )}
                   </Box>
                 </Box>
 
-                {/* Sub-steps (nested under parent) */}
-                {hasSubSteps && isSubStepParent && subStepState?.expanded && (
-                  <Box sx={{ ml: 3.5, borderLeft: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`, pl: 1.5, mb: 1 }}>
+                {/* Sub-steps (nested, aligned with parent connector) */}
+                {isExpanded && (
+                  <Box>
                     {st.subSteps!.map((sub, si) => {
-                      const subSkipped = subStepState.skipped.has(si);
-                      const subDone = !subSkipped && si < subStepState.current;
-                      const subActive = si === subStepState.current && !subSkipped;
-                      const subPending = si > subStepState.current && !subSkipped;
+                      // For done parents (not currently active), all substeps are done
+                      const subSkipped = isSubStepParent && subStepState ? subStepState.skipped.has(si) : false;
+                      const subDone = isDone || (isSubStepParent && subStepState ? (!subSkipped && si < subStepState.current) : false);
+                      const subActive = isSubStepParent && subStepState ? (si === subStepState.current && !subSkipped) : false;
+                      const isLastSub = si === st.subSteps!.length - 1;
 
                       return (
-                        <Box key={si} sx={{ display: 'flex', gap: 1, py: 0.5 }}>
-                          {/* Sub-step dot */}
+                        <Box key={si} sx={{ display: 'flex', gap: 1.5 }}>
+                          {/* Icon column + connector */}
                           <Box
                             sx={{
-                              width: 20,
-                              height: 20,
-                              borderRadius: '50%',
                               display: 'flex',
+                              flexDirection: 'column',
                               alignItems: 'center',
-                              justifyContent: 'center',
                               flexShrink: 0,
-                              mt: 0.25,
-                              transition: 'all 0.3s ease',
-                              ...(subSkipped
-                                ? {
-                                    background: 'transparent',
-                                    border: `1px dashed ${alpha(theme.palette.text.disabled, 0.4)}`,
-                                    color: theme.palette.text.disabled,
-                                  }
-                                : subDone
-                                  ? {
-                                      background: alpha(theme.palette.success.main, 0.15),
-                                      border: `1px solid ${theme.palette.success.main}`,
-                                      color: theme.palette.success.main,
-                                    }
-                                  : subActive
-                                    ? {
-                                        background: alpha(theme.palette.primary.main, 0.15),
-                                        border: `1px solid ${theme.palette.primary.main}`,
-                                        color: theme.palette.primary.main,
-                                      }
-                                    : {
-                                        background: 'transparent',
-                                        border: `1px solid ${alpha(theme.palette.text.secondary, 0.3)}`,
-                                        color: theme.palette.text.disabled,
-                                      }),
+                              ml: '4px',
                             }}
                           >
-                            {subDone ? (
-                              <FontAwesomeIcon icon={faCheck} style={{ fontSize: 9 }} />
-                            ) : (
-                              <Typography sx={{ fontSize: 9, fontWeight: 700, color: 'inherit' }}>
-                                {si + 1}
-                              </Typography>
+                            {/* Connector above sub-step dot */}
+                            <Box
+                              sx={{
+                                width: 2,
+                                height: 12,
+                                background: alpha(theme.palette.primary.main, 0.25),
+                              }}
+                            />
+                            {/* Sub-step circle */}
+                            <Box
+                              sx={{
+                                width: 22,
+                                height: 22,
+                                borderRadius: '50%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0,
+                                transition: 'all 0.3s ease',
+                                ...(subSkipped
+                                  ? {
+                                      background: 'transparent',
+                                      border: `1px dashed ${alpha(theme.palette.text.disabled, 0.4)}`,
+                                      color: theme.palette.text.disabled,
+                                    }
+                                  : subDone
+                                    ? {
+                                        background: alpha(theme.palette.success.main, 0.15),
+                                        border: `1.5px solid ${theme.palette.success.main}`,
+                                        color: theme.palette.success.main,
+                                      }
+                                    : subActive
+                                      ? {
+                                          background: alpha(theme.palette.primary.main, 0.15),
+                                          border: `1.5px solid ${theme.palette.primary.main}`,
+                                          color: theme.palette.primary.main,
+                                        }
+                                      : {
+                                          background: 'transparent',
+                                          border: `1px solid ${alpha(theme.palette.text.secondary, 0.35)}`,
+                                          color: theme.palette.text.disabled,
+                                        }),
+                              }}
+                            >
+                              {subDone ? (
+                                <FontAwesomeIcon icon={faCheck} style={{ fontSize: 10 }} />
+                              ) : (
+                                <Typography sx={{ fontSize: 10, fontWeight: 700, color: 'inherit' }}>
+                                  {si + 1}
+                                </Typography>
+                              )}
+                            </Box>
+                            {/* Connector below sub-step dot (except last) */}
+                            {(!isLastSub || i < steps.length - 1) && (
+                              <Box
+                                sx={{
+                                  width: 2,
+                                  flex: 1,
+                                  minHeight: isLastSub ? 16 : 0,
+                                  background: isLastSub
+                                    ? alpha(theme.palette.text.secondary, 0.3)
+                                    : alpha(theme.palette.primary.main, 0.25),
+                                }}
+                              />
                             )}
                           </Box>
 
                           {/* Sub-step label */}
-                          <Typography
-                            sx={{
-                              fontSize: 12,
-                              lineHeight: '20px',
-                              fontWeight: subActive ? 600 : 400,
-                              transition: 'color 0.3s ease',
-                              ...(subSkipped
-                                ? {
-                                    color: theme.palette.text.disabled,
-                                    textDecoration: 'line-through',
-                                    fontStyle: 'italic',
-                                  }
-                                : {
-                                    color: subDone
-                                      ? theme.palette.success.main
-                                      : subActive
-                                        ? theme.palette.primary.main
-                                        : theme.palette.text.secondary,
-                                  }),
-                              ...(subPending && { opacity: 0.5 }),
-                            }}
-                          >
-                            {sub.label}{subSkipped && ' (skipped)'}
-                          </Typography>
+                          <Box sx={{ py: 0.25, pt: '14px' }}>
+                            <Typography
+                              sx={{
+                                fontSize: 13,
+                                lineHeight: '22px',
+                                fontWeight: subActive ? 600 : subDone ? 500 : 400,
+                                transition: 'color 0.3s ease',
+                                ...(subSkipped
+                                  ? {
+                                      color: theme.palette.text.disabled,
+                                      textDecoration: 'line-through',
+                                      fontStyle: 'italic',
+                                    }
+                                  : {
+                                      color: subDone
+                                        ? theme.palette.success.main
+                                        : subActive
+                                          ? theme.palette.primary.main
+                                          : theme.palette.text.secondary,
+                                    }),
+                              }}
+                            >
+                              {sub.label}{subSkipped && ' (skipped)'}
+                            </Typography>
+                          </Box>
                         </Box>
                       );
                     })}
-
-                    {/* Connector from sub-steps to next main step */}
-                    {i < steps.length - 1 && (
-                      <Box sx={{ display: 'flex', justifyContent: 'flex-start', ml: -2.75, mt: 0.5 }}>
-                        <Box
-                          sx={{
-                            width: 2,
-                            height: 16,
-                            background: alpha(theme.palette.text.secondary, 0.4),
-                          }}
-                        />
-                      </Box>
-                    )}
                   </Box>
                 )}
               </React.Fragment>
