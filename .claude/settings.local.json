@@ -25,7 +25,8 @@
       "Bash(gh pr:*)",
       "Bash(ls /d/Code/Augment-UI/src/types/*.ts)",
       "Bash(git status:*)",
-      "mcp__claude_ai_Figma__use_figma"
+      "mcp__claude_ai_Figma__use_figma",
+      "Bash(pnpm update:*)"
     ],
     "deny": [],
     "ask": []
