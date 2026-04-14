@@ -15,9 +15,10 @@ import TextField from '@mui/material/TextField';
 import Autocomplete from '@mui/material/Autocomplete';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import Groups2RoundedIcon from '@mui/icons-material/Groups2Rounded';
-import { faPlus, faCheckCircle, faTimesCircle, faUsersMedical, faEllipsisStrokeVertical } from '@fortawesome/pro-light-svg-icons';
+import { faPlus, faCheckCircle, faTimesCircle, faUsersMedical, faEllipsisStrokeVertical, faCloudArrowUp } from '@fortawesome/pro-light-svg-icons';
 import { useMediaQuery, useTheme } from '@mui/system';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
+import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { dataGridStylesListView } from '@/custom-components/custom-datagridpro/dataGridStyles';
 import { GridColDef, GridDensity } from '@mui/x-data-grid';
 import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid } from '@/custom-components/reusable-functions/functions';
@@ -27,7 +28,7 @@ import { Scrollbar } from '@/components/scrollbar';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Skeleton } from '@mui/material';
 import { accessControlApi } from '@/app/api/ticket-types/access-control';
-import { RuleType, TicketTypeRuleWithVersions } from '@/types/ticket-type-rules';
+import { RuleType, TicketTypeRule, CreateTicketTypeRuleRequest } from '@/types/ticket-type-rules';
 import { rolesApi } from '@/app/api/roles';
 import { RoleDTO } from '@/types/role';
 
@@ -39,19 +40,20 @@ type AccessValue = 'allow' | 'deny';
 type PermissionField = 'create' | 'edit' | 'delete' | 'view' | 'review';
 
 interface RoleRule {
-  role: string;
+  roleId: string;
+  roleName: string;
   create: AccessValue;
   edit: AccessValue;
   delete: AccessValue;
   view: AccessValue;
   review: AccessValue;
-  dataScope: string;
+  dataScope: 'All' | 'Own';
   priority: number;
+  isNewlyCreated?: boolean;
+  isDeleted?: boolean;
 }
 
 const availableUsers = ['Ahmed K.', 'Sara M.', 'Roza A.', 'John S.', 'Fatima N.', 'Michael B.'];
-
-const initialRules: RoleRule[] = [];
 
 const valueCycle: Record<AccessValue, AccessValue> = {
   allow: 'deny',
@@ -89,10 +91,29 @@ const getValueChipStyles = (value: AccessValue) => {
 
 const getDataScopeChipIcon = (scope: string) => (scope === 'All' ? <Groups2RoundedIcon sx={{ fontSize: 16 }} /> : <PersonRoundedIcon sx={{ fontSize: 16 }} />);
 
+// Mapping: UI permission field ↔ API permission type
+// UI "Review" column maps to API "view" permission
+const uiToApiPermission: Record<string, string> = { create: 'create', edit: 'edit', delete: 'delete', review: 'view' };
+const apiToUiPermission: Record<string, PermissionField> = { create: 'create', edit: 'edit', delete: 'delete', view: 'review' };
+
+const parseScope = (scope: string): { roleId: string } | null => {
+  try {
+    return JSON.parse(scope);
+  } catch {
+    return null;
+  }
+};
+const parseMetadata = (metadata: string): { accessScope: string; permissions: string[] } | null => {
+  try {
+    return JSON.parse(metadata);
+  } catch {
+    return null;
+  }
+};
+
 export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionProps) => {
   const [density, setDensity] = useState<GridDensity>('standard');
-  const [rules, setRules] = useState<RoleRule[]>(initialRules);
-  const [rulesData, setRulesData] = useState<TicketTypeRuleWithVersions[]>([]);
+  const [rules, setRules] = useState<TicketTypeRule[]>([]);
   const [isLoadingRules, setIsLoadingRules] = useState(false);
   const [rulesError, setRulesError] = useState<string | null>(null);
   const [roles, setRoles] = useState<RoleDTO[]>([]);
@@ -101,10 +122,14 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
   const [assignedUsers, setAssignedUsers] = useState<string[]>(['Ahmed K.', 'Sara M.', 'Roza A.']);
   const [isAddRolesDrawerOpen, setIsAddRolesDrawerOpen] = useState(false);
   const [selectedRolesToAdd, setSelectedRolesToAdd] = useState<string[]>([]);
-  const [activeRoleName, setActiveRoleName] = useState<string | null>(null);
+  const [activeRoleId, setActiveRoleId] = useState<string | null>(null);
   const [actionsAnchorEl, setActionsAnchorEl] = useState<null | HTMLElement>(null);
-  const [selectedActionRole, setSelectedActionRole] = useState<string | null>(null);
+  const [selectedActionRoleId, setSelectedActionRoleId] = useState<string | null>(null);
   const [draftRole, setDraftRole] = useState<RoleRule | null>(null);
+  const [isPublishConfirmOpen, setIsPublishConfirmOpen] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [isSuccessDialogOpen, setIsSuccessDialogOpen] = useState(false);
+  const [publishedCount, setPublishedCount] = useState(0);
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1201));
   const showPagination = true;
@@ -118,9 +143,11 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
     setRulesError(null);
 
     try {
-      const data = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Rbac.toString() });
-      console.log('✅ Ticket rules fetched:', data);
-      setRulesData(data);
+      const response = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Rbac.toString() });
+      console.log('✅ Ticket rules fetched:', response);
+      // Normalize: response may be an array directly or an object wrapping one
+      const data = Array.isArray(response) ? response : Array.isArray((response as any)?.data) ? (response as any).data : [];
+      setRules(data);
     } catch (error) {
       console.error('❌ Error fetching ticket rules:', error);
       setRulesError(error instanceof Error ? error.message : 'Failed to fetch ticket rules');
@@ -153,97 +180,152 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
     fetchRoles();
   }, [fetchRoles]);
 
+  // Derive display rows from API-format rules + roles lookup
+  const gridRows = useMemo<RoleRule[]>(() => {
+    if (roles.length === 0) return [];
+
+    const rolesMap = new Map(roles.map(r => [r.id, r.name]));
+    const grouped = new Map<string, TicketTypeRule[]>();
+
+    for (const rule of rules) {
+      const scope = parseScope(rule.scope);
+      if (!scope) continue;
+      if (!grouped.has(scope.roleId)) grouped.set(scope.roleId, []);
+      grouped.get(scope.roleId)!.push(rule);
+    }
+
+    const rows: RoleRule[] = [];
+    for (const [roleId, apiRules] of grouped) {
+      const row: RoleRule = {
+        roleId,
+        roleName: rolesMap.get(roleId) ?? roleId,
+        create: 'deny',
+        edit: 'deny',
+        delete: 'deny',
+        view: 'deny',
+        review: 'deny',
+        dataScope: 'Own',
+        priority: Math.min(...apiRules.map(r => r.priority)),
+      };
+
+      for (const apiRule of apiRules) {
+        const metadata = parseMetadata(apiRule.metadata);
+        if (!metadata) continue;
+
+        row.dataScope = metadata.accessScope === 'all_tickets' ? 'All' : 'Own';
+
+        for (const perm of metadata.permissions) {
+          const uiField = apiToUiPermission[perm];
+          if (uiField) row[uiField] = 'allow';
+        }
+      }
+
+      rows.push(row);
+    }
+
+    return rows;
+  }, [rules, roles]);
+
   const closeRoleEditor = () => {
-    setActiveRoleName(null);
+    setActiveRoleId(null);
     setDraftRole(null);
   };
 
-  const handleDraftPermissionToggle = (key: keyof Omit<RoleRule, 'role' | 'dataScope' | 'priority'>) => {
+  const handleDraftPermissionToggle = (key: keyof Omit<RoleRule, 'roleId' | 'roleName' | 'dataScope' | 'priority' | 'isNewlyCreated' | 'isDeleted'>) => {
     setDraftRole(prev => {
-      if (!prev) {
-        return prev;
-      }
-      return {
-        ...prev,
-        [key]: valueCycle[prev[key]],
-      };
+      if (!prev) return prev;
+      return { ...prev, [key]: valueCycle[prev[key]] };
     });
   };
 
   const saveRolePermissions = () => {
-    if (!draftRole) {
-      return;
-    }
+    if (!draftRole) return;
 
-    setRules(prev => prev.map(rule => (rule.role === draftRole.role ? draftRole : rule)));
+    const permissions: string[] = [];
+    if (draftRole.create === 'allow') permissions.push('create');
+    if (draftRole.edit === 'allow') permissions.push('edit');
+    if (draftRole.delete === 'allow') permissions.push('delete');
+    if (draftRole.review === 'allow') permissions.push('view');
+
+    const accessScope = draftRole.dataScope === 'All' ? 'all_tickets' : 'my_tickets';
+
+    setRules(prev =>
+      prev.map(rule => {
+        const scope = parseScope(rule.scope);
+        if (!scope || scope.roleId !== draftRole.roleId) return rule;
+        return { ...rule, metadata: JSON.stringify({ accessScope, permissions }), priority: draftRole.priority };
+      })
+    );
+
     closeRoleEditor();
   };
 
-  const handleCloneRule = (roleName: string) => {
-    const sourceRule = rules.find(item => item.role === roleName);
-    if (!sourceRule) {
-      return;
-    }
+  const handleCloneRule = (roleId: string) => {
+    const sourceRule = rules.find(rule => parseScope(rule.scope)?.roleId === roleId);
+    if (!sourceRule) return;
 
-    const existingNames = new Set(rules.map(item => item.role));
-    let cloneName = `${sourceRule.role} Copy`;
-    let copyNumber = 2;
-
-    while (existingNames.has(cloneName)) {
-      cloneName = `${sourceRule.role} Copy ${copyNumber}`;
-      copyNumber += 1;
-    }
-
-    const nextPriority = Math.max(...rules.map(item => item.priority), 0) + 1;
-    setRules(prev => [...prev, { ...sourceRule, role: cloneName, priority: nextPriority }]);
+    const nextPriority = Math.max(...rules.map(r => r.priority), 0) + 1;
+    setRules(prev => [
+      ...prev,
+      {
+        ...sourceRule,
+        id: crypto.randomUUID(),
+        scope: JSON.stringify({ roleId: crypto.randomUUID() }),
+        priority: nextPriority,
+        createdAt: new Date().toISOString(),
+        updatedAt: '',
+      },
+    ]);
   };
 
   const isActionsMenuOpen = Boolean(actionsAnchorEl);
 
-  const handleActionsMenuOpen = (event: React.MouseEvent<HTMLElement>, roleName: string) => {
+  const handleActionsMenuOpen = (event: React.MouseEvent<HTMLElement>, roleId: string) => {
     setActionsAnchorEl(event.currentTarget);
-    setSelectedActionRole(roleName);
+    setSelectedActionRoleId(roleId);
   };
 
   const handleActionsMenuClose = () => {
     setActionsAnchorEl(null);
-    setSelectedActionRole(null);
+    setSelectedActionRoleId(null);
   };
 
-  const handleDeleteRule = (roleName: string) => {
-    setRules(prev => prev.filter(item => item.role !== roleName));
-
-    if (activeRoleName === roleName) {
-      closeRoleEditor();
-    }
+  const handleDeleteRule = (roleId: string) => {
+    setRules(prev => prev.filter(rule => parseScope(rule.scope)?.roleId !== roleId));
+    if (activeRoleId === roleId) closeRoleEditor();
   };
 
-  const handlePermissionCellToggle = (roleName: string, field: PermissionField) => {
+  const handlePermissionCellToggle = (roleId: string, field: PermissionField) => {
+    const apiPerm = uiToApiPermission[field];
+    if (!apiPerm) return;
+
     setRules(prev =>
       prev.map(rule => {
-        if (rule.role !== roleName) {
-          return rule;
-        }
+        const scope = parseScope(rule.scope);
+        if (!scope || scope.roleId !== roleId) return rule;
 
-        return {
-          ...rule,
-          [field]: valueCycle[rule[field]],
-        };
+        const metadata = parseMetadata(rule.metadata);
+        if (!metadata) return rule;
+
+        const hasPermission = metadata.permissions.includes(apiPerm);
+        const updatedPermissions = hasPermission ? metadata.permissions.filter(p => p !== apiPerm) : [...metadata.permissions, apiPerm];
+
+        return { ...rule, metadata: JSON.stringify({ ...metadata, permissions: updatedPermissions }) };
       })
     );
   };
 
-  const handleDataScopeToggle = (roleName: string) => {
+  const handleDataScopeToggle = (roleId: string) => {
     setRules(prev =>
       prev.map(rule => {
-        if (rule.role !== roleName) {
-          return rule;
-        }
+        const scope = parseScope(rule.scope);
+        if (!scope || scope.roleId !== roleId) return rule;
 
-        return {
-          ...rule,
-          dataScope: rule.dataScope === 'Own' ? 'All' : 'Own',
-        };
+        const metadata = parseMetadata(rule.metadata);
+        if (!metadata) return rule;
+
+        const newAccessScope = metadata.accessScope === 'all_tickets' ? 'my_tickets' : 'all_tickets';
+        return { ...rule, metadata: JSON.stringify({ ...metadata, accessScope: newAccessScope }) };
       })
     );
   };
@@ -255,26 +337,34 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
     }
 
     setRules(prev => {
-      const existingRoleNames = new Set(prev.map(item => item.role));
-      const nextRules: RoleRule[] = [...prev];
-      let nextPriority = Math.max(...prev.map(item => item.priority), 0) + 1;
+      const existingRoleIds = new Set<string>();
+      for (const rule of prev) {
+        const scope = parseScope(rule.scope);
+        if (scope) existingRoleIds.add(scope.roleId);
+      }
 
-      selectedRolesToAdd.forEach(roleName => {
-        if (existingRoleNames.has(roleName)) {
-          return;
-        }
+      const nextRules = [...prev];
+      let nextPriority = Math.max(...prev.map(r => r.priority), 0) + 1;
+
+      selectedRolesToAdd.forEach(roleId => {
+        if (existingRoleIds.has(roleId)) return;
 
         nextRules.push({
-          role: roleName,
-          create: 'deny',
-          edit: 'deny',
-          delete: 'deny',
-          view: 'allow',
-          review: 'deny',
-          dataScope: 'Own',
+          id: crypto.randomUUID(),
+          ticketTypeId,
+          ruleType: 1,
+          scope: JSON.stringify({ roleId }),
+          condition: '',
+          action: 'allow',
+          targetEntityType: 'type',
+          metadata: JSON.stringify({ accessScope: 'my_tickets', permissions: [] }),
           priority: nextPriority,
+          isActive: true,
+          configurationVersion: 1,
+          createdAt: new Date().toISOString(),
+          updatedAt: '',
         });
-        existingRoleNames.add(roleName);
+        existingRoleIds.add(roleId);
         nextPriority += 1;
       });
 
@@ -286,17 +376,55 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
   };
 
   const handleOpenAddRolesDrawer = () => {
-    setSelectedRolesToAdd(rules.map(rule => rule.role));
+    const existingRoleIds: string[] = [];
+    for (const rule of rules) {
+      const scope = parseScope(rule.scope);
+      if (scope) existingRoleIds.push(scope.roleId);
+    }
+    setSelectedRolesToAdd(existingRoleIds);
     setIsAddRolesDrawerOpen(true);
   };
 
-  const renderAccessPill = (roleName: string, field: PermissionField, value: AccessValue) => {
+  const handlePublish = async () => {
+    setIsPublishConfirmOpen(false);
+    setIsPublishing(true);
+
+    try {
+      let successCount = 0;
+
+      for (const rule of rules) {
+        const request: CreateTicketTypeRuleRequest = {
+          ruleType: rule.ruleType as number,
+          scope: rule.scope,
+          condition: null,
+          action: rule.action,
+          targetEntityType: rule.targetEntityType,
+          targetEntityId: rule.targetEntityId,
+          metadata: rule.metadata,
+          priority: rule.priority,
+        };
+
+        await accessControlApi.createRule(ticketTypeId, request);
+        successCount += 1;
+      }
+
+      console.log('✅ All rules published successfully');
+      setPublishedCount(successCount);
+      setIsSuccessDialogOpen(true);
+    } catch (error) {
+      console.error('❌ Error publishing rules:', error);
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const renderAccessPill = (roleId: string, field: PermissionField, value: AccessValue) => {
     const config = getValueChipStyles(value);
     return (
       <Tooltip title={config.label}>
         <IconButton
           size='small'
-          onClick={() => handlePermissionCellToggle(roleName, field)}
+          onClick={() => handlePermissionCellToggle(roleId, field)}
           sx={{
             width: 28,
             height: 28,
@@ -317,14 +445,14 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
 
   const ruleColumns = useMemo<GridColDef<RoleRule>[]>(
     () => [
-      { field: 'role', headerName: 'Role', flex: 1.2, minWidth: 180 },
+      { field: 'roleName', headerName: 'Role', flex: 1.2, minWidth: 180 },
       ...permissionColumns.map(({ field, headerName, minWidth }) => ({
         field,
         headerName,
         flex: 0.8,
         minWidth,
         sortable: false,
-        renderCell: params => renderAccessPill(params.row.role, field, params.row[field]),
+        renderCell: params => renderAccessPill(params.row.roleId, field, params.row[field]),
       })),
       {
         field: 'dataScope',
@@ -338,7 +466,7 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
               size='small'
               icon={getDataScopeChipIcon(params.row.dataScope)}
               label={params.row.dataScope}
-              onClick={() => handleDataScopeToggle(params.row.role)}
+              onClick={() => handleDataScopeToggle(params.row.roleId)}
               sx={{
                 minWidth: 68,
                 borderRadius: '16px',
@@ -376,7 +504,7 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
             {loading ? (
               <Skeleton animation='wave' variant='rounded' height={30} width={30} />
             ) : (
-              <IconButton aria-label='project-menu' sx={{ width: '34px' }} onClick={event => handleActionsMenuOpen(event, params.row.role)}>
+              <IconButton aria-label='project-menu' sx={{ width: '34px' }} onClick={event => handleActionsMenuOpen(event, params.row.roleId)}>
                 <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
               </IconButton>
             )}
@@ -389,7 +517,7 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
 
   return (
     <>
-      {rules.length > 0 ? (
+      {gridRows.length > 0 ? (
         <Grid container spacing={0} mt={'0 !important'}>
           <Grid
             xl={12}
@@ -483,9 +611,10 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
                     width: '100%',
                   }}
                 >
+                  {JSON.stringify(rules)}
                   <StyledDataGrid
-                    rows={rules}
-                    getRowId={row => row.role}
+                    rows={gridRows}
+                    getRowId={row => row.roleId}
                     columns={ruleColumns}
                     density={density}
                     onDensityChange={newDensity => setDensity(newDensity)}
@@ -578,8 +707,8 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
                     <Button variant='outlined' color='primary'>
                       Save Draft
                     </Button>
-                    <Button variant='contained' color='success'>
-                      Publish
+                    <Button variant='contained' color='success' disabled={isPublishing} onClick={() => setIsPublishConfirmOpen(true)}>
+                      {isPublishing ? 'Publishing...' : 'Publish'}
                     </Button>
                   </Stack>
                 </Grid>
@@ -635,9 +764,9 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
                   loading={isLoadingRoles}
                   sx={{ '& .MuiFilledInput-root': { paddingBottom: '12px !important;', paddingTop: '12px !important;' } }}
                   options={roles}
-                  getOptionLabel={(option) => option.name}
-                  value={roles.filter((role) => selectedRolesToAdd.includes(role.name))}
-                  onChange={(_, value) => setSelectedRolesToAdd(value.map((role) => role.name))}
+                  getOptionLabel={option => option.name}
+                  value={roles.filter(role => selectedRolesToAdd.includes(role.id))}
+                  onChange={(_, value) => setSelectedRolesToAdd(value.map(role => role.id))}
                   isOptionEqualToValue={(option, value) => option.id === value.id}
                   disableCloseOnSelect
                   filterSelectedOptions
@@ -666,9 +795,9 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
       />
 
       <CustomDrawer
-        isOpen={Boolean(activeRoleName && draftRole)}
+        isOpen={Boolean(activeRoleId && draftRole)}
         onClose={closeRoleEditor}
-        title={draftRole?.role ?? 'Role Permissions'}
+        title={draftRole?.roleName ?? 'Role Permissions'}
         subTitle='Edit all permissions from this side panel.'
         drawerWidth={420}
         contentPadding={2}
@@ -721,7 +850,7 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
                   <Card variant='outlined' sx={{ borderRadius: 2 }}>
                     <CardContent sx={{ padding: '16px !important;' }}>
                       <Stack direction='row' spacing={1}>
-                        {['Own', 'All'].map(scope => (
+                        {(['Own', 'All'] as const).map(scope => (
                           <Chip
                             key={scope}
                             icon={getDataScopeChipIcon(scope)}
@@ -806,8 +935,8 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
       >
         <MenuItem
           onClick={() => {
-            if (selectedActionRole) {
-              handleCloneRule(selectedActionRole);
+            if (selectedActionRoleId) {
+              handleCloneRule(selectedActionRoleId);
             }
             handleActionsMenuClose();
           }}
@@ -816,8 +945,8 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
         </MenuItem>
         {/* <MenuItem
           onClick={() => {
-            if (selectedActionRole) {
-              openRoleEditor(selectedActionRole);
+            if (selectedActionRoleId) {
+              openRoleEditor(selectedActionRoleId);
             }
             handleActionsMenuClose();
           }}
@@ -826,8 +955,8 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
         </MenuItem> */}
         <MenuItem
           onClick={() => {
-            if (selectedActionRole) {
-              handleDeleteRule(selectedActionRole);
+            if (selectedActionRoleId) {
+              handleDeleteRule(selectedActionRoleId);
             }
             handleActionsMenuClose();
           }}
@@ -835,6 +964,30 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
           Delete
         </MenuItem>
       </Menu>
+
+      <CustomDialog
+        isOpen={isPublishConfirmOpen}
+        onClose={() => setIsPublishConfirmOpen(false)}
+        icon={faCloudArrowUp}
+        iconBackgroundColor='primary.main'
+        title='Publish Rules'
+        content={`Are you sure you want to publish ${gridRows.length} access control rule(s)? This action will create the rules in the system.`}
+        button1Text='Cancel'
+        button2Text='Publish'
+        Button1={() => setIsPublishConfirmOpen(false)}
+        Button2={handlePublish}
+      />
+
+      <CustomDialog
+        isOpen={isSuccessDialogOpen}
+        onClose={() => setIsSuccessDialogOpen(false)}
+        icon={faCheckCircle}
+        iconBackgroundColor='success.main'
+        title='Rules Published'
+        content={`${publishedCount} access control rule(s) have been successfully published.`}
+        button1Text='Ok'
+        Button1={() => setIsSuccessDialogOpen(false)}
+      />
     </>
   );
 };

@@ -13,12 +13,12 @@ export enum RuleType {
 export interface TicketTypeRule {
   id: string;
   ticketTypeId: string;
-  ruleType: string;
+  ruleType?: string | number;
   scope: string;
   condition: string;
   action: string;
   targetEntityType: string;
-  targetEntityId: string;
+  targetEntityId?: string;
   metadata: string;
   priority: number;
   isActive: boolean;
@@ -28,7 +28,7 @@ export interface TicketTypeRule {
 }
 
 export interface CreateTicketTypeRuleRequest {
-  ruleType: string;
+  ruleType?: string | number;
   scope: string;
   condition: string;
   action: string;
