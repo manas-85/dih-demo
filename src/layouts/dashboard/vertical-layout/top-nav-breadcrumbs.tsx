@@ -68,7 +68,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
     paths.startsWith(`${pathSchema.dashboard.augmentAi.index}/`);
 
   const isOrchestrator =
-    paths === pathSchema.dashboard.orchestrator;
+    paths === pathSchema.dashboard.orchestrator || pathSchema.dashboard.aiWizard;
   const settings = useSettings();
   const { changeMenu, toggleMenu } = useUI();
   const [navMenu, setNavMenu] = useState<Boolean>(false);

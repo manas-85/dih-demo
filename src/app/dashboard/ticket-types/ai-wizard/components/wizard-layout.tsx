@@ -263,7 +263,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
               justifyContent="flex-end"
               alignItems="center"
               gap={1}
-              sx={{ maxWidth: '82%', mx: 'auto', py: 1, flexShrink: 0 }}
+              sx={{ maxWidth: '85%', mx: 'auto', py: 1, flexShrink: 0 }}
             >
               {/* Skip buttons — visible after step 1, or when inside sub-steps */}
               {(inSubSteps || (currentStep > 0 && currentStep < totalSteps - 1)) && (

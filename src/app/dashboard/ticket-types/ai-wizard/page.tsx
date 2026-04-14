@@ -52,6 +52,7 @@ export default function AIWizardPage() {
               </Breadcrumbs>
             </Stack>
           }
+          subTitle='Configure ticket types using natural language'
           showProjectInfo={false}
         />,
       );
