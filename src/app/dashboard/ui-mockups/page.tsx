@@ -17,7 +17,12 @@ export interface DocEntry {
 }
 
 async function collectMockupRoutes(currentDir: string, segments: string[] = []): Promise<string[]> {
-  const entries = await readdir(currentDir, { withFileTypes: true });
+  let entries;
+  try {
+    entries = await readdir(currentDir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
   const routes: string[] = [];
 
   for (const entry of entries) {
@@ -41,7 +46,12 @@ async function collectDocs(
   rootPrefix: string,
   folder: string | null = null,
 ): Promise<DocEntry[]> {
-  const entries = await readdir(dir, { withFileTypes: true });
+  let entries;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
   const docs: DocEntry[] = [];
 
   for (const entry of entries) {
