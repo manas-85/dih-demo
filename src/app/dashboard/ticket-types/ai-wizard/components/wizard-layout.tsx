@@ -15,7 +15,7 @@ import { WIZARD_STEPS } from '../utils/wizard-data';
 import { useWizardStream } from '../hooks/use-wizard-stream';
 import WizardToolbar from './wizard-toolbar';
 import WizardContextPanel from './wizard-context-panel';
-import OrchestratorChat from '../../orchestrator/components/orchestrator-chat';
+import OrchestratorChat from '../../../orchestrator/components/orchestrator-chat';
 
 // ---------------------------------------------------------------------------
 // Reusable wizard layout
