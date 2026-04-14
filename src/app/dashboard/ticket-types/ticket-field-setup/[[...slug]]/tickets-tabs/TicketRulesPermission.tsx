@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -26,6 +26,14 @@ import { useLoadingDelay, useFilterPanel } from '@/custom-hooks';
 import { Scrollbar } from '@/components/scrollbar';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Skeleton } from '@mui/material';
+import { accessControlApi } from '@/app/api/ticket-types/access-control';
+import { RuleType, TicketTypeRuleWithVersions } from '@/types/ticket-type-rules';
+import { rolesApi } from '@/app/api/roles';
+import { RoleDTO } from '@/types/role';
+
+interface TicketRulesPermissionProps {
+  ticketTypeId: string;
+}
 
 type AccessValue = 'allow' | 'deny';
 type PermissionField = 'create' | 'edit' | 'delete' | 'view' | 'review';
@@ -42,7 +50,6 @@ interface RoleRule {
 }
 
 const availableUsers = ['Ahmed K.', 'Sara M.', 'Roza A.', 'John S.', 'Fatima N.', 'Michael B.'];
-const availableRoleOptions = ['Supervisor', 'Technician', 'QC Reviewer', 'Regional Manager', 'External Auditor', 'Approver', 'Planner', 'Requester'];
 
 const initialRules: RoleRule[] = [];
 
@@ -82,9 +89,15 @@ const getValueChipStyles = (value: AccessValue) => {
 
 const getDataScopeChipIcon = (scope: string) => (scope === 'All' ? <Groups2RoundedIcon sx={{ fontSize: 16 }} /> : <PersonRoundedIcon sx={{ fontSize: 16 }} />);
 
-export const TicketRulesPermission = () => {
+export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionProps) => {
   const [density, setDensity] = useState<GridDensity>('standard');
   const [rules, setRules] = useState<RoleRule[]>(initialRules);
+  const [rulesData, setRulesData] = useState<TicketTypeRuleWithVersions[]>([]);
+  const [isLoadingRules, setIsLoadingRules] = useState(false);
+  const [rulesError, setRulesError] = useState<string | null>(null);
+  const [roles, setRoles] = useState<RoleDTO[]>([]);
+  const [isLoadingRoles, setIsLoadingRoles] = useState(false);
+  const [rolesError, setRolesError] = useState<string | null>(null);
   const [assignedUsers, setAssignedUsers] = useState<string[]>(['Ahmed K.', 'Sara M.', 'Roza A.']);
   const [isAddRolesDrawerOpen, setIsAddRolesDrawerOpen] = useState(false);
   const [selectedRolesToAdd, setSelectedRolesToAdd] = useState<string[]>([]);
@@ -97,6 +110,48 @@ export const TicketRulesPermission = () => {
   const showPagination = true;
   const loading = useLoadingDelay(1000);
   const { filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl, isFilterActive, setFilterActive } = useFilterPanel();
+
+  const fetchRules = useCallback(async () => {
+    if (!ticketTypeId) return;
+
+    setIsLoadingRules(true);
+    setRulesError(null);
+
+    try {
+      const data = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Rbac.toString() });
+      console.log('✅ Ticket rules fetched:', data);
+      setRulesData(data);
+    } catch (error) {
+      console.error('❌ Error fetching ticket rules:', error);
+      setRulesError(error instanceof Error ? error.message : 'Failed to fetch ticket rules');
+    } finally {
+      setIsLoadingRules(false);
+    }
+  }, [ticketTypeId]);
+
+  useEffect(() => {
+    fetchRules();
+  }, [fetchRules]);
+
+  const fetchRoles = useCallback(async () => {
+    setIsLoadingRoles(true);
+    setRolesError(null);
+
+    try {
+      const data = await rolesApi.getRoles();
+      console.log('✅ Roles fetched:', data);
+      setRoles(data);
+    } catch (error) {
+      console.error('❌ Error fetching roles:', error);
+      setRolesError(error instanceof Error ? error.message : 'Failed to fetch roles');
+    } finally {
+      setIsLoadingRoles(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchRoles();
+  }, [fetchRoles]);
 
   const closeRoleEditor = () => {
     setActiveRoleName(null);
@@ -577,10 +632,13 @@ export const TicketRulesPermission = () => {
                 <Autocomplete
                   multiple
                   size='small'
+                  loading={isLoadingRoles}
                   sx={{ '& .MuiFilledInput-root': { paddingBottom: '12px !important;', paddingTop: '12px !important;' } }}
-                  options={availableRoleOptions}
-                  value={selectedRolesToAdd}
-                  onChange={(_, value) => setSelectedRolesToAdd(value)}
+                  options={roles}
+                  getOptionLabel={(option) => option.name}
+                  value={roles.filter((role) => selectedRolesToAdd.includes(role.name))}
+                  onChange={(_, value) => setSelectedRolesToAdd(value.map((role) => role.name))}
+                  isOptionEqualToValue={(option, value) => option.id === value.id}
                   disableCloseOnSelect
                   filterSelectedOptions
                   renderInput={params => <TextField {...params} placeholder='Select roles' />}

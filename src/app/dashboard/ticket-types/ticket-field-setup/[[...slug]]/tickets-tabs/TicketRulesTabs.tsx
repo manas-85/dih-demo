@@ -435,7 +435,7 @@ export const TicketRulesTabs = ({ ticketTypeId }: TicketRulesTabsProps) => {
               ))}
             </Stack>
           </Stack>
-          {selectedSection === 'permissions' && <TicketRulesPermission />}
+          {selectedSection === 'permissions' && <TicketRulesPermission ticketTypeId={ticketTypeId} />}
           {selectedSection === 'field-visibility' && <TicketRulesFieldsVisibilityWithFilters />}
           {selectedSection === 'sections' && (
             <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: '600', fontSize: '1.25rem' }}>
