@@ -12,6 +12,7 @@ import {
   type Theme,
 } from '@mui/material';
 import Markdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import MarkdownBody from './markdown-body';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faXmark, faClock, faChevronDown, faChevronRight } from '@fortawesome/pro-regular-svg-icons';
@@ -258,7 +259,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
       <Collapse in={detailsOpen}>
         <Box sx={{ px: 2, pb: 1.25, color: theme.palette.text.secondary }}>
           <MarkdownBody>
-            <Markdown>{confirmation.prompt}</Markdown>
+            <Markdown remarkPlugins={[remarkGfm]}>{confirmation.prompt}</Markdown>
           </MarkdownBody>
         </Box>
       </Collapse>

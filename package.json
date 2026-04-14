@@ -137,6 +137,7 @@
     "react-server-dom-webpack": "19.2.4",
     "react-slick": "0.29.0",
     "react-syntax-highlighter": "15.5.0",
+    "remark-gfm": "^4.0.1",
     "simplebar-react": "3.2.4",
     "slick-carousel": "1.8.1",
     "styled-components": "^6.1.11",

@@ -3,6 +3,7 @@
 import React from 'react';
 import { Box, Typography, alpha, type Theme } from '@mui/material';
 import Markdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import MarkdownBody from './markdown-body';
 import ThinkingIndicator from './thinking-indicator';
 import ConfirmationCard from './confirmation-card';
@@ -130,7 +131,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             {hasContent && (
               <Box sx={{ px: 2, py: 1.25, color: theme.palette.text.primary }}>
                 <MarkdownBody>
-                  <Markdown>{message.content}</Markdown>
+                  <Markdown remarkPlugins={[remarkGfm]}>{message.content}</Markdown>
                 </MarkdownBody>
                 {message.isStreaming && !hasThinking && (
                   <StreamingCursor color={theme.palette.primary.main} />

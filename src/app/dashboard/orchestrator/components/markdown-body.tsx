@@ -27,6 +27,24 @@ const MarkdownBody = styled('div')(({ theme }) => ({
   },
   '& a': { color: theme.palette.primary.main },
   '& h1, & h2, & h3': { fontWeight: 600, margin: '12px 0 4px' },
+  '& table': {
+    width: '100%',
+    borderCollapse: 'collapse',
+    marginBottom: 8,
+    fontSize: 13,
+  },
+  '& th, & td': {
+    border: `1px solid ${theme.palette.divider}`,
+    padding: '6px 10px',
+    textAlign: 'left',
+  },
+  '& th': {
+    fontWeight: 600,
+    background: theme.palette.action.hover,
+  },
+  '& tr:nth-of-type(even)': {
+    background: theme.palette.action.hover,
+  },
 }));
 
 export default MarkdownBody;
