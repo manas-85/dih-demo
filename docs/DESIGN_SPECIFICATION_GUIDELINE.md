@@ -46,7 +46,53 @@ Used for text, backgrounds, borders, and UI chrome. This is the backbone of the 
 | **Error** | `#F04438` | `#FEE4E2` | `#FEF3F2` | Validation failures, destructive actions |
 | **Info** | `#06AED4` | `#CFF9FE` | `#ECFDFF` | Informational messages, help tips |
 
-### 1.4 Surface Colors by Theme Mode
+### 1.4 Operational / Domain-Specific Colors
+
+Colors used in configuration and rules-engine UIs (permissions, workflow, field visibility). These are **not** part of the core brand or semantic palette but are standardized across all configuration modules.
+
+#### Permission State Colors
+
+| State | Text | Background | Border | Usage |
+|-------|------|------------|--------|-------|
+| **Allow** | `#3CB179` | `rgba(60,177,121,0.14)` | `rgba(60,177,121,0.45)` | Permission "Allow" chips and toggle icons |
+| **Deny** | `#ED4B5C` | `rgba(237,75,92,0.14)` | `rgba(237,75,92,0.45)` | Permission "Deny" chips and toggle icons |
+
+**Reference implementation:** `src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/TicketRulesPermission.tsx`
+
+#### Workflow Status Dot Colors
+
+Used as colored dot indicators in status column headers and field visibility matrices.
+
+| Status | Hex | Visual |
+|--------|-----|--------|
+| Draft | `#9CA3AF` | Gray |
+| In Progress | `#F59E0B` | Amber |
+| QC Review | `#8B5CF6` | Purple |
+| Correction | `#EF4444` | Red |
+| Approved | `#22C55E` | Green |
+| Completed | `#16A34A` | Dark green |
+
+**Reference implementation:** `src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/TicketRulesFieldsWithFilters.tsx`
+
+#### Workflow Status Creation Palette
+
+A 9-color picker palette available when creating or editing workflow statuses.
+
+| Color | Hex | Name |
+|-------|-----|------|
+| 1 | `#9E9E9E` | Gray |
+| 2 | `#424242` | Dark Gray |
+| 3 | `#2196F3` | Blue |
+| 4 | `#00BCD4` | Cyan |
+| 5 | `#4CAF50` | Green |
+| 6 | `#FFEB3B` | Yellow |
+| 7 | `#FF9800` | Orange |
+| 8 | `#FFCDD2` | Light Red |
+| 9 | `#F44336` | Red |
+
+**Reference implementation:** `src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/workflowStatus.tsx`
+
+### 1.5 Surface Colors by Theme Mode
 
 | Token | Light Mode | Dark Mode |
 |-------|------------|-----------|
@@ -543,6 +589,231 @@ Board-view pages (e.g., ticket board, project board) are composed of a tree of s
 | Assignee avatars | `task.assigneesIds.length > 0` | `AvatarGroup` with initials |
 
 **Mockup / clone parity:** When duplicating a board-view page, all sub-components listed above must be present in the clone. The column-add and task-add components must be actively rendered (not commented out). All task-card indicators must compute their boolean flags (`hasAttachments`, `hasChecklists`, `hasComments`, `hasLabels`) and render conditionally. Mock data must include varied values for these fields so that indicators are visible on at least some cards.
+
+### 9.6 Permission Matrix Pattern
+
+A DataGrid-based role-permission matrix where each cell is a clickable toggle. Used for access control configuration in ticket types, project types, and similar entity-configuration screens.
+
+**Reference implementation:** `src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/TicketRulesPermission.tsx`
+
+#### Layout
+
+| Element | Specification |
+|---------|--------------|
+| Container | `StyledDataGrid` with `dataGridStylesListView` preset |
+| Role column | `flex: 1.2`, `minWidth: 180` |
+| Permission columns | `flex: 0.8`, `minWidth: 110`, `sortable: false` |
+| Data scope column | `flex: 0.9`, `minWidth: 120`, `sortable: false` |
+| Actions column | `maxWidth: 60`, `align: 'center'` |
+
+#### Permission Toggle Cell
+
+Each permission cell renders an `IconButton` that cycles between states on click.
+
+| Property | Value |
+|----------|-------|
+| Size | 28x28px |
+| Icon | FontAwesome `faCheckCircle` (allow) / `faTimesCircle` (deny) |
+| Icon size | 24px |
+| SVG fill | `#3CB179` (allow) / `#ED4B5C` (deny) |
+| Hover | `theme.palette.action.hover` background |
+| Tooltip | State label ("Allow" / "Deny") |
+| State cycle | `allow → deny → allow` (binary toggle via `valueCycle` map) |
+
+#### Data Scope Toggle Chip
+
+A `Chip` that toggles between "Own" and "All" data scope.
+
+| Property | Value |
+|----------|-------|
+| Size | `small` |
+| Min width | 68px |
+| Border radius | 16px |
+| Selected ("All") | `backgroundColor: primary.main`, `color: common.white`, icon: `Groups2RoundedIcon` |
+| Unselected ("Own") | `backgroundColor: transparent`, `border: 1px solid grey[300]`, icon: `PersonRoundedIcon` |
+| Hover | `primary.dark` (selected) / `action.hover` (unselected) |
+
+#### Standard Permission Columns
+
+```
+create | edit | delete | review
+```
+
+Each column uses the same toggle cell renderer. The `view` column is currently disabled (commented out) and uses the Data Scope chip instead.
+
+#### Add Roles Drawer
+
+Uses `CustomDrawer` (right-anchored) with an `Autocomplete` multi-select for adding roles from a predefined list. On apply, new roles are appended with default permissions (`deny` for all except `view: allow`).
+
+### 9.7 Field Visibility Matrix Pattern
+
+A per-role, per-status field access matrix with three states. Used to control which fields are editable, read-only, or hidden based on the ticket's workflow status and the user's role.
+
+**Reference implementation:** `src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/TicketRulesFieldsWithFilters.tsx`
+
+#### Types
+
+```typescript
+type StatusKey = 'draft' | 'inProgress' | 'qcReview' | 'correction' | 'approved' | 'completed';
+type FieldAccessValue = 'edit' | 'readOnly' | 'hidden';
+```
+
+#### Layout
+
+| Element | Specification |
+|---------|--------------|
+| Role selector | Dropdown at top to filter by role |
+| Field name column | First column listing all configurable fields |
+| Status columns | One column per workflow status, each with a colored dot indicator in the header |
+| Cell interaction | Click to cycle: `edit → readOnly → hidden → edit` |
+
+#### Tri-State Cell Icons
+
+| State | Icon | Color |
+|-------|------|-------|
+| Edit | `EditOutlinedIcon` (MUI) | Theme text color |
+| Read-only | `LockOutlinedIcon` (MUI) | `warning.main` |
+| Hidden | `VisibilityOffOutlinedIcon` (MUI) | `error.main` |
+
+#### Status Column Header Dots
+
+Each status column header includes a small colored circle (`8px` diameter) using the Workflow Status Dot Colors defined in §1.4.
+
+### 9.8 Chip-Based Section Navigation
+
+A navigation pattern using MUI `Chip` components as tab selectors. Used as a sub-navigation within tab panels (e.g., within the "Permissions" tab to switch between "Access Control", "Field Visibility", and "Section Control").
+
+**Reference implementation:** `src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/TicketRulesTabs.tsx`
+
+| Property | Value |
+|----------|-------|
+| Component | MUI `Chip` |
+| Size | `small` |
+| Height | 36px |
+| Padding | `px: 2`, `py: 1` |
+| Border radius | 20px |
+| Text transform | `uppercase` |
+| Font weight | 600 (selected) / 400 (unselected) |
+| Selected state | `variant: 'filled'`, `backgroundColor: primary.main`, `color: common.white` |
+| Unselected state | `variant: 'outlined'`, `backgroundColor: transparent`, `color: text.secondary`, `borderColor: grey[300]` |
+| Hover (selected) | `primary.dark` |
+| Hover (unselected) | `action.hover` |
+| Spacing | `spacing={2}` between chips, rendered in a `Stack direction='row'` |
+
+#### When to Use
+
+Use chip-based section navigation **within** a tab panel to provide a secondary level of sub-navigation. Do not replace primary tabs (`MUI Tabs`) with this pattern -- chips are for sub-sections only.
+
+```tsx
+const sections = [
+  { value: 'permissions', label: 'Access Control' },
+  { value: 'field-visibility', label: 'Field Visibility' },
+  { value: 'sections', label: 'Section Control' },
+] as const;
+```
+
+### 9.9 Section-Based Form Builder Pattern
+
+A JIRA-style field bank and form configuration UI where fields are organized into collapsible, drag-reorderable sections. Each section contains a list of fields that can be added, removed, reordered, and configured.
+
+**Reference implementation:** `src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/TicketFormJIRAStyle.tsx`
+
+#### Section Structure
+
+| Element | Specification |
+|---------|--------------|
+| Section card | `Card` with collapsible content |
+| Section header | Section name + toggle icons (`faChevronUp` / `faChevronDown`) + actions menu |
+| Drag handle | `faGripDotsVertical` (FontAwesome Pro regular) |
+| Actions menu | `faEllipsisVertical` icon button (34px width) → clone, delete, edit options |
+| Section toggles | `isRepeatable` (boolean), `showInSummary` (boolean) |
+
+#### Field Type Icon Mapping
+
+A standardized mapping from data types to FontAwesome icons used in field bank UIs, custom field drawers, and form configuration panels.
+
+| Data Type | Icon | FontAwesome Package |
+|-----------|------|---------------------|
+| Text | `faEdit` | `pro-light` |
+| Paragraph | `faNoteSticky` | `pro-regular` |
+| Date | `faCalendar` | `pro-light` |
+| Date-Time | `faClock` | `pro-light` |
+| Dropdown | `faList` | `pro-light` |
+| Image | `faImage` | `pro-light` |
+| Document | `faFile` | `pro-light` |
+| Whole Number | `faInputNumeric` | `pro-light` |
+| Decimal | `faInputNumeric` | `pro-light` |
+| Phone Number | `faMobileScreen` | `pro-light` |
+| Email | `faEnvelope` | `pro-light` |
+| Barcode | `faBarcode` | `pro-regular` |
+| User / Assignee | `faUser` | `pro-light` |
+| Location | `faMapMarkerAlt` | `pro-light` |
+
+These icons are also used in the `EntityCustomFields` component (`customFields.tsx`) and `TemplateFieldsMulti` (`templateFieldsMulti.tsx`).
+
+#### Custom Field Drawer
+
+Uses `CustomDrawer` (right-anchored) for adding/editing fields. Drawer content includes:
+
+1. Field name (`TextField variant="filled"`)
+2. Field type selector (dropdown with icons from the mapping above)
+3. Required toggle (`Switch`)
+4. Dropdown options editor (when type is Dropdown) with add/remove/reorder
+
+#### ID Generation
+
+New fields and sections use `uuidv7()` (from the `uuidv7` package) for generating unique identifiers client-side before saving to the server.
+
+### 9.10 Workflow Status Management Pattern
+
+A Formik-based form for managing workflow statuses organized into status categories (e.g., "Not Started", "In Progress", "Done"). Each category is a collapsible accordion containing its statuses.
+
+**Reference implementation:** `src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/workflowStatus.tsx`
+
+#### Layout
+
+| Element | Specification |
+|---------|--------------|
+| Form library | Formik |
+| Category accordion | Collapsible card per status category |
+| Status item | Name + color dot + drag handle + actions menu |
+| Color picker | 9-color palette (see §1.4 Workflow Status Creation Palette) |
+| Duration tracking | Multi-select checkboxes for statuses that should track time spent |
+| Add status | Inline form at bottom of each category |
+| API service | `ticketStatusesApi` (bulk update with `StatusChange` diff tracking) |
+
+### 9.11 Workflow Transition Matrix Pattern
+
+A matrix or diagram view for defining allowed transitions between workflow statuses. Users configure which status-to-status transitions are permitted.
+
+**Reference implementation:** `src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/workflowTransition.tsx`
+
+#### View Toggle
+
+Uses `ToggleButtonGroup` to switch between two representations:
+
+| View | Icon | Description |
+|------|------|-------------|
+| Table / Matrix | `faTableRows` | Grid showing source statuses as rows, target statuses as columns, with checkboxes at intersections |
+| Diagram | `faDiagramProject` | Visual node-and-arrow representation of allowed transitions |
+
+#### Matrix View
+
+| Element | Specification |
+|---------|--------------|
+| Row headers | Source statuses (with color dots) |
+| Column headers | Target statuses (with color dots) |
+| Cell | `Checkbox` -- checked = transition allowed |
+| Diagonal | Disabled (a status cannot transition to itself) |
+| Save | Bulk update via `workflowTransitionsApi` with `TransitionChange` diff tracking |
+
+#### API Integration
+
+| Service | Method | Purpose |
+|---------|--------|---------|
+| `ticketStatusesApi` | `getStatusesByType()` | Fetch available statuses for the matrix axes |
+| `workflowTransitionsApi` | `getTransitions()` | Fetch current transition rules |
+| `workflowTransitionsApi` | `bulkUpdateTransitions()` | Save changes as a diff (added/removed transitions) |
 
 ---
 
