@@ -273,7 +273,6 @@ export function useWizardStream() {
     cancelRef.current?.cancel();
     forceNewAssistantRef.current = true;
     setIsStreaming(true);
-    setIsStepComplete(false);
     // Update performing action target to current step
     setPerformingAction((prev) => {
       const updated = prev ? { ...prev, target: stepLabel } : prev;
@@ -295,7 +294,6 @@ export function useWizardStream() {
     cancelRef.current?.cancel();
     setRenderedMsgs([]);
     setIsStreaming(true);
-    setIsStepComplete(false);
     setPerformingAction((prev) => {
       const updated = prev ? { ...prev, target: stepLabel } : prev;
       baseActionRef.current = updated;

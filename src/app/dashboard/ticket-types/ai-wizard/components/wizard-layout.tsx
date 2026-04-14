@@ -15,7 +15,7 @@ import { WIZARD_STEPS } from '../utils/wizard-data';
 import { useWizardStream } from '../hooks/use-wizard-stream';
 import WizardToolbar from './wizard-toolbar';
 import WizardContextPanel from './wizard-context-panel';
-import OrchestratorChat from '../../../orchestrator/components/orchestrator-chat';
+import OrchestratorChat, { type OrchestratorChatHandle } from '../../../orchestrator/components/orchestrator-chat';
 
 // ---------------------------------------------------------------------------
 // Reusable wizard layout
@@ -43,6 +43,8 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
   const [currentStep, setCurrentStep] = useState(0);
   const [panelOpen, setPanelOpen] = useState(!isMobile);
   const [skippedSteps, setSkippedSteps] = useState<Set<number>>(new Set());
+  const [chatInitiated, setChatInitiated] = useState(false);
+  const chatRef = useRef<OrchestratorChatHandle>(null);
 
   // Sub-step tracking (null when not inside a step with sub-steps)
   const [subStepState, setSubStepState] = useState<{
@@ -87,23 +89,58 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
 
   // ---- Helpers ------------------------------------------------------------
 
+  /** Returns a concise prompt to send to the chat agent for a given step/sub-step label. */
+  const getStepPrompt = useCallback((label: string): string => {
+    const prompts: Record<string, string> = {
+      'Type basics': 'Let\'s set up the type basics.',
+      'Fields': 'Configure the fields for this ticket type.',
+      'Forms': 'Set up forms for this ticket type.',
+      'Conditions': 'Configure form conditions.',
+      'Validations': 'Set up field validations.',
+      'Workflow': 'Configure the workflow.',
+      'Statuses': 'Define the statuses.',
+      'Transitions': 'Set up status transitions.',
+      'Permissions': 'Configure permissions.',
+      'Access Control': 'Set up access control rules.',
+      'Field Visibility': 'Configure field visibility rules.',
+      'Section Control': 'Set up section control rules.',
+      'Notifications': 'Configure notifications.',
+      'Review & Publish': 'Review and publish the ticket type.',
+    };
+    return prompts[label] ?? `Proceed to ${label}.`;
+  }, []);
+
+  const sendStepPrompt = useCallback((label: string) => {
+    chatRef.current?.sendMessage(getStepPrompt(label));
+  }, [getStepPrompt]);
+
+  const sendSkipPrompt = useCallback((label: string) => {
+    chatRef.current?.sendMessage(`Skip ${label} and move to the next step.`);
+  }, []);
+
+  const sendSkipAllPrompt = useCallback((targetLabel: string) => {
+    chatRef.current?.sendMessage(`Skip all remaining steps and go to ${targetLabel}.`);
+  }, []);
+
   const advanceToNextMainStep = useCallback(() => {
     if (currentStep < WIZARD_STEPS.length - 1) {
       const next = currentStep + 1;
       setCurrentStep(next);
       setSubStepState(null);
       userScrolledRef.current = false;
+      sendStepPrompt(WIZARD_STEPS[next].label);
       playStep(WIZARD_STEPS[next].chat, WIZARD_STEPS[next].label);
     }
-  }, [currentStep, playStep]);
+  }, [currentStep, playStep, sendStepPrompt]);
 
   const enterSubSteps = useCallback((stepIndex: number) => {
     const subs = WIZARD_STEPS[stepIndex].subSteps;
     if (!subs || subs.length === 0) return;
     setSubStepState({ parentIndex: stepIndex, current: 0, skipped: new Set(), expanded: true });
     userScrolledRef.current = false;
+    sendStepPrompt(subs[0].label);
     playStep(subs[0].chat, subs[0].label);
-  }, [playStep]);
+  }, [playStep, sendStepPrompt]);
 
   // ---- Navigation ---------------------------------------------------------
 
@@ -114,6 +151,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       if (nextSub < subSteps.length) {
         setSubStepState((prev) => prev ? { ...prev, current: nextSub } : prev);
         userScrolledRef.current = false;
+        sendStepPrompt(subSteps[nextSub].label);
         playStep(subSteps[nextSub].chat, subSteps[nextSub].label);
       } else {
         // All sub-steps done → advance to next main step
@@ -127,17 +165,20 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       const next = currentStep + 1;
       setCurrentStep(next);
       userScrolledRef.current = false;
+      sendStepPrompt(WIZARD_STEPS[next].label);
       playStep(WIZARD_STEPS[next].chat, WIZARD_STEPS[next].label);
     }
-  }, [currentStep, step, subSteps, inSubSteps, subStepState, isStepComplete, playStep, advanceToNextMainStep, enterSubSteps]);
+  }, [currentStep, step, subSteps, inSubSteps, subStepState, isStepComplete, playStep, advanceToNextMainStep, enterSubSteps, sendStepPrompt]);
 
   const skipStep = useCallback(() => {
     if (inSubSteps && subSteps && subStepState) {
       // Inside sub-steps: skip current sub-step, move to next
+      const skippedLabel = subSteps[subStepState.current]?.label ?? step.label;
       const newSkippedSubs = new Set(subStepState.skipped);
       newSkippedSubs.add(subStepState.current);
       const nextSub = subStepState.current + 1;
       if (nextSub < subSteps.length) {
+        sendSkipPrompt(skippedLabel);
         setSubStepState({ ...subStepState, current: nextSub, skipped: newSkippedSubs });
         userScrolledRef.current = false;
         playStep(subSteps[nextSub].chat, subSteps[nextSub].label);
@@ -147,11 +188,13 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
         if (allSkipped) {
           setSkippedSteps((prev) => new Set(prev).add(currentStep));
         }
+        sendSkipPrompt(skippedLabel);
         setSubStepState(null);
         advanceToNextMainStep();
       }
     } else {
       // Main step skip — mark current as skipped, move to next
+      sendSkipPrompt(step.label);
       const newSkipped = new Set(skippedSteps);
       newSkipped.add(currentStep);
       const next = Math.min(currentStep + 1, WIZARD_STEPS.length - 1);
@@ -161,11 +204,15 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       userScrolledRef.current = false;
       playStep(WIZARD_STEPS[next].chat, WIZARD_STEPS[next].label);
     }
-  }, [currentStep, skippedSteps, inSubSteps, subSteps, subStepState, playStep, advanceToNextMainStep]);
+  }, [currentStep, step, skippedSteps, inSubSteps, subSteps, subStepState, playStep, advanceToNextMainStep, sendSkipPrompt]);
 
   const skipAll = useCallback(() => {
     if (inSubSteps && subSteps && subStepState) {
       // Inside sub-steps: skip all remaining sub-steps, exit to next main step
+      const nextMainLabel = currentStep < WIZARD_STEPS.length - 1
+        ? WIZARD_STEPS[currentStep + 1].label
+        : WIZARD_STEPS[WIZARD_STEPS.length - 1].label;
+      sendSkipAllPrompt(nextMainLabel);
       const newSkippedSubs = new Set(subStepState.skipped);
       for (let i = subStepState.current; i < subSteps.length; i++) {
         newSkippedSubs.add(i);
@@ -180,6 +227,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     } else {
       // Main step skip all
       const last = WIZARD_STEPS.length - 1;
+      sendSkipAllPrompt(WIZARD_STEPS[last].label);
       const newSkipped = new Set(skippedSteps);
       if (!isStepComplete) newSkipped.add(currentStep);
       for (let i = currentStep + 1; i < last; i++) {
@@ -191,7 +239,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       userScrolledRef.current = false;
       playStep(WIZARD_STEPS[last].chat, WIZARD_STEPS[last].label);
     }
-  }, [currentStep, skippedSteps, isStepComplete, inSubSteps, subSteps, subStepState, playStep, advanceToNextMainStep]);
+  }, [currentStep, skippedSteps, isStepComplete, inSubSteps, subSteps, subStepState, playStep, advanceToNextMainStep, sendSkipAllPrompt]);
 
   /** Incrementing key forces OrchestratorChat to remount and reset all internal state. */
   const [chatResetKey, bumpChatResetKey] = useReducer((c: number) => c + 1, 0);
@@ -257,6 +305,8 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
             { label: 'Create new ticket type', value: 'create' },
             { label: 'Edit existing ticket type', value: 'edit' },
           ]}
+          chatRef={chatRef}
+          onUserInteract={() => setChatInitiated(true)}
           beforeInput={
             <Stack
               direction="row"
@@ -298,8 +348,8 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
                   </Button>
                 </>
               )}
-              {/* Continue / Done — only when step is complete */}
-              {isStepComplete && (
+              {/* Continue / Done — only when step is complete and user has interacted */}
+              {isStepComplete && chatInitiated && (
                 <Button
                   size="small"
                   variant="contained"

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useEffect, useCallback, useState } from 'react';
+import React, { useRef, useEffect, useCallback, useState, useImperativeHandle } from 'react';
 import { Box, Typography, Button, alpha, useTheme, useMediaQuery } from '@mui/material';
 import { useOrchestratorChat } from '../hooks/use-orchestrator-chat';
 import type { ChatMessage, ChatMode } from '../types/orchestrator';
@@ -20,6 +20,10 @@ export interface InitialAction {
   value: string;
 }
 
+export interface OrchestratorChatHandle {
+  sendMessage: (text: string) => void;
+}
+
 export interface OrchestratorChatProps {
   /** Fixed initial mode. Default: 'chat'. */
   initialMode?: ChatMode;
@@ -37,6 +41,10 @@ export interface OrchestratorChatProps {
   initialActions?: InitialAction[];
   /** Content rendered between messages and the prompt input (e.g. navigation buttons). */
   beforeInput?: React.ReactNode;
+  /** Called when the user sends a message or clicks an initial action. */
+  onUserInteract?: () => void;
+  /** Ref exposing sendMessage so parent can programmatically send messages. */
+  chatRef?: React.Ref<OrchestratorChatHandle>;
   /** Render a close button in the toolbar when provided. */
   onClose?: () => void;
   /** Container height. Default: '100%'. */
@@ -58,6 +66,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   initialAssistantMessage,
   initialActions,
   beforeInput,
+  onUserInteract,
+  chatRef,
   onClose,
   height = '100%',
   background = 'transparent',
@@ -87,6 +97,9 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     loadChat,
   } = useOrchestratorChat({ initialMode, initialAssistantMessage });
 
+  // ---- Expose sendMessage to parent via ref ---------------------------------
+  useImperativeHandle(chatRef, () => ({ sendMessage }), [sendMessage]);
+
   // ---- Initial actions state -----------------------------------------------
 
   const [initialActionsUsed, setInitialActionsUsed] = useState(false);
@@ -98,8 +111,9 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     (action: InitialAction) => {
       setInitialActionsUsed(true);
       sendMessage(action.label);
+      onUserInteract?.();
     },
-    [sendMessage],
+    [sendMessage, onUserInteract],
   );
 
   // ---- History state (only when showHistory is true) ----------------------
@@ -174,8 +188,9 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     (text: string) => {
       userScrolledRef.current = false;
       sendMessage(text);
+      onUserInteract?.();
     },
-    [sendMessage],
+    [sendMessage, onUserInteract],
   );
 
   // ---- Derived ------------------------------------------------------------

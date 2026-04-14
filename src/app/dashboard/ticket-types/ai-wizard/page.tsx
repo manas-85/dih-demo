@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { Box, Breadcrumbs, Link, Stack, useTheme, useMediaQuery } from '@mui/material';
+import { useRouter } from 'next/navigation';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { RouterLink } from '@/components/router-link';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -22,6 +23,11 @@ export default function AIWizardPage() {
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const bgGradient = getHeroGradient(theme);
+  const router = useRouter();
+
+  const handleDone = useCallback(() => {
+    router.push(paths.dashboard.configuration.ticket.index);
+  }, [router]);
 
   useEffect(() => {
     if (isMounted()) {
@@ -70,7 +76,7 @@ export default function AIWizardPage() {
         // background: bgGradient,
       }}
     >
-      <WizardLayout theme={theme} isMobile={isMobile} />
+      <WizardLayout theme={theme} isMobile={isMobile} onDone={handleDone} />
     </Box>
   );
 }
