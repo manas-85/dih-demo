@@ -40,6 +40,7 @@ import { Scrollbar } from '@/components/scrollbar';
 import { useUI } from '@/lib/hooks/use-ui';
 import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
+import { indigo } from 'src/theme/colors';
 import { accessControlApi } from '@/app/api/ticket-types/access-control';
 import { RuleType, CreateTicketTypeRuleRequest, UpdateTicketTypeRuleRequest } from '@/types/ticket-type-rules';
 import type { TicketTypeRule } from '@/types/ticket-type-rules';
@@ -96,6 +97,91 @@ const getValueChipStyles = (value: AccessValue) => VALUE_STYLES[value];
 
 const getDataScopeChipIcon = (scope: string) => (scope === 'All' ? AllScopeIcon : OwnScopeIcon);
 
+const ACCESS_PILL_SX = {
+  allow: {
+    width: 28,
+    height: 28,
+    '& svg path': { fill: theme => theme.palette.success.main },
+    '&:hover': { backgroundColor: 'action.hover' },
+  },
+  deny: {
+    width: 28,
+    height: 28,
+    '& svg path': { fill: theme => theme.palette.error.main },
+    '&:hover': { backgroundColor: 'action.hover' },
+  },
+} as const;
+
+const DRAFT_PERMISSION_SX = {
+  allow: {
+    width: 28,
+    height: 28,
+    color: VALUE_STYLES.allow.color,
+    backgroundColor: VALUE_STYLES.allow.backgroundColor,
+    border: `1px solid ${VALUE_STYLES.allow.borderColor}`,
+    '&:hover': { backgroundColor: VALUE_STYLES.allow.backgroundColor },
+  },
+  deny: {
+    width: 28,
+    height: 28,
+    color: VALUE_STYLES.deny.color,
+    backgroundColor: VALUE_STYLES.deny.backgroundColor,
+    border: `1px solid ${VALUE_STYLES.deny.borderColor}`,
+    '&:hover': { backgroundColor: VALUE_STYLES.deny.backgroundColor },
+  },
+} as const;
+
+const DATA_SCOPE_CHIP_SX = {
+  all: {
+    minWidth: 68,
+    borderRadius: '16px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    color: 'common.white',
+    '& .MuiChip-icon': { color: 'common.white' },
+    backgroundColor: 'primary.main',
+    border: theme => `1px solid ${theme.palette.primary.main}`,
+    '&:hover': { backgroundColor: 'primary.dark' },
+  },
+  own: {
+    minWidth: 68,
+    borderRadius: '16px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    color: 'text.primary',
+    '& .MuiChip-icon': { color: 'text.primary' },
+    backgroundColor: 'transparent',
+    border: theme => `1px solid ${theme.palette.grey[300]}`,
+    '&:hover': { backgroundColor: 'action.hover' },
+  },
+} as const;
+
+const PUBLISH_DIALOG_PAPER_SX = {
+  borderRadius: 3,
+  minWidth: 400,
+  maxWidth: 460,
+  p: 4,
+  textAlign: 'center' as const,
+};
+
+const PUBLISH_DIALOG_CONTENT_SX = {
+  display: 'flex',
+  flexDirection: 'column' as const,
+  alignItems: 'center',
+  gap: 2.5,
+  p: 0,
+};
+
+const PUBLISH_ICON_BOX_SX = {
+  width: 72,
+  height: 72,
+  borderRadius: '16px',
+  backgroundColor: 'primary.main',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+};
+
 // Mapping: UI permission field ↔ API permission type
 // UI "Review" column maps to API "view" permission
 const uiToApiPermission: Record<string, string> = { create: 'create', edit: 'edit', delete: 'delete', review: 'view' };
@@ -147,7 +233,6 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
   const [roles, setRoles] = useState<RoleDTO[]>([]);
   const [isLoadingRoles, setIsLoadingRoles] = useState(false);
   const [rolesError, setRolesError] = useState<string | null>(null);
-  const [assignedUsers, setAssignedUsers] = useState<string[]>([]);
   const [isAddRolesDrawerOpen, setIsAddRolesDrawerOpen] = useState(false);
   const [selectedRolesToAdd, setSelectedRolesToAdd] = useState<string[]>([]);
   const [activeRoleId, setActiveRoleId] = useState<string | null>(null);
@@ -167,6 +252,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
   const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null);
   const savedRuleIdsRef = useRef<Set<string>>(new Set());
   const savedRulesSnapshotRef = useRef<Map<string, string>>(new Map());
+  const hoveredRowRef = useRef<HTMLElement | null>(null);
   const isMountedRef = useRef(true);
   useEffect(() => {
     isMountedRef.current = true;
@@ -176,95 +262,9 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
   }, []);
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1201));
-  const showPagination = true;
   const loading = useLoadingDelay(1000);
   const isDark = theme.palette.mode === 'dark';
   const { filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl, isFilterActive, setFilterActive } = useFilterPanel();
-
-  const draftPermissionSx = useMemo(
-    () => ({
-      allow: {
-        width: 28,
-        height: 28,
-        color: VALUE_STYLES.allow.color,
-        backgroundColor: VALUE_STYLES.allow.backgroundColor,
-        border: `1px solid ${VALUE_STYLES.allow.borderColor}`,
-        '&:hover': { backgroundColor: VALUE_STYLES.allow.backgroundColor },
-      },
-      deny: {
-        width: 28,
-        height: 28,
-        color: VALUE_STYLES.deny.color,
-        backgroundColor: VALUE_STYLES.deny.backgroundColor,
-        border: `1px solid ${VALUE_STYLES.deny.borderColor}`,
-        '&:hover': { backgroundColor: VALUE_STYLES.deny.backgroundColor },
-      },
-    }),
-    []
-  );
-
-  const dataScopeChipSx = useMemo(
-    () => ({
-      all: {
-        minWidth: 68,
-        borderRadius: '16px',
-        fontWeight: 600,
-        cursor: 'pointer',
-        color: 'common.white',
-        '& .MuiChip-icon': { color: 'common.white' },
-        backgroundColor: 'primary.main',
-        border: theme => `1px solid ${theme.palette.primary.main}`,
-        '&:hover': { backgroundColor: 'primary.dark' },
-      },
-      own: {
-        minWidth: 68,
-        borderRadius: '16px',
-        fontWeight: 600,
-        cursor: 'pointer',
-        color: 'text.primary',
-        '& .MuiChip-icon': { color: 'text.primary' },
-        backgroundColor: 'transparent',
-        border: theme => `1px solid ${theme.palette.grey[300]}`,
-        '&:hover': { backgroundColor: 'action.hover' },
-      },
-    }),
-    []
-  );
-
-  const publishDialogPaperSx = useMemo(
-    () => ({
-      borderRadius: 3,
-      minWidth: 400,
-      maxWidth: 460,
-      p: 4,
-      textAlign: 'center' as const,
-    }),
-    []
-  );
-
-  const publishDialogContentSx = useMemo(
-    () => ({
-      display: 'flex',
-      flexDirection: 'column' as const,
-      alignItems: 'center',
-      gap: 2.5,
-      p: 0,
-    }),
-    []
-  );
-
-  const publishIconBoxSx = useMemo(
-    () => ({
-      width: 72,
-      height: 72,
-      borderRadius: '16px',
-      backgroundColor: 'primary.main',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-    }),
-    []
-  );
 
   const progressBarSx = useMemo(
     () => ({
@@ -274,6 +274,28 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
       '& .MuiLinearProgress-bar': { borderRadius: 4 },
     }),
     [isDark]
+  );
+
+  const dataGridSx = useMemo(
+    () => ({
+      ...dataGridStylesListView,
+      '& .MuiDataGrid-cell--pinnedRight': {
+        backgroundColor: isDark ? 'neutral.900' : 'common.white',
+        outline: 'transparent',
+      },
+      '& .MuiDataGrid-row:hover, & .MuiDataGrid-row.Mui-hovered': {
+        backgroundColor: `${isDark ? theme.palette.neutral![800] : indigo.lightest} !important`,
+
+        '& .MuiDataGrid-cell--pinnedRight': {
+          backgroundColor: `${isDark ? theme.palette.neutral![800] : indigo.lightest} !important`,
+        },
+      },
+      '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
+        backgroundColor: isDark ? theme.palette.neutral![900] : theme.palette.neutral![100],
+        outline: 'transparent',
+      },
+    }),
+    [isDark, theme]
   );
 
   const fetchRules = useCallback(async () => {
@@ -482,24 +504,21 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
   const handleActionsMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>, roleId: string) => {
     setActionsAnchorEl(event.currentTarget);
     setSelectedActionRoleId(roleId);
-    const currentRow = document.querySelector('[data-id="' + roleId + '"]');
-    setTimeout(() => {
-      if (currentRow) {
-        currentRow.classList.add('Mui-hovered');
-      }
-    }, 0);
+    const row = (event.currentTarget as HTMLElement).closest<HTMLElement>('.MuiDataGrid-row');
+    if (row) {
+      row.classList.add('Mui-hovered');
+      hoveredRowRef.current = row;
+    }
   }, []);
 
   const handleActionsMenuClose = useCallback(() => {
-    if (selectedActionRoleId) {
-      const currentRow = document.querySelector('[data-id="' + selectedActionRoleId + '"]');
-      if (currentRow) {
-        currentRow.classList.remove('Mui-hovered');
-      }
+    if (hoveredRowRef.current) {
+      hoveredRowRef.current.classList.remove('Mui-hovered');
+      hoveredRowRef.current = null;
     }
     setActionsAnchorEl(null);
     setSelectedActionRoleId(null);
-  }, [selectedActionRoleId]);
+  }, []);
 
   const handleDeleteRule = async (roleId: string) => {
     setIsDeleting(true);
@@ -724,12 +743,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
           <IconButton
             size='small'
             onClick={() => handlePermissionCellToggle(roleId, field)}
-            sx={theme => ({
-              width: 28,
-              height: 28,
-              '& svg path': { fill: theme.palette[value === 'allow' ? 'success' : 'error'].main },
-              '&:hover': { backgroundColor: 'action.hover' },
-            })}
+            sx={ACCESS_PILL_SX[value]}
           >
             {config.icon}
           </IconButton>
@@ -764,7 +778,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
               icon={getDataScopeChipIcon(params.row.dataScope)}
               label={params.row.dataScope}
               onClick={() => handleDataScopeToggle(params.row.roleId)}
-              sx={params.row.dataScope === 'All' ? dataScopeChipSx.all : dataScopeChipSx.own}
+              sx={params.row.dataScope === 'All' ? DATA_SCOPE_CHIP_SX.all : DATA_SCOPE_CHIP_SX.own}
             />
           </Tooltip>
         ),
@@ -824,26 +838,9 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                     getRowId={row => row.roleId}
                     columns={ruleColumns}
                     density={density}
-                    sx={{
-                      ...dataGridStylesListView,
-                      '& .MuiDataGrid-cell--pinnedRight': {
-                        backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '#fff !important',
-                        outline: 'transparent',
-                      },
-                      '& .MuiDataGrid-row:hover': {
-                        backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
-
-                        '& .MuiDataGrid-cell--pinnedRight': {
-                          backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
-                        },
-                      },
-                      '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
-                        backgroundColor: theme.palette.mode === 'dark' ? '#0b0f19' : '#f3f4f6',
-                        outline: 'transparent',
-                      },
-                    }}
+                    sx={dataGridSx}
                     onDensityChange={newDensity => setDensity(newDensity)}
-                    pagination={showPagination}
+                    pagination
                     disableRowSelectionOnClick
                     disableAggregation
                     disableRowGrouping
@@ -1027,7 +1024,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                             <Stack key={key} direction='row' alignItems='center' justifyContent='space-between'>
                               <Typography variant='body2'>{key}</Typography>
                               <Tooltip title={config.label}>
-                                <IconButton size='small' onClick={() => handleDraftPermissionToggle(key)} sx={draftPermissionSx[draftRole[key]]}>
+                                <IconButton size='small' onClick={() => handleDraftPermissionToggle(key)} sx={DRAFT_PERMISSION_SX[draftRole[key]]}>
                                   {config.icon}
                                 </IconButton>
                               </Tooltip>
@@ -1073,21 +1070,6 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                   </Card>
                 </Stack>
 
-                <Stack spacing={1}>
-                  <Typography variant='subtitle1' sx={{ mb: 1, px: 0.5, mt: 2 }}>
-                    Assigned Users
-                  </Typography>
-                  <Autocomplete
-                    multiple
-                    size='small'
-                    sx={{ '& .MuiFilledInput-root': { pb: 1.5, pt: 1.5 } }}
-                    options={assignedUsers}
-                    value={assignedUsers}
-                    onChange={(_, value) => setAssignedUsers(value)}
-                    filterSelectedOptions
-                    renderInput={params => <TextField {...params} placeholder='Select users' />}
-                  />
-                </Stack>
               </Scrollbar>
 
               <Stack
@@ -1148,9 +1130,9 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         Button2={handlePublish}
       />
 
-      <Dialog open={isPublishing} PaperProps={{ sx: publishDialogPaperSx }}>
-        <DialogContent sx={publishDialogContentSx}>
-          <Box sx={publishIconBoxSx}>
+      <Dialog open={isPublishing} PaperProps={{ sx: PUBLISH_DIALOG_PAPER_SX }}>
+        <DialogContent sx={PUBLISH_DIALOG_CONTENT_SX}>
+          <Box sx={PUBLISH_ICON_BOX_SX}>
             <FontAwesomeIcon icon={faCloudArrowUp} style={{ fontSize: 32, color: 'white' }} />
           </Box>
           <Typography variant='h6' fontWeight={700}>
