@@ -43,7 +43,6 @@ import SvgIcon from '@mui/icons-material/EditOutlined';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Skeleton } from '@mui/material';
 import { TicketRulesPermission } from './TicketRulesPermission';
-import { TicketRulesFieldsVisibility } from './TicketRulesFields';
 import { TicketRulesFieldsVisibilityWithFilters } from './TicketRulesFieldsWithFilters';
 
 interface TicketRulesTabsProps {
@@ -163,10 +162,13 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
     setSelectedSection(section);
   };
 
-  const handlePermissionsDirtyChange = useCallback((dirty: boolean) => {
-    setIsPermissionsDirty(dirty);
-    onDirtyChange?.(dirty);
-  }, [onDirtyChange]);
+  const handlePermissionsDirtyChange = useCallback(
+    (dirty: boolean) => {
+      setIsPermissionsDirty(dirty);
+      onDirtyChange?.(dirty);
+    },
+    [onDirtyChange]
+  );
 
   const openRoleEditor = (roleName: string) => {
     const role = rules.find(item => item.role === roleName);

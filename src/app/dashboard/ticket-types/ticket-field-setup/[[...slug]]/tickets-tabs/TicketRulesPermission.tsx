@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+'use client';
+
+import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 // MUI components
@@ -23,7 +25,7 @@ import Grid from '@mui/material/Unstable_Grid2';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import type { GridColDef } from '@mui/x-data-grid';
-import { GridDensity } from '@mui/x-data-grid';
+import type { GridDensity } from '@mui/x-data-grid';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import Groups2RoundedIcon from '@mui/icons-material/Groups2Rounded';
 
@@ -213,6 +215,12 @@ const DATAGRID_INITIAL_STATE = {
   },
 };
 
+const GRID_WRAPPER_SX = { margin: '0 auto' };
+const CARD_SX = { mt: '16px !important' };
+const EMPTY_STATE_CARD_SX = { borderRadius: 2, mt: 2, height: 'calc(100vh - 176px)', display: 'flex', alignItems: 'center', justifyContent: 'center' };
+const AUTOCOMPLETE_SX = { '& .MuiFilledInput-root': { paddingBottom: '12px !important', paddingTop: '12px !important' } };
+const DRAWER_FOOTER_SX = { mt: 'auto', pt: 1.5, borderTop: (theme: any) => `1px solid ${theme.palette.divider}` };
+
 // Mapping: UI permission field ↔ API permission type
 // UI "Review" column maps to API "view" permission
 const uiToApiPermission: Record<string, string> = { create: 'create', edit: 'edit', delete: 'delete', review: 'view' };
@@ -289,6 +297,13 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
   const loading = useLoadingDelay(1000);
   const isDark = theme.palette.mode === 'dark';
   const { filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl, isFilterActive, setFilterActive } = useFilterPanel();
+  const componentAbortRef = useRef<AbortController>(new AbortController());
+  useEffect(() => {
+    const controller = componentAbortRef.current;
+    return () => controller.abort();
+  }, []);
+
+  const rolesMap = useMemo(() => new Map(roles.map(r => [r.id, r.name])), [roles]);
 
   const progressBarSx = useMemo(
     () => ({
@@ -330,30 +345,33 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
     [isDark, theme]
   );
 
-  const fetchRules = useCallback(async (signal?: AbortSignal) => {
-    if (!ticketTypeId) return;
+  const fetchRules = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!ticketTypeId) return;
 
-    setIsLoadingRules(true);
-    setRulesError(null);
+      setIsLoadingRules(true);
+      setRulesError(null);
 
-    try {
-      const response = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Rbac.toString() });
-      if (signal?.aborted) return;
+      try {
+        const response = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Rbac.toString() });
+        if (signal?.aborted) return;
 
-      const data = normalizeRulesResponse(response);
-      savedRuleIdsRef.current = new Set(data.map(r => r.id));
-      savedRulesSnapshotRef.current = new Map(data.map((r: TicketTypeRule) => [r.id, snapshotRule(r)]));
-      setRules(data);
-    } catch (error) {
-      if (signal?.aborted) return;
-      const message = error instanceof Error ? error.message : 'Failed to fetch ticket rules';
-      console.error('❌ Error fetching ticket rules:', error);
-      setRulesError(message);
-      showSnackbar('error', message);
-    } finally {
-      if (!signal?.aborted) setIsLoadingRules(false);
-    }
-  }, [ticketTypeId]);
+        const data = normalizeRulesResponse(response);
+        savedRuleIdsRef.current = new Set(data.map(r => r.id));
+        savedRulesSnapshotRef.current = new Map(data.map((r: TicketTypeRule) => [r.id, snapshotRule(r)]));
+        setRules(data);
+      } catch (error) {
+        if (signal?.aborted) return;
+        const message = error instanceof Error ? error.message : 'Failed to fetch ticket rules';
+        console.error('❌ Error fetching ticket rules:', error);
+        setRulesError(message);
+        showSnackbar('error', message);
+      } finally {
+        if (!signal?.aborted) setIsLoadingRules(false);
+      }
+    },
+    [ticketTypeId]
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -400,9 +418,8 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
 
   // Build dynamic publish confirmation message
   const publishConfirmMessage = useMemo(() => {
-    if (roles.length === 0) return '';
+    if (rolesMap.size === 0) return '';
 
-    const rolesMap = new Map(roles.map(r => [r.id, r.name]));
     const newRoleNames: string[] = [];
     const updatedRoleNames: string[] = [];
 
@@ -431,7 +448,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
 
     if (parts.length === 0) return 'No changes to publish.';
     return `Are you sure you want to ${parts.join(' and ')} access control rule(s)? This action will create/update the rules in the system.`;
-  }, [rules, roles]);
+  }, [rules, rolesMap]);
 
   const publishSuccessMessage = useMemo(() => {
     const parts: string[] = [];
@@ -459,9 +476,8 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
 
   // Derive display rows from API-format rules + roles lookup
   const gridRows = useMemo<RoleRule[]>(() => {
-    if (roles.length === 0) return [];
+    if (rolesMap.size === 0) return [];
 
-    const rolesMap = new Map(roles.map(r => [r.id, r.name]));
     const grouped = new Map<string, TicketTypeRule[]>();
 
     for (const rule of rules) {
@@ -501,7 +517,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
     }
 
     return rows;
-  }, [rules, roles]);
+  }, [rules, rolesMap]);
 
   const closeRoleEditor = () => {
     setActiveRoleId(null);
@@ -539,7 +555,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
 
   const isActionsMenuOpen = Boolean(actionsAnchorEl);
 
-  const handleActionsMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>, roleId: string) => {
+  const handleActionsMenuOpen = useCallback((event: MouseEvent<HTMLElement>, roleId: string) => {
     setActionsAnchorEl(event.currentTarget);
     setSelectedActionRoleId(roleId);
     const row = (event.currentTarget as HTMLElement).closest<HTMLElement>('.MuiDataGrid-row');
@@ -696,8 +712,6 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
       let addedCount = 0;
       let updatedCount = 0;
 
-      const rolesMap = new Map(roles.map(r => [r.id, r.name]));
-
       // Build list of actionable rules (skip unchanged existing ones)
       const actionableRules = rules.filter(rule => !savedRuleIdsRef.current.has(rule.id) || isRuleModified(rule, savedRulesSnapshotRef.current));
 
@@ -765,7 +779,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
       setPublishedCount({ added: addedCount, updated: updatedCount });
       setIsSuccessDialogOpen(true);
       // Re-fetch to sync local state with backend, resetting dirty tracking
-      await fetchRules();
+      await fetchRules(componentAbortRef.current.signal);
     } catch (error) {
       console.error('❌ Error publishing rules:', error);
       showSnackbar('error', error instanceof Error ? error.message : 'Failed to publish rules. Please try again.');
@@ -779,11 +793,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
       const config = getValueChipStyles(value);
       return (
         <Tooltip title={config.label}>
-          <IconButton
-            size='small'
-            onClick={() => handlePermissionCellToggle(roleId, field)}
-            sx={ACCESS_PILL_SX[value]}
-          >
+          <IconButton size='small' onClick={() => handlePermissionCellToggle(roleId, field)} sx={ACCESS_PILL_SX[value]}>
             {config.icon}
           </IconButton>
         </Tooltip>
@@ -852,20 +862,37 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
     [loading, renderAccessPill, handleDataScopeToggle, handleActionsMenuOpen]
   );
 
+  if (rulesError || rolesError) {
+    return (
+      <Card sx={EMPTY_STATE_CARD_SX}>
+        <CardContent sx={{ p: 2 }}>
+          <Stack justifyContent='center' alignItems='center' gap={2}>
+            <Typography variant='h6' sx={{ color: 'error.main', fontWeight: 600 }}>
+              {rulesError || rolesError}
+            </Typography>
+            <Button
+              variant='contained'
+              onClick={() => {
+                const controller = new AbortController();
+                if (rulesError) fetchRules(controller.signal);
+                if (rolesError) fetchRoles(controller.signal);
+              }}
+            >
+              Retry
+            </Button>
+          </Stack>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <>
       {isLoadingRules || isLoadingRoles || gridRows.length > 0 ? (
         <Grid container spacing={0} mt={0}>
-          <Grid
-            xl={12}
-            lg={12}
-            md={12}
-            sx={{
-              margin: '0 auto',
-            }}
-          >
+          <Grid xl={12} lg={12} md={12} sx={GRID_WRAPPER_SX}>
             <Stack spacing={2}>
-              <Card sx={{ marginTop: '16px !important' }}>
+              <Card sx={CARD_SX}>
                 <div style={wrapperStyle}>
                   <StyledDataGrid
                     rows={gridRows}
@@ -873,7 +900,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                     columns={ruleColumns}
                     density={density}
                     sx={dataGridSx}
-                    onDensityChange={newDensity => setDensity(newDensity)}
+                    onDensityChange={setDensity}
                     pagination
                     disableRowSelectionOnClick
                     disableAggregation
@@ -919,13 +946,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                 </div>
               </Card>
               <Grid container spacing={0} mt={2}>
-                <Grid
-                  xl={12}
-                  md={12}
-                  sx={{
-                    margin: '0 auto',
-                  }}
-                >
+                <Grid xl={12} md={12} sx={GRID_WRAPPER_SX}>
                   <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
                     <Button
                       variant='text'
@@ -951,7 +972,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
           </Grid>
         </Grid>
       ) : (
-        <Card sx={{ borderRadius: 2, mt: 2, height: 'calc(100vh - 176px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Card sx={EMPTY_STATE_CARD_SX}>
           <CardContent sx={{ p: 2 }}>
             <Stack justifyContent='center' gap={2} width={'100%'}>
               <Box display='flex' alignItems='center' flexDirection='column' gap={2}>
@@ -959,7 +980,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                   <FontAwesomeIcon icon={faUsersMedical} size='3x' />
                 </Stack>
                 <Box display='flex' flexDirection='column' alignItems='center' gap={0.5}>
-                  <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: '600', fontSize: '1.25rem' }}>
+                  <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: 600 }}>
                     No roles added yet.
                   </Typography>
                   <Typography variant='h6' sx={{ color: 'text.secondary' }}>
@@ -996,7 +1017,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                   multiple
                   size='small'
                   loading={isLoadingRoles}
-                  sx={{ '& .MuiFilledInput-root': { paddingBottom: '12px !important;', paddingTop: '12px !important;' } }}
+                  sx={AUTOCOMPLETE_SX}
                   options={roles}
                   getOptionLabel={option => option.name}
                   value={roles.filter(role => selectedRolesToAdd.includes(role.id))}
@@ -1046,7 +1067,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                   <Card variant='outlined' sx={{ borderRadius: 2 }}>
                     <CardContent sx={{ p: 2 }}>
                       <Stack spacing={1.25}>
-                        {(['create', 'edit', 'delete', 'view', 'review'] as const).map(key => {
+                        {(['create', 'edit', 'delete', 'review'] as const).map(key => {
                           const config = getValueChipStyles(draftRole[key]);
                           return (
                             <Stack key={key} direction='row' alignItems='center' justifyContent='space-between'>
@@ -1085,19 +1106,9 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                     </CardContent>
                   </Card>
                 </Stack>
-
               </Scrollbar>
 
-              <Stack
-                direction='row'
-                spacing={1}
-                justifyContent='flex-end'
-                sx={{
-                  mt: 'auto',
-                  pt: 1.5,
-                  borderTop: theme => `1px solid ${theme.palette.divider}`,
-                }}
-              >
+              <Stack direction='row' spacing={1} justifyContent='flex-end' sx={DRAWER_FOOTER_SX}>
                 <Button size='small' variant='text' onClick={closeRoleEditor}>
                   Cancel
                 </Button>
