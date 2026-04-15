@@ -1,37 +1,43 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+// MUI components
+import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
-import Stack from '@mui/material/Stack';
-import Grid from '@mui/material/Unstable_Grid2';
-import Typography from '@mui/material/Typography';
-import Chip from '@mui/material/Chip';
+import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
 import IconButton from '@mui/material/IconButton';
-import Tooltip from '@mui/material/Tooltip';
+import LinearProgress from '@mui/material/LinearProgress';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
+import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import Autocomplete from '@mui/material/Autocomplete';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+import Grid from '@mui/material/Unstable_Grid2';
+import { useMediaQuery, useTheme } from '@mui/system';
+import { GridColDef, GridDensity } from '@mui/x-data-grid';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import Groups2RoundedIcon from '@mui/icons-material/Groups2Rounded';
+
+// Third-party
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faCheckCircle, faTimesCircle, faUsersMedical, faEllipsisStrokeVertical, faCloudArrowUp } from '@fortawesome/pro-light-svg-icons';
-import { useMediaQuery, useTheme } from '@mui/system';
-import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
-import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
+
+// Project
 import { dataGridStylesListView } from '@/custom-components/custom-datagridpro/dataGridStyles';
-import { GridColDef, GridDensity } from '@mui/x-data-grid';
 import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid } from '@/custom-components/reusable-functions/functions';
 import { CustomToolbar } from '@/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { useLoadingDelay, useFilterPanel } from '@/custom-hooks';
 import { Scrollbar } from '@/components/scrollbar';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Dialog from '@mui/material/Dialog';
-import DialogContent from '@mui/material/DialogContent';
-import LinearProgress from '@mui/material/LinearProgress';
-import Skeleton from '@mui/material/Skeleton';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { useRouter } from 'next/navigation';
+import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
+import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { accessControlApi } from '@/app/api/ticket-types/access-control';
 import { RuleType, TicketTypeRule, CreateTicketTypeRuleRequest, UpdateTicketTypeRuleRequest } from '@/types/ticket-type-rules';
 import { rolesApi } from '@/app/api/roles';
@@ -207,7 +213,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
     try {
       const response = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Rbac.toString() });
       if (!isMountedRef.current) return;
-      console.log('✅ Ticket rules fetched:', response);
+
       // Normalize: response may be an array directly or an object wrapping one (e.g. { rules: [...] } or { data: [...] })
       const data = Array.isArray(response)
         ? response
@@ -239,7 +245,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
     try {
       const data = await rolesApi.getRoles();
       if (!isMountedRef.current) return;
-      console.log('✅ Roles fetched:', data);
+
       setRoles(data);
     } catch (error) {
       if (!isMountedRef.current) return;
@@ -297,6 +303,13 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
     if (parts.length === 0) return 'No changes to publish.';
     return `Are you sure you want to ${parts.join(' and ')} access control rule(s)? This action will create/update the rules in the system.`;
   }, [rules, roles]);
+
+  const publishSuccessMessage = useMemo(() => {
+    const parts: string[] = [];
+    if (publishedCount.added > 0) parts.push(`${publishedCount.added} added`);
+    if (publishedCount.updated > 0) parts.push(`${publishedCount.updated} updated`);
+    return `${parts.join(' and ')} access control rule(s) have been successfully published.`;
+  }, [publishedCount]);
 
   // Notify parent of dirty state changes
   useEffect(() => {
@@ -393,24 +406,6 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
     );
 
     closeRoleEditor();
-  };
-
-  const handleCloneRule = (roleId: string) => {
-    const sourceRule = rules.find(rule => parseScope(rule.scope)?.roleId === roleId);
-    if (!sourceRule) return;
-
-    const nextPriority = Math.max(...rules.map(r => r.priority), 0) + 1;
-    setRules(prev => [
-      ...prev,
-      {
-        ...sourceRule,
-        id: crypto.randomUUID(),
-        scope: JSON.stringify({ roleId: crypto.randomUUID() }),
-        priority: nextPriority,
-        createdAt: new Date().toISOString(),
-        updatedAt: '',
-      },
-    ]);
   };
 
   const isActionsMenuOpen = Boolean(actionsAnchorEl);
@@ -636,7 +631,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         });
       }
 
-      console.log('✅ All rules published successfully');
+
       setPublishedCount({ added: addedCount, updated: updatedCount });
       setIsSuccessDialogOpen(true);
       // Re-fetch to sync local state with backend, resetting dirty tracking
@@ -755,82 +750,6 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
             }}
           >
             <Stack spacing={2}>
-              {/* <Stack>
-                <Grid container columnSpacing={2} rowSpacing={0}>
-                  <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
-                    <CustomWidgetCard
-                      widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                      showTitleAndValue={true}
-                      showAmount={true}
-                      title='Allowed'
-                      amount={String(summary.allow)}
-                      avatarIcon={faCheckCircle}
-                      showAvatarLeft={true}
-                      cardHeight='88px'
-                      avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                      avatarIconHeight={30}
-                      avatarIconWidth={30}
-                      iconColor='primary.main'
-                      showCardContent={false}
-                    />
-                  </Grid>
-
-                  <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
-                    <CustomWidgetCard
-                      widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                      showAvatarLeft={true}
-                      avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                      avatarIcon={faLock}
-                      avatarIconHeight={30}
-                      avatarIconWidth={30}
-                      iconColor='primary.main'
-                      showTitleAndValue={true}
-                      showCardContent={false}
-                      title='Read-only'
-                      showAmount={true}
-                      amount={String(summary.readonly)}
-                      cardHeight='88px'
-                    />
-                  </Grid>
-
-                  <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
-                    <CustomWidgetCard
-                      widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                      showAvatarLeft={true}
-                      avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                      avatarIcon={faTimesCircle}
-                      avatarIconHeight={30}
-                      avatarIconWidth={30}
-                      iconColor='primary.main'
-                      showTitleAndValue={true}
-                      showCardContent={false}
-                      title='Denied'
-                      showAmount={true}
-                      amount={String(summary.deny)}
-                      cardHeight='88px'
-                    />
-                  </Grid>
-
-                  <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
-                    <CustomWidgetCard
-                      widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                      showAvatarLeft={true}
-                      avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                      avatarIcon={faTriangleExclamation}
-                      avatarIconHeight={30}
-                      avatarIconWidth={30}
-                      iconColor='primary.main'
-                      showTitleAndValue={true}
-                      showCardContent={false}
-                      title='Conflicts'
-                      showAmount={true}
-                      amount={String(summary.conflicts)}
-                      cardHeight='88px'
-                    />
-                  </Grid>
-                </Grid>
-              </Stack> */}
-
               <Card sx={{ mt: '16px !important' }}>
                 <div
                   style={{
@@ -838,7 +757,6 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                     width: '100%',
                   }}
                 >
-                  {/* {JSON.stringify(rules)} */}
                   <StyledDataGrid
                     rows={gridRows}
                     getRowId={row => row.roleId}
@@ -1099,8 +1017,6 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                   <Typography variant='subtitle1' sx={{ mb: 1, px: 0.5, mt: '16px !important;' }}>
                     Assigned Users
                   </Typography>
-                  {/* <Card variant='outlined' sx={{ borderRadius: 2 }}>
-                    <CardContent sx={{ padding: '16px !important;' }}> */}
                   <Autocomplete
                     multiple
                     size='small'
@@ -1111,13 +1027,6 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                     filterSelectedOptions
                     renderInput={params => <TextField {...params} placeholder='Select users' />}
                   />
-                  {/* <Stack direction='row' spacing={0.75} flexWrap='wrap' useFlexGap>
-                        {assignedUsers.map(user => (
-                          <Chip key={user} size='small' label={user} onDelete={() => setAssignedUsers(prev => prev.filter(item => item !== user))} />
-                        ))}
-                      </Stack> */}
-                  {/* </CardContent>
-                  </Card> */}
                 </Stack>
               </Scrollbar>
 
@@ -1151,26 +1060,6 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
           'aria-labelledby': 'role-actions-menu',
         }}
       >
-        {/* <MenuItem
-          onClick={() => {
-            if (selectedActionRoleId) {
-              handleCloneRule(selectedActionRoleId);
-            }
-            handleActionsMenuClose();
-          }}
-        >
-          Clone
-        </MenuItem> */}
-        {/* <MenuItem
-          onClick={() => {
-            if (selectedActionRoleId) {
-              openRoleEditor(selectedActionRoleId);
-            }
-            handleActionsMenuClose();
-          }}
-        >
-          Edit
-        </MenuItem> */}
         <MenuItem
           onClick={() => {
             if (selectedActionRoleId) {
@@ -1232,12 +1121,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         icon={faCheckCircle}
         iconBackgroundColor='success.main'
         title='Rules Published'
-        content={(() => {
-          const parts: string[] = [];
-          if (publishedCount.added > 0) parts.push(`${publishedCount.added} added`);
-          if (publishedCount.updated > 0) parts.push(`${publishedCount.updated} updated`);
-          return `${parts.join(' and ')} access control rule(s) have been successfully published.`;
-        })()}
+        content={publishSuccessMessage}
         button1Text='OK'
         Button1={() => setIsSuccessDialogOpen(false)}
       />
