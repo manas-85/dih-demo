@@ -144,6 +144,8 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
   const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null);
   const savedRuleIdsRef = useRef<Set<string>>(new Set());
   const savedRulesSnapshotRef = useRef<Map<string, string>>(new Map());
+  const isMountedRef = useRef(true);
+  useEffect(() => { isMountedRef.current = true; return () => { isMountedRef.current = false; }; }, []);
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1201));
   const showPagination = true;
@@ -158,6 +160,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
 
     try {
       const response = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Rbac.toString() });
+      if (!isMountedRef.current) return;
       console.log('✅ Ticket rules fetched:', response);
       // Normalize: response may be an array directly or an object wrapping one (e.g. { rules: [...] } or { data: [...] })
       const data = Array.isArray(response)
@@ -173,10 +176,11 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
       );
       setRules(data);
     } catch (error) {
+      if (!isMountedRef.current) return;
       console.error('❌ Error fetching ticket rules:', error);
       setRulesError(error instanceof Error ? error.message : 'Failed to fetch ticket rules');
     } finally {
-      setIsLoadingRules(false);
+      if (isMountedRef.current) setIsLoadingRules(false);
     }
   }, [ticketTypeId]);
 
@@ -190,13 +194,15 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
 
     try {
       const data = await rolesApi.getRoles();
+      if (!isMountedRef.current) return;
       console.log('✅ Roles fetched:', data);
       setRoles(data);
     } catch (error) {
+      if (!isMountedRef.current) return;
       console.error('❌ Error fetching roles:', error);
       setRolesError(error instanceof Error ? error.message : 'Failed to fetch roles');
     } finally {
-      setIsLoadingRoles(false);
+      if (isMountedRef.current) setIsLoadingRoles(false);
     }
   }, []);
 
@@ -543,51 +549,62 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
 
       setPublishProgress({ current: 0, total: actionableRules.length, currentRoleName: '' });
 
-      for (let i = 0; i < actionableRules.length; i++) {
-        const rule = actionableRules[i];
-        const isExisting = savedRuleIdsRef.current.has(rule.id);
-        const scope = parseScope(rule.scope);
-        const roleName = scope ? (rolesMap.get(scope.roleId) ?? 'Unknown') : 'Unknown';
+      const BATCH_SIZE = 3;
+      let completed = 0;
 
-        setPublishProgress({
-          current: i,
-          total: actionableRules.length,
-          currentRoleName: `${isExisting ? 'Updating' : 'Adding'} ${roleName}...`,
+      for (let batchStart = 0; batchStart < actionableRules.length; batchStart += BATCH_SIZE) {
+        const batch = actionableRules.slice(batchStart, batchStart + BATCH_SIZE);
+        const batchNames = batch.map(rule => {
+          const scope = parseScope(rule.scope);
+          return scope ? (rolesMap.get(scope.roleId) ?? 'Unknown') : 'Unknown';
         });
 
-        if (isExisting) {
-          const updateRequest: UpdateTicketTypeRuleRequest = {
-            ruleType: rule.ruleType as number,
-            scope: rule.scope,
-            condition: rule.condition ?? null,
-            action: rule.action,
-            targetEntityType: rule.targetEntityType,
-            targetEntityId: rule.targetEntityId ?? null,
-            metadata: rule.metadata,
-            priority: rule.priority,
-            isActive: rule.isActive ?? true,
-          };
-          await accessControlApi.updateRule(ticketTypeId, rule.id, updateRequest);
-          updatedCount += 1;
-        } else {
-          const createRequest: CreateTicketTypeRuleRequest = {
-            ruleType: rule.ruleType as number,
-            scope: rule.scope,
-            condition: null,
-            action: rule.action,
-            targetEntityType: rule.targetEntityType,
-            targetEntityId: rule.targetEntityId,
-            metadata: rule.metadata,
-            priority: rule.priority,
-          };
-          await accessControlApi.createRule(ticketTypeId, createRequest);
-          addedCount += 1;
-        }
-
         setPublishProgress({
-          current: i + 1,
+          current: completed,
           total: actionableRules.length,
-          currentRoleName: `${isExisting ? 'Updating' : 'Adding'} ${roleName}...`,
+          currentRoleName: `Processing ${batchNames.join(', ')}...`,
+        });
+
+        await Promise.all(
+          batch.map(async rule => {
+            const isExisting = savedRuleIdsRef.current.has(rule.id);
+
+            if (isExisting) {
+              const updateRequest: UpdateTicketTypeRuleRequest = {
+                ruleType: rule.ruleType as number,
+                scope: rule.scope,
+                condition: rule.condition ?? null,
+                action: rule.action,
+                targetEntityType: rule.targetEntityType,
+                targetEntityId: rule.targetEntityId ?? null,
+                metadata: rule.metadata,
+                priority: rule.priority,
+                isActive: rule.isActive ?? true,
+              };
+              await accessControlApi.updateRule(ticketTypeId, rule.id, updateRequest);
+              updatedCount += 1;
+            } else {
+              const createRequest: CreateTicketTypeRuleRequest = {
+                ruleType: rule.ruleType as number,
+                scope: rule.scope,
+                condition: null,
+                action: rule.action,
+                targetEntityType: rule.targetEntityType,
+                targetEntityId: rule.targetEntityId,
+                metadata: rule.metadata,
+                priority: rule.priority,
+              };
+              await accessControlApi.createRule(ticketTypeId, createRequest);
+              addedCount += 1;
+            }
+          })
+        );
+
+        completed += batch.length;
+        setPublishProgress({
+          current: completed,
+          total: actionableRules.length,
+          currentRoleName: `Processing ${batchNames.join(', ')}...`,
         });
       }
 
@@ -598,6 +615,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
       await fetchRules();
     } catch (error) {
       console.error('❌ Error publishing rules:', error);
+      showSnackbar('error', error instanceof Error ? error.message : 'Failed to publish rules. Please try again.');
     } finally {
       setIsPublishing(false);
     }
@@ -804,7 +822,6 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                     columns={ruleColumns}
                     density={density}
                     onDensityChange={newDensity => setDensity(newDensity)}
-                    disableVirtualization
                     sx={{
                       ...dataGridStylesListView,
                       '& .MuiDataGrid-cell--pinnedRight': {
