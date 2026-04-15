@@ -137,7 +137,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
   const [roles, setRoles] = useState<RoleDTO[]>([]);
   const [isLoadingRoles, setIsLoadingRoles] = useState(false);
   const [rolesError, setRolesError] = useState<string | null>(null);
-  const [assignedUsers, setAssignedUsers] = useState<string[]>(['Ahmed K.', 'Sara M.', 'Roza A.']);
+  const [assignedUsers, setAssignedUsers] = useState<string[]>([]);
   const [isAddRolesDrawerOpen, setIsAddRolesDrawerOpen] = useState(false);
   const [selectedRolesToAdd, setSelectedRolesToAdd] = useState<string[]>([]);
   const [activeRoleId, setActiveRoleId] = useState<string | null>(null);
@@ -227,8 +227,10 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
       setRules(data);
     } catch (error) {
       if (!isMountedRef.current) return;
+      const message = error instanceof Error ? error.message : 'Failed to fetch ticket rules';
       console.error('❌ Error fetching ticket rules:', error);
-      setRulesError(error instanceof Error ? error.message : 'Failed to fetch ticket rules');
+      setRulesError(message);
+      showSnackbar('error', message);
     } finally {
       if (isMountedRef.current) setIsLoadingRules(false);
     }
@@ -249,8 +251,10 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
       setRoles(data);
     } catch (error) {
       if (!isMountedRef.current) return;
+      const message = error instanceof Error ? error.message : 'Failed to fetch roles';
       console.error('❌ Error fetching roles:', error);
-      setRolesError(error instanceof Error ? error.message : 'Failed to fetch roles');
+      setRolesError(message);
+      showSnackbar('error', message);
     } finally {
       if (isMountedRef.current) setIsLoadingRoles(false);
     }
