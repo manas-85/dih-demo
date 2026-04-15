@@ -248,10 +248,13 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     setCurrentStep(0);
     setSkippedSteps(new Set());
     setSubStepState(null);
+    setChatInitiated(false);
     resetAll();
     bumpChatResetKey();
-    playStep(WIZARD_STEPS[0].chat, WIZARD_STEPS[0].label);
-  }, [resetAll, playStep]);
+    // Mark step 1 as complete immediately — the initial greeting + action
+    // buttons are rendered by OrchestratorChat, not the wizard stream.
+    skipToEnd([]);
+  }, [resetAll, skipToEnd]);
 
   // ========================================================================
   //  Render

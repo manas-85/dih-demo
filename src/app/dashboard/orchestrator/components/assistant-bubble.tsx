@@ -225,6 +225,21 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             theme={theme}
           />
         )}
+
+        {/* Metadata (token usage) */}
+        {!message.isStreaming && message.metadata && (
+          <Typography
+            variant="caption"
+            sx={{
+              mt: 0.75,
+              display: 'block',
+              color: alpha(theme.palette.text.secondary, 0.5),
+              fontStyle: 'italic',
+            }}
+          >
+            Tokens: {message.metadata.input_tokens.toLocaleString()} In · {message.metadata.output_tokens.toLocaleString()} Out · {message.metadata.total_tokens.toLocaleString()} Total
+          </Typography>
+        )}
       </Box>
     </Box>
   );
