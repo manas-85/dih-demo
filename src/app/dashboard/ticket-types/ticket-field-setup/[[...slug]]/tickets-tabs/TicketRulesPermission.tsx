@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -26,14 +26,17 @@ import { CustomToolbar } from '@/custom-components/custom-datagridpro/custom-too
 import { useLoadingDelay, useFilterPanel } from '@/custom-hooks';
 import { Scrollbar } from '@/components/scrollbar';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Skeleton } from '@mui/material';
+import { Dialog, DialogContent, LinearProgress, Skeleton } from '@mui/material';
+import { useUI } from 'src/lib/hooks/use-ui';
+import { useRouter } from 'next/navigation';
 import { accessControlApi } from '@/app/api/ticket-types/access-control';
-import { RuleType, TicketTypeRule, CreateTicketTypeRuleRequest } from '@/types/ticket-type-rules';
+import { RuleType, TicketTypeRule, CreateTicketTypeRuleRequest, UpdateTicketTypeRuleRequest } from '@/types/ticket-type-rules';
 import { rolesApi } from '@/app/api/roles';
 import { RoleDTO } from '@/types/role';
 
 interface TicketRulesPermissionProps {
   ticketTypeId: string;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 type AccessValue = 'allow' | 'deny';
@@ -111,7 +114,9 @@ const parseMetadata = (metadata: string): { accessScope: string; permissions: st
   }
 };
 
-export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionProps) => {
+export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRulesPermissionProps) => {
+  const { showSnackbar } = useUI();
+  const router = useRouter();
   const [density, setDensity] = useState<GridDensity>('standard');
   const [rules, setRules] = useState<TicketTypeRule[]>([]);
   const [isLoadingRules, setIsLoadingRules] = useState(false);
@@ -129,7 +134,16 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
   const [isPublishConfirmOpen, setIsPublishConfirmOpen] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isSuccessDialogOpen, setIsSuccessDialogOpen] = useState(false);
-  const [publishedCount, setPublishedCount] = useState(0);
+  const [publishedCount, setPublishedCount] = useState({ added: 0, updated: 0 });
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [deleteTargetRoleId, setDeleteTargetRoleId] = useState<string | null>(null);
+  const [deleteTargetRoleName, setDeleteTargetRoleName] = useState<string>('');
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [publishProgress, setPublishProgress] = useState({ current: 0, total: 0, currentRoleName: '' });
+  const [isUnsavedDialogOpen, setIsUnsavedDialogOpen] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null);
+  const savedRuleIdsRef = useRef<Set<string>>(new Set());
+  const savedRulesSnapshotRef = useRef<Map<string, string>>(new Map());
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1201));
   const showPagination = true;
@@ -145,8 +159,18 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
     try {
       const response = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Rbac.toString() });
       console.log('✅ Ticket rules fetched:', response);
-      // Normalize: response may be an array directly or an object wrapping one
-      const data = Array.isArray(response) ? response : Array.isArray((response as any)?.data) ? (response as any).data : [];
+      // Normalize: response may be an array directly or an object wrapping one (e.g. { rules: [...] } or { data: [...] })
+      const data = Array.isArray(response)
+        ? response
+        : Array.isArray((response as any)?.rules)
+          ? (response as any).rules
+          : Array.isArray((response as any)?.data)
+            ? (response as any).data
+            : [];
+      savedRuleIdsRef.current = new Set(data.map((r: TicketTypeRule) => r.id));
+      savedRulesSnapshotRef.current = new Map(
+        data.map((r: TicketTypeRule) => [r.id, JSON.stringify({ scope: r.scope, metadata: r.metadata, action: r.action, priority: r.priority })])
+      );
       setRules(data);
     } catch (error) {
       console.error('❌ Error fetching ticket rules:', error);
@@ -179,6 +203,77 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
   useEffect(() => {
     fetchRoles();
   }, [fetchRoles]);
+
+  // Track whether local state has diverged from backend
+  const hasUnsavedChanges = useMemo(() => {
+    if (savedRuleIdsRef.current.size === 0 && rules.length === 0) return false;
+    // Any temporary (not saved to backend) rules?
+    const hasTemporaryRules = rules.some(r => !savedRuleIdsRef.current.has(r.id));
+    if (hasTemporaryRules) return true;
+    // Check if any saved rule's metadata, scope, action, or priority changed locally
+    for (const rule of rules) {
+      const original = savedRulesSnapshotRef.current.get(rule.id);
+      if (!original) continue;
+      const current = JSON.stringify({ scope: rule.scope, metadata: rule.metadata, action: rule.action, priority: rule.priority });
+      if (current !== original) return true;
+    }
+    return false;
+  }, [rules]);
+
+  // Build dynamic publish confirmation message
+  const publishConfirmMessage = useMemo(() => {
+    if (roles.length === 0) return '';
+
+    const rolesMap = new Map(roles.map(r => [r.id, r.name]));
+    const newRoleNames: string[] = [];
+    const updatedRoleNames: string[] = [];
+
+    // Group rules by roleId to get unique roles
+    const roleIds = new Set<string>();
+    for (const rule of rules) {
+      const scope = parseScope(rule.scope);
+      if (scope) roleIds.add(scope.roleId);
+    }
+
+    for (const roleId of roleIds) {
+      const roleRules = rules.filter(r => parseScope(r.scope)?.roleId === roleId);
+      const roleName = rolesMap.get(roleId) ?? roleId;
+      const isNew = roleRules.some(r => !savedRuleIdsRef.current.has(r.id));
+      const isModified = roleRules.some(r => {
+        const original = savedRulesSnapshotRef.current.get(r.id);
+        if (!original) return false;
+        const current = JSON.stringify({ scope: r.scope, metadata: r.metadata, action: r.action, priority: r.priority });
+        return current !== original;
+      });
+
+      if (isNew) newRoleNames.push(roleName);
+      else if (isModified) updatedRoleNames.push(roleName);
+    }
+
+    const parts: string[] = [];
+    if (newRoleNames.length > 0) parts.push(`add ${newRoleNames.join(', ')}`);
+    if (updatedRoleNames.length > 0) parts.push(`update ${updatedRoleNames.join(', ')}`);
+
+    if (parts.length === 0) return 'No changes to publish.';
+    return `Are you sure you want to ${parts.join(' and ')} access control rule(s)? This action will create/update the rules in the system.`;
+  }, [rules, roles]);
+
+  // Notify parent of dirty state changes
+  useEffect(() => {
+    onDirtyChange?.(hasUnsavedChanges);
+  }, [hasUnsavedChanges, onDirtyChange]);
+
+  // Browser beforeunload guard
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   // Derive display rows from API-format rules + roles lookup
   const gridRows = useMemo<RoleRule[]>(() => {
@@ -290,9 +385,51 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
     setSelectedActionRoleId(null);
   };
 
-  const handleDeleteRule = (roleId: string) => {
-    setRules(prev => prev.filter(rule => parseScope(rule.scope)?.roleId !== roleId));
-    if (activeRoleId === roleId) closeRoleEditor();
+  const handleDeleteRule = async (roleId: string) => {
+    setIsDeleting(true);
+    const roleName = deleteTargetRoleName;
+    try {
+      const roleRules = rules.filter(rule => parseScope(rule.scope)?.roleId === roleId);
+      const backendRuleIds = roleRules.filter(r => savedRuleIdsRef.current.has(r.id)).map(r => r.id);
+      const isTemporaryOnly = backendRuleIds.length === 0;
+
+      if (isTemporaryOnly) {
+        // Temporary role — just remove from local state
+        setRules(prev => prev.filter(rule => parseScope(rule.scope)?.roleId !== roleId));
+      } else {
+        // Backend role — delete via API, then merge fetched data with local temporary rules
+        await Promise.all(backendRuleIds.map(ruleId => accessControlApi.deleteRule(ticketTypeId, ruleId)));
+
+        // Collect local temporary rules (not on backend) that belong to OTHER roles
+        const localTemporaryRules = rules.filter(r => !savedRuleIdsRef.current.has(r.id) && parseScope(r.scope)?.roleId !== roleId);
+
+        // Fetch latest backend state
+        const response = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Rbac.toString() });
+        const fetchedRules: TicketTypeRule[] = Array.isArray(response)
+          ? response
+          : Array.isArray((response as any)?.rules)
+            ? (response as any).rules
+            : Array.isArray((response as any)?.data)
+              ? (response as any).data
+              : [];
+
+        savedRuleIdsRef.current = new Set(fetchedRules.map(r => r.id));
+        savedRulesSnapshotRef.current = new Map(
+          fetchedRules.map(r => [r.id, JSON.stringify({ scope: r.scope, metadata: r.metadata, action: r.action, priority: r.priority })])
+        );
+        setRules([...fetchedRules, ...localTemporaryRules]);
+      }
+
+      if (activeRoleId === roleId) closeRoleEditor();
+      showSnackbar('success', `"${roleName}" has been deleted`);
+    } catch (error) {
+      console.error('❌ Error deleting rule:', error);
+    } finally {
+      setIsDeleting(false);
+      setIsDeleteConfirmOpen(false);
+      setDeleteTargetRoleId(null);
+      setDeleteTargetRoleName('');
+    }
   };
 
   const handlePermissionCellToggle = (roleId: string, field: PermissionField) => {
@@ -390,27 +527,75 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
     setIsPublishing(true);
 
     try {
-      let successCount = 0;
+      let addedCount = 0;
+      let updatedCount = 0;
 
-      for (const rule of rules) {
-        const request: CreateTicketTypeRuleRequest = {
-          ruleType: rule.ruleType as number,
-          scope: rule.scope,
-          condition: null,
-          action: rule.action,
-          targetEntityType: rule.targetEntityType,
-          targetEntityId: rule.targetEntityId,
-          metadata: rule.metadata,
-          priority: rule.priority,
-        };
+      const rolesMap = new Map(roles.map(r => [r.id, r.name]));
 
-        await accessControlApi.createRule(ticketTypeId, request);
-        successCount += 1;
+      // Build list of actionable rules (skip unchanged existing ones)
+      const actionableRules = rules.filter(rule => {
+        const isExisting = savedRuleIdsRef.current.has(rule.id);
+        if (!isExisting) return true;
+        const original = savedRulesSnapshotRef.current.get(rule.id);
+        const current = JSON.stringify({ scope: rule.scope, metadata: rule.metadata, action: rule.action, priority: rule.priority });
+        return original !== current;
+      });
+
+      setPublishProgress({ current: 0, total: actionableRules.length, currentRoleName: '' });
+
+      for (let i = 0; i < actionableRules.length; i++) {
+        const rule = actionableRules[i];
+        const isExisting = savedRuleIdsRef.current.has(rule.id);
+        const scope = parseScope(rule.scope);
+        const roleName = scope ? (rolesMap.get(scope.roleId) ?? 'Unknown') : 'Unknown';
+
+        setPublishProgress({
+          current: i,
+          total: actionableRules.length,
+          currentRoleName: `${isExisting ? 'Updating' : 'Adding'} ${roleName}...`,
+        });
+
+        if (isExisting) {
+          const updateRequest: UpdateTicketTypeRuleRequest = {
+            ruleType: rule.ruleType as number,
+            scope: rule.scope,
+            condition: rule.condition ?? null,
+            action: rule.action,
+            targetEntityType: rule.targetEntityType,
+            targetEntityId: rule.targetEntityId ?? null,
+            metadata: rule.metadata,
+            priority: rule.priority,
+            isActive: rule.isActive ?? true,
+          };
+          await accessControlApi.updateRule(ticketTypeId, rule.id, updateRequest);
+          updatedCount += 1;
+        } else {
+          const createRequest: CreateTicketTypeRuleRequest = {
+            ruleType: rule.ruleType as number,
+            scope: rule.scope,
+            condition: null,
+            action: rule.action,
+            targetEntityType: rule.targetEntityType,
+            targetEntityId: rule.targetEntityId,
+            metadata: rule.metadata,
+            priority: rule.priority,
+          };
+          await accessControlApi.createRule(ticketTypeId, createRequest);
+          addedCount += 1;
+        }
+
+        setPublishProgress({
+          current: i + 1,
+          total: actionableRules.length,
+          currentRoleName: `${isExisting ? 'Updating' : 'Adding'} ${roleName}...`,
+        });
       }
 
       console.log('✅ All rules published successfully');
-      setPublishedCount(successCount);
+      setPublishedCount({ added: addedCount, updated: updatedCount });
       setIsSuccessDialogOpen(true);
+      // Re-fetch to sync local state with backend, resetting dirty tracking
+      await fetchRules();
     } catch (error) {
       console.error('❌ Error publishing rules:', error);
     } finally {
@@ -452,6 +637,7 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
         flex: 0.8,
         minWidth,
         sortable: false,
+        filterable: false,
         renderCell: params => renderAccessPill(params.row.roleId, field, params.row[field]),
       })),
       {
@@ -517,7 +703,7 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
 
   return (
     <>
-      {gridRows.length > 0 ? (
+      {isLoadingRules || isLoadingRoles || gridRows.length > 0 ? (
         <Grid container spacing={0} mt={'0 !important'}>
           <Grid
             xl={12}
@@ -611,7 +797,7 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
                     width: '100%',
                   }}
                 >
-                  {JSON.stringify(rules)}
+                  {/* {JSON.stringify(rules)} */}
                   <StyledDataGrid
                     rows={gridRows}
                     getRowId={row => row.roleId}
@@ -701,13 +887,24 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
                   }}
                 >
                   <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
-                    <Button variant='text' color='inherit'>
+                    <Button
+                      variant='text'
+                      color='inherit'
+                      onClick={() => {
+                        if (hasUnsavedChanges) {
+                          setPendingNavigation(() => () => router.back());
+                          setIsUnsavedDialogOpen(true);
+                        } else {
+                          router.back();
+                        }
+                      }}
+                    >
                       Cancel
                     </Button>
-                    <Button variant='outlined' color='primary'>
+                    <Button variant='outlined' color='primary' disabled={!hasUnsavedChanges}>
                       Save Draft
                     </Button>
-                    <Button variant='contained' color='success' disabled={isPublishing} onClick={() => setIsPublishConfirmOpen(true)}>
+                    <Button variant='contained' color='success' disabled={!hasUnsavedChanges || isPublishing} onClick={() => setIsPublishConfirmOpen(true)}>
                       {isPublishing ? 'Publishing...' : 'Publish'}
                     </Button>
                   </Stack>
@@ -933,7 +1130,7 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
           'aria-labelledby': 'role-actions-menu',
         }}
       >
-        <MenuItem
+        {/* <MenuItem
           onClick={() => {
             if (selectedActionRoleId) {
               handleCloneRule(selectedActionRoleId);
@@ -942,7 +1139,7 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
           }}
         >
           Clone
-        </MenuItem>
+        </MenuItem> */}
         {/* <MenuItem
           onClick={() => {
             if (selectedActionRoleId) {
@@ -956,7 +1153,10 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
         <MenuItem
           onClick={() => {
             if (selectedActionRoleId) {
-              handleDeleteRule(selectedActionRoleId);
+              const roleName = gridRows.find(r => r.roleId === selectedActionRoleId)?.roleName ?? '';
+              setDeleteTargetRoleId(selectedActionRoleId);
+              setDeleteTargetRoleName(roleName);
+              setIsDeleteConfirmOpen(true);
             }
             handleActionsMenuClose();
           }}
@@ -971,12 +1171,64 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
         icon={faCloudArrowUp}
         iconBackgroundColor='primary.main'
         title='Publish Rules'
-        content={`Are you sure you want to publish ${gridRows.length} access control rule(s)? This action will create the rules in the system.`}
+        content={publishConfirmMessage}
         button1Text='Cancel'
         button2Text='Publish'
         Button1={() => setIsPublishConfirmOpen(false)}
         Button2={handlePublish}
       />
+
+      <Dialog
+        open={isPublishing}
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            minWidth: 400,
+            maxWidth: 460,
+            p: 4,
+            textAlign: 'center',
+          },
+        }}
+      >
+        <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2.5, p: 0 }}>
+          <Box
+            sx={{
+              width: 72,
+              height: 72,
+              borderRadius: '16px',
+              backgroundColor: 'primary.main',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <FontAwesomeIcon icon={faCloudArrowUp} style={{ fontSize: 32, color: '#fff' }} />
+          </Box>
+          <Typography variant='h6' fontWeight={700}>
+            Publishing Rules
+          </Typography>
+          <Box sx={{ width: '100%' }}>
+            <LinearProgress
+              variant='determinate'
+              value={publishProgress.total > 0 ? (publishProgress.current / publishProgress.total) * 100 : 0}
+              sx={{
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: theme => theme.palette.mode === 'dark' ? 'grey.800' : 'grey.200',
+                '& .MuiLinearProgress-bar': {
+                  borderRadius: 4,
+                },
+              }}
+            />
+          </Box>
+          <Typography variant='body2' color='text.secondary'>
+            {publishProgress.currentRoleName || 'Preparing...'}
+          </Typography>
+          <Typography variant='caption' color='text.disabled'>
+            {publishProgress.current} of {publishProgress.total} rule(s) processed
+          </Typography>
+        </DialogContent>
+      </Dialog>
 
       <CustomDialog
         isOpen={isSuccessDialogOpen}
@@ -984,9 +1236,62 @@ export const TicketRulesPermission = ({ ticketTypeId }: TicketRulesPermissionPro
         icon={faCheckCircle}
         iconBackgroundColor='success.main'
         title='Rules Published'
-        content={`${publishedCount} access control rule(s) have been successfully published.`}
-        button1Text='Ok'
+        content={(() => {
+          const parts: string[] = [];
+          if (publishedCount.added > 0) parts.push(`${publishedCount.added} added`);
+          if (publishedCount.updated > 0) parts.push(`${publishedCount.updated} updated`);
+          return `${parts.join(' and ')} access control rule(s) have been successfully published.`;
+        })()}
+        button1Text='OK'
         Button1={() => setIsSuccessDialogOpen(false)}
+      />
+
+      <CustomDialog
+        isOpen={isDeleteConfirmOpen}
+        onClose={() => {
+          setIsDeleteConfirmOpen(false);
+          setDeleteTargetRoleId(null);
+          setDeleteTargetRoleName('');
+        }}
+        icon={faTimesCircle}
+        iconBackgroundColor='error.main'
+        title='Delete Rule'
+        content={`Are you sure you want to delete "${deleteTargetRoleName}"?`}
+        button1Text='Cancel'
+        button2Text='Yes'
+        Button1={() => {
+          setIsDeleteConfirmOpen(false);
+          setDeleteTargetRoleId(null);
+          setDeleteTargetRoleName('');
+        }}
+        Button2={() => {
+          if (deleteTargetRoleId) {
+            handleDeleteRule(deleteTargetRoleId);
+          }
+        }}
+      />
+
+      <CustomDialog
+        isOpen={isUnsavedDialogOpen}
+        onClose={() => {
+          setIsUnsavedDialogOpen(false);
+          setPendingNavigation(null);
+        }}
+        icon={faTimesCircle}
+        iconBackgroundColor='warning.main'
+        title='Unsaved Changes'
+        content='You have unsaved changes. Are you sure you want to leave? Your changes will be lost.'
+        button1Text='Cancel'
+        button2Text='Leave'
+        Button1={() => {
+          setIsUnsavedDialogOpen(false);
+          setPendingNavigation(null);
+        }}
+        Button2={() => {
+          setIsUnsavedDialogOpen(false);
+          if (pendingNavigation) pendingNavigation();
+          setPendingNavigation(null);
+        }}
       />
     </>
   );

@@ -69,12 +69,12 @@ export interface GetTicketTypeRulesParams {
 }
 
 export interface UpdateTicketTypeRuleRequest {
-  ruleType: string;
+  ruleType: string | number;
   scope: string;
-  condition: string;
+  condition: string | null;
   action: string;
   targetEntityType: string;
-  targetEntityId: string;
+  targetEntityId: string | null;
   metadata: string;
   priority: number;
   isActive: boolean;

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -32,6 +32,7 @@ import {
 } from '@fortawesome/pro-light-svg-icons';
 import { useMediaQuery, useTheme } from '@mui/system';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
+import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { dataGridStylesListView } from '@/custom-components/custom-datagridpro/dataGridStyles';
 import { GridColDef, GridDensity } from '@mui/x-data-grid';
 import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid } from '@/custom-components/reusable-functions/functions';
@@ -47,6 +48,7 @@ import { TicketRulesFieldsVisibilityWithFilters } from './TicketRulesFieldsWithF
 
 interface TicketRulesTabsProps {
   ticketTypeId: string;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 type AccessValue = 'allow' | 'deny';
@@ -111,8 +113,11 @@ const getValueChipStyles = (value: AccessValue) => {
 
 const getDataScopeChipIcon = (scope: string) => (scope === 'All' ? <Groups2RoundedIcon sx={{ fontSize: 16 }} /> : <PersonRoundedIcon sx={{ fontSize: 16 }} />);
 
-export const TicketRulesTabs = ({ ticketTypeId }: TicketRulesTabsProps) => {
+export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabsProps) => {
   const [selectedSection, setSelectedSection] = useState<(typeof ruleSections)[number]['value']>('permissions');
+  const [isPermissionsDirty, setIsPermissionsDirty] = useState(false);
+  const [isTabSwitchDialogOpen, setIsTabSwitchDialogOpen] = useState(false);
+  const [pendingSection, setPendingSection] = useState<(typeof ruleSections)[number]['value'] | null>(null);
   const [selectedRole, setSelectedRole] = useState('All Roles');
   const [page, setPage] = useState(0);
   const [density, setDensity] = useState<GridDensity>('standard');
@@ -145,6 +150,23 @@ export const TicketRulesTabs = ({ ticketTypeId }: TicketRulesTabsProps) => {
     handleCloseAdvanceFilters,
     handleDockChange,
   } = useFilterPanel();
+
+  const handleSectionChange = (section: (typeof ruleSections)[number]['value']) => {
+    if (section === selectedSection) return;
+
+    if (selectedSection === 'permissions' && isPermissionsDirty) {
+      setPendingSection(section);
+      setIsTabSwitchDialogOpen(true);
+      return;
+    }
+
+    setSelectedSection(section);
+  };
+
+  const handlePermissionsDirtyChange = useCallback((dirty: boolean) => {
+    setIsPermissionsDirty(dirty);
+    onDirtyChange?.(dirty);
+  }, [onDirtyChange]);
 
   const openRoleEditor = (roleName: string) => {
     const role = rules.find(item => item.role === roleName);
@@ -415,7 +437,7 @@ export const TicketRulesTabs = ({ ticketTypeId }: TicketRulesTabsProps) => {
                   key={section.value}
                   label={section.label}
                   size='small'
-                  onClick={() => setSelectedSection(section.value)}
+                  onClick={() => handleSectionChange(section.value)}
                   variant={selectedSection === section.value ? 'filled' : 'outlined'}
                   sx={{
                     backgroundColor: selectedSection === section.value ? 'primary.main' : 'transparent',
@@ -435,7 +457,7 @@ export const TicketRulesTabs = ({ ticketTypeId }: TicketRulesTabsProps) => {
               ))}
             </Stack>
           </Stack>
-          {selectedSection === 'permissions' && <TicketRulesPermission ticketTypeId={ticketTypeId} />}
+          {selectedSection === 'permissions' && <TicketRulesPermission ticketTypeId={ticketTypeId} onDirtyChange={handlePermissionsDirtyChange} />}
           {selectedSection === 'field-visibility' && <TicketRulesFieldsVisibilityWithFilters />}
           {selectedSection === 'sections' && (
             <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: '600', fontSize: '1.25rem' }}>
@@ -444,6 +466,32 @@ export const TicketRulesTabs = ({ ticketTypeId }: TicketRulesTabsProps) => {
           )}
         </Grid>
       </Grid>
+
+      <CustomDialog
+        isOpen={isTabSwitchDialogOpen}
+        onClose={() => {
+          setIsTabSwitchDialogOpen(false);
+          setPendingSection(null);
+        }}
+        icon={faTimesCircle}
+        iconBackgroundColor='warning.main'
+        title='Unsaved Changes'
+        content='You have unsaved changes. Are you sure you want to leave? Your changes will be lost.'
+        button1Text='Cancel'
+        button2Text='Leave'
+        Button1={() => {
+          setIsTabSwitchDialogOpen(false);
+          setPendingSection(null);
+        }}
+        Button2={() => {
+          setIsTabSwitchDialogOpen(false);
+          if (pendingSection) {
+            setIsPermissionsDirty(false);
+            setSelectedSection(pendingSection);
+          }
+          setPendingSection(null);
+        }}
+      />
     </>
   );
 };
