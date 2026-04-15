@@ -40,7 +40,7 @@ import { Scrollbar } from '@/components/scrollbar';
 import { useUI } from '@/lib/hooks/use-ui';
 import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
-import { indigo } from 'src/theme/colors';
+import { indigo } from '@/theme/colors';
 import { accessControlApi } from '@/app/api/ticket-types/access-control';
 import { RuleType, CreateTicketTypeRuleRequest, UpdateTicketTypeRuleRequest } from '@/types/ticket-type-rules';
 import type { TicketTypeRule } from '@/types/ticket-type-rules';
@@ -182,6 +182,37 @@ const PUBLISH_ICON_BOX_SX = {
   justifyContent: 'center',
 };
 
+const DRAWER_SCOPE_CHIP_SX = {
+  active: {
+    minWidth: 58,
+    borderRadius: '999px',
+    fontWeight: 600,
+    color: 'common.white',
+    '& .MuiChip-icon': { color: 'common.white' },
+    backgroundColor: 'primary.main',
+    border: theme => `1px solid ${theme.palette.primary.main}`,
+    '&:hover': { backgroundColor: 'primary.dark' },
+  },
+  inactive: {
+    minWidth: 58,
+    borderRadius: '999px',
+    fontWeight: 600,
+    color: 'text.primary',
+    '& .MuiChip-icon': { color: 'text.primary' },
+    backgroundColor: 'transparent',
+    border: theme => `1px solid ${theme.palette.grey[300]}`,
+    '&:hover': { backgroundColor: 'action.hover' },
+  },
+} as const;
+
+const DATAGRID_INITIAL_STATE = {
+  pagination: {
+    paginationModel: {
+      pageSize: 100,
+    },
+  },
+};
+
 // Mapping: UI permission field ↔ API permission type
 // UI "Review" column maps to API "view" permission
 const uiToApiPermission: Record<string, string> = { create: 'create', edit: 'edit', delete: 'delete', review: 'view' };
@@ -253,13 +284,6 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
   const savedRuleIdsRef = useRef<Set<string>>(new Set());
   const savedRulesSnapshotRef = useRef<Map<string, string>>(new Map());
   const hoveredRowRef = useRef<HTMLElement | null>(null);
-  const isMountedRef = useRef(true);
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1201));
   const loading = useLoadingDelay(1000);
@@ -274,6 +298,14 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
       '& .MuiLinearProgress-bar': { borderRadius: 4 },
     }),
     [isDark]
+  );
+
+  const wrapperStyle = useMemo(
+    () => ({
+      height: tabletSize ? 'calc(100vh - 230px)' : 'calc(100vh - 238px)',
+      width: '100%' as const,
+    }),
+    [tabletSize]
   );
 
   const dataGridSx = useMemo(
@@ -298,7 +330,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
     [isDark, theme]
   );
 
-  const fetchRules = useCallback(async () => {
+  const fetchRules = useCallback(async (signal?: AbortSignal) => {
     if (!ticketTypeId) return;
 
     setIsLoadingRules(true);
@@ -306,49 +338,53 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
 
     try {
       const response = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Rbac.toString() });
-      if (!isMountedRef.current) return;
+      if (signal?.aborted) return;
 
       const data = normalizeRulesResponse(response);
       savedRuleIdsRef.current = new Set(data.map(r => r.id));
       savedRulesSnapshotRef.current = new Map(data.map((r: TicketTypeRule) => [r.id, snapshotRule(r)]));
       setRules(data);
     } catch (error) {
-      if (!isMountedRef.current) return;
+      if (signal?.aborted) return;
       const message = error instanceof Error ? error.message : 'Failed to fetch ticket rules';
       console.error('❌ Error fetching ticket rules:', error);
       setRulesError(message);
       showSnackbar('error', message);
     } finally {
-      if (isMountedRef.current) setIsLoadingRules(false);
+      if (!signal?.aborted) setIsLoadingRules(false);
     }
   }, [ticketTypeId]);
 
   useEffect(() => {
-    fetchRules();
+    const controller = new AbortController();
+    fetchRules(controller.signal);
+    return () => controller.abort();
   }, [fetchRules]);
 
-  const fetchRoles = useCallback(async () => {
+  const fetchRoles = useCallback(async (signal?: AbortSignal) => {
     setIsLoadingRoles(true);
     setRolesError(null);
 
     try {
       const data = await rolesApi.getRoles();
-      if (!isMountedRef.current) return;
+      if (signal?.aborted) return;
 
       setRoles(data);
     } catch (error) {
-      if (!isMountedRef.current) return;
+      if (signal?.aborted) return;
       const message = error instanceof Error ? error.message : 'Failed to fetch roles';
       console.error('❌ Error fetching roles:', error);
       setRolesError(message);
       showSnackbar('error', message);
     } finally {
-      if (isMountedRef.current) setIsLoadingRoles(false);
+      if (!signal?.aborted) setIsLoadingRoles(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchRoles();
+    const controller = new AbortController();
+    fetchRoles(controller.signal);
+    return () => controller.abort();
   }, [fetchRoles]);
 
   // Track whether local state has diverged from backend
@@ -370,15 +406,17 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
     const newRoleNames: string[] = [];
     const updatedRoleNames: string[] = [];
 
-    // Group rules by roleId to get unique roles
-    const roleIds = new Set<string>();
+    // Group rules by roleId in a single pass
+    const rulesByRole = new Map<string, TicketTypeRule[]>();
     for (const rule of rules) {
       const scope = parseScope(rule.scope);
-      if (scope) roleIds.add(scope.roleId);
+      if (!scope) continue;
+      const group = rulesByRole.get(scope.roleId);
+      if (group) group.push(rule);
+      else rulesByRole.set(scope.roleId, [rule]);
     }
 
-    for (const roleId of roleIds) {
-      const roleRules = rules.filter(r => parseScope(r.scope)?.roleId === roleId);
+    for (const [roleId, roleRules] of rulesByRole) {
       const roleName = rolesMap.get(roleId) ?? roleId;
       const isNew = roleRules.some(r => !savedRuleIdsRef.current.has(r.id));
       const isModified = roleRules.some(r => isRuleModified(r, savedRulesSnapshotRef.current));
@@ -551,6 +589,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
       showSnackbar('success', `"${roleName}" has been deleted`);
     } catch (error) {
       console.error('❌ Error deleting rule:', error);
+      showSnackbar('error', error instanceof Error ? error.message : 'Failed to delete rule. Please try again.');
     } finally {
       setIsDeleting(false);
       setIsDeleteConfirmOpen(false);
@@ -827,12 +866,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
           >
             <Stack spacing={2}>
               <Card sx={{ marginTop: '16px !important' }}>
-                <div
-                  style={{
-                    height: tabletSize ? 'calc(100vh - 230px)' : 'calc(100vh - 238px)',
-                    width: '100%',
-                  }}
-                >
+                <div style={wrapperStyle}>
                   <StyledDataGrid
                     rows={gridRows}
                     getRowId={row => row.roleId}
@@ -844,13 +878,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                     disableRowSelectionOnClick
                     disableAggregation
                     disableRowGrouping
-                    initialState={{
-                      pagination: {
-                        paginationModel: {
-                          pageSize: 100,
-                        },
-                      },
-                    }}
+                    initialState={DATAGRID_INITIAL_STATE}
                     slots={{
                       toolbar: CustomToolbar,
                       noRowsOverlay: CustomNoRowsOverlay,
@@ -1050,19 +1078,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                             label={scope}
                             clickable
                             onClick={() => setDraftRole(prev => (prev ? { ...prev, dataScope: scope } : prev))}
-                            sx={{
-                              minWidth: 58,
-                              borderRadius: '999px',
-                              fontWeight: 600,
-                              color: draftRole.dataScope === scope && scope === 'All' ? 'common.white' : 'text.primary',
-                              '& .MuiChip-icon': { color: draftRole.dataScope === scope && scope === 'All' ? 'common.white' : 'text.primary' },
-                              backgroundColor: draftRole.dataScope === scope && scope === 'All' ? 'primary.main' : 'transparent',
-                              border: theme =>
-                                `1px solid ${draftRole.dataScope === scope && scope === 'All' ? theme.palette.primary.main : theme.palette.grey[300]}`,
-                              '&:hover': {
-                                backgroundColor: draftRole.dataScope === scope && scope === 'All' ? 'primary.dark' : 'action.hover',
-                              },
-                            }}
+                            sx={draftRole.dataScope === scope && scope === 'All' ? DRAWER_SCOPE_CHIP_SX.active : DRAWER_SCOPE_CHIP_SX.inactive}
                           />
                         ))}
                       </Stack>
