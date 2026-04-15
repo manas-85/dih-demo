@@ -26,7 +26,10 @@ import { CustomToolbar } from '@/custom-components/custom-datagridpro/custom-too
 import { useLoadingDelay, useFilterPanel } from '@/custom-hooks';
 import { Scrollbar } from '@/components/scrollbar';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Dialog, DialogContent, LinearProgress, Skeleton } from '@mui/material';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import LinearProgress from '@mui/material/LinearProgress';
+import Skeleton from '@mui/material/Skeleton';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { useRouter } from 'next/navigation';
 import { accessControlApi } from '@/app/api/ticket-types/access-control';
@@ -56,7 +59,8 @@ interface RoleRule {
   isDeleted?: boolean;
 }
 
-const availableUsers = ['Ahmed K.', 'Sara M.', 'Roza A.', 'John S.', 'Fatima N.', 'Michael B.'];
+// TODO: replace with API-fetched users
+const availableUsers: string[] = [];
 
 const valueCycle: Record<AccessValue, AccessValue> = {
   allow: 'deny',
@@ -71,28 +75,21 @@ const permissionColumns: Array<{ field: PermissionField; headerName: string; min
   { field: 'review', headerName: 'Review', minWidth: 110 },
 ];
 
-const getValueChipStyles = (value: AccessValue) => {
-  switch (value) {
-    case 'allow':
-      return {
-        icon: <FontAwesomeIcon icon={faCheckCircle} fontSize='24px' />,
-        color: '#3CB179',
-        backgroundColor: 'rgba(60,177,121,0.14)',
-        borderColor: 'rgba(60,177,121,0.45)',
-        label: 'Allow',
-      };
-    case 'deny':
-      return {
-        icon: <FontAwesomeIcon icon={faTimesCircle} fontSize='24px' />,
-        color: '#ED4B5C',
-        backgroundColor: 'rgba(237,75,92,0.14)',
-        borderColor: 'rgba(237,75,92,0.45)',
-        label: 'Deny',
-      };
-  }
-};
+// Pre-created icon elements — avoids re-creating JSX on every call [M3]
+const AllowIcon = <FontAwesomeIcon icon={faCheckCircle} fontSize='24px' />;
+const DenyIcon = <FontAwesomeIcon icon={faTimesCircle} fontSize='24px' />;
+const AllScopeIcon = <Groups2RoundedIcon sx={{ fontSize: 16 }} />;
+const OwnScopeIcon = <PersonRoundedIcon sx={{ fontSize: 16 }} />;
 
-const getDataScopeChipIcon = (scope: string) => (scope === 'All' ? <Groups2RoundedIcon sx={{ fontSize: 16 }} /> : <PersonRoundedIcon sx={{ fontSize: 16 }} />);
+// Style tokens lifted to module scope [M2]
+const VALUE_STYLES = {
+  allow: { icon: AllowIcon, color: 'success.main', backgroundColor: 'rgba(60,177,121,0.14)', borderColor: 'rgba(60,177,121,0.45)', label: 'Allow' },
+  deny:  { icon: DenyIcon,  color: 'error.main',   backgroundColor: 'rgba(237,75,92,0.14)',  borderColor: 'rgba(237,75,92,0.45)',  label: 'Deny'  },
+} as const;
+
+const getValueChipStyles = (value: AccessValue) => VALUE_STYLES[value];
+
+const getDataScopeChipIcon = (scope: string) => (scope === 'All' ? AllScopeIcon : OwnScopeIcon);
 
 // Mapping: UI permission field ↔ API permission type
 // UI "Review" column maps to API "view" permission
@@ -112,6 +109,16 @@ const parseMetadata = (metadata: string): { accessScope: string; permissions: st
   } catch {
     return null;
   }
+};
+
+/** Serialise the fields we track for dirty-checking */
+const snapshotRule = (rule: TicketTypeRule): string =>
+  JSON.stringify({ scope: rule.scope, metadata: rule.metadata, action: rule.action, priority: rule.priority });
+
+/** True when a saved rule's tracked fields differ from its backend snapshot */
+const isRuleModified = (rule: TicketTypeRule, snapshotMap: Map<string, string>): boolean => {
+  const original = snapshotMap.get(rule.id);
+  return !!original && snapshotRule(rule) !== original;
 };
 
 export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRulesPermissionProps) => {
@@ -150,7 +157,46 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
   const tabletSize = useMediaQuery(theme.breakpoints.down(1201));
   const showPagination = true;
   const loading = useLoadingDelay(1000);
+  const isDark = theme.palette.mode === 'dark';
   const { filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl, isFilterActive, setFilterActive } = useFilterPanel();
+
+  // Memoised sx objects to avoid re-creation every render [M6]
+  const dataGridSx = useMemo(() => ({
+    ...dataGridStylesListView,
+    '& .MuiDataGrid-cell--pinnedRight': {
+      backgroundColor: isDark ? 'neutral.900' : 'background.paper',
+      outline: 'transparent',
+    },
+    '& .MuiDataGrid-row:hover': {
+      backgroundColor: isDark ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+      '& .MuiDataGrid-cell--pinnedRight': {
+        backgroundColor: isDark ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+      },
+    },
+    '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
+      backgroundColor: isDark ? '#0b0f19' : '#f3f4f6',
+      outline: 'transparent',
+    },
+  }), [isDark]);
+
+  const publishDialogPaperSx = useMemo(() => ({
+    borderRadius: 3, minWidth: 400, maxWidth: 460, p: 4, textAlign: 'center' as const,
+  }), []);
+
+  const publishDialogContentSx = useMemo(() => ({
+    display: 'flex', flexDirection: 'column' as const, alignItems: 'center', gap: 2.5, p: 0,
+  }), []);
+
+  const publishIconBoxSx = useMemo(() => ({
+    width: 72, height: 72, borderRadius: '16px', backgroundColor: 'primary.main',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+  }), []);
+
+  const progressBarSx = useMemo(() => ({
+    height: 8, borderRadius: 4,
+    backgroundColor: isDark ? 'grey.800' : 'grey.200',
+    '& .MuiLinearProgress-bar': { borderRadius: 4 },
+  }), [isDark]);
 
   const fetchRules = useCallback(async () => {
     if (!ticketTypeId) return;
@@ -171,9 +217,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
             ? (response as any).data
             : [];
       savedRuleIdsRef.current = new Set(data.map((r: TicketTypeRule) => r.id));
-      savedRulesSnapshotRef.current = new Map(
-        data.map((r: TicketTypeRule) => [r.id, JSON.stringify({ scope: r.scope, metadata: r.metadata, action: r.action, priority: r.priority })])
-      );
+      savedRulesSnapshotRef.current = new Map(data.map((r: TicketTypeRule) => [r.id, snapshotRule(r)]));
       setRules(data);
     } catch (error) {
       if (!isMountedRef.current) return;
@@ -217,12 +261,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
     const hasTemporaryRules = rules.some(r => !savedRuleIdsRef.current.has(r.id));
     if (hasTemporaryRules) return true;
     // Check if any saved rule's metadata, scope, action, or priority changed locally
-    for (const rule of rules) {
-      const original = savedRulesSnapshotRef.current.get(rule.id);
-      if (!original) continue;
-      const current = JSON.stringify({ scope: rule.scope, metadata: rule.metadata, action: rule.action, priority: rule.priority });
-      if (current !== original) return true;
-    }
+    if (rules.some(r => isRuleModified(r, savedRulesSnapshotRef.current))) return true;
     return false;
   }, [rules]);
 
@@ -245,12 +284,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
       const roleRules = rules.filter(r => parseScope(r.scope)?.roleId === roleId);
       const roleName = rolesMap.get(roleId) ?? roleId;
       const isNew = roleRules.some(r => !savedRuleIdsRef.current.has(r.id));
-      const isModified = roleRules.some(r => {
-        const original = savedRulesSnapshotRef.current.get(r.id);
-        if (!original) return false;
-        const current = JSON.stringify({ scope: r.scope, metadata: r.metadata, action: r.action, priority: r.priority });
-        return current !== original;
-      });
+      const isModified = roleRules.some(r => isRuleModified(r, savedRulesSnapshotRef.current));
 
       if (isNew) newRoleNames.push(roleName);
       else if (isModified) updatedRoleNames.push(roleName);
@@ -381,15 +415,15 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
 
   const isActionsMenuOpen = Boolean(actionsAnchorEl);
 
-  const handleActionsMenuOpen = (event: React.MouseEvent<HTMLElement>, roleId: string) => {
+  const handleActionsMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>, roleId: string) => {
     setActionsAnchorEl(event.currentTarget);
     setSelectedActionRoleId(roleId);
-  };
+  }, []);
 
-  const handleActionsMenuClose = () => {
+  const handleActionsMenuClose = useCallback(() => {
     setActionsAnchorEl(null);
     setSelectedActionRoleId(null);
-  };
+  }, []);
 
   const handleDeleteRule = async (roleId: string) => {
     setIsDeleting(true);
@@ -420,9 +454,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
               : [];
 
         savedRuleIdsRef.current = new Set(fetchedRules.map(r => r.id));
-        savedRulesSnapshotRef.current = new Map(
-          fetchedRules.map(r => [r.id, JSON.stringify({ scope: r.scope, metadata: r.metadata, action: r.action, priority: r.priority })])
-        );
+        savedRulesSnapshotRef.current = new Map(fetchedRules.map(r => [r.id, snapshotRule(r)]));
         setRules([...fetchedRules, ...localTemporaryRules]);
       }
 
@@ -438,7 +470,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
     }
   };
 
-  const handlePermissionCellToggle = (roleId: string, field: PermissionField) => {
+  const handlePermissionCellToggle = useCallback((roleId: string, field: PermissionField) => {
     const apiPerm = uiToApiPermission[field];
     if (!apiPerm) return;
 
@@ -456,9 +488,9 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         return { ...rule, metadata: JSON.stringify({ ...metadata, permissions: updatedPermissions }) };
       })
     );
-  };
+  }, []);
 
-  const handleDataScopeToggle = (roleId: string) => {
+  const handleDataScopeToggle = useCallback((roleId: string) => {
     setRules(prev =>
       prev.map(rule => {
         const scope = parseScope(rule.scope);
@@ -471,7 +503,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         return { ...rule, metadata: JSON.stringify({ ...metadata, accessScope: newAccessScope }) };
       })
     );
-  };
+  }, []);
 
   const handleAddRolesApply = () => {
     if (selectedRolesToAdd.length === 0) {
@@ -539,13 +571,9 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
       const rolesMap = new Map(roles.map(r => [r.id, r.name]));
 
       // Build list of actionable rules (skip unchanged existing ones)
-      const actionableRules = rules.filter(rule => {
-        const isExisting = savedRuleIdsRef.current.has(rule.id);
-        if (!isExisting) return true;
-        const original = savedRulesSnapshotRef.current.get(rule.id);
-        const current = JSON.stringify({ scope: rule.scope, metadata: rule.metadata, action: rule.action, priority: rule.priority });
-        return original !== current;
-      });
+      const actionableRules = rules.filter(rule =>
+        !savedRuleIdsRef.current.has(rule.id) || isRuleModified(rule, savedRulesSnapshotRef.current)
+      );
 
       setPublishProgress({ current: 0, total: actionableRules.length, currentRoleName: '' });
 
@@ -621,30 +649,25 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
     }
   };
 
-  const renderAccessPill = (roleId: string, field: PermissionField, value: AccessValue) => {
+  const renderAccessPill = useCallback((roleId: string, field: PermissionField, value: AccessValue) => {
     const config = getValueChipStyles(value);
     return (
       <Tooltip title={config.label}>
         <IconButton
           size='small'
           onClick={() => handlePermissionCellToggle(roleId, field)}
-          sx={{
+          sx={theme => ({
             width: 28,
             height: 28,
-            /* color: config.color,
-            backgroundColor: config.backgroundColor,
-            border: `1px solid ${config.borderColor}`, */
-            '& svg path': { fill: config.color },
-            '&:hover': {
-              backgroundColor: theme => theme.palette.action.hover,
-            },
-          }}
+            '& svg path': { fill: theme.palette[value === 'allow' ? 'success' : 'error'].main },
+            '&:hover': { backgroundColor: 'action.hover' },
+          })}
         >
           {config.icon}
         </IconButton>
       </Tooltip>
     );
-  };
+  }, [handlePermissionCellToggle]);
 
   const ruleColumns = useMemo<GridColDef<RoleRule>[]>(
     () => [
@@ -716,7 +739,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         ),
       },
     ],
-    [loading, theme]
+    [loading, renderAccessPill, handleDataScopeToggle, handleActionsMenuOpen]
   );
 
   return (
@@ -822,26 +845,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                     columns={ruleColumns}
                     density={density}
                     onDensityChange={newDensity => setDensity(newDensity)}
-                    sx={{
-                      ...dataGridStylesListView,
-                      '& .MuiDataGrid-cell--pinnedRight': {
-                        backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '#fff !important',
-                        outline: 'transparent',
-                      },
-                      // Add these new styles for row hover effects
-                      '& .MuiDataGrid-row:hover': {
-                        backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
-
-                        '& .MuiDataGrid-cell--pinnedRight': {
-                          backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
-                        },
-                      },
-                      '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
-                        // backgroundColor: '#f3f4f6',
-                        backgroundColor: theme.palette.mode === 'dark' ? '#0b0f19' : '#f3f4f6', // Darker background in dark mode
-                        outline: 'transparent',
-                      },
-                    }}
+                    sx={dataGridSx}
                     pagination={showPagination}
                     disableRowSelectionOnClick
                     disableAggregation
@@ -935,7 +939,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
           <CardContent sx={{ padding: '16px !important' }}>
             <Stack justifyContent='center' gap={2} width={'100%'}>
               <Box display='flex' alignItems='center' flexDirection='column' gap={2}>
-                <Stack direction='row' alignItems='center' gap={1} sx={{ '& svg path': { fill: '#6C737F' } }}>
+                <Stack direction='row' alignItems='center' gap={1} sx={{ '& svg path': { fill: 'text.secondary' } }}>
                   <FontAwesomeIcon icon={faUsersMedical} size='3x' />
                 </Stack>
                 <Box display='flex' flexDirection='column' alignItems='center' gap={0.5}>
@@ -1197,29 +1201,11 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
 
       <Dialog
         open={isPublishing}
-        PaperProps={{
-          sx: {
-            borderRadius: 3,
-            minWidth: 400,
-            maxWidth: 460,
-            p: 4,
-            textAlign: 'center',
-          },
-        }}
+        PaperProps={{ sx: publishDialogPaperSx }}
       >
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2.5, p: 0 }}>
-          <Box
-            sx={{
-              width: 72,
-              height: 72,
-              borderRadius: '16px',
-              backgroundColor: 'primary.main',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <FontAwesomeIcon icon={faCloudArrowUp} style={{ fontSize: 32, color: '#fff' }} />
+        <DialogContent sx={publishDialogContentSx}>
+          <Box sx={publishIconBoxSx}>
+            <FontAwesomeIcon icon={faCloudArrowUp} style={{ fontSize: 32, color: 'white' }} />
           </Box>
           <Typography variant='h6' fontWeight={700}>
             Publishing Rules
@@ -1228,14 +1214,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
             <LinearProgress
               variant='determinate'
               value={publishProgress.total > 0 ? (publishProgress.current / publishProgress.total) * 100 : 0}
-              sx={{
-                height: 8,
-                borderRadius: 4,
-                backgroundColor: theme => theme.palette.mode === 'dark' ? 'grey.800' : 'grey.200',
-                '& .MuiLinearProgress-bar': {
-                  borderRadius: 4,
-                },
-              }}
+              sx={progressBarSx}
             />
           </Box>
           <Typography variant='body2' color='text.secondary'>
