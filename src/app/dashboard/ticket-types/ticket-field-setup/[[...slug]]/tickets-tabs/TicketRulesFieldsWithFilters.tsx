@@ -1,19 +1,14 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Card from '@mui/material/Card';
 import Button from '@mui/material/Button';
 import {
-  faCheckCircle,
-  faEdit,
   faEyeSlash,
-  faLock,
   faLockKeyhole,
   faPencil,
   faPlus,
-  faTimesCircle,
-  faTriangleExclamation,
 } from '@fortawesome/pro-light-svg-icons';
 import { useMediaQuery, useTheme } from '@mui/system';
 import { dataGridStylesListView } from '@/custom-components/custom-datagridpro/dataGridStyles';
@@ -23,7 +18,7 @@ import { GridColDef, GridDensity } from '@mui/x-data-grid';
 import { useLoadingDelay, useFilterPanel } from '@/custom-hooks';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from '@/components/scrollbar';
-import { InputLabel, FormControl, MenuItem, CardContent, Tooltip } from '@mui/material';
+import { InputLabel, FormControl, MenuItem, Tooltip } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
 import Select from '@mui/material/Select';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
