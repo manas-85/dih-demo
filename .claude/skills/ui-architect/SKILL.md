@@ -343,7 +343,7 @@ If similarly named files already exist, update them safely instead of duplicatin
 Every implementation must be:
 - **Full TSX** — not a skeleton, not pseudocode. Real, runnable code.
 - **Codebase-aligned** — reuse existing components, hooks, types, and patterns found in the repo.
-- **Mock data included** — realistic data (no Lorem Ipsum) with edge cases (long strings, empty states, null fields).
+- **Mock data included** — realistic, variance-rich data (no Lorem Ipsum). See [Realistic Mock Data](#realistic-mock-data-mandatory) for detailed requirements.
 - **All states handled** — loading (skeletons), error, empty, hover, disabled, focus.
 - **Responsive** — works at `xs`, `sm`, `md`, `lg`, `xl` breakpoints.
 - **Dark mode compatible** — all styles use theme-aware values.
@@ -487,6 +487,90 @@ Every interactive element must account for these states:
 | **Error** | DataGrid cells: `#FFE7E5` bg + `#FF2D1E` text. Form fields: `helperText` + `error` prop. Required asterisks: `#F04438`. |
 | **Empty** | `CustomNoRowsOverlay` with SVG illustration + "No records found" + optional description. |
 | **No Results** | `CustomNoResultOverlay` — "Sorry, no results found" + filter guidance. |
+
+---
+
+## Realistic Mock Data (Mandatory)
+
+Every implementation must render with **variance-rich, realistic data** that stress-tests the layout. The goal is to prove the design handles real-world content — not just the happy path where every name is 12 characters and every number is two digits.
+
+### Core Principle
+
+**Design for the worst row, not the best row.** If the UI only looks good when every field is the same length, it will break in production. Mock data must include the extremes so layout issues surface at design time, not after deployment.
+
+### Data Variance Requirements
+
+| Data Type | Requirement | Examples |
+|-----------|------------|----------|
+| **Person names** | Mix short (2-word) and long (3–4-word, hyphenated, or multi-cultural) names | `"Ali Khan"`, `"Muhammad Abdullah Al-Rashid"`, `"Jean-Pierre Beaumont-Lefèvre"`, `"Xu Wei"` |
+| **Company / project names** | Include single-word, multi-word, and long descriptive names | `"Apex"`, `"NovaTech Solutions"`, `"Advanced Geological Survey — Phase III (Extension)"` |
+| **Titles / headings** | Vary from terse to verbose within the same data set | `"Fix login"`, `"Quarterly Infrastructure Maintenance and Safety Compliance Review"` |
+| **Descriptions / body text** | Include empty/null, one-liner, and multi-line entries | `null`, `"Pending review."`, `"This requires coordination across three departments and must be completed before the Q3 audit deadline to maintain ISO 27001 compliance."` |
+| **Numeric counts** | Mix single-digit, double-digit, and triple-digit (or more) values | `3`, `47`, `1,284`, `12`, `0`, `999` |
+| **Currency / financial** | Range from small to large with proper formatting | `$4.50`, `$127.00`, `$24,850.75`, `$1,200,000.00` |
+| **Dates** | Include recent, old, and future dates; mix relative and absolute | `"2 hours ago"`, `"Mar 15, 2026"`, `"Jan 3, 2024"`, `"Just now"` |
+| **Status values** | Cover all possible statuses, not just 2-3 | Active, Inactive, Pending, In Progress, On Hold, Completed, Cancelled, Draft, Under Review |
+| **Email addresses** | Vary length | `"a@b.co"`, `"muhammad.al-rashid@engineering-department.example.com"` |
+| **Tags / labels** | Mix items with 0, 1, 3, and 6+ tags | `[]`, `["Urgent"]`, `["Bug", "Backend", "Sprint-42"]`, `["Critical", "Security", "API", "Regression", "P0", "Needs-QA"]` |
+| **Avatar / initials** | Include entries with and without profile images | Some rows with `avatarUrl`, some with only initials fallback |
+| **IDs / reference codes** | Vary format and length | `"FFT00042"`, `"PRJ-1847"`, `"WO-00003"`, `"TKT-129456"` |
+
+### Layout Stress Tests
+
+The mock data set must **intentionally include at least one instance of each** of these edge cases:
+
+1. **Overflow names** — A name or title long enough to test truncation / text-overflow behavior (40+ characters).
+2. **Single-character values** — A count of `0` or a single-letter abbreviation to test minimum-width rendering.
+3. **Large numbers** — A count of `1,000+` to verify number formatting and column width.
+4. **Empty optional fields** — At least 2 rows with `null` or `""` for optional fields (description, assignee, tags) to verify the UI renders a graceful placeholder (dash, "—", "Unassigned", etc.) instead of blank space or broken layout.
+5. **Mixed status distribution** — Don't show 8 rows all "Active". Spread statuses realistically (e.g., 3 Active, 2 In Progress, 1 On Hold, 1 Completed, 1 Draft).
+6. **Percentage extremes** — Include `0%`, a mid-range value, and `100%` to test progress bars and badges at both ends.
+7. **Date spread** — Include a "just now" timestamp, a "yesterday" timestamp, and one from months ago to test relative date display.
+
+### Anti-Patterns for Mock Data
+
+| Do NOT | Instead |
+|--------|---------|
+| Use uniform-length names like `"John Doe"`, `"Jane Smith"`, `"Bob Wilson"` for every row | Mix `"Li Wei"` with `"Alexandra Konstantinidis-Papadopoulos"` |
+| Use round numbers like `10`, `20`, `50`, `100` for every count | Use realistic irregular values: `3`, `47`, `128`, `1,284` |
+| Use the same status for most rows | Distribute across all available statuses |
+| Leave all optional fields populated | Include 2-3 rows with missing/null optional fields |
+| Use `"Lorem ipsum"` or `"Test description"` as placeholder text | Write realistic domain-specific text: `"Replace aging transformer at Substation B-7 per Q2 maintenance schedule"` |
+| Use sequential dates (`Jan 1`, `Jan 2`, `Jan 3`) | Use realistic irregular dates spread across weeks/months |
+| Use identical tag counts across rows | Vary from 0 tags to 6+ tags |
+| Make every card/stat the same magnitude | Mix a card showing `7` with one showing `1,482` to prove the layout handles both |
+
+### Example: Stat Cards (Good vs. Bad)
+
+**Bad — uniform, unrealistic:**
+```
+| Total Projects: 100 | Active Tasks: 50 | Open Tickets: 25 | Completion: 75% |
+```
+
+**Good — variance-rich, realistic:**
+```
+| Total Projects: 1,284 | Active Tasks: 47 | Open Tickets: 3 | Completion: 92.4% |
+```
+The good version tests: four-digit formatting, double-digit mid-range, single-digit minimum, and decimal percentage.
+
+### Example: DataGrid Rows (Good vs. Bad)
+
+**Bad — cookie-cutter rows:**
+```
+| John Doe    | Project Alpha | Active  | 10 tasks | High   |
+| Jane Smith  | Project Beta  | Active  | 10 tasks | Medium |
+| Bob Wilson  | Project Gamma | Active  | 10 tasks | Low    |
+```
+
+**Good — realistic variance:**
+```
+| Muhammad Abdullah Al-Rashid | Advanced Geological Survey — Phase III  | In Progress | 142 tasks  | Critical |
+| Li Wei                      | Apex                                    | Draft       | 3 tasks    | Low      |
+| Sarah O'Brien               | Quarterly Compliance Review             | On Hold     | 47 tasks   | High     |
+| —                           | Infrastructure Maintenance (Unassigned) | Active      | 18 tasks   | Medium   |
+| Jean-Pierre Beaumont        | NovaTech Integration                    | Completed   | 0 tasks    | —        |
+```
+The good version tests: long names, short names, unassigned rows, zero counts, high counts, null priority, varied statuses.
 
 ---
 
@@ -817,7 +901,7 @@ Before finalizing, verify:
 - [ ] **Component specs** follow guideline values exactly.
 - [ ] **Interaction states** (hover, disabled, loading, error, empty) are addressed.
 - [ ] **Accessibility AA minimum** — contrast ratios verified, touch targets 44px+, focus indicators, `prefers-reduced-motion`.
-- [ ] **Realistic content** — no Lorem Ipsum; edge cases considered.
+- [ ] **Realistic mock data** — variance-rich data per the [Realistic Mock Data](#realistic-mock-data-mandatory) section: mixed name lengths, irregular numbers, varied statuses, null optional fields, overflow titles, single-digit and triple-digit counts all present in the same data set.
 - [ ] **Dark mode compatible** — all custom styles use theme-aware values.
 - [ ] Existing custom components from `src/custom-components/**` reused where available.
 - [ ] Architecture aligns with `docs/FOLDER_BLUEPRINT.md`.
