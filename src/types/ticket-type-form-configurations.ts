@@ -51,6 +51,8 @@ export interface InputConfig {
   decimalPrecision?: number;
   configurationJson?: string;
   sortOrder: number;
+  isDeleted?: boolean;
+  isPersisted?: boolean;
 }
 
 export interface DataType {
