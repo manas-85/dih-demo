@@ -108,6 +108,7 @@ Before writing any code:
 3. **Check for existing hooks** in `src/lib/hooks/` — query/mutation patterns for the data domain.
 4. **Check for existing types** in `src/types/` — DTOs and interfaces for the data domain.
 5. **Read the theme** in `src/lib/theme/` — understand active tokens and overrides.
+6. **Run the Component Reuse Gate** (see [Component Reuse Gate](#component-reuse-gate-mandatory) below) — for every UI element you plan to build, check if an existing codebase component already does the same thing. If it does, you MUST use it.
 
 #### Step 3: Present the Design Plan
 
@@ -152,6 +153,8 @@ Shall I proceed? Or adjust anything?
 
 Generate full, production-quality TSX following the style variation(s) requested. See [Style Variations](#style-variations) and [Implementation Rules](#implementation-rules) below.
 
+**CRITICAL — Run the [Spec Verification Checkpoint](#spec-verification-checkpoint-mandatory) during code generation.** Do not write `sx` props from memory or from external references — look up every value in the guideline.
+
 ---
 
 ## MODE B: Gap Analysis & Enhance
@@ -172,6 +175,10 @@ Generate full, production-quality TSX following the style variation(s) requested
    - Drawers/dialogs present
    - Responsive behavior
    - Motion/transitions
+
+#### Step 1b: Run the Component Reuse Gate
+
+Before planning any new UI elements, run the [Component Reuse Gate](#component-reuse-gate-mandatory) against the user's requirements. Every element that has an existing codebase match MUST use the existing component.
 
 #### Step 2: Parse User's Desired State
 
@@ -230,6 +237,8 @@ Shall I proceed? Or adjust the scope?
 
 Add the missing pieces to the existing file (or create adjacent component files). Preserve existing code — do not rewrite working features. Apply the chosen style variation to new elements while keeping visual consistency with what exists.
 
+**CRITICAL — Run the [Spec Verification Checkpoint](#spec-verification-checkpoint-mandatory) during code generation.** Do not write `sx` props from memory or from external references — look up every value in the guideline.
+
 ---
 
 ## MODE C: Audit & Modernize
@@ -243,6 +252,10 @@ Add the missing pieces to the existing file (or create adjacent component files)
 1. **Read the target file(s)** in full.
 2. **Trace the component tree** — identify all imported sub-components, hooks, and utilities.
 3. **Read the parent layout chain** — understand what padding, navigation, and chrome is provided by layout wrappers.
+
+#### Step 1b: Run the Component Reuse Gate
+
+Before planning any transformations, run the [Component Reuse Gate](#component-reuse-gate-mandatory). If the existing page uses custom implementations where codebase components exist, flag those as part of the audit and replace them in the modernization.
 
 #### Step 2: Classify Design State
 
@@ -286,6 +299,8 @@ If `--audit-only` is set, stop here and present the audit. Otherwise, proceed to
 #### Step 4: Implement
 
 Generate modernized variations. The implementation should preserve the page's functionality and data contracts while transforming the visual layer.
+
+**CRITICAL — Run the [Spec Verification Checkpoint](#spec-verification-checkpoint-mandatory) during code generation.** Do not write `sx` props from memory or from external references — look up every value in the guideline.
 
 ---
 
@@ -737,6 +752,79 @@ Standalone pages (e.g., under `ui-mockups/`) must add their own padding:
 
 ---
 
+## Component Reuse Gate (Mandatory)
+
+**When:** Before writing ANY custom component — run this gate during Step 2 (Research) in every mode.
+
+**Rule:** For every UI element in your design plan, check the [Recommended Building Blocks](#recommended-building-blocks) list below. If a codebase component exists that serves the same purpose, you **MUST** use it. Do not build a custom version.
+
+**Process:**
+
+1. List every UI element you plan to render (e.g., "status badge", "right panel with detail view", "empty state", "confirmation dialog", "dropdown menu button").
+2. For each element, scan this mapping table. If there's a match, use the codebase component — no exceptions.
+
+| You need... | Use this — do NOT build custom | Import path |
+|---|---|---|
+| Status badge / colored pill | `SeverityPill` | `src/components/severity-pill` |
+| Right-side detail panel / drawer | `CustomDrawer` | `src/custom-components/custom-drawer/custom-drawer` |
+| Confirmation dialog / modal | `CustomDialog` | `src/custom-components/custom-dialog/custom-dialog` |
+| DataGrid toolbar (search, filter, export) | `CustomToolbar` | `src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar` |
+| Empty state (no rows) | `CustomNoRowsOverlay` | `src/custom-components/reusable-functions/functions` |
+| No search results state | `CustomNoResultOverlay` | `src/custom-components/reusable-functions/functions` |
+| Styled DataGrid | `StyledDataGrid` | `src/custom-components/reusable-functions/functions` |
+| Dropdown menu button | `CustomMenuButton` | `src/custom-components/custom-menu-button/custom-menu-button` |
+| Button group menu | `CustomGroupButton` | `src/custom-components/custom-group-button/custom-group-button` |
+| Accordion with toggle/checkbox | `AccordianComponent` | `src/custom-components/custom-accordian/AccordianComponent` |
+| Chart card with tabs/toggles | `CustomChartCard` | `src/custom-components/custom-card/charts-cards-component/custom-chart-card` |
+| Widget stat card | `CustomWidgetCard` | `src/custom-components/custom-card/widgets-cards-component/custom-widget-card` |
+
+3. In your Design Plan output, include a **"Component Reuse Mapping"** table showing what you matched:
+
+```markdown
+### Component Reuse Mapping
+| UI Element I Need | Codebase Component | Reason for match |
+|---|---|---|
+| Status pills on cards | `SeverityPill` | Colored badge with semantic color — exact match |
+| Section detail panel | `CustomDrawer` | Right-anchored overlay with title, subtitle, scrollable content |
+| Empty state | `CustomNoRowsOverlay` | Standard empty illustration + message |
+```
+
+**If no codebase component matches**, state why and build custom — but this should be the exception, not the default.
+
+---
+
+## Spec Verification Checkpoint (Mandatory)
+
+**When:** During Step 4 (Implement) in every mode — while writing code, not after.
+
+**Rule:** Before writing any `sx` prop, style value, or component configuration, look up the exact value in `docs/DESIGN_SPECIFICATION_GUIDELINE.md`. Do NOT rely on memory, external HTML references, or "close enough" values.
+
+**The specific values you must cross-reference:**
+
+| When you write... | Look up in guideline section |
+|---|---|
+| `borderRadius` on a Card | §3.2 → Cards: `20px` |
+| `borderRadius` on a Button | §3.2 → Buttons: `12px` |
+| `borderRadius` on an Input | §3.2 → Inputs: `8px` |
+| `fontSize` on table headers | §7.4 → `12px`, weight 600, letter-spacing `0.5px` |
+| `padding` on table cells | §7.4 → `11px 16px` (body), `13.5px 16px` (header) |
+| Row hover color | §7.4 → `rgb(252, 232, 240)` |
+| `textTransform` on buttons | §7.1 → `none` (not uppercase) |
+| `fontWeight` on buttons | §7.1 → `600` |
+| Card content padding | §7.3 → `32px 24px` |
+| Card header padding | §7.3 → `32px 24px 16px` |
+| Typography variant for titles | §2.2 → Page titles: `h2`, section headers: `h3`, card headers: `h6` |
+| Standalone page padding | §6.3 → `px: 3, pt: 2, pb: 3` |
+| Menu min-width, shadow, item padding | §7.x → min-width `200px`, item padding `6px 20px` |
+| Dialog border radius | §7.x → `20px` |
+| Drawer default width | §7.x → `1000px` |
+
+**When using an external reference (HTML file, Figma, screenshot):** The external reference defines *what* to build (layout, features, behavior). The design guideline defines *how* to style it (tokens, spacing, radii, colors). When they conflict, **the guideline always wins**.
+
+**Self-check before finalizing:** After writing each component's `sx` prop, mentally ask: "Did I look this value up, or did I guess it?" If you guessed, stop and look it up.
+
+---
+
 ## Recommended Building Blocks
 
 Prefer these building blocks when relevant:
@@ -944,3 +1032,6 @@ Before finalizing, verify:
 | `!important` overrides | Fragile, unmaintainable | Use proper MUI `sx` specificity or theme overrides |
 | Skipping the "plan" step | User gets a surprise they didn't want | Always present plan/analysis before generating code |
 | Rewriting existing working code in Mode B | Risky and wasteful | Only add/modify what's needed to fill the gap |
+| Copying style values from an external reference (HTML, Figma) instead of looking up the guideline | External references define *what* to build, not *how* to style it. Copying their `border-radius: 14px` when the guideline says `20px` creates non-compliance | Use the external reference for layout/features/behavior. Use `docs/DESIGN_SPECIFICATION_GUIDELINE.md` for every token value — radii, spacing, colors, typography, padding |
+| Building a custom component when a codebase component exists | Duplicates code, misses established patterns, increases maintenance burden | Run the Component Reuse Gate before writing any component. Check `SeverityPill`, `CustomDrawer`, `CustomDialog`, `CustomNoRowsOverlay`, `CustomToolbar` first |
+| Writing `sx` values from memory without cross-referencing the spec | Values drift (14px instead of 20px, 10px instead of 12px, neutral hover instead of pink) | Run the Spec Verification Checkpoint: look up every `borderRadius`, `padding`, `fontSize`, `fontWeight`, and hover color in §7.x before writing it |
