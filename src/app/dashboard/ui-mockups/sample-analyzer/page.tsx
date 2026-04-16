@@ -1976,143 +1976,129 @@ const Page = () => {
 
   return (
     <>
-      <Box
-        sx={(theme) => ({
-          borderBottom: '1px solid',
-          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-          marginTop: '8px',
-          marginBottom: '16px',
-        })}
-      />
+      <Box sx={{ px: 3, pt: 2, pb: 3 }}>
       <Stack
-        mx={2}
         gap={2}
       >
-        <Stack>
+        {/* Bento Grid — Stat Cards with semantic colors and hover lift */}
+        <Grid
+          container
+          disableEqualOverflow
+          spacing={2}
+        >
+          {/* Hero card — Total Analyses spans wider on desktop */}
           <Grid
-            container
-            disableEqualOverflow
-            spacing={2}
+            xs={12}
+            md={6}
+            lg={4.5}
           >
-            <Grid
-              xs={12}
-              md={6}
-              lg={3}
-            >
-              <CustomWidgetCard
-                widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                showTitleAndValue={true}
-                showAmount={true}
-                title="Total Analyses"
-                amount="12"
-                avatarIcon={faBars}
-                showAvatarLeft={true}
-                cardHeight="88px"
-                avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                avatarIconHeight={30}
-                avatarIconWidth={30}
-                iconColor="primary.main"
-                showCardContent={false}
-                onClick={() => handleStatusCardClick('all')}
-                selected={selectedStatusCard === 'all'}
-                borderColor="primary.main"
-              />
-            </Grid>
-            <Grid
-              xs={12}
-              md={6}
-              lg={3}
-            >
-              <CustomWidgetCard
-                widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                showTitleAndValue={true}
-                showAmount={true}
-                title="Ready"
-                amount="7"
-                avatarIcon={faCheckCircle}
-                showAvatarLeft={true}
-                cardHeight="88px"
-                avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                avatarIconHeight={30}
-                avatarIconWidth={30}
-                iconColor="primary.main"
-                showCardContent={false}
-                onClick={() => handleStatusCardClick('Ready')}
-                selected={selectedStatusCard === 'Ready'}
-                borderColor="primary.main"
-              />
-            </Grid>
-            <Grid
-              xs={12}
-              md={6}
-              lg={3}
-            >
-              <CustomWidgetCard
-                widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                showTitleAndValue={true}
-                showAmount={true}
-                title="Processing"
-                amount="3"
-                avatarIcon={faHourglass}
-                showAvatarLeft={true}
-                cardHeight="88px"
-                avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                avatarIconHeight={30}
-                avatarIconWidth={30}
-                iconColor="primary.main"
-                showCardContent={false}
-                onClick={() => handleStatusCardClick('Processing')}
-                selected={selectedStatusCard === 'Processing'}
-                borderColor="primary.main"
-              />
-            </Grid>
-            <Grid
-              xs={12}
-              md={6}
-              lg={3}
-            >
-              <CustomWidgetCard
-                widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                showTitleAndValue={true}
-                showAmount={true}
-                title="Failed"
-                amount="2"
-                avatarIcon={faFileExcel}
-                showAvatarLeft={true}
-                cardHeight="88px"
-                avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                avatarIconHeight={30}
-                avatarIconWidth={30}
-                iconColor="primary.main"
-                showCardContent={false}
-                onClick={() => handleStatusCardClick('Failed')}
-                selected={selectedStatusCard === 'Failed'}
-                borderColor="primary.main"
-              />
-            </Grid>
+            <CustomWidgetCard
+              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
+              showTitleAndValue={true}
+              showAmount={true}
+              title="Total Analyses"
+              amount="12"
+              avatarIcon={faBars}
+              showAvatarLeft={true}
+              cardHeight="88px"
+              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarIconHeight={30}
+              avatarIconWidth={30}
+              iconColor="primary.main"
+              showCardContent={false}
+              onClick={() => handleStatusCardClick('all')}
+              selected={selectedStatusCard === 'all'}
+              borderColor="primary.main"
+            />
           </Grid>
-        </Stack>
+          {/* Secondary cards — semantic icon colors */}
+          <Grid
+            xs={12}
+            md={6}
+            lg={2.5}
+          >
+            <CustomWidgetCard
+              widgetSize="small"
+              showTitleAndValue={true}
+              showAmount={true}
+              title="Ready"
+              amount="7"
+              avatarIcon={faCheckCircle}
+              showAvatarLeft={true}
+              cardHeight="88px"
+              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarIconHeight={30}
+              avatarIconWidth={30}
+              iconColor="success.main"
+              showCardContent={false}
+              onClick={() => handleStatusCardClick('Ready')}
+              selected={selectedStatusCard === 'Ready'}
+              borderColor="success.main"
+            />
+          </Grid>
+          <Grid
+            xs={12}
+            md={6}
+            lg={2.5}
+          >
+            <CustomWidgetCard
+              widgetSize="small"
+              showTitleAndValue={true}
+              showAmount={true}
+              title="Processing"
+              amount="3"
+              avatarIcon={faHourglass}
+              showAvatarLeft={true}
+              cardHeight="88px"
+              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarIconHeight={30}
+              avatarIconWidth={30}
+              iconColor="warning.main"
+              showCardContent={false}
+              onClick={() => handleStatusCardClick('Processing')}
+              selected={selectedStatusCard === 'Processing'}
+              borderColor="warning.main"
+            />
+          </Grid>
+          <Grid
+            xs={12}
+            md={6}
+            lg={2.5}
+          >
+            <CustomWidgetCard
+              widgetSize="small"
+              showTitleAndValue={true}
+              showAmount={true}
+              title="Failed"
+              amount="2"
+              avatarIcon={faFileExcel}
+              showAvatarLeft={true}
+              cardHeight="88px"
+              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarIconHeight={30}
+              avatarIconWidth={30}
+              iconColor="error.main"
+              showCardContent={false}
+              onClick={() => handleStatusCardClick('Failed')}
+              selected={selectedStatusCard === 'Failed'}
+              borderColor="error.main"
+            />
+          </Grid>
+        </Grid>
         <Card
-          sx={{
-            minHeight: 'calc(100vh - 220px)',
-          }}
+          sx={(theme) => ({
+            minHeight: 'calc(100vh - 260px)',
+            borderRadius: 2,
+            boxShadow: 0,
+            border: `1px solid ${theme.palette.divider}`,
+          })}
         >
-          {/* <Box
-          sx={{
-            py: 2,
-            px: 2,
-          }}
-        >
-          <UserFilterBar
-            placeHolderText="Search Users"
-            openDrawer={userDrawerOpen}
-          /> 
-        </Box> */}
-          <div style={{ height: 'calc(100vh - 220px)' }}>
+          <div style={{ height: 'calc(100vh - 260px)' }}>
             <StyledDataGrid {...dataGridProps} />
           </div>
         </Card>
       </Stack>
+      </Box>
 
       <Menu
         id="project-menu"
