@@ -99,7 +99,7 @@ const applySorting = (rows: MockLocationRow[], sortModel?: Array<{ field: string
   });
 };
 
-const MOCK_FILTER_OPTIONS: GridFilterOptionsResponse = {
+const MOCK_FILTER_OPTIONS = {
   columns: [
     { field: 'locationCode', filterField: 'locationCode', filterOptions: [] },
     { field: 'stateName', filterField: 'stateName', filterOptions: [] },
@@ -110,7 +110,8 @@ const MOCK_FILTER_OPTIONS: GridFilterOptionsResponse = {
     { field: 'statusName', filterField: 'statusName', filterOptions: [] },
     { field: 'createdAt', filterField: 'createdAt', filterOptions: [] },
   ],
-} as GridFilterOptionsResponse;
+  timestamp: new Date().toISOString(),
+} as unknown as GridFilterOptionsResponse;
 
 let mockPatched = false;
 
