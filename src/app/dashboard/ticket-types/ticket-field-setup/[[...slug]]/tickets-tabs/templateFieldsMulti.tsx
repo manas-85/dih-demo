@@ -328,11 +328,12 @@ const SectionForm = ({
 
 // Helper function to convert InputConfig objects back to form values
 const createFormValuesFromInputConfigs = (field: FormField): any => {
+  const activeInputConfigs = field.inputConfigs.filter(config => !config.isDeleted);
   const formValues: any = {
     id: field.id,
     label: field.fieldName,
-    type: field.inputConfigs.map(config => config.inputTypeGroup),
-    required: field.inputConfigs.some(config => config.requirementLevel === 'REQUIRED'),
+    type: activeInputConfigs.map(config => config.inputTypeGroup),
+    required: activeInputConfigs.some(config => config.requirementLevel === 'REQUIRED'),
     showInSummary: false,
     dropdownOptions: [],
     optionChoiceOptions: [],
@@ -354,8 +355,8 @@ const createFormValuesFromInputConfigs = (field: FormField): any => {
     notesRequired: false,
   };
 
-  // Extract data from each InputConfig
-  field.inputConfigs.forEach(config => {
+  // Extract data from each active InputConfig
+  activeInputConfigs.forEach(config => {
     const configData = config.configurationJson ? JSON.parse(config.configurationJson) : {};
 
     switch (config.inputTypeGroup) {
@@ -555,6 +556,26 @@ const createInputConfigsFromValues = (values: any, selectedFormConfiguration?: F
   }
 
   return inputConfigs;
+};
+
+// Helper function to clean sections for draft request payload.
+// - Persisted inputConfigs that are deleted: keep with isDeleted so BE can delete them
+// - Non-persisted inputConfigs that are deleted: remove entirely (never saved to BE)
+// - Also strips the isPersisted flag from the payload since BE doesn't need it
+const cleanSectionsForDraftRequest = (sections: FormSection[]): FormSection[] => {
+  return sections.map(section => ({
+    ...section,
+    fields: section.fields.map(field => ({
+      ...field,
+      inputConfigs: Array.isArray(field.inputConfigs)
+        ? field.inputConfigs
+            // Remove non-persisted deleted inputConfigs entirely
+            .filter(cfg => !(cfg.isDeleted && !cfg.isPersisted))
+            // Strip isPersisted flag from payload
+            .map(({ isPersisted, ...rest }) => rest)
+        : field.inputConfigs,
+    })),
+  }));
 };
 
 // Helper component for Field Form
@@ -1558,7 +1579,35 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
         if (section.id === selectedSection) {
           return {
             ...section,
-            fields: section.fields.map(f => (f.id === editingCustomFieldId ? field : f)),
+            fields: section.fields.map(f => {
+              if (f.id !== editingCustomFieldId) return f;
+
+              // Reconcile inputConfigs: preserve persisted ones that were removed as isDeleted
+              const oldInputConfigs = Array.isArray(f.inputConfigs) ? f.inputConfigs : [];
+              const newInputConfigs = Array.isArray(field.inputConfigs) ? field.inputConfigs : [];
+              const newTypeGroups = new Set(newInputConfigs.map(cfg => cfg.inputTypeGroup));
+
+              // For each new inputConfig, if a persisted one with same type existed, reuse its id
+              const reconciledNew = newInputConfigs.map(newCfg => {
+                const existingPersisted = oldInputConfigs.find(
+                  old => old.isPersisted && old.inputTypeGroup === newCfg.inputTypeGroup && !old.isDeleted
+                );
+                if (existingPersisted) {
+                  return { ...newCfg, id: existingPersisted.id, isPersisted: true };
+                }
+                return newCfg;
+              });
+
+              // Persisted inputConfigs whose type was removed → mark as deleted
+              const deletedPersisted = oldInputConfigs
+                .filter(old => old.isPersisted && !old.isDeleted && !newTypeGroups.has(old.inputTypeGroup))
+                .map(old => ({ ...old, isDeleted: true }));
+
+              return {
+                ...field,
+                inputConfigs: [...reconciledNew, ...deletedPersisted],
+              };
+            }),
           };
         }
         return section;
@@ -1896,8 +1945,8 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
       setIsSaving(true);
       console.log('🔄 Auto-saving form configuration draft...');
 
-      // Use sections from Formik
-      const formSections: FormSection[] = formik.values.sections;
+      // Use sections from Formik, cleaned for draft request
+      const formSections: FormSection[] = cleanSectionsForDraftRequest(formik.values.sections);
 
       if (draftId) {
         // Update existing draft
@@ -1949,8 +1998,8 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
       setIsSaving(true);
       console.log('🔄 Saving form configuration draft...');
 
-      // Use sections from Formik
-      const formSections: FormSection[] = formik.values.sections;
+      // Use sections from Formik, cleaned for draft request
+      const formSections: FormSection[] = cleanSectionsForDraftRequest(formik.values.sections);
 
       if (draftId) {
         // Update existing draft
@@ -2009,8 +2058,8 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
       setIsPublishing(true);
       console.log('🚀 Publishing form configuration...');
 
-      // Use sections from Formik
-      const formSections: FormSection[] = formik.values.sections;
+      // Use sections from Formik, cleaned for draft request
+      const formSections: FormSection[] = cleanSectionsForDraftRequest(formik.values.sections);
 
       let currentDraftId = draftId;
 
@@ -2140,12 +2189,19 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
           if (formData.sections && Array.isArray(formData.sections)) {
             console.log('🔄 Replacing sections with API data:', formData.sections);
 
-            // Filter out deleted sections and fields
+            // Filter out deleted sections and fields, mark inputConfigs as persisted
             const filteredSections: FormSection[] = formData.sections
               .filter(section => !section.isDeleted)
               .map(section => ({
                 ...section,
-                fields: section.fields.filter(field => !field.isDeleted),
+                fields: section.fields
+                  .filter(field => !field.isDeleted)
+                  .map(field => ({
+                    ...field,
+                    inputConfigs: Array.isArray(field.inputConfigs)
+                      ? field.inputConfigs.map(cfg => ({ ...cfg, isPersisted: true }))
+                      : field.inputConfigs,
+                  })),
               }));
 
             // Keep selectedFormConfiguration in sync with filtered sections/fields
@@ -2850,11 +2906,9 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                             }
                             icon={
                               view.isDefault ? (
-                                <>
-                                  <Tooltip placement='top-start' title={'Default category'}>
-                                    <HomeOutlined />
-                                  </Tooltip>
-                                </>
+                                <Tooltip placement='top-start' title={'Default category'}>
+                                  <HomeOutlined />
+                                </Tooltip>
                               ) : undefined
                             }
                             sx={{
@@ -3441,7 +3495,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                                                     </Stack>
 
                                                     <Stack direction='row' alignItems='center' spacing={1}>
-                                                      {field.inputConfigs.map((config, index) => {
+                                                      {field.inputConfigs.filter(config => !config.isDeleted).map((config, index) => {
                                                         const typeName = config.inputTypeGroup;
                                                         const isRequired = config.requirementLevel === 'REQUIRED';
                                                         return (

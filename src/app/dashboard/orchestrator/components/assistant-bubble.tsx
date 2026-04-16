@@ -1,0 +1,248 @@
+'use client';
+
+import React from 'react';
+import { Box, Typography, alpha, type Theme } from '@mui/material';
+import Markdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import MarkdownBody from './markdown-body';
+import ThinkingIndicator from './thinking-indicator';
+import ConfirmationCard from './confirmation-card';
+import DisambiguationCard from './disambiguation-card';
+import ProgressCard from './progress-card';
+import ResultCard from './result-card';
+import DataTableCard from './data-table-card';
+import FormCard from './form-card';
+import ErrorCard from './error-card';
+import FieldInfoCard from './field-info-card';
+import ToolCallCard from './tool-call-card';
+import StatusIndicator from './status-indicator';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
+import type { IconProp } from '@fortawesome/fontawesome-svg-core';
+import type { ChatMessage, DisambiguationOption } from '../types/orchestrator';
+
+/** Blinking cursor shown while assistant tokens stream in. */
+const StreamingCursor = ({ color }: { color: string }) => (
+  <Box
+    component="span"
+    sx={{
+      display: 'inline-block',
+      width: 2,
+      height: '1em',
+      ml: 0.5,
+      background: color,
+      borderRadius: 0.5,
+      verticalAlign: 'text-bottom',
+      '@keyframes cursorBlink': {
+        '0%, 100%': { opacity: 1 },
+        '50%': { opacity: 0 },
+      },
+      animation: 'cursorBlink 1s step-end infinite',
+    }}
+  />
+);
+
+interface AssistantBubbleProps {
+  message: ChatMessage;
+  theme: Theme;
+  onConfirm: () => void;
+  onDecline: () => void;
+  onDisambiguationSelect: (option: DisambiguationOption) => void;
+  onFormSubmit: (text: string) => void;
+  onRetry?: () => void;
+  isConfirmationActive: boolean;
+  isDisambiguationActive: boolean;
+  /** Optional content rendered inside the response bubble card, after text and before thinking. */
+  inlineExtra?: React.ReactNode;
+}
+
+const AssistantBubble: React.FC<AssistantBubbleProps> = ({
+  message,
+  theme,
+  onConfirm,
+  onDecline,
+  onDisambiguationSelect,
+  onFormSubmit,
+  onRetry,
+  isConfirmationActive,
+  isDisambiguationActive,
+  inlineExtra,
+}) => {
+  const hasContent = message.content.length > 0;
+  const hasThinking = !!message.thinking;
+  // Thinking is "live" only while streaming AND no text content has arrived yet
+  const isThinkingLive = message.isStreaming && hasThinking && !hasContent;
+  const hasConfirmation = !!message.confirmation;
+  const hasDisambiguation = !!message.disambiguation;
+  const hasProgress = !!message.progress;
+  const hasResultCard = !!message.resultCard;
+  const hasTableData = !!message.tableData && message.tableData.length > 0;
+  const hasFormData = !!message.formData;
+  const hasFieldInfo = !!message.fieldInfo;
+  const hasError = !!message.error;
+  const hasToolCalls = !!message.toolCalls && message.toolCalls.length > 0;
+  const hasStatus = message.isStreaming && !!message.status;
+
+  return (
+    <Box sx={{ display: 'flex', mb: 2.5, gap: 1.25 }}>
+      {/* Avatar */}
+      <Box
+        sx={{
+          width: 32,
+          height: 32,
+          borderRadius: '50%',
+          flexShrink: 0,
+          mt: 0.5,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: alpha(theme.palette.primary.main, 0.2),
+          color: '#fff',
+          '@keyframes spin360': {
+            '0%': { transform: 'rotate(0deg)' },
+            '100%': { transform: 'rotate(360deg)' },
+          },
+        }}
+      >
+        <FontAwesomeIcon
+          icon={faConnectdevelop as IconProp}
+          style={{ fontSize: 18, animation: 'spin360 5s linear infinite' }}
+        />
+      </Box>
+
+      <Box sx={{ maxWidth: '85%', minWidth: 0, flex: 1 }}>
+        {/* Progress card first */}
+        {hasProgress && (
+          <ProgressCard progress={message.progress!} theme={theme} />
+        )}
+
+        {/* Response bubble — thinking + text + tool calls all inside */}
+        {(hasContent || hasToolCalls || hasThinking) && (
+          <Box
+            sx={{
+              mt: hasProgress ? 1.5 : 0,
+              borderRadius: '4px 16px 16px 16px',
+              background: theme.palette.background.paper,
+              border: `1px solid ${theme.palette.divider}`,
+              overflow: 'hidden',
+            }}
+          >
+            {/* Text content */}
+            {hasContent && (
+              <Box sx={{ px: 2, py: 1.25, color: theme.palette.text.primary }}>
+                <MarkdownBody>
+                  <Markdown remarkPlugins={[remarkGfm]}>{message.content}</Markdown>
+                </MarkdownBody>
+                {message.isStreaming && !hasThinking && (
+                  <StreamingCursor color={theme.palette.primary.main} />
+                )}
+              </Box>
+            )}
+
+            {/* Inline extra (e.g. action buttons injected by parent) */}
+            {inlineExtra}
+
+            {/* Thinking (collapsible, under text, above tool calls) */}
+            {hasThinking && (
+              <ThinkingIndicator content={message.thinking!} theme={theme} isLive={isThinkingLive} />
+            )}
+
+            {/* Tool calls (collapsible, under thinking — hidden while thinking is live) */}
+            {hasToolCalls && !isThinkingLive && (
+              <ToolCallCard
+                toolCalls={message.toolCalls!}
+                toolResults={message.toolResults || []}
+                theme={theme}
+              />
+            )}
+          </Box>
+        )}
+
+        {/* Data tables */}
+        {hasTableData &&
+          message.tableData!.map((td, i) => (
+            <DataTableCard
+              key={i}
+              tableData={td}
+              theme={theme}
+              totalCount={td.totalCount}
+              onShowAll={td.totalCount ? () => onFormSubmit('show full list') : undefined}
+            />
+          ))}
+
+        {/* Field info table (API-driven) */}
+        {hasFieldInfo && (
+          <FieldInfoCard module={message.fieldInfo!.module} theme={theme} />
+        )}
+
+        {/* Schema-aware form */}
+        {hasFormData && (
+          <FormCard formData={message.formData!} theme={theme} onSubmit={onFormSubmit} />
+        )}
+
+        {/* Status indicator (agent state) */}
+        {hasStatus && (
+          <Box sx={{ mt: hasContent || hasProgress || hasToolCalls ? 1 : 0 }}>
+            <StatusIndicator status={message.status!} theme={theme} />
+          </Box>
+        )}
+
+        {/* Initial loading state */}
+        {!hasContent && !hasThinking && !hasStatus && !hasProgress && !hasToolCalls && message.isStreaming && (
+          <Box sx={{ mt: 0.25 }}>
+            <ThinkingIndicator content="Processing..." theme={theme} isLive />
+          </Box>
+        )}
+
+        {/* Error card */}
+        {hasError && (
+          <ErrorCard error={message.error!} theme={theme} onRetry={onRetry} />
+        )}
+
+        {/* Confirmation card */}
+        {hasConfirmation && (
+          <ConfirmationCard
+            confirmation={message.confirmation!}
+            onConfirm={onConfirm}
+            onDecline={onDecline}
+            isActive={isConfirmationActive}
+            theme={theme}
+            expiresAt={message.confirmationExpiresAt}
+          />
+        )}
+
+        {/* Result card */}
+        {hasResultCard && (
+          <ResultCard resultCard={message.resultCard!} theme={theme} />
+        )}
+
+        {/* Disambiguation card */}
+        {hasDisambiguation && (
+          <DisambiguationCard
+            disambiguation={message.disambiguation!}
+            onSelect={onDisambiguationSelect}
+            isActive={isDisambiguationActive}
+            theme={theme}
+          />
+        )}
+
+        {/* Metadata (token usage) */}
+        {!message.isStreaming && message.metadata && (
+          <Typography
+            variant="caption"
+            sx={{
+              mt: 0.75,
+              display: 'block',
+              color: alpha(theme.palette.text.secondary, 0.5),
+              fontStyle: 'italic',
+            }}
+          >
+            Tokens: {message.metadata.input_tokens.toLocaleString()} In · {message.metadata.output_tokens.toLocaleString()} Out · {message.metadata.total_tokens.toLocaleString()} Total
+          </Typography>
+        )}
+      </Box>
+    </Box>
+  );
+};
+
+export default React.memo(AssistantBubble);
