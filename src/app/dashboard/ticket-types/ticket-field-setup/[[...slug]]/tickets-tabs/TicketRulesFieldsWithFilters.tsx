@@ -5,7 +5,8 @@ import Typography from '@mui/material/Typography';
 import Card from '@mui/material/Card';
 import Button from '@mui/material/Button';
 import { faCheckCircle, faEyeSlash, faLockKeyhole, faPencil, faPlus, faTimesCircle } from '@fortawesome/pro-light-svg-icons';
-import { useMediaQuery, useTheme } from '@mui/system';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { alpha, type Theme, useTheme } from '@mui/material/styles';
 import { dataGridStylesListView } from '@/custom-components/custom-datagridpro/dataGridStyles';
 import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid } from '@/custom-components/reusable-functions/functions';
 import { CustomToolbar } from '@/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
@@ -26,7 +27,6 @@ import DialogContent from '@mui/material/DialogContent';
 import LinearProgress from '@mui/material/LinearProgress';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCloudArrowUp } from '@fortawesome/pro-solid-svg-icons';
-import { alpha } from '@mui/material/styles';
 
 import { accessControlApi } from '@/app/api/ticket-types/access-control';
 import { rolesApi } from '@/app/api/roles';
@@ -71,7 +71,7 @@ const getGridWrapperHeight = (tabletSize: boolean, isRoleFiltered: boolean) => {
   return isRoleFiltered ? 'calc(100vh - 342px)' : 'calc(100vh - 176px)';
 };
 
-const getDataGridSx = (theme: any) => {
+const getDataGridSx = (theme: Theme) => {
   const isDark = theme.palette.mode === 'dark';
   const hoverBg = isDark ? theme.palette.neutral?.[800] ?? 'rgb(28, 37, 54)' : alpha(theme.palette.primary.light, 0.08);
   const pinnedBg = isDark ? theme.palette.neutral?.[900] ?? 'neutral.900' : theme.palette.common.white;
@@ -93,6 +93,63 @@ const getDataGridSx = (theme: any) => {
       outline: 'transparent',
     },
   };
+};
+
+const ACCESS_CHIP_BUTTON_BASE_SX = {
+  minWidth: 92,
+  borderRadius: 1.25,
+  px: 1,
+  py: 0.5,
+  fontSize: '0.75rem',
+  fontWeight: 700,
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 0.5,
+  '&:hover': { opacity: 0.88 },
+} as const;
+
+const getStatusPillButtonSx = (_theme: Theme, isClickable: boolean) => ({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  minWidth: 48,
+  px: 1,
+  py: 0.25,
+  borderRadius: 3,
+  fontSize: '1rem',
+  fontWeight: 500,
+  lineHeight: 1.4,
+  cursor: isClickable ? 'pointer' : 'default',
+  fontFamily: 'inherit',
+  '&:hover': isClickable ? { opacity: 0.88 } : undefined,
+});
+
+const ROLE_FILTER_SELECT_SX = {
+  borderRadius: '8px',
+  backgroundColor: (theme: Theme) => (theme.palette.mode === 'dark' ? 'transparent' : theme.palette.background.paper),
+  '& .MuiOutlinedInput-notchedOutline': {
+    borderColor: (theme: Theme) => theme.palette.divider,
+  },
+  '& .MuiSelect-select': { py: 1.125, fontSize: '0.875rem', fontWeight: 600 },
+} as const;
+
+const getDrawerSummaryPillSx = (theme: Theme, variant: 'edit' | 'readOnly' | 'hidden') => {
+  const paletteKey = variant === 'edit' ? 'success' : variant === 'readOnly' ? 'warning' : 'error';
+  const main = (theme.palette as any)[paletteKey].main as string;
+
+  return {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 0.5,
+    px: 1.25,
+    py: 0.45,
+    borderRadius: 999,
+    border: `1px solid ${alpha(main, variant === 'edit' ? 0.22 : 0.26)}`,
+    backgroundColor: alpha(main, 0.08),
+  } as const;
 };
 
 type FieldAccessValue = 'edit' | 'readOnly' | 'hidden';
@@ -309,10 +366,14 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     async (baseRules: RoleRule[]) => {
       if (!ticketTypeId) return;
 
-      const backendRulesResponse = await accessControlApi.getRules(ticketTypeId, {
-        isActive: true,
-        ruleType: RuleType.FieldVisibility.toString(),
-      });
+      const backendRulesResponse = await accessControlApi.getRules(
+        ticketTypeId,
+        {
+          isActive: true,
+          ruleType: RuleType.FieldVisibility.toString(),
+        },
+        componentAbortRef.current.signal
+      );
       const backendRules = normalizeRulesResponse(backendRulesResponse);
 
       const fieldNameById = new Map(allFields.map(field => [field.id, field.name]));
@@ -532,8 +593,6 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
   const dataGridSx = useMemo(() => getDataGridSx(theme), [theme]);
 
-  const handleOpenAddRolesDrawer = () => {};
-
   const getVisibleCount = (rule: RoleRule, statusId: string) =>
     Object.values(rule.statusFields[statusId] ?? {}).filter(value => value === 'edit' || value === 'readOnly').length;
 
@@ -554,7 +613,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     );
   const getStatusLabel = (statusId: string) => statusMeta.find(item => item.key === statusId)?.label ?? statusId;
 
-  const getValueStyles = (value: string) => {
+  const getValueStyles = () => {
     return {
       color: theme.palette.text.primary,
       borderColor: theme.palette.divider,
@@ -566,7 +625,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     return {
       color: theme.palette.info.main,
       borderColor: theme.palette.info.light,
-      backgroundColor: theme.palette.info.lighter,
+      backgroundColor: alpha(theme.palette.info.main, 0.08),
     };
   };
 
@@ -645,6 +704,92 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       console.error('Failed to restore filtered role baseline:', error);
     }
   }, [fieldNames, filteredRoleBaseline, statusMeta, toolbarRoleFilter]);
+
+  const roleFilterSelect = useMemo(
+    () => (
+      <>
+        {loading ? (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Skeleton animation='wave' variant='rounded' width={108} height={40} />
+          </Box>
+        ) : (
+          <FormControl size='small' sx={{ minWidth: 200 }}>
+            <Select
+              value={toolbarRoleFilter}
+              onChange={e => {
+                const next = e.target.value as 'all' | string;
+                setToolbarRoleFilter(next);
+                if (next === 'all') return;
+                setActiveRoleId(prev => (prev !== null && prev !== next ? null : prev));
+              }}
+              displayEmpty
+              variant='outlined'
+              sx={ROLE_FILTER_SELECT_SX}
+            >
+              <MenuItem value='all'>All Roles</MenuItem>
+              {rules.map(rule => (
+                <MenuItem key={rule.id} value={rule.id}>
+                  {rule.role}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        )}
+      </>
+    ),
+    [loading, rules, toolbarRoleFilter]
+  );
+
+  const dataGridInitialState = useMemo(
+    () => ({
+      pagination: {
+        paginationModel: { pageSize: 100 },
+      },
+    }),
+    []
+  );
+
+  const dataGridSlots = useMemo(
+    () => ({
+      toolbar: CustomToolbar,
+      noRowsOverlay: CustomNoRowsOverlay,
+      noResultsOverlay: CustomNoResultOverlay,
+    }),
+    []
+  );
+
+  const dataGridSlotProps = useMemo(
+    () => ({
+      panel: {
+        anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+        ...(isFilterActive === false && {
+          placement: 'bottom-end',
+        }),
+      },
+      toolbar: {
+        showCreateButton: false,
+        loadingState: loading,
+        showSearchBar: true,
+        searchPlaceholder: 'Search',
+        showFilterButton: true,
+        showColumnsButton: true,
+        showDensitySelector: true,
+        setFilterButtonEl,
+        setColumnsButtonEl,
+        setFilterActive,
+        showCustomFilterButton: false,
+        toolbarSlotAfterSearch: roleFilterSelect,
+      },
+      columnsPanel: {
+        sx: {
+          [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+            display: 'none',
+          },
+        },
+      },
+    }),
+    [columnsButtonEl, filterButtonEl, isFilterActive, loading, roleFilterSelect, setColumnsButtonEl, setFilterActive, setFilterButtonEl]
+  );
 
   const handleRequestSave = useCallback((roleId?: string, closeAfterSave: boolean = true) => {
     setPendingSaveConfig({ roleId, closeAfterSave });
@@ -872,19 +1017,27 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
           return latestRuleIdByComposite;
         };
 
-        let latestBackendRulesResponse = await accessControlApi.getRules(ticketTypeId, {
-          isActive: true,
-          ruleType: RuleType.FieldVisibility.toString(),
-        });
+        const abortSignal = componentAbortRef.current.signal;
+
+        let latestBackendRulesResponse = await accessControlApi.getRules(
+          ticketTypeId,
+          {
+            isActive: true,
+            ruleType: RuleType.FieldVisibility.toString(),
+          },
+          abortSignal
+        );
         let latestBackendRules = normalizeRulesResponse(latestBackendRulesResponse);
         let latestRuleIdByComposite = buildLatestRuleMap(latestBackendRules);
         let maxPriority = latestBackendRules.reduce((max, item) => Math.max(max, item.rule.priority ?? 0), 0);
 
         let processed = 0;
-        for (const target of saveTargets) {
+        const BATCH_SIZE = 5;
+        const upsertOne = async (target: { statusKey: string; field: FieldOption; value: FieldAccessValue }) => {
           const { statusKey, field, value } = target;
           const statusId = getStatusIdFromKey(statusKey);
-          if (!statusId) continue;
+          if (!statusId) return;
+
           const action = toActionFromAccessValue(value);
           const scope = JSON.stringify({ roleId: activeRoleRule.id, statusId });
           const metadata = JSON.stringify({ fieldName: field.name, access: value });
@@ -904,54 +1057,61 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
               priority,
               isActive: true,
             };
-            await accessControlApi.updateRule(ticketTypeId, existingRuleId, updateRequest);
+            await accessControlApi.updateRule(ticketTypeId, existingRuleId, updateRequest, abortSignal);
             updatedCount += 1;
-          } else {
-            const createRequest: CreateTicketTypeRuleRequest = {
-              ruleType: RuleType.FieldVisibility,
-              scope,
-              condition: null as unknown as string,
-              action,
-              targetEntityType: 'field',
-              targetEntityId: field.id,
-              metadata,
-              priority,
-            };
-            try {
-              await accessControlApi.createRule(ticketTypeId, createRequest);
-              addedCount += 1;
-            } catch (createError) {
-              // If record already exists (race/stale map), retry as update.
-              latestBackendRulesResponse = await accessControlApi.getRules(ticketTypeId, {
-                isActive: true,
-                ruleType: RuleType.FieldVisibility.toString(),
-              });
-              latestBackendRules = normalizeRulesResponse(latestBackendRulesResponse);
-              latestRuleIdByComposite = buildLatestRuleMap(latestBackendRules);
-              const recoveredRuleId = latestRuleIdByComposite[compositeKey];
-
-              if (recoveredRuleId) {
-                const updateRequest: UpdateTicketTypeRuleRequest = {
-                  ruleType: RuleType.FieldVisibility,
-                  scope,
-                  condition: null,
-                  action,
-                  targetEntityType: 'field',
-                  targetEntityId: field.id,
-                  metadata,
-                  priority,
-                  isActive: true,
-                };
-                await accessControlApi.updateRule(ticketTypeId, recoveredRuleId, updateRequest);
-                updatedCount += 1;
-              } else {
-                console.error('Field visibility create payload failed:', createRequest);
-                throw createError;
-              }
-            }
+            return;
           }
 
-          processed += 1;
+          const createRequest: CreateTicketTypeRuleRequest = {
+            ruleType: RuleType.FieldVisibility,
+            scope,
+            condition: null as unknown as string,
+            action,
+            targetEntityType: 'field',
+            targetEntityId: field.id,
+            metadata,
+            priority,
+          };
+
+          try {
+            await accessControlApi.createRule(ticketTypeId, createRequest, abortSignal);
+            addedCount += 1;
+          } catch (createError) {
+            // If record already exists (race/stale map), refetch once and retry as update.
+            latestBackendRulesResponse = await accessControlApi.getRules(
+              ticketTypeId,
+              { isActive: true, ruleType: RuleType.FieldVisibility.toString() },
+              abortSignal
+            );
+            latestBackendRules = normalizeRulesResponse(latestBackendRulesResponse);
+            latestRuleIdByComposite = buildLatestRuleMap(latestBackendRules);
+            const recoveredRuleId = latestRuleIdByComposite[compositeKey];
+
+            if (recoveredRuleId) {
+              const updateRequest: UpdateTicketTypeRuleRequest = {
+                ruleType: RuleType.FieldVisibility,
+                scope,
+                condition: null,
+                action,
+                targetEntityType: 'field',
+                targetEntityId: field.id,
+                metadata,
+                priority,
+                isActive: true,
+              };
+              await accessControlApi.updateRule(ticketTypeId, recoveredRuleId, updateRequest, abortSignal);
+              updatedCount += 1;
+            } else {
+              console.error('Field visibility create payload failed:', createRequest);
+              throw createError;
+            }
+          }
+        };
+
+        for (let batchStart = 0; batchStart < saveTargets.length; batchStart += BATCH_SIZE) {
+          const batch = saveTargets.slice(batchStart, batchStart + BATCH_SIZE);
+          await Promise.all(batch.map(item => upsertOne(item)));
+          processed += batch.length;
           setSaveProgress({
             current: processed,
             total: saveTargets.length,
@@ -1073,7 +1233,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   };
 
   const renderStatusChip = (value: string, row: RoleRule, statusId: string, isClickable = true) => {
-    const styles = getValueStyles(value);
+    const styles = getValueStyles();
     const statusStyles = getStatusPillStyles();
     const breakdown = getStatusBreakdown(row, statusId);
     const tooltipText = `${row.role} @ ${getStatusLabel(statusId)}: ${breakdown.edit} editable, ${breakdown.readOnly} read-only, ${breakdown.hidden} hidden`;
@@ -1084,26 +1244,10 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
           component='button'
           onClick={isClickable ? () => openDrawer(row.id, statusId) : undefined}
           sx={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minWidth: 48,
-            px: 1,
-            py: 0.25,
-            borderRadius: 3,
-            fontSize: '1rem',
-            fontWeight: 500,
-            lineHeight: 1.4,
+            ...getStatusPillButtonSx(theme, isClickable),
             color: isClickable ? statusStyles.color : styles.color,
             border: `1px solid ${isClickable ? statusStyles.borderColor : styles.borderColor}`,
             backgroundColor: isClickable ? statusStyles.backgroundColor : styles.backgroundColor,
-            cursor: isClickable ? 'pointer' : 'default',
-            fontFamily: 'inherit',
-            '&:hover': isClickable
-              ? {
-                  opacity: 0.88,
-                }
-              : undefined,
           }}
         >
           {value}
@@ -1125,24 +1269,10 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         component='button'
         onClick={() => cycleFieldVisibility(selectedRole.id, statusId, fieldName)}
         sx={{
-          minWidth: 92,
-          borderRadius: 1.25,
+          ...ACCESS_CHIP_BUTTON_BASE_SX,
           border: `1px solid ${chipStyles.borderColor}`,
           backgroundColor: chipStyles.backgroundColor,
           color: chipStyles.color,
-          px: 1,
-          py: 0.5,
-          fontSize: '0.75rem',
-          fontWeight: 700,
-          cursor: 'pointer',
-          fontFamily: 'inherit',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 0.5,
-          '&:hover': {
-            opacity: 0.88,
-          },
         }}
       >
         {chipStyles.icon}
@@ -1237,40 +1367,6 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
   const gridRows = useMemo(() => (selectedRole ? fieldMatrixRows : roleRows), [selectedRole, fieldMatrixRows, roleRows]);
   const gridColumns = useMemo(() => (selectedRole ? fieldMatrixColumns : roleColumns), [selectedRole, fieldMatrixColumns, roleColumns]);
-
-  const roleFilterSelect = (
-    <>
-      {loading ? (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Skeleton animation='wave' variant='rounded' width={108} height={40} />
-        </Box>
-      ) : (
-        <FormControl size='small' sx={{ minWidth: 200 }}>
-          <Select
-            value={toolbarRoleFilter}
-            onChange={e => handleToolbarRoleFilterChange(e.target.value as 'all' | string)}
-            displayEmpty
-            variant='outlined'
-            sx={{
-              borderRadius: '8px',
-              backgroundColor: theme => (theme.palette.mode === 'dark' ? 'transparent' : theme.palette.background.paper),
-              '& .MuiOutlinedInput-notchedOutline': {
-                borderColor: theme => theme.palette.divider,
-              },
-              '& .MuiSelect-select': { py: 1.125, fontSize: '0.875rem', fontWeight: 600 },
-            }}
-          >
-            <MenuItem value='all'>All Roles</MenuItem>
-            {rules.map(rule => (
-              <MenuItem key={rule.id} value={rule.id}>
-                {rule.role}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      )}
-    </>
-  );
 
   const getRoleAccessSummary = (role: RoleRule | null) => {
     if (!role) {
@@ -1388,56 +1484,14 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
             columns={gridColumns}
             density={density}
             onDensityChange={newDensity => setDensity(newDensity)}
-            disableVirtualization
             sx={dataGridSx}
             pagination={showPagination}
             disableRowSelectionOnClick
             disableAggregation
             disableRowGrouping
-            initialState={{
-              pagination: {
-                paginationModel: {
-                  pageSize: 100,
-                },
-              },
-            }}
-            slots={{
-              toolbar: CustomToolbar,
-              noRowsOverlay: CustomNoRowsOverlay,
-              noResultsOverlay: CustomNoResultOverlay,
-            }}
-            slotProps={{
-              panel: {
-                anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-                ...(isFilterActive === false && {
-                  placement: 'bottom-end',
-                }),
-              },
-              toolbar: {
-                showCreateButton: false,
-                buttonText: 'Add Roles',
-                singleButtonIcon: faPlus,
-                loadingState: loading,
-                onCreateButtonClick: handleOpenAddRolesDrawer,
-                showSearchBar: true,
-                searchPlaceholder: 'Search',
-                showFilterButton: true,
-                showColumnsButton: true,
-                showDensitySelector: true,
-                setFilterButtonEl,
-                setColumnsButtonEl,
-                setFilterActive,
-                showCustomFilterButton: false,
-                toolbarSlotAfterSearch: roleFilterSelect,
-              },
-              columnsPanel: {
-                sx: {
-                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
-                    display: 'none',
-                  },
-                },
-              },
-            }}
+            initialState={dataGridInitialState}
+            slots={dataGridSlots}
+            slotProps={dataGridSlotProps}
           />
         </div>
       </Card>
@@ -1479,18 +1533,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
             <Stack spacing={2}>
               <Stack direction='row' spacing={1} justifyContent='space-between' alignItems='center' sx={{ width: '100%', mb: 0.75 }}>
                 <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-                  <Box
-                    sx={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 0.5,
-                      px: 1.25,
-                      py: 0.45,
-                      borderRadius: 999,
-                      border: theme => `1px solid ${alpha(theme.palette.success.main, 0.22)}`,
-                      backgroundColor: theme => alpha(theme.palette.success.main, 0.08),
-                    }}
-                  >
+                  <Box sx={getDrawerSummaryPillSx(theme, 'edit')}>
                     <EditOutlinedIcon sx={{ fontSize: 18, color: 'success.dark' }} />
                     <Typography variant='body1' sx={{ color: 'success.dark', fontWeight: 500, whiteSpace: 'nowrap' }}>
                       Edit {drawerSummary.edit}
@@ -1498,18 +1541,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
                   </Box>
                 </Box>
                 <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-                  <Box
-                    sx={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 0.5,
-                      px: 1.25,
-                      py: 0.45,
-                      borderRadius: 999,
-                      border: theme => `1px solid ${alpha(theme.palette.warning.main, 0.26)}`,
-                      backgroundColor: theme => alpha(theme.palette.warning.main, 0.08),
-                    }}
-                  >
+                  <Box sx={getDrawerSummaryPillSx(theme, 'readOnly')}>
                     <LockOutlinedIcon sx={{ fontSize: 18, color: 'warning.main' }} />
                     <Typography variant='body1' sx={{ color: 'warning.main', fontWeight: 500, whiteSpace: 'nowrap' }}>
                       Read-Only {drawerSummary.readOnly}
@@ -1517,18 +1549,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
                   </Box>
                 </Box>
                 <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-                  <Box
-                    sx={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 0.5,
-                      px: 1.25,
-                      py: 0.45,
-                      borderRadius: 999,
-                      border: theme => `1px solid ${alpha(theme.palette.error.main, 0.26)}`,
-                      backgroundColor: theme => alpha(theme.palette.error.main, 0.08),
-                    }}
-                  >
+                  <Box sx={getDrawerSummaryPillSx(theme, 'hidden')}>
                     <VisibilityOffOutlinedIcon sx={{ fontSize: 18, color: 'error.main' }} />
                     <Typography variant='body1' sx={{ color: 'error.main', fontWeight: 500, whiteSpace: 'nowrap' }}>
                       Hidden {drawerSummary.hidden}
@@ -1607,21 +1628,10 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
                           component='button'
                           onClick={() => cycleFieldVisibility(activeRole.id, activeStatus, fieldName)}
                           sx={{
-                            minWidth: 92,
-                            borderRadius: 1.25,
+                            ...ACCESS_CHIP_BUTTON_BASE_SX,
                             border: `1px solid ${chipStyles.borderColor}`,
                             backgroundColor: chipStyles.backgroundColor,
                             color: chipStyles.color,
-                            px: 1,
-                            py: 0.5,
-                            fontSize: '0.75rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            fontFamily: 'inherit',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: 0.5,
                           }}
                         >
                           {chipStyles.icon}
@@ -1631,53 +1641,6 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
                     );
                   })}
                 </Stack>
-
-                {/* <Stack spacing={1.25} sx={{ mt: 2.5, pt: 2, borderTop: theme => `1px solid ${theme.palette.divider}` }}>
-                  <Typography variant='subtitle2' sx={{ color: 'primary.main', fontWeight: 700, letterSpacing: 1 }}>
-                    {activeRole.role} - Other Statuses
-                  </Typography>
-
-                  {statusMeta.map(status => {
-                    const isCurrent = status.key === activeStatus;
-                    return (
-                      <Box
-                        key={status.key}
-                        component='button'
-                        onClick={() => setActiveStatus(status.key)}
-                        sx={{
-                          width: '100%',
-                          borderRadius: 1.5,
-                          border: `1px solid ${isCurrent ? theme.palette.primary.main : theme.palette.divider}`,
-                          backgroundColor: 'transparent',
-                          px: 1.25,
-                          py: 0.9,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          cursor: 'pointer',
-                          fontFamily: 'inherit',
-                        }}
-                      >
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                          <Box sx={{ width: 7, height: 7, borderRadius: '999px', backgroundColor: status.dotColor }} />
-                          <Typography variant='body2' sx={{ fontWeight: 700 }}>
-                            {status.label}{' '}
-                            {isCurrent ? (
-                              <Box component='span' sx={{ color: 'primary.main', fontWeight: 400, fontSize: '0.75rem', ml: 0.5 }}>
-                                CURRENT
-                              </Box>
-                            ) : (
-                              ''
-                            )}
-                          </Typography>
-                        </Box>
-                        <Typography variant='body2' sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                          {getStatusValue(activeRole, status.key)}
-                        </Typography>
-                      </Box>
-                    );
-                  })}
-                </Stack> */}
               </Scrollbar>
 
               <Stack direction='row' spacing={1} justifyContent='flex-end'>
