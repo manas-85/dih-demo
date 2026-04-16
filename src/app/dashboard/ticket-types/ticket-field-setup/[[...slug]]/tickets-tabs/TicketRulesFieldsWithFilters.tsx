@@ -1,3 +1,4 @@
+'use client';
 /**
  * Module: TicketRulesFieldsVisibilityWithFilters
  *
@@ -26,15 +27,15 @@ import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Tooltip from '@mui/material/Tooltip';
 import Skeleton from '@mui/material/Skeleton';
-import { faCheckCircle, faEyeSlash, faLockKeyhole, faPencil, faPlus, faTimesCircle } from '@fortawesome/pro-light-svg-icons';
+import { faCheckCircle, faEyeSlash, faLockKeyhole, faPencil, faTimesCircle } from '@fortawesome/pro-light-svg-icons';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { alpha, type Theme, useTheme } from '@mui/material/styles';
 import { dataGridStylesListView } from '@/custom-components/custom-datagridpro/dataGridStyles';
 import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid } from '@/custom-components/reusable-functions/functions';
 import { CustomToolbar } from '@/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { GridColDef, GridDensity } from '@mui/x-data-grid';
+import type { GridColDef, GridDensity, GridRenderCellParams } from '@mui/x-data-grid';
 import { useLoadingDelay, useFilterPanel } from '@/custom-hooks';
-import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
+import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { Scrollbar } from '@/components/scrollbar';
 import { useUI } from '@/lib/hooks/use-ui';
@@ -130,6 +131,17 @@ const ACCESS_CHIP_BUTTON_BASE_SX = {
   justifyContent: 'center',
   gap: 0.5,
   '&:hover': { opacity: 0.88 },
+} as const;
+
+const DRAWER_SUMMARY_ROW_SX = { width: '100%', mb: 0.75 } as const;
+const DRAWER_SUMMARY_SLOT_SX = { flex: 1, display: 'flex', justifyContent: 'center' } as const;
+const DRAWER_FIELD_ROW_BASE_SX = {
+  borderRadius: 1.5,
+  px: 1.25,
+  py: 1,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
 } as const;
 
 const getStatusPillButtonSx = (isClickable: boolean) => ({
@@ -250,6 +262,36 @@ const normalizeRulesResponse = (input: unknown): TicketTypeRuleWithVersions[] =>
     .filter((row): row is TicketTypeRuleWithVersions => Boolean(row));
 };
 
+const parseFilteredBaseline = (baseline: string): Record<string, FieldAccessValue> | null => {
+  if (!baseline) return null;
+  try {
+    const parsed = JSON.parse(baseline) as Array<{ statusKey: string; fieldName: string; value: FieldAccessValue }>;
+    return parsed.reduce<Record<string, FieldAccessValue>>((acc, row) => {
+      if (row?.statusKey && row?.fieldName && (row.value === 'edit' || row.value === 'readOnly' || row.value === 'hidden')) {
+        acc[`${row.statusKey}|${row.fieldName}`] = row.value;
+      }
+      return acc;
+    }, {});
+  } catch {
+    return null;
+  }
+};
+
+const parseDrawerBaseline = (baseline: string): Record<string, FieldAccessValue> | null => {
+  if (!baseline) return null;
+  try {
+    const parsed = JSON.parse(baseline) as Array<{ fieldName: string; value: FieldAccessValue }>;
+    return parsed.reduce<Record<string, FieldAccessValue>>((acc, row) => {
+      if (row?.fieldName && (row.value === 'edit' || row.value === 'readOnly' || row.value === 'hidden')) {
+        acc[row.fieldName] = row.value;
+      }
+      return acc;
+    }, {});
+  } catch {
+    return null;
+  }
+};
+
 // ── Types ─────────────────────────────────────────────────────────────
 
 /** The three visibility states a field can have for a given role + status. */
@@ -359,32 +401,122 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   // ── Data Fetching ────────────────────────────────────────────────────
   useEffect(() => {
     const controller = new AbortController();
-
-    const fetchRoles = async () => {
+    const fetchRoles = async (): Promise<RoleOption[]> => {
       try {
-        const roles = await rolesApi.getRoles();
+        const roles = await rolesApi.getRoles(controller.signal);
         if (controller.signal.aborted) return;
 
-        const mappedRoles: RoleOption[] = roles.map((role: RoleDTO) => ({
+        return roles.map((role: RoleDTO) => ({
           id: role.id,
           name: role.name,
         }));
-
-        setAllRoles(mappedRoles);
-        setFetchError(null);
       } catch (error) {
         if (!controller.signal.aborted) {
-          setAllRoles([]);
-          setFetchError('Unable to load roles.');
           console.error('Failed to fetch roles:', error);
         }
+        return [];
       }
     };
 
-    fetchRoles();
+    const fetchFields = async (): Promise<FieldOption[]> => {
+      try {
+        const fieldBank = await ticketTypesApi.getTicketTypeFieldBank(ticketTypeId, controller.signal);
+        if (controller.signal.aborted) return [];
+
+        const fieldBankRecord = fieldBank as unknown as Record<string, unknown>;
+        const objectCandidates = Array.isArray(fieldBank)
+          ? []
+          : ([
+              fieldBankRecord,
+              typeof fieldBankRecord?.data === 'object' && fieldBankRecord?.data !== null ? (fieldBankRecord.data as Record<string, unknown>) : null,
+            ].filter(Boolean) as Record<string, unknown>[]);
+
+        const objectFields = objectCandidates.flatMap(candidate => {
+          const fields = Array.isArray(candidate.fields) ? (candidate.fields as TicketField[]) : [];
+          const previewFields = Array.isArray(candidate.previewFields) ? (candidate.previewFields as TicketField[]) : [];
+          const coreFields = Array.isArray(candidate.coreFields) ? (candidate.coreFields as TicketField[]) : [];
+          const optionalFields = Array.isArray(candidate.optionalFields) ? (candidate.optionalFields as TicketField[]) : [];
+          const customFields = Array.isArray(candidate.customFields) ? (candidate.customFields as TicketField[]) : [];
+          return [...fields, ...previewFields, ...coreFields, ...optionalFields, ...customFields];
+        });
+
+        const rawFields: TicketField[] = Array.isArray(fieldBank)
+          ? (fieldBank as TicketField[])
+          : Array.isArray(fieldBankRecord?.data)
+            ? (fieldBankRecord.data as TicketField[])
+            : objectFields;
+
+        const dedupedFields = Array.from(
+          rawFields
+            .reduce<Map<string, TicketField>>((acc, field) => {
+              if (!field?.id) return acc;
+              if (!acc.has(field.id)) acc.set(field.id, field);
+              return acc;
+            }, new Map())
+            .values()
+        );
+
+        return dedupedFields.map((field: TicketField) => ({
+          id: field.id,
+          name: field.displayName || field.fieldName,
+        }));
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error('Failed to fetch field bank:', error);
+        }
+        return [];
+      }
+    };
+
+    const fetchStatuses = async (): Promise<StatusOption[]> => {
+      try {
+        const statusesByType = await ticketStatusesApi.getTicketStatusesByType(ticketTypeId, controller.signal);
+        if (controller.signal.aborted) return [];
+
+        const flattenedStatuses: TicketStatus[] = (statusesByType.categories ?? []).flatMap(category => category.statuses ?? []);
+        return flattenedStatuses.map((status: TicketStatus) => ({
+          id: status.id,
+          name: status.statusName,
+          sortOrder: status.sortOrder,
+        }));
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error('Failed to fetch statuses:', error);
+        }
+        return [];
+      }
+    };
+
+    const fetchBootstrapData = async () => {
+      if (!ticketTypeId) {
+        setAllRoles([]);
+        setAllFields([]);
+        setAllStatuses([]);
+        return;
+      }
+
+      const [roles, fields, statuses] = await Promise.all([fetchRoles(), fetchFields(), fetchStatuses()]);
+      if (controller.signal.aborted) return;
+
+      setAllRoles(roles);
+      setAllFields(fields);
+      setAllStatuses(statuses);
+
+      if (!roles.length) {
+        setFetchError('Unable to load roles.');
+      } else if (!fields.length) {
+        setFetchError('Unable to load fields for this ticket type.');
+      } else if (!statuses.length) {
+        setFetchError('Unable to load statuses for this ticket type.');
+      } else {
+        setFetchError(null);
+      }
+    };
+
+    fetchBootstrapData();
 
     return () => controller.abort();
-  }, []);
+  }, [ticketTypeId]);
 
   // ── Derived / Memoized Data ──────────────────────────────────────────
   const fieldNames = useMemo(() => allFields.map(field => field.name), [allFields]);
@@ -431,15 +563,21 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     async (baseRules: RoleRule[]) => {
       if (!ticketTypeId) return;
 
-      const backendRulesResponse = await accessControlApi.getRules(
-        ticketTypeId,
-        {
-          isActive: true,
-          ruleType: RuleType.FieldVisibility.toString(),
-        },
-        componentAbortRef.current.signal
-      );
-      const backendRules = normalizeRulesResponse(backendRulesResponse);
+      let backendRules: TicketTypeRuleWithVersions[] = [];
+      try {
+        const backendRulesResponse = await accessControlApi.getRules(
+          ticketTypeId,
+          {
+            isActive: true,
+            ruleType: RuleType.FieldVisibility.toString(),
+          },
+          componentAbortRef.current.signal
+        );
+        backendRules = normalizeRulesResponse(backendRulesResponse);
+      } catch (error) {
+        setFetchError('Unable to load field visibility rules. Please refresh and try again.');
+        throw error;
+      }
 
       const fieldNameById = new Map(allFields.map(field => [field.id, field.name]));
       const statusKeyByStatusId = new Map(statusMeta.map(status => [getStatusIdFromKey(status.key), status.key]));
@@ -482,14 +620,8 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     },
     [
       allFields,
-      getStatusIdFromKey,
-      makeRuleCompositeKey,
-      normalizeRulesResponse,
-      parseRuleScope,
       statusMeta,
       ticketTypeId,
-      toAccessValueFromAction,
-      toAccessValueFromMetadata,
     ]
   );
 
@@ -534,117 +666,6 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     }
   }, [rules, activeRoleId]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    const fetchFields = async () => {
-      if (!ticketTypeId) {
-        setAllFields([]);
-        return;
-      }
-
-      try {
-        const fieldBank = await ticketTypesApi.getTicketTypeFieldBank(ticketTypeId);
-        if (controller.signal.aborted) return;
-
-        const fieldBankRecord = fieldBank as unknown as Record<string, unknown>;
-
-        // The field bank API has evolved across versions; support all known shapes:
-        // 1) flat array: TicketField[]
-        // 2) object: { coreFields, optionalFields, customFields }
-        // 3) object: { fields } or { previewFields }
-        // 4) wrapped object: { data: TicketField[] | { fields/coreFields/... } }
-        const objectCandidates = Array.isArray(fieldBank)
-          ? []
-          : ([
-              fieldBankRecord,
-              typeof fieldBankRecord?.data === 'object' && fieldBankRecord?.data !== null ? (fieldBankRecord.data as Record<string, unknown>) : null,
-            ].filter(Boolean) as Record<string, unknown>[]);
-
-        const objectFields = objectCandidates.flatMap(candidate => {
-          const fields = Array.isArray(candidate.fields) ? (candidate.fields as TicketField[]) : [];
-          const previewFields = Array.isArray(candidate.previewFields) ? (candidate.previewFields as TicketField[]) : [];
-          const coreFields = Array.isArray(candidate.coreFields) ? (candidate.coreFields as TicketField[]) : [];
-          const optionalFields = Array.isArray(candidate.optionalFields) ? (candidate.optionalFields as TicketField[]) : [];
-          const customFields = Array.isArray(candidate.customFields) ? (candidate.customFields as TicketField[]) : [];
-          return [...fields, ...previewFields, ...coreFields, ...optionalFields, ...customFields];
-        });
-
-        const rawFields: TicketField[] = Array.isArray(fieldBank)
-          ? (fieldBank as TicketField[])
-          : Array.isArray(fieldBankRecord?.data)
-            ? (fieldBankRecord.data as TicketField[])
-            : objectFields;
-
-        const dedupedFields = Array.from(
-          rawFields
-            .reduce<Map<string, TicketField>>((acc, field) => {
-              if (!field?.id) return acc;
-              if (!acc.has(field.id)) {
-                acc.set(field.id, field);
-              }
-              return acc;
-            }, new Map())
-            .values()
-        );
-
-        const mappedFields: FieldOption[] = dedupedFields.map((field: TicketField) => ({
-          id: field.id,
-          name: field.displayName || field.fieldName,
-        }));
-
-        setAllFields(mappedFields);
-        setFetchError(null);
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setAllFields([]);
-          setFetchError('Unable to load fields for this ticket type.');
-          console.error('Failed to fetch field bank:', error);
-        }
-      }
-    };
-
-    fetchFields();
-
-    return () => controller.abort();
-  }, [ticketTypeId]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    const fetchStatuses = async () => {
-      try {
-        if (!ticketTypeId) {
-          setAllStatuses([]);
-          return;
-        }
-
-        const statusesByType = await ticketStatusesApi.getTicketStatusesByType(ticketTypeId);
-        if (controller.signal.aborted) return;
-
-        const flattenedStatuses: TicketStatus[] = (statusesByType.categories ?? []).flatMap(category => category.statuses ?? []);
-
-        const mappedStatuses: StatusOption[] = flattenedStatuses.map((status: TicketStatus) => ({
-          id: status.id,
-          name: status.statusName,
-          sortOrder: status.sortOrder,
-        }));
-
-        setAllStatuses(mappedStatuses);
-        setFetchError(null);
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setAllStatuses([]);
-          setFetchError('Unable to load statuses for this ticket type.');
-          console.error('Failed to fetch statuses:', error);
-        }
-      }
-    };
-
-    fetchStatuses();
-
-    return () => controller.abort();
-  }, [ticketTypeId]);
 
   const tabletSize = useMediaQuery(theme.breakpoints.down(1201));
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
@@ -662,25 +683,30 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
   const dataGridSx = useMemo(() => getDataGridSx(theme), [theme]);
 
-  const getVisibleCount = (rule: RoleRule, statusId: string) =>
-    Object.values(rule.statusFields[statusId] ?? {}).filter(value => value === 'edit' || value === 'readOnly').length;
+  const getVisibleCount = useCallback(
+    (rule: RoleRule, statusId: string) => Object.values(rule.statusFields[statusId] ?? {}).filter(value => value === 'edit' || value === 'readOnly').length,
+    []
+  );
 
-  const getStatusValue = (rule: RoleRule, statusId: string) => `${getVisibleCount(rule, statusId)}/${fieldNames.length}`;
-  const getStatusBreakdown = (rule: RoleRule, statusId: string) =>
-    Object.values(rule.statusFields[statusId] ?? {}).reduce(
-      (acc, access) => {
-        if (access === 'edit') {
-          acc.edit += 1;
-        } else if (access === 'readOnly') {
-          acc.readOnly += 1;
-        } else {
-          acc.hidden += 1;
-        }
-        return acc;
-      },
-      { edit: 0, readOnly: 0, hidden: 0 }
-    );
-  const getStatusLabel = (statusId: string) => statusMeta.find(item => item.key === statusId)?.label ?? statusId;
+  const getStatusValue = useCallback((rule: RoleRule, statusId: string) => `${getVisibleCount(rule, statusId)}/${fieldNames.length}`, [fieldNames.length, getVisibleCount]);
+  const getStatusBreakdown = useCallback(
+    (rule: RoleRule, statusId: string) =>
+      Object.values(rule.statusFields[statusId] ?? {}).reduce(
+        (acc, access) => {
+          if (access === 'edit') {
+            acc.edit += 1;
+          } else if (access === 'readOnly') {
+            acc.readOnly += 1;
+          } else {
+            acc.hidden += 1;
+          }
+          return acc;
+        },
+        { edit: 0, readOnly: 0, hidden: 0 }
+      ),
+    []
+  );
+  const getStatusLabel = useCallback((statusId: string) => statusMeta.find(item => item.key === statusId)?.label ?? statusId, [statusMeta]);
 
   const valueStyles = useMemo(
     () => ({
@@ -1002,6 +1028,42 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
   // ── Save Logic ──────────────────────────────────────────────────────
 
+  const getSaveTargets = useCallback(
+    (params: { roleRule: RoleRule; roleIdToSave: string; isFilteredSave: boolean }) => {
+      const { roleRule, roleIdToSave, isFilteredSave } = params;
+      if (isFilteredSave) {
+        const baselineMapByStatusAndField = parseFilteredBaseline(filteredRoleBaseline);
+        return statusMeta.flatMap(status =>
+          allFields
+            .map(field => {
+              const currentValue = roleRule.statusFields[status.key]?.[field.name] ?? 'readOnly';
+              const baselineValue = baselineMapByStatusAndField?.[`${status.key}|${field.name}`] ?? 'readOnly';
+              if (baselineMapByStatusAndField && currentValue === baselineValue) return null;
+              return { statusKey: status.key, field, value: currentValue };
+            })
+            .filter((entry): entry is { statusKey: string; field: FieldOption; value: FieldAccessValue } => entry !== null)
+        );
+      }
+
+      const currentStatusKey = activeStatus;
+      const currentStatusId = getStatusIdFromKey(currentStatusKey);
+      if (!currentStatusId) {
+        throw new Error('No valid status selected for save.');
+      }
+
+      const baselineByFieldName = roleIdToSave === activeRoleId ? parseDrawerBaseline(drawerBaseline) : null;
+      return allFields
+        .map(field => {
+          const currentValue = roleRule.statusFields[currentStatusKey]?.[field.name] ?? 'readOnly';
+          const baselineValue = baselineByFieldName?.[field.name] ?? 'readOnly';
+          if (baselineByFieldName && currentValue === baselineValue) return null;
+          return { statusKey: currentStatusKey, field, value: currentValue };
+        })
+        .filter((entry): entry is { statusKey: string; field: FieldOption; value: FieldAccessValue } => entry !== null);
+    },
+    [activeRoleId, activeStatus, allFields, drawerBaseline, filteredRoleBaseline, statusMeta]
+  );
+
   const handleSaveFieldVisibility = useCallback(
     async (roleIdOverride?: string, closeAfterSave: boolean = true) => {
       const roleIdToSave = roleIdOverride ?? activeRoleId;
@@ -1025,69 +1087,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         // Drawer save = saving from the side drawer (single status only).
         const isFilteredSave = roleIdOverride !== undefined && closeAfterSave === false;
 
-        let saveTargets: Array<{ statusKey: string; field: FieldOption; value: FieldAccessValue }> = [];
-
-        if (isFilteredSave) {
-          let baselineMapByStatusAndField: Record<string, FieldAccessValue> | null = null;
-          if (filteredRoleBaseline) {
-            try {
-              const parsed = JSON.parse(filteredRoleBaseline) as Array<{ statusKey: string; fieldName: string; value: FieldAccessValue }>;
-              baselineMapByStatusAndField = parsed.reduce<Record<string, FieldAccessValue>>((acc, row) => {
-                if (row?.statusKey && row?.fieldName && (row.value === 'edit' || row.value === 'readOnly' || row.value === 'hidden')) {
-                  acc[`${row.statusKey}|${row.fieldName}`] = row.value;
-                }
-                return acc;
-              }, {});
-            } catch {
-              baselineMapByStatusAndField = null;
-            }
-          }
-
-          saveTargets = statusMeta.flatMap(status =>
-            allFields
-              .map(field => {
-                const currentValue = activeRoleRule.statusFields[status.key]?.[field.name] ?? 'readOnly';
-                const baselineValue = baselineMapByStatusAndField?.[`${status.key}|${field.name}`] ?? 'readOnly';
-                if (baselineMapByStatusAndField && currentValue === baselineValue) {
-                  return null;
-                }
-                return { statusKey: status.key, field, value: currentValue };
-              })
-              .filter((entry): entry is { statusKey: string; field: FieldOption; value: FieldAccessValue } => entry !== null)
-          );
-        } else {
-          const currentStatusKey = activeStatus;
-          const currentStatusId = getStatusIdFromKey(currentStatusKey);
-          if (!currentStatusId) {
-            throw new Error('No valid status selected for save.');
-          }
-
-          let baselineByFieldName: Record<string, FieldAccessValue> | null = null;
-          if (roleIdToSave === activeRoleId && drawerBaseline) {
-            try {
-              const parsed = JSON.parse(drawerBaseline) as Array<{ fieldName: string; value: FieldAccessValue }>;
-              baselineByFieldName = parsed.reduce<Record<string, FieldAccessValue>>((acc, row) => {
-                if (row?.fieldName && (row.value === 'edit' || row.value === 'readOnly' || row.value === 'hidden')) {
-                  acc[row.fieldName] = row.value;
-                }
-                return acc;
-              }, {});
-            } catch {
-              baselineByFieldName = null;
-            }
-          }
-
-          saveTargets = allFields
-            .map(field => {
-              const currentValue = activeRoleRule.statusFields[currentStatusKey]?.[field.name] ?? 'readOnly';
-              const baselineValue = baselineByFieldName?.[field.name] ?? 'readOnly';
-              if (baselineByFieldName && currentValue === baselineValue) {
-                return null;
-              }
-              return { statusKey: currentStatusKey, field, value: currentValue };
-            })
-            .filter((entry): entry is { statusKey: string; field: FieldOption; value: FieldAccessValue } => entry !== null);
-        }
+        const saveTargets = getSaveTargets({ roleRule: activeRoleRule, roleIdToSave, isFilteredSave });
 
         if (saveTargets.length === 0) {
           if (closeAfterSave) closeDrawer();
@@ -1243,17 +1243,13 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       allFields,
       buildDefaultRules,
       fetchFieldVisibilityRules,
-      filteredRoleBaseline,
-      getStatusIdFromKey,
+      getSaveTargets,
       getStatusFieldSnapshot,
       getRoleMatrixSnapshot,
-      makeRuleCompositeKey,
-      normalizeRulesResponse,
       ruleIdsByComposite,
       rules,
       statusMeta,
       ticketTypeId,
-      toActionFromAccessValue,
       activeStatus,
     ]
   );
@@ -1314,7 +1310,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     [theme]
   );
 
-  const cycleFieldVisibility = (roleId: string, statusId: string, fieldName: string) => {
+  const cycleFieldVisibility = useCallback((roleId: string, statusId: string, fieldName: string) => {
     setRules(prev =>
       prev.map(rule => {
         if (rule.id !== roleId) {
@@ -1333,7 +1329,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         };
       })
     );
-  };
+  }, []);
 
   const renderStatusChip = useCallback(
     (value: string, row: RoleRule, statusId: string, isClickable = true) => {
@@ -1403,7 +1399,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         headerAlign: 'center' as const,
         sortable: false,
         filterable: false,
-        renderCell: (params: any) => renderStatusChip(getStatusValue(params.row, status.key), params.row, status.key),
+        renderCell: (params: GridRenderCellParams<RoleRule>) => renderStatusChip(getStatusValue(params.row, status.key), params.row, status.key),
       })),
     ],
     [fieldNames.length, getStatusValue, renderStatusChip, statusMeta]
@@ -1427,7 +1423,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         headerAlign: 'center' as const,
         sortable: false,
         filterable: false,
-        renderCell: (params: any) => {
+        renderCell: (params: GridRenderCellParams<FieldMatrixRow>) => {
           if (params.row.kind === 'summary' && selectedRole) {
             return renderStatusChip(getStatusValue(selectedRole, status.key), selectedRole, status.key, false);
           }
@@ -1499,7 +1495,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     [statusMeta]
   );
 
-  const getRoleStatusAccessSummary = (role: RoleRule | null, statusId: string) => {
+  const getRoleStatusAccessSummary = useCallback((role: RoleRule | null, statusId: string) => {
     if (!role) {
       return { edit: 0, readOnly: 0, hidden: 0 };
     }
@@ -1518,13 +1514,23 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       },
       { edit: 0, readOnly: 0, hidden: 0 }
     );
-  };
+  }, []);
 
-  const summary = useMemo(() => getRoleAccessSummary(selectedRole), [getRoleAccessSummary, selectedRole, statusMeta]);
+  const summary = useMemo(() => getRoleAccessSummary(selectedRole), [getRoleAccessSummary, selectedRole]);
 
   const activeRole = rules.find(rule => rule.id === activeRoleId) ?? null;
   const drawerSummary = useMemo(() => getRoleStatusAccessSummary(activeRole, activeStatus), [activeRole, activeStatus]);
   const activeStatusLabel = statusMeta.find(item => item.key === activeStatus)?.label ?? 'Status';
+  const drawerEditPillSx = useMemo(() => getDrawerSummaryPillSx(theme, 'edit'), [theme]);
+  const drawerReadOnlyPillSx = useMemo(() => getDrawerSummaryPillSx(theme, 'readOnly'), [theme]);
+  const drawerHiddenPillSx = useMemo(() => getDrawerSummaryPillSx(theme, 'hidden'), [theme]);
+  const drawerFieldRowSx = useMemo(
+    () => ({
+      ...DRAWER_FIELD_ROW_BASE_SX,
+      border: `1px solid ${theme.palette.divider}`,
+    }),
+    [theme]
+  );
 
   // ── Render ────────────────────────────────────────────────────────────
   return (
@@ -1642,25 +1648,25 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         content={
           activeRole ? (
             <Stack spacing={2}>
-              <Stack direction='row' spacing={1} justifyContent='space-between' alignItems='center' sx={{ width: '100%', mb: 0.75 }}>
-                <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-                  <Box sx={getDrawerSummaryPillSx(theme, 'edit')}>
+              <Stack direction='row' spacing={1} justifyContent='space-between' alignItems='center' sx={DRAWER_SUMMARY_ROW_SX}>
+                <Box sx={DRAWER_SUMMARY_SLOT_SX}>
+                  <Box sx={drawerEditPillSx}>
                     <EditOutlinedIcon sx={{ fontSize: 18, color: 'success.dark' }} />
                     <Typography variant='body1' sx={{ color: 'success.dark', fontWeight: 500, whiteSpace: 'nowrap' }}>
                       Edit {drawerSummary.edit}
                     </Typography>
                   </Box>
                 </Box>
-                <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-                  <Box sx={getDrawerSummaryPillSx(theme, 'readOnly')}>
+                <Box sx={DRAWER_SUMMARY_SLOT_SX}>
+                  <Box sx={drawerReadOnlyPillSx}>
                     <LockOutlinedIcon sx={{ fontSize: 18, color: 'warning.main' }} />
                     <Typography variant='body1' sx={{ color: 'warning.main', fontWeight: 500, whiteSpace: 'nowrap' }}>
                       Read-Only {drawerSummary.readOnly}
                     </Typography>
                   </Box>
                 </Box>
-                <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-                  <Box sx={getDrawerSummaryPillSx(theme, 'hidden')}>
+                <Box sx={DRAWER_SUMMARY_SLOT_SX}>
+                  <Box sx={drawerHiddenPillSx}>
                     <VisibilityOffOutlinedIcon sx={{ fontSize: 18, color: 'error.main' }} />
                     <Typography variant='body1' sx={{ color: 'error.main', fontWeight: 500, whiteSpace: 'nowrap' }}>
                       Hidden {drawerSummary.hidden}
@@ -1720,18 +1726,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
                     const chipStyles = getAccessChipStyles(accessValue);
 
                     return (
-                      <Box
-                        key={fieldName}
-                        sx={{
-                          border: theme => `1px solid ${theme.palette.divider}`,
-                          borderRadius: 1.5,
-                          px: 1.25,
-                          py: 1,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                        }}
-                      >
+                      <Box key={fieldName} sx={drawerFieldRowSx}>
                         <Typography variant='body2' sx={{ fontWeight: 600 }}>
                           {fieldName}
                         </Typography>
