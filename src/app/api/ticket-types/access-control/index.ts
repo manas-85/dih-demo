@@ -18,7 +18,7 @@ class AccessControlApi {
    * @param {GetTicketTypeRulesParams} params
    * @returns {Promise<TicketTypeRuleWithVersions[]>}
    */
-  async getRules(ticketTypeId: string, params?: GetTicketTypeRulesParams): Promise<TicketTypeRuleWithVersions[]> {
+  async getRules(ticketTypeId: string, params?: GetTicketTypeRulesParams, signal?: AbortSignal): Promise<TicketTypeRuleWithVersions[]> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Getting ticket rules...');
@@ -43,6 +43,7 @@ class AccessControlApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
+            signal,
           })
         );
 
@@ -59,7 +60,7 @@ class AccessControlApi {
    * @param {CreateTicketTypeRuleRequest} request
    * @returns {Promise<CreateTicketTypeRuleResponse>}
    */
-  async createRule(ticketTypeId: string, request: CreateTicketTypeRuleRequest): Promise<CreateTicketTypeRuleResponse> {
+  async createRule(ticketTypeId: string, request: CreateTicketTypeRuleRequest, signal?: AbortSignal): Promise<CreateTicketTypeRuleResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Creating ticket rule...');
@@ -74,6 +75,7 @@ class AccessControlApi {
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
+            signal,
           })
         );
 
@@ -91,7 +93,7 @@ class AccessControlApi {
    * @param {UpdateTicketTypeRuleRequest} request
    * @returns {Promise<TicketTypeRule>}
    */
-  async updateRule(ticketTypeId: string, ruleId: string, request: UpdateTicketTypeRuleRequest): Promise<TicketTypeRule> {
+  async updateRule(ticketTypeId: string, ruleId: string, request: UpdateTicketTypeRuleRequest, signal?: AbortSignal): Promise<TicketTypeRule> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Updating ticket rule...');
@@ -106,6 +108,7 @@ class AccessControlApi {
           axios.put(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
+            signal,
           })
         );
 
@@ -122,7 +125,7 @@ class AccessControlApi {
    * @param {string} ruleId
    * @returns {Promise<void>}
    */
-  async deleteRule(ticketTypeId: string, ruleId: string): Promise<void> {
+  async deleteRule(ticketTypeId: string, ruleId: string, signal?: AbortSignal): Promise<void> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Deleting ticket rule...');
@@ -137,6 +140,7 @@ class AccessControlApi {
           axios.delete(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
+            signal,
           })
         );
 
