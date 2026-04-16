@@ -44,6 +44,8 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
   const [panelOpen, setPanelOpen] = useState(!isMobile);
   const [skippedSteps, setSkippedSteps] = useState<Set<number>>(new Set());
   const [chatInitiated, setChatInitiated] = useState(false);
+  const [messagesRemaining, setMessagesRemaining] = useState<number | null>(null);
+  const [ticketTypeReady, setTicketTypeReady] = useState(false);
   const chatRef = useRef<OrchestratorChatHandle>(null);
 
   // Sub-step tracking (null when not inside a step with sub-steps)
@@ -249,6 +251,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     setSkippedSteps(new Set());
     setSubStepState(null);
     setChatInitiated(false);
+    setTicketTypeReady(false);
     resetAll();
     bumpChatResetKey();
     // Mark step 1 as complete immediately — the initial greeting + action
@@ -293,6 +296,8 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           isPanelOpen={panelOpen}
           isMobile={isMobile}
           onClose={onClose}
+          messagesRemaining={messagesRemaining}
+          onResetQuota={() => {}}
         />
 
         {/* Orchestrator chat — reusable message feed + input */}
@@ -310,13 +315,20 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           ]}
           chatRef={chatRef}
           onUserInteract={() => setChatInitiated(true)}
+          onMessagesRemainingChange={setMessagesRemaining}
+          onToolResult={(toolName) => {
+            if (toolName === 'admin_create_ticket_type' || toolName === 'admin_update_ticket_type') {
+              setTicketTypeReady(true);
+            }
+          }}
           beforeInput={
             <Stack
               direction="row"
+              display='flex'
               justifyContent="flex-end"
               alignItems="center"
               gap={1}
-              sx={{ maxWidth: '85%', mx: 'auto', py: 1, flexShrink: 0 }}
+              sx={{ width: '90%', py: 1, flexShrink: 0 }}
             >
               {/* Skip buttons — visible after step 1, or when inside sub-steps */}
               {(inSubSteps || (currentStep > 0 && currentStep < totalSteps - 1)) && (
@@ -351,8 +363,8 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
                   </Button>
                 </>
               )}
-              {/* Continue / Done — only when step is complete and user has interacted */}
-              {isStepComplete && chatInitiated && (
+              {/* Continue / Done — only after ticket type created/updated on step 0, otherwise when step complete */}
+              {isStepComplete && chatInitiated && (currentStep > 0 || ticketTypeReady) && (
                 <Button
                   size="small"
                   variant="contained"
@@ -361,17 +373,17 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
                     currentStep < totalSteps - 1 ? (
                       <FontAwesomeIcon
                         icon={faArrowRight as IconProp}
-                        style={{ fontSize: 12 }}
+                        style={{ fontSize: 14 }}
                       />
                     ) : undefined
                   }
                   onClick={isDone ? onDone : advance}
                   sx={{
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: 600,
                     textTransform: 'none',
                     borderRadius: 1.5,
-                    px: 2.5,
+                    px: 2,
                     ...(isDone && {
                       background: theme.palette.success.main,
                       '&:hover': { background: theme.palette.success.dark },
