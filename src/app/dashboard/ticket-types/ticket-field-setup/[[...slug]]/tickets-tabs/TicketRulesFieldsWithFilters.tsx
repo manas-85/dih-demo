@@ -15,7 +15,7 @@
  * Dirty-state tracking uses JSON snapshots of the current matrix compared
  * against a baseline captured when the drawer/filter opens.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -221,7 +221,7 @@ const toAccessValueFromMetadata = (metadata: string): FieldAccessValue | null =>
 };
 
 // Backend currently rejects `edit`/`hidden` actions for FieldVisibility.
-const toActionFromAccessValue = (_value: FieldAccessValue): string => 'readonly';
+const FIELD_VISIBILITY_ACTION = 'readonly';
 
 /** Builds a composite lookup key for O(1) rule-ID resolution during save. */
 const makeRuleCompositeKey = (roleId: string, statusKey: string, fieldId: string) => `${roleId}|${statusKey}|${fieldId}`;
@@ -311,12 +311,55 @@ const DRAWER_SUMMARY_EDIT_TEXT_SX = { color: 'success.dark', fontWeight: 500, wh
 const DRAWER_SUMMARY_READ_ONLY_TEXT_SX = { color: 'warning.main', fontWeight: 500, whiteSpace: 'nowrap' } as const;
 const DRAWER_SUMMARY_HIDDEN_TEXT_SX = { color: 'error.main', fontWeight: 500, whiteSpace: 'nowrap' } as const;
 
-const getAccessChipButtonSx = (chipStyles: AccessChipStyle) => ({
-  ...ACCESS_CHIP_BUTTON_BASE_SX,
-  border: `1px solid ${chipStyles.borderColor}`,
-  backgroundColor: chipStyles.backgroundColor,
-  color: chipStyles.color,
-});
+const buildAccessChipSx = (chipStyles: AccessChipStyle) =>
+  ({
+    ...ACCESS_CHIP_BUTTON_BASE_SX,
+    border: `1px solid ${chipStyles.borderColor}`,
+    backgroundColor: chipStyles.backgroundColor,
+    color: chipStyles.color,
+  }) as const;
+
+const WIDGET_AVATAR_COLOR = (theme: Theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF');
+
+interface LocalErrorBoundaryProps {
+  children: ReactNode;
+}
+
+interface LocalErrorBoundaryState {
+  hasError: boolean;
+}
+
+class LocalErrorBoundary extends Component<LocalErrorBoundaryProps, LocalErrorBoundaryState> {
+  override state: LocalErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): LocalErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  override componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
+    console.error('TicketRulesFieldsWithFilters crashed:', error, errorInfo);
+  }
+
+  private readonly handleRetry = () => {
+    this.setState({ hasError: false });
+  };
+
+  override render(): ReactNode {
+    if (this.state.hasError) {
+      return (
+        <Card sx={{ mt: 2, p: 2 }}>
+          <Typography variant='body1' color='error.main' sx={{ mb: 1 }}>
+            Something went wrong while rendering field visibility rules.
+          </Typography>
+          <Button variant='contained' onClick={this.handleRetry}>
+            Retry
+          </Button>
+        </Card>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -443,6 +486,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   const [isDrawerDirty, setIsDrawerDirty] = useState(false);
   const [isFilteredDirty, setIsFilteredDirty] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const lastFilteredRoleRef = useRef<'all' | string>('all');
 
   // Flash-and-clear pattern: show snackbar once then reset so the same message can re-trigger
   useEffect(() => {
@@ -706,27 +750,18 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   useEffect(() => {
     if (!statusMeta.length) {
       setActiveStatus('');
-      return;
+    } else {
+      setActiveStatus(prev => (prev && statusMeta.some(status => status.key === prev) ? prev : statusMeta[0].key));
     }
 
-    setActiveStatus(prev => (prev && statusMeta.some(status => status.key === prev) ? prev : statusMeta[0].key));
-  }, [statusMeta]);
-
-  useEffect(() => {
-    if (toolbarRoleFilter === 'all') {
-      return;
-    }
-
-    if (!rules.some(rule => rule.id === toolbarRoleFilter)) {
+    if (toolbarRoleFilter !== 'all' && !rules.some(rule => rule.id === toolbarRoleFilter)) {
       setToolbarRoleFilter('all');
     }
-  }, [rules, toolbarRoleFilter]);
 
-  useEffect(() => {
     if (activeRoleId && !rules.some(rule => rule.id === activeRoleId)) {
       setActiveRoleId(null);
     }
-  }, [rules, activeRoleId]);
+  }, [activeRoleId, rules, statusMeta, toolbarRoleFilter]);
 
 
   const tabletSize = useMediaQuery(theme.breakpoints.down(1201));
@@ -902,7 +937,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   const panelSlotProps = useMemo(
     () => ({
       anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-      ...(isFilterActive === false ? { placement: 'bottom-end' as const } : {}),
+      ...(!isFilterActive ? { placement: 'bottom-end' as const } : {}),
     }),
     [columnsButtonEl, filterButtonEl, isFilterActive]
   );
@@ -1046,11 +1081,20 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     if (toolbarRoleFilter === 'all') {
       setFilteredRoleBaseline(null);
       setIsFilteredDirty(false);
+      lastFilteredRoleRef.current = 'all';
       return;
     }
+
+    // Only reset filtered baseline when the selected role filter changes.
+    // If rules mutate while staying on the same filter, keep dirty state intact.
+    if (lastFilteredRoleRef.current === toolbarRoleFilter) {
+      return;
+    }
+
     setFilteredRoleBaseline(getRoleMatrixSnapshot(toolbarRoleFilter));
     setIsFilteredDirty(false);
-  }, [toolbarRoleFilter]);
+    lastFilteredRoleRef.current = toolbarRoleFilter;
+  }, [getRoleMatrixSnapshot, toolbarRoleFilter]);
 
   // ── Save Logic ──────────────────────────────────────────────────────
 
@@ -1166,7 +1210,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
           const statusId = getStatusIdFromKey(statusKey);
           if (!statusId) return;
 
-          const action = toActionFromAccessValue(value);
+          const action = FIELD_VISIBILITY_ACTION;
           const scope = JSON.stringify({ roleId: activeRoleRule.id, statusId });
           const metadata = JSON.stringify({ fieldName: field.name, access: value });
           const compositeKey = makeRuleCompositeKey(activeRoleRule.id, statusKey, field.id);
@@ -1330,6 +1374,14 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     },
     [theme]
   );
+  const accessChipSxByValue = useMemo(
+    () => ({
+      edit: buildAccessChipSx(getAccessChipStyles('edit')),
+      readOnly: buildAccessChipSx(getAccessChipStyles('readOnly')),
+      hidden: buildAccessChipSx(getAccessChipStyles('hidden')),
+    }),
+    [getAccessChipStyles]
+  );
 
   const cycleFieldVisibility = useCallback((roleId: string, statusId: string, fieldName: string) => {
     setRules(prev =>
@@ -1392,7 +1444,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         <Box
           component='button'
           onClick={() => cycleFieldVisibility(selectedRole.id, statusId, fieldName)}
-          sx={getAccessChipButtonSx(chipStyles)}
+          sx={accessChipSxByValue[value]}
         >
           <ChipIcon sx={{ fontSize: 14 }} />
           {chipStyles.label}
@@ -1565,7 +1617,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
   // ── Render ────────────────────────────────────────────────────────────
   return (
-    <>
+    <LocalErrorBoundary>
       {toolbarRoleFilter !== 'all' && (
         <Grid container spacing={2} mt={0}>
           <Grid item xs={12} md={4} lg={4} xl={4}>
@@ -1578,7 +1630,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
               avatarIcon={faPencil}
               showAvatarLeft={true}
               cardHeight='88px'
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={WIDGET_AVATAR_COLOR}
               avatarIconHeight={30}
               avatarIconWidth={30}
               iconColor='primary.main'
@@ -1590,7 +1642,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={WIDGET_AVATAR_COLOR}
               avatarIcon={faLockKeyhole}
               avatarIconHeight={30}
               avatarIconWidth={30}
@@ -1608,7 +1660,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={WIDGET_AVATAR_COLOR}
               avatarIcon={faEyeSlash}
               avatarIconHeight={30}
               avatarIconWidth={30}
@@ -1757,7 +1809,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
                         <Box
                           component='button'
                           onClick={() => cycleFieldVisibility(activeRole.id, activeStatus, fieldName)}
-                          sx={getAccessChipButtonSx(chipStyles)}
+                          sx={accessChipSxByValue[accessValue]}
                         >
                           <ChipIcon sx={{ fontSize: 14 }} />
                           {chipStyles.label}
@@ -1864,6 +1916,6 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
           setUnsavedDialogContext(null);
         }}
       />
-    </>
+    </LocalErrorBoundary>
   );
 };
