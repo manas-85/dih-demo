@@ -70,9 +70,10 @@ interface FieldOption {
 
 interface TicketRulesFieldsVisibilityWithFiltersProps {
   ticketTypeId: string;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
-export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId }: TicketRulesFieldsVisibilityWithFiltersProps) => {
+export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyChange }: TicketRulesFieldsVisibilityWithFiltersProps) => {
   const [density, setDensity] = useState<GridDensity>('standard');
   const [rules, setRules] = useState<RoleRule[]>([]);
   const [ruleIdsByComposite, setRuleIdsByComposite] = useState<Record<string, string>>({});
@@ -633,6 +634,26 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId }: TicketR
     const currentSnapshot = getRoleMatrixSnapshot(toolbarRoleFilter);
     return currentSnapshot !== filteredRoleBaseline;
   }, [filteredRoleBaseline, getRoleMatrixSnapshot, toolbarRoleFilter]);
+
+  const hasUnsavedChanges = useMemo(() => hasDrawerChanges || hasFilteredRoleChanges, [hasDrawerChanges, hasFilteredRoleChanges]);
+
+  useEffect(() => {
+    onDirtyChange?.(hasUnsavedChanges);
+  }, [hasUnsavedChanges, onDirtyChange]);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedChanges]);
+
+  // Note: we intentionally do NOT intercept sidebar/Link navigation here.
+  // The app-level navigation guard handles it; intercepting locally caused double dialogs.
 
   const handleRequestCloseDrawer = useCallback(() => {
     if (hasDrawerChanges) {

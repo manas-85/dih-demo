@@ -22,13 +22,17 @@ const ruleSections = [
 export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabsProps) => {
   const [selectedSection, setSelectedSection] = useState<(typeof ruleSections)[number]['value']>('permissions');
   const [isPermissionsDirty, setIsPermissionsDirty] = useState(false);
+  const [isFieldVisibilityDirty, setIsFieldVisibilityDirty] = useState(false);
   const [isTabSwitchDialogOpen, setIsTabSwitchDialogOpen] = useState(false);
   const [pendingSection, setPendingSection] = useState<(typeof ruleSections)[number]['value'] | null>(null);
 
   const handleSectionChange = (section: (typeof ruleSections)[number]['value']) => {
     if (section === selectedSection) return;
 
-    if (selectedSection === 'permissions' && isPermissionsDirty) {
+    const isCurrentDirty =
+      (selectedSection === 'permissions' && isPermissionsDirty) || (selectedSection === 'field-visibility' && isFieldVisibilityDirty);
+
+    if (isCurrentDirty) {
       setPendingSection(section);
       setIsTabSwitchDialogOpen(true);
       return;
@@ -40,6 +44,14 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
   const handlePermissionsDirtyChange = useCallback(
     (dirty: boolean) => {
       setIsPermissionsDirty(dirty);
+      onDirtyChange?.(dirty);
+    },
+    [onDirtyChange]
+  );
+
+  const handleFieldVisibilityDirtyChange = useCallback(
+    (dirty: boolean) => {
+      setIsFieldVisibilityDirty(dirty);
       onDirtyChange?.(dirty);
     },
     [onDirtyChange]
@@ -84,7 +96,9 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
             </Stack>
           </Stack>
           {selectedSection === 'permissions' && <TicketRulesPermission ticketTypeId={ticketTypeId} onDirtyChange={handlePermissionsDirtyChange} />}
-          {selectedSection === 'field-visibility' && <TicketRulesFieldsVisibilityWithFilters ticketTypeId={ticketTypeId} />}
+          {selectedSection === 'field-visibility' && (
+            <TicketRulesFieldsVisibilityWithFilters ticketTypeId={ticketTypeId} onDirtyChange={handleFieldVisibilityDirtyChange} />
+          )}
           {selectedSection === 'sections' && (
             <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: '600', fontSize: '1.25rem' }}>
               Section Control
@@ -112,7 +126,11 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
         Button2={() => {
           setIsTabSwitchDialogOpen(false);
           if (pendingSection) {
-            setIsPermissionsDirty(false);
+            if (selectedSection === 'permissions') {
+              setIsPermissionsDirty(false);
+            } else if (selectedSection === 'field-visibility') {
+              setIsFieldVisibilityDirty(false);
+            }
             setSelectedSection(pendingSection);
           }
           setPendingSection(null);
