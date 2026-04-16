@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -26,6 +26,7 @@ import DialogContent from '@mui/material/DialogContent';
 import LinearProgress from '@mui/material/LinearProgress';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCloudArrowUp } from '@fortawesome/pro-solid-svg-icons';
+import { alpha } from '@mui/material/styles';
 
 import { accessControlApi } from '@/app/api/ticket-types/access-control';
 import { rolesApi } from '@/app/api/roles';
@@ -36,6 +37,32 @@ import { ticketStatusesApi } from '@/app/api/ticket-types/statuses';
 import type { TicketField, TicketStatus } from '@/types/ticket-types';
 import { RuleType } from '@/types/ticket-type-rules';
 import type { CreateTicketTypeRuleRequest, TicketTypeRule, TicketTypeRuleWithVersions, UpdateTicketTypeRuleRequest } from '@/types/ticket-type-rules';
+
+// Style tokens lifted to module scope (matches TicketRulesPermission conventions)
+const PUBLISH_DIALOG_PAPER_SX = {
+  width: '100%',
+  maxWidth: 430,
+  borderRadius: 4,
+  p: 1,
+} as const;
+
+const PUBLISH_DIALOG_CONTENT_SX = {
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: 2,
+  py: 3,
+} as const;
+
+const PUBLISH_ICON_BOX_SX = {
+  width: 72,
+  height: 72,
+  borderRadius: 3,
+  bgcolor: 'primary.main',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
 
 type FieldAccessValue = 'edit' | 'readOnly' | 'hidden';
 
@@ -74,6 +101,13 @@ interface TicketRulesFieldsVisibilityWithFiltersProps {
 }
 
 export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyChange }: TicketRulesFieldsVisibilityWithFiltersProps) => {
+  const componentAbortRef = useRef<AbortController>(new AbortController());
+  useEffect(() => {
+    const controller = componentAbortRef.current;
+    return () => controller.abort();
+  }, []);
+
+  const theme = useTheme();
   const [density, setDensity] = useState<GridDensity>('standard');
   const [rules, setRules] = useState<RoleRule[]>([]);
   const [ruleIdsByComposite, setRuleIdsByComposite] = useState<Record<string, string>>({});
@@ -94,20 +128,24 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   const [allStatuses, setAllStatuses] = useState<StatusOption[]>([]);
   const [allFields, setAllFields] = useState<FieldOption[]>([]);
 
-  const progressBarSx = {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: 'grey.200',
-    '& .MuiLinearProgress-bar': { borderRadius: 4 },
-  };
+  const isDark = theme.palette.mode === 'dark';
+  const progressBarSx = useMemo(
+    () => ({
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: isDark ? 'grey.800' : 'grey.200',
+      '& .MuiLinearProgress-bar': { borderRadius: 4 },
+    }),
+    [isDark]
+  );
 
   useEffect(() => {
-    let isMounted = true;
+    const controller = new AbortController();
 
     const fetchRoles = async () => {
       try {
         const roles = await rolesApi.getRoles();
-        if (!isMounted) return;
+        if (controller.signal.aborted) return;
 
         const mappedRoles: RoleOption[] = roles.map((role: RoleDTO) => ({
           id: role.id,
@@ -116,18 +154,16 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
         setAllRoles(mappedRoles);
       } catch (error) {
-        if (isMounted) {
+        if (!controller.signal.aborted) {
           setAllRoles([]);
+          console.error('Failed to fetch roles:', error);
         }
-        console.error('Failed to fetch roles:', error);
       }
     };
 
     fetchRoles();
 
-    return () => {
-      isMounted = false;
-    };
+    return () => controller.abort();
   }, []);
 
   const fieldNames = useMemo(() => allFields.map(field => field.name), [allFields]);
@@ -341,19 +377,17 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   }, [rules, activeRoleId]);
 
   useEffect(() => {
-    let isMounted = true;
+    const controller = new AbortController();
 
     const fetchFields = async () => {
       if (!ticketTypeId) {
-        if (isMounted) {
-          setAllFields([]);
-        }
+        setAllFields([]);
         return;
       }
 
       try {
         const fieldBank = await ticketTypesApi.getTicketTypeFieldBank(ticketTypeId);
-        if (!isMounted) return;
+        if (controller.signal.aborted) return;
 
         const fieldBankRecord = fieldBank as unknown as Record<string, unknown>;
 
@@ -403,34 +437,30 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
         setAllFields(mappedFields);
       } catch (error) {
-        if (isMounted) {
+        if (!controller.signal.aborted) {
           setAllFields([]);
+          console.error('Failed to fetch field bank:', error);
         }
-        console.error('Failed to fetch field bank:', error);
       }
     };
 
     fetchFields();
 
-    return () => {
-      isMounted = false;
-    };
+    return () => controller.abort();
   }, [ticketTypeId]);
 
   useEffect(() => {
-    let isMounted = true;
+    const controller = new AbortController();
 
     const fetchStatuses = async () => {
       try {
         if (!ticketTypeId) {
-          if (isMounted) {
-            setAllStatuses([]);
-          }
+          setAllStatuses([]);
           return;
         }
 
         const statusesByType = await ticketStatusesApi.getTicketStatusesByType(ticketTypeId);
-        if (!isMounted) return;
+        if (controller.signal.aborted) return;
 
         const flattenedStatuses: TicketStatus[] = (statusesByType.categories ?? []).flatMap(category => category.statuses ?? []);
 
@@ -442,21 +472,18 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
         setAllStatuses(mappedStatuses);
       } catch (error) {
-        if (isMounted) {
+        if (!controller.signal.aborted) {
           setAllStatuses([]);
+          console.error('Failed to fetch statuses:', error);
         }
-        console.error('Failed to fetch statuses:', error);
       }
     };
 
     fetchStatuses();
 
-    return () => {
-      isMounted = false;
-    };
+    return () => controller.abort();
   }, [ticketTypeId]);
 
-  const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1201));
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
@@ -488,9 +515,9 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
   const getValueStyles = (value: string) => {
     return {
-      color: '#374151',
-      borderColor: 'rgba(209,213,219,0.9)',
-      backgroundColor: '#FFFFFF',
+      color: theme.palette.text.primary,
+      borderColor: theme.palette.divider,
+      backgroundColor: theme.palette.background.paper,
     };
   };
 
@@ -954,29 +981,32 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
   const getAccessChipStyles = (value: FieldAccessValue) => {
     if (value === 'edit') {
+      const color = theme.palette.success.dark;
       return {
         label: 'Edit',
         icon: <EditOutlinedIcon sx={{ fontSize: 14 }} />,
-        color: '#0F766E',
-        borderColor: 'rgba(34,197,94,0.35)',
-        backgroundColor: 'rgba(34,197,94,0.12)',
+        color,
+        borderColor: alpha(theme.palette.success.main, 0.35),
+        backgroundColor: alpha(theme.palette.success.main, 0.12),
       };
     }
     if (value === 'hidden') {
+      const color = theme.palette.error.main;
       return {
         label: 'Hidden',
         icon: <VisibilityOffOutlinedIcon sx={{ fontSize: 14 }} />,
-        color: '#F44336',
-        borderColor: 'rgba(244,67,54,0.35)',
-        backgroundColor: 'rgba(244,67,54,0.12)',
+        color,
+        borderColor: alpha(theme.palette.error.main, 0.35),
+        backgroundColor: alpha(theme.palette.error.main, 0.12),
       };
     }
+    const color = theme.palette.warning.main;
     return {
       label: 'Read-Only',
       icon: <LockOutlinedIcon sx={{ fontSize: 14 }} />,
-      color: '#FF9800',
-      borderColor: 'rgba(255,152,0,0.38)',
-      backgroundColor: 'rgba(255,152,0,0.12)',
+      color,
+      borderColor: alpha(theme.palette.warning.main, 0.38),
+      backgroundColor: alpha(theme.palette.warning.main, 0.12),
     };
   };
 
@@ -1652,27 +1682,9 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         }
       />
 
-      <Dialog open={isSaving} PaperProps={{ sx: { width: '100%', maxWidth: 430, borderRadius: 4, p: 1 } }}>
-        <DialogContent
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 2,
-            py: 3,
-          }}
-        >
-          <Box
-            sx={{
-              width: 72,
-              height: 72,
-              borderRadius: 3,
-              bgcolor: 'primary.main',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
+      <Dialog open={isSaving} PaperProps={{ sx: PUBLISH_DIALOG_PAPER_SX }}>
+        <DialogContent sx={PUBLISH_DIALOG_CONTENT_SX}>
+          <Box sx={PUBLISH_ICON_BOX_SX}>
             <FontAwesomeIcon icon={faCloudArrowUp} style={{ fontSize: 32, color: 'white' }} />
           </Box>
           <Typography variant='h6' fontWeight={700}>
