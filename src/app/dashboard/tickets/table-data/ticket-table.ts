@@ -9,7 +9,7 @@ export const ticketRows = [
     priority: 'High',
     startDate: new Date('09/15/2024'),
     plannedDate: new Date('06/16/2024'),
-    owner: ['David Taylor', 'Olivia Thomas'],
+    owner: ['Ayesha Khan', 'Rahim Uddin'],
     completionDate: new Date('06/16/2024'),
     project: '5G RAN Deployment',
     description: 'Performing scheduled maintenance to prevent future issues',
@@ -25,7 +25,7 @@ export const ticketRows = [
     priority: 'Critical',
     startDate: new Date('10/04/2024'),
     plannedDate: new Date('10/07/2024'),
-    owner: ['James Brooks'],
+    owner: ['Muhammad Saad Malik'],
     completionDate: new Date(''),
     project: 'Power System Upgrade',
     description:
@@ -42,7 +42,7 @@ export const ticketRows = [
     priority: 'High',
     startDate: new Date('09/15/2024'),
     plannedDate: new Date('06/16/2024'),
-    owner: ['Simon Moore'],
+    owner: ['Imran Sheikh'],
     completionDate: new Date(''),
     project: '5G RAN Deployment',
     description: 'Diagnosing and resolving issues within the backhaul network',
@@ -58,7 +58,7 @@ export const ticketRows = [
     priority: 'High',
     startDate: new Date('09/20/2024'),
     plannedDate: new Date('09/20/2024'),
-    owner: ['Eva Wilson'],
+    owner: ['Shahzaib Hussain'],
     completionDate: new Date(''),
     project: 'Asset Audit',
     description: 'Assessing and validating the accuracy and condition of organizational assets',
@@ -123,7 +123,7 @@ export const ticketRows = [
     priority: 'Critical',
     startDate: new Date('09/15/2024'),
     plannedDate: new Date('06/17/2024'),
-    owner: ['Zoe Jackson'],
+    owner: ['Sadia Awais'],
     completionDate: new Date('06/17/2024'),
     project: 'Built to Suit Towers',
     description:
@@ -140,7 +140,7 @@ export const ticketRows = [
     priority: 'High',
     startDate: new Date('09/20/2024'),
     plannedDate: new Date('09/22/2024'),
-    owner: ['Grace Russell'],
+    owner: ['Meherun Nahar'],
     completionDate: new Date(''),
     project: 'EV Charger Deployment',
     description:
@@ -173,7 +173,7 @@ export const ticketRows = [
     priority: 'High',
     startDate: new Date('09/20/2024'),
     plannedDate: new Date('09/25/2024'),
-    owner: ['Mark Cooper'],
+    owner: ['Tanvir Hossain'],
     completionDate: new Date(''),
     project: 'Antenna Installation',
     description: 'Diagnosing and resolving issues within the backhaul network',
@@ -189,7 +189,7 @@ export const ticketRows = [
     priority: 'High',
     startDate: new Date('09/20/2024'),
     plannedDate: new Date('09/25/2024'),
-    owner: ['Sophia Bailey'],
+    owner: ['Nabila Ahmed'],
     completionDate: new Date(''),
     project: 'Antenna Installation',
     description:
@@ -319,7 +319,7 @@ export const ticketRows = [
     priority: 'Low',
     startDate: new Date('09/22/2024'),
     plannedDate: new Date('09/24/2024'),
-    owner: ['Amy Clark'],
+    owner: ['Rafiq Islam'],
     completionDate: new Date(''),
     project: 'Nationwide IoT Rollout',
     description: 'Conducting a thorough evaluation of the site for project feasibility',
@@ -434,7 +434,7 @@ export const ticketRows = [
     priority: 'High',
     startDate: new Date('09/25/2024'),
     plannedDate: new Date('09/28/2024'),
-    owner: ['Sara Miller'],
+    owner: ['Shahzaib Hussain'],
     completionDate: new Date('09/27/2024'),
     project: 'Fiber Deployment',
     description:
@@ -760,7 +760,7 @@ export const ticketRows = [
     priority: 'High',
     startDate: new Date('10/04/2024'),
     plannedDate: new Date('10/04/2024'),
-    owner: ['Mark Cooper'],
+    owner: ['Tanvir Hossain'],
     completionDate: new Date('5/10/2024'),
     project: 'Capacity Enhancement',
     description:
@@ -870,7 +870,7 @@ export const defaultTicketRows = [
     status: 'Completed',
     statusBgOpacity: 0.2,
     startDate: new Date('09/15/2024'),
-    owner: ['Eva Wilson'],
+    owner: ['Shahzaib Hussain'],
   },
   {
     id: 2,
@@ -880,7 +880,7 @@ export const defaultTicketRows = [
     status: 'To Do',
     statusBgOpacity: 0.2,
     startDate: new Date('09/15/2024'),
-    owner: ['Simon Moore'],
+    owner: ['Imran Sheikh'],
   },
   {
     id: 3,
@@ -890,7 +890,7 @@ export const defaultTicketRows = [
     status: 'In Progress',
     statusBgOpacity: 0.2,
     startDate: new Date('09/20/2024'),
-    owner: ['Simon Moore'],
+    owner: ['Imran Sheikh'],
   },
   {
     id: 4,
@@ -900,7 +900,7 @@ export const defaultTicketRows = [
     status: 'Accepted',
     statusBgOpacity: 0.2,
     startDate: new Date('09/15/2024'),
-    owner: ['Mark Cooper'],
+    owner: ['Tanvir Hossain'],
   },
   {
     id: 5,
@@ -910,7 +910,7 @@ export const defaultTicketRows = [
     status: 'Completed',
     statusBgOpacity: 0.2,
     startDate: new Date('09/20/2024'),
-    owner: ['Simon Moore'],
+    owner: ['Imran Sheikh'],
   },
   {
     id: 6,
@@ -920,7 +920,7 @@ export const defaultTicketRows = [
     status: 'In Progress',
     statusBgOpacity: 0.2,
     startDate: new Date('09/15/2024'),
-    owner: ['Grace Russell'],
+    owner: ['Meherun Nahar'],
   },
   {
     id: 7,
@@ -930,7 +930,7 @@ export const defaultTicketRows = [
     status: 'Accepted',
     statusBgOpacity: 0.2,
     startDate: new Date('09/12/2024'),
-    owner: ['Mark Cooper'],
+    owner: ['Tanvir Hossain'],
   },
   {
     id: 8,
@@ -940,7 +940,7 @@ export const defaultTicketRows = [
     status: 'Completed',
     statusBgOpacity: 0.2,
     startDate: new Date('09/20/2024'),
-    owner: ['Jamie Anderson'],
+    owner: ['Sabbir Hasan'],
   },
   {
     id: 9,
@@ -950,7 +950,7 @@ export const defaultTicketRows = [
     status: 'To Do',
     statusBgOpacity: 0.2,
     startDate: new Date('09/15/2024'),
-    owner: ['Mark Cooper'],
+    owner: ['Tanvir Hossain'],
   },
   {
     id: 10,
@@ -960,7 +960,7 @@ export const defaultTicketRows = [
     status: 'Completed',
     statusBgOpacity: 0.2,
     startDate: new Date('09/15/2024'),
-    owner: ['Mark Cooper'],
+    owner: ['Tanvir Hossain'],
   },
   {
     id: 11,
@@ -970,7 +970,7 @@ export const defaultTicketRows = [
     status: 'Accepted',
     statusBgOpacity: 0.2,
     startDate: new Date('09/20/2024'),
-    owner: ['Mark Cooper'],
+    owner: ['Tanvir Hossain'],
   },
 ];
 
