@@ -14,7 +14,7 @@ import { useLoadingDelay, useFilterPanel } from '@/custom-hooks';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { Scrollbar } from '@/components/scrollbar';
-import { InputLabel, FormControl, MenuItem, Tooltip } from '@mui/material';
+import { InputLabel, FormControl, MenuItem, Tooltip, Skeleton } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
 import Select from '@mui/material/Select';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -79,9 +79,11 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId }: TicketR
   const [isSaving, setIsSaving] = useState(false);
   const [saveProgress, setSaveProgress] = useState({ current: 0, total: 0, currentRoleName: '' });
   const [drawerBaseline, setDrawerBaseline] = useState<string>('');
+  const [filteredRoleBaseline, setFilteredRoleBaseline] = useState<string>('');
   const [isSaveConfirmOpen, setIsSaveConfirmOpen] = useState(false);
   const [isSaveSuccessOpen, setIsSaveSuccessOpen] = useState(false);
   const [isUnsavedDialogOpen, setIsUnsavedDialogOpen] = useState(false);
+  const [unsavedDialogContext, setUnsavedDialogContext] = useState<'drawer' | 'filtered' | null>(null);
   const [savedCount, setSavedCount] = useState({ added: 0, updated: 0 });
   const [pendingSaveConfig, setPendingSaveConfig] = useState<{ roleId?: string; closeAfterSave: boolean } | null>(null);
   const [activeRoleId, setActiveRoleId] = useState<string | null>(null);
@@ -538,13 +540,47 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId }: TicketR
     }
   }, [activeRoleId, activeStatus, drawerBaseline, fieldNames]);
 
-  const handleRequestSave = useCallback(
-    (roleId?: string, closeAfterSave: boolean = true) => {
-      setPendingSaveConfig({ roleId, closeAfterSave });
-      setIsSaveConfirmOpen(true);
-    },
-    []
-  );
+  const restoreFilteredRoleBaseline = useCallback(() => {
+    if (toolbarRoleFilter === 'all' || !filteredRoleBaseline) {
+      return;
+    }
+
+    try {
+      const baselineValues = JSON.parse(filteredRoleBaseline) as Array<{ statusKey: string; fieldName: string; value: FieldAccessValue }>;
+      const baselineMap = baselineValues.reduce<Record<string, FieldAccessValue>>((acc, item) => {
+        if (item?.statusKey && item?.fieldName && (item.value === 'edit' || item.value === 'readOnly' || item.value === 'hidden')) {
+          acc[`${item.statusKey}|${item.fieldName}`] = item.value;
+        }
+        return acc;
+      }, {});
+
+      setRules(prev =>
+        prev.map(rule => {
+          if (rule.id !== toolbarRoleFilter) return rule;
+          const nextStatusFields: Record<string, Record<string, FieldAccessValue>> = { ...rule.statusFields };
+
+          statusMeta.forEach(status => {
+            nextStatusFields[status.key] = fieldNames.reduce<Record<string, FieldAccessValue>>((acc, fieldName) => {
+              acc[fieldName] = baselineMap[`${status.key}|${fieldName}`] ?? 'readOnly';
+              return acc;
+            }, {});
+          });
+
+          return {
+            ...rule,
+            statusFields: nextStatusFields,
+          };
+        })
+      );
+    } catch (error) {
+      console.error('Failed to restore filtered role baseline:', error);
+    }
+  }, [fieldNames, filteredRoleBaseline, statusMeta, toolbarRoleFilter]);
+
+  const handleRequestSave = useCallback((roleId?: string, closeAfterSave: boolean = true) => {
+    setPendingSaveConfig({ roleId, closeAfterSave });
+    setIsSaveConfirmOpen(true);
+  }, []);
 
   const getStatusFieldSnapshot = useCallback(
     (roleId: string | null, statusId: string) => {
@@ -562,6 +598,25 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId }: TicketR
     [rules, fieldNames]
   );
 
+  const getRoleMatrixSnapshot = useCallback(
+    (roleId: string | null) => {
+      if (!roleId) return '';
+      const role = rules.find(rule => rule.id === roleId);
+      if (!role) return '';
+
+      const orderedValues = statusMeta.flatMap(status =>
+        fieldNames.map(fieldName => ({
+          statusKey: status.key,
+          fieldName,
+          value: role.statusFields[status.key]?.[fieldName] ?? 'readOnly',
+        }))
+      );
+
+      return JSON.stringify(orderedValues);
+    },
+    [rules, statusMeta, fieldNames]
+  );
+
   const hasDrawerChanges = useMemo(() => {
     if (!activeRoleId || !activeStatus || !drawerBaseline) {
       return false;
@@ -571,13 +626,30 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId }: TicketR
     return currentSnapshot !== drawerBaseline;
   }, [activeRoleId, activeStatus, drawerBaseline, getStatusFieldSnapshot]);
 
+  const hasFilteredRoleChanges = useMemo(() => {
+    if (toolbarRoleFilter === 'all' || !filteredRoleBaseline) {
+      return false;
+    }
+    const currentSnapshot = getRoleMatrixSnapshot(toolbarRoleFilter);
+    return currentSnapshot !== filteredRoleBaseline;
+  }, [filteredRoleBaseline, getRoleMatrixSnapshot, toolbarRoleFilter]);
+
   const handleRequestCloseDrawer = useCallback(() => {
     if (hasDrawerChanges) {
+      setUnsavedDialogContext('drawer');
       setIsUnsavedDialogOpen(true);
       return;
     }
     closeDrawer();
   }, [hasDrawerChanges]);
+
+  const handleRequestDiscardFiltered = useCallback(() => {
+    if (!hasFilteredRoleChanges) {
+      return;
+    }
+    setUnsavedDialogContext('filtered');
+    setIsUnsavedDialogOpen(true);
+  }, [hasFilteredRoleChanges]);
 
   useEffect(() => {
     if (!activeRoleId || !activeStatus || drawerBaseline) {
@@ -589,6 +661,14 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId }: TicketR
       setDrawerBaseline(initialSnapshot);
     }
   }, [activeRoleId, activeStatus, drawerBaseline, getStatusFieldSnapshot]);
+
+  useEffect(() => {
+    if (toolbarRoleFilter === 'all') {
+      setFilteredRoleBaseline('');
+      return;
+    }
+    setFilteredRoleBaseline(getRoleMatrixSnapshot(toolbarRoleFilter));
+  }, [toolbarRoleFilter]);
 
   const handleSaveFieldVisibility = useCallback(
     async (roleIdOverride?: string, closeAfterSave: boolean = true) => {
@@ -609,44 +689,80 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId }: TicketR
         let addedCount = 0;
         let updatedCount = 0;
 
-        const currentStatusKey = activeStatus;
-        const currentStatusId = getStatusIdFromKey(currentStatusKey);
-        if (!currentStatusId) {
-          throw new Error('No valid status selected for save.');
-        }
+        const isFilteredSave = roleIdOverride !== undefined && closeAfterSave === false;
 
-        let baselineByFieldName: Record<string, FieldAccessValue> | null = null;
-        if (roleIdToSave === activeRoleId && drawerBaseline) {
-          try {
-            const parsed = JSON.parse(drawerBaseline) as Array<{ fieldName: string; value: FieldAccessValue }>;
-            baselineByFieldName = parsed.reduce<Record<string, FieldAccessValue>>((acc, row) => {
-              if (row?.fieldName && (row.value === 'edit' || row.value === 'readOnly' || row.value === 'hidden')) {
-                acc[row.fieldName] = row.value;
+        let saveTargets: Array<{ statusKey: string; field: FieldOption; value: FieldAccessValue }> = [];
+
+        if (isFilteredSave) {
+          let baselineMapByStatusAndField: Record<string, FieldAccessValue> | null = null;
+          if (filteredRoleBaseline) {
+            try {
+              const parsed = JSON.parse(filteredRoleBaseline) as Array<{ statusKey: string; fieldName: string; value: FieldAccessValue }>;
+              baselineMapByStatusAndField = parsed.reduce<Record<string, FieldAccessValue>>((acc, row) => {
+                if (row?.statusKey && row?.fieldName && (row.value === 'edit' || row.value === 'readOnly' || row.value === 'hidden')) {
+                  acc[`${row.statusKey}|${row.fieldName}`] = row.value;
+                }
+                return acc;
+              }, {});
+            } catch {
+              baselineMapByStatusAndField = null;
+            }
+          }
+
+          saveTargets = statusMeta.flatMap(status =>
+            allFields
+              .map(field => {
+                const currentValue = activeRoleRule.statusFields[status.key]?.[field.name] ?? 'readOnly';
+                const baselineValue = baselineMapByStatusAndField?.[`${status.key}|${field.name}`] ?? 'readOnly';
+                if (baselineMapByStatusAndField && currentValue === baselineValue) {
+                  return null;
+                }
+                return { statusKey: status.key, field, value: currentValue };
+              })
+              .filter((entry): entry is { statusKey: string; field: FieldOption; value: FieldAccessValue } => entry !== null)
+          );
+        } else {
+          const currentStatusKey = activeStatus;
+          const currentStatusId = getStatusIdFromKey(currentStatusKey);
+          if (!currentStatusId) {
+            throw new Error('No valid status selected for save.');
+          }
+
+          let baselineByFieldName: Record<string, FieldAccessValue> | null = null;
+          if (roleIdToSave === activeRoleId && drawerBaseline) {
+            try {
+              const parsed = JSON.parse(drawerBaseline) as Array<{ fieldName: string; value: FieldAccessValue }>;
+              baselineByFieldName = parsed.reduce<Record<string, FieldAccessValue>>((acc, row) => {
+                if (row?.fieldName && (row.value === 'edit' || row.value === 'readOnly' || row.value === 'hidden')) {
+                  acc[row.fieldName] = row.value;
+                }
+                return acc;
+              }, {});
+            } catch {
+              baselineByFieldName = null;
+            }
+          }
+
+          saveTargets = allFields
+            .map(field => {
+              const currentValue = activeRoleRule.statusFields[currentStatusKey]?.[field.name] ?? 'readOnly';
+              const baselineValue = baselineByFieldName?.[field.name] ?? 'readOnly';
+              if (baselineByFieldName && currentValue === baselineValue) {
+                return null;
               }
-              return acc;
-            }, {});
-          } catch {
-            baselineByFieldName = null;
-          }
+              return { statusKey: currentStatusKey, field, value: currentValue };
+            })
+            .filter((entry): entry is { statusKey: string; field: FieldOption; value: FieldAccessValue } => entry !== null);
         }
 
-        const changedFields = allFields.filter(field => {
-          const currentValue = activeRoleRule.statusFields[currentStatusKey]?.[field.name] ?? 'readOnly';
-          if (!baselineByFieldName) {
-            return true;
-          }
-          const baselineValue = baselineByFieldName[field.name] ?? 'readOnly';
-          return currentValue !== baselineValue;
-        });
-
-        if (changedFields.length === 0) {
+        if (saveTargets.length === 0) {
           if (closeAfterSave) closeDrawer();
           return;
         }
 
         setSaveProgress({
           current: 0,
-          total: changedFields.length,
+          total: saveTargets.length,
           currentRoleName: `Processing ${activeRoleRule.role}...`,
         });
 
@@ -676,12 +792,14 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId }: TicketR
         let maxPriority = latestBackendRules.reduce((max, item) => Math.max(max, item.rule.priority ?? 0), 0);
 
         let processed = 0;
-        for (const field of changedFields) {
-          const value = activeRoleRule.statusFields[currentStatusKey]?.[field.name] ?? 'readOnly';
+        for (const target of saveTargets) {
+          const { statusKey, field, value } = target;
+          const statusId = getStatusIdFromKey(statusKey);
+          if (!statusId) continue;
           const action = toActionFromAccessValue(value);
-          const scope = JSON.stringify({ roleId: activeRoleRule.id, statusId: currentStatusId });
+          const scope = JSON.stringify({ roleId: activeRoleRule.id, statusId });
           const metadata = JSON.stringify({ fieldName: field.name, access: value });
-          const compositeKey = makeRuleCompositeKey(activeRoleRule.id, currentStatusKey, field.id);
+          const compositeKey = makeRuleCompositeKey(activeRoleRule.id, statusKey, field.id);
           const existingRuleId = latestRuleIdByComposite[compositeKey] ?? ruleIdsByComposite[compositeKey];
           const priority = existingRuleId ? maxPriority : ++maxPriority;
 
@@ -747,13 +865,18 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId }: TicketR
           processed += 1;
           setSaveProgress({
             current: processed,
-            total: changedFields.length,
+            total: saveTargets.length,
             currentRoleName: `Processing ${activeRoleRule.role}...`,
           });
         }
 
         const defaultRules = buildDefaultRules();
         await fetchFieldVisibilityRules(defaultRules);
+        if (isFilteredSave) {
+          setFilteredRoleBaseline(getRoleMatrixSnapshot(roleIdToSave));
+        } else {
+          setDrawerBaseline(getStatusFieldSnapshot(roleIdToSave, activeStatus));
+        }
         setSavedCount({ added: addedCount, updated: updatedCount });
         setIsSaveSuccessOpen(true);
         if (closeAfterSave) closeDrawer();
@@ -769,7 +892,10 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId }: TicketR
       allFields,
       buildDefaultRules,
       fetchFieldVisibilityRules,
+      filteredRoleBaseline,
       getStatusIdFromKey,
+      getStatusFieldSnapshot,
+      getRoleMatrixSnapshot,
       makeRuleCompositeKey,
       normalizeRulesResponse,
       ruleIdsByComposite,
@@ -1021,29 +1147,37 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId }: TicketR
   const gridColumns = useMemo(() => (selectedRole ? fieldMatrixColumns : roleColumns), [selectedRole, fieldMatrixColumns, roleColumns]);
 
   const roleFilterSelect = (
-    <FormControl size='small' sx={{ minWidth: 200 }}>
-      <Select
-        value={toolbarRoleFilter}
-        onChange={e => handleToolbarRoleFilterChange(e.target.value as 'all' | string)}
-        displayEmpty
-        variant='outlined'
-        sx={{
-          borderRadius: '8px',
-          backgroundColor: theme => (theme.palette.mode === 'dark' ? 'transparent' : theme.palette.background.paper),
-          '& .MuiOutlinedInput-notchedOutline': {
-            borderColor: theme => theme.palette.divider,
-          },
-          '& .MuiSelect-select': { py: 1.125, fontSize: '0.875rem', fontWeight: 600 },
-        }}
-      >
-        <MenuItem value='all'>All Roles</MenuItem>
-        {rules.map(rule => (
-          <MenuItem key={rule.id} value={rule.id}>
-            {rule.role}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
+    <>
+      {loading ? (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Skeleton animation='wave' variant='rounded' width={108} height={40} />
+        </Box>
+      ) : (
+        <FormControl size='small' sx={{ minWidth: 200 }}>
+          <Select
+            value={toolbarRoleFilter}
+            onChange={e => handleToolbarRoleFilterChange(e.target.value as 'all' | string)}
+            displayEmpty
+            variant='outlined'
+            sx={{
+              borderRadius: '8px',
+              backgroundColor: theme => (theme.palette.mode === 'dark' ? 'transparent' : theme.palette.background.paper),
+              '& .MuiOutlinedInput-notchedOutline': {
+                borderColor: theme => theme.palette.divider,
+              },
+              '& .MuiSelect-select': { py: 1.125, fontSize: '0.875rem', fontWeight: 600 },
+            }}
+          >
+            <MenuItem value='all'>All Roles</MenuItem>
+            {rules.map(rule => (
+              <MenuItem key={rule.id} value={rule.id}>
+                {rule.role}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      )}
+    </>
   );
 
   const getRoleAccessSummary = (role: RoleRule | null) => {
@@ -1255,10 +1389,15 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId }: TicketR
             }}
           >
             <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
-              <Button variant='text' color='inherit'>
+              <Button variant='text' color='inherit' onClick={handleRequestDiscardFiltered}>
                 Discard
               </Button>
-              <Button variant='contained' color='primary' onClick={() => handleRequestSave(toolbarRoleFilter, false)} disabled={isSaving}>
+              <Button
+                variant='contained'
+                color='primary'
+                onClick={() => handleRequestSave(toolbarRoleFilter, false)}
+                disabled={isSaving || toolbarRoleFilter === 'all' || !hasFilteredRoleChanges}
+              >
                 {isSaving ? 'Saving...' : 'Save'}
               </Button>
             </Stack>
@@ -1568,18 +1707,29 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId }: TicketR
 
       <CustomDialog
         isOpen={isUnsavedDialogOpen}
-        onClose={() => setIsUnsavedDialogOpen(false)}
+        onClose={() => {
+          setIsUnsavedDialogOpen(false);
+          setUnsavedDialogContext(null);
+        }}
         icon={faTimesCircle}
         iconBackgroundColor='warning.main'
         title='Unsaved Changes'
         content='You have unsaved changes. Are you sure you want to leave? Your changes will be lost.'
         button1Text='Cancel'
         button2Text='Leave'
-        Button1={() => setIsUnsavedDialogOpen(false)}
-        Button2={() => {
-          restoreDrawerBaseline();
+        Button1={() => {
           setIsUnsavedDialogOpen(false);
-          closeDrawer();
+          setUnsavedDialogContext(null);
+        }}
+        Button2={() => {
+          if (unsavedDialogContext === 'drawer') {
+            restoreDrawerBaseline();
+            closeDrawer();
+          } else if (unsavedDialogContext === 'filtered') {
+            restoreFilteredRoleBaseline();
+          }
+          setIsUnsavedDialogOpen(false);
+          setUnsavedDialogContext(null);
         }}
       />
     </>
