@@ -322,6 +322,16 @@ The **flat-bordered** variant is used for DataGrid container cards on listing pa
 | Error cell | Background `#FFE7E5`, text `#FF2D1E` |
 | Column headers | `borderRadius: 0`, uppercase text |
 
+#### 7.4.0 Implementation Parity Rules (Important)
+
+When creating listing pages or mockups, prefer the repo's existing DataGrid patterns and avoid local overrides that silently diverge from the system.
+
+- **Header parity**: Avoid hardcoding `columnHeaderHeight` unless you are matching an established system value. A too-small header height is the most common cause of "this grid looks different" compared to other modules.
+- **Density parity**: If you expose the density selector (via `GridToolbarDensitySelector` / `CustomToolbar`), do **not** hardcode `rowHeight`. Hardcoding row height prevents density changes (Compact/Standard/Comfortable) from applying.
+- **Pagination UI**: When using server-side pagination (`paginationMode="server"`), ensure `pagination` is enabled so the footer controls consistently render. (The slicing logic can be correct while the UI appears "missing".)
+- **Stable page height**: Listing pages should not grow endlessly as row count increases. Constrain the grid container to a stable viewport height and allow internal scrolling (keep overall page layout stable).
+- **De-clutter row content**: Avoid multi-line cell renderers in dense grids. Prefer single-line values with truncation + tooltips for secondary info (owner, permit authority, planned/actual CAPEX, etc.).
+
 #### 7.4.1 Server-Side Pagination
 
 All listing pages use **server-side pagination** (`paginationMode="server"`). The grid sends `page` and `pageSize` to the backend and receives only the current page of rows plus a `totalCount` (see `UserGridResponseDTO` pattern).
