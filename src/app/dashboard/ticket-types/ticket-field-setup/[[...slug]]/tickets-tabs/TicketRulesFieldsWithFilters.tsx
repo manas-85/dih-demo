@@ -292,6 +292,31 @@ const parseDrawerBaseline = (baseline: string): Record<string, FieldAccessValue>
   }
 };
 
+const summarizeAccessValues = (values: FieldAccessValue[]) =>
+  values.reduce(
+    (acc, access) => {
+      if (access === 'edit') acc.edit += 1;
+      else if (access === 'readOnly') acc.readOnly += 1;
+      else acc.hidden += 1;
+      return acc;
+    },
+    { edit: 0, readOnly: 0, hidden: 0 }
+  );
+
+const getNextAccessValue = (current: FieldAccessValue): FieldAccessValue => {
+  if (current === 'edit') return 'readOnly';
+  if (current === 'readOnly') return 'hidden';
+  return 'edit';
+};
+
+type AccessChipStyle = {
+  label: 'Edit' | 'Read-Only' | 'Hidden';
+  icon: typeof EditOutlinedIcon | typeof LockOutlinedIcon | typeof VisibilityOffOutlinedIcon;
+  color: string;
+  borderColor: string;
+  backgroundColor: string;
+};
+
 // ── Types ─────────────────────────────────────────────────────────────
 
 /** The three visibility states a field can have for a given role + status. */
@@ -338,6 +363,40 @@ interface TicketRulesFieldsVisibilityWithFiltersProps {
   onDirtyChange?: (dirty: boolean) => void;
 }
 
+interface RoleFilterSelectControlProps {
+  loading: boolean;
+  value: 'all' | string;
+  rules: RoleRule[];
+  onChange: (next: 'all' | string) => void;
+}
+
+const RoleFilterSelectControl = ({ loading, value, rules, onChange }: RoleFilterSelectControlProps) => (
+  <>
+    {loading ? (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Skeleton animation='wave' variant='rounded' width={108} height={40} />
+      </Box>
+    ) : (
+      <FormControl size='small' sx={{ minWidth: 200 }}>
+        <Select
+          value={value}
+          onChange={e => onChange(e.target.value as 'all' | string)}
+          displayEmpty
+          variant='outlined'
+          sx={ROLE_FILTER_SELECT_SX}
+        >
+          <MenuItem value='all'>All Roles</MenuItem>
+          {rules.map(rule => (
+            <MenuItem key={rule.id} value={rule.id}>
+              {rule.role}
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+    )}
+  </>
+);
+
 /**
  * Field-visibility rules editor for a ticket type.
  *
@@ -378,6 +437,8 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   const [allRoles, setAllRoles] = useState<RoleOption[]>([]);
   const [allStatuses, setAllStatuses] = useState<StatusOption[]>([]);
   const [allFields, setAllFields] = useState<FieldOption[]>([]);
+  const [isDrawerDirty, setIsDrawerDirty] = useState(false);
+  const [isFilteredDirty, setIsFilteredDirty] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   // Flash-and-clear pattern: show snackbar once then reset so the same message can re-trigger
@@ -576,7 +637,8 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         backendRules = normalizeRulesResponse(backendRulesResponse);
       } catch (error) {
         setFetchError('Unable to load field visibility rules. Please refresh and try again.');
-        throw error;
+        console.error('Failed to fetch field visibility rules:', error);
+        return;
       }
 
       const fieldNameById = new Map(allFields.map(field => [field.id, field.name]));
@@ -635,10 +697,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     const nextRules = buildDefaultRules();
     setRules(nextRules);
 
-    fetchFieldVisibilityRules(nextRules).catch(error => {
-      setFetchError('Unable to load field visibility rules. Please refresh and try again.');
-      console.error('Failed to fetch field visibility rules:', error);
-    });
+    fetchFieldVisibilityRules(nextRules);
   }, [allRoles, statusMeta, fieldNames, buildDefaultRules, fetchFieldVisibilityRules]);
 
   useEffect(() => {
@@ -689,23 +748,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   );
 
   const getStatusValue = useCallback((rule: RoleRule, statusId: string) => `${getVisibleCount(rule, statusId)}/${fieldNames.length}`, [fieldNames.length, getVisibleCount]);
-  const getStatusBreakdown = useCallback(
-    (rule: RoleRule, statusId: string) =>
-      Object.values(rule.statusFields[statusId] ?? {}).reduce(
-        (acc, access) => {
-          if (access === 'edit') {
-            acc.edit += 1;
-          } else if (access === 'readOnly') {
-            acc.readOnly += 1;
-          } else {
-            acc.hidden += 1;
-          }
-          return acc;
-        },
-        { edit: 0, readOnly: 0, hidden: 0 }
-      ),
-    []
-  );
+  const getStatusBreakdown = useCallback((rule: RoleRule, statusId: string) => summarizeAccessValues(Object.values(rule.statusFields[statusId] ?? {})), []);
   const getStatusLabel = useCallback((statusId: string) => statusMeta.find(item => item.key === statusId)?.label ?? statusId, [statusMeta]);
 
   const valueStyles = useMemo(
@@ -780,6 +823,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
           };
         })
       );
+      setIsDrawerDirty(false);
     } catch (error) {
       console.error('Failed to restore drawer baseline:', error);
     }
@@ -817,44 +861,20 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
           };
         })
       );
+      setIsFilteredDirty(false);
     } catch (error) {
       console.error('Failed to restore filtered role baseline:', error);
     }
   }, [fieldNames, filteredRoleBaseline, statusMeta, toolbarRoleFilter]);
 
-  const roleFilterSelect = useMemo(
-    () => (
-      <>
-        {loading ? (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Skeleton animation='wave' variant='rounded' width={108} height={40} />
-          </Box>
-        ) : (
-          <FormControl size='small' sx={{ minWidth: 200 }}>
-            <Select
-              value={toolbarRoleFilter}
-              onChange={e => {
-                const next = e.target.value as 'all' | string;
-                setToolbarRoleFilter(next);
-                if (next === 'all') return;
-                setActiveRoleId(prev => (prev !== null && prev !== next ? null : prev));
-              }}
-              displayEmpty
-              variant='outlined'
-              sx={ROLE_FILTER_SELECT_SX}
-            >
-              <MenuItem value='all'>All Roles</MenuItem>
-              {rules.map(rule => (
-                <MenuItem key={rule.id} value={rule.id}>
-                  {rule.role}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        )}
-      </>
-    ),
-    [loading, rules, toolbarRoleFilter]
+  const handleToolbarRoleFilterChange = useCallback((next: 'all' | string) => {
+    setToolbarRoleFilter(next);
+    if (next === 'all') return;
+    setActiveRoleId(prev => (prev !== null && prev !== next ? null : prev));
+  }, []);
+
+  const roleFilterSelect = (
+    <RoleFilterSelectControl loading={loading} value={toolbarRoleFilter} rules={rules} onChange={handleToolbarRoleFilterChange} />
   );
 
   const dataGridInitialState = useMemo(
@@ -875,37 +895,50 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     []
   );
 
-  const dataGridSlotProps = useMemo(
+  const panelSlotProps = useMemo(
     () => ({
-      panel: {
-        anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-        ...(isFilterActive === false && {
-          placement: 'bottom-end',
-        }),
-      },
-      toolbar: {
-        showCreateButton: false,
-        loadingState: loading,
-        showSearchBar: true,
-        searchPlaceholder: 'Search',
-        showFilterButton: true,
-        showColumnsButton: true,
-        showDensitySelector: true,
-        setFilterButtonEl,
-        setColumnsButtonEl,
-        setFilterActive,
-        showCustomFilterButton: false,
-        toolbarSlotAfterSearch: roleFilterSelect,
-      },
-      columnsPanel: {
-        sx: {
-          [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
-            display: 'none',
-          },
+      anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+      ...(isFilterActive === false ? { placement: 'bottom-end' as const } : {}),
+    }),
+    [columnsButtonEl, filterButtonEl, isFilterActive]
+  );
+
+  const toolbarSlotProps = useMemo(
+    () => ({
+      showCreateButton: false,
+      loadingState: loading,
+      showSearchBar: true,
+      searchPlaceholder: 'Search',
+      showFilterButton: true,
+      showColumnsButton: true,
+      showDensitySelector: true,
+      setFilterButtonEl,
+      setColumnsButtonEl,
+      setFilterActive,
+      showCustomFilterButton: false,
+      toolbarSlotAfterSearch: roleFilterSelect,
+    }),
+    [loading, roleFilterSelect, setColumnsButtonEl, setFilterActive, setFilterButtonEl]
+  );
+
+  const columnsPanelSlotProps = useMemo(
+    () => ({
+      sx: {
+        [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+          display: 'none',
         },
       },
     }),
-    [columnsButtonEl, filterButtonEl, isFilterActive, loading, roleFilterSelect, setColumnsButtonEl, setFilterActive, setFilterButtonEl]
+    []
+  );
+
+  const dataGridSlotProps = useMemo(
+    () => ({
+      panel: panelSlotProps,
+      toolbar: toolbarSlotProps,
+      columnsPanel: columnsPanelSlotProps,
+    }),
+    [columnsPanelSlotProps, panelSlotProps, toolbarSlotProps]
   );
 
   const handleRequestSave = useCallback((roleId?: string, closeAfterSave: boolean = true) => {
@@ -952,22 +985,12 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     [rules, statusMeta, fieldNames]
   );
 
-  const hasDrawerChanges = useMemo(() => {
-    if (!activeRoleId || !activeStatus || !drawerBaseline) {
-      return false;
-    }
+  const hasDrawerChanges = useMemo(() => Boolean(activeRoleId && activeStatus && drawerBaseline && isDrawerDirty), [activeRoleId, activeStatus, drawerBaseline, isDrawerDirty]);
 
-    const currentSnapshot = getStatusFieldSnapshot(activeRoleId, activeStatus);
-    return currentSnapshot !== drawerBaseline;
-  }, [activeRoleId, activeStatus, drawerBaseline, getStatusFieldSnapshot]);
-
-  const hasFilteredRoleChanges = useMemo(() => {
-    if (toolbarRoleFilter === 'all' || !filteredRoleBaseline) {
-      return false;
-    }
-    const currentSnapshot = getRoleMatrixSnapshot(toolbarRoleFilter);
-    return currentSnapshot !== filteredRoleBaseline;
-  }, [filteredRoleBaseline, getRoleMatrixSnapshot, toolbarRoleFilter]);
+  const hasFilteredRoleChanges = useMemo(
+    () => Boolean(toolbarRoleFilter !== 'all' && filteredRoleBaseline && isFilteredDirty),
+    [filteredRoleBaseline, isFilteredDirty, toolbarRoleFilter]
+  );
 
   const hasUnsavedChanges = useMemo(() => hasDrawerChanges || hasFilteredRoleChanges, [hasDrawerChanges, hasFilteredRoleChanges]);
 
@@ -1015,15 +1038,18 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     const initialSnapshot = getStatusFieldSnapshot(activeRoleId, activeStatus);
     if (initialSnapshot) {
       setDrawerBaseline(initialSnapshot);
+      setIsDrawerDirty(false);
     }
   }, [activeRoleId, activeStatus, drawerBaseline, getStatusFieldSnapshot]);
 
   useEffect(() => {
     if (toolbarRoleFilter === 'all') {
       setFilteredRoleBaseline('');
+      setIsFilteredDirty(false);
       return;
     }
     setFilteredRoleBaseline(getRoleMatrixSnapshot(toolbarRoleFilter));
+    setIsFilteredDirty(false);
   }, [toolbarRoleFilter]);
 
   // ── Save Logic ──────────────────────────────────────────────────────
@@ -1130,6 +1156,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         let latestBackendRules = normalizeRulesResponse(latestBackendRulesResponse);
         let latestRuleIdByComposite = buildLatestRuleMap(latestBackendRules);
         let maxPriority = latestBackendRules.reduce((max, item) => Math.max(max, item.rule.priority ?? 0), 0);
+        let refreshedOnConflict = false;
 
         // Upsert in batches to avoid overwhelming the backend with concurrent requests
         let processed = 0;
@@ -1180,13 +1207,16 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
           } catch (createError) {
             // Race condition: another tab/user may have created the rule between our
             // initial fetch and now. Refetch the rules map once and retry as an update.
-            latestBackendRulesResponse = await accessControlApi.getRules(
-              ticketTypeId,
-              { isActive: true, ruleType: RuleType.FieldVisibility.toString() },
-              abortSignal
-            );
-            latestBackendRules = normalizeRulesResponse(latestBackendRulesResponse);
-            latestRuleIdByComposite = buildLatestRuleMap(latestBackendRules);
+            if (!refreshedOnConflict) {
+              latestBackendRulesResponse = await accessControlApi.getRules(
+                ticketTypeId,
+                { isActive: true, ruleType: RuleType.FieldVisibility.toString() },
+                abortSignal
+              );
+              latestBackendRules = normalizeRulesResponse(latestBackendRulesResponse);
+              latestRuleIdByComposite = buildLatestRuleMap(latestBackendRules);
+              refreshedOnConflict = true;
+            }
             const recoveredRuleId = latestRuleIdByComposite[compositeKey];
 
             if (recoveredRuleId) {
@@ -1225,8 +1255,10 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         await fetchFieldVisibilityRules(defaultRules);
         if (isFilteredSave) {
           setFilteredRoleBaseline(getRoleMatrixSnapshot(roleIdToSave));
+          setIsFilteredDirty(false);
         } else {
           setDrawerBaseline(getStatusFieldSnapshot(roleIdToSave, activeStatus));
+          setIsDrawerDirty(false);
         }
         setSavedCount({ added: addedCount, updated: updatedCount });
         setIsSaveSuccessOpen(true);
@@ -1240,7 +1272,6 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     },
     [
       activeRoleId,
-      allFields,
       buildDefaultRules,
       fetchFieldVisibilityRules,
       getSaveTargets,
@@ -1265,24 +1296,13 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     [getStatusFieldSnapshot]
   );
 
-  /** Cycles edit → readOnly → hidden → edit on each click. */
-  const getNextAccessValue = (current: FieldAccessValue): FieldAccessValue => {
-    if (current === 'edit') {
-      return 'readOnly';
-    }
-    if (current === 'readOnly') {
-      return 'hidden';
-    }
-    return 'edit';
-  };
-
   const getAccessChipStyles = useCallback(
-    (value: FieldAccessValue) => {
+    (value: FieldAccessValue): AccessChipStyle => {
       if (value === 'edit') {
         const color = theme.palette.success.dark;
         return {
           label: 'Edit',
-          icon: <EditOutlinedIcon sx={{ fontSize: 14 }} />,
+          icon: EditOutlinedIcon,
           color,
           borderColor: alpha(theme.palette.success.main, 0.35),
           backgroundColor: alpha(theme.palette.success.main, 0.12),
@@ -1292,7 +1312,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         const color = theme.palette.error.main;
         return {
           label: 'Hidden',
-          icon: <VisibilityOffOutlinedIcon sx={{ fontSize: 14 }} />,
+          icon: VisibilityOffOutlinedIcon,
           color,
           borderColor: alpha(theme.palette.error.main, 0.35),
           backgroundColor: alpha(theme.palette.error.main, 0.12),
@@ -1301,7 +1321,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       const color = theme.palette.warning.main;
       return {
         label: 'Read-Only',
-        icon: <LockOutlinedIcon sx={{ fontSize: 14 }} />,
+        icon: LockOutlinedIcon,
         color,
         borderColor: alpha(theme.palette.warning.main, 0.38),
         backgroundColor: alpha(theme.palette.warning.main, 0.12),
@@ -1329,7 +1349,13 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         };
       })
     );
-  }, []);
+    if (roleId === activeRoleId && statusId === activeStatus) {
+      setIsDrawerDirty(true);
+    }
+    if (toolbarRoleFilter !== 'all' && roleId === toolbarRoleFilter) {
+      setIsFilteredDirty(true);
+    }
+  }, [activeRoleId, activeStatus, toolbarRoleFilter]);
 
   const renderStatusChip = useCallback(
     (value: string, row: RoleRule, statusId: string, isClickable = true) => {
@@ -1359,6 +1385,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         return null;
       }
       const chipStyles = getAccessChipStyles(value);
+      const ChipIcon = chipStyles.icon;
 
       return (
         <Box
@@ -1371,7 +1398,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
             color: chipStyles.color,
           }}
         >
-          {chipStyles.icon}
+          <ChipIcon sx={{ fontSize: 14 }} />
           {chipStyles.label}
         </Box>
       );
@@ -1402,7 +1429,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         renderCell: (params: GridRenderCellParams<RoleRule>) => renderStatusChip(getStatusValue(params.row, status.key), params.row, status.key),
       })),
     ],
-    [fieldNames.length, getStatusValue, renderStatusChip, statusMeta]
+    [fieldNames, getStatusValue, renderStatusChip, statusMeta]
   );
 
   /** Columns for the single-role "field matrix" view: field-name + access chips per status. */
@@ -1495,31 +1522,13 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     [statusMeta]
   );
 
-  const getRoleStatusAccessSummary = useCallback((role: RoleRule | null, statusId: string) => {
-    if (!role) {
-      return { edit: 0, readOnly: 0, hidden: 0 };
-    }
-
-    return Object.values(role.statusFields[statusId] ?? {}).reduce(
-      (acc, access) => {
-        if (access === 'edit') {
-          acc.edit += 1;
-        } else if (access === 'readOnly') {
-          acc.readOnly += 1;
-        } else {
-          acc.hidden += 1;
-        }
-
-        return acc;
-      },
-      { edit: 0, readOnly: 0, hidden: 0 }
-    );
-  }, []);
-
   const summary = useMemo(() => getRoleAccessSummary(selectedRole), [getRoleAccessSummary, selectedRole]);
 
-  const activeRole = rules.find(rule => rule.id === activeRoleId) ?? null;
-  const drawerSummary = useMemo(() => getRoleStatusAccessSummary(activeRole, activeStatus), [activeRole, activeStatus]);
+  const activeRole = useMemo(() => rules.find(rule => rule.id === activeRoleId) ?? null, [activeRoleId, rules]);
+  const drawerSummary = useMemo(
+    () => (activeRole ? getStatusBreakdown(activeRole, activeStatus) : { edit: 0, readOnly: 0, hidden: 0 }),
+    [activeRole, activeStatus, getStatusBreakdown]
+  );
   const activeStatusLabel = statusMeta.find(item => item.key === activeStatus)?.label ?? 'Status';
   const drawerEditPillSx = useMemo(() => getDrawerSummaryPillSx(theme, 'edit'), [theme]);
   const drawerReadOnlyPillSx = useMemo(() => getDrawerSummaryPillSx(theme, 'readOnly'), [theme]);
@@ -1724,6 +1733,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
                   {fieldNames.map(fieldName => {
                     const accessValue = activeRole.statusFields[activeStatus]?.[fieldName] ?? 'readOnly';
                     const chipStyles = getAccessChipStyles(accessValue);
+                    const ChipIcon = chipStyles.icon;
 
                     return (
                       <Box key={fieldName} sx={drawerFieldRowSx}>
@@ -1740,7 +1750,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
                             color: chipStyles.color,
                           }}
                         >
-                          {chipStyles.icon}
+                          <ChipIcon sx={{ fontSize: 14 }} />
                           {chipStyles.label}
                         </Box>
                       </Box>
