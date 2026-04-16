@@ -33,6 +33,23 @@ If a source is ambiguous, identify the primary entry component first, then trace
 
 Follow these phases in order.
 
+### Phase 0: Interactive Input Gathering (Mandatory First Step)
+
+**Before doing any audit or coding work**, you MUST use the `AskUserQuestion` tool to collect the required inputs via multiple-choice questions. Do NOT proceed to Phase 1 until the user has answered all questions.
+
+Scan the codebase for available pages/components (e.g., `src/app/dashboard/**/page.tsx`) to populate the source options dynamically. Then present the following questions using `AskUserQuestion`:
+
+1. **Source** (`header: "Source"`) — "Which page or component do you want to duplicate?"
+   - Populate options from the codebase's main pages/modules (e.g., Tickets Listing, Projects Listing, Locations Listing, Assets/Products). Include a description for each option summarizing what the page contains. Limit to 4 options — the user can always pick "Other" for unlisted pages.
+
+2. **Destination** (`header: "Destination"`) — "Where should the clone be placed?"
+   - Options: `ui-mockups/` (under `src/app/dashboard/ui-mockups/`), `Same module` (clone within the same module directory), `New route` (create at a new custom dashboard route). The user can specify a custom path via "Other".
+
+3. **Changes** (`header: "Changes"`) — "Should the clone include any modifications?"
+   - Options: `Exact clone` (pixel-perfect duplicate, no changes), `Different entity` (same layout adapted to a different domain entity), `Visual tweaks` (clone with minor visual or layout adjustments). The user can elaborate via "Other".
+
+Only after the user answers all three questions should you proceed to Phase 1.
+
 ### Phase 1: Deep Audit and Indexing (Mandatory Before Coding)
 
 #### 1) Visual Mapping

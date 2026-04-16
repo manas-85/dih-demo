@@ -42,6 +42,27 @@ Parse `$ARGUMENTS` to extract:
 
 ---
 
+## Phase 0: Interactive Input Gathering (Mandatory First Step)
+
+**Before doing any mode detection, audit, or coding work**, you MUST use the `AskUserQuestion` tool to collect the required inputs via multiple-choice questions. Do NOT proceed to Mode Detection until the user has answered all questions.
+
+If the user has already provided clear inputs (explicit file path AND design prompt AND style preference in their message or `$ARGUMENTS`), you may skip this phase. Otherwise, present the following questions:
+
+Scan the codebase for relevant pages (e.g., `src/app/dashboard/**/page.tsx` and `src/sections/dashboard/*/`) to populate target file options dynamically. Then present questions using `AskUserQuestion`:
+
+1. **Intent** (`header: "Intent"`) — "What would you like to do?"
+   - Options: `Build from scratch` (create a new page or component from a blank canvas), `Enhance existing` (add missing features or elements to an existing page), `Modernize / Redesign` (audit and elevate a legacy or draft page to modern standards), `Audit only` (analyze design maturity without implementing changes). Limit to 4 options.
+
+2. **Target** (`header: "Target"`) — "Which page or file should I work on?"
+   - Populate options dynamically from the codebase's main pages/sections. Include a description for each option summarizing what the page contains. Limit to 4 options — the user can always pick "Other" to specify a custom path or say "create new".
+
+3. **Style** (`header: "Style"`) — "Which style variation do you prefer?"
+   - Options: `All three` (generate Minimalist, Functional, and Expressive variations for comparison), `Minimalist` (high whitespace, restrained typography, monochromatic), `Functional` (compact, information-dense, full semantic palette), `Expressive` (bold typography, brand-forward accents, dramatic layout).
+
+Only after the user answers all questions should you proceed to Mode Detection.
+
+---
+
 ## Mode Detection (Automatic)
 
 After collecting the design prompt and file path, **read the target file** and automatically determine the operating mode:
