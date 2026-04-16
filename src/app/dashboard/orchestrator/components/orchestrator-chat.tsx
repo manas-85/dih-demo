@@ -51,6 +51,10 @@ export interface OrchestratorChatProps {
   height?: string;
   /** Background CSS value. Default: 'transparent'. */
   background?: string;
+  /** Called whenever the messages-remaining quota changes. */
+  onMessagesRemainingChange?: (remaining: number | null) => void;
+  /** Called when any tool_result SSE event arrives. */
+  onToolResult?: (toolName: string, content: string) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -71,6 +75,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   onClose,
   height = '100%',
   background = 'transparent',
+  onMessagesRemainingChange,
+  onToolResult,
 }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -95,10 +101,15 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     selectDisambiguation,
     resetConversation,
     loadChat,
-  } = useOrchestratorChat({ initialMode, initialAssistantMessage });
+  } = useOrchestratorChat({ initialMode, initialAssistantMessage, onToolResult });
 
   // ---- Expose sendMessage to parent via ref ---------------------------------
   useImperativeHandle(chatRef, () => ({ sendMessage }), [sendMessage]);
+
+  // ---- Notify parent of quota changes --------------------------------------
+  useEffect(() => {
+    onMessagesRemainingChange?.(messagesRemaining);
+  }, [messagesRemaining, onMessagesRemainingChange]);
 
   // ---- Initial actions state -----------------------------------------------
 

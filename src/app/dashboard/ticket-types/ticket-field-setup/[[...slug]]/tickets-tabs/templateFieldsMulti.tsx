@@ -2850,11 +2850,9 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                             }
                             icon={
                               view.isDefault ? (
-                                <>
-                                  <Tooltip placement='top-start' title={'Default category'}>
-                                    <HomeOutlined />
-                                  </Tooltip>
-                                </>
+                                <Tooltip placement='top-start' title={'Default category'}>
+                                  <HomeOutlined />
+                                </Tooltip>
                               ) : undefined
                             }
                             sx={{

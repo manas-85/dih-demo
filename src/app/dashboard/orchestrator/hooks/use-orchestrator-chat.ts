@@ -63,6 +63,8 @@ export interface UseOrchestratorChatOptions {
   initialMode?: ChatMode;
   /** Seed an assistant greeting that appears immediately on mount. */
   initialAssistantMessage?: string;
+  /** Called when a tool_result SSE event arrives. */
+  onToolResult?: (toolName: string, content: string) => void;
 }
 
 export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
@@ -99,6 +101,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const requiresConfirmationRef = useRef(false);
   const hasDisambiguationRef = useRef(false);
   const cancelRef = useRef<AbortController | null>(null);
+  const onToolResultRef = useRef(options?.onToolResult);
+  onToolResultRef.current = options?.onToolResult;
 
   // ---- Rate-limit countdown timer ----------------------------------------
 
@@ -153,6 +157,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             ...msg,
             toolResults: [...(msg.toolResults || []), tr],
           }));
+          onToolResultRef.current?.(tr.name, tr.content);
           // Detect result shape by tool name and populate the matching rich component.
           // No extra SSE events needed — the raw tool_result content IS the data.
           try {
@@ -456,6 +461,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     setIsStreaming(false);
     setRequiresConfirmation(false);
     setHasDisambiguation(false);
+    setMessagesRemaining(null);
     setConversationBusy(false);
   }, []);
 
