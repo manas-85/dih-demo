@@ -7,9 +7,25 @@ import { Typography, Button, Skeleton } from '@mui/material';
 import NextLink from 'next/link';
 import { DataGridPremium } from '@mui/x-data-grid-premium';
 
+/**
+ * Module: Reusable Functions
+ * Shared utility functions, styled components, and empty-state overlay
+ * components consumed across the application's data grids and UI surfaces.
+ */
+
+// ── Color Utilities ───────────────────────────────────────────────
+
+/**
+ * Converts a hex color code to an RGBA string.
+ *
+ * @param hexCode - Hex color (e.g., `#fff` or `#ffffff`)
+ * @param opacity - Opacity value; accepts 0-1 (fractional) or 2-100 (percentage)
+ * @returns CSS `rgba(...)` string
+ */
 export const convertHexToRGBA = (hexCode: string, opacity = 1) => {
   let hex = hexCode.replace('#', '');
 
+  // Expand shorthand hex (e.g., #abc → #aabbcc)
   if (hex.length === 3) {
     hex = `${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}`;
   }
@@ -18,6 +34,7 @@ export const convertHexToRGBA = (hexCode: string, opacity = 1) => {
   const g = parseInt(hex.substring(2, 4), 16);
   const b = parseInt(hex.substring(4, 6), 16);
 
+  // Normalize percentage-based opacity (2-100) to 0-1 range
   if (opacity > 1 && opacity <= 100) {
     opacity = opacity / 100;
   }
@@ -25,6 +42,13 @@ export const convertHexToRGBA = (hexCode: string, opacity = 1) => {
   return `rgba(${r},${g},${b},${opacity})`;
 };
 
+// ── Styled Components ─────────────────────────────────────────────
+
+/**
+ * Themed DataGridPremium with custom row styling for inactive records.
+ * Rows with the `super-app-theme--Inactive` class get reduced opacity on
+ * text, links, severity pills, and generic containers.
+ */
 // MUI X Premium - Commented out due to expired license
 // export const StyledDataGrid = styled(DataGridPremium)(({ theme }) => ({
 export const StyledDataGrid = styled(DataGridPremium)(({ theme }) => ({
@@ -44,8 +68,9 @@ export const StyledDataGrid = styled(DataGridPremium)(({ theme }) => ({
       color: convertHexToRGBA(theme.palette.neutral['900'], 0.4),
     },
   },
-})) as any;
+})) as any; // Cast needed — MUI styled() generic doesn't fully match DataGridPremium props
 
+/** Centered flex container for empty-state overlays. Theme-aware fill colors mimic Ant Design's empty illustration. */
 export const StyledGridOverlay = styled('div')(({ theme }) => ({
   display: 'flex',
   flexDirection: 'column',
@@ -70,12 +95,18 @@ export const StyledGridOverlay = styled('div')(({ theme }) => ({
   },
 }));
 
+// ── Avatar Utilities ──────────────────────────────────────────────
+
 /* export function stringAvatar(name: string) {
   return {
     children: `${name.split(' ')[0][0]}${name.split(' ')[1][0]}`,
   };
 } */
 
+/**
+ * Extracts initials from a full name for use in MUI Avatar `children`.
+ * Handles names with any number of words (e.g., "John Doe" -> "JD").
+ */
 export function stringAvatar(name: string) {
   const words = name?.split(' ');
   const initialsArray = words?.map(word => word?.charAt(0));
@@ -84,6 +115,17 @@ export function stringAvatar(name: string) {
   };
 }
 
+// ── Empty State Overlays ──────────────────────────────────────────
+// Used as `slots.noRowsOverlay` / `slots.noResultsOverlay` in MUI DataGrid components.
+// Each variant renders the same Ant-Design-inspired illustration SVG with
+// context-specific messaging underneath.
+
+/**
+ * Generic "no rows" overlay for data grids with customizable message and description.
+ *
+ * @param text - Primary empty-state heading
+ * @param description - Optional secondary text shown below the heading
+ */
 export function CustomNoRowsOverlay({ text = 'No records found', description = null }: { text?: string; description?: string | null }) {
   return (
     <StyledGridOverlay>
@@ -125,6 +167,7 @@ export function CustomNoRowsOverlay({ text = 'No records found', description = n
   );
 }
 
+/** Empty-state overlay for media attachment grids. */
 export function CustomNoMediaOverlay() {
   return (
     <StyledGridOverlay>
@@ -157,6 +200,7 @@ export function CustomNoMediaOverlay() {
   );
 }
 
+/** Empty-state overlay for document attachment grids. */
 export function CustomNoDocumentOverlay() {
   return (
     <StyledGridOverlay>
@@ -189,6 +233,7 @@ export function CustomNoDocumentOverlay() {
   );
 }
 
+/** Empty-state overlay for video attachment grids. */
 export function CustomNoVideoOverlay() {
   return (
     <StyledGridOverlay>
@@ -222,6 +267,7 @@ export function CustomNoVideoOverlay() {
 }
 
 interface NoRowsProjectLocationsProps {
+  /** When true, renders skeleton placeholders instead of message/buttons */
   loadingState?: boolean;
   buttonText1?: string;
   buttonText2?: string;
@@ -232,6 +278,11 @@ interface NoRowsProjectLocationsProps {
   buttononClick2?: () => void;
 }
 
+/**
+ * Empty-state overlay with up to two action buttons and a loading skeleton state.
+ * Used in project/location grids where users can take action (e.g., create new items)
+ * directly from the empty state.
+ */
 export const NoRowsProjectLocations: React.FC<NoRowsProjectLocationsProps> = ({
   loadingState = true,
   buttonText1 = 'Button 1',
@@ -302,6 +353,7 @@ interface NoRowsWithMsgProps {
   noRowsMessage?: string;
 }
 
+/** Simple empty-state overlay with a customizable message and skeleton loading state. */
 export const NoRowsWithMsg: React.FC<NoRowsWithMsgProps> = ({ loadingState = true, noRowsMessage = 'No Rows' }) => {
   return (
     <StyledGridOverlay>
@@ -334,7 +386,14 @@ export const NoRowsWithMsg: React.FC<NoRowsWithMsgProps> = ({ loadingState = tru
   );
 };
 
-// Function to replace substrings with anchor tags
+// ── Text Utilities ────────────────────────────────────────────────
+
+/**
+ * Replaces the first occurrence of `anchorText` within `text` with an
+ * `<a>` tag that links to `redirectUrl` (opens in a new tab).
+ * Returns the original text unchanged if any argument is falsy or the
+ * substring is not found.
+ */
 export const replaceWithAnchorTag = (text: any, anchorText: any, redirectUrl: any) => {
   if (!text || !anchorText || !redirectUrl) {
     return text;
@@ -364,6 +423,7 @@ export const replaceWithAnchorTag = (text: any, anchorText: any, redirectUrl: an
   );
 };
 
+/** Search/filter empty-state overlay prompting the user to adjust their filters. */
 export function CustomNoResultOverlay() {
   return (
     <StyledGridOverlay>
@@ -401,6 +461,12 @@ export function CustomNoResultOverlay() {
   );
 }
 
+// ── Date & Time Formatting ────────────────────────────────────────
+
+/**
+ * Formats a Date to a short "Mon DD" string (e.g., "Jan 5").
+ * If the input is already a string, returns it as-is.
+ */
 export const formatCustomDate = (date: Date | string): string => {
   if (typeof date === 'string') {
     return date;
@@ -417,6 +483,15 @@ export const formatCustomDate = (date: Date | string): string => {
 //   return `${month}/${day}/${year}`;
 // };
 
+/**
+ * Formats a date according to a user-selected date format string.
+ * Supports EUR, USA, JIS, ISO, Julian, and human-readable variants.
+ * The `dateFormat` values match the options exposed in the app's settings UI.
+ *
+ * @param date - Date object, ISO string, or undefined
+ * @param dateFormat - Format label from settings (e.g., `"USA (MM/DD/YYYY)"`)
+ * @returns Formatted date string, or empty string for invalid/missing input
+ */
 export const formatCustomCompleteDate = (date: Date | string | undefined, dateFormat: string): string => {
   if (!date) {
     return '';
@@ -457,11 +532,12 @@ export const formatCustomCompleteDate = (date: Date | string | undefined, dateFo
     case 'YMD (Year, Month, Day)':
       return `${year}, ${shortMonthName} ${day}`;
     case 'JUL (YYYY - DDD)':
-      const start = new Date(year, 0, 0); // Start of the year
-      const currentDate = new Date(year, month - 1, day); // Assuming you have `year`, `month`, and `day` variables as numbers
-      const diff = currentDate.getTime() - start.getTime(); // Get the time difference in milliseconds
-      const oneDay = 1000 * 60 * 60 * 24; // Milliseconds in a day
-      const dayOfYear = Math.floor(diff / oneDay); // Calculate the day of the year
+      // Julian format: convert calendar date to day-of-year (1-366)
+      const start = new Date(year, 0, 0);
+      const currentDate = new Date(year, month - 1, day);
+      const diff = currentDate.getTime() - start.getTime();
+      const oneDay = 1000 * 60 * 60 * 24;
+      const dayOfYear = Math.floor(diff / oneDay);
       return `${year} - ${dayOfYear}`;
     case 'ISO (YYYY-MM-DD)':
       const isoDate = new Date(year, month - 1, day); // ISO format date
@@ -472,13 +548,20 @@ export const formatCustomCompleteDate = (date: Date | string | undefined, dateFo
   }
 };
 
+/**
+ * Formats a 12-hour time string (e.g., `"2:30:00 PM"`) to the given format.
+ * Supports 24-hour, 12-hour with AM/PM, and HH:MM variants.
+ *
+ * @param timeString - Time in `"HH:MM:SS AM/PM"` format (as stored by the backend)
+ * @param timeFormat - Format label from settings (e.g., `"USA (HH:MM AM/PM)"`)
+ */
 export const formatCustomTime = (timeString: string, timeFormat: string): string => {
   const [time, ampm] = timeString.split(' ');
   const [hoursStr, minutesStr, secondsStr] = time.split(':');
   // const hours24 = parseInt(hoursStr, 10) + (ampm === 'PM' ? 12 : 0); // Adjust for PM
   let hours24 = parseInt(hoursStr, 10);
 
-  // Special handling for 12 AM/PM
+  // 12 AM → 0, 12 PM → 12; all other hours add 12 for PM
   if (hours24 === 12) {
     hours24 = ampm === 'AM' ? 0 : 12;
   } else {
@@ -527,11 +610,14 @@ export const formatCustomTime = (timeString: string, timeFormat: string): string
   // }
 };
 
+// ── Link & Navigation ─────────────────────────────────────────────
+
 interface RouterLinkProps {
   href: string;
   children: React.ReactNode;
 }
 
+/** Thin wrapper around Next.js `Link` that strips default anchor styling. */
 export const CustomRouterLink: React.FC<RouterLinkProps> = ({ href, children }) => {
   return (
     <NextLink href={href} passHref style={{ textDecoration: 'none' }}>
@@ -540,7 +626,12 @@ export const CustomRouterLink: React.FC<RouterLinkProps> = ({ href, children }) 
   );
 };
 
-// Function to format timestamp for export filenames in DD-MM-YYYY HH MM AM/PM format
+// ── Export Utilities ──────────────────────────────────────────────
+
+/**
+ * Generates a filename-safe timestamp string in `DD-MM-YYYY HH MM AM/PM` format.
+ * Used to append human-readable timestamps to exported file names (CSV, Excel, etc.).
+ */
 export const formatExportTimestamp = (date: Date = new Date()): string => {
   const day = date.getDate().toString().padStart(2, '0');
   const month = (date.getMonth() + 1).toString().padStart(2, '0');
