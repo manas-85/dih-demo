@@ -64,6 +64,37 @@ const PUBLISH_ICON_BOX_SX = {
   justifyContent: 'center',
 } as const;
 
+const getGridWrapperHeight = (tabletSize: boolean, isRoleFiltered: boolean) => {
+  if (tabletSize) {
+    return isRoleFiltered ? 'calc(100vh - 458px)' : 'calc(100vh - 236px)';
+  }
+  return isRoleFiltered ? 'calc(100vh - 342px)' : 'calc(100vh - 176px)';
+};
+
+const getDataGridSx = (theme: any) => {
+  const isDark = theme.palette.mode === 'dark';
+  const hoverBg = isDark ? theme.palette.neutral?.[800] ?? 'rgb(28, 37, 54)' : alpha(theme.palette.primary.light, 0.08);
+  const pinnedBg = isDark ? theme.palette.neutral?.[900] ?? 'neutral.900' : theme.palette.common.white;
+
+  return {
+    ...dataGridStylesListView,
+    '& .MuiDataGrid-cell--pinnedRight': {
+      backgroundColor: pinnedBg,
+      outline: 'transparent',
+    },
+    '& .MuiDataGrid-row:hover, & .MuiDataGrid-row.Mui-hovered': {
+      backgroundColor: `${hoverBg} !important`,
+      '& .MuiDataGrid-cell--pinnedRight': {
+        backgroundColor: `${hoverBg} !important`,
+      },
+    },
+    '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
+      backgroundColor: isDark ? theme.palette.neutral?.[900] ?? '#0b0f19' : theme.palette.neutral?.[100] ?? '#f3f4f6',
+      outline: 'transparent',
+    },
+  };
+};
+
 type FieldAccessValue = 'edit' | 'readOnly' | 'hidden';
 
 interface RoleRule {
@@ -490,6 +521,16 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   const showPagination = true;
   const loading = useLoadingDelay(1000);
   const { filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl, isFilterActive, setFilterActive } = useFilterPanel();
+
+  const wrapperStyle = useMemo(
+    () => ({
+      height: getGridWrapperHeight(tabletSize, toolbarRoleFilter !== 'all'),
+      width: '100%' as const,
+    }),
+    [tabletSize, toolbarRoleFilter]
+  );
+
+  const dataGridSx = useMemo(() => getDataGridSx(theme), [theme]);
 
   const handleOpenAddRolesDrawer = () => {};
 
@@ -1340,18 +1381,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         </Grid>
       )}
       <Card sx={{ mt: '16px !important' }}>
-        <div
-          style={{
-            height: tabletSize
-              ? toolbarRoleFilter !== 'all'
-                ? 'calc(100vh - 458px)'
-                : 'calc(100vh - 236px)'
-              : toolbarRoleFilter !== 'all'
-                ? 'calc(100vh - 342px)'
-                : 'calc(100vh - 176px)',
-            width: '100%',
-          }}
-        >
+        <div style={wrapperStyle}>
           <StyledDataGrid
             rows={gridRows}
             getRowId={row => row.id}
@@ -1359,26 +1389,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
             density={density}
             onDensityChange={newDensity => setDensity(newDensity)}
             disableVirtualization
-            sx={{
-              ...dataGridStylesListView,
-              '& .MuiDataGrid-cell--pinnedRight': {
-                backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '#fff !important',
-                outline: 'transparent',
-              },
-              // Add these new styles for row hover effects
-              '& .MuiDataGrid-row:hover': {
-                backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
-
-                '& .MuiDataGrid-cell--pinnedRight': {
-                  backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
-                },
-              },
-              '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
-                // backgroundColor: '#f3f4f6',
-                backgroundColor: theme.palette.mode === 'dark' ? '#0b0f19' : '#f3f4f6', // Darker background in dark mode
-                outline: 'transparent',
-              },
-            }}
+            sx={dataGridSx}
             pagination={showPagination}
             disableRowSelectionOnClick
             disableAggregation
@@ -1476,12 +1487,12 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
                       px: 1.25,
                       py: 0.45,
                       borderRadius: 999,
-                      border: '1px solid rgba(15,118,110,0.22)',
-                      backgroundColor: 'rgba(15,118,110,0.08)',
+                      border: theme => `1px solid ${alpha(theme.palette.success.main, 0.22)}`,
+                      backgroundColor: theme => alpha(theme.palette.success.main, 0.08),
                     }}
                   >
-                    <EditOutlinedIcon sx={{ fontSize: 18, color: '#0F766E' }} />
-                    <Typography variant='body1' sx={{ color: '#0F766E', fontWeight: 500, whiteSpace: 'nowrap' }}>
+                    <EditOutlinedIcon sx={{ fontSize: 18, color: 'success.dark' }} />
+                    <Typography variant='body1' sx={{ color: 'success.dark', fontWeight: 500, whiteSpace: 'nowrap' }}>
                       Edit {drawerSummary.edit}
                     </Typography>
                   </Box>
@@ -1495,12 +1506,12 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
                       px: 1.25,
                       py: 0.45,
                       borderRadius: 999,
-                      border: '1px solid rgba(255,152,0,0.26)',
-                      backgroundColor: 'rgba(255,152,0,0.08)',
+                      border: theme => `1px solid ${alpha(theme.palette.warning.main, 0.26)}`,
+                      backgroundColor: theme => alpha(theme.palette.warning.main, 0.08),
                     }}
                   >
-                    <LockOutlinedIcon sx={{ fontSize: 18, color: '#FF9800' }} />
-                    <Typography variant='body1' sx={{ color: '#FF9800', fontWeight: 500, whiteSpace: 'nowrap' }}>
+                    <LockOutlinedIcon sx={{ fontSize: 18, color: 'warning.main' }} />
+                    <Typography variant='body1' sx={{ color: 'warning.main', fontWeight: 500, whiteSpace: 'nowrap' }}>
                       Read-Only {drawerSummary.readOnly}
                     </Typography>
                   </Box>
@@ -1514,12 +1525,12 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
                       px: 1.25,
                       py: 0.45,
                       borderRadius: 999,
-                      border: '1px solid rgba(244,67,54,0.26)',
-                      backgroundColor: 'rgba(244,67,54,0.08)',
+                      border: theme => `1px solid ${alpha(theme.palette.error.main, 0.26)}`,
+                      backgroundColor: theme => alpha(theme.palette.error.main, 0.08),
                     }}
                   >
-                    <VisibilityOffOutlinedIcon sx={{ fontSize: 18, color: '#F44336' }} />
-                    <Typography variant='body1' sx={{ color: '#F44336', fontWeight: 500, whiteSpace: 'nowrap' }}>
+                    <VisibilityOffOutlinedIcon sx={{ fontSize: 18, color: 'error.main' }} />
+                    <Typography variant='body1' sx={{ color: 'error.main', fontWeight: 500, whiteSpace: 'nowrap' }}>
                       Hidden {drawerSummary.hidden}
                     </Typography>
                   </Box>
