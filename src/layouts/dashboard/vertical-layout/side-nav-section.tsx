@@ -111,6 +111,10 @@ const reduceChildRoutes = ({
       parentMatch = true;
       break;
     }
+    case pathname?.split('/')[2] === 'orchestrator' && item.title === 'Orchestrator': {
+      parentMatch = true;
+      break;
+    }
     case pathname?.split('/')[2] === 'augment-ai' && item.title === 'AI Suite': {
       parentMatch = true;
       break;
@@ -169,26 +173,26 @@ const reduceChildRoutes = ({
         drawerOpen={drawerOpen}
         hovered={hovered}
         handleHoverToggle={handleHoverToggle}
-      >    
-      {(drawerOpen || hovered) && (
-        <Stack
-          component="ul"
-          spacing={0.5}
-          sx={{
-            listStyle: 'none',
-            m: 0,
-            p: 0,
-          }}
-        >
-          {renderItems({
-            depth: depth + 1,
-            items: item.items,
-            pathname,
-            drawerOpen,
-            hovered,
-            handleHoverToggle,
-          })}
-        </Stack>
+      >
+        {(drawerOpen || hovered) && (
+          <Stack
+            component="ul"
+            spacing={0.5}
+            sx={{
+              listStyle: 'none',
+              m: 0,
+              p: 0,
+            }}
+          >
+            {renderItems({
+              depth: depth + 1,
+              items: item.items,
+              pathname,
+              drawerOpen,
+              hovered,
+              handleHoverToggle,
+            })}
+          </Stack>
         )}
       </SideNavItem>
     );
