@@ -84,7 +84,7 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
             </Stack>
           </Stack>
           {selectedSection === 'permissions' && <TicketRulesPermission ticketTypeId={ticketTypeId} onDirtyChange={handlePermissionsDirtyChange} />}
-          {selectedSection === 'field-visibility' && <TicketRulesFieldsVisibilityWithFilters />}
+          {selectedSection === 'field-visibility' && <TicketRulesFieldsVisibilityWithFilters ticketTypeId={ticketTypeId} />}
           {selectedSection === 'sections' && (
             <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: '600', fontSize: '1.25rem' }}>
               Section Control

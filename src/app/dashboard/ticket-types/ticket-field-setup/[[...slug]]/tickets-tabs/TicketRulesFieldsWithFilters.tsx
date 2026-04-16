@@ -1,15 +1,10 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Card from '@mui/material/Card';
 import Button from '@mui/material/Button';
-import {
-  faEyeSlash,
-  faLockKeyhole,
-  faPencil,
-  faPlus,
-} from '@fortawesome/pro-light-svg-icons';
+import { faCheckCircle, faEyeSlash, faLockKeyhole, faPencil, faPlus, faTimesCircle } from '@fortawesome/pro-light-svg-icons';
 import { useMediaQuery, useTheme } from '@mui/system';
 import { dataGridStylesListView } from '@/custom-components/custom-datagridpro/dataGridStyles';
 import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid } from '@/custom-components/reusable-functions/functions';
@@ -17,6 +12,7 @@ import { CustomToolbar } from '@/custom-components/custom-datagridpro/custom-too
 import { GridColDef, GridDensity } from '@mui/x-data-grid';
 import { useLoadingDelay, useFilterPanel } from '@/custom-hooks';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
+import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { Scrollbar } from '@/components/scrollbar';
 import { InputLabel, FormControl, MenuItem, Tooltip } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -25,110 +21,437 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import { CustomWidgetCard } from '@/custom-components/custom-card/widgets-cards-component/custom-widget-card';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import LinearProgress from '@mui/material/LinearProgress';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faCloudArrowUp } from '@fortawesome/pro-solid-svg-icons';
 
-type StatusKey = 'draft' | 'inProgress' | 'qcReview' | 'correction' | 'approved' | 'completed';
+import { accessControlApi } from '@/app/api/ticket-types/access-control';
+import { rolesApi } from '@/app/api/roles';
+import type { RoleDTO } from '@/types/role';
+import { ticketTypesApi } from '@/app/api/ticket-types';
+
+import { ticketStatusesApi } from '@/app/api/ticket-types/statuses';
+import type { TicketField, TicketStatus } from '@/types/ticket-types';
+import { RuleType } from '@/types/ticket-type-rules';
+import type { CreateTicketTypeRuleRequest, TicketTypeRule, TicketTypeRuleWithVersions, UpdateTicketTypeRuleRequest } from '@/types/ticket-type-rules';
+
 type FieldAccessValue = 'edit' | 'readOnly' | 'hidden';
 
 interface RoleRule {
   id: string;
   role: string;
-  statusFields: Record<StatusKey, Record<string, FieldAccessValue>>;
+  statusFields: Record<string, Record<string, FieldAccessValue>>;
 }
 
 interface FieldMatrixRow {
   id: string;
   kind: 'summary' | 'field';
   fieldName: string;
-  draft: FieldAccessValue;
-  inProgress: FieldAccessValue;
-  qcReview: FieldAccessValue;
-  correction: FieldAccessValue;
-  approved: FieldAccessValue;
-  completed: FieldAccessValue;
+  [key: string]: string;
 }
 
-export const TicketRulesFieldsVisibilityWithFilters = () => {
-  const fieldNames = [
-    'Summary',
-    'Priority',
-    'Assigned To',
-    'Location',
-    'Planned Date',
-    'Attachments',
-    'Site ID',
-    'Equipment Type',
-    'Tower Height',
-    'Cost Estimate',
-    'Inspection Score',
-    'Reviewer Notes',
-  ];
+interface RoleOption {
+  id: string;
+  name: string;
+}
 
-  const statusMeta: Array<{ key: StatusKey; label: string; dotColor: string }> = [
-    { key: 'draft', label: 'Draft', dotColor: '#9CA3AF' },
-    { key: 'inProgress', label: 'In Progress', dotColor: '#F59E0B' },
-    { key: 'qcReview', label: 'QC Review', dotColor: '#8B5CF6' },
-    { key: 'correction', label: 'Correction', dotColor: '#EF4444' },
-    { key: 'approved', label: 'Approved', dotColor: '#22C55E' },
-    { key: 'completed', label: 'Completed', dotColor: '#16A34A' },
-  ];
+interface StatusOption {
+  id: string;
+  name: string;
+  sortOrder?: number;
+}
 
-  const buildStatusFields = (counts: Record<StatusKey, number>, hiddenCounts?: Partial<Record<StatusKey, number>>) => {
-    const result = {} as Record<StatusKey, Record<string, FieldAccessValue>>;
-    statusMeta.forEach(status => {
-      const editCount = counts[status.key];
-      const hiddenCount = hiddenCounts?.[status.key] ?? 0;
-      result[status.key] = fieldNames.reduce<Record<string, FieldAccessValue>>((acc, field, index) => {
-        if (index < editCount) {
-          acc[field] = 'edit';
-        } else if (index >= fieldNames.length - hiddenCount) {
-          acc[field] = 'hidden';
-        } else {
-          acc[field] = 'readOnly';
-        }
-        return acc;
-      }, {});
-    });
-    return result;
+interface FieldOption {
+  id: string;
+  name: string;
+}
+
+interface TicketRulesFieldsVisibilityWithFiltersProps {
+  ticketTypeId: string;
+}
+
+export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId }: TicketRulesFieldsVisibilityWithFiltersProps) => {
+  const [density, setDensity] = useState<GridDensity>('standard');
+  const [rules, setRules] = useState<RoleRule[]>([]);
+  const [ruleIdsByComposite, setRuleIdsByComposite] = useState<Record<string, string>>({});
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveProgress, setSaveProgress] = useState({ current: 0, total: 0, currentRoleName: '' });
+  const [drawerBaseline, setDrawerBaseline] = useState<string>('');
+  const [isSaveConfirmOpen, setIsSaveConfirmOpen] = useState(false);
+  const [isSaveSuccessOpen, setIsSaveSuccessOpen] = useState(false);
+  const [isUnsavedDialogOpen, setIsUnsavedDialogOpen] = useState(false);
+  const [savedCount, setSavedCount] = useState({ added: 0, updated: 0 });
+  const [pendingSaveConfig, setPendingSaveConfig] = useState<{ roleId?: string; closeAfterSave: boolean } | null>(null);
+  const [activeRoleId, setActiveRoleId] = useState<string | null>(null);
+  const [activeStatus, setActiveStatus] = useState<string>('');
+  const [toolbarRoleFilter, setToolbarRoleFilter] = useState<'all' | string>('all');
+  const [allRoles, setAllRoles] = useState<RoleOption[]>([]);
+  const [allStatuses, setAllStatuses] = useState<StatusOption[]>([]);
+  const [allFields, setAllFields] = useState<FieldOption[]>([]);
+
+  const progressBarSx = {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: 'grey.200',
+    '& .MuiLinearProgress-bar': { borderRadius: 4 },
   };
 
-  const [density, setDensity] = useState<GridDensity>('standard');
-  const [rules, setRules] = useState<RoleRule[]>([
-    {
-      id: 'engineer',
-      role: 'Engineer',
-      statusFields: buildStatusFields(
-        { draft: 9, inProgress: 9, qcReview: 6, correction: 6, approved: 6, completed: 6 },
-        { draft: 1, inProgress: 1, qcReview: 2, correction: 2, approved: 2, completed: 2 }
-      ),
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchRoles = async () => {
+      try {
+        const roles = await rolesApi.getRoles();
+        if (!isMounted) return;
+
+        const mappedRoles: RoleOption[] = roles.map((role: RoleDTO) => ({
+          id: role.id,
+          name: role.name,
+        }));
+
+        setAllRoles(mappedRoles);
+      } catch (error) {
+        if (isMounted) {
+          setAllRoles([]);
+        }
+        console.error('Failed to fetch roles:', error);
+      }
+    };
+
+    fetchRoles();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const fieldNames = useMemo(() => allFields.map(field => field.name), [allFields]);
+
+  const statusMeta = useMemo(
+    () =>
+      [...allStatuses]
+        .filter(status => status.id !== null && status.id !== undefined && status.name)
+        .sort((a, b) => (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER))
+        .map(status => ({
+          key: `status_${String(status.id)}`,
+          label: status.name,
+        })),
+    [allStatuses]
+  );
+
+  const buildDefaultRules = useCallback((): RoleRule[] => {
+    return allRoles.map(role => {
+      const statusFields: Record<string, Record<string, FieldAccessValue>> = {};
+
+      statusMeta.forEach(status => {
+        statusFields[status.key] = fieldNames.reduce<Record<string, FieldAccessValue>>((acc, fieldName) => {
+          acc[fieldName] = 'edit';
+          return acc;
+        }, {});
+      });
+
+      return {
+        id: role.id,
+        role: role.name,
+        statusFields,
+      };
+    });
+  }, [allRoles, statusMeta, fieldNames]);
+
+  const parseRuleScope = useCallback((scope: string): { roleId?: string; statusId?: string } | null => {
+    try {
+      const parsed = JSON.parse(scope) as { roleId?: string; statusId?: string };
+      return typeof parsed?.roleId === 'string' ? parsed : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const getStatusIdFromKey = useCallback((statusKey: string) => statusKey.replace(/^status_/, ''), []);
+
+  const toAccessValueFromAction = useCallback((action: string): FieldAccessValue => {
+    const normalized = action.toLowerCase().replace(/[\s-]/g, '');
+    if (normalized === 'edit' || normalized === 'editable') {
+      return 'edit';
+    }
+    if (normalized === 'readonly' || normalized === 'read_only') {
+      return 'readOnly';
+    }
+    if (normalized === 'hidden' || normalized === 'hide') {
+      return 'hidden';
+    }
+    return 'readOnly';
+  }, []);
+
+  const toAccessValueFromMetadata = useCallback((metadata: string): FieldAccessValue | null => {
+    try {
+      const parsed = JSON.parse(metadata) as { access?: string };
+      const access = parsed?.access;
+      if (access === 'edit' || access === 'readOnly' || access === 'hidden') {
+        return access;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  // Backend currently rejects `edit`/`hidden` actions for FieldVisibility.
+  // Persist actual mode in metadata.access and use a backend-accepted action token.
+  const toActionFromAccessValue = useCallback((_value: FieldAccessValue): string => 'readonly', []);
+
+  const makeRuleCompositeKey = useCallback((roleId: string, statusKey: string, fieldId: string) => `${roleId}|${statusKey}|${fieldId}`, []);
+
+  const normalizeRulesResponse = useCallback((input: unknown): TicketTypeRuleWithVersions[] => {
+    const payload = input as unknown;
+    const rows = Array.isArray(payload)
+      ? payload
+      : payload && typeof payload === 'object' && Array.isArray((payload as { rules?: unknown[] }).rules)
+        ? (payload as { rules: unknown[] }).rules
+        : [];
+
+    return rows
+      .map(item => {
+        const maybeWrapped = item as Partial<TicketTypeRuleWithVersions>;
+        if (maybeWrapped?.rule && typeof maybeWrapped.rule === 'object') {
+          return {
+            rule: maybeWrapped.rule as TicketTypeRule,
+            versions: Array.isArray(maybeWrapped.versions) ? maybeWrapped.versions : [],
+          };
+        }
+
+        const maybeRule = item as Partial<TicketTypeRule>;
+        if (maybeRule?.id && maybeRule?.scope) {
+          return {
+            rule: maybeRule as TicketTypeRule,
+            versions: [],
+          };
+        }
+
+        return null;
+      })
+      .filter((row): row is TicketTypeRuleWithVersions => Boolean(row));
+  }, []);
+
+  const fetchFieldVisibilityRules = useCallback(
+    async (baseRules: RoleRule[]) => {
+      if (!ticketTypeId) return;
+
+      const backendRulesResponse = await accessControlApi.getRules(ticketTypeId, {
+        isActive: true,
+        ruleType: RuleType.FieldVisibility.toString(),
+      });
+      const backendRules = normalizeRulesResponse(backendRulesResponse);
+
+      const fieldNameById = new Map(allFields.map(field => [field.id, field.name]));
+      const statusKeyByStatusId = new Map(statusMeta.map(status => [getStatusIdFromKey(status.key), status.key]));
+      const nextRuleIdsByComposite: Record<string, string> = {};
+
+      const mergedRules = baseRules.map(rule => ({
+        ...rule,
+        statusFields: { ...rule.statusFields },
+      }));
+      const mergedRuleById = new Map(mergedRules.map(rule => [rule.id, rule]));
+
+      backendRules.forEach(item => {
+        const scope = parseRuleScope(item.rule.scope);
+        if (!scope?.roleId || typeof scope.statusId !== 'string') {
+          return;
+        }
+
+        const statusKey = statusKeyByStatusId.get(scope.statusId);
+        if (!statusKey) return;
+
+        const fieldId = item.rule.targetEntityId;
+        if (!fieldId) return;
+
+        const fieldName = fieldNameById.get(fieldId);
+        if (!fieldName) return;
+
+        const matchingRule = mergedRuleById.get(scope.roleId);
+        if (!matchingRule) return;
+
+        if (!matchingRule.statusFields[statusKey]) {
+          matchingRule.statusFields[statusKey] = {};
+        }
+        const accessFromMetadata = toAccessValueFromMetadata(item.rule.metadata);
+        matchingRule.statusFields[statusKey][fieldName] = accessFromMetadata ?? toAccessValueFromAction(item.rule.action);
+        nextRuleIdsByComposite[makeRuleCompositeKey(scope.roleId, statusKey, fieldId)] = item.rule.id;
+      });
+
+      setRuleIdsByComposite(nextRuleIdsByComposite);
+      setRules(mergedRules);
     },
-    {
-      id: 'qc-reviewer',
-      role: 'QC Reviewer',
-      statusFields: buildStatusFields(
-        { draft: 0, inProgress: 0, qcReview: 11, correction: 6, approved: 6, completed: 6 },
-        { draft: 2, inProgress: 2, qcReview: 0, correction: 2, approved: 2, completed: 2 }
-      ),
-    },
-    {
-      id: 'supervisor',
-      role: 'Supervisor',
-      statusFields: buildStatusFields(
-        { draft: 12, inProgress: 12, qcReview: 12, correction: 12, approved: 12, completed: 12 },
-        { draft: 0, inProgress: 0, qcReview: 0, correction: 0, approved: 0, completed: 0 }
-      ),
-    },
-    {
-      id: 'manager',
-      role: 'Manager',
-      statusFields: buildStatusFields(
-        { draft: 4, inProgress: 4, qcReview: 4, correction: 4, approved: 8, completed: 8 },
-        { draft: 2, inProgress: 2, qcReview: 2, correction: 2, approved: 1, completed: 1 }
-      ),
-    },
-  ]);
-  const [activeRoleId, setActiveRoleId] = useState<string | null>(null);
-  const [activeStatus, setActiveStatus] = useState<StatusKey>('draft');
-  const [toolbarRoleFilter, setToolbarRoleFilter] = useState<'all' | string>('all');
+    [
+      allFields,
+      getStatusIdFromKey,
+      makeRuleCompositeKey,
+      normalizeRulesResponse,
+      parseRuleScope,
+      statusMeta,
+      ticketTypeId,
+      toAccessValueFromAction,
+      toAccessValueFromMetadata,
+    ]
+  );
+
+  useEffect(() => {
+    if (!allRoles.length || !statusMeta.length) {
+      setRules([]);
+      setRuleIdsByComposite({});
+      return;
+    }
+
+    const nextRules = buildDefaultRules();
+    setRules(nextRules);
+
+    fetchFieldVisibilityRules(nextRules).catch(error => {
+      console.error('Failed to fetch field visibility rules:', error);
+    });
+  }, [allRoles, statusMeta, fieldNames, buildDefaultRules, fetchFieldVisibilityRules]);
+
+  useEffect(() => {
+    if (!statusMeta.length) {
+      setActiveStatus('');
+      return;
+    }
+
+    setActiveStatus(prev => (prev && statusMeta.some(status => status.key === prev) ? prev : statusMeta[0].key));
+  }, [statusMeta]);
+
+  useEffect(() => {
+    if (toolbarRoleFilter === 'all') {
+      return;
+    }
+
+    if (!rules.some(rule => rule.id === toolbarRoleFilter)) {
+      setToolbarRoleFilter('all');
+    }
+  }, [rules, toolbarRoleFilter]);
+
+  useEffect(() => {
+    if (activeRoleId && !rules.some(rule => rule.id === activeRoleId)) {
+      setActiveRoleId(null);
+    }
+  }, [rules, activeRoleId]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchFields = async () => {
+      if (!ticketTypeId) {
+        if (isMounted) {
+          setAllFields([]);
+        }
+        return;
+      }
+
+      try {
+        const fieldBank = await ticketTypesApi.getTicketTypeFieldBank(ticketTypeId);
+        if (!isMounted) return;
+
+        const fieldBankRecord = fieldBank as unknown as Record<string, unknown>;
+
+        // Support all known contracts:
+        // 1) flat array: TicketField[]
+        // 2) object: { coreFields, optionalFields, customFields }
+        // 3) object: { fields } or { previewFields }
+        // 4) wrapped object: { data: TicketField[] | { fields/coreFields/... } }
+        const objectCandidates = Array.isArray(fieldBank)
+          ? []
+          : ([
+              fieldBankRecord,
+              typeof fieldBankRecord?.data === 'object' && fieldBankRecord?.data !== null ? (fieldBankRecord.data as Record<string, unknown>) : null,
+            ].filter(Boolean) as Record<string, unknown>[]);
+
+        const objectFields = objectCandidates.flatMap(candidate => {
+          const fields = Array.isArray(candidate.fields) ? (candidate.fields as TicketField[]) : [];
+          const previewFields = Array.isArray(candidate.previewFields) ? (candidate.previewFields as TicketField[]) : [];
+          const coreFields = Array.isArray(candidate.coreFields) ? (candidate.coreFields as TicketField[]) : [];
+          const optionalFields = Array.isArray(candidate.optionalFields) ? (candidate.optionalFields as TicketField[]) : [];
+          const customFields = Array.isArray(candidate.customFields) ? (candidate.customFields as TicketField[]) : [];
+          return [...fields, ...previewFields, ...coreFields, ...optionalFields, ...customFields];
+        });
+
+        const rawFields: TicketField[] = Array.isArray(fieldBank)
+          ? (fieldBank as TicketField[])
+          : Array.isArray(fieldBankRecord?.data)
+            ? (fieldBankRecord.data as TicketField[])
+            : objectFields;
+
+        const dedupedFields = Array.from(
+          rawFields
+            .reduce<Map<string, TicketField>>((acc, field) => {
+              if (!field?.id) return acc;
+              if (!acc.has(field.id)) {
+                acc.set(field.id, field);
+              }
+              return acc;
+            }, new Map())
+            .values()
+        );
+
+        const mappedFields: FieldOption[] = dedupedFields.map((field: TicketField) => ({
+          id: field.id,
+          name: field.displayName || field.fieldName,
+        }));
+
+        setAllFields(mappedFields);
+      } catch (error) {
+        if (isMounted) {
+          setAllFields([]);
+        }
+        console.error('Failed to fetch field bank:', error);
+      }
+    };
+
+    fetchFields();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [ticketTypeId]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchStatuses = async () => {
+      try {
+        if (!ticketTypeId) {
+          if (isMounted) {
+            setAllStatuses([]);
+          }
+          return;
+        }
+
+        const statusesByType = await ticketStatusesApi.getTicketStatusesByType(ticketTypeId);
+        if (!isMounted) return;
+
+        const flattenedStatuses: TicketStatus[] = (statusesByType.categories ?? []).flatMap(category => category.statuses ?? []);
+
+        const mappedStatuses: StatusOption[] = flattenedStatuses.map((status: TicketStatus) => ({
+          id: status.id,
+          name: status.statusName,
+          sortOrder: status.sortOrder,
+        }));
+
+        setAllStatuses(mappedStatuses);
+      } catch (error) {
+        if (isMounted) {
+          setAllStatuses([]);
+        }
+        console.error('Failed to fetch statuses:', error);
+      }
+    };
+
+    fetchStatuses();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [ticketTypeId]);
 
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1201));
@@ -140,12 +463,12 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
 
   const handleOpenAddRolesDrawer = () => {};
 
-  const getVisibleCount = (rule: RoleRule, status: StatusKey) =>
-    Object.values(rule.statusFields[status]).filter(value => value === 'edit' || value === 'readOnly').length;
+  const getVisibleCount = (rule: RoleRule, statusId: string) =>
+    Object.values(rule.statusFields[statusId] ?? {}).filter(value => value === 'edit' || value === 'readOnly').length;
 
-  const getStatusValue = (rule: RoleRule, status: StatusKey) => `${getVisibleCount(rule, status)}/${fieldNames.length}`;
-  const getStatusBreakdown = (rule: RoleRule, status: StatusKey) =>
-    Object.values(rule.statusFields[status]).reduce(
+  const getStatusValue = (rule: RoleRule, statusId: string) => `${getVisibleCount(rule, statusId)}/${fieldNames.length}`;
+  const getStatusBreakdown = (rule: RoleRule, statusId: string) =>
+    Object.values(rule.statusFields[statusId] ?? {}).reduce(
       (acc, access) => {
         if (access === 'edit') {
           acc.edit += 1;
@@ -158,7 +481,7 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
       },
       { edit: 0, readOnly: 0, hidden: 0 }
     );
-  const getStatusLabel = (status: StatusKey) => statusMeta.find(item => item.key === status)?.label ?? status;
+  const getStatusLabel = (statusId: string) => statusMeta.find(item => item.key === statusId)?.label ?? statusId;
 
   const getValueStyles = (value: string) => {
     return {
@@ -168,7 +491,7 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
     };
   };
 
-  const getStatusPillStyles = (_status: StatusKey) => {
+  const getStatusPillStyles = () => {
     return {
       color: theme.palette.info.main,
       borderColor: theme.palette.info.light,
@@ -178,7 +501,285 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
 
   const closeDrawer = () => {
     setActiveRoleId(null);
+    setDrawerBaseline('');
   };
+
+  const restoreDrawerBaseline = useCallback(() => {
+    if (!activeRoleId || !activeStatus || !drawerBaseline) {
+      return;
+    }
+
+    try {
+      const baselineValues = JSON.parse(drawerBaseline) as Array<{ fieldName: string; value: FieldAccessValue }>;
+      const baselineMap = baselineValues.reduce<Record<string, FieldAccessValue>>((acc, item) => {
+        if (item?.fieldName && (item.value === 'edit' || item.value === 'readOnly' || item.value === 'hidden')) {
+          acc[item.fieldName] = item.value;
+        }
+        return acc;
+      }, {});
+
+      setRules(prev =>
+        prev.map(rule => {
+          if (rule.id !== activeRoleId) return rule;
+          return {
+            ...rule,
+            statusFields: {
+              ...rule.statusFields,
+              [activeStatus]: fieldNames.reduce<Record<string, FieldAccessValue>>((acc, fieldName) => {
+                acc[fieldName] = baselineMap[fieldName] ?? 'readOnly';
+                return acc;
+              }, {}),
+            },
+          };
+        })
+      );
+    } catch (error) {
+      console.error('Failed to restore drawer baseline:', error);
+    }
+  }, [activeRoleId, activeStatus, drawerBaseline, fieldNames]);
+
+  const handleRequestSave = useCallback(
+    (roleId?: string, closeAfterSave: boolean = true) => {
+      setPendingSaveConfig({ roleId, closeAfterSave });
+      setIsSaveConfirmOpen(true);
+    },
+    []
+  );
+
+  const getStatusFieldSnapshot = useCallback(
+    (roleId: string | null, statusId: string) => {
+      if (!roleId || !statusId) return '';
+      const role = rules.find(rule => rule.id === roleId);
+      if (!role) return '';
+
+      const orderedValues = fieldNames.map(fieldName => ({
+        fieldName,
+        value: role.statusFields[statusId]?.[fieldName] ?? 'readOnly',
+      }));
+
+      return JSON.stringify(orderedValues);
+    },
+    [rules, fieldNames]
+  );
+
+  const hasDrawerChanges = useMemo(() => {
+    if (!activeRoleId || !activeStatus || !drawerBaseline) {
+      return false;
+    }
+
+    const currentSnapshot = getStatusFieldSnapshot(activeRoleId, activeStatus);
+    return currentSnapshot !== drawerBaseline;
+  }, [activeRoleId, activeStatus, drawerBaseline, getStatusFieldSnapshot]);
+
+  const handleRequestCloseDrawer = useCallback(() => {
+    if (hasDrawerChanges) {
+      setIsUnsavedDialogOpen(true);
+      return;
+    }
+    closeDrawer();
+  }, [hasDrawerChanges]);
+
+  useEffect(() => {
+    if (!activeRoleId || !activeStatus || drawerBaseline) {
+      return;
+    }
+
+    const initialSnapshot = getStatusFieldSnapshot(activeRoleId, activeStatus);
+    if (initialSnapshot) {
+      setDrawerBaseline(initialSnapshot);
+    }
+  }, [activeRoleId, activeStatus, drawerBaseline, getStatusFieldSnapshot]);
+
+  const handleSaveFieldVisibility = useCallback(
+    async (roleIdOverride?: string, closeAfterSave: boolean = true) => {
+      const roleIdToSave = roleIdOverride ?? activeRoleId;
+      if (!ticketTypeId || !roleIdToSave) {
+        if (closeAfterSave) closeDrawer();
+        return;
+      }
+
+      const activeRoleRule = rules.find(rule => rule.id === roleIdToSave);
+      if (!activeRoleRule) {
+        if (closeAfterSave) closeDrawer();
+        return;
+      }
+
+      setIsSaving(true);
+      try {
+        let addedCount = 0;
+        let updatedCount = 0;
+
+        const currentStatusKey = activeStatus;
+        const currentStatusId = getStatusIdFromKey(currentStatusKey);
+        if (!currentStatusId) {
+          throw new Error('No valid status selected for save.');
+        }
+
+        let baselineByFieldName: Record<string, FieldAccessValue> | null = null;
+        if (roleIdToSave === activeRoleId && drawerBaseline) {
+          try {
+            const parsed = JSON.parse(drawerBaseline) as Array<{ fieldName: string; value: FieldAccessValue }>;
+            baselineByFieldName = parsed.reduce<Record<string, FieldAccessValue>>((acc, row) => {
+              if (row?.fieldName && (row.value === 'edit' || row.value === 'readOnly' || row.value === 'hidden')) {
+                acc[row.fieldName] = row.value;
+              }
+              return acc;
+            }, {});
+          } catch {
+            baselineByFieldName = null;
+          }
+        }
+
+        const changedFields = allFields.filter(field => {
+          const currentValue = activeRoleRule.statusFields[currentStatusKey]?.[field.name] ?? 'readOnly';
+          if (!baselineByFieldName) {
+            return true;
+          }
+          const baselineValue = baselineByFieldName[field.name] ?? 'readOnly';
+          return currentValue !== baselineValue;
+        });
+
+        if (changedFields.length === 0) {
+          if (closeAfterSave) closeDrawer();
+          return;
+        }
+
+        setSaveProgress({
+          current: 0,
+          total: changedFields.length,
+          currentRoleName: `Processing ${activeRoleRule.role}...`,
+        });
+
+        const buildLatestRuleMap = (backendRules: TicketTypeRuleWithVersions[]) => {
+          const statusKeyByStatusId = new Map(statusMeta.map(status => [getStatusIdFromKey(status.key), status.key]));
+          const latestRuleIdByComposite: Record<string, string> = {};
+
+          backendRules.forEach(item => {
+            const scope = parseRuleScope(item.rule.scope);
+            if (!scope?.roleId || !scope.statusId || !item.rule.targetEntityId) {
+              return;
+            }
+            const statusKey = statusKeyByStatusId.get(scope.statusId);
+            if (!statusKey) return;
+            latestRuleIdByComposite[makeRuleCompositeKey(scope.roleId, statusKey, item.rule.targetEntityId)] = item.rule.id;
+          });
+
+          return latestRuleIdByComposite;
+        };
+
+        let latestBackendRulesResponse = await accessControlApi.getRules(ticketTypeId, {
+          isActive: true,
+          ruleType: RuleType.FieldVisibility.toString(),
+        });
+        let latestBackendRules = normalizeRulesResponse(latestBackendRulesResponse);
+        let latestRuleIdByComposite = buildLatestRuleMap(latestBackendRules);
+        let maxPriority = latestBackendRules.reduce((max, item) => Math.max(max, item.rule.priority ?? 0), 0);
+
+        let processed = 0;
+        for (const field of changedFields) {
+          const value = activeRoleRule.statusFields[currentStatusKey]?.[field.name] ?? 'readOnly';
+          const action = toActionFromAccessValue(value);
+          const scope = JSON.stringify({ roleId: activeRoleRule.id, statusId: currentStatusId });
+          const metadata = JSON.stringify({ fieldName: field.name, access: value });
+          const compositeKey = makeRuleCompositeKey(activeRoleRule.id, currentStatusKey, field.id);
+          const existingRuleId = latestRuleIdByComposite[compositeKey] ?? ruleIdsByComposite[compositeKey];
+          const priority = existingRuleId ? maxPriority : ++maxPriority;
+
+          if (existingRuleId) {
+            const updateRequest: UpdateTicketTypeRuleRequest = {
+              ruleType: RuleType.FieldVisibility,
+              scope,
+              condition: null,
+              action,
+              targetEntityType: 'field',
+              targetEntityId: field.id,
+              metadata,
+              priority,
+              isActive: true,
+            };
+            await accessControlApi.updateRule(ticketTypeId, existingRuleId, updateRequest);
+            updatedCount += 1;
+          } else {
+            const createRequest: CreateTicketTypeRuleRequest = {
+              ruleType: RuleType.FieldVisibility,
+              scope,
+              condition: null as unknown as string,
+              action,
+              targetEntityType: 'field',
+              targetEntityId: field.id,
+              metadata,
+              priority,
+            };
+            try {
+              await accessControlApi.createRule(ticketTypeId, createRequest);
+              addedCount += 1;
+            } catch (createError) {
+              // If record already exists (race/stale map), retry as update.
+              latestBackendRulesResponse = await accessControlApi.getRules(ticketTypeId, {
+                isActive: true,
+                ruleType: RuleType.FieldVisibility.toString(),
+              });
+              latestBackendRules = normalizeRulesResponse(latestBackendRulesResponse);
+              latestRuleIdByComposite = buildLatestRuleMap(latestBackendRules);
+              const recoveredRuleId = latestRuleIdByComposite[compositeKey];
+
+              if (recoveredRuleId) {
+                const updateRequest: UpdateTicketTypeRuleRequest = {
+                  ruleType: RuleType.FieldVisibility,
+                  scope,
+                  condition: null,
+                  action,
+                  targetEntityType: 'field',
+                  targetEntityId: field.id,
+                  metadata,
+                  priority,
+                  isActive: true,
+                };
+                await accessControlApi.updateRule(ticketTypeId, recoveredRuleId, updateRequest);
+                updatedCount += 1;
+              } else {
+                console.error('Field visibility create payload failed:', createRequest);
+                throw createError;
+              }
+            }
+          }
+
+          processed += 1;
+          setSaveProgress({
+            current: processed,
+            total: changedFields.length,
+            currentRoleName: `Processing ${activeRoleRule.role}...`,
+          });
+        }
+
+        const defaultRules = buildDefaultRules();
+        await fetchFieldVisibilityRules(defaultRules);
+        setSavedCount({ added: addedCount, updated: updatedCount });
+        setIsSaveSuccessOpen(true);
+        if (closeAfterSave) closeDrawer();
+      } catch (error) {
+        console.error('Failed to save field visibility:', error);
+      } finally {
+        setIsSaving(false);
+        setSaveProgress({ current: 0, total: 0, currentRoleName: '' });
+      }
+    },
+    [
+      activeRoleId,
+      allFields,
+      buildDefaultRules,
+      fetchFieldVisibilityRules,
+      getStatusIdFromKey,
+      makeRuleCompositeKey,
+      normalizeRulesResponse,
+      ruleIdsByComposite,
+      rules,
+      statusMeta,
+      ticketTypeId,
+      toActionFromAccessValue,
+      activeStatus,
+    ]
+  );
 
   const handleToolbarRoleFilterChange = useCallback((next: 'all' | string) => {
     setToolbarRoleFilter(next);
@@ -188,9 +789,10 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
     setActiveRoleId(prev => (prev !== null && prev !== next ? null : prev));
   }, []);
 
-  const openDrawer = (roleId: string, status: StatusKey) => {
+  const openDrawer = (roleId: string, statusId: string) => {
     setActiveRoleId(roleId);
-    setActiveStatus(status);
+    setActiveStatus(statusId);
+    setDrawerBaseline(getStatusFieldSnapshot(roleId, statusId));
   };
 
   const getNextAccessValue = (current: FieldAccessValue): FieldAccessValue => {
@@ -231,7 +833,7 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
     };
   };
 
-  const cycleFieldVisibility = (roleId: string, status: StatusKey, fieldName: string) => {
+  const cycleFieldVisibility = (roleId: string, statusId: string, fieldName: string) => {
     setRules(prev =>
       prev.map(rule => {
         if (rule.id !== roleId) {
@@ -242,9 +844,9 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
           ...rule,
           statusFields: {
             ...rule.statusFields,
-            [status]: {
-              ...rule.statusFields[status],
-              [fieldName]: getNextAccessValue(rule.statusFields[status][fieldName]),
+            [statusId]: {
+              ...(rule.statusFields[statusId] ?? {}),
+              [fieldName]: getNextAccessValue(rule.statusFields[statusId]?.[fieldName] ?? 'readOnly'),
             },
           },
         };
@@ -252,17 +854,17 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
     );
   };
 
-  const renderStatusChip = (value: string, row: RoleRule, status: StatusKey, isClickable = true) => {
+  const renderStatusChip = (value: string, row: RoleRule, statusId: string, isClickable = true) => {
     const styles = getValueStyles(value);
-    const statusStyles = getStatusPillStyles(status);
-    const breakdown = getStatusBreakdown(row, status);
-    const tooltipText = `${row.role} @ ${getStatusLabel(status)}: ${breakdown.edit} editable, ${breakdown.readOnly} read-only, ${breakdown.hidden} hidden`;
+    const statusStyles = getStatusPillStyles();
+    const breakdown = getStatusBreakdown(row, statusId);
+    const tooltipText = `${row.role} @ ${getStatusLabel(statusId)}: ${breakdown.edit} editable, ${breakdown.readOnly} read-only, ${breakdown.hidden} hidden`;
 
     return (
       <Tooltip title={tooltipText} arrow placement='top'>
         <Box
           component='button'
-          onClick={isClickable ? () => openDrawer(row.id, status) : undefined}
+          onClick={isClickable ? () => openDrawer(row.id, statusId) : undefined}
           sx={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -294,7 +896,7 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
 
   const selectedRole = useMemo(() => rules.find(rule => rule.id === toolbarRoleFilter) ?? null, [rules, toolbarRoleFilter]);
 
-  const renderFieldVisibilityChip = (value: FieldAccessValue, fieldName: string, status: StatusKey) => {
+  const renderFieldVisibilityChip = (value: FieldAccessValue, fieldName: string, statusId: string) => {
     if (!selectedRole) {
       return null;
     }
@@ -303,7 +905,7 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
     return (
       <Box
         component='button'
-        onClick={() => cycleFieldVisibility(selectedRole.id, status, fieldName)}
+        onClick={() => cycleFieldVisibility(selectedRole.id, statusId, fieldName)}
         sx={{
           minWidth: 92,
           borderRadius: 1.25,
@@ -339,62 +941,19 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
         minWidth: 220,
         flex: 2,
       },
-      {
-        field: 'draft',
-        headerName: 'Draft',
+      ...statusMeta.map(status => ({
+        field: status.key,
+        headerName: status.label.toUpperCase(),
         minWidth: 120,
         flex: 1,
-        align: 'center',
-        headerAlign: 'center',
-        renderCell: params => renderStatusChip(getStatusValue(params.row, 'draft'), params.row, 'draft'),
-      },
-      {
-        field: 'inProgress',
-        headerName: 'In Progress',
-        minWidth: 130,
-        flex: 1,
-        align: 'center',
-        headerAlign: 'center',
-        renderCell: params => renderStatusChip(getStatusValue(params.row, 'inProgress'), params.row, 'inProgress'),
-      },
-      {
-        field: 'qcReview',
-        headerName: 'QC Review',
-        minWidth: 125,
-        flex: 1,
-        align: 'center',
-        headerAlign: 'center',
-        renderCell: params => renderStatusChip(getStatusValue(params.row, 'qcReview'), params.row, 'qcReview'),
-      },
-      {
-        field: 'correction',
-        headerName: 'Correction',
-        minWidth: 125,
-        flex: 1,
-        align: 'center',
-        headerAlign: 'center',
-        renderCell: params => renderStatusChip(getStatusValue(params.row, 'correction'), params.row, 'correction'),
-      },
-      {
-        field: 'approved',
-        headerName: 'Approved',
-        minWidth: 120,
-        flex: 1,
-        align: 'center',
-        headerAlign: 'center',
-        renderCell: params => renderStatusChip(getStatusValue(params.row, 'approved'), params.row, 'approved'),
-      },
-      {
-        field: 'completed',
-        headerName: 'Completed',
-        minWidth: 125,
-        flex: 1,
-        align: 'center',
-        headerAlign: 'center',
-        renderCell: params => renderStatusChip(getStatusValue(params.row, 'completed'), params.row, 'completed'),
-      },
+        align: 'center' as const,
+        headerAlign: 'center' as const,
+        sortable: false,
+        filterable: false,
+        renderCell: (params: any) => renderStatusChip(getStatusValue(params.row, status.key), params.row, status.key),
+      })),
     ],
-    [fieldNames.length]
+    [statusMeta, fieldNames.length]
   );
 
   const fieldMatrixColumns = useMemo<GridColDef<FieldMatrixRow>[]>(
@@ -407,7 +966,7 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
       },
       ...statusMeta.map(status => ({
         field: status.key,
-        headerName: status.label,
+        headerName: status.label.toUpperCase(),
         minWidth: 120,
         flex: 1,
         align: 'center' as const,
@@ -435,27 +994,27 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
               id: `${selectedRole.id}-summary`,
               kind: 'summary',
               fieldName: selectedRole.role,
-              draft: 'edit',
-              inProgress: 'edit',
-              qcReview: 'edit',
-              correction: 'edit',
-              approved: 'edit',
-              completed: 'edit',
+              ...statusMeta.reduce<Record<string, FieldAccessValue>>((acc, status) => {
+                acc[status.key] = 'edit';
+                return acc;
+              }, {}),
             },
-            ...fieldNames.map(fieldName => ({
-              id: `${selectedRole.id}-${fieldName}`,
-              kind: 'field' as const,
-              fieldName,
-              draft: selectedRole.statusFields.draft[fieldName],
-              inProgress: selectedRole.statusFields.inProgress[fieldName],
-              qcReview: selectedRole.statusFields.qcReview[fieldName],
-              correction: selectedRole.statusFields.correction[fieldName],
-              approved: selectedRole.statusFields.approved[fieldName],
-              completed: selectedRole.statusFields.completed[fieldName],
-            })),
+            ...fieldNames.map(fieldName => {
+              const row: FieldMatrixRow = {
+                id: `${selectedRole.id}-${fieldName}`,
+                kind: 'field',
+                fieldName,
+              };
+
+              statusMeta.forEach(status => {
+                row[status.key] = selectedRole.statusFields[status.key]?.[fieldName] ?? 'readOnly';
+              });
+
+              return row;
+            }),
           ]
         : [],
-    [fieldNames, selectedRole]
+    [fieldNames, selectedRole, statusMeta]
   );
 
   const gridRows = useMemo(() => (selectedRole ? fieldMatrixRows : roleRows), [selectedRole, fieldMatrixRows, roleRows]);
@@ -509,12 +1068,12 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
     );
   };
 
-  const getRoleStatusAccessSummary = (role: RoleRule | null, status: StatusKey) => {
+  const getRoleStatusAccessSummary = (role: RoleRule | null, statusId: string) => {
     if (!role) {
       return { edit: 0, readOnly: 0, hidden: 0 };
     }
 
-    return Object.values(role.statusFields[status]).reduce(
+    return Object.values(role.statusFields[statusId] ?? {}).reduce(
       (acc, access) => {
         if (access === 'edit') {
           acc.edit += 1;
@@ -699,8 +1258,8 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
               <Button variant='text' color='inherit'>
                 Discard
               </Button>
-              <Button variant='contained' color='primary'>
-                Save
+              <Button variant='contained' color='primary' onClick={() => handleRequestSave(toolbarRoleFilter, false)} disabled={isSaving}>
+                {isSaving ? 'Saving...' : 'Save'}
               </Button>
             </Stack>
           </Grid>
@@ -709,7 +1268,7 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
 
       <CustomDrawer
         isOpen={Boolean(activeRole)}
-        onClose={closeDrawer}
+        onClose={handleRequestCloseDrawer}
         title={activeRole ? `${activeRole.role} - ${activeStatusLabel}` : 'Field Visibility'}
         subTitle='Field visibility for this role at this status'
         drawerWidth={420}
@@ -779,7 +1338,17 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
               <Stack spacing={1.25} gap={2}>
                 <FormControl fullWidth>
                   <InputLabel>Role</InputLabel>
-                  <Select value={activeRole.id} onChange={e => setActiveRoleId(e.target.value)} size='medium' fullWidth label='Role'>
+                  <Select
+                    value={activeRole.id}
+                    onChange={e => {
+                      const nextRoleId = e.target.value;
+                      setActiveRoleId(nextRoleId);
+                      setDrawerBaseline(getStatusFieldSnapshot(nextRoleId, activeStatus));
+                    }}
+                    size='medium'
+                    fullWidth
+                    label='Role'
+                  >
                     {rules.map(rule => (
                       <MenuItem key={rule.id} value={rule.id}>
                         {rule.role}
@@ -789,7 +1358,17 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
                 </FormControl>
                 <FormControl fullWidth>
                   <InputLabel>Status</InputLabel>
-                  <Select value={activeStatus} onChange={e => setActiveStatus(e.target.value as StatusKey)} size='medium' fullWidth label='Status'>
+                  <Select
+                    value={activeStatus}
+                    onChange={e => {
+                      const nextStatus = e.target.value;
+                      setActiveStatus(nextStatus);
+                      setDrawerBaseline(getStatusFieldSnapshot(activeRole.id, nextStatus));
+                    }}
+                    size='medium'
+                    fullWidth
+                    label='Status'
+                  >
                     {statusMeta.map(status => (
                       <MenuItem key={status.key} value={status.key}>
                         {status.label}
@@ -804,7 +1383,7 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
                     FIELDS ({fieldNames.length})
                   </Typography>
                   {fieldNames.map(fieldName => {
-                    const accessValue = activeRole.statusFields[activeStatus][fieldName];
+                    const accessValue = activeRole.statusFields[activeStatus]?.[fieldName] ?? 'readOnly';
                     const chipStyles = getAccessChipStyles(accessValue);
 
                     return (
@@ -901,16 +1480,107 @@ export const TicketRulesFieldsVisibilityWithFilters = () => {
               </Scrollbar>
 
               <Stack direction='row' spacing={1} justifyContent='flex-end'>
-                <Button variant='contained' color='inherit' onClick={closeDrawer}>
+                <Button variant='contained' color='inherit' onClick={handleRequestCloseDrawer}>
                   Cancel
                 </Button>
-                <Button variant='contained' onClick={closeDrawer}>
-                  Save
+                <Button variant='contained' onClick={() => handleRequestSave()} disabled={isSaving || !hasDrawerChanges}>
+                  {isSaving ? 'Saving...' : 'Save'}
                 </Button>
               </Stack>
             </Stack>
           ) : null
         }
+      />
+
+      <Dialog open={isSaving} PaperProps={{ sx: { width: '100%', maxWidth: 430, borderRadius: 4, p: 1 } }}>
+        <DialogContent
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 2,
+            py: 3,
+          }}
+        >
+          <Box
+            sx={{
+              width: 72,
+              height: 72,
+              borderRadius: 3,
+              bgcolor: 'primary.main',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <FontAwesomeIcon icon={faCloudArrowUp} style={{ fontSize: 32, color: 'white' }} />
+          </Box>
+          <Typography variant='h6' fontWeight={700}>
+            Publishing Rules
+          </Typography>
+          <Box sx={{ width: '100%' }}>
+            <LinearProgress variant='determinate' value={saveProgress.total > 0 ? (saveProgress.current / saveProgress.total) * 100 : 0} sx={progressBarSx} />
+          </Box>
+          <Typography variant='body2' color='text.secondary'>
+            {saveProgress.currentRoleName || 'Preparing...'}
+          </Typography>
+          <Typography variant='caption' color='text.disabled'>
+            {saveProgress.current} of {saveProgress.total} rule(s) processed
+          </Typography>
+        </DialogContent>
+      </Dialog>
+
+      <CustomDialog
+        isOpen={isSaveConfirmOpen}
+        onClose={() => {
+          setIsSaveConfirmOpen(false);
+          setPendingSaveConfig(null);
+        }}
+        icon={faCloudArrowUp}
+        iconBackgroundColor='primary.main'
+        title='Publish Rules'
+        content='Are you sure you want to update field visibility rules? This action will create/update the rules in the system.'
+        button1Text='Cancel'
+        button2Text='Publish'
+        Button1={() => {
+          setIsSaveConfirmOpen(false);
+          setPendingSaveConfig(null);
+        }}
+        Button2={async () => {
+          const config = pendingSaveConfig;
+          setIsSaveConfirmOpen(false);
+          if (!config) return;
+          await handleSaveFieldVisibility(config.roleId, config.closeAfterSave);
+          setPendingSaveConfig(null);
+        }}
+      />
+
+      <CustomDialog
+        isOpen={isSaveSuccessOpen}
+        onClose={() => setIsSaveSuccessOpen(false)}
+        icon={faCheckCircle}
+        iconBackgroundColor='success.main'
+        title='Rules Published'
+        content={`${savedCount.added === 0 && savedCount.updated === 0 ? 'No changes were detected.' : `${savedCount.added > 0 ? `${savedCount.added} added` : ''}${savedCount.added > 0 && savedCount.updated > 0 ? ' and ' : ''}${savedCount.updated > 0 ? `${savedCount.updated} updated` : ''} field visibility rule(s) have been successfully published.`}`}
+        button1Text='OK'
+        Button1={() => setIsSaveSuccessOpen(false)}
+      />
+
+      <CustomDialog
+        isOpen={isUnsavedDialogOpen}
+        onClose={() => setIsUnsavedDialogOpen(false)}
+        icon={faTimesCircle}
+        iconBackgroundColor='warning.main'
+        title='Unsaved Changes'
+        content='You have unsaved changes. Are you sure you want to leave? Your changes will be lost.'
+        button1Text='Cancel'
+        button2Text='Leave'
+        Button1={() => setIsUnsavedDialogOpen(false)}
+        Button2={() => {
+          restoreDrawerBaseline();
+          setIsUnsavedDialogOpen(false);
+          closeDrawer();
+        }}
       />
     </>
   );
