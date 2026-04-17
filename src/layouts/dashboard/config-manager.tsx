@@ -107,15 +107,15 @@ export const useSectionsManager = () => {
             </SvgIcon>
           ),
         },
-        {
-          title: 'Orchestrator',
-          path: paths.dashboard.orchestrator,
-          icon: (
-            <SvgIcon fontSize="small" viewBox="0 0 576 512">
-              <FontAwesomeIcon icon={faConnectdevelop as IconProp} />
-            </SvgIcon>
-          ),
-        },
+        // {
+        //   title: 'Orchestrator',
+        //   path: paths.dashboard.orchestrator,
+        //   icon: (
+        //     <SvgIcon fontSize="small" viewBox="0 0 576 512">
+        //       <FontAwesomeIcon icon={faConnectdevelop as IconProp} />
+        //     </SvgIcon>
+        //   ),
+        // },
         // {
         //   title: 'Messages',
         //   path: paths.dashboard.mail, // Route not implemented

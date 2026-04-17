@@ -135,6 +135,8 @@ export interface CustomToolbarProps extends GridToolbarProps {
   searchValue?: string;
   enableRealTimeFiltering?: boolean;
   onSearchSubmit?: (searchValue: string) => void;
+  /** Renders inline immediately after the quick search field (before filter/columns controls). */
+  toolbarSlotAfterSearch?: React.ReactElement<any> | React.ReactNode;
   toolbarSwitchView?: React.ReactElement<any> | React.ReactNode;
   // ==========================================================================================-- Event Module
   showRefreshButton?: boolean;
@@ -282,6 +284,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   searchValue: controlledSearchValue,
   enableRealTimeFiltering = true,
   onSearchSubmit,
+  toolbarSlotAfterSearch,
   toolbarSwitchView,
   // ==========================================================================================-- Event Module
   showRefreshButton = false,
@@ -738,6 +741,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                 )}
               </Box>
             )}
+            {toolbarSlotAfterSearch ? <Box sx={{ display: 'flex', alignItems: 'center' }}>{toolbarSlotAfterSearch}</Box> : null}
             <Stack alignItems='center' direction='row' gap={1}>
               {showFilterButton && (
                 <>
