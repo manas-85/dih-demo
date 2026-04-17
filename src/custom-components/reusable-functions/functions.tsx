@@ -1,4 +1,5 @@
 import React, { ElementRef, useRef, useState } from 'react';
+import { alpha, type Theme } from '@mui/material';
 import { Box, Stack, styled } from '@mui/system';
 // MUI X Premium - Commented out due to expired license
 // import { DataGridPremium } from '@mui/x-data-grid-premium';
@@ -6,6 +7,15 @@ import { DataGrid } from '@mui/x-data-grid';
 import { Typography, Button, Skeleton } from '@mui/material';
 import NextLink from 'next/link';
 import { DataGridPremium } from '@mui/x-data-grid-premium';
+
+export function getHeroGradient(theme: Theme): string {
+  return [
+    `radial-gradient(ellipse at 10% 40%, ${alpha(theme.palette.primary.main, 0.10)}, transparent 55%)`,
+    `radial-gradient(ellipse at 90% 30%, ${alpha('#a855f7', 0.08)}, transparent 55%)`,
+    `radial-gradient(ellipse at 60% 90%, ${alpha('#ec4899', 0.06)}, transparent 45%)`,
+    theme.palette.background.default,
+  ].join(', ');
+}
 
 /**
  * Module: Reusable Functions

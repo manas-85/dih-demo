@@ -137,7 +137,7 @@ class TicketTypesApi {
    * @param {string} id
    * @returns {Promise<TicketTypeFieldBankResponse>}
    */
-  async getTicketTypeFieldBank(id: string): Promise<TicketTypeFieldBankResponse> {
+  async getTicketTypeFieldBank(id: string, signal?: AbortSignal): Promise<TicketTypeFieldBankResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Getting ticket type field bank...');
@@ -152,6 +152,7 @@ class TicketTypesApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
+            signal,
           })
         );
 

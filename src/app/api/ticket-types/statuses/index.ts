@@ -48,7 +48,7 @@ class TicketStatusesApi {
    * @param {string} ticketTypeId
    * @returns {Promise<TicketStatusesByTypeResponse>}
    */
-  async getTicketStatusesByType(ticketTypeId: string): Promise<TicketStatusesByTypeResponse> {
+  async getTicketStatusesByType(ticketTypeId: string, signal?: AbortSignal): Promise<TicketStatusesByTypeResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Getting ticket statuses by type...');
@@ -63,6 +63,7 @@ class TicketStatusesApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
+            signal,
           })
         );
 

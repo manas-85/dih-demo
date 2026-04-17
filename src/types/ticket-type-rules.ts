@@ -1,0 +1,81 @@
+export enum RuleType {
+  Rbac = 1,
+  FieldVisibility = 2,
+  SectionEdit = 3,
+  Transition = 4,
+  NotificationTrigger = 5,
+  Linking = 6,
+  FieldFormula = 7,
+  FormCondition = 8,
+  FormValidation = 9,
+}
+
+export interface TicketTypeRule {
+  id: string;
+  ticketTypeId: string;
+  ruleType?: string | number;
+  scope: string;
+  condition: string;
+  action: string;
+  targetEntityType: string;
+  targetEntityId?: string;
+  metadata: string;
+  priority: number;
+  isActive: boolean;
+  configurationVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateTicketTypeRuleRequest {
+  ruleType?: string | number;
+  scope: string;
+  condition: string;
+  action: string;
+  targetEntityType: string;
+  targetEntityId: string;
+  metadata: string;
+  priority: number;
+}
+
+export interface CreateTicketTypeRuleResponse {
+  ruleType: string;
+  scope: string;
+  condition: string;
+  action: string;
+  targetEntityType: string;
+  targetEntityId: string;
+  metadata: string;
+  priority: number;
+}
+
+export interface TicketTypeRuleVersion {
+  id: string;
+  version: number;
+  snapshot: string;
+  changedBy: string;
+  changeReason: string | null;
+  createdAt: string;
+}
+
+export interface TicketTypeRuleWithVersions {
+  rule: TicketTypeRule;
+  versions: TicketTypeRuleVersion[];
+}
+
+export interface GetTicketTypeRulesParams {
+  ruleType?: string;
+  isActive?: boolean;
+}
+
+export interface UpdateTicketTypeRuleRequest {
+  ruleType: string | number;
+  scope: string;
+  condition: string | null;
+  action: string;
+  targetEntityType: string;
+  targetEntityId: string | null;
+  metadata: string;
+  priority: number;
+  isActive: boolean;
+}

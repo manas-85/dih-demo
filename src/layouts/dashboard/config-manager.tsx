@@ -16,9 +16,12 @@ import {
   faRadar,
   faShieldCheck,
   faBrain,
-  faGlobe,faMessageBot,
-  faChartMixed
+  faGlobe,
+  faMessageBot,
+  faChartMixed,
 } from '@fortawesome/pro-light-svg-icons';
+import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
+import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { tokens } from 'src/locales/tokens';
 import { paths } from 'src/paths';
 import { useAuthStore } from 'src/lib/stores/auth-store';
@@ -49,7 +52,7 @@ export const useSectionsManager = () => {
   const user = useAuthStore((state) => state.user);
   const uiMode = user?.uiMode;
 
- 
+
 
   return useMemo(() => {
     const items: Item[] = [];
@@ -59,60 +62,69 @@ export const useSectionsManager = () => {
     const showAIFeatures = uiMode?.toLowerCase() === 'all' || uiMode?.toLowerCase() === 'ai';
     if (showBaseFeatures) {
       items.push(
-      {
-        title: 'Dashboard',
-        path: paths.dashboard.index,
-        icon: (
-          <SvgIcon fontSize="small">
-            <FontAwesomeIcon icon={faHouse} />
-          </SvgIcon>
-        ),
-      },
-      {
-        title: 'Projects',
-        path: paths.dashboard.myprojects.index,
-        icon: (
-          <SvgIcon fontSize="small">
-            <FontAwesomeIcon icon={faTowerObservation} />
-          </SvgIcon>
-        ),
-      },
-      {
-        title: 'Locations',
-        path: paths.dashboard.locations.index,
-        icon: (
-          <SvgIcon fontSize="small">
-            <FontAwesomeIcon icon={faLocationDot} />
-          </SvgIcon>
-        ),
-      },
-      {
-        title: 'Tickets',
-        path: paths.dashboard.tickets.dashboard,
-        icon: (
-          <SvgIcon fontSize="small">
-            <FontAwesomeIcon icon={faBallotCheck} />
-          </SvgIcon>
-        ),
-      },
-      {
-        title: 'Assets',
-        path: paths.dashboard.assets.assetManagement.index,
-        icon: (
-          <SvgIcon fontSize="small">
-            <FontAwesomeIcon icon={faBoxesStacked} />
-          </SvgIcon>
-        ),
-      },
-      // {
-      //   title: 'Messages',
-      //   path: paths.dashboard.mail, // Route not implemented
-      //   icon: (
-      //     <SvgIcon fontSize="small">
-      //       <FontAwesomeIcon icon={faEnvelope} />
-      //     </SvgIcon>
-      //   ),
-      // },
+        {
+          title: 'Dashboard',
+          path: paths.dashboard.index,
+          icon: (
+            <SvgIcon fontSize="small">
+              <FontAwesomeIcon icon={faHouse} />
+            </SvgIcon>
+          ),
+        },
+        {
+          title: 'Projects',
+          path: paths.dashboard.myprojects.index,
+          icon: (
+            <SvgIcon fontSize="small">
+              <FontAwesomeIcon icon={faTowerObservation} />
+            </SvgIcon>
+          ),
+        },
+        {
+          title: 'Locations',
+          path: paths.dashboard.locations.index,
+          icon: (
+            <SvgIcon fontSize="small">
+              <FontAwesomeIcon icon={faLocationDot} />
+            </SvgIcon>
+          ),
+        },
+        {
+          title: 'Tickets',
+          path: paths.dashboard.tickets.dashboard,
+          icon: (
+            <SvgIcon fontSize="small">
+              <FontAwesomeIcon icon={faBallotCheck} />
+            </SvgIcon>
+          ),
+        },
+        {
+          title: 'Assets',
+          path: paths.dashboard.assets.assetManagement.index,
+          icon: (
+            <SvgIcon fontSize="small">
+              <FontAwesomeIcon icon={faBoxesStacked} />
+            </SvgIcon>
+          ),
+        },
+        // {
+        //   title: 'Orchestrator',
+        //   path: paths.dashboard.orchestrator,
+        //   icon: (
+        //     <SvgIcon fontSize="small" viewBox="0 0 576 512">
+        //       <FontAwesomeIcon icon={faConnectdevelop as IconProp} />
+        //     </SvgIcon>
+        //   ),
+        // },
+        // {
+        //   title: 'Messages',
+        //   path: paths.dashboard.mail, // Route not implemented
+        //   icon: (
+        //     <SvgIcon fontSize="small">
+        //       <FontAwesomeIcon icon={faEnvelope} />
+        //     </SvgIcon>
+        //   ),
+        // },
         // {
         //   title: 'Events',
         //   path: paths.dashboard.eventLogs.summary.index, // Route not implemented
@@ -122,12 +134,12 @@ export const useSectionsManager = () => {
         //     </SvgIcon>
         //   ),
         // },
-       
+
       );
     }
 
 
-    
+
     const showAnalyzer = user?.email != null && ANALYZER_ALLOWED_EMAILS.has(user.email.toLowerCase());
     if (showAnalyzer) {
       items.push({
@@ -144,7 +156,7 @@ export const useSectionsManager = () => {
     // Add AI features only if uiMode is 'all' or 'AI'
     if (showAIFeatures) {
       items.push(
-      {
+        {
           title: 'AI Suite',
           path: paths.dashboard.augmentAi.index,
           icon: (
@@ -162,7 +174,7 @@ export const useSectionsManager = () => {
         //     </SvgIcon>
         //   ),
         // }
-        
+
 
         // {
         //   title: 'AI Platform',

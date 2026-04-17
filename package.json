@@ -37,11 +37,13 @@
     "@fontsource/roboto-mono": "5.0.4",
     "@fortawesome/fontawesome-pro": "^6.4.2",
     "@fortawesome/fontawesome-svg-core": "^6.4.2",
+    "@fortawesome/free-brands-svg-icons": "^7.2.0",
     "@fortawesome/pro-light-svg-icons": "^6.4.2",
     "@fortawesome/pro-regular-svg-icons": "^6.4.2",
     "@fortawesome/pro-solid-svg-icons": "^6.4.2",
+    "@fortawesome/free-brands-svg-icons": "^7.2.0",
     "@fortawesome/pro-thin-svg-icons": "6.4.2",
-    "@fortawesome/react-fontawesome": "^3.1.1",
+    "@fortawesome/react-fontawesome": "^3.3.0",
     "@fullcalendar/core": "6.1.8",
     "@fullcalendar/daygrid": "6.1.8",
     "@fullcalendar/interaction": "6.1.8",
@@ -52,6 +54,7 @@
     "@googlemaps/markerclusterer": "^2.5.3",
     "@hookform/resolvers": "^5.2.2",
     "@mapbox/mapbox-gl-geocoder": "^5.0.2",
+    "@microsoft/fetch-event-source": "^2.0.1",
     "@microsoft/signalr": "^9.0.6",
     "@mui/icons-material": "^5.15.0",
     "@mui/lab": "^5.0.0-alpha.170",
@@ -134,6 +137,7 @@
     "react-server-dom-webpack": "19.2.4",
     "react-slick": "0.29.0",
     "react-syntax-highlighter": "15.5.0",
+    "remark-gfm": "^4.0.1",
     "simplebar-react": "3.2.4",
     "slick-carousel": "1.8.1",
     "styled-components": "^6.1.11",
@@ -198,12 +202,7 @@
     "Edge >= 90"
   ],
   "lint-staged": {
-    "*.{js,jsx,ts,tsx}": [
-      "eslint --fix",
-      "prettier --write"
-    ],
-    "*.{json,md,yml,yaml}": [
-      "prettier --write"
-    ]
+    "*.{js,jsx,ts,tsx}": ["eslint --fix", "prettier --write"],
+    "*.{json,md,yml,yaml}": ["prettier --write"]
   }
 }
