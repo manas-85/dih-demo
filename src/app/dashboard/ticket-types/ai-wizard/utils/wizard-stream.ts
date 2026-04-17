@@ -9,7 +9,7 @@
  *   → card_reveal (confirmation / error)
  */
 
-import type { WizardMsg, ActionButton } from './wizard-data';
+import { SELECTED_FIELDS, AVAILABLE_FIELDS, type WizardMsg, type ActionButton } from './wizard-data';
 
 // ---------------------------------------------------------------------------
 // Helper: extract a ticket type name from user text
@@ -37,6 +37,12 @@ function extractDescription(text: string): string {
 // Event types
 // ---------------------------------------------------------------------------
 
+export type ActionMeta = {
+  actionType: 'create' | 'update' | 'delete' | 'read';
+  target: string;
+  detail?: string;
+};
+
 export type WizardStreamEvent =
   | { type: 'thinking'; content: string }
   | { type: 'status'; label: string }
@@ -47,6 +53,8 @@ export type WizardStreamEvent =
   | { type: 'user_complete'; text: string }
   | { type: 'card_reveal'; msg: WizardMsg }
   | { type: 'action_buttons'; actions: ActionButton[] }
+  | { type: 'action_meta'; meta: ActionMeta }
+  | { type: 'field_chips'; selectedFields: string[]; availableFields: string[] }
   | { type: 'step_done' };
 
 type QueueItem = { event: WizardStreamEvent; delayMs: number };
@@ -81,7 +89,8 @@ function tokensFrom(text: string): QueueItem[] {
 // ---------------------------------------------------------------------------
 
 const THINKING_PER_STEP: Record<string, string> = {
-  Intent:
+  // Main steps
+  'Type basics':
     'The user wants to create a new ticket type.\n' +
     'I need to understand the category and purpose.\n' +
     'Let me classify this as a Maintenance Request under Operations.',
@@ -89,28 +98,57 @@ const THINKING_PER_STEP: Record<string, string> = {
     'I need to determine the right fields for a maintenance workflow.\n' +
     'Standard fields include site, priority, assignee, dates, and equipment.\n' +
     'The user wants GPS and SLA added, Photos removed.',
-  Statuses:
-    'I need to create a status workflow for maintenance tickets.\n' +
-    'Standard flow: Open → In Progress → Review → Complete.\n' +
-    'The user also wants On Hold and Cancelled as alternate paths.\n' +
-    'I detected a supervisor-only restriction for the Completed transition.',
-  Rules:
-    'The user is defining access control and field visibility rules.\n' +
-    'Technician role: create + view only (no edit/delete).\n' +
-    'Cost estimate field should be hidden from technicians.\n' +
-    'Equipment section should lock after ticket completion.',
-  Corrections:
-    'The user wants to extend visibility rules to Viewers.\n' +
-    'I detect a potential conflict with existing Technician rule.\n' +
-    'Need to clarify scope: all statuses vs. specific status only.',
+  Forms:
+    'Setting up dynamic form behaviour.\n' +
+    'I\'ll walk through conditions (show/hide) and validations (data quality).\n' +
+    'Auto-detecting patterns from field names and types.',
+  Workflow:
+    'Defining the ticket lifecycle.\n' +
+    'I\'ll help set up statuses first, then transition rules between them.\n' +
+    'SLA timers and gating rules will be auto-configured.',
+  Permissions:
+    'Reading the workflow to auto-generate permission rules.\n' +
+    'I\'ll cover access control, field visibility, and section control.\n' +
+    'Each role sees exactly what they need — no more, no less.',
   Notifications:
-    'Setting up notification rules for status transitions.\n' +
+    'Auto-generating notification rules from workflow transitions.\n' +
     'Pending Review → notify supervisors + assigned user.\n' +
-    'Completed → notify the ticket creator.',
-  Review:
+    'Completed → notify the ticket creator.\n' +
+    'Recurring reminder for QC Review stalls.',
+  'Review & Publish':
     'All configuration is complete. Compiling summary.\n' +
-    '9 fields, 6 statuses, 7 rules, 2 notification triggers.\n' +
+    '9 fields, 6 statuses, 9 form rules, 2 transitions, 4 permissions, 3 notifications.\n' +
     'Publishing to the system...',
+
+  // Sub-steps
+  Conditions:
+    'Analysing field relationships for show/hide patterns.\n' +
+    'Equipment type drives antenna vs. electrical sections.\n' +
+    'Priority drives SLA tier requirements.',
+  Validations:
+    'Setting up data quality rules.\n' +
+    'Non-negative costs, required descriptions, valid GPS format.\n' +
+    'Cross-field check: cost vs. budget threshold.',
+  Statuses:
+    'Creating status workflow for maintenance tickets.\n' +
+    'Standard flow: Open → In Progress → Review → Complete.\n' +
+    'Alternate paths: On Hold, Cancelled.',
+  Transitions:
+    'Configuring transition restrictions.\n' +
+    'Only Supervisors can close tickets.\n' +
+    'Field Engineers limited to Open → In Progress.',
+  'Access Control':
+    'Configuring role-based access for 4 roles.\n' +
+    'Field Engineer, Supervisor, QC Reviewer, Regional Manager.\n' +
+    'Scoping: own tickets, group, or all.',
+  'Field Visibility':
+    'Configuring field-level visibility by role and status.\n' +
+    'Cost estimate hidden from 3 roles.\n' +
+    'GPS coordinates read-only after submission.',
+  'Section Control':
+    'Setting up section locking and visibility.\n' +
+    'Equipment locked at Completed. Review section at Pending Review+.\n' +
+    'All sections locked at Cancelled.',
 };
 
 function thinkingEvents(stepLabel: string): QueueItem[] {
@@ -297,20 +335,34 @@ export function runWizardStep(
 // ---------------------------------------------------------------------------
 
 const CONTEXTUAL_RESPONSES: Record<string, string> = {
-  Intent:
-    'Great question! A ticket type defines the category and configuration for a specific kind of work order. For example, "Maintenance Request" covers field repair and upkeep tasks. Each type gets its own fields, statuses, and rules. Would you like to proceed with the current setup, or would you like to change anything?',
+  'Type basics':
+    'A ticket type defines the category and configuration for a specific kind of work order. For example, "Maintenance Request" covers field repair and upkeep tasks. Each type gets its own fields, statuses, forms, permissions, and notifications. Would you like to proceed?',
   Fields:
-    'Fields are the data points captured on each ticket. I\'ve selected 9 fields based on typical maintenance workflows — things like site name, priority, assignee, and equipment type. You can add custom fields later too. Click Continue when you\'re happy with the selection.',
+    'Fields are the data points captured on each ticket. I\'ve selected 9 fields based on typical maintenance workflows — things like site name, priority, assignee, and equipment type. You can upload an Excel checklist or describe fields in plain English. Click Continue when ready.',
+  Forms:
+    'Forms define dynamic behaviour — conditions control which fields appear based on other values, and validations enforce data quality before submission. I auto-detect patterns from field names and types.',
+  Conditions:
+    'Conditions control show/hide logic. For example, selecting "Antenna" as equipment type reveals antenna diagnostic fields. These rules run locally on the device — no server round-trip needed.',
+  Validations:
+    'Validations ensure data quality. Non-negative costs, required descriptions, valid GPS format, and cross-field checks like cost vs. budget limits. Field workers see real-time feedback as they fill the form.',
+  Workflow:
+    'Workflow defines the ticket lifecycle — statuses and the transition rules between them. SLA timers, gating rules, and role restrictions are all configured here.',
   Statuses:
-    'Statuses define the lifecycle of a ticket — from creation to completion. The workflow I\'ve set up moves tickets through Open → In Progress → Pending Review → Completed, with On Hold and Cancelled as alternate paths. Each transition can have rules attached to it.',
-  Rules:
-    'Rules control who can do what. Right now, technicians can create and view tickets but not edit or delete them. Cost estimate is hidden from technicians, and the equipment section locks once a ticket is completed. These rules ensure data integrity and proper access control.',
-  Corrections:
-    'I caught a potential conflict with your visibility rules and resolved it. Both Technician and Viewer roles now have Cost estimate hidden across all statuses. This prevents accidental data exposure while keeping the rules clean and maintainable.',
+    'Statuses define the lifecycle stages. The workflow moves tickets through Open → In Progress → Pending Review → Completed, with On Hold and Cancelled as alternate paths.',
+  Transitions:
+    'Transitions control who can move tickets between statuses. Gating rules ensure required fields are filled before submission. Only Supervisors can close tickets.',
+  Permissions:
+    'Permissions control who can do what. Access is role-based with scoping (own, group, all). Field visibility and section control ensure each role sees exactly what they need.',
+  'Access Control':
+    'Access control defines create, view, edit, delete permissions per role. Field Engineers see only their own tickets; Supervisors see their group; Regional Managers see everything.',
+  'Field Visibility':
+    'Field visibility hides sensitive data from specific roles. Cost estimate is hidden from 3 roles. GPS coordinates become read-only after submission.',
+  'Section Control':
+    'Section control locks or hides entire form sections at certain statuses. Equipment details lock at Completed. All sections lock at Cancelled.',
   Notifications:
-    'Notifications keep your team informed at critical workflow transitions. Supervisors get alerted when tickets need review, and creators get notified when their tickets are completed. You can add more notification rules or change channels (email, in-app, push) anytime.',
-  Review:
-    'Everything is configured and published! Your Maintenance Request type has 9 fields, 6 statuses, 7 rules, and 2 notification triggers. Your team can start creating tickets immediately. You can always come back to modify the configuration later.',
+    'Notifications auto-generate from workflow transitions. Supervisors get alerted at Pending Review, creators at Completed, and recurring reminders fire for QC Review stalls. You don\'t write templates — the system generates them.',
+  'Review & Publish':
+    'Everything is configured! Your Maintenance Request type has 9 fields, 6 statuses, 9 form rules, 2 transitions, 4 permissions, and 3 notifications. Changes can be made anytime — just tell me what to update.',
 };
 
 // ---------------------------------------------------------------------------
@@ -319,20 +371,23 @@ const CONTEXTUAL_RESPONSES: Record<string, string> = {
 
 let generatedTypeId = 0;
 
-function buildIntentCreateQueue(userText: string): QueueItem[] {
+function buildIntentCreateQueue(userText: string, actionType: 'create' | 'update' | 'delete' | 'read' = 'create'): QueueItem[] {
   const q: QueueItem[] = [];
   const typeName = extractTicketTypeName(userText);
   const description = extractDescription(userText);
   generatedTypeId += 1;
   const typeId = `TT-${String(generatedTypeId).padStart(5, '0')}`;
+  const isUpdate = actionType === 'update';
+  const actionLabel = isUpdate ? 'Update' : 'Create';
+  const actionLabelLower = isUpdate ? 'update' : 'create';
 
   // Thinking
   q.push({
-    event: { type: 'thinking' as const, content: `The user wants to create a ticket type.\nAnalyzing: "${userText}"` },
+    event: { type: 'thinking' as const, content: `The user wants to ${actionLabelLower} a ticket type.\nAnalyzing: "${userText}"` },
     delayMs: 400,
   });
   q.push({
-    event: { type: 'thinking' as const, content: `The user wants to create a ticket type.\nAnalyzing: "${userText}"\nExtracted name: "${typeName}"\nCategory: Operations\nI'll create this and ask for confirmation.` },
+    event: { type: 'thinking' as const, content: `The user wants to ${actionLabelLower} a ticket type.\nAnalyzing: "${userText}"\nExtracted name: "${typeName}"\nCategory: Operations\nI'll ${actionLabelLower} this and ask for confirmation.` },
     delayMs: 350,
   });
 
@@ -350,20 +405,22 @@ function buildIntentCreateQueue(userText: string): QueueItem[] {
     delayMs: 500,
   });
   q.push({
-    event: { type: 'status' as const, label: 'Creating ticket type' },
+    event: { type: 'status' as const, label: `${actionLabel === 'Update' ? 'Updating' : 'Creating'} ticket type` },
     delayMs: 300,
   });
   q.push({
-    event: { type: 'tool_call_start' as const, name: 'create_ticket_type', text: 'Creating ticket type\u2026' },
+    event: { type: 'tool_call_start' as const, name: `${actionLabelLower}_ticket_type`, text: `${actionLabel === 'Update' ? 'Updating' : 'Creating'} ticket type\u2026` },
     delayMs: 200,
   });
   q.push({
-    event: { type: 'tool_call_done' as const, name: 'create_ticket_type' },
+    event: { type: 'tool_call_done' as const, name: `${actionLabelLower}_ticket_type` },
     delayMs: 600,
   });
 
   // Response text
-  const response = `I\u2019ve created the ticket type based on your description. Here\u2019s what I\u2019ve set up:`;
+  const response = isUpdate
+    ? `I\u2019ve prepared the updates for the ticket type. Here\u2019s what I\u2019ll change:`
+    : `I\u2019ve created the ticket type based on your description. Here\u2019s what I\u2019ve set up:`;
   const tokens = tokensFrom(response);
   if (tokens.length > 0) tokens[0].delayMs = 300;
   q.push(...tokens);
@@ -375,7 +432,7 @@ function buildIntentCreateQueue(userText: string): QueueItem[] {
       type: 'card_reveal' as const,
       msg: {
         type: 'confirmation',
-        title: 'Create ticket type',
+        title: `${actionLabel} ticket type`,
         detail: `<b>Name:</b> ${typeName}<br/><b>Category:</b> Operations<br/><b>Description:</b> ${description}`,
         confirmed: false,
       },
@@ -383,12 +440,12 @@ function buildIntentCreateQueue(userText: string): QueueItem[] {
     delayMs: 400,
   });
 
-  // Action buttons: Confirm / Edit
+  // Action buttons
   q.push({
     event: {
       type: 'action_buttons' as const,
       actions: [
-        { label: 'Yes, create it', value: `confirm_create:${typeName}:${description}:${typeId}` },
+        { label: `Yes, ${actionLabelLower} it`, value: `confirm_create:${typeName}:${description}:${typeId}` },
         { label: 'No, let me change it', value: 'edit_create' },
       ],
     },
@@ -401,10 +458,159 @@ function buildIntentCreateQueue(userText: string): QueueItem[] {
 }
 
 // ---------------------------------------------------------------------------
-// Generic user response (non-Intent steps)
+// Cross-step detection — detect what the user wants to modify
 // ---------------------------------------------------------------------------
 
-function buildUserResponseQueue(userText: string, stepLabel: string): QueueItem[] {
+interface DetectedAction {
+  actionType: 'create' | 'update' | 'delete' | 'read';
+  target: string; // step label: Fields, Statuses, Rules, etc.
+  detail: string; // what specifically
+}
+
+const FIELD_WORDS = /\b(fields?|columns?|attributes?|properties?|gps|sla|serial|vendor|cost|equipment|priority|assignee|due\s*date|site\s*name|description)\b/i;
+const STATUS_WORDS = /\b(status(?:es)?|workflow|open|closed|in\s*progress|pending|on\s*hold|completed|cancelled)\b/i;
+const RULE_WORDS = /\b(rules?|permissions?|rbac|access|visibility|lock|restrict|technician|supervisor|admin)\b/i;
+const NOTIF_WORDS = /\b(notif(?:ication)?s?|alerts?|email|in-app|push|channels?|triggers?)\b/i;
+const ADD_WORDS = /\b(add|include|append|insert|new|more|also|extra)\b/i;
+const REMOVE_WORDS = /\b(remove|delete|drop|exclude|get\s*rid|take\s*out)\b/i;
+const CHANGE_WORDS = /\b(change|update|modify|edit|rename|replace|set|make|adjust|switch)\b/i;
+
+function detectCrossStepAction(userText: string): DetectedAction | null {
+  const lower = userText.toLowerCase();
+  const hasAdd = ADD_WORDS.test(lower);
+  const hasRemove = REMOVE_WORDS.test(lower);
+  const hasChange = CHANGE_WORDS.test(lower);
+  const actionType: 'create' | 'update' | 'delete' = hasRemove ? 'delete' : hasAdd ? 'create' : hasChange ? 'update' : 'update';
+
+  if (FIELD_WORDS.test(lower)) {
+    const fieldMatch = lower.match(/\b(gps|sla|serial|vendor|cost|equipment|priority|assignee|due\s*date|site\s*name|description|region|photos?|contract)\b/i);
+    return { actionType, target: 'Fields', detail: fieldMatch ? fieldMatch[0] : 'fields' };
+  }
+  if (STATUS_WORDS.test(lower)) {
+    const statusMatch = lower.match(/\b(open|closed|in\s*progress|pending|on\s*hold|completed|cancelled)\b/i);
+    return { actionType, target: 'Workflow', detail: statusMatch ? statusMatch[0] : 'statuses' };
+  }
+  if (RULE_WORDS.test(lower)) {
+    return { actionType, target: 'Permissions', detail: 'rules' };
+  }
+  if (NOTIF_WORDS.test(lower)) {
+    return { actionType, target: 'Notifications', detail: 'notifications' };
+  }
+
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Cross-step action responses
+// ---------------------------------------------------------------------------
+
+const CROSS_STEP_RESPONSES: Record<string, Record<string, string>> = {
+  Fields: {
+    create: 'Done! I\u2019ve added the field to your configuration. The fields list has been updated. You can see the changes in the right panel once you reach the Fields step. For now, let\u2019s continue with the current step.',
+    update: 'Done! I\u2019ve updated the field configuration. The changes will be reflected when you review the Fields step. Let\u2019s continue with what we were working on.',
+    delete: 'Done! I\u2019ve removed the field from your configuration. The updated fields list will show when you reach the Fields step. Let\u2019s continue here.',
+  },
+  Statuses: {
+    create: 'Done! I\u2019ve added the new status to the workflow. You\u2019ll see it in the Statuses configuration. Let\u2019s continue with the current step.',
+    update: 'Done! I\u2019ve updated the status configuration. The changes are saved and will be reflected in the workflow. Let\u2019s continue.',
+    delete: 'Done! I\u2019ve removed the status from the workflow. The remaining statuses have been adjusted. Let\u2019s continue.',
+  },
+  Rules: {
+    create: 'Done! I\u2019ve added the new rule. It will be applied when the ticket type is published. Let\u2019s continue with the current step.',
+    update: 'Done! I\u2019ve updated the rule. The changes are saved. Let\u2019s continue.',
+    delete: 'Done! I\u2019ve removed the rule. The remaining rules are still active. Let\u2019s continue.',
+  },
+  Notifications: {
+    create: 'Done! I\u2019ve added the notification rule. Your team will be alerted at the configured trigger. Let\u2019s continue.',
+    update: 'Done! I\u2019ve updated the notification settings. Let\u2019s continue with the current step.',
+    delete: 'Done! I\u2019ve removed the notification rule. Let\u2019s continue.',
+  },
+};
+
+function buildCrossStepQueue(userText: string, action: DetectedAction): QueueItem[] {
+  const q: QueueItem[] = [];
+  const toolName = `manage_${action.target.toLowerCase()}`;
+
+  // Emit action metadata so the hook can update performingAction
+  q.push({
+    event: { type: 'action_meta' as const, meta: { actionType: action.actionType, target: action.target, detail: action.detail } },
+    delayMs: 0,
+  });
+
+  // Thinking
+  q.push({
+    event: { type: 'thinking' as const, content: `The user wants to ${action.actionType} ${action.detail} in ${action.target}.\nThis is a cross-step modification — I can handle it without changing the current step.` },
+    delayMs: 400,
+  });
+  q.push({
+    event: { type: 'thinking' as const, content: `The user wants to ${action.actionType} ${action.detail} in ${action.target}.\nThis is a cross-step modification — I can handle it without changing the current step.\nI'll update the ${action.target} configuration and confirm.` },
+    delayMs: 300,
+  });
+
+  // Tool call
+  q.push({
+    event: { type: 'status' as const, label: `${action.actionType === 'create' ? 'Adding' : action.actionType === 'delete' ? 'Removing' : 'Updating'} ${action.detail}` },
+    delayMs: 300,
+  });
+  q.push({
+    event: { type: 'tool_call_start' as const, name: toolName, text: `${action.actionType === 'create' ? 'Adding' : action.actionType === 'delete' ? 'Removing' : 'Updating'} ${action.detail}\u2026` },
+    delayMs: 200,
+  });
+  q.push({
+    event: { type: 'tool_call_done' as const, name: toolName },
+    delayMs: 600,
+  });
+
+  // Confirmation card
+  const actionLabel = action.actionType === 'create' ? 'Add' : action.actionType === 'delete' ? 'Remove' : 'Update';
+  q.push({
+    event: {
+      type: 'card_reveal' as const,
+      msg: {
+        type: 'confirmation',
+        title: `${actionLabel} ${action.detail}`,
+        detail: `<b>Action:</b> ${actionLabel}<br/><b>Target:</b> ${action.target}<br/><b>Detail:</b> ${action.detail}<br/><b>Scope:</b> Applied without changing current step`,
+        confirmed: true,
+      },
+    },
+    delayMs: 400,
+  });
+
+  // Response
+  const responseMap = CROSS_STEP_RESPONSES[action.target];
+  const response = responseMap?.[action.actionType] ?? `Done! I\u2019ve ${action.actionType}d the ${action.detail} in ${action.target}. Let\u2019s continue with the current step.`;
+
+  const tokens = tokensFrom(response);
+  if (tokens.length > 0) tokens[0].delayMs = 300;
+  q.push(...tokens);
+  q.push({ event: { type: 'msg_done' as const }, delayMs: 50 });
+
+  // Show field chips accordion when updating Fields
+  if (action.target === 'Fields') {
+    q.push({
+      event: {
+        type: 'field_chips' as const,
+        selectedFields: [...SELECTED_FIELDS],
+        availableFields: [...AVAILABLE_FIELDS],
+      },
+      delayMs: 200,
+    });
+  }
+
+  // Restore action meta back to current step context
+  q.push({
+    event: { type: 'action_meta' as const, meta: { actionType: 'create', target: 'restoring', detail: '' } },
+    delayMs: 100,
+  });
+
+  return q;
+}
+
+// ---------------------------------------------------------------------------
+// Generic user response (contextual Q&A, no cross-step action)
+// ---------------------------------------------------------------------------
+
+function buildGenericResponseQueue(userText: string, stepLabel: string): QueueItem[] {
   const q: QueueItem[] = [];
 
   q.push({
@@ -431,15 +637,28 @@ function buildUserResponseQueue(userText: string, stepLabel: string): QueueItem[
   return q;
 }
 
+// ---------------------------------------------------------------------------
+// Smart user response — detects cross-step actions or falls back to generic
+// ---------------------------------------------------------------------------
+
+function buildUserResponseQueue(userText: string, stepLabel: string): QueueItem[] {
+  const crossAction = detectCrossStepAction(userText);
+  if (crossAction) {
+    return buildCrossStepQueue(userText, crossAction);
+  }
+  return buildGenericResponseQueue(userText, stepLabel);
+}
+
 export function runUserResponse(
   userText: string,
   stepLabel: string,
+  actionType: 'create' | 'update' | 'delete' | 'read',
   onEvent: (evt: WizardStreamEvent) => void,
   onComplete: () => void,
 ): { cancel: () => void } {
-  // Intent step: create flow
-  const queue = stepLabel === 'Intent'
-    ? buildIntentCreateQueue(userText)
+  // Intent step: create/update flow
+  const queue = stepLabel === 'Type basics'
+    ? buildIntentCreateQueue(userText, actionType)
     : buildUserResponseQueue(userText, stepLabel);
 
   return dispatchQueue(queue, onEvent, onComplete);

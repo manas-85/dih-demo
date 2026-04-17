@@ -8,7 +8,7 @@ interface NavInfoProps {
 }
 
 const NavInfo: FC<NavInfoProps> = ({ title = 'AI Wizard', subTitle }) => (
-  <Stack direction="column" alignItems="center">
+  <Stack direction="column">
     <Typography variant="h5" color="text.primary" textTransform="capitalize">
       {title}
     </Typography>

@@ -1,0 +1,149 @@
+/**
+ * Orchestrator API Service
+ * Handles SSE streaming for the AI orchestrator chat endpoint.
+ * Uses @microsoft/fetch-event-source for robust SSE parsing.
+ */
+
+import { fetchEventSource } from '@microsoft/fetch-event-source';
+
+export interface OrchestratorSSEEvent {
+  event: string;
+  data: unknown;
+}
+
+export interface StreamChatParams {
+  message: string;
+  conversationId: string | null;
+  accessToken: string;
+  refreshToken: string | null;
+  mode?: 'chat' | 'wizard';
+}
+
+/** RFC 7807 error shape returned by the backend for non-SSE HTTP errors. */
+interface ProblemDetail {
+  type?: string;
+  title?: string;
+  status?: number;
+  detail?: string;
+  instance?: string;
+}
+
+// ---------------------------------------------------------------------------
+// API class
+// ---------------------------------------------------------------------------
+
+/** Timeout for the initial HTTP connection — mirrors the API_TIMEOUT env var used by the axios client. */
+const CONNECTION_TIMEOUT_MS = parseInt(process.env.API_TIMEOUT ?? '30000', 10);
+
+class OrchestratorApi {
+  getBaseUrl(): string {
+    return process.env.NEXT_PUBLIC_ORCHESTRATOR_URL ?? 'http://localhost:8000';
+  }
+
+  /**
+   * POST /chat — streams SSE events back.
+   * Fires onEvent for each parsed SSE frame.
+   *
+   * A 30s timeout applies to the initial connection (getting response headers).
+   * The stream reading itself is not time-limited — complex tool chains can
+   * legitimately take longer than 30s once streaming begins.
+   *
+   * Rejects if a non-SSE HTTP error occurs before streaming starts.
+   */
+  async streamChat(
+    params: StreamChatParams,
+    onEvent: (evt: OrchestratorSSEEvent) => void,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const { message, conversationId, accessToken, refreshToken, mode } = params;
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+      'X-Correlation-ID': crypto.randomUUID(),
+    };
+    if (refreshToken) {
+      headers['X-Refresh-Token'] = refreshToken;
+    }
+
+    // Build a combined abort controller: fires on user cancel OR 30s connection timeout.
+    const connectController = new AbortController();
+
+    const timeoutId = setTimeout(
+      () => connectController.abort(new DOMException('Connection timed out after 30s', 'TimeoutError')),
+      CONNECTION_TIMEOUT_MS,
+    );
+
+    const onCallerAbort = () => connectController.abort(signal.reason);
+    if (signal.aborted) {
+      connectController.abort(signal.reason);
+    } else {
+      signal.addEventListener('abort', onCallerAbort, { once: true });
+    }
+
+    try {
+      await fetchEventSource(`${this.getBaseUrl()}/chat`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ conversation_id: conversationId, message, mode: mode ?? 'chat' }),
+        signal: connectController.signal,
+        openWhenHidden: true,
+
+        async onopen(response) {
+          // Clear the connection timeout once headers arrive.
+          clearTimeout(timeoutId);
+          signal.removeEventListener('abort', onCallerAbort);
+
+          if (response.ok) return;
+
+          // Non-2xx: parse RFC 7807 error body and throw.
+          let problem: ProblemDetail = {};
+          try {
+            problem = (await response.json()) as ProblemDetail;
+          } catch {
+            // ignore parse failure
+          }
+
+          const fallback = problem.detail ?? problem.title;
+          switch (response.status) {
+            case 401:
+              throw new Error(fallback ?? 'Authentication failed — please sign in again');
+            case 409:
+              throw new Error(fallback ?? 'Conversation conflict — this conversation is active elsewhere');
+            case 429:
+              throw new Error(fallback ?? `Rate limited — retry after ${response.headers.get('Retry-After') ?? '?'}s`);
+            case 503:
+              throw new Error(fallback ?? 'The AI service is temporarily unavailable — please try again shortly');
+            default:
+              throw new Error(fallback ?? `HTTP ${response.status}`);
+          }
+        },
+
+        onmessage(ev) {
+          if (!ev.event || !ev.data) return;
+          try {
+            onEvent({ event: ev.event, data: JSON.parse(ev.data) });
+          } catch {
+            console.warn('[orchestrator] Failed to parse SSE event data:', ev.data);
+          }
+        },
+
+        onerror(err) {
+          // Re-throw to stop the stream — fetchEventSource retries by default otherwise.
+          throw err;
+        },
+      });
+    } catch (err) {
+      // Surface a clear message when the 30s timeout fires.
+      if (connectController.signal.aborted && !signal.aborted) {
+        throw new Error('Connection timed out after 30s');
+      }
+      throw err;
+    } finally {
+      clearTimeout(timeoutId);
+      signal.removeEventListener('abort', onCallerAbort);
+    }
+  }
+}
+
+export const orchestratorApi = new OrchestratorApi();

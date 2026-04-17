@@ -93,6 +93,7 @@ export const paths = {
       fleet: '/dashboard/logistics/fleet',
     },
     mail: '/dashboard/mail',
+    orchestrator:'/dashboard/orchestrator',
     aiAugment: '/dashboard/ai-augment',
     aiPlatform: '/dashboard/ai-platform',
     augmentInsight: '/dashboard/augment-insight',
@@ -334,6 +335,9 @@ export const paths = {
       ticketFieldSetup: {
         index: '/dashboard/ticket-types/ticket-field-setup',
       },
+    },
+    aiWizard: {
+      index: '/dashboard/ticket-types/ai-wizard',
     },
     aiPage: {
       index: '/dashboard/ai-page',

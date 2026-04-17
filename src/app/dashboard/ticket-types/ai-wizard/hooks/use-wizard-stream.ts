@@ -2,6 +2,7 @@
 
 import { useState, useRef, useCallback } from 'react';
 import type { WizardMsg, ActionButton } from '../utils/wizard-data';
+import type { PerformingAction } from '../components/wizard-context-panel';
 import { runWizardStep, runUserResponse, runConfirmCreateResponse, runEditCreateResponse, type WizardStreamEvent } from '../utils/wizard-stream';
 
 // ---------------------------------------------------------------------------
@@ -27,6 +28,8 @@ export interface RenderedMsg {
   isStreaming?: boolean;
   stepLabel?: string;
   stepNumber?: number;
+  /** Field chips accordion data. */
+  fieldChips?: { selectedFields: string[]; availableFields: string[] };
   /** Action buttons for choice prompts. */
   actions?: ActionButton[];
   /** Whether action buttons have been clicked (disable after selection). */
@@ -41,16 +44,21 @@ export function useWizardStream() {
   const [renderedMsgs, setRenderedMsgs] = useState<RenderedMsg[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [isStepComplete, setIsStepComplete] = useState(false);
+  const [performingAction, setPerformingAction] = useState<PerformingAction | null>(null);
+  const baseActionRef = useRef<PerformingAction | null>(null);
   const cancelRef = useRef<{ cancel: () => void } | null>(null);
+  /** When true, the next assistant event creates a fresh message instead of updating the last one. */
+  const forceNewAssistantRef = useRef(false);
 
   const upsertAssistant = (
     prev: RenderedMsg[],
     updater: (msg: RenderedMsg) => RenderedMsg,
   ): RenderedMsg[] => {
     const last = prev[prev.length - 1];
-    if (last?.type === 'assistant') {
+    if (last?.type === 'assistant' && !forceNewAssistantRef.current) {
       return [...prev.slice(0, -1), updater(last)];
     }
+    forceNewAssistantRef.current = false;
     return [...prev, updater({ type: 'assistant', text: '', thinking: null, toolCalls: [] })];
   };
 
@@ -147,6 +155,31 @@ export function useWizardStream() {
         });
         break;
       }
+      case 'field_chips': {
+        setRenderedMsgs((prev) =>
+          upsertAssistant(prev, (msg) => ({
+            ...msg,
+            fieldChips: {
+              selectedFields: evt.selectedFields,
+              availableFields: evt.availableFields,
+            },
+          })),
+        );
+        break;
+      }
+      case 'action_meta': {
+        if (evt.meta.target === 'restoring') {
+          // Restore to the base action (before cross-step modification)
+          setPerformingAction(baseActionRef.current);
+        } else {
+          setPerformingAction({
+            type: evt.meta.actionType,
+            target: evt.meta.target,
+            detail: evt.meta.detail,
+          });
+        }
+        break;
+      }
       case 'step_done': {
         setIsStepComplete(true);
         break;
@@ -180,7 +213,9 @@ export function useWizardStream() {
 
     // ---- Confirm create: show success card + step_done ----
     if (value.startsWith('confirm_create:')) {
-      // Also mark the preceding confirmation card as confirmed
+      const parts = value.split(':');
+      const typeName = parts[1] || 'Ticket Type';
+      setPerformingAction((prev) => ({ type: prev?.type ?? 'create', target: 'Ticket Type', detail: typeName }));
       setRenderedMsgs((prev) =>
         prev.map((m) =>
           m.type === 'confirmation' && !m.confirmed
@@ -199,6 +234,7 @@ export function useWizardStream() {
 
     // ---- Edit create: ask user to describe again ----
     if (value === 'edit_create') {
+      setPerformingAction(null);
       const handle = runEditCreateResponse(
         suppressStepDone,
         () => setIsStreaming(false),
@@ -208,6 +244,16 @@ export function useWizardStream() {
     }
 
     // ---- Initial choice: create vs edit ----
+    if (value === 'create') {
+      const action: PerformingAction = { type: 'create', target: 'Ticket Type' };
+      setPerformingAction(action);
+      baseActionRef.current = action;
+    } else if (value === 'edit') {
+      const action: PerformingAction = { type: 'update', target: 'Ticket Type' };
+      setPerformingAction(action);
+      baseActionRef.current = action;
+    }
+
     const responseText = value === 'edit'
       ? 'Which ticket type do you need to edit? Tell me the name or describe it, and I\u2019ll pull up its current configuration so we can make changes together.'
       : 'Describe it in plain language and I\u2019ll set it up for you. For example: "I need a Maintenance Request type for tracking field repair work orders across our telecom sites."';
@@ -225,8 +271,34 @@ export function useWizardStream() {
 
   const playStep = useCallback((messages: WizardMsg[], stepLabel: string) => {
     cancelRef.current?.cancel();
+    forceNewAssistantRef.current = true;
     setIsStreaming(true);
-    setIsStepComplete(false);
+    // Update performing action target to current step
+    setPerformingAction((prev) => {
+      const updated = prev ? { ...prev, target: stepLabel } : prev;
+      baseActionRef.current = updated;
+      return updated;
+    });
+
+    const tokenBufferRef = { current: '' };
+    const handle = runWizardStep(
+      messages, stepLabel,
+      (evt) => handleEvent(evt, tokenBufferRef),
+      () => setIsStreaming(false),
+    );
+    cancelRef.current = handle;
+  }, []);
+
+  /** Clear all messages then play — used when entering a new step or substep. */
+  const clearAndPlayStep = useCallback((messages: WizardMsg[], stepLabel: string) => {
+    cancelRef.current?.cancel();
+    setRenderedMsgs([]);
+    setIsStreaming(true);
+    setPerformingAction((prev) => {
+      const updated = prev ? { ...prev, target: stepLabel } : prev;
+      baseActionRef.current = updated;
+      return updated;
+    });
 
     const tokenBufferRef = { current: '' };
     const handle = runWizardStep(
@@ -262,14 +334,15 @@ export function useWizardStream() {
     // Add user message immediately
     setRenderedMsgs((prev) => [...prev, { type: 'user' as const, text }]);
 
+    const actionType = performingAction?.type ?? 'create';
     const tokenBufferRef = { current: '' };
     const handle = runUserResponse(
-      text, stepLabel,
+      text, stepLabel, actionType,
       (evt) => handleEvent(evt, tokenBufferRef),
       () => setIsStreaming(false),
     );
     cancelRef.current = handle;
-  }, []);
+  }, [performingAction]);
 
   // ---- Stop streaming ------------------------------------------------------
 
@@ -292,10 +365,11 @@ export function useWizardStream() {
     setRenderedMsgs([]);
     setIsStreaming(false);
     setIsStepComplete(false);
+    setPerformingAction(null);
   }, []);
 
   return {
-    renderedMsgs, isStreaming, isStepComplete,
-    playStep, skipToEnd, stopStreaming, resetAll, sendUserMessage, handleActionChoice,
+    renderedMsgs, isStreaming, isStepComplete, performingAction,
+    playStep, clearAndPlayStep, skipToEnd, stopStreaming, resetAll, sendUserMessage, handleActionChoice,
   };
 }

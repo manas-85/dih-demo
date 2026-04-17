@@ -1,14 +1,13 @@
 'use client';
 
-import React, { useEffect, useState, lazy, Suspense } from 'react';
+import React, { useEffect, useState } from 'react';
 import { faEllipsisStrokeVertical, faPlus, faTrash, faDownload, faArrowsRotate } from '@fortawesome/pro-light-svg-icons';
 import { faWandMagicSparkles } from '@fortawesome/pro-regular-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Button, Card, Menu, MenuItem, Typography, IconButton, Skeleton, Table, TableBody, TableRow, TableCell, TextField, Avatar, Snackbar, SnackbarContent, LinearProgress, SvgIcon, alpha, useTheme, useMediaQuery, CircularProgress } from '@mui/material';
+import { Button, Card, Menu, MenuItem, Typography, IconButton, Skeleton, Table, TableBody, TableRow, TableCell, TextField, Avatar, Snackbar, SnackbarContent, LinearProgress, SvgIcon, alpha, useTheme, useMediaQuery } from '@mui/material';
 import { Box, Stack } from '@mui/system';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 
-const WizardLayout = lazy(() => import('../ai-wizard/components/wizard-layout'));
 import { useRouter } from 'next/navigation';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
 import { useGridApiRef } from '@mui/x-data-grid-premium';
@@ -35,7 +34,7 @@ import { formatTimestampForExport, formatLastModifiedDate } from '@/lib/utils/he
 import { createExcelPreProcess, createExcelPostProcess } from '@/lib/utils/excel-export-helpers';
 import { DataGridId } from '@/types/dataGridState';
 import { usePersistentDataGridState } from '@/lib/hooks/use-persistent-data-grid-state';
-import { getHeroGradient } from '@/custom-components/reusable-functions/functions';
+
 
 const Page = () => {
   const theme = useTheme();
@@ -43,7 +42,6 @@ const Page = () => {
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const { showSnackbar } = useUI();
-  const [showWizard, setShowWizard] = useState(false);
   const apiRef = useGridApiRef();
   const loading = useLoadingDelay(1000);
   const [isDialogOpen, setDialogOpen] = React.useState(false);
@@ -722,45 +720,16 @@ const Page = () => {
     <>
       <AdminPermissionGuard>
         <Seo title='Ticket Types' />
-        <Box
+        {/* <Box
           sx={theme => ({
             borderBottom: '1px solid',
             borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
             marginTop: '8px',
           })}
-        ></Box>
+        ></Box> */}
 
-        {/* AI Wizard — takes over the full page area (lazy-loaded) */}
-        {showWizard ? (
-          <Box
-            sx={{
-              height: 'calc(100vh - 90px)',
-              width: '100%',
-              background: getHeroGradient(theme),
-            }}
-          >
-            <Suspense
-              fallback={
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-                  <CircularProgress size={32} />
-                </Box>
-              }
-            >
-              <WizardLayout
-                theme={theme}
-                isMobile={isMobile}
-                onClose={() => setShowWizard(false)}
-                onDone={() => {
-                  setShowWizard(false);
-                  showSnackbar('success', 'Ticket type created successfully!');
-                }}
-              />
-            </Suspense>
-          </Box>
-        ) : (
-          <>
             {/* AI Wizard CTA */}
-            <Box
+            {/* <Box
               sx={{
                 mx: 2,
                 mt: 2,
@@ -816,7 +785,7 @@ const Page = () => {
                     style={{ fontSize: 13 }}
                   />
                 }
-                onClick={() => setShowWizard(true)}
+                onClick={() => router.push('/dashboard/ticket-types/ai-wizard')}
                 sx={{
                   fontSize: 13,
                   fontWeight: 600,
@@ -833,7 +802,7 @@ const Page = () => {
               >
                 Launch Wizard
               </Button>
-            </Box>
+            </Box> */}
 
             <Card
               sx={{
@@ -912,7 +881,7 @@ const Page = () => {
                       showInviteButton: true,
                       inviteButtonIcon: faWandMagicSparkles,
                       inviteButtonText: 'Create with orchestrator',
-                      onInviteButtonClick: () => setShowWizard(true),
+                      onInviteButtonClick: () => router.push('/dashboard/ticket-types/ai-wizard'),
                       onCreateButtonClick: () => {
                         setTypeNameError('');
                         setCreateDrawer(true);
@@ -1009,8 +978,6 @@ const Page = () => {
                 />
               </div>
             </Card>
-          </>
-        )}
         <Menu
           id='project-menu'
           anchorEl={anchorProjectBtn}

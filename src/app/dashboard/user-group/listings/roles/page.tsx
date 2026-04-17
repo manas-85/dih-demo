@@ -9,6 +9,7 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Skeleton from '@mui/material/Skeleton';
 import Tooltip from '@mui/material/Tooltip';
+import Fade from '@mui/material/Fade';
 import Typography from '@mui/material/Typography';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GridColDef, GridDensity, GridRenderCellParams, useGridApiRef } from '@mui/x-data-grid-pro';
@@ -23,7 +24,6 @@ import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro
 import {
   StyledDataGrid,
   CustomNoResultOverlay,
-  CustomNoRowsOverlay,
   formatCustomCompleteDate,
   formatCustomTime,
   formatExportTimestamp,
@@ -34,6 +34,8 @@ import RoleDetailDrawer, { RoleDetailDrawerRef } from 'src/sections/dashboard/ro
 import { rolesApi } from 'src/app/api/roles';
 import { RoleDTO } from '@/types/role';
 import useDateTimeFormats from '@/custom-hooks/useDateTimeFormats';
+import { RoleStatsWidgets } from '@/sections/dashboard/roles/role-stats-widgets';
+import { RoleEmptyState } from '@/sections/dashboard/roles/role-empty-state';
 
 /**
  * Module: Roles Listing Page
@@ -472,9 +474,14 @@ const Page = () => {
   // ── Render ────────────────────────────────────────────────
   return (
     <AdminPermissionGuard>
-      <Card sx={{ minHeight: 'calc(100vh - 142px)' }}>
-        <div style={{ height: 'calc(100vh - 142px)' }}>
-          <StyledDataGrid
+      <RoleStatsWidgets
+        roles={roles}
+        isLoading={isLoading}
+      />
+      <Fade in={!isLoading} timeout={400}>
+        <Card sx={{ minHeight: 'calc(100vh - 242px)' }}>
+          <div style={{ height: 'calc(100vh - 242px)' }}>
+            <StyledDataGrid
             apiRef={apiRef}
             rows={roles}
             columns={columns}
@@ -499,7 +506,7 @@ const Page = () => {
             disableVirtualization
             slots={{
               toolbar: CustomToolbar,
-              noRowsOverlay: CustomNoRowsOverlay,
+              noRowsOverlay: () => <RoleEmptyState onCreateClick={handleCreateButtonClick} />,
               noResultsOverlay: CustomNoResultOverlay,
             }}
             slotProps={{
@@ -534,8 +541,9 @@ const Page = () => {
             }}
             onRowSelectionModelChange={handleRowSelectionModelChange}
           />
-        </div>
-      </Card>
+          </div>
+        </Card>
+      </Fade>
 
       {/* ── Contextual Menus ─────────────────────────────────── */}
       <Menu id='role-menu' anchorEl={anchorRoleMenu} open={openRoleMenu} onClose={handleClose} MenuListProps={{ 'aria-labelledby': 'role-menu' }}>

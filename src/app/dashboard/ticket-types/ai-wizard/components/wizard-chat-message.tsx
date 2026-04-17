@@ -158,6 +158,115 @@ const StatusIndicator: React.FC<{ label: string; theme: Theme }> = ({
 );
 
 // ---------------------------------------------------------------------------
+// FieldChipsAccordion — collapsible field chips display
+// ---------------------------------------------------------------------------
+
+const FieldChipsAccordion: React.FC<{
+  selectedFields: string[];
+  availableFields: string[];
+  theme: Theme;
+}> = ({ selectedFields, availableFields, theme }) => {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <Box>
+      <Box
+        onClick={() => setExpanded((p) => !p)}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          px: 2,
+          py: 1,
+          cursor: 'pointer',
+          borderTop: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+          '&:hover': { background: alpha(theme.palette.action.hover, 0.04) },
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <FontAwesomeIcon
+            icon={faGear as IconProp}
+            style={{ fontSize: 14, color: theme.palette.primary.main }}
+          />
+          <Typography
+            variant="body2"
+            sx={{ fontSize: 14, fontWeight: 600, color: 'primary.main' }}
+          >
+            Updated fields ({selectedFields.length})
+          </Typography>
+        </Box>
+        <FontAwesomeIcon
+          icon={faChevronDown as IconProp}
+          style={{
+            fontSize: 12,
+            color: theme.palette.text.disabled,
+            transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
+            transition: 'transform 0.2s ease',
+          }}
+        />
+      </Box>
+
+      <Collapse in={expanded}>
+        <Box
+          sx={{
+            mx: 2,
+            my: 1.5,
+            p: 1.5,
+            borderRadius: 1.5,
+            background: alpha(theme.palette.text.primary, 0.03),
+            border: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+          }}
+        >
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+            {selectedFields.map((f) => (
+              <Chip
+                key={f}
+                label={f}
+                size="small"
+                sx={{
+                  height: 26,
+                  fontSize: 12,
+                  fontWeight: 500,
+                  border: `1px solid ${theme.palette.primary.main}`,
+                  color: theme.palette.primary.main,
+                  background: alpha(theme.palette.primary.main, 0.06),
+                }}
+              />
+            ))}
+          </Box>
+          {availableFields.length > 0 && (
+            <>
+              <Typography
+                sx={{ mt: 1.5, fontSize: 12, color: 'text.secondary', fontWeight: 500 }}
+              >
+                Available but not selected:
+              </Typography>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.75 }}>
+                {availableFields.map((f) => (
+                  <Chip
+                    key={f}
+                    label={f}
+                    size="small"
+                    variant="outlined"
+                    sx={{
+                      height: 26,
+                      fontSize: 12,
+                      fontWeight: 500,
+                      borderColor: theme.palette.divider,
+                      color: theme.palette.text.secondary,
+                    }}
+                  />
+                ))}
+              </Box>
+            </>
+          )}
+        </Box>
+      </Collapse>
+    </Box>
+  );
+};
+
+// ---------------------------------------------------------------------------
 // ToolCallRow — matches Orchestrator's tool-call-card.tsx inline style
 // ---------------------------------------------------------------------------
 
@@ -377,6 +486,15 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme, onAct
                     </Button>
                   ))}
                 </Box>
+              )}
+
+              {/* Field chips accordion */}
+              {msg.fieldChips && (
+                <FieldChipsAccordion
+                  selectedFields={msg.fieldChips.selectedFields}
+                  availableFields={msg.fieldChips.availableFields}
+                  theme={theme}
+                />
               )}
 
               {/* Thinking (collapsible) */}

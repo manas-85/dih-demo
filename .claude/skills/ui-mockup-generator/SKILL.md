@@ -22,6 +22,23 @@ User provides a natural language UI request, for example:
 - "Design a dashboard page for role-permission management."
 - "Create an approval panel with filters and a DataGrid."
 
+## Phase 0: Interactive Input Gathering (Mandatory First Step)
+
+**Before doing any research, design, or coding work**, you MUST use the `AskUserQuestion` tool to collect the required inputs via multiple-choice questions. Do NOT proceed to implementation until the user has answered all questions.
+
+If the user has already provided a clear, detailed design prompt in their message (specifying page type, domain, and desired features), you may skip this phase. Otherwise, present the following questions:
+
+1. **Page Type** (`header: "Page Type"`) — "What type of UI do you want to build?"
+   - Options: `Dashboard / Analytics` (KPI cards, charts, activity feeds, and stat summaries), `List / Grid page` (DataGrid with toolbar, filters, pagination, and bulk actions), `Form / Wizard` (multi-step or single-page form with validation and submission flow), `Detail / Settings` (detail view, settings page, or configuration panel with grouped sections).
+
+2. **Domain** (`header: "Domain"`) — "Which domain or module is this for?"
+   - Populate options dynamically by scanning `src/sections/dashboard/` for existing modules. Include a description for each. Limit to 4 options — the user can always pick "Other" to specify a custom domain.
+
+3. **Scope** (`header: "Scope"`) — "How many mockup variations do you want?"
+   - Options: `1 deep mockup (Recommended)` (one thoroughly researched, production-ready implementation), `3 variations` (three distinct iterations with different interaction patterns for comparison).
+
+Only after the user answers all questions should you proceed to the Required Behavior workflow.
+
 ## Required Behavior
 
 For every request:
