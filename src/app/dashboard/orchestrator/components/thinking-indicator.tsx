@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Markdown from 'react-markdown';
 import {
   Box,
   Typography,
@@ -119,17 +120,24 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
             border: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
           }}
         >
-          <Typography
-            variant="body2"
+          <Box
             sx={{
               fontSize: 12,
               color: theme.palette.text.secondary,
-              whiteSpace: 'pre-wrap',
               lineHeight: 1.6,
+              '& p': { m: 0, mb: 1, '&:last-child': { mb: 0 } },
+              '& pre': {
+                p: 1,
+                borderRadius: 1,
+                overflow: 'auto',
+                background: alpha(theme.palette.text.primary, 0.04),
+              },
+              '& code': { fontSize: 11 },
+              '& ul, & ol': { m: 0, pl: 2.5 },
             }}
           >
-            {content}
-          </Typography>
+            <Markdown>{content}</Markdown>
+          </Box>
         </Box>
       </Collapse>
     </Box>
