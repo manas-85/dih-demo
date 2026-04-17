@@ -858,7 +858,7 @@ const WizardContextPanel: React.FC<WizardContextPanelProps> = ({
         )} */}
 
         {/* ---- Context content (only after step chat completes) ---- */}
-        {isStepComplete && (
+        {/* {isStepComplete && (
           <>
             <Box sx={{ px: 2.5, pt: 2, flexShrink: 0 }}>
               <Typography
@@ -893,7 +893,7 @@ const WizardContextPanel: React.FC<WizardContextPanelProps> = ({
               <PanelContent content={panelContent} theme={theme} />
             </Box>
           </>
-        )}
+        )} */}
       </Box>
     </Box>
   );

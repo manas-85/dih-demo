@@ -12,21 +12,18 @@ import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import { alpha } from '@mui/system/colorManipulator';
 import Camera01Icon from '@untitled-ui/icons-react/build/esm/Camera01';
-import { RouterLink } from 'src/components/router-link';
 import ChevronDownIcon from '@untitled-ui/icons-react/build/esm/ChevronDown';
 import { Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, Menu, MenuItem, Select, Skeleton } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import { paths } from 'src/paths';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPenToSquare } from '@fortawesome/pro-regular-svg-icons';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
-import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import { GetUserDetailsResponse, UpdateUserRequest, Workspace, WorkspaceChange } from '@/types/user';
+import { GetUserDetailsResponse, UpdateUserRequest } from '@/types/user';
 import { useUI } from '@/lib/hooks/use-ui';
 import { storageApi } from '@/app/api/storage';
 import { useRouter } from 'next/navigation';
-import Autocomplete from '@mui/material/Autocomplete';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { useUpdateUserDetails, useDeleteUser } from '@/lib/hooks/use-user-details';
 import { USER_DETAILS_MESSAGES } from '@/lib/constants/profile-messages';
@@ -71,7 +68,6 @@ const editableFieldSx = {
 
 interface UserGeneralSettingsProps {
   user?: GetUserDetailsResponse | null;
-  workspaces?: Workspace[];
   loading?: boolean;
   isEdit?: boolean;
   onEditChange?: (isEdit: boolean) => void;
@@ -89,7 +85,6 @@ interface UserGeneralSettingsProps {
  */
 export const UserGeneralSettings = ({
   user,
-  workspaces = [],
   loading = false,
   isEdit = false,
   onEditChange,
@@ -129,16 +124,8 @@ export const UserGeneralSettings = ({
     phoneNo: '',
     roleId: null,
     profilePicture: '',
-    workspaces: [],
     isSystemAdmin: false,
   };
-  const selectedWorkspaceIds = (formData.workspaces as number[]) || [];
-  const workspaceById = useMemo(() => new Map(workspaces.map(workspace => [workspace.id, workspace])), [workspaces]);
-  const selectedWorkspaceIdSet = useMemo(() => new Set(selectedWorkspaceIds), [selectedWorkspaceIds]);
-  const selectedWorkspaceOptions = useMemo(
-    () => workspaces.filter(workspace => selectedWorkspaceIdSet.has(workspace.id)),
-    [workspaces, selectedWorkspaceIdSet]
-  );
 
   // ── Menu Actions ───────────────────────────────────────────────────────────
   const handleClose = () => {
@@ -250,17 +237,12 @@ export const UserGeneralSettings = ({
     try {
       setIsSaving(true);
 
-      // Calculate workspace changes (only if current user is system admin)
-      const workspaceChanges = isCurrentUserSystemAdmin ? getWorkspaceChanges() : [];
-
-      // Prepare update data - exclude workspaces and isSystemAdmin from formData if not system admin
-      const { workspaces, isSystemAdmin, ...otherFormData } = formData;
+      // Prepare update data - exclude isSystemAdmin from formData if not system admin
+      const { isSystemAdmin, ...otherFormData } = formData;
       const updateData = {
         ...otherFormData,
         // Backend expects a normalized phone token; strip common formatting chars to avoid validation mismatches.
         phoneNo: otherFormData.phoneNo ? otherFormData.phoneNo.replace(/[\s\(\)\-]/g, '') : otherFormData.phoneNo,
-        // Only include workspace changes if current user is system admin
-        ...(isCurrentUserSystemAdmin && workspaceChanges.length > 0 && { workspaces: workspaceChanges }),
         // Only include isSystemAdmin if current user is system admin
         ...(isCurrentUserSystemAdmin && { isSystemAdmin }),
       };
@@ -301,7 +283,6 @@ export const UserGeneralSettings = ({
         roleId: user.roleId || null,
         phoneNo: user.phoneNo || '',
         profilePicture: user.profilePicture || '',
-        workspaces: user.workspaces || [],
         isSystemAdmin: user.isSystemAdmin || false,
       });
       // Reset profile picture to original (use cached version if available)
@@ -325,46 +306,11 @@ export const UserGeneralSettings = ({
     });
   };
 
-  const handleWorkspaceChange = (selectedWorkspaces: number[]) => {
-    onFormDataChange?.({
-      ...formData,
-      workspaces: selectedWorkspaces,
-    });
-  };
-
   const handleRoleChange = (event: SelectChangeEvent<string>) => {
     onFormDataChange?.({
       ...formData,
       roleId: event.target.value || null,
     });
-  };
-
-  // Helper function to calculate workspace changes
-  const getWorkspaceChanges = (): WorkspaceChange[] => {
-    if (!user?.workspaces) return [];
-
-    const originalWorkspaces = user.workspaces;
-    const currentWorkspaces = (formData.workspaces as number[]) || [];
-    const originalSet = new Set(originalWorkspaces);
-    const currentSet = new Set(currentWorkspaces);
-
-    const changes: WorkspaceChange[] = [];
-
-    // Find removed workspaces (in original but not in current)
-    originalSet.forEach(workspaceId => {
-      if (!currentSet.has(workspaceId)) {
-        changes.push({ id: workspaceId, isDeleted: true });
-      }
-    });
-
-    // Find added workspaces (in current but not in original)
-    currentSet.forEach(workspaceId => {
-      if (!originalSet.has(workspaceId)) {
-        changes.push({ id: workspaceId, isDeleted: false });
-      }
-    });
-
-    return changes;
   };
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1046,84 +992,8 @@ export const UserGeneralSettings = ({
                           )}
                         </Grid>
 
-                        {/* Workspaces Multi-Select */}
-                        <Grid lg={6} md={12} xs={12}>
-                          {!isEdit && (
-                            <>
-                              {loading ? (
-                                <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '350px' }} />
-                              ) : (
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                  <Typography variant='body2' sx={{ fontWeight: 400, color: 'text.secondary' }}>
-                                    Workspaces
-                                  </Typography>
-                                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, minHeight: 40, alignItems: 'center' }}>
-                                    {user?.workspaces && user.workspaces.length > 0 ? (
-                                      user.workspaces.map(workspaceId => {
-                                        const workspace = workspaceById.get(workspaceId);
-                                        return workspace ? (
-                                          <Chip
-                                            key={workspaceId}
-                                            label={workspace.name}
-                                            size='small'
-                                            variant='outlined'
-                                            sx={{
-                                              borderStyle: 'dashed',
-                                              borderColor: 'neutral.300',
-                                              backgroundColor: 'transparent',
-                                            }}
-                                          />
-                                        ) : null;
-                                      })
-                                    ) : (
-                                      <Typography variant='body2' sx={{ color: 'text.disabled', fontStyle: 'italic' }}>
-                                        No workspaces assigned
-                                      </Typography>
-                                    )}
-                                  </Box>
-                                </Box>
-                              )}
-                            </>
-                          )}
-                          {isEdit && (
-                            <>
-                              {loading ? (
-                                <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '350px' }} />
-                              ) : (
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                  <Autocomplete
-                                    fullWidth
-                                    multiple
-                                    options={workspaces}
-                                    getOptionLabel={option => option.name}
-                                    value={selectedWorkspaceOptions}
-                                    onChange={(event, newValue) => {
-                                      const nextSelectedWorkspaceIds = newValue?.map(workspace => workspace.id) || [];
-                                      handleWorkspaceChange(nextSelectedWorkspaceIds);
-                                    }}
-                                    // Non-admin editors can review assignments but cannot change authorization scope.
-                                    disabled={!isCurrentUserSystemAdmin}
-                                    renderTags={(value, getTagProps) =>
-                                      value.map((option, index) => <Chip variant='outlined' label={option.name} {...getTagProps({ index })} key={option.id} />)
-                                    }
-                                    renderInput={params => (
-                                      <TextField
-                                        {...params}
-                                        label='Workspaces'
-                                        placeholder='Select workspaces'
-                                        // Keep rationale visible in-context so restricted users understand why input is locked.
-                                        helperText={!isCurrentUserSystemAdmin ? 'Only system admins can update workspaces' : undefined}
-                                      />
-                                    )}
-                                  />
-                                </Box>
-                              )}
-                            </>
-                          )}
-                        </Grid>
-
                         {/* System Admin Checkbox */}
-                        <Grid lg={12} md={12} xs={12}>
+                        <Grid lg={6} md={12} xs={12}>
                           {!isEdit && (
                             <>
                               {loading ? (
