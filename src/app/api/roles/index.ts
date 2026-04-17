@@ -9,7 +9,7 @@ class RolesApi {
    * List all roles
    * @returns {Promise<RoleDTO[]>}
    */
-  async getRoles(): Promise<RoleDTO[]> {
+  async getRoles(signal?: AbortSignal): Promise<RoleDTO[]> {
     const environmentPassing = env.api().baseUrl;
     const environmentTimeout = env.config().timeout;
     const apiVersion = env.config().apiVersion;
@@ -20,6 +20,7 @@ class RolesApi {
       axios.get(apiURL, {
         timeout: parseInt(environmentTimeout),
         headers: getHeaders(),
+        signal,
       })
     );
   }
