@@ -248,7 +248,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         }
         case 'error': {
           const errorData = evt.data as ErrorEventData;
-          updateAssistant((msg) => ({ ...msg, error: errorData, isStreaming: false, thinking: null }));
+          const fallback = 'Please contact your administrator or try again in a few minutes.';
+          const errorContent = `**Access Denied**\n\n${errorData.message || fallback}`;
+          updateAssistant((msg) => ({ ...msg, content: errorContent, isStreaming: false, thinking: null }));
           if (errorData.retry_after_seconds && errorData.retry_after_seconds > 0) {
             startRateLimitCountdown(errorData.retry_after_seconds);
           }
@@ -333,12 +335,15 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       setIsStreaming(false);
     },
     onError: (error, variables) => {
-      // Network or auth error before SSE even started — surface it as an error card.
-      const message = error instanceof Error ? error.message : 'Connection failed';
+      // Network or auth error before SSE even started — show as a regular
+      // assistant message instead of an alarming error card.
+      const errMsg = error instanceof Error ? error.message : 'Connection failed';
+      const fallback = 'Please contact your administrator or try again in a few minutes.';
+      const content = `**Access Denied**\n\n${errMsg || fallback}`;
       setMessages((prev) =>
         prev.map((m) =>
           m.isStreaming
-            ? { ...m, isStreaming: false, error: { message }, thinking: null }
+            ? { ...m, isStreaming: false, content, thinking: null }
             : m,
         ),
       );
