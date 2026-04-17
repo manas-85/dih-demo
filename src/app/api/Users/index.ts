@@ -3,7 +3,7 @@ import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
 import { FilterResponseDTO } from '@/types/fiter-shared';
-import { CreateUsersQueueRequest, UserGridResponseDTO, UserStatsWidgetDTO } from '@/types/user';
+import { CreateUsersQueueRequest, UserGridResponseDTO, UserStatsWidgetDTO, UserAccessResponse } from '@/types/user';
 import { CreateUserRequest, CreateUserResponse, GetUserDetailsResponse, UpdateUserRequest, UpdateUserResponse } from '@/types/user';
 
 class UserApi {
@@ -318,6 +318,25 @@ class UserApi {
           headers: getHeaders(),
         }
       )
+    );
+  }
+
+  /**
+   * Get current user's access (role and workspaces)
+   * @returns {Promise<UserAccessResponse>}
+   */
+  async getUserAccess(): Promise<UserAccessResponse> {
+    const environmentPassing = env.api().baseUrl;
+    const environmentTimeout = env.config().timeout;
+    const apiVersion = env.config().apiVersion;
+
+    const apiURL = createMultiOptionAPIString(environmentPassing, 'users', 'me/access', apiVersion);
+
+    return handleApiCall<UserAccessResponse>(() =>
+      axios.get(apiURL, {
+        timeout: parseInt(environmentTimeout),
+        headers: getHeaders(),
+      })
     );
   }
 }

@@ -6,6 +6,7 @@ export interface RoleDTO {
   description: string;
   permissions: string[];
   moduleId: string | null;
+  workspaces: number[];
   createdAt?: string;
   updatedAt?: string;
 }
@@ -15,12 +16,14 @@ export interface CreateRoleRequest {
   description: string;
   permissions: string[];
   moduleId: string | null;
+  workspaces: number[];
 }
 
 export interface UpdateRoleRequest {
   name: string;
   description: string;
   permissions: string[];
+  workspaces: number[];
 }
 
 export interface AssignUsersToRoleRequest {

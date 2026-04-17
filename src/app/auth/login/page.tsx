@@ -48,6 +48,7 @@ import { faEye, faEyeSlash } from '@fortawesome/pro-light-svg-icons';
 import { faHandWave, faXmark } from '@fortawesome/pro-solid-svg-icons';
 import { users } from 'src/app/api/auth/data';
 import { authApi } from 'src/app/api/auth';
+import { userApi } from 'src/app/api/Users';
 import type { User } from 'src/types/user';
 import Fade from '@mui/material/Fade';
 import { ClientInfoList, LoginResponseDTO, LoginResponsePassBy } from '@/types/auth';
@@ -76,7 +77,7 @@ const Page = () => {
   const searchParams = useSearchParams();
   const returnTo = searchParams.get('returnTo');
   const { signIn } = useAuth<AuthContextType>();
-  const { setAuth, setPasswordExpiry } = useAuthActions();
+  const { setAuth, setPasswordExpiry, setWorkspaces } = useAuthActions();
   const { setUser } = useAuthActions();
   const [showWelcomeScreen, setShowWelcomeScreen] = useState(false);
   const [allClientList, setAllClientList] = useState([] as ClientInfoList[]);
@@ -176,7 +177,7 @@ const Page = () => {
                 uiMode: uiMode || 'All',
               };
 
-              setAuth({
+              await setAuth({
                 token: passingJWT,
                 refreshToken: refreshToken || '',
                 expiresAt: new Date(passingJWTExpiry),
@@ -188,6 +189,17 @@ const Page = () => {
 
               // Set password expiry data
               setPasswordExpiry(passwordExpiringSoon, daysUntilPasswordExpiry);
+
+              // Fetch user access (workspaces) - token is now stored after awaiting setAuth
+              userApi.getUserAccess()
+                .then(accessResponse => {
+                  if (accessResponse?.workspaces) {
+                    setWorkspaces(accessResponse.workspaces);
+                  }
+                })
+                .catch(error => {
+                  console.warn('Failed to fetch user access:', error);
+                });
 
               // Download profile picture asynchronously without blocking UI
               if (profilePicture) {
