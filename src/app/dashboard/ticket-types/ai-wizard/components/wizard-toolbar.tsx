@@ -35,6 +35,8 @@ interface WizardToolbarProps {
   onClose?: () => void;
   messagesRemaining?: number | null;
   onResetQuota?: () => void;
+  /** Hide the step chip until the wizard journey has started. */
+  showStepChip?: boolean;
 }
 
 const WizardToolbar: React.FC<WizardToolbarProps> = ({
@@ -49,6 +51,7 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
   onClose,
   messagesRemaining,
   onResetQuota,
+  showStepChip = true,
 }) => {
   const quotaColor =
     messagesRemaining == null
@@ -91,25 +94,27 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
             </IconButton>
           </Tooltip>
         )}
-        <Chip
-          size="small"
-          icon={
-            <FontAwesomeIcon
-              icon={faWandMagicSparkles as IconProp}
-              style={{ fontSize: 14 }}
-            />
-          }
-          label={`Step ${currentStep + 1} of ${totalSteps}: ${stepLabel}`}
-          sx={{
-            height: 32,
-            px: 1,
-            fontSize: 14,
-            fontWeight: 600,
-            background: alpha(theme.palette.primary.main, 0.1),
-            color: theme.palette.primary.main,
-            '& .MuiChip-icon': { color: theme.palette.primary.main },
-          }}
-        />
+        {showStepChip && (
+          <Chip
+            size="small"
+            icon={
+              <FontAwesomeIcon
+                icon={faWandMagicSparkles as IconProp}
+                style={{ fontSize: 14 }}
+              />
+            }
+            label={`Step ${currentStep + 1} of ${totalSteps}: ${stepLabel}`}
+            sx={{
+              height: 32,
+              px: 1,
+              fontSize: 14,
+              fontWeight: 600,
+              background: alpha(theme.palette.primary.main, 0.1),
+              color: theme.palette.primary.main,
+              '& .MuiChip-icon': { color: theme.palette.primary.main },
+            }}
+          />
+        )}
       </Stack>
 
       {/* Right: actions */}
@@ -130,7 +135,7 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
           />
         )}
 
-        <Tooltip title="Reset Request Count">
+        {/* <Tooltip title="Reset Request Count">
           <IconButton
             size="small"
             onClick={onResetQuota}
@@ -147,9 +152,9 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
               style={{ fontSize: 18 }}
             />
           </IconButton>
-        </Tooltip>
+        </Tooltip> */}
 
-        <Tooltip title="Reset wizard">
+        {messagesRemaining != null && (<Tooltip title="Reset wizard">
           <IconButton
             size="small"
             onClick={onReset}
@@ -166,7 +171,7 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
               style={{ fontSize: 18 }}
             />
           </IconButton>
-        </Tooltip>
+        </Tooltip>)}
         {!isMobile && (
           <Tooltip title={isPanelOpen ? 'Hide panel' : 'Show panel'}>
             <IconButton

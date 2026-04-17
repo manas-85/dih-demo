@@ -41,8 +41,8 @@ export interface OrchestratorChatProps {
   initialActions?: InitialAction[];
   /** Content rendered between messages and the prompt input (e.g. navigation buttons). */
   beforeInput?: React.ReactNode;
-  /** Called when the user sends a message or clicks an initial action. */
-  onUserInteract?: () => void;
+  /** Called when the user sends a message or clicks an initial action. Receives the action value when triggered by an initial action button. */
+  onUserInteract?: (actionValue?: string) => void;
   /** Ref exposing sendMessage so parent can programmatically send messages. */
   chatRef?: React.Ref<OrchestratorChatHandle>;
   /** Render a close button in the toolbar when provided. */
@@ -122,7 +122,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     (action: InitialAction) => {
       setInitialActionsUsed(true);
       sendMessage(action.label);
-      onUserInteract?.();
+      onUserInteract?.(action.value);
     },
     [sendMessage, onUserInteract],
   );
