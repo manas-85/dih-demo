@@ -80,7 +80,7 @@ export const WIZARD_STEPS: WizardStep[] = [
     chat: [
       {
         type: 'assistant',
-        text: 'Welcome to the AI-Native ticket type builder. Do you want to create a new ticket type or edit an existing one?',
+        text: 'Do you want to create a new ticket type or edit an existing one?',
         actions: [
           { label: 'Create new ticket type', value: 'create' },
           { label: 'Edit existing ticket type', value: 'edit' },
