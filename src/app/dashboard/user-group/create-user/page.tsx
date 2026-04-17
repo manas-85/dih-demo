@@ -44,23 +44,12 @@ const Page = () => {
     try {
       setIsSubmitting(true);
 
-      // Get workspace array from the form values
-      const selectedWorkspaces = values.workspace;
-
-      // Format workspaces as array of objects with id property
-      let formattedWorkspaces = null;
-      if (selectedWorkspaces && selectedWorkspaces.length > 0) {
-        formattedWorkspaces = selectedWorkspaces.map(workspace => ({ id: workspace.id }));
-      }
-
       const createUserRequest = {
         firstName: values.firstName,
         lastName: values.lastName,
         email: values.email,
-        // isSystemAdmin: values.systemDefined,
         roleId: values.role?.id || null,
         shouldInvite: values.sendInvite,
-        workspaces: formattedWorkspaces,
       };
 
       await userApi.createUser(createUserRequest);
@@ -70,8 +59,8 @@ const Page = () => {
       invalidateUserCount();
 
       if (createAnother) {
-        // Reset form for "Create another" functionality, retaining systemDefined and workspace values
-        formRef.current?.resetForm({ role: true, workspace: true });
+        // Reset form for "Create another" functionality, retaining role value
+        formRef.current?.resetForm({ role: true });
         setCreateAnother(false);
         showSnackbar('success', 'User created successfully. You can create another user.');
       } else {
