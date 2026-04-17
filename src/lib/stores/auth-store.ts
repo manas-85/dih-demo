@@ -37,6 +37,7 @@ interface AuthStore {
   verificationData: VerificationData | null;
   passwordExpiringSoon: boolean;
   daysUntilPasswordExpiry: number | null;
+  workspaces: number[]; // User's workspace access
 
   // Actions
   setAuth: (session: AuthSession) => Promise<void>;
@@ -48,6 +49,7 @@ interface AuthStore {
   clearVerificationData: () => void;
   setPasswordExpiry: (expiringSoon: boolean, daysUntilExpiry: number | null) => void;
   clearPasswordExpiry: () => void;
+  setWorkspaces: (workspaces: number[]) => void;
   initialize: () => Promise<void>;
   getRefreshToken: () => Promise<string | null>;
 
@@ -71,6 +73,7 @@ export const useAuthStore = create<AuthStore>()(
         verificationData: null,
         passwordExpiringSoon: false,
         daysUntilPasswordExpiry: null,
+        workspaces: [],
 
         // Actions
         setAuth: async session => {
@@ -129,6 +132,7 @@ export const useAuthStore = create<AuthStore>()(
               verificationData: null,
               passwordExpiringSoon: false,
               daysUntilPasswordExpiry: null,
+              workspaces: [],
             },
             false,
             'clearAuth'
@@ -187,6 +191,10 @@ export const useAuthStore = create<AuthStore>()(
           );
         },
 
+        setWorkspaces: (workspaces) => {
+          set({ workspaces }, false, 'setWorkspaces');
+        },
+
         initialize: async () => {
           // With persist middleware, state is automatically restored from localStorage
           // We just need to start the token refresh service if we have valid auth data
@@ -238,6 +246,7 @@ export const useAuthStore = create<AuthStore>()(
           verificationData: state.verificationData,
           passwordExpiringSoon: state.passwordExpiringSoon,
           daysUntilPasswordExpiry: state.daysUntilPasswordExpiry,
+          workspaces: state.workspaces,
         }),
         // Custom storage to handle Date objects properly
         storage: {
@@ -298,6 +307,7 @@ export const useAuth = () =>
       token: state.token,
       expiresAt: state.expiresAt,
       sessionExpiry: state.sessionExpiry,
+      workspaces: state.workspaces,
     }))
   );
 
@@ -313,6 +323,7 @@ export const useAuthActions = () =>
       clearVerificationData: state.clearVerificationData,
       setPasswordExpiry: state.setPasswordExpiry,
       clearPasswordExpiry: state.clearPasswordExpiry,
+      setWorkspaces: state.setWorkspaces,
       initialize: state.initialize,
       getRefreshToken: state.getRefreshToken,
     }))
