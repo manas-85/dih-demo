@@ -154,7 +154,7 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
           </IconButton>
         </Tooltip> */}
 
-        {messagesRemaining != null && (<Tooltip title="Reset wizard">
+        <Tooltip title="Reset wizard">
           <IconButton
             size="small"
             onClick={onReset}
@@ -171,7 +171,7 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
               style={{ fontSize: 18 }}
             />
           </IconButton>
-        </Tooltip>)}
+        </Tooltip>
         {!isMobile && (
           <Tooltip title={isPanelOpen ? 'Hide panel' : 'Show panel'}>
             <IconButton
