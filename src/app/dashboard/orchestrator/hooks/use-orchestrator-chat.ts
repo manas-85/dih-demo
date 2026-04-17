@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/stores/auth-store';
-import { orchestratorApi } from '@/app/api/orchestrator';
+import { orchestratorApi, OrchestratorHttpError } from '@/app/api/orchestrator';
 import type { OrchestratorSSEEvent } from '@/app/api/orchestrator';
 import type {
   ChatMessage,
@@ -248,11 +248,20 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         }
         case 'error': {
           const errorData = evt.data as ErrorEventData;
-          const fallback = 'Please contact your administrator or try again in a few minutes.';
-          const errorContent = `**Access Denied**\n\n${errorData.message || fallback}`;
-          updateAssistant((msg) => ({ ...msg, content: errorContent, isStreaming: false, thinking: null }));
-          if (errorData.retry_after_seconds && errorData.retry_after_seconds > 0) {
-            startRateLimitCountdown(errorData.retry_after_seconds);
+          const isRateLimit = (errorData.retry_after_seconds ?? 0) > 0;
+          if (isRateLimit) {
+            // Rate limit → render as regular assistant bubble, not error card
+            const fallback = 'Please contact your administrator or try again in a few minutes.';
+            updateAssistant((msg) => ({
+              ...msg,
+              content: `**Access Denied**\n\n${errorData.message || fallback}`,
+              isStreaming: false,
+              thinking: null,
+            }));
+            startRateLimitCountdown(errorData.retry_after_seconds!);
+          } else {
+            // All other SSE errors → keep as error card
+            updateAssistant((msg) => ({ ...msg, error: errorData, isStreaming: false, thinking: null }));
           }
           if (errorData.messages_remaining != null) {
             setMessagesRemaining(errorData.messages_remaining);
@@ -335,18 +344,29 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       setIsStreaming(false);
     },
     onError: (error, variables) => {
-      // Network or auth error before SSE even started — show as a regular
-      // assistant message instead of an alarming error card.
-      const errMsg = error instanceof Error ? error.message : 'Connection failed';
-      const fallback = 'Please contact your administrator or try again in a few minutes.';
-      const content = `**Access Denied**\n\n${errMsg || fallback}`;
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.isStreaming
-            ? { ...m, isStreaming: false, content, thinking: null }
-            : m,
-        ),
-      );
+      const isRateLimit = error instanceof OrchestratorHttpError && error.statusCode === 429;
+      if (isRateLimit) {
+        // Rate limit (429) → render as regular assistant bubble, not error card
+        const fallback = 'Please contact your administrator or try again in a few minutes.';
+        const content = `**Access Denied**\n\n${error.message || fallback}`;
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.isStreaming
+              ? { ...m, isStreaming: false, content, thinking: null }
+              : m,
+          ),
+        );
+      } else {
+        // All other errors → keep as error card
+        const message = error instanceof Error ? error.message : 'Connection failed';
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.isStreaming
+              ? { ...m, isStreaming: false, error: { message }, thinking: null }
+              : m,
+          ),
+        );
+      }
     },
   });
 

@@ -28,6 +28,14 @@ interface ProblemDetail {
   instance?: string;
 }
 
+/** HTTP error with status code preserved for upstream handling. */
+export class OrchestratorHttpError extends Error {
+  constructor(message: string, public readonly statusCode: number) {
+    super(message);
+    this.name = 'OrchestratorHttpError';
+  }
+}
+
 // ---------------------------------------------------------------------------
 // API class
 // ---------------------------------------------------------------------------
@@ -107,15 +115,15 @@ class OrchestratorApi {
           const fallback = problem.detail ?? problem.title;
           switch (response.status) {
             case 401:
-              throw new Error(fallback ?? 'Authentication failed — please sign in again');
+              throw new OrchestratorHttpError(fallback ?? 'Authentication failed — please sign in again', 401);
             case 409:
-              throw new Error(fallback ?? 'Conversation conflict — this conversation is active elsewhere');
+              throw new OrchestratorHttpError(fallback ?? 'Conversation conflict — this conversation is active elsewhere', 409);
             case 429:
-              throw new Error(fallback ?? `Rate limited — retry after ${response.headers.get('Retry-After') ?? '?'}s`);
+              throw new OrchestratorHttpError(fallback ?? `Rate limited — retry after ${response.headers.get('Retry-After') ?? '?'}s`, 429);
             case 503:
-              throw new Error(fallback ?? 'The AI service is temporarily unavailable — please try again shortly');
+              throw new OrchestratorHttpError(fallback ?? 'The AI service is temporarily unavailable — please try again shortly', 503);
             default:
-              throw new Error(fallback ?? `HTTP ${response.status}`);
+              throw new OrchestratorHttpError(fallback ?? `HTTP ${response.status}`, response.status);
           }
         },
 

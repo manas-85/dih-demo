@@ -309,7 +309,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           showToolbar={false}
           showHistory={false}
           showLandingHero={false}
-          initialAssistantMessage="Welcome to the AI-Native ticket type builder. Do you want to create a new ticket type or edit an existing one?"
+          initialAssistantMessage="Do you want to create a new ticket type or edit an existing one?"
           initialActions={[
             { label: 'Create new ticket type', value: 'create' },
             { label: 'Edit existing ticket type', value: 'edit' },
