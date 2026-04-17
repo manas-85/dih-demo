@@ -22,6 +22,23 @@ User provides a natural language UI request, for example:
 - "Design a dashboard page for role-permission management."
 - "Create an approval panel with filters and a DataGrid."
 
+## Phase 0: Interactive Input Gathering (Mandatory First Step)
+
+**Before doing any research, design, or coding work**, you MUST use the `AskUserQuestion` tool to collect the required inputs via multiple-choice questions. Do NOT proceed to implementation until the user has answered all questions.
+
+If the user has already provided a clear, detailed design prompt in their message (specifying page type, domain, and desired features), you may skip this phase. Otherwise, present the following questions:
+
+1. **Page Type** (`header: "Page Type"`) — "What type of UI do you want to build?"
+   - Options: `Dashboard / Analytics` (KPI cards, charts, activity feeds, and stat summaries), `List / Grid page` (DataGrid with toolbar, filters, pagination, and bulk actions), `Form / Wizard` (multi-step or single-page form with validation and submission flow), `Detail / Settings` (detail view, settings page, or configuration panel with grouped sections).
+
+2. **Domain** (`header: "Domain"`) — "Which domain or module is this for?"
+   - Populate options dynamically by scanning `src/sections/dashboard/` for existing modules. Include a description for each. Limit to 4 options — the user can always pick "Other" to specify a custom domain.
+
+3. **Scope** (`header: "Scope"`) — "How many mockup variations do you want?"
+   - Options: `1 deep mockup (Recommended)` (one thoroughly researched, production-ready implementation), `3 variations` (three distinct iterations with different interaction patterns for comparison).
+
+Only after the user answers all questions should you proceed to the Required Behavior workflow.
+
 ## Required Behavior
 
 For every request:
@@ -120,6 +137,26 @@ Apply these exact values — do not deviate:
 | **Drawers** | anchor right, default width 1000px, scrollable content, title + optional subtitle + action button |
 | **Toast** | bottom-right, `neutral[900]` at 80% opacity + `blur(6px)`, white text |
 | **SeverityPill** | background at palette alpha12, text color palette `main` (dark) or `dark` (light) |
+| **Permission Toggle** | `IconButton` 28x28px, FA `faCheckCircle`/`faTimesCircle` 24px, binary allow/deny cycle, colors from §1.4 |
+| **Data Scope Chip** | `Chip` size small, minWidth 68px, borderRadius 16px, "Own" (outlined + `PersonRoundedIcon`) / "All" (filled primary + `Groups2RoundedIcon`) |
+| **Chip Section Nav** | `Chip` height 36px, borderRadius 20px, px 2, uppercase, weight 600 selected / 400 unselected, filled primary (selected) / outlined (unselected) |
+| **Field Type Icons** | FA pro-light icons mapped to data types: text→`faEdit`, date→`faCalendar`, datetime→`faClock`, dropdown→`faList`, image→`faImage`, number→`faInputNumeric`, phone→`faMobileScreen`, email→`faEnvelope`, document→`faFile` |
+| **Status Dot** | 8px colored circle in column headers using workflow status dot colors (§1.4) |
+| **Transition Matrix** | `Checkbox` grid — source statuses as rows, target statuses as columns, diagonal disabled, `ToggleButtonGroup` to switch between matrix and diagram views |
+
+### Operational / Domain-Specific Colors
+
+When building configuration or rules-engine UIs (permissions, workflow, field visibility), use the standardized operational colors from guideline §1.4:
+
+| Token | Allow | Deny |
+|-------|-------|------|
+| Text | `#3CB179` | `#ED4B5C` |
+| Background | `rgba(60,177,121,0.14)` | `rgba(237,75,92,0.14)` |
+| Border | `rgba(60,177,121,0.45)` | `rgba(237,75,92,0.45)` |
+
+Workflow status dots: `#9CA3AF` (Draft), `#F59E0B` (In Progress), `#8B5CF6` (QC Review), `#EF4444` (Correction), `#22C55E` (Approved), `#16A34A` (Completed).
+
+Workflow status creation palette (9 colors): `#9E9E9E`, `#424242`, `#2196F3`, `#00BCD4`, `#4CAF50`, `#FFEB3B`, `#FF9800`, `#FFCDD2`, `#F44336`.
 
 ### Checkboxes
 
@@ -374,6 +411,9 @@ Prefer these building blocks when relevant:
 - Icons: MUI Icons (primary), FontAwesome Pro, Untitled UI
 - Empty states: `CustomNoRowsOverlay`, `CustomNoResultOverlay`
 - Toast: `react-hot-toast` (bottom-right, dark backdrop)
+- Configuration / rules UIs: Permission matrix (§9.6), Field visibility matrix (§9.7), Chip section navigation (§9.8), Section-based form builder (§9.9), Workflow status management (§9.10), Workflow transition matrix (§9.11)
+- Field type icons: Use the standardized FA icon mapping from §9.9 for any field bank, form builder, or data-type selector
+- ID generation: `uuidv7` (from `uuidv7` package) for client-side unique IDs in form builders and configuration UIs
 
 ## Example (Compressed)
 
