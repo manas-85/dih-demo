@@ -52,6 +52,7 @@ const initialValues: Values = {
 
 interface UserCreateFormProps {
   onFormSubmit?: (values: Values) => Promise<void>;
+  isSubmitting?: boolean;
 }
 
 /**
