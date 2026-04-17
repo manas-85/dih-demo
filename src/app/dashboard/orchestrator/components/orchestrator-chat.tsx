@@ -434,7 +434,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                     {messagesRemaining !== 1 ? 's' : ''} remaining in this window
                   </Typography>
                 )}
-              {messagesRemaining === 0 && (
+              {/* {messagesRemaining === 0 && (
                 <Typography
                   variant="caption"
                   sx={{
@@ -448,7 +448,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 >
                   No messages remaining — please wait for the rate limit to reset
                 </Typography>
-              )}
+              )} */}
             </Box>
           </>
         )}

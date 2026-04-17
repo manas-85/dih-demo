@@ -120,7 +120,7 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
       {/* Right: actions */}
       <Stack direction="row" gap={0.5} alignItems="center">
 
-        {messagesRemaining != null && (
+        {/* {messagesRemaining != null && (
           <Chip
             size="small"
             label={`Requests : ${messagesRemaining} left`}
@@ -133,7 +133,7 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
               color: quotaColor,
             }}
           />
-        )}
+        )} */}
 
         {/* <Tooltip title="Reset Request Count">
           <IconButton
