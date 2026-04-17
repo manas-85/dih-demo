@@ -37,7 +37,7 @@ const CONNECTION_TIMEOUT_MS = parseInt(process.env.API_TIMEOUT ?? '30000', 10);
 
 class OrchestratorApi {
   getBaseUrl(): string {
-    return process.env.NEXT_PUBLIC_ORCHESTRATOR_URL ?? 'http://localhost:8000';
+    return process.env.NEXT_PUBLIC_ORCHESTRATOR_URL ?? 'https://sandbox-orchestrator.augmentgroup.ai';
   }
 
   /**
