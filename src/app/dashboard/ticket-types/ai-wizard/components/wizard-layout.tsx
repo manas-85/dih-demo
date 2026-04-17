@@ -41,7 +41,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
   background,
 }) => {
   const [currentStep, setCurrentStep] = useState(0);
-  const [panelOpen, setPanelOpen] = useState(!isMobile);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [skippedSteps, setSkippedSteps] = useState<Set<number>>(new Set());
   const [chatInitiated, setChatInitiated] = useState(false);
   const [messagesRemaining, setMessagesRemaining] = useState<number | null>(null);
@@ -298,6 +298,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           onClose={onClose}
           messagesRemaining={messagesRemaining}
           onResetQuota={() => {}}
+          showStepChip={chatInitiated}
         />
 
         {/* Orchestrator chat — reusable message feed + input */}
@@ -314,7 +315,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
             { label: 'Edit existing ticket type', value: 'edit' },
           ]}
           chatRef={chatRef}
-          onUserInteract={() => setChatInitiated(true)}
+          onUserInteract={(actionValue) => { setChatInitiated(true); if (!isMobile && actionValue === 'create') setPanelOpen(true); }}
           onMessagesRemainingChange={setMessagesRemaining}
           onToolResult={(toolName) => {
             if (toolName === 'admin_create_ticket_type' || toolName === 'admin_update_ticket_type') {

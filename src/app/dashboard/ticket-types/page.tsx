@@ -720,13 +720,13 @@ const Page = () => {
     <>
       <AdminPermissionGuard>
         <Seo title='Ticket Types' />
-        {/* <Box
+        <Box
           sx={theme => ({
             borderBottom: '1px solid',
             borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
             marginTop: '8px',
           })}
-        ></Box> */}
+        ></Box>
 
             {/* AI Wizard CTA */}
             {/* <Box
