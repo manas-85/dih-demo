@@ -7,6 +7,7 @@ import { faTimesCircle } from '@fortawesome/pro-light-svg-icons';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { TicketRulesPermission } from './TicketRulesPermission';
 import { TicketRulesFieldsVisibilityWithFilters } from './TicketRulesFieldsWithFilters';
+import { TicketRulesSectionControl } from './TicketRulesSectionControl';
 
 interface TicketRulesTabsProps {
   ticketTypeId: string;
@@ -29,8 +30,7 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
   const handleSectionChange = (section: (typeof ruleSections)[number]['value']) => {
     if (section === selectedSection) return;
 
-    const isCurrentDirty =
-      (selectedSection === 'permissions' && isPermissionsDirty) || (selectedSection === 'field-visibility' && isFieldVisibilityDirty);
+    const isCurrentDirty = (selectedSection === 'permissions' && isPermissionsDirty) || (selectedSection === 'field-visibility' && isFieldVisibilityDirty);
 
     if (isCurrentDirty) {
       setPendingSection(section);
@@ -99,11 +99,7 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
           {selectedSection === 'field-visibility' && (
             <TicketRulesFieldsVisibilityWithFilters ticketTypeId={ticketTypeId} onDirtyChange={handleFieldVisibilityDirtyChange} />
           )}
-          {selectedSection === 'sections' && (
-            <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: '600', fontSize: '1.25rem' }}>
-              Section Control
-            </Typography>
-          )}
+          {selectedSection === 'sections' && <TicketRulesSectionControl ticketTypeId={ticketTypeId} />}
         </Grid>
       </Grid>
 
