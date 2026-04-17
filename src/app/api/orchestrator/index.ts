@@ -26,6 +26,8 @@ interface ProblemDetail {
   status?: number;
   detail?: string;
   instance?: string;
+  /** Non-RFC 7807 — the backend sometimes returns a plain `message` field instead. */
+  message?: string;
 }
 
 /** HTTP error with status code preserved for upstream handling. */
@@ -112,14 +114,14 @@ class OrchestratorApi {
             // ignore parse failure
           }
 
-          const fallback = problem.detail ?? problem.title;
+          const fallback = problem.detail ?? problem.title ?? problem.message;
           switch (response.status) {
             case 401:
               throw new OrchestratorHttpError(fallback ?? 'Authentication failed — please sign in again', 401);
             case 409:
               throw new OrchestratorHttpError(fallback ?? 'Conversation conflict — this conversation is active elsewhere', 409);
             case 429:
-              throw new OrchestratorHttpError(fallback ?? `Rate limited — retry after ${response.headers.get('Retry-After') ?? '?'}s`, 429);
+              throw new OrchestratorHttpError(fallback ?? 'Access restricted. Please contact your administrator to request access.', 429);
             case 503:
               throw new OrchestratorHttpError(fallback ?? 'The AI service is temporarily unavailable — please try again shortly', 503);
             default:

@@ -417,38 +417,6 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 disabled={isStreaming || rateLimitRetryAfter > 0}
                 theme={theme}
               />
-              {messagesRemaining !== null &&
-                messagesRemaining <= 5 &&
-                messagesRemaining > 0 && (
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      display: 'block',
-                      textAlign: 'center',
-                      mt: 0.75,
-                      color: theme.palette.warning.main,
-                      fontSize: 12,
-                    }}
-                  >
-                    {messagesRemaining} message
-                    {messagesRemaining !== 1 ? 's' : ''} remaining in this window
-                  </Typography>
-                )}
-              {/* {messagesRemaining === 0 && (
-                <Typography
-                  variant="caption"
-                  sx={{
-                    display: 'block',
-                    textAlign: 'center',
-                    mt: 0.75,
-                    color: theme.palette.error.main,
-                    fontSize: 12,
-                    fontWeight: 600,
-                  }}
-                >
-                  No messages remaining — please wait for the rate limit to reset
-                </Typography>
-              )} */}
             </Box>
           </>
         )}
