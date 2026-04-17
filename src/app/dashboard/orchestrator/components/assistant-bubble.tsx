@@ -226,8 +226,8 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           />
         )}
 
-        {/* Metadata (token usage) */}
-        {!message.isStreaming && message.metadata && (
+        {/* Metadata (token usage) — hidden for now */}
+        {/* {!message.isStreaming && message.metadata && (
           <Typography
             variant="caption"
             sx={{
@@ -239,7 +239,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           >
             Tokens: {message.metadata.input_tokens.toLocaleString()} In · {message.metadata.output_tokens.toLocaleString()} Out · {message.metadata.total_tokens.toLocaleString()} Total
           </Typography>
-        )}
+        )} */}
       </Box>
     </Box>
   );
