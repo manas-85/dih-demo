@@ -55,10 +55,16 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
     return () => clearInterval(timer);
   }, [expiresAt, isActive]);
 
+  const timerColor = secondsLeft != null && secondsLeft <= 30
+    ? theme.palette.error.main
+    : secondsLeft != null && secondsLeft <= 120
+      ? theme.palette.warning.main
+      : theme.palette.success.main;
+
   const badgeColor = isExpired
     ? theme.palette.error.main
     : isActive
-      ? theme.palette.warning.main
+      ? timerColor
       : theme.palette.success.main;
 
   const badgeLabel = isExpired
@@ -126,11 +132,8 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
                 fontWeight: 600,
                 display: 'inline-flex',
                 alignItems: 'center',
-                background: alpha(
-                  secondsLeft < 60 ? theme.palette.error.main : theme.palette.warning.main,
-                  0.1,
-                ),
-                color: secondsLeft < 60 ? theme.palette.error.main : theme.palette.warning.main,
+                background: alpha(timerColor, 0.1),
+                color: timerColor,
                 '& .MuiChip-icon': { fontSize: 10, ml: 0.5, display: 'flex', alignItems: 'center' },
                 '& .MuiChip-label': { display: 'flex', alignItems: 'center' },
               }}
@@ -162,10 +165,8 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
             height: 3,
             background: alpha(theme.palette.divider, 0.3),
             '& .MuiLinearProgress-bar': {
-              background: secondsLeft < 60
-                ? theme.palette.error.main
-                : theme.palette.warning.main,
-              transition: 'transform 1s linear',
+              background: timerColor,
+              transition: 'transform 1s linear, background 0.5s ease',
             },
           }}
         />
