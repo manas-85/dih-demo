@@ -344,7 +344,7 @@ export function TicketRulesSectionControl({ ticketTypeId: _ticketTypeId }: Ticke
   const columnsPanelSlotProps = useMemo(
     () => ({
       sx: {
-        [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+        [`& .MuiDataGrid-columnsManagement > label:first-child`]: {
           display: 'none',
         },
       },
@@ -392,8 +392,9 @@ export function TicketRulesSectionControl({ ticketTypeId: _ticketTypeId }: Ticke
             columns={columns}
             disableRowSelectionOnClick
             disableColumnResize
-            autoHeight
+          pagination
             initialState={dataGridInitialState}
+          pageSizeOptions={[100, 250, 500]}
             slots={dataGridSlots}
             slotProps={dataGridSlotProps}
             sx={{
