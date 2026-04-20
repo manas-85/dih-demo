@@ -12,17 +12,13 @@ import {
   MenuItem,
   Select,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Tooltip,
   Typography,
   useTheme,
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
+import Grid2 from '@mui/material/Unstable_Grid2';
+import type { GridColDef } from '@mui/x-data-grid-premium';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faChevronRight,
@@ -40,8 +36,10 @@ import {
 import { faCircle as faCircleSolid } from '@fortawesome/pro-solid-svg-icons';
 import { SeverityPill } from 'src/components/severity-pill';
 import type { SeverityPillColor } from 'src/components/severity-pill';
+import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
+import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
-import { CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
+import { CustomNoRowsOverlay, StyledDataGrid } from 'src/custom-components/reusable-functions/functions';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -275,36 +273,48 @@ function StateToggle({
         component="button"
         onClick={onClick}
         sx={{
-          display: 'inline-flex',
+          border: 'none',
+          background: 'transparent',
+          p: 0,
+          m: 0,
+          cursor: 'pointer',
+        }}
+      >
+        <SeverityPill
+          color={cfg.severityColor}
+          sx={{
+          display: 'inline-flex !important',
           alignItems: 'center',
           justifyContent: 'center',
           gap: 0.5,
-          px: compact ? 1 : 1.5,
+          px: compact ? 1.25 : 1.5,
           py: 0.5,
-          borderRadius: '8px',
-          fontSize: compact ? '0.625rem' : '0.6875rem',
-          fontWeight: 700,
-          fontFamily: '"Roboto Mono", monospace',
+          borderRadius: '12px',
+          fontSize: '0.75rem',
+          fontWeight: 600,
+          textTransform: 'none',
           cursor: 'pointer',
-          border: '1.5px solid',
+          border: '1px solid',
           borderColor: cfg.borderColor,
-          bgcolor: cfg.bgColor,
+          bgcolor: `${cfg.bgColor} !important`,
           color: cfg.textColor,
-          minWidth: compact ? 56 : 72,
+          minWidth: compact ? 72 : 88,
+          minHeight: 28,
           transition: 'all 0.12s ease',
           outline: 'none',
           '&:hover': {
-            transform: 'scale(1.06)',
+            transform: 'translateY(-1px)',
             zIndex: 2,
           },
           '@media (prefers-reduced-motion: reduce)': {
             transition: 'none',
             '&:hover': { transform: 'none' },
           },
-        }}
-      >
-        <FontAwesomeIcon icon={cfg.icon} style={{ fontSize: compact ? 9 : 10 }} />
-        {cfg.label}
+          }}
+        >
+          <FontAwesomeIcon icon={cfg.icon} style={{ fontSize: compact ? 9 : 10 }} />
+          {cfg.label}
+        </SeverityPill>
       </Box>
     </Tooltip>
   );
@@ -321,48 +331,23 @@ function SummaryStatCard({
   dotColor: string;
 }) {
   const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1.25,
-        flex: 1,
-        px: 2.5,
-        py: 1.5,
-        borderRight: (t) => `1px solid ${t.palette.divider}`,
-        '&:last-of-type': { borderRight: 'none' },
-      }}
-    >
-      <Box
-        sx={{
-          width: 10,
-          height: 10,
-          borderRadius: '3px',
-          bgcolor: dotColor,
-          flexShrink: 0,
-        }}
-      />
-      <Typography
-        sx={{
-          fontSize: '1.25rem',
-          fontWeight: 800,
-          fontFamily: '"Roboto Mono", monospace',
-          color: dotColor,
-        }}
-      >
-        {value}
-      </Typography>
-      <Typography
-        sx={{
-          fontSize: '0.625rem',
-          color: theme.palette.text.secondary,
-          lineHeight: 1.3,
-        }}
-      >
-        {label}
-      </Typography>
-    </Box>
+    <CustomWidgetCard
+      cardHeight={88}
+      showAvatarLeft
+      showTitleAndValue
+      title={label}
+      amount={value.toLocaleString()}
+      avatarColor={isDark ? 'neutral.900' : '#FFFFFF'}
+      iconColor={dotColor}
+      cardBackgroundColor={(t) => (t.palette.mode === 'dark' ? alpha(t.palette.neutral[800], 0.5) : t.palette.background.paper)}
+      content={null}
+      showBadge={false}
+      spacingPadding={0}
+      cardContent={null}
+      avatarIcon={faCircleSolid}
+    />
   );
 }
 
@@ -526,6 +511,48 @@ function SectionCard({
   const pillRoleIdx = roleFilter === 'all' ? 0 : parseInt(roleFilter, 10);
   const visibleRoles =
     roleFilter === 'all' ? ROLES.map((_, i) => i) : [parseInt(roleFilter, 10)];
+  const gridRows = visibleRoles.map((ri) => ({
+    id: ROLES[ri].id,
+    roleName: ROLES[ri].name,
+    roleIndex: ri,
+  }));
+  const gridColumns = useMemo<GridColDef[]>(() => {
+    const roleCol: GridColDef = {
+      field: 'roleName',
+      headerName: 'Role',
+      minWidth: 200,
+      flex: 1.2,
+      sortable: false,
+      filterable: false,
+      disableColumnMenu: true,
+      renderCell: (params) => <RoleTag role={ROLES[params.row.roleIndex]} />,
+    };
+    const statusCols: GridColDef[] = STATUSES.map((status, sti) => ({
+      field: status.id,
+      headerName: status.name,
+      minWidth: 140,
+      flex: 0.9,
+      sortable: false,
+      filterable: false,
+      disableColumnMenu: true,
+      align: 'center',
+      headerAlign: 'center',
+      renderHeader: () => (
+        <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+          <FontAwesomeIcon icon={faCircleSolid} style={{ fontSize: 6, color: status.color }} />
+          <Typography variant="overline">{status.name}</Typography>
+        </Box>
+      ),
+      renderCell: (params) => (
+        <StateToggle
+          state={secData[sectionIndex][params.row.roleIndex][sti]}
+          onClick={() => onCycle(sectionIndex, params.row.roleIndex, sti)}
+        />
+      ),
+    }));
+
+    return [roleCol, ...statusCols];
+  }, [onCycle, secData, sectionIndex]);
 
   return (
     <Card
@@ -668,99 +695,38 @@ function SectionCard({
               : theme.palette.background.default,
           }}
         >
-          {/* Matrix Table */}
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell
-                    sx={{
-                      fontWeight: 600,
-                      fontSize: '0.75rem',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.5px',
-                      color: 'text.secondary',
-                      minWidth: 180,
-                      padding: '13.5px 16px',
-                      borderBottom: (t) => `1px solid ${t.palette.divider}`,
-                      bgcolor: (t) => t.palette.background.paper,
-                    }}
-                  >
-                    Role
-                  </TableCell>
-                  {STATUSES.map((status) => (
-                    <TableCell
-                      key={status.id}
-                      align="center"
-                      sx={{
-                        fontWeight: 600,
-                        fontSize: '0.75rem',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                        color: 'text.secondary',
-                        padding: '13.5px 16px',
-                        borderBottom: (t) => `1px solid ${t.palette.divider}`,
-                        bgcolor: (t) => t.palette.background.paper,
-                      }}
-                    >
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: 0.5,
-                        }}
-                      >
-                        <FontAwesomeIcon
-                          icon={faCircleSolid}
-                          style={{ fontSize: 6, color: status.color }}
-                        />
-                        {status.name}
-                      </Box>
-                    </TableCell>
-                  ))}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {visibleRoles.map((ri) => (
-                  <TableRow
-                    key={ROLES[ri].id}
-                    sx={{
-                      '&:hover': {
-                        bgcolor: isDark
-                          ? alpha(theme.palette.neutral[800], 0.3)
-                          : 'rgb(252, 232, 240)',
-                      },
-                    }}
-                  >
-                    <TableCell
-                      sx={{
-                        borderBottom: (t) => `1px solid ${t.palette.divider}`,
-                        padding: '11px 16px',
-                      }}
-                    >
-                      <RoleTag role={ROLES[ri]} />
-                    </TableCell>
-                    {STATUSES.map((_, sti) => (
-                      <TableCell
-                        key={sti}
-                        align="center"
-                        sx={{
-                          borderBottom: (t) => `1px solid ${t.palette.divider}`,
-                          padding: '11px 16px',
-                        }}
-                      >
-                        <StateToggle
-                          state={secData[sectionIndex][ri][sti]}
-                          onClick={() => onCycle(sectionIndex, ri, sti)}
-                        />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+          {/* Matrix Grid */}
+          <Box sx={{ p: 2 }}>
+            <StyledDataGrid
+              rows={gridRows}
+              columns={gridColumns}
+              disableRowSelectionOnClick
+              hideFooter
+              rowHeight={52}
+              disableColumnResize
+              slots={{ noRowsOverlay: () => <CustomNoRowsOverlay text="No roles available" /> }}
+              sx={{
+                ...dataGridStylesListView,
+                border: (t) => `1px solid ${t.palette.divider}`,
+                borderRadius: '12px',
+                '& .MuiDataGrid-columnHeaderTitleContainer': {
+                  justifyContent: 'center',
+                },
+                '& .MuiDataGrid-columnHeaderTitle': {
+                  fontSize: '12px',
+                  letterSpacing: '0.5px',
+                  textTransform: 'uppercase',
+                  fontWeight: 600,
+                },
+                '& .MuiDataGrid-cell': {
+                  py: 0.5,
+                },
+                '& .MuiDataGrid-row:hover': {
+                  bgcolor: isDark ? alpha(theme.palette.neutral[800], 0.3) : 'rgb(252, 232, 240)',
+                },
+              }}
+            />
+          </Box>
 
           {/* Fields preview */}
           <Box
@@ -944,18 +910,20 @@ export function SectionEditControlArchitect() {
         </Box>
 
         {/* Summary Strip */}
-        <Box
-          sx={{
-            display: 'flex',
-            borderBottom: (t) => `1px solid ${t.palette.divider}`,
-            flexShrink: 0,
-          }}
-        >
-          <SummaryStatCard label="Editable" value={counts.edit} dotColor="#3CB179" />
-          <SummaryStatCard label="Read-only" value={counts.readonly} dotColor="#F79009" />
-          <SummaryStatCard label="Hidden" value={counts.hidden} dotColor="#ED4B5C" />
-          <SummaryStatCard label="Sections" value={counts.sections} dotColor={theme.palette.text.secondary} />
-        </Box>
+        <Grid2 container spacing={2} sx={{ p: 2, borderBottom: (t) => `1px solid ${t.palette.divider}`, flexShrink: 0 }}>
+          <Grid2 xs={12} sm={6} lg={3}>
+            <SummaryStatCard label="Editable" value={counts.edit} dotColor="#3CB179" />
+          </Grid2>
+          <Grid2 xs={12} sm={6} lg={3}>
+            <SummaryStatCard label="Read-only" value={counts.readonly} dotColor="#F79009" />
+          </Grid2>
+          <Grid2 xs={12} sm={6} lg={3}>
+            <SummaryStatCard label="Hidden" value={counts.hidden} dotColor="#ED4B5C" />
+          </Grid2>
+          <Grid2 xs={12} sm={6} lg={3}>
+            <SummaryStatCard label="Sections" value={counts.sections} dotColor={theme.palette.text.secondary} />
+          </Grid2>
+        </Grid2>
 
         {/* Section Cards */}
         <Box
