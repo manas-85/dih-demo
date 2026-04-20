@@ -942,7 +942,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       loadingState: loading,
       showSearchBar: true,
       searchPlaceholder: 'Search',
-      showFilterButton: true,
+      showFilterButton: false,
       showColumnsButton: true,
       showDensitySelector: true,
       setFilterButtonEl,

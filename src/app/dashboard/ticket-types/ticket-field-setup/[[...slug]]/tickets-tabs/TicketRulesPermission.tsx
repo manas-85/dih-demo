@@ -926,7 +926,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                         onCreateButtonClick: handleOpenAddRolesDrawer,
                         showSearchBar: true,
                         searchPlaceholder: 'Search',
-                        showFilterButton: true,
+                        showFilterButton: false,
                         showColumnsButton: true,
                         showDensitySelector: true,
                         setFilterButtonEl,
@@ -981,10 +981,10 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                 </Stack>
                 <Box display='flex' flexDirection='column' alignItems='center' gap={0.5}>
                   <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: 600 }}>
-                    No roles added yet.
+                  No permissions configured yet
                   </Typography>
                   <Typography variant='h6' sx={{ color: 'text.secondary' }}>
-                    Use the + Add Role button to add your first role.
+                  Add a role to define who can create, edit, review, and delete tickets of this type
                   </Typography>
                 </Box>
               </Box>

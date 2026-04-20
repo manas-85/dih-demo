@@ -241,7 +241,7 @@ export function TicketRulesSectionControl({ ticketTypeId: _ticketTypeId }: Ticke
     () => [
       {
         field: 'sectionName',
-        headerName: 'FIELDS',
+        headerName: 'Sections',
         minWidth: 260,
         flex: 1.4,
         sortable: false,
@@ -321,7 +321,7 @@ export function TicketRulesSectionControl({ ticketTypeId: _ticketTypeId }: Ticke
       loadingState: false,
       showSearchBar: true,
       searchPlaceholder: 'Search',
-      showFilterButton: true,
+      showFilterButton: false,
       showColumnsButton: true,
       showDensitySelector: true,
       setFilterButtonEl,
@@ -383,7 +383,7 @@ export function TicketRulesSectionControl({ ticketTypeId: _ticketTypeId }: Ticke
       <Card sx={{ mt: 2 }}>
         <div
           style={{
-            height: 'calc(100vh - 252px)',
+            height: 'calc(100vh - 236px)',
             width: '100%',
           }}
         >
