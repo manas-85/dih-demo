@@ -244,6 +244,28 @@ interface Params {
   field: string;
 }
 
+const TARGET_MOCK_TICKET_ROWS = 200;
+
+const buildMockTicketRows = (baseRows: typeof ticketRows, targetCount: number) => {
+  if (baseRows.length >= targetCount) {
+    return baseRows.slice(0, targetCount);
+  }
+
+  return Array.from({ length: targetCount }, (_, index) => {
+    const sourceRow = baseRows[index % baseRows.length];
+    const ticketNumber = String(index + 1).padStart(5, '0');
+
+    return {
+      ...sourceRow,
+      id: index,
+      ticket: `T${ticketNumber}`,
+      startDate: new Date(sourceRow.startDate),
+      plannedDate: new Date(sourceRow.plannedDate),
+      completionDate: new Date(sourceRow.completionDate),
+    };
+  });
+};
+
 type AppliedFilters = {
   ticketID: string[];
   ticketType: string[];
@@ -305,7 +327,8 @@ const Page = () => {
   const [isFilterActive, setFilterActive] = useState(true);
 
   const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
-  const showPagination = ticketRows.length >= 100; // Determine if pagination should be shown
+  const mockTicketRows = useMemo(() => buildMockTicketRows(ticketRows, TARGET_MOCK_TICKET_ROWS), []);
+  const showPagination = mockTicketRows.length >= 100; // Determine if pagination should be shown
 
   const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
   const [projects, setProjects] = useState<filterHeaderType[]>([]); // Specify the type here
@@ -349,7 +372,7 @@ const Page = () => {
   const [isCancelDialogOpen, setCancelDialogOpen] = useState<boolean>(false);
 
   const [filterTypes, setFilterTypes] = useState<string[]>([]);
-  const [filteredRows, setFilteredRows] = useState(ticketRows);
+  const [filteredRows, setFilteredRows] = useState(mockTicketRows);
 
   const [activeRows, setActiveRows] = useState(filteredRows); // Default to filteredRows initially
   const [useCustomFilters, setUseCustomFilters] = useState(false); // Default to using default filters (filteredRows)
@@ -507,7 +530,7 @@ const Page = () => {
   // Memoize customFilteredRows to avoid unnecessary recalculations
   const customFilteredRows = useMemo(() => {
     console.log('appliedFilters', appliedFilters);
-    return ticketRows.filter(row => {
+    return mockTicketRows.filter(row => {
       let matches = true;
 
       // if (appliedFilters?.ticketID?.length > 0) {
@@ -576,7 +599,7 @@ const Page = () => {
 
       return matches;
     });
-  }, [appliedFilters]); // Memoize to avoid recomputation unless ticketRows or appliedFilters change
+  }, [appliedFilters, mockTicketRows]); // Memoize to avoid recomputation unless dataset or filters change
 
   const resetFilters = () => {
     console.log('reset filters');
@@ -3486,7 +3509,7 @@ const Page = () => {
   };
 
   useEffect(() => {
-    const initialColors = ticketRows.map((row, index) => ({
+    const initialColors = mockTicketRows.map((row, index) => ({
       id: row.id,
       color: getColorByIndex(index),
       lighterColor: getLighterColorByIndex(index),
@@ -3500,9 +3523,9 @@ const Page = () => {
     }
 
     if (filterTypes.length > 0) {
-      setFilteredRows(ticketRows.filter(row => filterTypes.includes(row.type)));
+      setFilteredRows(mockTicketRows.filter(row => filterTypes.includes(row.type)));
     } else {
-      setFilteredRows(ticketRows);
+      setFilteredRows(mockTicketRows);
     }
 
     const isHeaderCreateTicket = localStorage.getItem('createTicket') === 'true';
@@ -3514,7 +3537,7 @@ const Page = () => {
     if (isMounted()) {
       setComponent(<NavInfo title='Tickets' showProjectInfo={false} subTitle='Efficiently manage and monitor all ticket data within a centralized system' />);
     }
-  }, [isMounted, setComponent, locationInputValue, filterTypes]);
+  }, [isMounted, setComponent, locationInputValue, filterTypes, mockTicketRows]);
 
   useEffect(() => {
     const projectCountMap: { [key: string]: number } = {};
@@ -3526,8 +3549,8 @@ const Page = () => {
     const locationsCountMap: { [key: string]: number } = {};
     const ticketIdCountMap: { [key: string]: number } = {};
 
-    // Iterate over the ticketRows to count occurrences of both projects and statuses
-    ticketRows.forEach(tickets => {
+    // Iterate over the mock ticket dataset to count occurrences of both projects and statuses
+    mockTicketRows.forEach(tickets => {
       const { project, status, type, owner, ticketForm, priority, location, ticket } = tickets;
 
       // Count projects
@@ -3622,7 +3645,7 @@ const Page = () => {
     setInitialPriorityFilter(priorityFilterArray);
     setInitialLocation(locationArray);
     setInitialTicketId(ticketIdArray);
-  }, []);
+  }, [mockTicketRows]);
 
   useEffect(() => {
     if (isRunning) {
@@ -3788,14 +3811,11 @@ const Page = () => {
               },
             }}
             getRowClassName={params => `super-app-theme--${params.row.status}`}
-            pageSizeOptions={[25, 50, 100]}
+            pageSizeOptions={[100, 250, 500]}
             checkboxSelection
             disableRowSelectionOnClick
             disableAggregation
             disableRowGrouping
-            hideFooterRowCount
-            hideFooter
-            hideFooterSelectedRowCount
             slots={{
               toolbar: CustomToolbar,
               noRowsOverlay: CustomNoRowsOverlay,

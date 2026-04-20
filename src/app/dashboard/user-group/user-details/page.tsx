@@ -16,7 +16,6 @@ import NavInfo from 'src/sections/dashboard/users/create-user/nav-info';
 import { UserGeneralSettings } from 'src/sections/dashboard/users/user-details/user-general-settings';
 import { UserSecuritySettings } from 'src/sections/dashboard/users/user-details/user-security-settings';
 import { useUserDetails, useResetPassword } from '@/lib/hooks/use-user-details';
-import { useWorkspaces } from '@/lib/hooks/use-workspaces';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import type { UpdateUserRequest } from '@/types/user';
 
@@ -47,13 +46,11 @@ const Page = () => {
     phoneNo: '',
     roleId: null,
     profilePicture: '',
-    workspaces: [],
     isSystemAdmin: false,
   });
 
   // TanStack Query hooks
   const { data: user, isLoading: loading } = useUserDetails(userId);
-  const { data: workspaces = [] } = useWorkspaces();
   const resetPasswordMutation = useResetPassword();
 
   // Get current user from auth store
@@ -86,7 +83,6 @@ const Page = () => {
         phoneNo: user.phoneNo || '',
         roleId: user.roleId || null,
         profilePicture: user.profilePicture || '',
-        workspaces: user.workspaces || [],
         isSystemAdmin: user.isSystemAdmin || false,
       });
     }
@@ -165,7 +161,6 @@ const Page = () => {
         {currentTab === 'general' && (
           <UserGeneralSettings
             user={user ?? null}
-            workspaces={workspaces}
             loading={loading}
             isEdit={isEdit}
             onEditChange={setIsEdit}

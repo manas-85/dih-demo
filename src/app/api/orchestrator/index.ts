@@ -26,6 +26,16 @@ interface ProblemDetail {
   status?: number;
   detail?: string;
   instance?: string;
+  /** Non-RFC 7807 — the backend sometimes returns a plain `message` field instead. */
+  message?: string;
+}
+
+/** HTTP error with status code preserved for upstream handling. */
+export class OrchestratorHttpError extends Error {
+  constructor(message: string, public readonly statusCode: number) {
+    super(message);
+    this.name = 'OrchestratorHttpError';
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -37,7 +47,7 @@ const CONNECTION_TIMEOUT_MS = parseInt(process.env.API_TIMEOUT ?? '30000', 10);
 
 class OrchestratorApi {
   getBaseUrl(): string {
-    return process.env.NEXT_PUBLIC_ORCHESTRATOR_URL ?? 'http://localhost:8000';
+    return process.env.NEXT_PUBLIC_ORCHESTRATOR_URL ?? 'https://sandbox-orchestrator.augmentgroup.ai';
   }
 
   /**
@@ -104,18 +114,18 @@ class OrchestratorApi {
             // ignore parse failure
           }
 
-          const fallback = problem.detail ?? problem.title;
+          const fallback = problem.detail ?? problem.title ?? problem.message;
           switch (response.status) {
             case 401:
-              throw new Error(fallback ?? 'Authentication failed — please sign in again');
+              throw new OrchestratorHttpError(fallback ?? 'Authentication failed — please sign in again', 401);
             case 409:
-              throw new Error(fallback ?? 'Conversation conflict — this conversation is active elsewhere');
+              throw new OrchestratorHttpError(fallback ?? 'Conversation conflict — this conversation is active elsewhere', 409);
             case 429:
-              throw new Error(fallback ?? `Rate limited — retry after ${response.headers.get('Retry-After') ?? '?'}s`);
+              throw new OrchestratorHttpError(fallback ?? 'Access restricted. Please contact your administrator to request access.', 429);
             case 503:
-              throw new Error(fallback ?? 'The AI service is temporarily unavailable — please try again shortly');
+              throw new OrchestratorHttpError(fallback ?? 'The AI service is temporarily unavailable — please try again shortly', 503);
             default:
-              throw new Error(fallback ?? `HTTP ${response.status}`);
+              throw new OrchestratorHttpError(fallback ?? `HTTP ${response.status}`, response.status);
           }
         },
 

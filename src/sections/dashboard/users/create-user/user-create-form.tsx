@@ -1,60 +1,56 @@
-import React from 'react';
-import type { FC } from 'react';
 import { useState, useEffect, forwardRef, useImperativeHandle, useRef } from 'react';
 import toast from 'react-hot-toast';
 import * as Yup from 'yup';
 import { useFormik } from 'formik';
-import { Skeleton } from '@mui/material';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Grid from '@mui/material/Unstable_Grid2';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import Autocomplete from '@mui/material/Autocomplete';
+import Skeleton from '@mui/material/Skeleton';
 import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
 import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
-import { useRouter } from 'src/lib/hooks/use-router';
-import { paths } from 'src/paths';
-import { Chip, Divider, Checkbox, FormControlLabel } from '@mui/material';
-import { AddOption } from './add-option';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { userApi } from '@/app/api/Users';
-import { WorkspacesApiInstance } from '@/app/api/workspaces';
 import { rolesApi } from '@/app/api/roles';
 import { RoleDTO } from '@/types/role';
 
+// ── Skeleton sx constants (stable references) ────────────────────────────────
+const skeletonTitleSx = { marginTop: 1, maxWidth: '430px' } as const;
+const skeletonFieldSx = { maxWidth: '450px' } as const;
+const skeletonCheckboxSx = { maxWidth: '300px' } as const;
+const gridContainerSx = { mt: '2px' } as const;
+const gridCenteredSx = { margin: '0 auto' } as const;
+
 /**
  * Module: UserCreateForm
- * Collects and validates new user details, loads role/workspace options,
+ * Collects and validates new user details, loads role options,
  * and submits user-creation requests for the dashboard user-management flow.
  */
 interface Values {
   email: string;
-  // systemDefined: boolean;
   roleId: string;
   firstName: string;
   lastName: string;
-  workspace: Workspace[];
   sendInvite: boolean;
   submit: null;
 }
 
 const initialValues: Values = {
   email: '',
-  // systemDefined: false,
   roleId: '',
   firstName: '',
   lastName: '',
-  workspace: [],
   sendInvite: true,
   submit: null,
 };
 
 interface UserCreateFormProps {
-  handleCancel?: () => void;
   onFormSubmit?: (values: Values) => Promise<void>;
   isSubmitting?: boolean;
 }
@@ -64,13 +60,8 @@ interface UserCreateFormProps {
  */
 export interface UserCreateFormRef {
   submitForm: () => void;
-  resetForm: (retainFields?: { role?: boolean; roleId?: boolean; workspace?: boolean }) => void;
+  resetForm: (retainFields?: { role?: boolean; roleId?: boolean }) => void;
   isFormValid: boolean;
-}
-
-interface Workspace {
-  id: number;
-  name: string;
 }
 
 // Mock data for duplicate email checking
@@ -95,7 +86,6 @@ const validationSchema = Yup.object({
   email: Yup.string()
     .matches(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, 'Enter a valid email address')
     .required('Enter a valid email address'),
-  // systemDefined: Yup.boolean(),
   roleId: Yup.string(),
   firstName: Yup.string()
     .required('First name is required')
@@ -104,12 +94,6 @@ const validationSchema = Yup.object({
   lastName: Yup.string()
     .matches(/^[a-zA-Z\s\-']+$/, 'Last name can only contain letters, spaces, hyphens, and apostrophes')
     .max(50, 'Last name must be less than 50 characters'),
-  workspace: Yup.array().of(
-    Yup.object().shape({
-      id: Yup.number().required(),
-      name: Yup.string().required(),
-    })
-  ),
   sendInvite: Yup.boolean(),
 });
 
@@ -118,57 +102,14 @@ const validationSchema = Yup.object({
  *
  * @param props - Optional callbacks for cancel and submit orchestration.
  */
-export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>(({ handleCancel, onFormSubmit, isSubmitting = false }, ref) => {
-  // ── Navigation & Async State ─────────────────────────────────────────────
-  const router = useRouter();
+export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>(({ onFormSubmit }, ref) => {
+  // ── Async State ─────────────────────────────────────────────────────────
   const loading = useLoadingDelay(1000);
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [workspacesLoading, setWorkspacesLoading] = useState(true);
-  const hasFetchedWorkspaces = useRef(false);
   const [roles, setRoles] = useState<RoleDTO[]>([]);
   const [rolesLoading, setRolesLoading] = useState(true);
   const hasFetchedRoles = useRef(false);
 
   // ── Initial Data Fetching ────────────────────────────────────────────────
-  // Fetch workspaces on component mount
-  useEffect(() => {
-    // Prevent duplicate calls
-    if (hasFetchedWorkspaces.current) {
-      return;
-    }
-
-    let isMounted = true;
-
-    const fetchWorkspaces = async () => {
-      try {
-        hasFetchedWorkspaces.current = true;
-        if (isMounted) {
-          setWorkspacesLoading(true);
-        }
-        const response = await WorkspacesApiInstance.getWorkspaces();
-        if (isMounted) {
-          setWorkspaces(response.workspaces);
-        }
-      } catch (error) {
-        if (isMounted) {
-          toast.error('Failed to load workspaces');
-        }
-        // Reset the flag on error so it can be retried
-        hasFetchedWorkspaces.current = false;
-      } finally {
-        if (isMounted) {
-          setWorkspacesLoading(false);
-        }
-      }
-    };
-
-    fetchWorkspaces();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
   // Fetch roles on component mount
   useEffect(() => {
     if (hasFetchedRoles.current) return;
@@ -231,10 +172,8 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
             firstName: values.firstName,
             lastName: values.lastName,
             email: values.email,
-            // isSystemAdmin: values.systemDefined,
             roleId: values.roleId || null,
             shouldInvite: values.sendInvite,
-            workspaces: values.workspace.length > 0 ? values.workspace.map(w => ({ id: w.id })) : null,
           };
 
           await userApi.createUser(createUserRequest);
@@ -243,7 +182,7 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
       } catch (err) {
         toast.error('Something went wrong!');
         helpers.setStatus({ success: false });
-        helpers.setErrors({ submit: err.message });
+        helpers.setErrors({ submit: err instanceof Error ? err.message : 'Unknown error' });
         helpers.setSubmitting(false);
       }
     },
@@ -254,12 +193,11 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     submitForm: () => {
       formik.handleSubmit();
     },
-    resetForm: (retainFields?: { role?: boolean; roleId?: boolean; workspace?: boolean }) => {
+    resetForm: (retainFields?: { role?: boolean; roleId?: boolean }) => {
       if (retainFields) {
         // Cache selected values before reset so partial reset preserves cross-field defaults.
         const retainRole = retainFields.role || retainFields.roleId;
         const currentRoleId = retainRole ? formik.values.roleId : initialValues.roleId;
-        const currentWorkspace = retainFields.workspace ? formik.values.workspace : initialValues.workspace;
 
         // Reset form to initial values
         formik.resetForm();
@@ -268,9 +206,6 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
         if (retainRole) {
           formik.setFieldValue('roleId', currentRoleId);
         }
-        if (retainFields.workspace) {
-          formik.setFieldValue('workspace', currentWorkspace);
-        }
       } else {
         // Default behavior - reset all fields
         formik.resetForm();
@@ -278,35 +213,6 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     },
     isFormValid: isFormValid,
   }));
-
-  // ── Dialog State ─────────────────────────────────────────────────────────
-  const [isOpen, setIsOpen] = React.useState(false);
-  const [isHeader, setHeader] = React.useState<string>('');
-
-  const handleClickOpen = (isHeader: React.SetStateAction<string>) => {
-    setIsOpen(true);
-    setHeader(isHeader);
-  };
-
-  const handleClickClose = (value?: string) => {
-    setIsOpen(false);
-    if (value !== undefined) {
-      switch (isHeader) {
-        case 'Workspace': {
-          // Resolve the selected label back to its source object so persisted form state
-          // always stores the canonical id/name pair returned by the API.
-          const workspaceToAdd = workspaces.find(w => w.name === value);
-          if (workspaceToAdd && !formik.values.workspace.find(w => w.id === workspaceToAdd.id)) {
-            formik.setFieldValue('workspace', [...formik.values.workspace, workspaceToAdd]);
-          }
-          break;
-        }
-        default: {
-          break;
-        }
-      }
-    }
-  };
 
   // ── Derived Validation State ─────────────────────────────────────────────
   const normalizedEmail = formik.values.email.trim().toLowerCase();
@@ -325,17 +231,16 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
   return (
     <>
       <form onSubmit={formik.handleSubmit}>
-        <Grid container spacing={4} sx={{ mt: '2px' }}>
-          <Grid xl={11} lg={12} sx={{ margin: '0 auto' }}>
+        <Grid container spacing={4} sx={gridContainerSx}>
+          <Grid xl={11} lg={12} sx={gridCenteredSx}>
             <Card>
               <CardContent>
                 <Grid container spacing={3}>
                   <Grid xs={12} md={4}>
                     <Typography variant='h6'> {loading ? <Skeleton width={270} height={25} animation='wave' variant='rounded' /> : 'Create User'}</Typography>
                     <Typography variant='body2'>
-                      {' '}
                       {loading ? (
-                        <Skeleton height={10} animation='wave' variant='rounded' sx={{ marginTop: 1, maxWidth: '430px' }} />
+                        <Skeleton height={10} animation='wave' variant='rounded' sx={skeletonTitleSx} />
                       ) : (
                         'Enter user details to create a new account'
                       )}
@@ -346,46 +251,42 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
                       <Grid container spacing={3}>
                         <Grid lg={6} md={12} xs={12}>
                           {loading ? (
-                            <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '450px' }} />
+                            <Skeleton height={53} animation='wave' variant='rounded' sx={skeletonFieldSx} />
                           ) : (
-                            <>
-                              <TextField
-                                error={!!(formik.touched.firstName && formik.errors.firstName)}
-                                fullWidth
-                                required
-                                label='First Name'
-                                name='firstName'
-                                inputProps={{ maxLength: 50 }}
-                                onChange={formik.handleChange}
-                                onBlur={formik.handleBlur}
-                                value={formik.values.firstName}
-                                helperText={formik.touched.firstName && formik.errors.firstName ? formik.errors.firstName : ''}
-                              />
-                            </>
+                            <TextField
+                              error={!!(formik.touched.firstName && formik.errors.firstName)}
+                              fullWidth
+                              required
+                              label='First Name'
+                              name='firstName'
+                              inputProps={{ maxLength: 50 }}
+                              onChange={formik.handleChange}
+                              onBlur={formik.handleBlur}
+                              value={formik.values.firstName}
+                              helperText={formik.touched.firstName && formik.errors.firstName ? formik.errors.firstName : ''}
+                            />
                           )}
                         </Grid>
                         <Grid lg={6} md={12} xs={12}>
                           {loading ? (
-                            <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '450px' }} />
+                            <Skeleton height={53} animation='wave' variant='rounded' sx={skeletonFieldSx} />
                           ) : (
-                            <>
-                              <TextField
-                                error={!!(formik.touched.lastName && formik.errors.lastName)}
-                                fullWidth
-                                label='Last Name'
-                                name='lastName'
-                                inputProps={{ maxLength: 50 }}
-                                onChange={formik.handleChange}
-                                onBlur={formik.handleBlur}
-                                value={formik.values.lastName}
-                                helperText={formik.touched.lastName && formik.errors.lastName ? formik.errors.lastName : ''}
-                              />
-                            </>
+                            <TextField
+                              error={!!(formik.touched.lastName && formik.errors.lastName)}
+                              fullWidth
+                              label='Last Name'
+                              name='lastName'
+                              inputProps={{ maxLength: 50 }}
+                              onChange={formik.handleChange}
+                              onBlur={formik.handleBlur}
+                              value={formik.values.lastName}
+                              helperText={formik.touched.lastName && formik.errors.lastName ? formik.errors.lastName : ''}
+                            />
                           )}
                         </Grid>
                         <Grid lg={6} md={12} xs={12}>
                           {loading ? (
-                            <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '450px' }} />
+                            <Skeleton height={53} animation='wave' variant='rounded' sx={skeletonFieldSx} />
                           ) : (
                             <TextField
                               fullWidth
@@ -415,22 +316,9 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
                         </Grid>
                         <Grid lg={6} md={12} xs={12}>
                           {loading ? (
-                            <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '450px' }} />
+                            <Skeleton height={53} animation='wave' variant='rounded' sx={skeletonFieldSx} />
                           ) : (
-                            <>
-                              {/* <Autocomplete
-                                fullWidth
-                                options={roles}
-                                getOptionLabel={option => option.name}
-                                isOptionEqualToValue={(option, value) => option.id === value.id}
-                                value={formik.values.role ?? null}
-                                onChange={(event, newValue) => {
-                                  formik.setFieldValue('role', newValue);
-                                }}
-                                loading={rolesLoading}
-                                renderInput={params => <TextField {...params} label='Roles' placeholder='Select a role' />}
-                              /> */}
-                              <FormControl fullWidth>
+                            <FormControl fullWidth>
                                 <InputLabel id='role-select-label'>Roles</InputLabel>
                                 <Select
                                   labelId='role-select-label'
@@ -451,60 +339,22 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
                                   ))}
                                 </Select>
                               </FormControl>
-                            </>
                           )}
                         </Grid>
-                        {/* <Grid lg={6} md={12} xs={12}>
-                          {loading ? (
-                            <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '450px' }} />
-                          ) : (
-                            <>
-                              <FormControlLabel
-                                control={
-                                  <Checkbox
-                                    checked={formik.values.systemDefined}
-                                    onChange={e => formik.setFieldValue('systemDefined', e.target.checked)}
-                                    name='systemDefined'
-                                  />
-                                }
-                                label='System Admin'
-                                sx={{ mt: 1 }}
-                              />
-                            </>
-                          )}
-                        </Grid> */}
                         <Grid lg={12} md={12} xs={12}>
                           {loading ? (
-                            <Skeleton height={60} animation='wave' variant='rounded' sx={{ maxWidth: '930px' }} />
+                            <Skeleton height={40} animation='wave' variant='rounded' sx={skeletonCheckboxSx} />
                           ) : (
-                            <>
-                              <Autocomplete
-                                fullWidth
-                                multiple
-                                options={workspaces}
-                                getOptionLabel={option => option.name}
-                                value={formik.values.workspace}
-                                onChange={(event, newValue) => {
-                                  formik.setFieldValue('workspace', newValue || []);
-                                }}
-                                loading={workspacesLoading}
-                                renderTags={(value, getTagProps) =>
-                                  value.map((option, index) => <Chip variant='outlined' label={option.name} {...getTagProps({ index })} key={option.id} />)
-                                }
-                                renderInput={params => <TextField {...params} label='Workspaces' placeholder='Select workspaces' />}
-                              />
-                              <FormControlLabel
-                                control={
-                                  <Checkbox
-                                    checked={formik.values.sendInvite}
-                                    onChange={e => formik.setFieldValue('sendInvite', e.target.checked)}
-                                    name='sendInvite'
-                                  />
-                                }
-                                label='Send an email invite to this user'
-                                sx={{ mt: 2 }}
-                              />
-                            </>
+                            <FormControlLabel
+                              control={
+                                <Checkbox
+                                  checked={formik.values.sendInvite}
+                                  onChange={e => formik.setFieldValue('sendInvite', e.target.checked)}
+                                  name='sendInvite'
+                                />
+                              }
+                              label='Send an email invite to this user'
+                            />
                           )}
                         </Grid>
                       </Grid>
@@ -516,7 +366,6 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
           </Grid>
         </Grid>
       </form>
-      <AddOption headerText={isHeader} open={isOpen} onClose={handleClickClose} />
     </>
   );
 });

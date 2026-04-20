@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { faEllipsisStrokeVertical, faPlus, faTrash, faDownload, faArrowsRotate } from '@fortawesome/pro-light-svg-icons';
 import { faWandMagicSparkles } from '@fortawesome/pro-regular-svg-icons';
+import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Button, Card, Menu, MenuItem, Typography, IconButton, Skeleton, Table, TableBody, TableRow, TableCell, TextField, Avatar, Snackbar, SnackbarContent, LinearProgress, SvgIcon, alpha, useTheme, useMediaQuery } from '@mui/material';
 import { Box, Stack } from '@mui/system';
@@ -720,13 +721,13 @@ const Page = () => {
     <>
       <AdminPermissionGuard>
         <Seo title='Ticket Types' />
-        {/* <Box
+        <Box
           sx={theme => ({
             borderBottom: '1px solid',
             borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
             marginTop: '8px',
           })}
-        ></Box> */}
+        ></Box>
 
             {/* AI Wizard CTA */}
             {/* <Box
@@ -879,7 +880,7 @@ const Page = () => {
                       buttonText: 'Create',
                       singleButtonIcon: faPlus,
                       showInviteButton: true,
-                      inviteButtonIcon: faWandMagicSparkles,
+                      inviteButtonIcon: faConnectdevelop,
                       inviteButtonText: 'Create with orchestrator',
                       onInviteButtonClick: () => router.push('/dashboard/ticket-types/ai-wizard'),
                       onCreateButtonClick: () => {

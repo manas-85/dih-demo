@@ -395,6 +395,10 @@ Before finalizing, verify:
 - [ ] **Interaction states** (hover, disabled, loading, error, empty) are addressed.
 - [ ] **Accessibility** requirements (contrast, touch targets, focus indicators) are met.
 - [ ] **Realistic content** is used — no Lorem Ipsum.
+- [ ] **Listing pages**: DataGrid is constrained to a stable viewport height (no endless page growth) with internal scroll for large datasets.
+- [ ] **DataGrid parity**: avoid local overrides that diverge from theme conventions (especially `columnHeaderHeight`), and prefer repo presets (e.g. `dataGridStylesListView`).
+- [ ] **Density selector works**: do not hardcode `rowHeight` when exposing density; wire `density` to state via `onDensityChange` if using the toolbar density control.
+- [ ] **Pagination UI is visible**: when using server-mode pagination, ensure `pagination` is enabled so footer controls render consistently.
 - [ ] (Multi-iteration only) At least 3 iterations present, variations are substantial, comparison table included.
 
 ## Recommended Building Blocks

@@ -4,27 +4,17 @@ import { useTranslation } from 'react-i18next';
 import SvgIcon from '@mui/material/SvgIcon';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faEnvelope,
-  faFileChartColumn,
   faHouse,
   faLocationDot,
   faTowerObservation,
   faBallotCheck,
   faBoxesStacked,
-  faChartLine,
-  faNetworkWired,
-  faRadar,
-  faShieldCheck,
-  faBrain,
-  faGlobe,
   faMessageBot,
   faChartMixed,
 } from '@fortawesome/pro-light-svg-icons';
-import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
-import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import { tokens } from 'src/locales/tokens';
 import { paths } from 'src/paths';
 import { useAuthStore } from 'src/lib/stores/auth-store';
+import { WORKSPACES } from '@/types/user';
 
 export interface Item {
   disabled?: boolean;
@@ -34,6 +24,7 @@ export interface Item {
   label?: ReactNode;
   path?: string;
   title: string;
+  workspaceId?: number;
 }
 
 export interface SectionManager {
@@ -50,9 +41,15 @@ const ANALYZER_ALLOWED_EMAILS = new Set([
 export const useSectionsManager = () => {
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
+  const workspaces = useAuthStore((state) => state.workspaces);
   const uiMode = user?.uiMode;
+  const isSystemAdmin = user?.isSystemAdmin === true;
 
-
+  // Helper to check if user has access to a workspace
+  const hasWorkspaceAccess = (workspaceId: number) => {
+    if (isSystemAdmin) return true;
+    return workspaces.includes(workspaceId);
+  };
 
   return useMemo(() => {
     const items: Item[] = [];
@@ -61,17 +58,20 @@ export const useSectionsManager = () => {
     const showBaseFeatures = uiMode?.toLowerCase() === 'all' || uiMode === 'standard' || !uiMode;
     const showAIFeatures = uiMode?.toLowerCase() === 'all' || uiMode?.toLowerCase() === 'ai';
     if (showBaseFeatures) {
-      items.push(
-        {
-          title: 'Dashboard',
-          path: paths.dashboard.index,
-          icon: (
-            <SvgIcon fontSize="small">
-              <FontAwesomeIcon icon={faHouse} />
-            </SvgIcon>
-          ),
-        },
-        {
+      // Dashboard is always visible
+      items.push({
+        title: 'Dashboard',
+        path: paths.dashboard.index,
+        icon: (
+          <SvgIcon fontSize="small">
+            <FontAwesomeIcon icon={faHouse} />
+          </SvgIcon>
+        ),
+      });
+
+      // Projects - requires workspace 1
+      if (hasWorkspaceAccess(WORKSPACES.PROJECTS)) {
+        items.push({
           title: 'Projects',
           path: paths.dashboard.myprojects.index,
           icon: (
@@ -79,8 +79,13 @@ export const useSectionsManager = () => {
               <FontAwesomeIcon icon={faTowerObservation} />
             </SvgIcon>
           ),
-        },
-        {
+          workspaceId: WORKSPACES.PROJECTS,
+        });
+      }
+
+      // Locations - requires workspace 3
+      if (hasWorkspaceAccess(WORKSPACES.LOCATIONS)) {
+        items.push({
           title: 'Locations',
           path: paths.dashboard.locations.index,
           icon: (
@@ -88,8 +93,13 @@ export const useSectionsManager = () => {
               <FontAwesomeIcon icon={faLocationDot} />
             </SvgIcon>
           ),
-        },
-        {
+          workspaceId: WORKSPACES.LOCATIONS,
+        });
+      }
+
+      // Tickets - requires workspace 2
+      if (hasWorkspaceAccess(WORKSPACES.TICKETS)) {
+        items.push({
           title: 'Tickets',
           path: paths.dashboard.tickets.dashboard,
           icon: (
@@ -97,8 +107,13 @@ export const useSectionsManager = () => {
               <FontAwesomeIcon icon={faBallotCheck} />
             </SvgIcon>
           ),
-        },
-        {
+          workspaceId: WORKSPACES.TICKETS,
+        });
+      }
+
+      // Assets - requires workspace 4
+      if (hasWorkspaceAccess(WORKSPACES.ASSETS)) {
+        items.push({
           title: 'Assets',
           path: paths.dashboard.assets.assetManagement.index,
           icon: (
@@ -106,36 +121,27 @@ export const useSectionsManager = () => {
               <FontAwesomeIcon icon={faBoxesStacked} />
             </SvgIcon>
           ),
-        },
-        {
-          title: 'Orchestrator',
-          path: paths.dashboard.orchestrator,
-          icon: (
-            <SvgIcon fontSize="small" viewBox="0 0 576 512">
-              <FontAwesomeIcon icon={faConnectdevelop as IconProp} />
-            </SvgIcon>
-          ),
-        },
-        // {
-        //   title: 'Messages',
-        //   path: paths.dashboard.mail, // Route not implemented
-        //   icon: (
-        //     <SvgIcon fontSize="small">
-        //       <FontAwesomeIcon icon={faEnvelope} />
-        //     </SvgIcon>
-        //   ),
-        // },
-        // {
-        //   title: 'Events',
-        //   path: paths.dashboard.eventLogs.summary.index, // Route not implemented
-        //   icon: (
-        //     <SvgIcon fontSize="small">
-        //       <FontAwesomeIcon icon={faFileChartColumn} />
-        //     </SvgIcon>
-        //   ),
-        // },
-
-      );
+          workspaceId: WORKSPACES.ASSETS,
+        });
+      }
+      // {
+      //   title: 'Messages',
+      //   path: paths.dashboard.mail, // Route not implemented
+      //   icon: (
+      //     <SvgIcon fontSize="small">
+      //       <FontAwesomeIcon icon={faEnvelope} />
+      //     </SvgIcon>
+      //   ),
+      // },
+      // {
+      //   title: 'Events',
+      //   path: paths.dashboard.eventLogs.summary.index, // Route not implemented
+      //   icon: (
+      //     <SvgIcon fontSize="small">
+      //       <FontAwesomeIcon icon={faFileChartColumn} />
+      //     </SvgIcon>
+      //   ),
+      // },
     }
 
 
@@ -189,5 +195,5 @@ export const useSectionsManager = () => {
     }
 
     return [{ items }];
-  }, [t, uiMode, user?.email]);
+  }, [t, uiMode, user?.email, workspaces, isSystemAdmin]);
 };

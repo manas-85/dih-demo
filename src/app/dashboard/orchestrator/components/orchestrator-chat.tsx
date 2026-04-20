@@ -41,8 +41,8 @@ export interface OrchestratorChatProps {
   initialActions?: InitialAction[];
   /** Content rendered between messages and the prompt input (e.g. navigation buttons). */
   beforeInput?: React.ReactNode;
-  /** Called when the user sends a message or clicks an initial action. */
-  onUserInteract?: () => void;
+  /** Called when the user sends a message or clicks an initial action. Receives the action value when triggered by an initial action button. */
+  onUserInteract?: (actionValue?: string) => void;
   /** Ref exposing sendMessage so parent can programmatically send messages. */
   chatRef?: React.Ref<OrchestratorChatHandle>;
   /** Render a close button in the toolbar when provided. */
@@ -122,7 +122,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     (action: InitialAction) => {
       setInitialActionsUsed(true);
       sendMessage(action.label);
-      onUserInteract?.();
+      onUserInteract?.(action.value);
     },
     [sendMessage, onUserInteract],
   );
@@ -417,38 +417,6 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 disabled={isStreaming || rateLimitRetryAfter > 0}
                 theme={theme}
               />
-              {messagesRemaining !== null &&
-                messagesRemaining <= 5 &&
-                messagesRemaining > 0 && (
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      display: 'block',
-                      textAlign: 'center',
-                      mt: 0.75,
-                      color: theme.palette.warning.main,
-                      fontSize: 12,
-                    }}
-                  >
-                    {messagesRemaining} message
-                    {messagesRemaining !== 1 ? 's' : ''} remaining in this window
-                  </Typography>
-                )}
-              {messagesRemaining === 0 && (
-                <Typography
-                  variant="caption"
-                  sx={{
-                    display: 'block',
-                    textAlign: 'center',
-                    mt: 0.75,
-                    color: theme.palette.error.main,
-                    fontSize: 12,
-                    fontWeight: 600,
-                  }}
-                >
-                  No messages remaining — please wait for the rate limit to reset
-                </Typography>
-              )}
             </Box>
           </>
         )}
