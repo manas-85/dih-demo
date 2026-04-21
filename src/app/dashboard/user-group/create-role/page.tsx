@@ -51,7 +51,7 @@ const Page = () => {
   const roleId = searchParams.get('roleId');
   const isEditMode = Boolean(roleId);
 
-  const [editValues, setEditValues] = useState<{ name: string; description: string; permissions: string[]; moduleId: string } | null>(null);
+  const [editValues, setEditValues] = useState<{ name: string; description: string; permissions: string[]; moduleId: string; workspaces: number[] } | null>(null);
   const [isFetchingRole, setIsFetchingRole] = useState(false);
 
   // ── Data bootstrap (edit mode) ───────────────────────────────────
@@ -69,6 +69,7 @@ const Page = () => {
             description: role.description || '',
             permissions: role.permissions || [],
             moduleId: role.moduleId || '',
+            workspaces: role.workspaces || [],
           });
         }
       } catch {
@@ -95,6 +96,7 @@ const Page = () => {
           name: values.name,
           description: values.description || '',
           permissions: values.permissions || [],
+          workspaces: values.workspaces || [],
         };
         await rolesApi.updateRole(roleId, updateRoleRequest);
         setDialogOpen(true);
@@ -104,6 +106,7 @@ const Page = () => {
           description: values.description || '',
           permissions: values.permissions || [],
           moduleId: values.moduleId ? values.moduleId : null,
+          workspaces: values.workspaces || [],
         };
         await rolesApi.createRole(createRoleRequest);
 

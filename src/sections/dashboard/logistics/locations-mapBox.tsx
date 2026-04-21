@@ -76,7 +76,7 @@ export const LocationsMapBox: FC<LogisticsFleetMapProps> = (props) => {
 
       const geocoder = new MapboxGeocoder({
         accessToken: mapboxgl.accessToken,
-        mapboxgl: mapboxgl,
+        mapboxgl: mapboxgl as any,
         marker: false,
         reverseGeocode: true,
       });
@@ -133,7 +133,7 @@ export const LocationsMapBox: FC<LogisticsFleetMapProps> = (props) => {
       //   }
       // });
 
-      mapRef.current.addControl(geocoder, 'top-right');
+      mapRef.current.addControl(geocoder as any, 'top-right');
 
       // Add markers for each location
       locationData.forEach((location) => {
