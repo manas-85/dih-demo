@@ -97,7 +97,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           alignItems: 'center',
           justifyContent: 'center',
           background: alpha(theme.palette.primary.main, 0.2),
-          color: '#fff',
+          color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
           '@keyframes spin360': {
             '0%': { transform: 'rotate(0deg)' },
             '100%': { transform: 'rotate(360deg)' },
