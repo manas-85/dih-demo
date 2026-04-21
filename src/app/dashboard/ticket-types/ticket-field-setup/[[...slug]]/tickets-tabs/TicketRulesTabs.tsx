@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import Stack from '@mui/material/Stack';
 import Grid from '@mui/material/Unstable_Grid2';
-import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
 import { faTimesCircle } from '@fortawesome/pro-light-svg-icons';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
@@ -24,13 +23,15 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
   const [selectedSection, setSelectedSection] = useState<(typeof ruleSections)[number]['value']>('permissions');
   const [isPermissionsDirty, setIsPermissionsDirty] = useState(false);
   const [isFieldVisibilityDirty, setIsFieldVisibilityDirty] = useState(false);
+  const [isSectionControlDirty, setIsSectionControlDirty] = useState(false);
   const [isTabSwitchDialogOpen, setIsTabSwitchDialogOpen] = useState(false);
   const [pendingSection, setPendingSection] = useState<(typeof ruleSections)[number]['value'] | null>(null);
 
   const handleSectionChange = (section: (typeof ruleSections)[number]['value']) => {
     if (section === selectedSection) return;
 
-    const isCurrentDirty = (selectedSection === 'permissions' && isPermissionsDirty) || (selectedSection === 'field-visibility' && isFieldVisibilityDirty);
+    const isCurrentDirty =
+      (selectedSection === 'permissions' && isPermissionsDirty) || (selectedSection === 'field-visibility' && isFieldVisibilityDirty) || (selectedSection === 'sections' && isSectionControlDirty);
 
     if (isCurrentDirty) {
       setPendingSection(section);
@@ -52,6 +53,14 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
   const handleFieldVisibilityDirtyChange = useCallback(
     (dirty: boolean) => {
       setIsFieldVisibilityDirty(dirty);
+      onDirtyChange?.(dirty);
+    },
+    [onDirtyChange]
+  );
+
+  const handleSectionControlDirtyChange = useCallback(
+    (dirty: boolean) => {
+      setIsSectionControlDirty(dirty);
       onDirtyChange?.(dirty);
     },
     [onDirtyChange]
@@ -99,7 +108,9 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
           {selectedSection === 'field-visibility' && (
             <TicketRulesFieldsVisibilityWithFilters ticketTypeId={ticketTypeId} onDirtyChange={handleFieldVisibilityDirtyChange} />
           )}
-          {selectedSection === 'sections' && <TicketRulesSectionControl ticketTypeId={ticketTypeId} />}
+          {selectedSection === 'sections' && (
+            <TicketRulesSectionControl ticketTypeId={ticketTypeId} onDirtyChange={handleSectionControlDirtyChange} />
+          )}
         </Grid>
       </Grid>
 
@@ -126,6 +137,8 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
               setIsPermissionsDirty(false);
             } else if (selectedSection === 'field-visibility') {
               setIsFieldVisibilityDirty(false);
+            } else if (selectedSection === 'sections') {
+              setIsSectionControlDirty(false);
             }
             setSelectedSection(pendingSection);
           }

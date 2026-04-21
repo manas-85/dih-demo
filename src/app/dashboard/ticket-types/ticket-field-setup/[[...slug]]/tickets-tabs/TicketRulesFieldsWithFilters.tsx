@@ -637,14 +637,14 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     [allStatuses]
   );
 
-  /** Builds a full role×status×field matrix defaulting every cell to 'edit'. */
+  /** Builds a full role×status×field matrix defaulting every cell to 'readOnly'. */
   const buildDefaultRules = useCallback((): RoleRule[] => {
     return allRoles.map(role => {
       const statusFields: Record<string, Record<string, FieldAccessValue>> = {};
 
       statusMeta.forEach(status => {
         statusFields[status.key] = fieldNames.reduce<Record<string, FieldAccessValue>>((acc, fieldName) => {
-          acc[fieldName] = 'edit';
+          acc[fieldName] = 'readOnly';
           return acc;
         }, {});
       });
@@ -1524,7 +1524,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
               kind: 'summary',
               fieldName: selectedRole.role,
               ...statusMeta.reduce<Record<string, FieldAccessValue>>((acc, status) => {
-                acc[status.key] = 'edit';
+                acc[status.key] = 'readOnly';
                 return acc;
               }, {}),
             },
