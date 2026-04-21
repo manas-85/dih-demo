@@ -64,7 +64,7 @@ const PUBLISH_DIALOG_CONTENT_SX = { display: 'flex', flexDirection: 'column', al
 const PUBLISH_ICON_BOX_SX = { width: 72, height: 72, borderRadius: 3, bgcolor: 'primary.main', display: 'flex', alignItems: 'center', justifyContent: 'center' } as const;
 
 const ACCESS_CHIP_BUTTON_BASE_SX = {
-  minWidth: 92, borderRadius: 1.25, px: 1, py: 0.5, fontSize: '0.75rem', fontWeight: 700,
+  minWidth: 92, borderRadius: 1.25, px: 1, py: 0.5, fontSize: '14px', fontWeight: 700,
   cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center',
   justifyContent: 'center', gap: 0.5, '&:hover': { opacity: 0.88 },
 } as const;
@@ -80,7 +80,7 @@ const getDataGridSx = (theme: Theme) => {
   };
 };
 
-const WIDGET_AVATAR_COLOR = (theme: Theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF');
+const WIDGET_AVATAR_COLOR = (theme: Theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white');
 
 // ── Pure Helpers ─────────────────────────────────────────────────────
 
@@ -227,16 +227,13 @@ const BulkSetBars: React.FC<BulkSetBarsProps> = ({ segments, e, ro, h, onSetAll 
         slotProps={{ paper: { sx: { borderRadius: 2, minWidth: 180, mt: 0.5 } } }}
       >
         <MenuItem onClick={() => { onSetAll('edit'); setAnchorEl(null); }}>
-          <ListItemIcon><EditOutlinedIcon sx={{ fontSize: 16, color: 'success.main' }} /></ListItemIcon>
-          <ListItemText primaryTypographyProps={{ fontSize: 13, fontWeight: 600 }}>Set all Edit</ListItemText>
+          <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Edit</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => { onSetAll('readOnly'); setAnchorEl(null); }}>
-          <ListItemIcon><LockOutlinedIcon sx={{ fontSize: 16, color: 'warning.main' }} /></ListItemIcon>
-          <ListItemText primaryTypographyProps={{ fontSize: 13, fontWeight: 600 }}>Set all Read-Only</ListItemText>
+         <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Read-Only</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => { onSetAll('hidden'); setAnchorEl(null); }}>
-          <ListItemIcon><VisibilityOffOutlinedIcon sx={{ fontSize: 16, color: 'error.main' }} /></ListItemIcon>
-          <ListItemText primaryTypographyProps={{ fontSize: 13, fontWeight: 600 }}>Set all Hidden</ListItemText>
+         <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Hidden</ListItemText>
         </MenuItem>
       </Menu>
     </>
@@ -262,16 +259,13 @@ const RowActionsMenu: React.FC<RowActionsMenuProps> = ({ onSetAll }) => {
         slotProps={{ paper: { sx: { borderRadius: 2, minWidth: 180, mt: 0.5 } } }}
       >
         <MenuItem onClick={() => { onSetAll('edit'); setAnchorEl(null); }}>
-          <ListItemIcon><EditOutlinedIcon sx={{ fontSize: 16, color: 'success.main' }} /></ListItemIcon>
-          <ListItemText primaryTypographyProps={{ fontSize: 13, fontWeight: 600 }}>Set all Edit</ListItemText>
+          <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Edit</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => { onSetAll('readOnly'); setAnchorEl(null); }}>
-          <ListItemIcon><LockOutlinedIcon sx={{ fontSize: 16, color: 'warning.main' }} /></ListItemIcon>
-          <ListItemText primaryTypographyProps={{ fontSize: 13, fontWeight: 600 }}>Set all Read-Only</ListItemText>
+         <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Read-Only</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => { onSetAll('hidden'); setAnchorEl(null); }}>
-          <ListItemIcon><VisibilityOffOutlinedIcon sx={{ fontSize: 16, color: 'error.main' }} /></ListItemIcon>
-          <ListItemText primaryTypographyProps={{ fontSize: 13, fontWeight: 600 }}>Set all Hidden</ListItemText>
+         <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Hidden</ListItemText>
         </MenuItem>
       </Menu>
     </>
@@ -553,7 +547,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
             borderRadius: '8px',
             backgroundColor: (t: Theme) => (t.palette.mode === 'dark' ? 'transparent' : t.palette.background.paper),
             '& .MuiOutlinedInput-notchedOutline': { borderColor: (t: Theme) => t.palette.divider },
-            '& .MuiSelect-select': { py: 1.125, fontSize: '0.875rem', fontWeight: 600 },
+            '& .MuiSelect-select': { py: 1.125, fontSize: '14px', fontWeight: 600 },
           }}
         >
           {allForms.map(form => (
@@ -710,11 +704,12 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
     {
       field: 'displayName',
       headerName: 'ROLE / SECTION',
-      minWidth: 280,
+      minWidth: 360,
       flex: 2,
       sortable: false,
       filterable: false,
       pinnable: false,
+      hideable: false,
       renderCell: (params: GridRenderCellParams<SectionGridRow>) => {
         if (!params.row) return null;
         if (params.row.kind === 'group') {
@@ -746,17 +741,17 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
               {total > 0 && (
                 <Tooltip
                   title={
-                    <Box sx={{ fontSize: 12, lineHeight: 1.8, py: 0.5 }}>
+                    <Box sx={{ fontSize: 14, lineHeight: 1.8, py: 0.5 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10B981', flexShrink: 0 }} />
+                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'success.main', flexShrink: 0 }} />
                         <span>{totalE} Edits</span>
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#F59E0B', flexShrink: 0 }} />
+                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'warning.main', flexShrink: 0 }} />
                         <span>{totalR} Read Only</span>
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#EF4444', flexShrink: 0 }} />
+                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'error.main', flexShrink: 0 }} />
                         <span>{totalH} Hidden</span>
                       </Box>
                     </Box>
@@ -774,9 +769,11 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
           );
         }
         return (
-          <Typography variant='body2' sx={{ ml: 5, fontWeight: 500, color: 'text.primary' }}>
-            {params.row.displayName}
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', height: '100%', ml: 7 }}>
+            <Typography variant='body2' sx={{ fontWeight: 500, color: 'text.primary' }}>
+              {params.row.displayName}
+            </Typography>
+          </Box>
         );
       },
     },
@@ -807,17 +804,17 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
             return (
               <Tooltip
                 title={
-                  <Box sx={{ fontSize: 12, lineHeight: 1.8, py: 0.5 }}>
+                  <Box sx={{ fontSize: 14, lineHeight: 1.8, py: 0.5 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10B981', flexShrink: 0 }} />
+                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'success.main', flexShrink: 0 }} />
                       <span>{e} Edits</span>
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#F59E0B', flexShrink: 0 }} />
+                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'warning.main', flexShrink: 0 }} />
                       <span>{ro} Read Only</span>
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#EF4444', flexShrink: 0 }} />
+                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'error.main', flexShrink: 0 }} />
                       <span>{h} Hidden</span>
                     </Box>
                   </Box>
@@ -826,30 +823,52 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
                 placement='top'
               >
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', gap: 0.75 }}>
-                  <Typography component='span' sx={{ fontSize: 13, fontWeight: 600, color: 'success.main' }}>{e}E</Typography>
-                  <Typography component='span' sx={{ fontSize: 13, fontWeight: 600, color: 'warning.main' }}>{ro}R</Typography>
-                  <Typography component='span' sx={{ fontSize: 13, fontWeight: 600, color: 'error.main' }}>{h}H</Typography>
+                  {e > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'success.main' }}>{e}E</Typography>}
+                  {ro > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'warning.main' }}>{ro}R</Typography>}
+                  {h > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'error.main' }}>{h}H</Typography>}
+                  {e === 0 && ro === 0 && h === 0 && <Typography component='span' sx={{ fontSize: 14, color: 'text.disabled' }}>—</Typography>}
                 </Box>
               </Tooltip>
             );
           }
 
-          // Expanded — uniform chip or mixed bars
+          // Expanded — show colored counts (non-zero only), clickable with bulk-set dropdown
+          const onSetAll = (value: SectionAccessValue) => bulkSetAll(role.id, status.key, value);
           const total = e + ro + h;
           const isUniform = total > 0 && (e === total || ro === total || h === total);
-          const uniformValue: SectionAccessValue = e === total ? 'edit' : ro === total ? 'readOnly' : 'hidden';
-          const onSetAll = (value: SectionAccessValue) => bulkSetAll(role.id, status.key, value);
 
           if (isUniform) {
+            const uniformValue: SectionAccessValue = e === total ? 'edit' : ro === total ? 'readOnly' : 'hidden';
             const cs = getAccessChipStyles(uniformValue);
             return <BulkSetChip chipSx={accessChipSxByValue[uniformValue]} icon={cs.icon} label={cs.label} onSetAll={onSetAll} />;
           }
 
+          // Mixed — show colored counts, clickable with bulk-set dropdown
+          return (
+            <BulkSetChip
+              chipSx={{ ...ACCESS_CHIP_BUTTON_BASE_SX, border: 'none', backgroundColor: 'transparent', color: 'text.secondary', gap: 0.75, minWidth: 'auto' }}
+              icon={(() => {
+                const Counts = () => (
+                  <Box sx={{ display: 'inline-flex', gap: 0.5 }}>
+                    {e > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'success.main' }}>{e}E</Typography>}
+                    {ro > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'warning.main' }}>{ro}R</Typography>}
+                    {h > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'error.main' }}>{h}H</Typography>}
+                  </Box>
+                );
+                return Counts;
+              })()}
+              label=''
+              onSetAll={onSetAll}
+            />
+          );
+
+          /* ── Segment bars (kept for future use) ──
           const segments: { count: number; color: string }[] = [];
           if (e > 0) segments.push({ count: e, color: theme.palette.success.main });
           if (ro > 0) segments.push({ count: ro, color: theme.palette.warning.main });
           if (h > 0) segments.push({ count: h, color: theme.palette.error.main });
           return <BulkSetBars segments={segments} e={e} ro={ro} h={h} onSetAll={onSetAll} />;
+          */
         }
 
         // Child row — clickable access chip
