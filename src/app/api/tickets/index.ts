@@ -149,7 +149,7 @@ class TicketsApi {
 
         resolve(data);
       } catch (error) {
-        reject(handleApiError(error));
+        reject(error);
       }
     });
   }
@@ -179,7 +179,7 @@ class TicketsApi {
 
         resolve(data);
       } catch (error) {
-        reject(handleApiError(error));
+        reject(error);
       }
     });
   }
@@ -399,7 +399,7 @@ class TicketsApi {
 
         resolve(data);
       } catch (error) {
-        reject(handleApiError(error));
+        reject(error);
       }
     });
   }
