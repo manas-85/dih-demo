@@ -73,9 +73,10 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
     ],
     showProgressBar = false,
     renderFileList,
+    disabled = false,
     ...other
   } = props;
-  const { getRootProps, getInputProps, isDragActive } = useDropzone(other);
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({ ...other, disabled });
 
   const hasAnyFiles = files.length > 0;
 
@@ -134,7 +135,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
           }),
           '&:hover': {
             backgroundColor: 'action.hover',
-            cursor: 'pointer',
+            cursor: disabled ? 'not-allowed' : 'pointer',
             opacity: 0.5,
           },
           '&.exceed-file-limit': {
@@ -263,6 +264,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                         <IconButton
                           edge="end"
                           size="small"
+                          disabled={disabled}
                           onClick={() => onRemove?.(file)}
                         >
                           <SvgIcon
@@ -319,6 +321,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                   onClick={onRemoveAll}
                   size="small"
                   type="button"
+                  disabled={disabled}
                 >
                   {removeAllText}
                 </Button>
@@ -329,6 +332,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                   size="small"
                   type="button"
                   variant="contained"
+                  disabled={disabled}
                 >
                   Upload
                 </Button>

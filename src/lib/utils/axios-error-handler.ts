@@ -85,6 +85,22 @@ export const handleApiError = (
       message: customMessages?.[status] || 'Error Occured',
     };
   }
+
+  // Already-normalized error object (e.g. from handleApiCall)
+  if (typeof axiosError?.status === 'number') {
+    return {
+      error: axiosError?.error ?? axiosError,
+      status: axiosError.status,
+      message: axiosError?.message || customMessages?.[axiosError.status] || 'Error Occured',
+    };
+  }
+
+  // Fallback for non-axios or unexpected error shapes
+  return {
+    error: axiosError?.error || axiosError?.message || axiosError || 'Unknown error occurred',
+    status: axiosError?.status || 500,
+    message: axiosError?.message || customMessages?.[axiosError?.status] || 'Error Occured',
+  };
 };
 
 /**

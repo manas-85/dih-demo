@@ -138,6 +138,8 @@ export interface ConfiguredField {
   InitialOptions?: InitialDropdownOption[]; // Case variation from API
   hasMoreOptions?: boolean;
   HasMoreOptions?: boolean; // Case variation from API
+
+  isReadOnly?: boolean;
 }
 
 /**
@@ -238,7 +240,7 @@ export interface TicketCreationFormState {
 
   // Configuration
   ticketTypeConfiguration: TicketTypeConfiguration | null;
-  
+
   // Linkages
   allowTicketLinking?: boolean;
 }
@@ -386,7 +388,7 @@ export interface CreateTicketDropdownSelection {
  * Media file payload for ticket creation/update
  */
 export interface MediaFilePayload {
-  id:string;
+  id: string;
   fileName: string;
   fileUrl: string;
   objectName?: string;
