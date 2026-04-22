@@ -8,9 +8,9 @@ import { storageApi } from '@/app/api/storage';
 
 /**
  * Module: Ticket Creation API Service
- * 
- * Provides API endpoints and utility functions for creating tickets, 
- * fetching configuration metadata (types, priorities, assignees, locations), 
+ *
+ * Provides API endpoints and utility functions for creating tickets,
+ * fetching configuration metadata (types, priorities, assignees, locations),
  * and handling file attachments via the storage service.
  */
 
@@ -65,7 +65,7 @@ export async function fetchTicketTypes(signal?: AbortSignal): Promise<TicketType
 
 /**
  * Fetches ticket type configuration including workflows and fields.
- * 
+ *
  * @endpoint GET /tickets/types/{ticketTypeId}/configuration
  * @param ticketTypeId - The ID of the ticket type to fetch configuration for
  * @param ticketId - Optional existing ticket ID to fetch context-specific configuration
@@ -86,7 +86,8 @@ export async function fetchTicketTypeConfiguration(ticketTypeId: string, ticketI
       })
     );
 
-    const config = data?.data || data;
+    debugger;
+    const config = (data?.data || data) as TicketTypeConfiguration;
 
     // Normalize workflows - ensure we only show active/published options to the user
     const workflows = (config?.availableWorkflows || config?.AvailableWorkflows || []) as any[];
@@ -114,10 +115,10 @@ export async function fetchTicketTypeConfiguration(ticketTypeId: string, ticketI
 
 /**
  * Fetches available ticket priorities.
- * 
+ *
  * Includes a fallback to static defaults if the API is unavailable or returns no results,
  * ensuring the UI always has selectable priority options.
- * 
+ *
  * @endpoint GET /tickets/priorities
  */
 export async function fetchPriorities(): Promise<PriorityOption[]> {
@@ -184,7 +185,7 @@ export async function fetchPriorities(): Promise<PriorityOption[]> {
 
 /**
  * Fetches available assignees with search and pagination.
- * 
+ *
  * @endpoint GET /tickets/assignees
  * @param search - Search term for filtering assignees by name or email
  * @param skip - Number of items to skip for pagination
@@ -235,7 +236,7 @@ export async function fetchAssignees(search: string = '', skip: number = 0): Pro
 
 /**
  * Fetches available locations with search and pagination.
- * 
+ *
  * @endpoint GET /tickets/locations
  * @param search - Search term for filtering locations
  * @param skip - Pagination skip count
@@ -288,7 +289,7 @@ export async function fetchLocations(search: string = '', skip: number = 0): Pro
 
 /**
  * Creates a new ticket in the system.
- * 
+ *
  * @endpoint POST /tickets
  * @param ticketData - The payload containing ticket details (DTO)
  * @returns Success response with ticket ID and number
@@ -349,7 +350,7 @@ export async function fetchGridFilterOptions(): Promise<any> {
 
 /**
  * Uploads multiple files for ticket attachments using the storage service.
- * 
+ *
  * This function iterates through provided files and uploads them sequentially
  * to ensure reliable progress reporting. It uses the centralized storage API.
  *
@@ -397,7 +398,7 @@ export async function uploadFiles(files: File[], onProgress?: (percent: number) 
 
 /**
  * Downloads a ticket attachment and converts it to a browser-readable format.
- * 
+ *
  * @param objectName - The storage-specific identifier (e.g., objectPath or objectName)
  * @returns Promise<string> - A Data URL (Base64) representing the file content
  */
