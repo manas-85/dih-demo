@@ -239,8 +239,8 @@ export function getRowLevelActions(
     });
   }
 
-  // Delete - only for Deactivated users
-  if (statusId === UserStatus.Disabled) {
+  // Delete - only for pending activation, disabled, or locked users
+  if (statusId === UserStatus.PendingActivation || statusId === UserStatus.Disabled || statusId === UserStatus.Locked) {
     actions.push({
       text: 'Delete',
       onClick: () => onOpenDialog('delete-individual'),
