@@ -77,6 +77,12 @@ const getDataGridSx = (theme: Theme) => {
     '& .MuiDataGrid-row:hover, & .MuiDataGrid-row.Mui-hovered': {
       backgroundColor: `${hoverBg} !important`,
     },
+    '& .MuiDataGrid-cell[data-field="actions"]': {
+      visibility: 'hidden',
+    },
+    '& .MuiDataGrid-row:hover .MuiDataGrid-cell[data-field="actions"]': {
+      visibility: 'visible',
+    },
   };
 };
 
@@ -230,10 +236,10 @@ const BulkSetBars: React.FC<BulkSetBarsProps> = ({ segments, e, ro, h, onSetAll 
           <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Edit</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => { onSetAll('readOnly'); setAnchorEl(null); }}>
-         <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Read-Only</ListItemText>
+          <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Read-Only</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => { onSetAll('hidden'); setAnchorEl(null); }}>
-         <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Hidden</ListItemText>
+          <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Hidden</ListItemText>
         </MenuItem>
       </Menu>
     </>
@@ -262,10 +268,10 @@ const RowActionsMenu: React.FC<RowActionsMenuProps> = ({ onSetAll }) => {
           <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Edit</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => { onSetAll('readOnly'); setAnchorEl(null); }}>
-         <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Read-Only</ListItemText>
+          <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Read-Only</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => { onSetAll('hidden'); setAnchorEl(null); }}>
-         <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Hidden</ListItemText>
+          <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Hidden</ListItemText>
         </MenuItem>
       </Menu>
     </>
@@ -348,6 +354,8 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
   const [baselineSnapshot, setBaselineSnapshot] = useState<string | null>(null);
   const [isDirty, setIsDirty] = useState(false);
   const [expandedRoles, setExpandedRoles] = useState<Set<string>>(new Set());
+  /** Roles where the progress bar is toggled to show text counts instead. */
+  const [showCountsRoles, setShowCountsRoles] = useState<Set<string>>(new Set());
 
   useEffect(() => { if (!fetchError) return; showSnackbar('error', fetchError); setFetchError(null); }, [fetchError, showSnackbar]);
   useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
@@ -499,6 +507,10 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
     const defaults = buildDefaultRules();
     setRules(defaults);
     fetchSectionEditRules(defaults);
+    // Expand the first group by default
+    if (allRoles.length > 0 && expandedRoles.size === 0) {
+      setExpandedRoles(new Set([allRoles[0].id]));
+    }
   }, [allRoles, statusMeta, sectionNames, buildDefaultRules, fetchSectionEditRules]);
 
   // ── Dirty tracking ─────────────────────────────────────────────────
@@ -630,29 +642,35 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
 
   const isAllExpanded = useMemo(() => rules.length > 0 && expandedRoles.size === rules.length, [rules, expandedRoles]);
 
-  const toolbarSlotContent = useMemo(() => (
-    <Stack direction='row' gap={1} alignItems='center'>
-      <Button
-        variant='outlined'
-        size='small'
-        onClick={isAllExpanded ? collapseAll : expandAll}
-        startIcon={<FontAwesomeIcon icon={isAllExpanded ? faChevronUp : faChevronDown} style={{ fontSize: 16 }} />}
-        sx={{
-          textTransform: 'none',
-          fontSize: '14px',
-          fontWeight: 600,
-          borderColor: (t: Theme) => t.palette.divider,
-          px: 1.5,
-          height: 36,
-          whiteSpace: 'nowrap',
-          '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
-        }}
-      >
-        {isAllExpanded ? 'Collapse All' : 'Expand All'}
-      </Button>
-      {formFilterSelect}
-    </Stack>
-  ), [isAllExpanded, collapseAll, expandAll, formFilterSelect]);
+  const toggleProgressView = useCallback((roleId: string) => {
+    setShowCountsRoles(prev => {
+      const next = new Set(prev);
+      if (next.has(roleId)) next.delete(roleId);
+      else next.add(roleId);
+      return next;
+    });
+  }, []);
+
+  const expandCollapseButton = useMemo(() => (
+    <Button
+      variant='outlined'
+      size='small'
+      onClick={isAllExpanded ? collapseAll : expandAll}
+      startIcon={<FontAwesomeIcon icon={isAllExpanded ? faChevronUp : faChevronDown} style={{ fontSize: 16 }} />}
+      sx={{
+        textTransform: 'none',
+        fontSize: '14px',
+        fontWeight: 600,
+        borderColor: (t: Theme) => t.palette.divider,
+        px: 1.5,
+        height: 36,
+        whiteSpace: 'nowrap',
+        '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
+      }}
+    >
+      {isAllExpanded ? 'Collapse All' : 'Expand All'}
+    </Button>
+  ), [isAllExpanded, collapseAll, expandAll]);
 
   /** Set all statuses across an entire row to a single value.
    *  For group rows: sets every section × every status under that role.
@@ -759,9 +777,22 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
                   arrow
                   placement='top'
                 >
-                  <Box sx={{ flex: 1, minWidth: 60, maxWidth: 140, height: 6, borderRadius: 3, overflow: 'hidden', display: 'flex', backgroundColor: theme.palette.error.main }}>
-                    {pctE > 0 && <Box sx={{ width: `${pctE}%`, height: '100%', backgroundColor: theme.palette.success.main, transition: 'width 0.3s ease' }} />}
-                    {pctR > 0 && <Box sx={{ width: `${pctR}%`, height: '100%', backgroundColor: theme.palette.warning.main, transition: 'width 0.3s ease' }} />}
+                  <Box
+                    onClick={(evt) => { evt.stopPropagation(); toggleProgressView(params.row.roleId); }}
+                    sx={{ flex: 1, minWidth: 60, maxWidth: 200, cursor: 'pointer', display: 'flex', alignItems: 'center', '&:hover': { opacity: 0.8 } }}
+                  >
+                    {showCountsRoles.has(params.row.roleId) ? (
+                      <Stack direction='row' gap={0.75} alignItems='center'>
+                        {totalE > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'success.main' }}>{totalE} Edit</Typography>}
+                        {totalR > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'warning.main' }}>{totalR} Read Only</Typography>}
+                        {totalH > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'error.main' }}>{totalH} Hidden</Typography>}
+                      </Stack>
+                    ) : (
+                      <Box sx={{ width: '100%', height: 8, borderRadius: 4, overflow: 'hidden', display: 'flex', backgroundColor: theme.palette.error.main }}>
+                        {pctE > 0 && <Box sx={{ width: `${pctE}%`, height: '100%', backgroundColor: theme.palette.success.main, transition: 'width 0.3s ease' }} />}
+                        {pctR > 0 && <Box sx={{ width: `${pctR}%`, height: '100%', backgroundColor: theme.palette.warning.main, transition: 'width 0.3s ease' }} />}
+                      </Box>
+                    )}
                   </Box>
                 </Tooltip>
               )}
@@ -799,76 +830,76 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
           const h = vals.filter(v => v === 'hidden').length;
           const isExpanded = expandedRoles.has(params.row.roleId);
 
-          // Collapsed — colored text with tooltip
+          // Collapsed — hide status cells on group row
           if (!isExpanded) {
+            return null;
+          }
+
+          /* ── Collapsed progress bar (kept for future use) ──
+          if (!isExpanded) {
+            const total = e + ro + h;
+            const pctE = total > 0 ? (e / total) * 100 : 0;
+            const pctR = total > 0 ? (ro / total) * 100 : 0;
             return (
-              <Tooltip
-                title={
-                  <Box sx={{ fontSize: 14, lineHeight: 1.8, py: 0.5 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'success.main', flexShrink: 0 }} />
-                      <span>{e} Edits</span>
+              <Tooltip title={...} arrow placement='top'>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', px: 2 }}>
+                  {total > 0 ? (
+                    <Box sx={{ width: '100%', height: 8, borderRadius: 4, overflow: 'hidden', display: 'flex', backgroundColor: theme.palette.error.main }}>
+                      {pctE > 0 && <Box sx={{ width: `${pctE}%`, height: '100%', backgroundColor: theme.palette.success.main }} />}
+                      {pctR > 0 && <Box sx={{ width: `${pctR}%`, height: '100%', backgroundColor: theme.palette.warning.main }} />}
                     </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'warning.main', flexShrink: 0 }} />
-                      <span>{ro} Read Only</span>
-                    </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'error.main', flexShrink: 0 }} />
-                      <span>{h} Hidden</span>
-                    </Box>
-                  </Box>
-                }
-                arrow
-                placement='top'
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', gap: 0.75 }}>
-                  {e > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'success.main' }}>{e}E</Typography>}
-                  {ro > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'warning.main' }}>{ro}R</Typography>}
-                  {h > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'error.main' }}>{h}H</Typography>}
-                  {e === 0 && ro === 0 && h === 0 && <Typography component='span' sx={{ fontSize: 14, color: 'text.disabled' }}>—</Typography>}
+                  ) : null}
                 </Box>
               </Tooltip>
             );
           }
+          */
 
-          // Expanded — show colored counts (non-zero only), clickable with bulk-set dropdown
+          // Expanded — progress bar, clickable with bulk-set dropdown
           const onSetAll = (value: SectionAccessValue) => bulkSetAll(role.id, status.key, value);
           const total = e + ro + h;
-          const isUniform = total > 0 && (e === total || ro === total || h === total);
+          const pctE = total > 0 ? (e / total) * 100 : 0;
+          const pctR = total > 0 ? (ro / total) * 100 : 0;
 
-          if (isUniform) {
-            const uniformValue: SectionAccessValue = e === total ? 'edit' : ro === total ? 'readOnly' : 'hidden';
-            const cs = getAccessChipStyles(uniformValue);
-            return <BulkSetChip chipSx={accessChipSxByValue[uniformValue]} icon={cs.icon} label={cs.label} onSetAll={onSetAll} />;
-          }
-
-          // Mixed — show colored counts, clickable with bulk-set dropdown
-          return (
-            <BulkSetChip
-              chipSx={{ ...ACCESS_CHIP_BUTTON_BASE_SX, border: 'none', backgroundColor: 'transparent', color: 'text.secondary', gap: 0.75, minWidth: 'auto' }}
-              icon={(() => {
-                const Counts = () => (
-                  <Box sx={{ display: 'inline-flex', gap: 0.5 }}>
-                    {e > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'success.main' }}>{e}E</Typography>}
-                    {ro > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'warning.main' }}>{ro}R</Typography>}
-                    {h > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'error.main' }}>{h}H</Typography>}
-                  </Box>
-                );
-                return Counts;
-              })()}
-              label=''
-              onSetAll={onSetAll}
-            />
+          // Wrap progress bar in BulkSetChip for the dropdown
+          const ProgressBarIcon = () => (
+            <Box sx={{ width: '100%', height: 8, borderRadius: 4, overflow: 'hidden', display: 'flex', backgroundColor: theme.palette.error.main, minWidth: 60 }}>
+              {pctE > 0 && <Box sx={{ width: `${pctE}%`, height: '100%', backgroundColor: theme.palette.success.main, transition: 'width 0.3s ease' }} />}
+              {pctR > 0 && <Box sx={{ width: `${pctR}%`, height: '100%', backgroundColor: theme.palette.warning.main, transition: 'width 0.3s ease' }} />}
+            </Box>
           );
 
-          /* ── Segment bars (kept for future use) ──
-          const segments: { count: number; color: string }[] = [];
-          if (e > 0) segments.push({ count: e, color: theme.palette.success.main });
-          if (ro > 0) segments.push({ count: ro, color: theme.palette.warning.main });
-          if (h > 0) segments.push({ count: h, color: theme.palette.error.main });
-          return <BulkSetBars segments={segments} e={e} ro={ro} h={h} onSetAll={onSetAll} />;
-          */
+          return total > 0 ? (
+            <Tooltip
+              title={
+                <Box sx={{ fontSize: 14, lineHeight: 1.8, py: 0.5 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                    <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'success.main', flexShrink: 0 }} />
+                    <span>{e} Edits</span>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                    <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'warning.main', flexShrink: 0 }} />
+                    <span>{ro} Read Only</span>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                    <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'error.main', flexShrink: 0 }} />
+                    <span>{h} Hidden</span>
+                  </Box>
+                </Box>
+              }
+              arrow
+              placement='top'
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', px: 2 }}>
+                <BulkSetChip
+                  chipSx={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', width: '100%', p: 0, minWidth: 'auto', '&:hover': { opacity: 0.8 } }}
+                  icon={ProgressBarIcon}
+                  label=''
+                  onSetAll={onSetAll}
+                />
+              </Box>
+            </Tooltip>
+          ) : null;
         }
 
         // Child row — clickable access chip
@@ -907,7 +938,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
         );
       },
     },
-  ], [statusMeta, getAccessChipStyles, accessChipSxByValue, cycleSectionAccess, bulkSetAll, theme, expandedRoles, toggleRole, setRowAll]);
+  ], [statusMeta, getAccessChipStyles, accessChipSxByValue, cycleSectionAccess, bulkSetAll, theme, expandedRoles, toggleRole, setRowAll, showCountsRoles, toggleProgressView]);
 
   // ── Summary ────────────────────────────────────────────────────────
 
@@ -1027,10 +1058,12 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
   const panelSlotProps = useMemo(() => ({ anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl, ...(!isFilterActive ? { placement: 'bottom-end' as const } : {}) }), [columnsButtonEl, filterButtonEl, isFilterActive]);
   const toolbarSlotProps = useMemo(() => ({
     showCreateButton: false, loadingState: loading, showSearchBar: true, searchPlaceholder: 'Search sections',
-    showFilterButton: false, showColumnsButton: true, showDensitySelector: true,
+    showFilterButton: true, showColumnsButton: true, showDensitySelector: true, showExportButton: false,
     setFilterButtonEl, setColumnsButtonEl, setFilterActive, showCustomFilterButton: false,
-    toolbarSlotAfterSearch: toolbarSlotContent,
-  }), [loading, setColumnsButtonEl, setFilterActive, setFilterButtonEl, toolbarSlotContent]);
+    toolbarSlotAfterSearch: formFilterSelect,
+    showCustomIconButtons: true,
+    customIconButtons: expandCollapseButton,
+  }), [loading, setColumnsButtonEl, setFilterActive, setFilterButtonEl, formFilterSelect, expandCollapseButton]);
   const dataGridSlotProps = useMemo(() => ({ panel: panelSlotProps, toolbar: toolbarSlotProps }), [panelSlotProps, toolbarSlotProps]);
   const dataGridInitialState = useMemo(() => ({
     pagination: { paginationModel: { pageSize: 100 } },
@@ -1066,7 +1099,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
             disableRowSelectionOnClick
             disableAggregation
             disableRowGrouping
-            disableColumnFilter
+            // disableColumnFilter
             initialState={dataGridInitialState}
             slots={dataGridSlots}
             slotProps={dataGridSlotProps}
