@@ -12,8 +12,6 @@ import FormHelperText from '@mui/material/FormHelperText';
 
 import { RouterLink } from 'src/components/router-link';
 import { Seo } from 'src/components/seo';
-import type { AuthContextType } from 'src/providers/auth/jwt';
-import { useAuth } from 'src/lib/hooks/use-auth';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { usePageView } from 'src/lib/hooks/use-page-view';
 import { useRouter } from 'src/lib/hooks/use-router';
@@ -21,36 +19,28 @@ import { useSearchParams } from 'src/lib/hooks/use-search-params';
 import { useAuthStore } from 'src/lib/stores/auth-store';
 import { paths } from 'src/paths';
 import { useAuthActions } from 'src/lib/stores/auth-store';
-import SelectInput, { SelectChangeEvent } from '@mui/material/Select/SelectInput';
 import LoadingButton from '@mui/lab/LoadingButton';
-import toast from 'react-hot-toast';
-import {
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
-  Autocomplete,
-  Checkbox,
-  FormControlLabel,
-  Divider,
-  SvgIcon,
-  Chip,
-  InputAdornment,
-  IconButton,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material';
-import type { Theme } from '@mui/material/styles/createTheme';
+import FormControl from '@mui/material/FormControl';
+import InputLabel from '@mui/material/InputLabel';
+import MenuItem from '@mui/material/MenuItem';
+import Select from '@mui/material/Select';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Divider from '@mui/material/Divider';
+import SvgIcon from '@mui/material/SvgIcon';
+import InputAdornment from '@mui/material/InputAdornment';
+import IconButton from '@mui/material/IconButton';
+import { useTheme } from '@mui/material/styles';
 import React, { useState, useRef } from 'react';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/pro-light-svg-icons';
-import { faHandWave, faXmark } from '@fortawesome/pro-solid-svg-icons';
-import { users } from 'src/app/api/auth/data';
+import { faXmark } from '@fortawesome/pro-solid-svg-icons';
 import { authApi } from 'src/app/api/auth';
+import { userApi } from 'src/app/api/Users';
 import type { User } from 'src/types/user';
 import Fade from '@mui/material/Fade';
-import { ClientInfoList, LoginResponseDTO, LoginResponsePassBy } from '@/types/auth';
+import { ClientInfoList, LoginResponsePassBy } from '@/types/auth';
 import { storageApi } from '@/app/api/storage';
 import CountdownTimer from 'src/components/countdown-timer';
 import { RecaptchaEnterprise, type RecaptchaEnterpriseRef } from 'src/components/recaptcha-enterprise';
@@ -70,20 +60,57 @@ const validationSchema = Yup.object({
   recaptchaToken: Yup.string().nullable(),
 });
 
+// ── Extracted sx constants for stable references ────────────────────────────
+const selectLeftAlignSx = { '& .MuiSelect-select': { textAlign: 'left' } } as const;
+const forgotPasswordLinkSx = { textAlign: 'left', fontSize: '14px', mt: '4px', pl: '8px' } as const;
+const lockoutAlertSx = {
+  mt: 2,
+  p: 1,
+  border: '1px solid',
+  borderColor: 'error.main',
+  borderRadius: 1,
+  backgroundColor: 'error.light',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: 0.5,
+} as const;
+const lockoutTitleSx = { color: 'error.main', fontWeight: 600, textAlign: 'center', lineHeight: '1' } as const;
+const lockoutMessageSx = { color: 'text.secondary', textAlign: 'center', lineHeight: '1.5' } as const;
+const emailContainerSx = {
+  flex: 1,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 4,
+  minWidth: { xs: '100%', md: '300px' },
+} as const;
+const dividerOverlaySx = {
+  position: 'absolute',
+  top: '50%',
+  left: '50%',
+  transform: 'translate(-50%, -50%)',
+  px: 1,
+  zIndex: 2,
+} as const;
+const socialButtonBaseSx = {
+  justifyContent: 'center',
+  textTransform: 'none',
+  color: 'text.secondary',
+  py: 1.5,
+  position: 'relative',
+} as const;
+
 const Page = () => {
   const isMounted = useMounted();
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = searchParams.get('returnTo');
-  const { signIn } = useAuth<AuthContextType>();
-  const { setAuth, setPasswordExpiry } = useAuthActions();
-  const { setUser } = useAuthActions();
+  const { setAuth, setPasswordExpiry, setWorkspaces, setUser } = useAuthActions();
   const [showWelcomeScreen, setShowWelcomeScreen] = useState(false);
   const [allClientList, setAllClientList] = useState([] as ClientInfoList[]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const { toggleMenu, showSnackbar } = useUI();
   const theme = useTheme();
-  const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1420));
   const [showPassword, setShowPassword] = useState(false);
   const [buttonLoading, setButtonLoading] = React.useState(false);
   const [accountLocked, setAccountLocked] = useState(false);
@@ -100,24 +127,9 @@ const Page = () => {
   const recaptchaEnabled = recaptchaEnvEnabled;
   const recaptchaRef = useRef<RecaptchaEnterpriseRef>(null);
 
-  const env = process.env.NODE_ENV || 'development';
-
-  const targetEnv = process.env.TARGET_ENV || env;
-  console.log('process.env', process.env);
-  console.log('env', env);
-  console.log('targetEnv', targetEnv);
-  console.log('recaptchaSiteKey', recaptchaSiteKey);
-  console.log('recaptchaEnabledFlag', recaptchaEnabledFlag);
-  console.log('recaptchaEnvEnabled', recaptchaEnvEnabled);
-  console.log('recaptchaEnabled', recaptchaEnabled);
-  console.log('process.env.NEXT_PUBLIC_RECAPTCHA_ENABLED', process.env.NEXT_PUBLIC_RECAPTCHA_ENABLED);
-  console.log('process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY', process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY);
-
   const formik = useFormik({
     initialValues,
     onSubmit: async (values, helpers) => {
-      console.log('Form submitted with values:', values);
-      console.log('showWelcomeScreen:', showWelcomeScreen);
       setButtonLoading(true);
 
       // Only check reCAPTCHA when submitting password form and when toggle is on
@@ -131,7 +143,6 @@ const Page = () => {
       }
 
       const response = await authApi.getClientList({ email: formik.values.email });
-      console.log('Client list response:', response);
 
       if (response && response.clientInfoList.length == 0) {
         showSnackbar("error", "Invalid email address")
@@ -139,7 +150,6 @@ const Page = () => {
         setButtonLoading(false);
       } else {
         if (!showWelcomeScreen) {
-          console.log('Showing welcome screen');
           setShowWelcomeScreen(true);
           setButtonLoading(false);
           if (response.clientInfoList.length > 0) {
@@ -148,15 +158,12 @@ const Page = () => {
           }
           setAllClientList(response.clientInfoList);
         } else {
-          console.log('Proceeding with password authentication');
           try {
-            let signInResponse: LoginResponsePassBy = await authApi.login(formik.values);
-            let uiMode = signInResponse?.LoginResponseDTO.uiMode;
-
-            let profilePicture = signInResponse?.LoginResponseDTO.user?.profilePicture;
-            let passingJWT = signInResponse?.LoginResponseDTO.accessToken;
-            let passingJWTExpiry = new Date(signInResponse?.LoginResponseDTO.expiresAt);
-            let passingAccessToken = signInResponse?.LoginResponseDTO.accessToken;
+            const signInResponse: LoginResponsePassBy = await authApi.login(formik.values);
+            const uiMode = signInResponse?.LoginResponseDTO.uiMode;
+            const profilePicture = signInResponse?.LoginResponseDTO.user?.profilePicture;
+            const passingJWT = signInResponse?.LoginResponseDTO.accessToken;
+            const passingJWTExpiry = new Date(signInResponse?.LoginResponseDTO.expiresAt);
             const userDetailSet = signInResponse?.LoginResponseDTO.user;
             const refreshToken = signInResponse?.LoginResponseDTO.refreshToken;
             const passwordExpiringSoon = signInResponse?.LoginResponseDTO.passwordExpiringSoon || false;
@@ -176,7 +183,7 @@ const Page = () => {
                 uiMode: uiMode || 'All',
               };
 
-              setAuth({
+              await setAuth({
                 token: passingJWT,
                 refreshToken: refreshToken || '',
                 expiresAt: new Date(passingJWTExpiry),
@@ -188,6 +195,17 @@ const Page = () => {
 
               // Set password expiry data
               setPasswordExpiry(passwordExpiringSoon, daysUntilPasswordExpiry);
+
+              // Fetch user access (workspaces) - token is now stored after awaiting setAuth
+              userApi.getUserAccess()
+                .then(accessResponse => {
+                  if (accessResponse?.workspaces) {
+                    setWorkspaces(accessResponse.workspaces);
+                  }
+                })
+                .catch(() => {
+                  // Silently handle workspace fetch failure - non-critical
+                });
 
               // Download profile picture asynchronously without blocking UI
               if (profilePicture) {
@@ -205,11 +223,9 @@ const Page = () => {
                           profilePicture: response,
                         });
                       }
-                      console.log('Profile picture downloaded successfully in background');
                     })
-                    .catch(error => {
-                      console.warn('Failed to download profile picture in background:', error);
-                      // Optionally update user with null profile picture
+                    .catch(() => {
+                      // Update user with null profile picture on failure
                       const authStore = useAuthStore.getState();
                       const currentUser = authStore.user;
                       if (currentUser) {
@@ -222,13 +238,6 @@ const Page = () => {
                 }, 1000);
               }
 
-              // Store in cookies for middleware access (simplified storage)
-              if (typeof window !== 'undefined') {
-                // Set cookie for middleware (server-side auth)
-                // document.cookie = `auth-token=${passingJWT}; path=/; max-age=${Math.floor((new Date(passingJWTExpiry).getTime() - Date.now()) / 1000)}; secure; samesite=strict`;
-                // Note: Removed sessionStorage - it's redundant with localStorage in auth store
-                // The auth store already handles localStorage persistence
-              }
             }
 
             if (isMounted()) {
@@ -242,8 +251,7 @@ const Page = () => {
 
               router.push(returnTo || redirectPath);
             }
-          } catch (err: any) {
-            console.error(err);
+          } catch (err: unknown) {
             if (isMounted()) {
               // Reset reCAPTCHA on login failure
               if (recaptchaEnabled && recaptchaRef.current) {
@@ -252,8 +260,9 @@ const Page = () => {
               }
 
               // Check if it's a 423 error (account locked)
-              if (err?.status === 423 && err?.error) {
-                const lockoutInfo = err.error;
+              const apiError = err as { status?: number; error?: { lockoutEndTime: string; message: string; remainingMinutes: number; remainingSeconds: number } };
+              if (apiError?.status === 423 && apiError?.error) {
+                const lockoutInfo = apiError.error;
                 setAccountLocked(true);
                 setLockoutData({
                   lockoutEndTime: lockoutInfo.lockoutEndTime,
@@ -288,35 +297,6 @@ const Page = () => {
     localStorage.setItem('changeMenu', JSON.stringify(true));
     localStorage.setItem('Summary', 'true');
     localStorage.setItem('Switch', 'true');
-  };
-
-  const handleEmailSubmit = async () => {
-    setButtonLoading(true);
-    try {
-      if (recaptchaEnabled && !formik.values.recaptchaToken) {
-        formik.setFieldError('recaptchaToken', 'Please verify you are human');
-        setButtonLoading(false);
-        return;
-      }
-
-      const response = await authApi.getClientList({ email: formik.values.email });
-      console.log('Client list response:', response);
-
-      if (!response || response.clientInfoList.length === 0) {
-        formik.setFieldError('email', 'Invalid email address');
-        return;
-      }
-
-      console.log('Showing welcome screen');
-      setAllClientList(response.clientInfoList);
-      if (response.clientInfoList.length > 0) {
-        const singularTenantId = response.clientInfoList[0]?.tenantId || '';
-        formik.setFieldValue('tenantId', singularTenantId);
-      }
-      setShowWelcomeScreen(true);
-    } finally {
-      setButtonLoading(false);
-    }
   };
 
   const handleTimerComplete = () => {
@@ -431,11 +411,7 @@ const Page = () => {
                   aria-required={true}
                   aria-invalid={!formik.values.tenantId}
                   aria-describedby={!formik.values.tenantId ? 'tenant-id-error' : undefined}
-                  sx={{
-                    '& .MuiSelect-select': {
-                      textAlign: 'left',
-                    },
-                  }}
+                  sx={selectLeftAlignSx}
                 >
                   {allClientList.map(client => (
                     <MenuItem key={client.tenantId} value={client.tenantId}>
@@ -511,7 +487,7 @@ const Page = () => {
                   href={`${paths.auth.forgotPassword}${formik.values.tenantId ? `?tenantId=${formik.values.tenantId}` : ''}`}
                   underline='hover'
                   variant='subtitle2'
-                  sx={{ textAlign: 'left', fontSize: '14px', mt: '4px', pl: '8px' }}
+                  sx={forgotPasswordLinkSx}
                   aria-label='Forgot password? Reset your password'
                 >
                   Forgot password?
@@ -524,39 +500,12 @@ const Page = () => {
                     aria-live='assertive'
                     aria-atomic='true'
                     id='account-lockout-alert'
-                    sx={{
-                      mt: 2,
-                      p: 1,
-                      border: '1px solid',
-                      borderColor: 'error.main',
-                      borderRadius: 1,
-                      backgroundColor: 'error.light',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: 0.5,
-                    }}
+                    sx={lockoutAlertSx}
                   >
-                    <Typography
-                      variant='body2'
-                      component='strong'
-                      sx={{
-                        color: 'error.main',
-                        fontWeight: 600,
-                        textAlign: 'center',
-                        lineHeight: '1',
-                      }}
-                    >
+                    <Typography variant='body2' component='strong' sx={lockoutTitleSx}>
                       Account Locked
                     </Typography>
-                    <Typography
-                      variant='caption'
-                      sx={{
-                        color: 'text.secondary',
-                        textAlign: 'center',
-                        lineHeight: '1.5',
-                      }}
-                    >
+                    <Typography variant='caption' sx={lockoutMessageSx}>
                       {lockoutData.message}
                     </Typography>
                     <CountdownTimer
@@ -631,17 +580,7 @@ const Page = () => {
               aria-label='Email entry section'
             >
               {/* Left Side - Email Authentication */}
-              <Box
-                sx={{
-                  flex: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 4,
-                  minWidth: { xs: '100%', md: '300px' },
-                }}
-                role='group'
-                aria-label='Email authentication options'
-              >
+              <Box sx={emailContainerSx} role='group' aria-label='Email authentication options'>
                 <Stack gap={0.5}>
                   <Typography variant='h5' sx={{ fontWeight: 600, color: 'text.primary' }} component='h1'>
                     Sign in
@@ -730,9 +669,6 @@ const Page = () => {
                           aria-busy={buttonLoading}
                           aria-disabled={!formik.values.email || !formik.isValid || !!formik.errors.email}
                           aria-describedby={formik.errors.email ? 'email-error' : undefined}
-                          onClick={async () => {
-                            // await handleGetClientList();
-                          }}
                         >
                           <span>Continue with Email</span>
                         </LoadingButton>

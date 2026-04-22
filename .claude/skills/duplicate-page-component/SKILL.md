@@ -29,6 +29,8 @@ Expect one or more of:
 
 If a source is ambiguous, identify the primary entry component first, then trace imported subcomponents/utilities before implementation.
 
+Also identify all route-segment layout wrappers that affect the source page render path (e.g., `src/app/dashboard/layout.tsx` -> `src/app/dashboard/tickets/layout.tsx` -> nested module layouts). These wrappers are part of the source experience and must be assessed for cloning.
+
 ## Workflow
 
 Follow these phases in order.
@@ -48,7 +50,11 @@ Scan the codebase for available pages/components (e.g., `src/app/dashboard/**/pa
 3. **Changes** (`header: "Changes"`) — "Should the clone include any modifications?"
    - Options: `Exact clone` (pixel-perfect duplicate, no changes), `Different entity` (same layout adapted to a different domain entity), `Visual tweaks` (clone with minor visual or layout adjustments). The user can elaborate via "Other".
 
-Only after the user answers all three questions should you proceed to Phase 1.
+4. **Pagination (conditional, mandatory when detected)** (`header: "Pagination"`) — "This page appears to use grid pagination. Do you want pagination cloned as well?"
+   - Ask this question whenever the source contains pagination behavior in a grid/list context (e.g., `pagination`, `paginationMode`, `paginationModel`, `onPaginationModelChange`, `rowCount`, `pageSizeOptions`).
+   - Options: `Clone pagination exactly` (preserve mode/options/row count behavior), `Disable pagination in clone`, `Adjust pagination` (user specifies page-size options/mode).
+
+Only after the user answers all required questions (including conditional Pagination when applicable) should you proceed to Phase 1.
 
 ### Phase 1: Deep Audit and Indexing (Mandatory Before Coding)
 
@@ -57,6 +63,16 @@ Only after the user answers all three questions should you proceed to Phase 1.
 Audit the source and map all visual details:
 
 - **Parent layout chain**: Trace the layout wrappers from `app/dashboard/layout.tsx` down to the source page. Record any padding, margin, or spacing injected by intermediate layouts (e.g., `TabLayout` adds `px: 3, pt: 2, pb: 3`). If the clone destination lacks an equivalent wrapper, this padding must be replicated on the clone itself.
+- **Layout ownership map (mandatory)**: For each layout in the chain, classify what it owns:
+  - Structural wrappers (container width, content shell, sticky regions)
+  - Navigation/UI chrome (tabs, local headers, module-level controls)
+  - Behavioral logic (route guards, redirects, context providers, side effects)
+  - Spacing and responsive rules
+- **Layout clone decision (mandatory)**: Decide per layout whether to:
+  - Reuse existing destination layout (equivalent behavior already present), or
+  - Clone/adapt the source layout into destination route tree, or
+  - Inline only layout effects on the cloned page (last resort, only when wrapper cloning is not safe/practical)
+- Record this decision before coding and apply it consistently.
 - Layout model: Flex, Grid, absolute, sticky, responsive containers
 - Spacing: margin, padding, gap, section rhythm
 - Typography: variants, sizes, weights, line-heights, letter-spacing
@@ -81,6 +97,11 @@ List every interactive element and behavior:
 - **Export menu**: If the source has an export/download feature (CSV export, print, or any download action), document the menu trigger, menu items, icons, click handlers, and any async job polling or progress feedback. These are frequently omitted in clones.
 - **Confirmation dialogs**: If the source has destructive or irreversible actions (delete, deactivate, archive, bulk delete), document every confirmation dialog — its trigger condition, dialog config (icon, color, title, singular/plural variants), confirm/cancel handlers, and loading state during the async operation. Reference `docs/DESIGN_SPECIFICATION_GUIDELINE.md` section 9.2 for the `DIALOG_CONFIG` pattern.
 - **Kanban / board-view components**: If the source is a Kanban board, audit every sub-component in the board's component tree — column cards, task cards, column-add, task-add, task modals, column headers, and any inline indicators (attachment previews, label chips, checklist progress, comment counts). Each sub-component file must be carried over and wired into the board. Do not silently drop "add column" or "add task" affordances just because they are commented out in the source — include them in the clone (uncommented) so the mockup demonstrates the full interaction surface. Reference `docs/DESIGN_SPECIFICATION_GUIDELINE.md` section 9.5 for the Kanban board component checklist.
+- **Permission matrix**: If the source has a role-permission DataGrid with allow/deny toggle cells, document the permission columns (create/edit/delete/review), the toggle cell renderer (28x28px `IconButton` with `faCheckCircle`/`faTimesCircle`), the data scope chip (68px min-width, "Own"/"All" toggle), and the add-roles drawer. Use the standardized permission state colors (`#3CB179` allow, `#ED4B5C` deny) -- do not substitute with theme semantic colors. Reference `docs/DESIGN_SPECIFICATION_GUIDELINE.md` section 9.6.
+- **Field visibility matrix**: If the source has a per-role, per-status field access matrix with tri-state cells (edit/readOnly/hidden), document the role selector, the status column headers (with colored dot indicators), the tri-state cell icons (`EditOutlinedIcon`, `LockOutlinedIcon`, `VisibilityOffOutlinedIcon`), and the status dot colors. Reference `docs/DESIGN_SPECIFICATION_GUIDELINE.md` section 9.7.
+- **Chip-based section navigation**: If the source uses MUI `Chip` components as sub-tab selectors within a panel (e.g., "Access Control" / "Field Visibility" / "Section Control"), document every chip label, the selected/unselected styling (filled primary vs. outlined, 36px height, 20px borderRadius, uppercase text), and the conditional content rendered for each section. Reference `docs/DESIGN_SPECIFICATION_GUIDELINE.md` section 9.8.
+- **Section-based form builder**: If the source has a JIRA-style field bank with collapsible, drag-reorderable sections containing configurable fields, document the section structure (name, drag handle, collapse toggle, repeatable/showInSummary flags), the field type icon mapping (text→`faEdit`, date→`faCalendar`, dropdown→`faList`, etc.), the custom field drawer, and the `uuidv7` ID generation. Reference `docs/DESIGN_SPECIFICATION_GUIDELINE.md` section 9.9.
+- **Workflow status/transition management**: If the source has workflow status categories with a color picker or a transition matrix (checkbox grid / diagram toggle), document the status creation palette (9 colors), the Formik form structure, the `ToggleButtonGroup` for matrix/diagram views, and the bulk-update API pattern with diff tracking (`StatusChange` / `TransitionChange`). Reference `docs/DESIGN_SPECIFICATION_GUIDELINE.md` sections 9.10 and 9.11.
 
 #### 3) Data Dependency Map
 
@@ -130,6 +151,19 @@ Standard content area padding (from `TabLayout` pattern):
 
 Reference: `docs/DESIGN_SPECIFICATION_GUIDELINE.md` section 6.3 "Content Area Padding".
 
+#### Layout Wrapper Cloning Strategy (Mandatory)
+
+When the source page is rendered under module-specific layout wrappers (for example `.../tickets/layout.tsx`), and the destination route tree does not inherit them automatically:
+
+1. **Clone or recreate equivalent layout wrappers** in the destination route tree (`layout.tsx` where appropriate), preserving:
+   - Wrapper structure and composition order
+   - Local navigation shells (tabs/subnav/action bars)
+   - Context/provider wiring required for behavior
+   - Sticky/scroll/spacing behavior
+2. **Prefer wrapper cloning over page-level style patching** when the source behavior depends on layout composition.
+3. **Only inline layout effects on page level** if cloning the layout wrapper would introduce unsafe coupling or duplicate global concerns. If this fallback is used, explicitly document it in "Known Gaps".
+4. **Never assume cross-segment inheritance**: moving from one branch to another (e.g., `tickets/*` to `ui-mockups/*`) breaks segment-layout inheritance in App Router. Plan destination layouts explicitly.
+
 #### Cosmetic Fidelity
 
 - Reuse the exact CSS classes/styles from the source where possible.
@@ -166,6 +200,17 @@ const paginatedRows = useMemo(() => {
 4. **Preserve `pageSizeOptions`** from the source (e.g., `[100, 250, 500]`).
 
 Reference: `docs/DESIGN_SPECIFICATION_GUIDELINE.md` section 7.4.1 "Server-Side Pagination".
+
+#### Pagination Decision Enforcement (Mandatory)
+
+Honor the user's Phase 0 Pagination choice:
+
+- If user selected **Clone pagination exactly**:
+  - Preserve pagination mode (`client`/`server`), `paginationModel`, `onPaginationModelChange`, `rowCount`, `pageSizeOptions`, and footer visibility behavior from source.
+- If user selected **Disable pagination in clone**:
+  - Remove or disable pagination controls and related state intentionally, and document this as an intentional deviation (not a missed parity item).
+- If user selected **Adjust pagination**:
+  - Implement user-specified page-size options/mode and keep behavior coherent with mock dataset size.
 
 #### Functional Parity
 
@@ -284,7 +329,7 @@ When presenting completion, include:
    - Data dependency map summary
    - Utility mapping summary
 2. **Implemented Files**
-   - All created/updated file paths
+   - All created/updated file paths, including any cloned/adapted `layout.tsx` files
 3. **Mock Data Notes**
    - Shape coverage and edge cases represented
 4. **Verification Notes**
@@ -299,6 +344,8 @@ Before finalizing, verify all are true:
 
 - [ ] Source fully audited before coding
 - [ ] Parent layout padding/margin accounted for (see "Layout Padding & Margin Parity")
+- [ ] Source layout chain analyzed and decision recorded per wrapper (reuse vs clone vs inline)
+- [ ] Module-specific layout wrappers cloned/adapted in destination when inheritance is lost
 - [ ] Visual hierarchy and spacing match source
 - [ ] Typography and color usage match source
 - [ ] Interactive states match source
@@ -308,6 +355,12 @@ Before finalizing, verify all are true:
 - [ ] Export menu replicated with mock handlers if source has export/download feature
 - [ ] Confirmation dialogs replicated for all destructive actions (delete, deactivate, archive) with single/bulk variants
 - [ ] Kanban board sub-components fully carried over if source is a board view (column-add, task-add, task-card indicators)
+- [ ] Permission matrix replicated with correct toggle cells (28x28 IconButton, allow/deny colors), data scope chip, and add-roles drawer if source has access control
+- [ ] Field visibility matrix replicated with tri-state cells (edit/readOnly/hidden icons), status dot column headers, and role selector if source has field visibility controls
+- [ ] Chip-based section navigation replicated with correct chip styling (36px height, 20px radius, uppercase, filled/outlined states) if source uses chip sub-tabs
+- [ ] Section-based form builder replicated with drag handles, collapse toggles, field type icon mapping, and custom field drawer if source has a field bank UI
+- [ ] Workflow status management replicated with color picker palette (9 colors), category accordions, and duration tracking if source has status configuration
+- [ ] Workflow transition matrix replicated with checkbox grid, diagonal-disabled cells, and matrix/diagram toggle if source has transition configuration
 - [ ] Existing utilities reused where appropriate
 - [ ] No real server integration in clone path
 - [ ] Loading/error/empty states implemented

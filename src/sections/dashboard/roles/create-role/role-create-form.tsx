@@ -17,11 +17,19 @@ import { rolesApi } from '@/app/api/roles';
 import toast from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
 
+const WORKSPACE_OPTIONS = [
+  { id: 1, label: 'Projects' },
+  { id: 2, label: 'Tickets' },
+  { id: 3, label: 'Locations' },
+  { id: 4, label: 'Assets' },
+];
+
 interface Values {
   name: string;
   description: string;
   permissions: string[];
   moduleId: string;
+  workspaces: number[];
   submit: null;
 }
 
@@ -30,6 +38,7 @@ const initialValues: Values = {
   description: '',
   permissions: [],
   moduleId: '',
+  workspaces: [],
   submit: null,
 };
 
@@ -51,6 +60,7 @@ const validationSchema = Yup.object({
   description: Yup.string().max(500, 'Description must be less than 500 characters'),
   permissions: Yup.array(),
   moduleId: Yup.string(),
+  workspaces: Yup.array().of(Yup.number()),
 });
 
 const gridOuterSx = { mt: 0.25 } as const;
@@ -191,6 +201,29 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
                             onBlur={formik.handleBlur}
                             value={formik.values.description}
                             helperText={formik.touched.description && formik.errors.description ? formik.errors.description : ''}
+                          />
+                        )}
+                      </Grid>
+                      <Grid lg={12} md={12} xs={12}>
+                        {loading ? (
+                          <Skeleton height={60} animation='wave' variant='rounded' sx={wideSkeletonSx} />
+                        ) : (
+                          <Autocomplete
+                            fullWidth
+                            multiple
+                            options={WORKSPACE_OPTIONS}
+                            getOptionLabel={(option) => option.label}
+                            isOptionEqualToValue={(option, value) => option.id === value.id}
+                            value={WORKSPACE_OPTIONS.filter((opt) => formik.values.workspaces.includes(opt.id))}
+                            onChange={(event, newValue) => {
+                              formik.setFieldValue('workspaces', newValue.map((v) => v.id));
+                            }}
+                            renderTags={(value, getTagProps) =>
+                              value.map((option, index) => (
+                                <Chip variant='outlined' label={option.label} {...getTagProps({ index })} key={option.id} />
+                              ))
+                            }
+                            renderInput={params => <TextField {...params} label='Workspaces' placeholder='Select workspaces' />}
                           />
                         )}
                       </Grid>
