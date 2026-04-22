@@ -59,7 +59,7 @@ const Page = () => {
         firstName: values.firstName,
         lastName: values.lastName,
         email: values.email,
-        roleId: values.role?.id || null,
+        roleId: values.roleId || values.role?.id || null,
         shouldInvite: values.sendInvite,
       };
 
@@ -79,7 +79,6 @@ const Page = () => {
         setDialogOpen(true);
       }
     } catch (error) {
-      
       console.error('Failed to create user:', error);
       showSnackbar('error', error?.error?.errors[0]);
     } finally {
