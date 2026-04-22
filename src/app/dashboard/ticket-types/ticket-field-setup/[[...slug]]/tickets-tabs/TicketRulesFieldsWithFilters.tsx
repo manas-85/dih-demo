@@ -8,9 +8,10 @@
  * field×status matrix allowing inline edit/readOnly/hidden toggling.
  *
  * Persistence uses the access-control rules API with RuleType.FieldVisibility.
- * Each rule's `scope` encodes { roleId, statusId } and `metadata` carries the
- * actual access level (edit | readOnly | hidden) because the backend action
- * field only accepts "readonly".
+ * Each rule's `scope` encodes { roleId, statusId } and the access level is
+ * carried on `action` directly (show | readonly | hide). `metadata` is null
+ * on new writes; the legacy `metadata.access` side-channel is still honored
+ * during read-back so pre-migration rules continue to deserialize correctly.
  *
  * Dirty-state tracking uses JSON snapshots of the current matrix compared
  * against a baseline captured when the drawer/filter opens.
@@ -201,18 +202,29 @@ const parseRuleScope = (scope: string): { roleId?: string; statusId?: string } |
 /** Strips the `status_` prefix to recover the raw status ID used by the API. */
 const getStatusIdFromKey = (statusKey: string) => statusKey.replace(/^status_/, '');
 
-/** Maps backend action strings (various casings/separators) to the internal FieldAccessValue union. */
+/**
+ * Maps backend action strings to the internal FieldAccessValue union.
+ * Canonical values from the API are `show` / `readonly` / `hide`; historical
+ * variants (`edit`, `editable`, `hidden`, `read-only`, `read_only`) are still
+ * accepted so pre-migration rows deserialize unchanged.
+ */
 const toAccessValueFromAction = (action: string): FieldAccessValue => {
   // Strip whitespace and hyphens so "read-only", "read_only", "ReadOnly" all normalize
   const normalized = action.toLowerCase().replace(/[\s-]/g, '');
-  if (normalized === 'edit' || normalized === 'editable') return 'edit';
+  if (normalized === 'show' || normalized === 'edit' || normalized === 'editable') return 'edit';
   if (normalized === 'readonly' || normalized === 'read_only') return 'readOnly';
-  if (normalized === 'hidden' || normalized === 'hide') return 'hidden';
+  if (normalized === 'hide' || normalized === 'hidden') return 'hidden';
   return 'readOnly';
 };
 
-/** Extracts the `access` field from the JSON-encoded metadata string on a rule. */
-const toAccessValueFromMetadata = (metadata: string): FieldAccessValue | null => {
+/**
+ * Extracts the `access` field from the JSON-encoded metadata string on a rule.
+ * Only used as a legacy fallback — new rules write the access level on `action`
+ * and leave `metadata` null. Returns null for null/empty/malformed metadata so
+ * callers can cleanly fall back to `toAccessValueFromAction`.
+ */
+const toAccessValueFromMetadata = (metadata: string | null): FieldAccessValue | null => {
+  if (!metadata) return null;
   try {
     const parsed = JSON.parse(metadata) as { access?: string };
     const access = parsed?.access;
@@ -222,8 +234,13 @@ const toAccessValueFromMetadata = (metadata: string): FieldAccessValue | null =>
   }
 };
 
-// Backend currently rejects `edit`/`hidden` actions for FieldVisibility.
-const FIELD_VISIBILITY_ACTION = 'readonly';
+/**
+ * Maps the UI-internal access value to the backend's action verb.
+ * The UI keeps `edit`/`readOnly`/`hidden` for historical reasons; the wire
+ * contract uses `show`/`readonly`/`hide`.
+ */
+const toFieldVisibilityAction = (value: FieldAccessValue): 'show' | 'readonly' | 'hide' =>
+  value === 'readOnly' ? 'readonly' : value === 'hidden' ? 'hide' : 'show';
 
 /** Builds a composite lookup key for O(1) rule-ID resolution during save. */
 const makeRuleCompositeKey = (roleId: string, statusKey: string, fieldId: string) => `${roleId}|${statusKey}|${fieldId}`;
@@ -331,6 +348,11 @@ interface LocalErrorBoundaryState {
   hasError: boolean;
 }
 
+/**
+ * Tab-scoped error boundary so a render failure inside the field-visibility
+ * matrix does not take down the surrounding ticket-field-setup shell. Exposes
+ * a manual retry that clears the error flag and re-mounts children.
+ */
 class LocalErrorBoundary extends Component<LocalErrorBoundaryProps, LocalErrorBoundaryState> {
   override state: LocalErrorBoundaryState = { hasError: false };
 
@@ -407,7 +429,13 @@ interface FieldOption {
 }
 
 interface TicketRulesFieldsVisibilityWithFiltersProps {
+  /** Ticket type to load roles, statuses, field bank, and rules for. */
   ticketTypeId: string;
+  /**
+   * Fires whenever the aggregate unsaved-changes state flips. Parent uses this
+   * to drive app-level navigation guards (e.g. tab switch / route prompt) — do
+   * not assume it fires for every cell edit, only when `hasUnsavedChanges` toggles.
+   */
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -418,6 +446,11 @@ interface RoleFilterSelectControlProps {
   onChange: (next: 'all' | string) => void;
 }
 
+/**
+ * Toolbar role dropdown injected into the DataGrid's `CustomToolbar` via
+ * `toolbarSlotAfterSearch`. Renders a skeleton during the initial bootstrap
+ * so the toolbar height stays stable while rules/roles are still loading.
+ */
 const RoleFilterSelectControl = ({ loading, value, rules, onChange }: RoleFilterSelectControlProps) => (
   <>
     {loading ? (
@@ -660,8 +693,9 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   /**
    * Fetches persisted FieldVisibility rules from the backend and merges them
    * into the provided default rule set. Rules are matched by scope (roleId + statusId)
-   * and targetEntityId (fieldId). The actual access level is read from `metadata.access`
-   * because the backend's `action` field only supports "readonly".
+   * and targetEntityId (fieldId). Access level is read from `action` (the canonical
+   * source post-migration); `metadata.access` is consulted only as a legacy fallback
+   * for rules written before the backend supported `show`/`hide` action verbs.
    */
   const fetchFieldVisibilityRules = useCallback(
     async (baseRules: RoleRule[]) => {
@@ -739,6 +773,10 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     fetchFieldVisibilityRules(nextRules);
   }, [allRoles, statusMeta, fieldNames, buildDefaultRules, fetchFieldVisibilityRules]);
 
+  // Reconcile selection state when the underlying role/status data changes
+  // (e.g. after a refetch or ticket-type switch): fall back to the first status,
+  // clear the toolbar filter if its role disappeared, and drop `activeRoleId`
+  // if the drawer is pointing at a role that no longer exists.
   useEffect(() => {
     if (!statusMeta.length) {
       setActiveStatus('');
@@ -1095,6 +1133,12 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
   // ── Save Logic ──────────────────────────────────────────────────────
 
+  /**
+   * Diffs the current role matrix against the captured baseline and returns
+   * only the cells that changed — unchanged cells are skipped so we never
+   * make redundant writes. Mode-dependent: a filtered save spans every status
+   * for the selected role, while a drawer save is limited to `activeStatus`.
+   */
   const getSaveTargets = useCallback(
     (params: { roleRule: RoleRule; roleIdToSave: string; isFilteredSave: boolean }) => {
       const { roleRule, roleIdToSave, isFilteredSave } = params;
@@ -1167,6 +1211,10 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
           currentRoleName: `Processing ${activeRoleRule.role}...`,
         });
 
+        // Rebuilds the composite-key → ruleId map from a fresh backend snapshot.
+        // Called once before the upsert pass and again after a conflict-retry
+        // refetch, so create/update decisions always use the latest server state
+        // rather than the stale component-level `ruleIdsByComposite`.
         const buildLatestRuleMap = (backendRules: TicketTypeRuleWithVersions[]) => {
           const statusKeyByStatusId = new Map(statusMeta.map(status => [getStatusIdFromKey(status.key), status.key]));
           const latestRuleIdByComposite: Record<string, string> = {};
@@ -1207,9 +1255,10 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
           const statusId = getStatusIdFromKey(statusKey);
           if (!statusId) return;
 
-          const action = FIELD_VISIBILITY_ACTION;
+          const action = toFieldVisibilityAction(value);
           const scope = JSON.stringify({ roleId: activeRoleRule.id, statusId });
-          const metadata = JSON.stringify({ fieldName: field.name, access: value });
+          // Access level now rides on `action`; metadata is retired for new writes.
+          const metadata = null;
           const compositeKey = makeRuleCompositeKey(activeRoleRule.id, statusKey, field.id);
           const existingRuleId = latestRuleIdByComposite[compositeKey] ?? ruleIdsByComposite[compositeKey];
           const priority = existingRuleId ? maxPriority : ++maxPriority;

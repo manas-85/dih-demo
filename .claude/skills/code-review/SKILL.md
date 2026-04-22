@@ -55,6 +55,8 @@ Run each of the following analysis passes against the code:
   - Computations that could be moved from Client to Server.
   - Array lookups that should use Map/Set for O(1) access.
   - Blocking operations that should use streaming, pagination, or lazy loading.
+  - **Dependency Reference Tracking:** Audit `useEffect`, `useMemo`, and `useCallback` dependencies. If a dependency is an object, array, or function created in the component body (without its own memoization), the hook will re-run on every render.
+  - **Event Handling Audit:** Check handlers for high-frequency events (`onScroll`, `onResize`, `onMouseMove`). Verify they are **throttled** or **debounced** to prevent main-thread choking.
 
 ### Pass 3: Rendering Performance & DOM Inefficiencies
 
@@ -69,6 +71,7 @@ Run each of the following analysis passes against the code:
   - Unnecessary `'use client'` directive when the component doesn't need client-side interactivity.
   - Missing `key` props or incorrect key usage in lists.
   - Layout thrashing from frequent DOM measurements.
+  - **Derived State vs. Syncing State:** Identify "State Syncing" anti-patterns where `useEffect` is used to update `stateB` when `stateA` changes. Suggest replacing these with **Derived State** (computation during render) to eliminate extra render cycles and "flicker."
 
 ### Pass 4: Next.js & React Architectural Best Practices
 
@@ -83,6 +86,7 @@ Run each of the following analysis passes against the code:
 - **Streaming & Concurrency:**
   - Suggest correct use of **Suspense Boundaries** and **Error Boundaries** to leverage React concurrency and streaming.
   - Check for missing loading states and error handling.
+  - **Async Exception Boundaries:** Verify that every async operation (APIs, timeouts, async computations) has a robust `catch` path. Flag scenarios where a failure leaves the UI in a "perma-loading" state or a broken state without feedback.
 - **TypeScript Safety:**
   - Ensure strict TypeScript type safety (no implicit `any`, no unsafe type assertions).
   - Check for missing generic parameters, overly broad types, or incorrect type narrowing.
@@ -93,7 +97,13 @@ Run each of the following analysis passes against the code:
 - **Code organization:** Proper separation of concerns, single responsibility principle.
 - **Naming conventions:** Consistent with project patterns (kebab-case files, PascalCase components, camelCase variables).
 - **Error handling:** Proper try/catch blocks, user-facing error messages, fallback UI.
-- **Accessibility:** Missing ARIA attributes, keyboard navigation issues, screen reader concerns.
+- **Security & Injection Audit:**
+  - Strict checking for `dangerouslySetInnerHTML`.
+  - Identify raw string-to-DOM injections (e.g., using `innerHTML` or `outerHTML` on refs).
+  - Verify that URL constructions (especially from user input) are sanitized to prevent open redirects or script injection.
+- **Accessibility (A11y):**
+  - Missing ARIA attributes, keyboard navigation issues, screen reader concerns.
+  - **Focus Trap & Restoration:** For Modals, Drawers, and Dialogs, verify that focus is trapped within the component while open and restored to the previous active element upon closing.
 - **Dead code:** Unused imports, unreachable code, commented-out blocks.
 
 ### Pass 6: Dependency & Import Analysis

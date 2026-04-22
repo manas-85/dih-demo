@@ -956,7 +956,8 @@ const Page = () => {
     } catch (error: any) {
       console.error('Error deleting tickets:', error);
       const isPlural = ticketsToDelete.length > 1;
-      showSnackbar('error', `Failed to delete ticket${isPlural ? 's' : ''}. Please try again.`);
+      const responseMessage = error?.error?.message || (typeof error?.error === 'string' ? error.error : null) || error?.message;
+      showSnackbar('error', responseMessage || `Failed to delete ticket${isPlural ? 's' : ''}. Please try again.`);
     } finally {
       setIsDeleting(false);
       setDeleteDialogOpen(false);

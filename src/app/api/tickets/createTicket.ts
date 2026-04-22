@@ -280,7 +280,7 @@ export async function createTicket(ticketData: CreateTicketDto): Promise<CreateT
 
     return result;
   } catch (error) {
-    throw handleApiError(error);
+    throw error;
   }
 }
 

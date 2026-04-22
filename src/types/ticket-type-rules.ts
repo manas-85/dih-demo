@@ -19,7 +19,7 @@ export interface TicketTypeRule {
   action: string;
   targetEntityType: string;
   targetEntityId?: string;
-  metadata: string;
+  metadata: string | null;
   priority: number;
   isActive: boolean;
   configurationVersion: number;
@@ -34,7 +34,7 @@ export interface CreateTicketTypeRuleRequest {
   action: string;
   targetEntityType: string;
   targetEntityId: string;
-  metadata: string;
+  metadata: string | null;
   priority: number;
 }
 
@@ -45,7 +45,7 @@ export interface CreateTicketTypeRuleResponse {
   action: string;
   targetEntityType: string;
   targetEntityId: string;
-  metadata: string;
+  metadata: string | null;
   priority: number;
 }
 
@@ -75,7 +75,7 @@ export interface UpdateTicketTypeRuleRequest {
   action: string;
   targetEntityType: string;
   targetEntityId: string | null;
-  metadata: string;
+  metadata: string | null;
   priority: number;
   isActive: boolean;
 }
