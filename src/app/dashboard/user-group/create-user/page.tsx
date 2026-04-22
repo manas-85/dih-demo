@@ -23,7 +23,17 @@ import { userApi } from '@/app/api/Users';
 import toast from 'react-hot-toast';
 import { useUserGridCache } from '@/lib/hooks/use-user-grid';
 
+/**
+ * Module: CreateUserPage
+ * Renders the user creation flow, including form submission, post-submit actions,
+ * and guarded navigation for success/discard outcomes.
+ */
+/**
+ * Client page for creating a user from the Users & Groups module.
+ * Integrates the form ref API, cache invalidation, and confirmation dialogs.
+ */
 const Page = () => {
+  // ── Hooks & Local State ────────────────────────────────────────
   const isMounted = useMounted();
   const loading = useLoadingDelay(1000);
   const { setComponent } = useUI<UiContextType>();
@@ -40,6 +50,7 @@ const Page = () => {
   const tabletSize = useMediaQuery(theme.breakpoints.down(1200));
   const mobileSize = useMediaQuery(theme.breakpoints.down(500));
 
+  // ── Submission & Action Handlers ───────────────────────────────
   const handleCreateUser = async (values: any) => {
     try {
       setIsSubmitting(true);
@@ -111,8 +122,10 @@ const Page = () => {
     router.push(paths.dashboard.users.index);
   };
 
+  // ── Header / Navigation Context ────────────────────────────────
   useEffect(() => {
     if (isMounted()) {
+      // Injects page-level heading/breadcrumb metadata into the shared dashboard nav container.
       setComponent(
         <NavInfo
           title={
@@ -151,15 +164,16 @@ const Page = () => {
       }
     };
 
-    // Check validity immediately
+    // Run once so button disabled-state is correct before the polling cycle starts.
     checkFormValidity();
 
-    // Set up interval to check validity periodically
+    // The child form exposes validity through a ref, so polling keeps footer actions in sync.
     const interval = setInterval(checkFormValidity, 500);
 
     return () => clearInterval(interval);
   }, []);
 
+  // ── Render ─────────────────────────────────────────────────────
   return (
     <AdminPermissionGuard>
       <Box
@@ -171,6 +185,7 @@ const Page = () => {
       ></Box>
       <Scrollbar
         sx={{
+          // Offsets vary by breakpoint so the scroll area avoids overlapping fixed header/footer chrome.
           height: mobileSize ? 'calc(100vh - 284px)' : tabletSize ? 'calc(100vh - 240px)' : 'calc(100vh - 164px)',
           overflowX: 'hidden',
         }}
@@ -187,6 +202,7 @@ const Page = () => {
           position: 'sticky',
           bottom: 0,
           width: '100%',
+          // Keeps action buttons legible against page content in both theme modes while pinned to viewport bottom.
           backgroundColor: theme => (theme.palette.mode === 'dark' ? '#0B0F19' : 'neutral.50'),
           zIndex: 1,
         }}
