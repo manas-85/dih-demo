@@ -33,7 +33,10 @@ import { UserStatus } from '@/types/user';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { BulkCreationDrawer } from '@/app/dashboard/user-group/listings/users-bulk-creation/customBulkCreation';
 
-// Simple debounced callback hook
+/**
+ * Returns a stable debounced callback that always executes the latest function reference.
+ * This avoids stale-closure bugs when the original callback changes between renders.
+ */
 function useDebouncedCallback<T extends (...args: any[]) => any>(callback: T, delay: number): T {
   const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
   const callbackRef = useRef(callback);
@@ -47,6 +50,7 @@ function useDebouncedCallback<T extends (...args: any[]) => any>(callback: T, de
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }
+      // Reset the timer on rapid input changes so only the most recent intent is applied.
       timeoutRef.current = setTimeout(() => {
         callbackRef.current(...args);
       }, delay);
@@ -76,6 +80,15 @@ import { UserConfirmationDialogs } from '@/sections/dashboard/users/user-confirm
 import { UserActionsMenu } from '@/sections/dashboard/users/user-actions-menu';
 import { useUserColumns } from '@/sections/dashboard/users/user-grid-columns';
 
+/**
+ * Module: User Listings Page
+ * Hosts the user management list view with server-driven grid state,
+ * bulk actions, export flows, and status-based management actions.
+ */
+/**
+ * Renders the user listings dashboard with server-side pagination, sorting, filtering,
+ * bulk management actions, and export capabilities for administrators.
+ */
 const Page = () => {
   const router = useRouter();
   const theme = useTheme();
@@ -182,6 +195,7 @@ const Page = () => {
   const handleFilterChange = useDebouncedCallback(
     (newFilterModel: GridFilterModel) => {
       gridState.setFilterModel(newFilterModel);
+      // Any filter change can alter total pages, so always jump back to the first page.
       gridState.setPaginationModel({ ...gridState.paginationModel, page: 0 });
     },
     1000
@@ -192,6 +206,7 @@ const Page = () => {
     (query: string) => {
       console.log('[Page] handleSearchSubmit called with:', query);
       gridState.setSearchQuery(query);
+      // Keep search UX deterministic by showing results from page 1 after query changes.
       gridState.setPaginationModel({ ...gridState.paginationModel, page: 0 });
     },
     500
@@ -490,6 +505,7 @@ const Page = () => {
     const hasAllSameStatus = Object.keys(statusCounts).length === 1;
     const commonStatusId = hasAllSameStatus ? parseInt(Object.keys(statusCounts)[0]) : null;
 
+    // Restrict status-transition actions to homogeneous selections to prevent invalid mixed-state operations.
     if (hasAllSameStatus && commonStatusId === UserStatus.PendingActivation) {
       actions.push({ text: 'Resend Activation Email', onClick: () => { handleClose(); dialogs.openDialogFor('resend-activation'); } });
     }
@@ -503,6 +519,7 @@ const Page = () => {
       actions.push({ text: 'Unlock', onClick: () => { handleClose(); dialogs.openDialogFor('unlock'); } });
     }
 
+    // Password resets are intentionally limited to active/pending users and system admins only.
     const eligibleForPasswordReset = selectedUsers.every(user => user.statusId === UserStatus.Active || user.statusId === UserStatus.PendingActivation);
     if (eligibleForPasswordReset && isCurrentUserSystemAdmin) {
       actions.push({ text: 'Reset Password', onClick: () => { handleClose(); dialogs.openDialogFor('password-reset'); } });
