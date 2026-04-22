@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, ChangeEvent, useCallback } from 'react';
+import React, { useState, useEffect, useRef, ChangeEvent, useCallback, useMemo } from 'react';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -183,6 +183,13 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
 };
 
 const googleMapsAPIKey = googleMapConfig.apiKey;
+const defaultGridInitialState = {
+  pagination: {
+    paginationModel: {
+      pageSize: 100,
+    },
+  },
+} as const;
 
 const PMproperties1 = [
   {
@@ -824,7 +831,7 @@ const Page = () => {
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
-  const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
+  const [isFeatureEnabled, setIsFeatureEnabled] = useState<boolean>(false);
 
   // ---------------------------------------------------------------------------------------------
 
@@ -850,14 +857,11 @@ const Page = () => {
   const [selectedLinkedTicketRows, setSelectedLinkedTicketRows] = React.useState<any[]>([]);
   const [unlinkDialogOpen, setUnlinkDialogOpen] = React.useState<boolean>(false);
   const [isUnlinking, setIsUnlinking] = React.useState<boolean>(false);
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase();
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
-  const ticketStatus = localStorage.getItem('TicketStatus') || '';
-  const [isStatus, setStatus] = React.useState<string>(ticketStatus);
+  const [density, setDensity] = React.useState<GridDensity>('standard');
+  const [isStatus, setStatus] = React.useState<string>('');
   const [drawerOpen, setDraweropen] = useState<boolean>(false);
   const [isDialogOpen, setDialogOpen] = useState<boolean>(false);
   const [isCompactView, setIsCompactView] = useState<boolean>(false);
-  const isPath = localStorage.getItem('Path');
 
   // ------------------------------------------------Linking Drawer UseStates---------------------------------------------
 
@@ -894,11 +898,9 @@ const Page = () => {
     pageSize: 100,
   });
 
-  const mandatoryError = localStorage.getItem('mandatoryErrorRedirected');
-  const [isMandatoryFieldError, setMandatoryFieldError] = useState<boolean>(mandatoryError ? JSON.parse(mandatoryError) : false);
+  const [isMandatoryFieldError, setMandatoryFieldError] = useState<boolean>(false);
 
-  const ticketID = localStorage.getItem('TicketID') || '';
-  const [isTicketID, setTicketID] = useState<string>(ticketID);
+  const [isTicketID, setTicketID] = useState<string>('');
 
   const [currentTicketCode, setCurrentTicketCode] = useState<string>(params?.ticketCode ? decodeURIComponent(params.ticketCode as string) : '');
   const [currentTicketId, setCurrentTicketId] = useState<string>(params?.ticketId as string);
@@ -911,8 +913,7 @@ const Page = () => {
   const [isLoadingSummary, setIsLoadingSummary] = useState<boolean>(false);
   const [dynamicStatusMenuItems, setDynamicStatusMenuItems] = useState<Array<{ title: string; onClick: () => void }>>([]);
 
-  const workflowType = localStorage.getItem('workFlow') || '';
-  const [isWorkflowType, setWorkflowType] = useState<string>(workflowType);
+  const [isWorkflowType, setWorkflowType] = useState<string>('');
 
   // -------------------- Link Tickets Drawer State Variables --------------------
   const [drawerTicketsData, setDrawerTicketsData] = useState<TicketDatum[]>([]);
@@ -935,6 +936,30 @@ const Page = () => {
    * This persists across pagination, search, and data refreshes
    */
   const [selectedTicketIds, setSelectedTicketIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    const savedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase();
+    const savedTicketStatus = localStorage.getItem('TicketStatus') || '';
+    const savedTicketId = localStorage.getItem('TicketID') || '';
+    const savedWorkflowType = localStorage.getItem('workFlow') || '';
+    const savedMandatoryError = localStorage.getItem('mandatoryErrorRedirected');
+
+    setIsFeatureEnabled(localStorage.getItem('openDrawer') === 'true');
+    setDensity(savedGridDensity as GridDensity);
+    setStatus(savedTicketStatus);
+    setTicketID(savedTicketId);
+    setWorkflowType(savedWorkflowType);
+
+    if (savedMandatoryError) {
+      try {
+        setMandatoryFieldError(Boolean(JSON.parse(savedMandatoryError)));
+      } catch {
+        setMandatoryFieldError(false);
+      }
+    } else {
+      setMandatoryFieldError(false);
+    }
+  }, []);
 
   let locResult: string[] = [];
   const lochasComma = ADproperties1[1].value.indexOf(',') > -1;
@@ -1222,8 +1247,6 @@ const Page = () => {
           pageSize: currentPageSize,
         };
 
-        console.log('🔍 Fetching drawer tickets with:', { searchQuery, page: apiPage, pageSize: currentPageSize, filterModel: request.filterModel });
-
         const response = await ticketsApi.getTicketsGrid(request);
 
         // Only update state if this request wasn't cancelled
@@ -1234,7 +1257,6 @@ const Page = () => {
           setDrawerTotalCount(response.totalCount || 0);
           setIsLoadingDrawerTickets(false);
 
-          console.log('✅ Drawer tickets fetched:', response.data?.length || 0, 'tickets (total:', response.totalCount || 0, ')');
         }
       } catch (error: any) {
         if (error.name !== 'AbortError' && !abortControllerRef.current?.signal.aborted) {
@@ -1554,11 +1576,6 @@ const Page = () => {
     if (linkDrawerText === 'Link Tickets' && drawerTicketsData.length > 0) {
       // Convert persistent ticket IDs to row indices for current page
       const rowIndices = convertTicketIdsToRowIndices(drawerTicketsData, selectedTicketIds);
-
-      console.log('🔄 Syncing selection:', {
-        persistentIds: Array.from(selectedTicketIds),
-        currentPageRows: rowIndices,
-      });
 
       // Update DataGrid row selection model
       setSelectedRows(rowIndices);
@@ -2563,6 +2580,75 @@ const Page = () => {
     return statusIndex !== -1 ? timeline.slice(0, statusIndex + 1) : [];
   };
 
+  const transformedTimelineItems = useMemo(
+    () => transformStatusChangesToTimeline(ticketTimeline?.statusChanges || []),
+    [ticketTimeline?.statusChanges]
+  );
+
+  const transformedLinkedTicketsRows = useMemo(
+    () => transformLinkedTicketsToRows(linkedTickets),
+    [linkedTickets]
+  );
+
+  const transformedDrawerTicketRows = useMemo(
+    () => transformDrawerTicketsToRows(drawerTicketsData),
+    [drawerTicketsData]
+  );
+
+  const linkDrawerRows = useMemo(() => {
+    if (linkDrawerText === 'Link Tickets') {
+      return showAllRows ? transformedDrawerTicketRows : transformedDrawerTicketRows.filter(row => selectedRows.includes(row.id));
+    }
+
+    return showAllRows ? drawerRow : drawerRow.filter(row => selectedRows.includes(row.id));
+  }, [linkDrawerText, showAllRows, transformedDrawerTicketRows, drawerRow, selectedRows]);
+
+  const ticketPropertiesGridSx = useMemo(
+    () => ({
+      display: 'grid',
+      gridTemplateColumns: isCompactView ? '11.66% 21.66% 11.66% 21.66% 11.66% 21.66%' : 'repeat(4, 1fr)',
+      '& .MuiStack-root': {
+        '&:nth-of-type(2n)': {
+          position: 'relative',
+          '&::before': {
+            content: '""',
+            position: 'absolute',
+            backgroundColor: 'white',
+            width: '20px',
+            height: 'calc(100% + 1px)',
+            zIndex: 1,
+            right: 0,
+            top: 0,
+          },
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            backgroundColor: theme.palette.divider,
+            width: '1px',
+            height: 'calc(100% + 1px)',
+            zIndex: 1,
+            right: '9px',
+            top: 0,
+          },
+        },
+        [isCompactView ? '&:nth-child(6n)' : '&:nth-child(4n)']: {
+          '&::before': {
+            display: 'none',
+          },
+          '&::after': {
+            display: 'none',
+          },
+        },
+        '&:last-child': {
+          '&::after': {
+            display: 'none',
+          },
+        },
+      },
+    }),
+    [isCompactView, theme.palette.divider]
+  );
+
   const filteredPMTimeline = getFilteredTimeline(PMtimeline, isStatus);
   const filteredOVTimeline = getFilteredTimeline(OVtimeline, isStatus);
   const filteredADTimeline = getFilteredTimeline(ADtimeline, isStatus);
@@ -2676,7 +2762,7 @@ const Page = () => {
         />
       );
     }
-  }, [isMounted, setComponent, drawerColumn, setDrawerColumn, drawerRow, setDrawerRow, isStatus, setStatus, isWorkflowType, isTicketID, ticketStatus]);
+  }, [isMounted, setComponent, drawerColumn, setDrawerColumn, drawerRow, setDrawerRow, isStatus, setStatus, isWorkflowType, isTicketID]);
   return (
     <Stack>
       <Grid container spacing={2}>
@@ -2907,53 +2993,7 @@ const Page = () => {
                         <Skeleton variant='text' width='100%' height={40} />
                       </Stack>
                     ) : (
-                      <Stack
-                        sx={{
-                          display: 'grid',
-                          /* gridTemplateColumns: 'repeat(6, 1fr)', */
-                          gridTemplateColumns: isCompactView ? '11.66% 21.66% 11.66% 21.66% 11.66% 21.66%' : 'repeat(4, 1fr)',
-                          '& .MuiStack-root': {
-                            '&:nth-of-type(2n)': {
-                              position: 'relative',
-                              '&::before': {
-                                content: '""',
-                                position: 'absolute',
-                                backgroundColor: 'white',
-                                width: '20px',
-                                height: 'calc(100% + 1px)',
-                                zIndex: 1,
-                                right: 0,
-                                top: 0,
-                              },
-
-                              '&::after': {
-                                content: '""',
-                                position: 'absolute',
-                                backgroundColor: theme.palette.divider,
-                                width: '1px',
-                                height: 'calc(100% + 1px)',
-                                zIndex: 1,
-                                right: '9px',
-                                top: 0,
-                              },
-                            },
-                            [isCompactView ? '&:nth-child(6n)' : '&:nth-child(4n)']: {
-                              '&::before': {
-                                display: 'none',
-                              },
-
-                              '&::after': {
-                                display: 'none',
-                              },
-                            },
-                            '&:last-child': {
-                              '&::after': {
-                                display: 'none',
-                              },
-                            },
-                          },
-                        }}
-                      >
+                      <Stack sx={ticketPropertiesGridSx}>
                         {ticketSummary?.properties?.map((item, index) => {
                           // Check if this is the Locations field
                           const isLocationsField = item.defaultFieldId == DefaultFieldIds.Locations;
@@ -3346,13 +3386,7 @@ const Page = () => {
                           density={density}
                           onDensityChange={newDensity => setDensity(newDensity)}
                           pagination={false}
-                          initialState={{
-                            pagination: {
-                              paginationModel: {
-                                pageSize: 100,
-                              },
-                            },
-                          }}
+                          initialState={defaultGridInitialState}
                           pageSizeOptions={[25, 50, 100]}
                           checkboxSelection
                           disableRowSelectionOnClick
@@ -3524,13 +3558,7 @@ const Page = () => {
                           density={density}
                           onDensityChange={(newDensity) => setDensity(newDensity)}
                           pagination={false}
-                          initialState={{
-                            pagination: {
-                              paginationModel: {
-                                pageSize: 100,
-                              },
-                            },
-                          }}
+                          initialState={defaultGridInitialState}
                           pageSizeOptions={[25, 50, 100]}
                           checkboxSelection
                           disableRowSelectionOnClick
@@ -3666,13 +3694,7 @@ const Page = () => {
                           density={density}
                           onDensityChange={newDensity => setDensity(newDensity)}
                           pagination={false}
-                          initialState={{
-                            pagination: {
-                              paginationModel: {
-                                pageSize: 100,
-                              },
-                            },
-                          }}
+                          initialState={defaultGridInitialState}
                           pageSizeOptions={[25, 50, 100]}
                           checkboxSelection
                           disableRowSelectionOnClick
@@ -3818,7 +3840,7 @@ const Page = () => {
                       </Stack>
                     </AccordionSummary>
                     <AccordionDetails sx={{ padding: '0px !important' }}>
-                      {transformLinkedTicketsToRows(linkedTickets).length === 0 ? (
+                      {transformedLinkedTicketsRows.length === 0 ? (
                         <Box
                           sx={{
                             display: 'flex',
@@ -3838,21 +3860,15 @@ const Page = () => {
                             maxHeight: laptopSmallSize ? 'calc(100vh - 435px)' : 'calc(100vh - 0px)',
                           }}
                         >
-                          {/* {JSON.stringify(transformLinkedTicketsToRows(linkedTickets))} */}
+                          {/* {JSON.stringify(transformedLinkedTicketsRows)} */}
                           <StyledDataGrid
-                            rows={transformLinkedTicketsToRows(linkedTickets)}
+                            rows={transformedLinkedTicketsRows}
                             columns={linkedTicketsColumns}
                             sx={dataGridStylesListView}
                             density={density}
                             onDensityChange={newDensity => setDensity(newDensity)}
                             pagination={false}
-                            initialState={{
-                              pagination: {
-                                paginationModel: {
-                                  pageSize: 100,
-                                },
-                              },
-                            }}
+                            initialState={defaultGridInitialState}
                             pageSizeOptions={[25, 50, 100]}
                             checkboxSelection
                             disableRowSelectionOnClick
@@ -3867,8 +3883,7 @@ const Page = () => {
                                 setRowTicketSelectionModel(true); // Set to true when one or more checkboxes are selected
 
                                 // Store full row data for selected rows (including linkId)
-                                const linkedTicketsRows = transformLinkedTicketsToRows(linkedTickets);
-                                const selectedRows = newRowSelectionModel.map((rowId: number) => linkedTicketsRows[rowId]).filter(Boolean);
+                                const selectedRows = newRowSelectionModel.map((rowId: number) => transformedLinkedTicketsRows[rowId]).filter(Boolean);
                                 setSelectedLinkedTicketRows(selectedRows);
 
                                 console.log('Selected linked ticket rows:', selectedRows);
@@ -3951,7 +3966,7 @@ const Page = () => {
                     )}
 
                     {ticketTimeline?.statusChanges && ticketTimeline.statusChanges.length > 0 ? (
-                      transformStatusChangesToTimeline(ticketTimeline.statusChanges).map((item, index) => (
+                      transformedTimelineItems.map((item, index) => (
                         <TimelineItem item={item} key={item.id} timelineLength={ticketTimeline.statusChanges.length} />
                       ))
                     ) : (
@@ -4743,15 +4758,7 @@ const Page = () => {
               <StyledDataGrid
                 loading={isLoadingDrawerTickets}
                 columns={linkDrawerText === 'Link Tickets' ? linkedTicketsColumns : drawerColumn}
-                rows={
-                  linkDrawerText === 'Link Tickets'
-                    ? showAllRows
-                      ? transformDrawerTicketsToRows(drawerTicketsData)
-                      : transformDrawerTicketsToRows(drawerTicketsData).filter(row => selectedRows.includes(row.id))
-                    : showAllRows
-                      ? drawerRow
-                      : drawerRow.filter(row => selectedRows.includes(row.id))
-                }
+                rows={linkDrawerRows}
                 sx={dataGridStylesListView}
                 density={density}
                 onDensityChange={newDensity => setDensity(newDensity)}
@@ -4857,11 +4864,6 @@ const Page = () => {
                   // Update persistent selection with ticket IDs
                   if (linkDrawerText === 'Link Tickets') {
                     const ticketIds = convertRowIndicesToTicketIds(drawerTicketsData, newRowSelectionModel);
-
-                    console.log('✅ Selection changed:', {
-                      rowIndices: newRowSelectionModel,
-                      ticketIds: ticketIds,
-                    });
 
                     setSelectedTicketIds(new Set(ticketIds));
                   }
