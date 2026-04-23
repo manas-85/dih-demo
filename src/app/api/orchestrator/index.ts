@@ -19,6 +19,35 @@ export interface StreamChatParams {
   mode?: 'chat' | 'wizard';
 }
 
+// ---- Chat History types -----------------------------------------------------
+
+export type ChatHistoryRole = 'user' | 'assistant' | 'assistant_confirmation';
+
+export interface ChatHistoryMessage {
+  id: string;
+  role: ChatHistoryRole;
+  content: string;
+  turn_index: number;
+  created_at: string;
+}
+
+export interface ChatHistorySessionSummary {
+  thread_id: string;
+  title: string | null;
+  turn_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ChatHistoryListResponse {
+  sessions: ChatHistorySessionSummary[];
+}
+
+export interface ChatHistoryDetail extends ChatHistorySessionSummary {
+  title_manual: boolean;
+  messages: ChatHistoryMessage[];
+}
+
 /** RFC 7807 error shape returned by the backend for non-SSE HTTP errors. */
 interface ProblemDetail {
   type?: string;
@@ -153,6 +182,84 @@ class OrchestratorApi {
       clearTimeout(timeoutId);
       signal.removeEventListener('abort', onCallerAbort);
     }
+  }
+
+  // ---- Chat history endpoints -------------------------------------------
+
+  private buildAuthHeaders(accessToken: string, refreshToken: string | null): Record<string, string> {
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${accessToken}`,
+      'X-Correlation-ID': crypto.randomUUID(),
+    };
+    if (refreshToken) headers['X-Refresh-Token'] = refreshToken;
+    return headers;
+  }
+
+  private async parseError(response: Response): Promise<OrchestratorHttpError> {
+    let detail: string | undefined;
+    try {
+      const body = (await response.json()) as ProblemDetail;
+      detail = body.detail ?? body.title ?? body.message;
+    } catch {
+      // ignore parse failure
+    }
+    return new OrchestratorHttpError(detail ?? `HTTP ${response.status}`, response.status);
+  }
+
+  async listChats(
+    accessToken: string,
+    refreshToken: string | null,
+    limit = 50,
+  ): Promise<ChatHistoryListResponse> {
+    const res = await fetch(`${this.getBaseUrl()}/chat/history?limit=${limit}`, {
+      method: 'GET',
+      headers: this.buildAuthHeaders(accessToken, refreshToken),
+    });
+    if (!res.ok) throw await this.parseError(res);
+    return (await res.json()) as ChatHistoryListResponse;
+  }
+
+  async getChat(
+    threadId: string,
+    accessToken: string,
+    refreshToken: string | null,
+  ): Promise<ChatHistoryDetail> {
+    const res = await fetch(`${this.getBaseUrl()}/chat/history/${encodeURIComponent(threadId)}`, {
+      method: 'GET',
+      headers: this.buildAuthHeaders(accessToken, refreshToken),
+    });
+    if (!res.ok) throw await this.parseError(res);
+    return (await res.json()) as ChatHistoryDetail;
+  }
+
+  async renameChat(
+    threadId: string,
+    title: string,
+    accessToken: string,
+    refreshToken: string | null,
+  ): Promise<ChatHistorySessionSummary> {
+    const res = await fetch(`${this.getBaseUrl()}/chat/history/${encodeURIComponent(threadId)}`, {
+      method: 'PATCH',
+      headers: {
+        ...this.buildAuthHeaders(accessToken, refreshToken),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ title }),
+    });
+    if (!res.ok) throw await this.parseError(res);
+    return (await res.json()) as ChatHistorySessionSummary;
+  }
+
+  async deleteChat(
+    threadId: string,
+    accessToken: string,
+    refreshToken: string | null,
+  ): Promise<void> {
+    const res = await fetch(`${this.getBaseUrl()}/chat/history/${encodeURIComponent(threadId)}`, {
+      method: 'DELETE',
+      headers: this.buildAuthHeaders(accessToken, refreshToken),
+    });
+    if (!res.ok && res.status !== 204) throw await this.parseError(res);
   }
 }
 

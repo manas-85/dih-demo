@@ -3,13 +3,32 @@
 import React, { useRef, useEffect, useCallback, useState, useImperativeHandle } from 'react';
 import { Box, Typography, Button, alpha, useTheme, useMediaQuery } from '@mui/material';
 import { useOrchestratorChat } from '../hooks/use-orchestrator-chat';
+import {
+  useChatHistoryList,
+  useOpenChat,
+  useRenameChat,
+  useDeleteChat,
+  useInvalidateChatHistory,
+} from '../hooks/use-chat-history';
 import type { ChatMessage, ChatMode } from '../types/orchestrator';
+import type { ChatHistoryMessage } from '@/app/api/orchestrator';
 import PromptInput from './prompt-input';
 import LandingHero from './landing-hero';
 import UserBubble from './user-bubble';
 import AssistantBubble from './assistant-bubble';
 import ChatToolbar from './chat-toolbar';
 import RecentConversationsPanel from './recent-conversations-panel';
+
+// Map backend history message → UI ChatMessage.
+function historyToChatMessage(m: ChatHistoryMessage): ChatMessage {
+  const role: ChatMessage['role'] = m.role === 'user' ? 'user' : 'assistant';
+  return {
+    id: m.id,
+    role,
+    content: m.content,
+    timestamp: new Date(m.created_at),
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Props
@@ -129,44 +148,60 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
 
   // ---- History state (only when showHistory is true) ----------------------
 
-  const [historySessions, setHistorySessions] = useState<
-    Array<{ id: string; title: string; age: string }>
-  >([]);
-  const sessionSnapshotsRef = useRef<Record<string, ChatMessage[]>>({});
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const toggleHistory = useCallback(() => {
     setHistoryOpen((prev) => !prev);
   }, []);
 
-  const deleteSession = useCallback((id: string) => {
-    setHistorySessions((prev) => prev.filter((s) => s.id !== id));
-    delete sessionSnapshotsRef.current[id];
-  }, []);
+  const historyQuery = useChatHistoryList(showHistory);
+  const openChatMutation = useOpenChat();
+  const renameMutation = useRenameChat();
+  const deleteMutation = useDeleteChat();
+  const invalidateHistory = useInvalidateChatHistory();
 
-  // Track completed conversations in history
+  const historySessions = historyQuery.data?.sessions ?? [];
+
+  // Refetch history when the active conversation id changes or streaming ends
+  // (the backend saves after the SSE `done` event, fire-and-forget).
+  const lastRefetchedIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (!showHistory) return;
-    if (!conversationId || isStreaming || messages.length === 0) return;
-    const title =
-      messages.find((m) => m.role === 'user')?.content.slice(0, 60) ?? 'Conversation';
-    setHistorySessions((prev) => {
-      if (prev.some((s) => s.id === conversationId)) return prev;
-      return [{ id: conversationId, title, age: 'just now' }, ...prev];
-    });
-    sessionSnapshotsRef.current[conversationId] = messages;
+    if (isStreaming) return;
+    if (!conversationId) return;
+    if (lastRefetchedIdRef.current === conversationId && historyQuery.dataUpdatedAt > 0) return;
+    lastRefetchedIdRef.current = conversationId;
+    // Small delay gives backend time to persist
+    const t = setTimeout(() => invalidateHistory(), 800);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId, isStreaming, showHistory]);
 
-  const handleSessionClick = useCallback(
-    (sessionId: string) => {
-      const snapshot = sessionSnapshotsRef.current[sessionId];
-      if (snapshot) {
-        loadChat(snapshot);
-        setHistoryOpen(false);
-      }
+  const deleteSession = useCallback(
+    (threadId: string) => {
+      deleteMutation.mutate(threadId);
     },
-    [loadChat],
+    [deleteMutation],
+  );
+
+  const renameSession = useCallback(
+    async (threadId: string, title: string) => {
+      await renameMutation.mutateAsync({ threadId, title });
+    },
+    [renameMutation],
+  );
+
+  const handleSessionClick = useCallback(
+    (threadId: string) => {
+      openChatMutation.mutate(threadId, {
+        onSuccess: (detail) => {
+          const chatMessages = detail.messages.map(historyToChatMessage);
+          loadChat(chatMessages, detail.thread_id);
+          setHistoryOpen(false);
+        },
+      });
+    },
+    [loadChat, openChatMutation],
   );
 
   // ---- Auto-scroll --------------------------------------------------------
@@ -427,9 +462,17 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
         <RecentConversationsPanel
           open={historyOpen}
           theme={theme}
-          historySessions={historySessions}
+          sessions={historySessions}
+          activeThreadId={conversationId}
+          isLoading={historyQuery.isLoading}
+          isOpeningThreadId={
+            openChatMutation.isPending ? (openChatMutation.variables ?? null) : null
+          }
+          error={historyQuery.error as Error | null}
           onClose={toggleHistory}
+          onRefresh={() => historyQuery.refetch()}
           onDeleteSession={deleteSession}
+          onRenameSession={renameSession}
           onSessionClick={handleSessionClick}
         />
       )}

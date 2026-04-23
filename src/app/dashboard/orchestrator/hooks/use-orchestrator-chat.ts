@@ -490,16 +490,18 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     setConversationBusy(false);
   }, []);
 
-  // ---- Load a saved chat (in-session snapshot) ----------------------------
+  // ---- Load a saved chat --------------------------------------------------
 
-  const loadChat = useCallback((chatMessages: ChatMessage[]) => {
+  const loadChat = useCallback((chatMessages: ChatMessage[], threadId?: string | null) => {
     cancelRef.current?.abort();
     cancelRef.current = null;
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
     unclearAttemptsRef.current = 0;
     setMessages(chatMessages);
-    setConversationId(chatMessages[0]?.id ?? null);
+    const nextId = threadId ?? null;
+    conversationIdRef.current = nextId;
+    setConversationId(nextId);
     setIsStreaming(false);
     setRequiresConfirmation(false);
     setHasDisambiguation(false);
