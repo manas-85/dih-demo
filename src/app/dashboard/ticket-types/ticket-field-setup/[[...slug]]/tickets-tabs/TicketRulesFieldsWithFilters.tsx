@@ -28,7 +28,7 @@ import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Tooltip from '@mui/material/Tooltip';
 import Skeleton from '@mui/material/Skeleton';
-import { faCheckCircle, faEyeSlash, faLockKeyhole, faPencil, faTimesCircle } from '@fortawesome/pro-light-svg-icons';
+import { faEyeSlash, faLockKeyhole, faPencil } from '@fortawesome/pro-light-svg-icons';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { alpha, type Theme, useTheme } from '@mui/material/styles';
 import { dataGridStylesListView } from '@/custom-components/custom-datagridpro/dataGridStyles';
@@ -37,7 +37,6 @@ import { CustomToolbar } from '@/custom-components/custom-datagridpro/custom-too
 import type { GridColDef, GridDensity, GridRenderCellParams } from '@mui/x-data-grid';
 import { useLoadingDelay, useFilterPanel } from '@/custom-hooks';
 import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
-import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { Scrollbar } from '@/components/scrollbar';
 import { useUI } from '@/lib/hooks/use-ui';
 import Select, { type SelectChangeEvent } from '@mui/material/Select';
@@ -45,11 +44,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import { CustomWidgetCard } from '@/custom-components/custom-card/widgets-cards-component/custom-widget-card';
-import Dialog from '@mui/material/Dialog';
-import DialogContent from '@mui/material/DialogContent';
-import LinearProgress from '@mui/material/LinearProgress';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCloudArrowUp } from '@fortawesome/pro-solid-svg-icons';
+import { TicketRulesFieldsWithFiltersDialogs } from './TicketRulesFieldsWithFiltersDialogs';
 
 import { accessControlApi } from '@/app/api/ticket-types/access-control';
 import { rolesApi } from '@/app/api/roles';
@@ -68,30 +63,6 @@ import type {
 } from '@/types/ticket-type-rules';
 
 // ── Style Constants (module scope for stable references) ──────────────
-const PUBLISH_DIALOG_PAPER_SX = {
-  width: '100%',
-  maxWidth: 430,
-  borderRadius: 4,
-  p: 1,
-} as const;
-
-const PUBLISH_DIALOG_CONTENT_SX = {
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  gap: 2,
-  py: 3,
-} as const;
-
-const PUBLISH_ICON_BOX_SX = {
-  width: 72,
-  height: 72,
-  borderRadius: 3,
-  bgcolor: 'primary.main',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-} as const;
 
 const getGridWrapperHeight = (tabletSize: boolean, isRoleFiltered: boolean) => {
   if (tabletSize) {
@@ -1382,6 +1353,35 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     ]
   );
 
+  const closeSaveConfirmDialog = useCallback(() => {
+    setIsSaveConfirmOpen(false);
+    setPendingSaveConfig(null);
+  }, []);
+
+  const confirmSaveAndPublish = useCallback(async () => {
+    const config = pendingSaveConfig;
+    setIsSaveConfirmOpen(false);
+    if (!config) return;
+    await handleSaveFieldVisibility(config.roleId, config.closeAfterSave);
+    setPendingSaveConfig(null);
+  }, [handleSaveFieldVisibility, pendingSaveConfig]);
+
+  const closeUnsavedDialog = useCallback(() => {
+    setIsUnsavedDialogOpen(false);
+    setUnsavedDialogContext(null);
+  }, []);
+
+  const leaveWithUnsavedChanges = useCallback(() => {
+    if (unsavedDialogContext === 'drawer') {
+      restoreDrawerBaseline();
+      closeDrawer();
+    } else if (unsavedDialogContext === 'filtered') {
+      restoreFilteredRoleBaseline();
+    }
+    setIsUnsavedDialogOpen(false);
+    setUnsavedDialogContext(null);
+  }, [restoreDrawerBaseline, restoreFilteredRoleBaseline, unsavedDialogContext]);
+
   // ── Event Handlers & Rendering Helpers ───────────────────────────────
 
   const openDrawer = useCallback(
@@ -1874,88 +1874,19 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         }
       />
 
-      <Dialog open={isSaving} PaperProps={{ sx: PUBLISH_DIALOG_PAPER_SX }}>
-        <DialogContent sx={PUBLISH_DIALOG_CONTENT_SX}>
-          <Box sx={PUBLISH_ICON_BOX_SX}>
-            <FontAwesomeIcon icon={faCloudArrowUp} style={{ fontSize: 32, color: 'white' }} />
-          </Box>
-          <Typography variant='h6' fontWeight={700}>
-            Publishing Rules
-          </Typography>
-          <Box sx={{ width: '100%' }}>
-            <LinearProgress variant='determinate' value={saveProgress.total > 0 ? (saveProgress.current / saveProgress.total) * 100 : 0} sx={progressBarSx} />
-          </Box>
-          <Typography variant='body2' color='text.secondary'>
-            {saveProgress.currentRoleName || 'Preparing...'}
-          </Typography>
-          <Typography variant='caption' color='text.disabled'>
-            {saveProgress.current} of {saveProgress.total} rule(s) processed
-          </Typography>
-        </DialogContent>
-      </Dialog>
-
-      <CustomDialog
-        isOpen={isSaveConfirmOpen}
-        onClose={() => {
-          setIsSaveConfirmOpen(false);
-          setPendingSaveConfig(null);
-        }}
-        icon={faCloudArrowUp}
-        iconBackgroundColor='primary.main'
-        title='Publish Rules'
-        content='Are you sure you want to update field visibility rules? This action will create/update the rules in the system.'
-        button1Text='Cancel'
-        button2Text='Publish'
-        Button1={() => {
-          setIsSaveConfirmOpen(false);
-          setPendingSaveConfig(null);
-        }}
-        Button2={async () => {
-          const config = pendingSaveConfig;
-          setIsSaveConfirmOpen(false);
-          if (!config) return;
-          await handleSaveFieldVisibility(config.roleId, config.closeAfterSave);
-          setPendingSaveConfig(null);
-        }}
-      />
-
-      <CustomDialog
-        isOpen={isSaveSuccessOpen}
-        onClose={() => setIsSaveSuccessOpen(false)}
-        icon={faCheckCircle}
-        iconBackgroundColor='success.main'
-        title='Rules Published'
-        content={`${savedCount.added === 0 && savedCount.updated === 0 ? 'No changes were detected.' : `${savedCount.added > 0 ? `${savedCount.added} added` : ''}${savedCount.added > 0 && savedCount.updated > 0 ? ' and ' : ''}${savedCount.updated > 0 ? `${savedCount.updated} updated` : ''} field visibility rule(s) have been successfully published.`}`}
-        button1Text='OK'
-        Button1={() => setIsSaveSuccessOpen(false)}
-      />
-
-      <CustomDialog
-        isOpen={isUnsavedDialogOpen}
-        onClose={() => {
-          setIsUnsavedDialogOpen(false);
-          setUnsavedDialogContext(null);
-        }}
-        icon={faTimesCircle}
-        iconBackgroundColor='warning.main'
-        title='Unsaved Changes'
-        content='You have unsaved changes. Are you sure you want to leave? Your changes will be lost.'
-        button1Text='Cancel'
-        button2Text='Leave'
-        Button1={() => {
-          setIsUnsavedDialogOpen(false);
-          setUnsavedDialogContext(null);
-        }}
-        Button2={() => {
-          if (unsavedDialogContext === 'drawer') {
-            restoreDrawerBaseline();
-            closeDrawer();
-          } else if (unsavedDialogContext === 'filtered') {
-            restoreFilteredRoleBaseline();
-          }
-          setIsUnsavedDialogOpen(false);
-          setUnsavedDialogContext(null);
-        }}
+      <TicketRulesFieldsWithFiltersDialogs
+        isSaving={isSaving}
+        progressBarSx={progressBarSx}
+        saveProgress={saveProgress}
+        isSaveConfirmOpen={isSaveConfirmOpen}
+        onCloseSaveConfirm={closeSaveConfirmDialog}
+        onConfirmSave={confirmSaveAndPublish}
+        isSaveSuccessOpen={isSaveSuccessOpen}
+        onCloseSaveSuccess={() => setIsSaveSuccessOpen(false)}
+        savedCount={savedCount}
+        isUnsavedDialogOpen={isUnsavedDialogOpen}
+        onCloseUnsavedDialog={closeUnsavedDialog}
+        onLeaveWithUnsavedChanges={leaveWithUnsavedChanges}
       />
     </LocalErrorBoundary>
   );
