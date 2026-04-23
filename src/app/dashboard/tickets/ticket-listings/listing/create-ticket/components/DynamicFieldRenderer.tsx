@@ -80,6 +80,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   isEditMode = false,
 }) => {
   const fieldKey = `field_${field.id}`;
+  const isReadOnly = Boolean(field.isReadOnly);
 
   // Derive flags from defaultFieldId primarily (server canonical IDs)
   const defaultId = field.defaultFieldId || '';
@@ -335,6 +336,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               fullWidth
               className={isSummary ? 'no-label-textarea-field' : undefined}
               multiline={isSummary}
+              disabled={isReadOnly}
               // rows={isSummary ? 3 : 1}
               value={isSummary ? formState.isDescriptionValue : getFieldValue()}
               onChange={e => handleFieldValueChange(e.target.value, { isSummary: isSummary })}
@@ -379,6 +381,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                 value={getFieldValue()}
                 disablePast
                 minDate={today}
+                disabled={isReadOnly}
                 onChange={newValue => {
                   // Only use updateFormState for PlannedDate (system field)
                   // Custom date fields use handleFieldValueChange
@@ -425,6 +428,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                 className='no-label-date-field'
                 value={getFieldValue()}
                 minDate={today}
+                disabled={isReadOnly}
                 onChange={newValue => {
                   // Only use updateFormState for PlannedDate (system field)
                   // Custom datetime fields use handleFieldValueChange
@@ -480,7 +484,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               {field.isRequired && <sup className='required-asterisk'>*</sup>}
             </TableCell>
             <TableCell>
-              <ToggleButtonGroup value={currentPriority} exclusive onChange={onPriorityChange} aria-label='Priority' sx={{ height: '42px' }}>
+              <ToggleButtonGroup value={currentPriority} exclusive onChange={onPriorityChange} aria-label='Priority' sx={{ height: '42px' }} disabled={isReadOnly}>
                 {sortedPriorities.length > 0
                   ? sortedPriorities.map(priority => {
                       const priorityId = String(priority.priorityId ?? priority.id);
@@ -493,6 +497,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                         <ToggleButton
                           key={priorityId}
                           value={priority.name}
+                          disabled={isReadOnly}
                           sx={{
                             textTransform: 'none',
                             backgroundColor: isSelected && colorCode ? hexToRgba(colorCode, 0.3) : 'transparent',
@@ -517,7 +522,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     })
                   : // Fallback if no priority options available
                     ['Low', 'Medium', 'High', 'Critical'].map(p => (
-                      <ToggleButton key={p} sx={{ textTransform: 'none', backgroundColor: '#e6e6e6' }} value={p.toLowerCase()}>
+                      <ToggleButton key={p} sx={{ textTransform: 'none', backgroundColor: '#e6e6e6' }} value={p.toLowerCase()} disabled={isReadOnly}>
                         {p}
                       </ToggleButton>
                     ))}
@@ -541,6 +546,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                   <Autocomplete
                     className='no-label-autocomplete-field'
                     multiple
+                    disabled={isReadOnly}
                     value={formState.selectedLocationRows}
                     options={allLocationOptions}
                     loading={formState.locationsLoading}
@@ -563,14 +569,15 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                           key={loc}
                           label={loc}
                           size='small'
-                          onDelete={() => updateFormState({ selectedLocationRows: formState.selectedLocationRows.filter(l => l !== loc) })}
+                          onDelete={isReadOnly ? undefined : () => updateFormState({ selectedLocationRows: formState.selectedLocationRows.filter(l => l !== loc) })}
                         />
                       ))}
                       <Chip
                         sx={{ fontSize: '14px', height: '24px' }}
                         label='Clear All'
                         size='small'
-                        onClick={() => updateFormState({ selectedLocationRows: [] })}
+                        onClick={isReadOnly ? undefined : () => updateFormState({ selectedLocationRows: [] })}
+                        disabled={isReadOnly}
                         variant='outlined'
                       />
                     </Stack>
@@ -596,6 +603,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                   <Autocomplete
                     className='selectAssigneeAutocomplete'
                     multiple
+                    disabled={isReadOnly}
                     options={allAssigneeOptions}
                     loading={formState.assigneesLoading}
                     sx={{ width: '100%' }}
@@ -698,6 +706,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             <Autocomplete
               className='no-label-autocomplete-field'
               fullWidth
+              disabled={isReadOnly}
               multiple={!isSingleSelect}
               options={allCustomDropdownOptions}
               value={normalizedValue}
@@ -742,6 +751,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               accept={{ 'image/*, document/*': [] }}
               caption='Upload files (PDF, DOCX, XLS, CSV, PNG, JPG) – Max size: 10MB'
               files={fieldFiles}
+              disabled={isReadOnly}
               onDrop={(newFiles) => onFilesDrop(newFiles, isSystemAttachment ? undefined : field.id)}
               onRemove={(file) => onFileRemove(file, isSystemAttachment ? undefined : field.id)}
               onRemoveAll={() => onFilesRemoveAll(isSystemAttachment ? undefined : field.id)}
@@ -779,6 +789,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               type='number'
               placeholder={field.displayName}
               fullWidth
+              disabled={isReadOnly}
               value={getFieldValue()}
               onChange={e => handleFieldValueChange(e.target.value)}
               sx={{
@@ -815,6 +826,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               type={resolvedTypeId === DataTypeEnum.Email ? 'email' : 'tel'}
               placeholder={field.displayName}
               fullWidth
+              disabled={isReadOnly}
               value={getFieldValue()}
               onChange={e => handleFieldValueChange(e.target.value)}
               sx={{
@@ -849,6 +861,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             <TextField
               placeholder={field.displayName}
               fullWidth
+              disabled={isReadOnly}
               value={getFieldValue()}
               onChange={e => handleFieldValueChange(e.target.value)}
               sx={{

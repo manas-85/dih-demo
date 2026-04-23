@@ -36,8 +36,18 @@ import { createExcelPreProcess, createExcelPostProcess } from '@/lib/utils/excel
 import { DataGridId } from '@/types/dataGridState';
 import { usePersistentDataGridState } from '@/lib/hooks/use-persistent-data-grid-state';
 
+/**
+ * Module: Ticket Types Page
+ * Renders the ticket-type management workspace, including CRUD flows,
+ * grid persistence, bulk actions, and export operations.
+ */
 
+/**
+ * Displays the ticket type list and manages create, edit, delete, and export workflows.
+ * Integrates DataGrid state persistence so user grid preferences survive page reloads.
+ */
 const Page = () => {
+  // ── Context, Theme, and Global Hooks ─────────────────────────────────────
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isMounted = useMounted();
@@ -74,6 +84,7 @@ const Page = () => {
   const [progressMessage, setProgressMessage] = useState<string>('');
   const [typeNameError, setTypeNameError] = useState<string>('');
 
+  // ── Validation Helpers ────────────────────────────────────────────────────
   // Prefix validation regex: only capital letters, numbers, and hyphens
   const prefixRegex = /^[A-Z0-9-]*$/;
 
@@ -138,6 +149,7 @@ const Page = () => {
 
   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
 
+  // ── Form and Search Derivations ───────────────────────────────────────────
   // Function to check if form has changes
   const hasFormChanges = () => {
     if (!isEditMode || !originalFormValues) return false;
@@ -171,6 +183,7 @@ const Page = () => {
     });
   };
 
+  // ── API Actions ────────────────────────────────────────────────────────────
   const loadTicketTypes = async () => {
     try {
       setIsLoading(true);
@@ -350,7 +363,7 @@ const Page = () => {
       const totalItems = selectedRows.length;
       let completedItems = 0;
 
-      // Delete items one by one to show progress
+      // Deletes run sequentially so the progress bar maps accurately to server completion.
       for (const id of selectedRows) {
         await ticketTypesApi.deleteTicketType(id);
         completedItems++;
@@ -378,6 +391,7 @@ const Page = () => {
   const exceljsPreProcess = createExcelPreProcess('Ticket Types');
   const exceljsPostProcess = createExcelPostProcess();
 
+  // ── Export and Menu Handlers ──────────────────────────────────────────────
   const handleExport = async (format: 'CSV' | 'Excel' | 'Print' = 'CSV') => {
     try {
       // Filename with timestamp
@@ -458,6 +472,7 @@ const Page = () => {
 
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
+  // ── Grid Configuration ─────────────────────────────────────────────────────
   const columns: GridColDef[] = [
     {
       field: 'typeName',
@@ -684,6 +699,7 @@ const Page = () => {
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
   const showPagination = rows.length >= 100; // Determine if pagination should be shown
 
+  // ── Effects ────────────────────────────────────────────────────────────────
   useEffect(() => {
     if (isMounted()) {
       setComponent(
@@ -712,11 +728,12 @@ const Page = () => {
       }
     });
 
-    // Generate colors for each unique username using the utility function
+    // Stable username-to-color mapping preserves visual identity across rows.
     const usernameColors = generateAvatarColorsFromUsernames(Array.from(uniqueUsernames));
     setAvatarBackgroundColors(usernameColors);
   }, [ticketTypes]);
 
+  // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <>
       <AdminPermissionGuard>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, ChangeEvent, useCallback } from 'react';
+import React, { useState, useEffect, useRef, ChangeEvent, useCallback, useMemo } from 'react';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -183,6 +183,13 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
 };
 
 const googleMapsAPIKey = googleMapConfig.apiKey;
+const defaultGridInitialState = {
+  pagination: {
+    paginationModel: {
+      pageSize: 100,
+    },
+  },
+} as const;
 
 const PMproperties1 = [
   {
@@ -824,7 +831,7 @@ const Page = () => {
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
-  const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
+  const [isFeatureEnabled, setIsFeatureEnabled] = useState<boolean>(false);
 
   // ---------------------------------------------------------------------------------------------
 
@@ -850,26 +857,23 @@ const Page = () => {
   const [selectedLinkedTicketRows, setSelectedLinkedTicketRows] = React.useState<any[]>([]);
   const [unlinkDialogOpen, setUnlinkDialogOpen] = React.useState<boolean>(false);
   const [isUnlinking, setIsUnlinking] = React.useState<boolean>(false);
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase();
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
-  const ticketStatus = localStorage.getItem('TicketStatus') || '';
-  const [isStatus, setStatus] = React.useState<string>(ticketStatus);
+  const [density, setDensity] = React.useState<GridDensity>('standard');
+  const [isStatus, setStatus] = React.useState<string>('');
   const [drawerOpen, setDraweropen] = useState<boolean>(false);
   const [isDialogOpen, setDialogOpen] = useState<boolean>(false);
   const [isCompactView, setIsCompactView] = useState<boolean>(false);
-  const isPath = localStorage.getItem('Path');
 
   // ------------------------------------------------Linking Drawer UseStates---------------------------------------------
 
   const [isCommentDrawer, setCommentDrawer] = useState<boolean>(false);
 
-  const commentDrawerOpen = () => {
+  const commentDrawerOpen = useCallback(() => {
     setCommentDrawer(true);
-  };
+  }, []);
 
-  const commentDrawerClose = () => {
+  const commentDrawerClose = useCallback(() => {
     setCommentDrawer(false);
-  };
+  }, []);
 
   const [isDrawerButton, setDrawerButton] = useState<string>('');
   const [isOpenDetailsDrawerDrawer, setOpenDetailsDrawerDrawer] = useState<boolean>(false);
@@ -894,11 +898,9 @@ const Page = () => {
     pageSize: 100,
   });
 
-  const mandatoryError = localStorage.getItem('mandatoryErrorRedirected');
-  const [isMandatoryFieldError, setMandatoryFieldError] = useState<boolean>(mandatoryError ? JSON.parse(mandatoryError) : false);
+  const [isMandatoryFieldError, setMandatoryFieldError] = useState<boolean>(false);
 
-  const ticketID = localStorage.getItem('TicketID') || '';
-  const [isTicketID, setTicketID] = useState<string>(ticketID);
+  const [isTicketID, setTicketID] = useState<string>('');
 
   const [currentTicketCode, setCurrentTicketCode] = useState<string>(params?.ticketCode ? decodeURIComponent(params.ticketCode as string) : '');
   const [currentTicketId, setCurrentTicketId] = useState<string>(params?.ticketId as string);
@@ -911,8 +913,7 @@ const Page = () => {
   const [isLoadingSummary, setIsLoadingSummary] = useState<boolean>(false);
   const [dynamicStatusMenuItems, setDynamicStatusMenuItems] = useState<Array<{ title: string; onClick: () => void }>>([]);
 
-  const workflowType = localStorage.getItem('workFlow') || '';
-  const [isWorkflowType, setWorkflowType] = useState<string>(workflowType);
+  const [isWorkflowType, setWorkflowType] = useState<string>('');
 
   // -------------------- Link Tickets Drawer State Variables --------------------
   const [drawerTicketsData, setDrawerTicketsData] = useState<TicketDatum[]>([]);
@@ -926,15 +927,37 @@ const Page = () => {
   const [drawerTotalCount, setDrawerTotalCount] = useState(0);
   const [isLinking, setIsLinking] = useState<boolean>(false);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
-  AvatarBackgroundColor[]
->([]);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
   /**
    * Persistent selection state - stores actual ticket IDs (not row indices)
    * This persists across pagination, search, and data refreshes
    */
   const [selectedTicketIds, setSelectedTicketIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    const savedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase();
+    const savedTicketStatus = localStorage.getItem('TicketStatus') || '';
+    const savedTicketId = localStorage.getItem('TicketID') || '';
+    const savedWorkflowType = localStorage.getItem('workFlow') || '';
+    const savedMandatoryError = localStorage.getItem('mandatoryErrorRedirected');
+
+    setIsFeatureEnabled(localStorage.getItem('openDrawer') === 'true');
+    setDensity(savedGridDensity as GridDensity);
+    setStatus(savedTicketStatus);
+    setTicketID(savedTicketId);
+    setWorkflowType(savedWorkflowType);
+
+    if (savedMandatoryError) {
+      try {
+        setMandatoryFieldError(Boolean(JSON.parse(savedMandatoryError)));
+      } catch {
+        setMandatoryFieldError(false);
+      }
+    } else {
+      setMandatoryFieldError(false);
+    }
+  }, []);
 
   let locResult: string[] = [];
   const lochasComma = ADproperties1[1].value.indexOf(',') > -1;
@@ -1148,8 +1171,13 @@ const Page = () => {
       trigggerStatusMenuItemsCreation(updatedSummary.availableTransitions);
       triggerLocationDetailsDetection(updatedSummary.assignedLocations);
     } catch (error) {
-      console.error('Error changing ticket status:', error);
-      showSnackbar('error', 'Failed to change ticket status');
+      const errorMessage = extractErrorMessage(error);
+      const errorStatus = error?.status || error?.response?.status;
+      console.error('Error changing ticket status:', {
+        status: errorStatus,
+        message: errorMessage,
+      });
+      showSnackbar('error', errorMessage || 'Failed to change ticket status');
     }
   };
 
@@ -1222,8 +1250,6 @@ const Page = () => {
           pageSize: currentPageSize,
         };
 
-        console.log('🔍 Fetching drawer tickets with:', { searchQuery, page: apiPage, pageSize: currentPageSize, filterModel: request.filterModel });
-
         const response = await ticketsApi.getTicketsGrid(request);
 
         // Only update state if this request wasn't cancelled
@@ -1233,8 +1259,6 @@ const Page = () => {
           // Use totalCount from API response (server-side count)
           setDrawerTotalCount(response.totalCount || 0);
           setIsLoadingDrawerTickets(false);
-
-          console.log('✅ Drawer tickets fetched:', response.data?.length || 0, 'tickets (total:', response.totalCount || 0, ')');
         }
       } catch (error: any) {
         if (error.name !== 'AbortError' && !abortControllerRef.current?.signal.aborted) {
@@ -1285,7 +1309,7 @@ const Page = () => {
 
   // Helper function to extract error message from error object
   const extractErrorMessage = (error: any): string => {
-    const errorData = error?.error || error?.message;
+    const errorData = error?.response?.data || error?.error || error;
 
     if (errorData?.errors && Array.isArray(errorData.errors)) {
       return errorData.errors.join(', ');
@@ -1293,11 +1317,27 @@ const Page = () => {
     if (errorData?.message) {
       return errorData.message;
     }
+    if (error?.message) {
+      return error.message;
+    }
+    if (errorData?.Message) {
+      return errorData.Message;
+    }
     if (typeof errorData === 'string') {
       return errorData;
     }
     if (typeof errorData?.error === 'string') {
       return errorData.error;
+    }
+    if (typeof errorData === 'object' && errorData !== null) {
+      try {
+        const serialized = JSON.stringify(errorData);
+        if (serialized && serialized !== '{}') {
+          return serialized;
+        }
+      } catch {
+        // Ignore serialization errors and use fallback below.
+      }
     }
 
     return 'Unknown error occurred';
@@ -1495,44 +1535,44 @@ const Page = () => {
 
   // ------------------------------------------------Linking Drawer Functions---------------------------------------------
 
-  const clearAllRowSelectionButton = () => {
+  const clearAllRowSelectionButton = useCallback(() => {
     setSelectedRows([]);
     setAllRowSelectionButtonText(`Select all ${drawerRow.length} rows`);
     setRowDrawerSelectionModel(false);
     setAllRowDrawerSelection(false);
     setAllRowSelectionModels(false);
     setClearAllRowSelection(false);
-  };
+  }, [drawerRow.length]);
 
-  const allRowSelectionButtonClick = () => {
+  const allRowSelectionButtonClick = useCallback(() => {
     setSelectedRows(linkedTicketsrows.map(row => row.id));
     setAllRowSelectionButtonText('Undo Selection');
     setClearAllRowSelection(true);
-  };
+  }, []);
 
-  const clearSelectionOpen = () => {
+  const clearSelectionOpen = useCallback(() => {
     setClearSelectionWarning(true);
-  };
+  }, []);
 
-  const clearSelectionClose = () => {
+  const clearSelectionClose = useCallback(() => {
     setSelectedRows([]);
     setSelectedTicketIds(new Set()); // Clear persistent selection
     setShowAllRows(true);
     setRowDrawerSelectionModel(false);
     setAllRowDrawerSelection(false);
     setClearSelectionWarning(false);
-  };
+  }, []);
 
-  const handleShowSelected = () => {
+  const handleShowSelected = useCallback(() => {
     setFilterModel({ items: [] });
     setShowAllRows(false);
     handleClose();
-  };
+  }, []);
 
-  const handleShowAll = () => {
+  const handleShowAll = useCallback(() => {
     setShowAllRows(true);
     handleClose();
-  };
+  }, []);
 
   // -------------------- Effects for Link Tickets Drawer --------------------
 
@@ -1555,11 +1595,6 @@ const Page = () => {
       // Convert persistent ticket IDs to row indices for current page
       const rowIndices = convertTicketIdsToRowIndices(drawerTicketsData, selectedTicketIds);
 
-      console.log('🔄 Syncing selection:', {
-        persistentIds: Array.from(selectedTicketIds),
-        currentPageRows: rowIndices,
-      });
-
       // Update DataGrid row selection model
       setSelectedRows(rowIndices);
     }
@@ -1568,7 +1603,7 @@ const Page = () => {
   /**
    * Cleanup abort controller on unmount
    */
-  useEffect(() => {    
+  useEffect(() => {
     return () => {
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
@@ -1578,68 +1613,71 @@ const Page = () => {
 
   // ----------------------------------------------------Handle Functions---------------------------------------------
 
-  const handleDrawerClose = () => {
+  const handleDrawerClose = useCallback(() => {
     setDraweropen(false);
-  };
+  }, []);
 
-  const handleCloseLinkDrawer = () => {
+  const handleCloseLinkDrawer = useCallback(() => {
     setOpenLink(false);
     setDrawerSearchQuery('');
     setDrawerTicketsData([]);
     setDrawerTicketsError(null);
     setSelectedTicketIds(new Set()); // Clear persistent selection
     clearSelectionClose();
-  };
+  }, [clearSelectionClose]);
 
-  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+  const handleTabChange = useCallback((event: React.SyntheticEvent, newValue: number) => {
     setCurrentTab(newValue);
-  };
+  }, []);
 
-  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
+  const handleClick = useCallback((event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
-  };
+  }, []);
 
-  const handleExpandAll = () => {
+  const handleExpandAll = useCallback(() => {
     setExpandedPanel1(true);
     setExpandedPanel2(true);
     setExpandedPanel3(true);
     setExpandedPanel4(true);
     setExpandedPanel5(true);
-  };
+  }, []);
 
-  const handleCollapseAll = () => {
+  const handleCollapseAll = useCallback(() => {
     setExpandedPanel1(false);
     setExpandedPanel2(false);
     setExpandedPanel3(false);
     setExpandedPanel4(false);
     setExpandedPanel5(false);
-  };
+  }, []);
 
-  const handleDialogClose = () => {
+  const handleDialogClose = useCallback(() => {
     setDialogOpen(false);
-  };
+  }, []);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setAnchorEl(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
     hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
-  };
+  }, []);
 
-  const handleMenuItemClick = (option: string) => {
-    setSelectedOption(option);
-    handleClose();
-  };
+  const handleMenuItemClick = useCallback(
+    (option: string) => {
+      setSelectedOption(option);
+      handleClose();
+    },
+    [handleClose]
+  );
 
-  const handleClickMap = () => {
+  const handleClickMap = useCallback(() => {
     setOpen(true);
-  };
+  }, []);
 
-  const handleCloseMapDialog = () => {
+  const handleCloseMapDialog = useCallback(() => {
     setOpen(false);
     setOpenLink(false);
-  };
+  }, []);
 
   const checkForEmptyMandatoryFields = () => {
     let emptyMandatoryFields = []; // Declare outside the if-else block
@@ -1732,560 +1770,573 @@ const Page = () => {
       statusPillColor = 'secondary';
   }
 
-  const linkedAssetsColumns: GridColDef[] = [
-    {
-      field: 'partName',
-      headerName: 'Part Name',
-      minWidth: 160,
-      flex: 0.5,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                PART NAME
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={130} />
-          ) : (
-            <Box
-              sx={{
-                '& a': {
-                  color: 'text.primary',
-                  textDecoration: 'none',
-                  fontWeight: '500',
-                  '&:hover': {
-                    textDecoration: 'underline',
-                    cursor: 'pointer',
-                  },
-                },
-              }}
-            >
-              <Link onClick={LinkedAssetsDetailsDialog.handleOpen}>{params.value}</Link>
-            </Box>
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'partNumber',
-      headerName: 'Part #',
-      minWidth: 160,
-      flex: 0.5,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                PART #
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value}</>,
-    },
-    {
-      field: 'location',
-      headerName: 'Location',
-      minWidth: 160,
-      flex: 0.5,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                {'LOCATION'}
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value}</>,
-    },
-    {
-      field: 'serialNumber',
-      headerName: 'Serail #',
-      minWidth: 160,
-      flex: 0.5,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                SERIAL #
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value}</>,
-    },
-    {
-      field: 'status',
-      headerName: 'Status',
-      minWidth: 160,
-      flex: 0.5,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                STATUS
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton width={130} />
-          ) : (
-            <SeverityPill
-              sx={theme => ({
-                color: params.row.statusColor,
-                backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(params.row.statusColor, params.row.statusBgOpacity),
-                borderColor: params.row.statusColor,
-                borderStyle: 'solid',
-                borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
-              })}
-            >
-              {params.value}
-            </SeverityPill>
-          )}
-        </>
-      ),
-    },
-  ];
-
-  const linkedMoveRequestColumns: GridColDef[] = [
-    {
-      field: 'requestId',
-      headerName: 'Request ID',
-      minWidth: 160,
-      flex: 0.5,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                REQUEST ID
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={130} />
-          ) : (
-            <Box
-              sx={{
-                '& a': {
-                  color: 'text.primary',
-                  textDecoration: 'none',
-                  fontWeight: '500',
-                  '&:hover': {
-                    textDecoration: 'underline',
-                    cursor: 'pointer',
-                  },
-                },
-              }}
-            >
-              <Link onClick={LinkedMoveRequestDetailsDialog.handleOpen}>{params.value}</Link>
-            </Box>
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'origin',
-      headerName: 'Origin',
-      minWidth: 160,
-      flex: 0.5,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                ORIGIN
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value}</>,
-    },
-    {
-      field: 'destination',
-      headerName: 'Destination',
-      minWidth: 160,
-      flex: 0.5,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                DESTINATION
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value}</>,
-    },
-    {
-      field: 'status',
-      headerName: 'Status',
-      minWidth: 160,
-      flex: 0.5,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                STATUS
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton width={130} />
-          ) : (
-            <SeverityPill
-              sx={theme => ({
-                color: params.row.statusColor,
-                backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(params.row.statusColor, params.row.statusBgOpacity),
-                borderColor: params.row.statusColor,
-                borderStyle: 'solid',
-                borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
-              })}
-            >
-              {params.value}
-            </SeverityPill>
-          )}
-        </>
-      ),
-    },
-  ];
-
-  const linkedTicketsColumns: GridColDef[] = [
-    {
-      field: 'ticket',
-      headerName: 'Ticket ID',
-      minWidth: 160,
-      flex: 0.5,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                TICKET ID
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={130} />
-          ) : (
-            <Box
-              sx={{
-                '& a': {
-                  color: 'text.primary',
-                  textDecoration: 'none',
-                  fontWeight: '500',
-                  '&:hover': {
-                    textDecoration: 'underline',
-                    cursor: 'pointer',
-                  },
-                },
-              }}
-            >
-              <Link component={RouterLink} href={`${paths.dashboard.tickets.mainRouteDetail}/${params.row.ticketId}/${encodeURIComponent(params.value)}/summary`}>
-                {params.value}
-              </Link>
-            </Box>
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'locations',
-      headerName: 'Location ID',
-      minWidth: 160,
-      flex: 0.5,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                {'LOCATION ID'}
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => {
-        if (loading) {
-          return <Skeleton width={130} />;
-        }
-
-        const locations = params.value;
-
-        // Handle empty array or null/undefined
-        if (!locations || (Array.isArray(locations) && locations.length === 0)) {
+  const linkedAssetsColumns: GridColDef[] = useMemo(
+    () => [
+      {
+        field: 'partName',
+        headerName: 'Part Name',
+        minWidth: 160,
+        flex: 0.5,
+        display: 'flex',
+        renderHeader: () => {
           return (
-            <Typography variant='body2' color='text.secondary'>
-              N/A
-            </Typography>
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  PART NAME
+                </Typography>
+              )}
+            </>
           );
-        }
-
-        // Handle array of location objects
-        if (Array.isArray(locations) && locations.length > 0) {
-          return (
-            <Box
-              sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 0.5,
-                alignItems: 'center',
-              }}
-            >
-              {locations.slice(0, 3).map((location: any, locIndex: number) => (
-                <React.Fragment key={location.locationId || locIndex}>
-                  <Link
-                    component={RouterLink}
-                    href={`${paths.dashboard.locations.detailspages.index}/${location.locationId}/${location.locationCode || location.locationId}/summary`}
-                    sx={{
+        },
+        renderCell: (params: any) => (
+          <>
+            {loading ? (
+              <Skeleton animation='wave' variant='rounded' width={130} />
+            ) : (
+              <Box
+                sx={{
+                  '& a': {
+                    color: 'text.primary',
+                    textDecoration: 'none',
+                    fontWeight: '500',
+                    '&:hover': {
                       textDecoration: 'underline',
                       cursor: 'pointer',
-                      fontSize: 12,
-                      fontWeight: 400,
-                      '&:hover': {
-                        textDecoration: 'underline',
-                        color: 'primary.dark',
-                      },
-                    }}
-                  >
-                    {location.locationCode || location.locationId || 'N/A'}
-                    {locIndex < Math.min(3, locations.length) - 1 && <span>,</span>}
-                  </Link>
-                </React.Fragment>
-              ))}
-              {locations.length > 3 && (
-                <Tooltip
-                  title={
-                    <Box>
-                      {locations.slice(3).map((location: any, index: number) => (
-                        <Typography key={location.locationId || index} variant='body2' sx={{ mb: 0.5 }}>
-                          {location.locationCode || location.locationId || 'N/A'}
-                        </Typography>
-                      ))}
-                    </Box>
-                  }
-                >
-                  <Chip
-                    label={`+${locations.length - 3} more`}
-                    size='small'
-                    sx={{
-                      height: '20px',
-                      fontSize: '0.75rem',
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                    }}
-                  />
-                </Tooltip>
+                    },
+                  },
+                }}
+              >
+                <Link onClick={LinkedAssetsDetailsDialog.handleOpen}>{params.value}</Link>
+              </Box>
+            )}
+          </>
+        ),
+      },
+      {
+        field: 'partNumber',
+        headerName: 'Part #',
+        minWidth: 160,
+        flex: 0.5,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  PART #
+                </Typography>
               )}
-            </Box>
+            </>
           );
-        }
-
-        // Fallback for single value (backward compatibility)
-        const locationId = params.row.locationId || params.value;
-        const locationCode = params.row.locationCode || params.value;
-        return (
-          <Box
-            sx={{
-              '& a': {
-                color: 'text.primary',
-                textDecoration: 'none',
-                fontWeight: '500',
-                '&:hover': {
-                  textDecoration: 'underline',
-                  cursor: 'pointer',
-                },
-              },
-            }}
-          >
-            <Link component={RouterLink} href={`${paths.dashboard.locations.detailspages.index}/${locationId}/${locationCode}/summary`}>
-              {params.value}
-            </Link>
-          </Box>
-        );
+        },
+        renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value}</>,
       },
-    },
-    {
-      field: 'ticketTypeName',
-      headerName: 'Ticket Type',
-      minWidth: 160,
-      flex: 0.5,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                TICKET TYPE
-              </Typography>
-            )}
-          </>
-        );
+      {
+        field: 'location',
+        headerName: 'Location',
+        minWidth: 160,
+        flex: 0.5,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  {'LOCATION'}
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value}</>,
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value || 'N/A'}</>,
-    },
-    {
-      field: 'ticketForm',
-      headerName: 'Ticket Form',
-      minWidth: 160,
-      flex: 0.5,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                TICKET FORM
-              </Typography>
-            )}
-          </>
-        );
+      {
+        field: 'serialNumber',
+        headerName: 'Serail #',
+        minWidth: 160,
+        flex: 0.5,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  SERIAL #
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value}</>,
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value || 'N/A'}</>,
-    },
-    {
-      field: 'status',
-      headerName: 'Status',
-      minWidth: 120,
-      flex: 0.3,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                STATUS
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => {
-        switch (params.value) {
-          case 'Complete':
-            statusPillColor = 'success';
-            break;
-          case 'Completed':
-            statusPillColor = 'success';
-            break;
-          case 'In Progress':
-            statusPillColor = 'primary';
-            break;
-          case 'To Do':
-            statusPillColor = 'warning';
-            break;
-          case 'Accepted':
-            statusPillColor = 'info';
-            break;
-          case 'Reopened':
-            statusPillColor = 'error';
-            break;
-          default:
-            statusPillColor = 'secondary';
-        }
-        return (
+      {
+        field: 'status',
+        headerName: 'Status',
+        minWidth: 160,
+        flex: 0.5,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  STATUS
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => (
           <>
             {loading ? (
               <Skeleton width={130} />
             ) : (
-              <Chip
-                label={
-                  <Typography
-                    variant='caption'
-                    sx={{
-                      color: theme.palette.mode === 'dark' ? 'inherit' : theme.palette[statusPillColor].main,
-                    }}
-                  >
-                    {params.value}
-                  </Typography>
-                }
-                size='small'
-                sx={{
-                  backgroundColor:
-                    theme.palette.mode === 'dark'
-                      ? convertHexToRGBA(theme.palette[statusPillColor].main, 0.3)
-                      : convertHexToRGBA(theme.palette[statusPillColor].main, 0.1),
-                }}
-              />
+              <SeverityPill
+                sx={theme => ({
+                  color: params.row.statusColor,
+                  backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(params.row.statusColor, params.row.statusBgOpacity),
+                  borderColor: params.row.statusColor,
+                  borderStyle: 'solid',
+                  borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
+                })}
+              >
+                {params.value}
+              </SeverityPill>
             )}
           </>
-        );
+        ),
       },
-    },
-  ];
+    ],
+    [loading, LinkedAssetsDetailsDialog.handleOpen]
+  );
+
+  const linkedMoveRequestColumns: GridColDef[] = useMemo(
+    () => [
+      {
+        field: 'requestId',
+        headerName: 'Request ID',
+        minWidth: 160,
+        flex: 0.5,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  REQUEST ID
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => (
+          <>
+            {loading ? (
+              <Skeleton animation='wave' variant='rounded' width={130} />
+            ) : (
+              <Box
+                sx={{
+                  '& a': {
+                    color: 'text.primary',
+                    textDecoration: 'none',
+                    fontWeight: '500',
+                    '&:hover': {
+                      textDecoration: 'underline',
+                      cursor: 'pointer',
+                    },
+                  },
+                }}
+              >
+                <Link onClick={LinkedMoveRequestDetailsDialog.handleOpen}>{params.value}</Link>
+              </Box>
+            )}
+          </>
+        ),
+      },
+      {
+        field: 'origin',
+        headerName: 'Origin',
+        minWidth: 160,
+        flex: 0.5,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  ORIGIN
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value}</>,
+      },
+      {
+        field: 'destination',
+        headerName: 'Destination',
+        minWidth: 160,
+        flex: 0.5,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  DESTINATION
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value}</>,
+      },
+      {
+        field: 'status',
+        headerName: 'Status',
+        minWidth: 160,
+        flex: 0.5,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  STATUS
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => (
+          <>
+            {loading ? (
+              <Skeleton width={130} />
+            ) : (
+              <SeverityPill
+                sx={theme => ({
+                  color: params.row.statusColor,
+                  backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(params.row.statusColor, params.row.statusBgOpacity),
+                  borderColor: params.row.statusColor,
+                  borderStyle: 'solid',
+                  borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
+                })}
+              >
+                {params.value}
+              </SeverityPill>
+            )}
+          </>
+        ),
+      },
+    ],
+    [loading, LinkedMoveRequestDetailsDialog.handleOpen]
+  );
+
+  const linkedTicketsColumns: GridColDef[] = useMemo(
+    () => [
+      {
+        field: 'ticket',
+        headerName: 'Ticket ID',
+        minWidth: 160,
+        flex: 0.5,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  TICKET ID
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => (
+          <>
+            {loading ? (
+              <Skeleton animation='wave' variant='rounded' width={130} />
+            ) : (
+              <Box
+                sx={{
+                  '& a': {
+                    color: 'text.primary',
+                    textDecoration: 'none',
+                    fontWeight: '500',
+                    '&:hover': {
+                      textDecoration: 'underline',
+                      cursor: 'pointer',
+                    },
+                  },
+                }}
+              >
+                <Link
+                  component={RouterLink}
+                  href={`${paths.dashboard.tickets.mainRouteDetail}/${params.row.ticketId}/${encodeURIComponent(params.value)}/summary`}
+                >
+                  {params.value}
+                </Link>
+              </Box>
+            )}
+          </>
+        ),
+      },
+      {
+        field: 'locations',
+        headerName: 'Location ID',
+        minWidth: 160,
+        flex: 0.5,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  {'LOCATION ID'}
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => {
+          if (loading) {
+            return <Skeleton width={130} />;
+          }
+
+          const locations = params.value;
+
+          // Handle empty array or null/undefined
+          if (!locations || (Array.isArray(locations) && locations.length === 0)) {
+            return (
+              <Typography variant='body2' color='text.secondary'>
+                N/A
+              </Typography>
+            );
+          }
+
+          // Handle array of location objects
+          if (Array.isArray(locations) && locations.length > 0) {
+            return (
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 0.5,
+                  alignItems: 'center',
+                }}
+              >
+                {locations.slice(0, 3).map((location: any, locIndex: number) => (
+                  <React.Fragment key={location.locationId || locIndex}>
+                    <Link
+                      component={RouterLink}
+                      href={`${paths.dashboard.locations.detailspages.index}/${location.locationId}/${location.locationCode || location.locationId}/summary`}
+                      sx={{
+                        textDecoration: 'underline',
+                        cursor: 'pointer',
+                        fontSize: 12,
+                        fontWeight: 400,
+                        '&:hover': {
+                          textDecoration: 'underline',
+                          color: 'primary.dark',
+                        },
+                      }}
+                    >
+                      {location.locationCode || location.locationId || 'N/A'}
+                      {locIndex < Math.min(3, locations.length) - 1 && <span>,</span>}
+                    </Link>
+                  </React.Fragment>
+                ))}
+                {locations.length > 3 && (
+                  <Tooltip
+                    title={
+                      <Box>
+                        {locations.slice(3).map((location: any, index: number) => (
+                          <Typography key={location.locationId || index} variant='body2' sx={{ mb: 0.5 }}>
+                            {location.locationCode || location.locationId || 'N/A'}
+                          </Typography>
+                        ))}
+                      </Box>
+                    }
+                  >
+                    <Chip
+                      label={`+${locations.length - 3} more`}
+                      size='small'
+                      sx={{
+                        height: '20px',
+                        fontSize: '0.75rem',
+                        fontWeight: 500,
+                        cursor: 'pointer',
+                      }}
+                    />
+                  </Tooltip>
+                )}
+              </Box>
+            );
+          }
+
+          // Fallback for single value (backward compatibility)
+          const locationId = params.row.locationId || params.value;
+          const locationCode = params.row.locationCode || params.value;
+          return (
+            <Box
+              sx={{
+                '& a': {
+                  color: 'text.primary',
+                  textDecoration: 'none',
+                  fontWeight: '500',
+                  '&:hover': {
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                  },
+                },
+              }}
+            >
+              <Link component={RouterLink} href={`${paths.dashboard.locations.detailspages.index}/${locationId}/${locationCode}/summary`}>
+                {params.value}
+              </Link>
+            </Box>
+          );
+        },
+      },
+      {
+        field: 'ticketTypeName',
+        headerName: 'Ticket Type',
+        minWidth: 160,
+        flex: 0.5,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  TICKET TYPE
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value || 'N/A'}</>,
+      },
+      {
+        field: 'ticketForm',
+        headerName: 'Ticket Form',
+        minWidth: 160,
+        flex: 0.5,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  TICKET FORM
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value || 'N/A'}</>,
+      },
+      {
+        field: 'status',
+        headerName: 'Status',
+        minWidth: 120,
+        flex: 0.3,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  STATUS
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => {
+          let pillColor: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
+          switch (params.value) {
+            case 'Complete':
+              pillColor = 'success';
+              break;
+            case 'Completed':
+              pillColor = 'success';
+              break;
+            case 'In Progress':
+              pillColor = 'primary';
+              break;
+            case 'To Do':
+              pillColor = 'warning';
+              break;
+            case 'Accepted':
+              pillColor = 'info';
+              break;
+            case 'Reopened':
+              pillColor = 'error';
+              break;
+            default:
+              pillColor = 'secondary';
+          }
+          return (
+            <>
+              {loading ? (
+                <Skeleton width={130} />
+              ) : (
+                <Chip
+                  label={
+                    <Typography
+                      variant='caption'
+                      sx={{
+                        color: theme.palette.mode === 'dark' ? 'inherit' : theme.palette[pillColor].main,
+                      }}
+                    >
+                      {params.value}
+                    </Typography>
+                  }
+                  size='small'
+                  sx={{
+                    backgroundColor:
+                      theme.palette.mode === 'dark'
+                        ? convertHexToRGBA(theme.palette[pillColor].main, 0.3)
+                        : convertHexToRGBA(theme.palette[pillColor].main, 0.1),
+                  }}
+                />
+              )}
+            </>
+          );
+        },
+      },
+    ],
+    [loading, paths, theme.palette]
+  );
 
   const [drawerColumn, setDrawerColumn] = useState(linkedAssetsColumns);
 
@@ -2563,6 +2614,66 @@ const Page = () => {
     return statusIndex !== -1 ? timeline.slice(0, statusIndex + 1) : [];
   };
 
+  const transformedTimelineItems = useMemo(() => transformStatusChangesToTimeline(ticketTimeline?.statusChanges || []), [ticketTimeline?.statusChanges]);
+
+  const transformedLinkedTicketsRows = useMemo(() => transformLinkedTicketsToRows(linkedTickets), [linkedTickets]);
+
+  const transformedDrawerTicketRows = useMemo(() => transformDrawerTicketsToRows(drawerTicketsData), [drawerTicketsData]);
+
+  const linkDrawerRows = useMemo(() => {
+    if (linkDrawerText === 'Link Tickets') {
+      return showAllRows ? transformedDrawerTicketRows : transformedDrawerTicketRows.filter(row => selectedRows.includes(row.id));
+    }
+
+    return showAllRows ? drawerRow : drawerRow.filter(row => selectedRows.includes(row.id));
+  }, [linkDrawerText, showAllRows, transformedDrawerTicketRows, drawerRow, selectedRows]);
+
+  const ticketPropertiesGridSx = useMemo(
+    () => ({
+      display: 'grid',
+      gridTemplateColumns: isCompactView ? '11.66% 21.66% 11.66% 21.66% 11.66% 21.66%' : 'repeat(4, 1fr)',
+      '& .MuiStack-root': {
+        '&:nth-of-type(2n)': {
+          position: 'relative',
+          '&::before': {
+            content: '""',
+            position: 'absolute',
+            backgroundColor: 'white',
+            width: '20px',
+            height: 'calc(100% + 1px)',
+            zIndex: 1,
+            right: 0,
+            top: 0,
+          },
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            backgroundColor: theme.palette.divider,
+            width: '1px',
+            height: 'calc(100% + 1px)',
+            zIndex: 1,
+            right: '9px',
+            top: 0,
+          },
+        },
+        [isCompactView ? '&:nth-child(6n)' : '&:nth-child(4n)']: {
+          '&::before': {
+            display: 'none',
+          },
+          '&::after': {
+            display: 'none',
+          },
+        },
+        '&:last-child': {
+          '&::after': {
+            display: 'none',
+          },
+        },
+      },
+    }),
+    [isCompactView, theme.palette.divider]
+  );
+
   const filteredPMTimeline = getFilteredTimeline(PMtimeline, isStatus);
   const filteredOVTimeline = getFilteredTimeline(OVtimeline, isStatus);
   const filteredADTimeline = getFilteredTimeline(ADtimeline, isStatus);
@@ -2614,17 +2725,142 @@ const Page = () => {
 
   const [searchCommentsInput, setSearchCommentsInput] = useState<string>('');
 
-  const handleSearchCommentsChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleRowSelectionChangeLinkedAssets = useCallback((newRowSelectionModel: GridRowSelectionModel) => {
+    setRowAssetSelectionModel(newRowSelectionModel.length > 0);
+  }, []);
+
+  const handleRowSelectionChangeLinkedMoveRequests = useCallback((newRowSelectionModel: GridRowSelectionModel) => {
+    setRowMoveRequestSelectionModel(newRowSelectionModel.length > 0);
+  }, []);
+
+  const handleRowSelectionChangeLinkedTickets = useCallback(
+    (newRowSelectionModel: GridRowSelectionModel) => {
+      if (newRowSelectionModel.length > 0) {
+        setRowTicketSelectionModel(true);
+        const selectedRows = newRowSelectionModel.map((rowId: any) => transformedLinkedTicketsRows[rowId]).filter(Boolean);
+        setSelectedLinkedTicketRows(selectedRows);
+      } else {
+        setRowTicketSelectionModel(false);
+        setSelectedLinkedTicketRows([]);
+      }
+    },
+    [transformedLinkedTicketsRows]
+  );
+
+  const handleRowSelectionChangeDrawer = useCallback(
+    (newRowSelectionModel: GridRowSelectionModel) => {
+      // Update UI state
+      if (newRowSelectionModel.length === 0) {
+        setCheckboxSelectionVisibleOnly(true);
+      }
+      setRowDrawerSelectionModel(newRowSelectionModel.length > 0);
+
+      // Check if all rows on current page are selected
+      if (checkboxSelectionVisibleOnly && newRowSelectionModel.length >= drawerPaginationModel.pageSize) {
+        setAllRowDrawerSelection(true);
+      } else {
+        setAllRowDrawerSelection(false);
+      }
+
+      // Update row indices for current page
+      setSelectedRows(newRowSelectionModel);
+
+      // Update persistent selection with ticket IDs
+      if (linkDrawerText === 'Link Tickets') {
+        const ticketIds = convertRowIndicesToTicketIds(drawerTicketsData, newRowSelectionModel as number[]);
+        setSelectedTicketIds(new Set(ticketIds));
+      }
+    },
+    [drawerPaginationModel.pageSize, checkboxSelectionVisibleOnly, linkDrawerText, drawerTicketsData, convertRowIndicesToTicketIds]
+  );
+
+  const handleDrawerSearchChange = useCallback(
+    (value: string) => {
+      debouncedDrawerSearch(value);
+    },
+    [debouncedDrawerSearch]
+  );
+
+  const handleOpenLinkAssets = useCallback(() => {
+    setOpenLink(true);
+    setLinkDrawerText('Link Assets');
+    setDrawerColumn(linkedAssetsColumns);
+    setDrawerRow(linkedAssetDrawerRows);
+  }, [linkedAssetsColumns]);
+
+  const handleOpenLinkMoveRequests = useCallback(() => {
+    setOpenLink(true);
+    setLinkDrawerText('Link Move Requests');
+    setDrawerColumn(linkedMoveRequestColumns);
+    setDrawerRow(linkedMoveRequestDrawerRows);
+  }, [linkedMoveRequestColumns]);
+
+  const handleOpenLinkTickets = useCallback(() => {
+    setOpenLink(true);
+    setLinkDrawerText('Link Tickets');
+    setDrawerColumn(linkedTicketsColumns);
+    setDrawerRow(maintenanceType);
+  }, [linkedTicketsColumns]);
+
+  const handleToggleCompactView = useCallback(() => {
+    setIsCompactView(prev => !prev);
+  }, []);
+
+  const handleTogglePanel1 = useCallback(() => {
+    setExpandedPanel1(prev => !prev);
+  }, []);
+
+  const handleTogglePanel2 = useCallback(() => {
+    setExpandedPanel2(prev => !prev);
+  }, []);
+
+  const handleTogglePanel3 = useCallback(() => {
+    setExpandedPanel3(prev => !prev);
+  }, []);
+
+  const handleTogglePanel4 = useCallback(() => {
+    setExpandedPanel4(prev => !prev);
+  }, []);
+
+  const handleActionExpandAll = useCallback(() => {
+    handleClose();
+    handleExpandAll();
+  }, [handleClose, handleExpandAll]);
+
+  const handleActionCollapseAll = useCallback(() => {
+    handleClose();
+    handleCollapseAll();
+  }, [handleClose, handleCollapseAll]);
+
+  const handleRejectTicket = useCallback(() => {
+    setDrawerButton('Reject');
+    commentDrawerOpen();
+  }, [commentDrawerOpen]);
+
+  const handleAcceptTicket = useCallback(() => {
+    setDrawerButton('Accept');
+    commentDrawerOpen();
+  }, [commentDrawerOpen]);
+
+  const handleAllRowSelectionButtonClick = useCallback(() => {
+    if (clearAllRowSelection) {
+      clearAllRowSelectionButton();
+    } else {
+      allRowSelectionButtonClick();
+    }
+  }, [clearAllRowSelection, clearAllRowSelectionButton, allRowSelectionButtonClick]);
+
+  const handleSearchCommentsChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     const term = event.target.value.toLowerCase();
     setSearchTermComments(term);
-  };
+  }, []);
 
-  const clearSearchComments = () => {
+  const clearSearchComments = useCallback(() => {
     setSearchTermComments('');
-  };
+  }, []);
 
   useEffect(() => {
-    const initialColors = (PMpropertiesMerged).map((id, index) => ({
+    const initialColors = PMpropertiesMerged.map((id, index) => ({
       id: index,
       color: getColorByIndex(index),
       lighterColor: getLighterColorByIndex(index),
@@ -2676,7 +2912,7 @@ const Page = () => {
         />
       );
     }
-  }, [isMounted, setComponent, drawerColumn, setDrawerColumn, drawerRow, setDrawerRow, isStatus, setStatus, isWorkflowType, isTicketID, ticketStatus]);
+  }, [isMounted, setComponent, drawerColumn, setDrawerColumn, drawerRow, setDrawerRow, isStatus, setStatus, isWorkflowType, isTicketID]);
   return (
     <Stack>
       <Grid container spacing={2}>
@@ -2719,12 +2955,7 @@ const Page = () => {
                     <Stack direction={isFeatureEnabled && laptopSize ? 'column' : 'row'} sx={{ width: '100%' }}>
                       <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
                         <Stack direction='row' alignItems='center' gap={1}>
-                          <IconButton
-                            onClick={() => {
-                              if (expandedPanel1 === true) setExpandedPanel1(false);
-                              else if (expandedPanel1 === false) setExpandedPanel1(true);
-                            }}
-                          >
+                          <IconButton onClick={handleTogglePanel1}>
                             <SvgIcon fontSize='small' sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}>
                               <FontAwesomeIcon icon={expandedPanel1 === true ? faChevronUp : faChevronDown} />
                             </SvgIcon>
@@ -2739,11 +2970,7 @@ const Page = () => {
                       </Stack>
                       <Stack display='flex' justifyContent='right' direction='row' alignItems='center' gap={2}>
                         <Stack direction='row' gap={1} alignItems='center'>
-                          <IconButton
-                            onClick={() => {
-                              setIsCompactView(!isCompactView);
-                            }}
-                          >
+                          <IconButton onClick={handleToggleCompactView}>
                             <Tooltip title={isCompactView ? 'Standard view' : 'Compact View'}>
                               <SvgIcon fontSize='small' sx={{ color: 'text.secondary', cursor: 'pointer' }}>
                                 <FontAwesomeIcon icon={isCompactView ? faExpand : faCompress} />
@@ -2850,41 +3077,21 @@ const Page = () => {
                                 menuItems={[
                                   {
                                     title: 'Expand all',
-                                    onClick: () => {
-                                      handleClose();
-                                      handleExpandAll();
-                                    },
+                                    onClick: handleActionExpandAll,
                                   },
                                   {
                                     title: 'Collapse all',
-                                    onClick: () => {
-                                      handleClose();
-                                      handleCollapseAll();
-                                    },
+                                    onClick: handleActionCollapseAll,
                                   },
                                 ]}
                               />
                               {isStatus === 'Completed' && (
                                 <>
                                   <Stack direction='row' alignItems='center' gap={1}>
-                                    <Button
-                                      color='error'
-                                      variant='contained'
-                                      onClick={() => {
-                                        setDrawerButton('Reject');
-                                        commentDrawerOpen();
-                                      }}
-                                    >
+                                    <Button color='error' variant='contained' onClick={handleRejectTicket}>
                                       Reject
                                     </Button>
-                                    <Button
-                                      color='success'
-                                      variant='contained'
-                                      onClick={() => {
-                                        setDrawerButton('Accept');
-                                        commentDrawerOpen();
-                                      }}
-                                    >
+                                    <Button color='success' variant='contained' onClick={handleAcceptTicket}>
                                       Accept
                                     </Button>
                                   </Stack>
@@ -2907,53 +3114,7 @@ const Page = () => {
                         <Skeleton variant='text' width='100%' height={40} />
                       </Stack>
                     ) : (
-                      <Stack
-                        sx={{
-                          display: 'grid',
-                          /* gridTemplateColumns: 'repeat(6, 1fr)', */
-                          gridTemplateColumns: isCompactView ? '11.66% 21.66% 11.66% 21.66% 11.66% 21.66%' : 'repeat(4, 1fr)',
-                          '& .MuiStack-root': {
-                            '&:nth-of-type(2n)': {
-                              position: 'relative',
-                              '&::before': {
-                                content: '""',
-                                position: 'absolute',
-                                backgroundColor: 'white',
-                                width: '20px',
-                                height: 'calc(100% + 1px)',
-                                zIndex: 1,
-                                right: 0,
-                                top: 0,
-                              },
-
-                              '&::after': {
-                                content: '""',
-                                position: 'absolute',
-                                backgroundColor: theme.palette.divider,
-                                width: '1px',
-                                height: 'calc(100% + 1px)',
-                                zIndex: 1,
-                                right: '9px',
-                                top: 0,
-                              },
-                            },
-                            [isCompactView ? '&:nth-child(6n)' : '&:nth-child(4n)']: {
-                              '&::before': {
-                                display: 'none',
-                              },
-
-                              '&::after': {
-                                display: 'none',
-                              },
-                            },
-                            '&:last-child': {
-                              '&::after': {
-                                display: 'none',
-                              },
-                            },
-                          },
-                        }}
-                      >
+                      <Stack sx={ticketPropertiesGridSx}>
                         {ticketSummary?.properties?.map((item, index) => {
                           // Check if this is the Locations field
                           const isLocationsField = item.defaultFieldId == DefaultFieldIds.Locations;
@@ -3037,52 +3198,51 @@ const Page = () => {
                                   // Render Assigned Users as plain text
                                   ticketSummary?.assignedUsers && ticketSummary.assignedUsers.length > 0 ? (
                                     <>
-                                    {ticketSummary.assignedUsers.length > 1 ? (
-                                      <AvatarGroup
-                                        max={5}
-                                        sx={{
-                                          '& .MuiAvatarGroup-avatar': {
-                                            height: 25,
-                                            width: 25,
-                                          },
-                                        }}
-                                      >
-                                        {ticketSummary.assignedUsers.map((user, userIndex) => (
-                                          <Tooltip key={userIndex} title={user.fullName || 'Unknown'}>
-                                            <Avatar
-                                              sx={{
-                                                width: '32px',
-                                                height: '32px',
-                                                textTransform: 'Uppercase',
-                                                backgroundColor: avatarBackgroundColors.find((color) => color.id === userIndex)?.color || '#FFFFFF',
-                                              }}
-                                            >
-                                              {stringAvatar(user.fullName || 'UN').children}
-                                            </Avatar>
-                                          </Tooltip>
-                                        ))}
-                                      </AvatarGroup>
-                                    ) : (
-                                      <>
-                                        {ticketSummary.assignedUsers.map((user, userIndex) => (
-                                          <React.Fragment key={userIndex}>
-                                            <Avatar
-                                              sx={{
-                                                width: '32px',
-                                                height: '32px',
-                                                textTransform: 'Uppercase',
-                                                backgroundColor: avatarBackgroundColors.find((color) => color.id === userIndex)?.color || '#FFFFFF',
-                                              }}
-                                            >
-                                              {stringAvatar(user.fullName || 'UN').children}
-                                            </Avatar>
-                                            {user.fullName || 'UN'}
-                                          </React.Fragment>
-                                        ))}
-                                      </>
-                                    )}
+                                      {ticketSummary.assignedUsers.length > 1 ? (
+                                        <AvatarGroup
+                                          max={5}
+                                          sx={{
+                                            '& .MuiAvatarGroup-avatar': {
+                                              height: 25,
+                                              width: 25,
+                                            },
+                                          }}
+                                        >
+                                          {ticketSummary.assignedUsers.map((user, userIndex) => (
+                                            <Tooltip key={userIndex} title={user.fullName || 'Unknown'}>
+                                              <Avatar
+                                                sx={{
+                                                  width: '32px',
+                                                  height: '32px',
+                                                  textTransform: 'Uppercase',
+                                                  backgroundColor: avatarBackgroundColors.find(color => color.id === userIndex)?.color || '#FFFFFF',
+                                                }}
+                                              >
+                                                {stringAvatar(user.fullName || 'UN').children}
+                                              </Avatar>
+                                            </Tooltip>
+                                          ))}
+                                        </AvatarGroup>
+                                      ) : (
+                                        <>
+                                          {ticketSummary.assignedUsers.map((user, userIndex) => (
+                                            <React.Fragment key={userIndex}>
+                                              <Avatar
+                                                sx={{
+                                                  width: '32px',
+                                                  height: '32px',
+                                                  textTransform: 'Uppercase',
+                                                  backgroundColor: avatarBackgroundColors.find(color => color.id === userIndex)?.color || '#FFFFFF',
+                                                }}
+                                              >
+                                                {stringAvatar(user.fullName || 'UN').children}
+                                              </Avatar>
+                                              {user.fullName || 'UN'}
+                                            </React.Fragment>
+                                          ))}
+                                        </>
+                                      )}
                                     </>
-                                    
                                   ) : (
                                     <Typography variant='body2' color='text.secondary' sx={{ fontWeight: 500 }}>
                                       Unassigned
@@ -3103,7 +3263,18 @@ const Page = () => {
                                   >
                                     {item.formattedValue && item.formattedValue.length > 18 ? (
                                       <Tooltip title={item.formattedValue}>
-                                        <span style={{ whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden', display: 'inline-block', verticalAlign: 'bottom', maxWidth: isCompactView ? '24ch' : '27ch' }}>{item.formattedValue}</span>
+                                        <span
+                                          style={{
+                                            whiteSpace: 'nowrap',
+                                            textOverflow: 'ellipsis',
+                                            overflow: 'hidden',
+                                            display: 'inline-block',
+                                            verticalAlign: 'bottom',
+                                            maxWidth: isCompactView ? '24ch' : '27ch',
+                                          }}
+                                        >
+                                          {item.formattedValue}
+                                        </span>
                                       </Tooltip>
                                     ) : (
                                       item.formattedValue || '--'
@@ -3266,12 +3437,7 @@ const Page = () => {
                     >
                       <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
                         <Stack direction='row' alignItems='center' gap={1}>
-                          <IconButton
-                            onClick={() => {
-                              if (expandedPanel2 === true) setExpandedPanel2(false);
-                              else setExpandedPanel2(true);
-                            }}
-                          >
+                          <IconButton onClick={handleTogglePanel2}>
                             <SvgIcon fontSize='small' sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}>
                               <FontAwesomeIcon icon={expandedPanel2 === true ? faChevronUp : faChevronDown} />
                             </SvgIcon>
@@ -3321,12 +3487,7 @@ const Page = () => {
                               </SvgIcon>
                             }
                             variant='outlined'
-                            onClick={() => {
-                              setOpenLink(true);
-                              setLinkDrawerText('Link Assets');
-                              setDrawerColumn(linkedAssetsColumns);
-                              setDrawerRow(linkedAssetDrawerRows);
-                            }}
+                            onClick={handleOpenLinkAssets}
                           >
                             Link Assets
                           </Button>
@@ -3344,15 +3505,9 @@ const Page = () => {
                           columns={linkedAssetsColumns}
                           sx={dataGridStylesListView}
                           density={density}
-                          onDensityChange={newDensity => setDensity(newDensity)}
+                          onDensityChange={setDensity}
                           pagination={false}
-                          initialState={{
-                            pagination: {
-                              paginationModel: {
-                                pageSize: 100,
-                              },
-                            },
-                          }}
+                          initialState={defaultGridInitialState}
                           pageSizeOptions={[25, 50, 100]}
                           checkboxSelection
                           disableRowSelectionOnClick
@@ -3362,15 +3517,7 @@ const Page = () => {
                           hideFooterRowCount
                           hideFooter
                           hideFooterSelectedRowCount
-                          onRowSelectionModelChange={(newRowSelectionModel: any) => {
-                            if (newRowSelectionModel.length > 0) {
-                              setRowAssetSelectionModel(true); // Set to true when one or more checkboxes are selected
-                            } else {
-                              setRowAssetSelectionModel(false); // Set to false when no checkbox is selected
-                            }
-
-                            console.log('rowAssetSelectionModel: ', rowAssetSelectionModel);
-                          }}
+                          onRowSelectionModelChange={handleRowSelectionChangeLinkedAssets}
                         />
                       </div>
                       {/* <Button
@@ -3524,13 +3671,7 @@ const Page = () => {
                           density={density}
                           onDensityChange={(newDensity) => setDensity(newDensity)}
                           pagination={false}
-                          initialState={{
-                            pagination: {
-                              paginationModel: {
-                                pageSize: 100,
-                              },
-                            },
-                          }}
+                          initialState={defaultGridInitialState}
                           pageSizeOptions={[25, 50, 100]}
                           checkboxSelection
                           disableRowSelectionOnClick
@@ -3588,12 +3729,7 @@ const Page = () => {
                     >
                       <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
                         <Stack direction='row' alignItems='center' gap={1}>
-                          <IconButton
-                            onClick={() => {
-                              if (expandedPanel3 === true) setExpandedPanel3(false);
-                              else setExpandedPanel3(true);
-                            }}
-                          >
+                          <IconButton onClick={handleTogglePanel3}>
                             <SvgIcon fontSize='small' sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}>
                               <FontAwesomeIcon icon={expandedPanel3 === true ? faChevronUp : faChevronDown} />
                             </SvgIcon>
@@ -3641,12 +3777,7 @@ const Page = () => {
                               </SvgIcon>
                             }
                             variant='outlined'
-                            onClick={() => {
-                              setOpenLink(true);
-                              setLinkDrawerText('Link Move Requests');
-                              setDrawerColumn(linkedMoveRequestColumns);
-                              setDrawerRow(linkedMoveRequestDrawerRows);
-                            }}
+                            onClick={handleOpenLinkMoveRequests}
                           >
                             Link Move Requests
                           </Button>
@@ -3664,15 +3795,9 @@ const Page = () => {
                           columns={linkedMoveRequestColumns}
                           sx={dataGridStylesListView}
                           density={density}
-                          onDensityChange={newDensity => setDensity(newDensity)}
+                          onDensityChange={setDensity}
                           pagination={false}
-                          initialState={{
-                            pagination: {
-                              paginationModel: {
-                                pageSize: 100,
-                              },
-                            },
-                          }}
+                          initialState={defaultGridInitialState}
                           pageSizeOptions={[25, 50, 100]}
                           checkboxSelection
                           disableRowSelectionOnClick
@@ -3682,15 +3807,7 @@ const Page = () => {
                           hideFooterRowCount
                           hideFooter
                           hideFooterSelectedRowCount
-                          onRowSelectionModelChange={(newRowSelectionModel: any) => {
-                            if (newRowSelectionModel.length > 0) {
-                              setRowMoveRequestSelectionModel(true); // Set to true when one or more checkboxes are selected
-                            } else {
-                              setRowMoveRequestSelectionModel(false); // Set to false when no checkbox is selected
-                            }
-
-                            console.log('rowMoveRequestSelectionModel: ', rowMoveRequestSelectionModel);
-                          }}
+                          onRowSelectionModelChange={handleRowSelectionChangeLinkedMoveRequests}
                         />
                       </div>
                       {/* <Button
@@ -3742,15 +3859,7 @@ const Page = () => {
                     >
                       <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
                         <Stack direction='row' alignItems='center' gap={1}>
-                          <IconButton
-                            onClick={() => {
-                              if (expandedPanel4 === true) {
-                                setExpandedPanel4(false);
-                              } else {
-                                setExpandedPanel4(true);
-                              }
-                            }}
-                          >
+                          <IconButton onClick={handleTogglePanel4}>
                             <SvgIcon fontSize='small' sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}>
                               <FontAwesomeIcon icon={expandedPanel4 === true ? faChevronUp : faChevronDown} />
                             </SvgIcon>
@@ -3804,12 +3913,7 @@ const Page = () => {
                                 </SvgIcon>
                               }
                               variant='outlined'
-                              onClick={() => {
-                                setOpenLink(true);
-                                setLinkDrawerText('Link Tickets');
-                                setDrawerColumn(linkedTicketsColumns);
-                                setDrawerRow(maintenanceType);
-                              }}
+                              onClick={handleOpenLinkTickets}
                             >
                               Link Tickets
                             </Button>
@@ -3818,7 +3922,7 @@ const Page = () => {
                       </Stack>
                     </AccordionSummary>
                     <AccordionDetails sx={{ padding: '0px !important' }}>
-                      {transformLinkedTicketsToRows(linkedTickets).length === 0 ? (
+                      {transformedLinkedTicketsRows.length === 0 ? (
                         <Box
                           sx={{
                             display: 'flex',
@@ -3838,21 +3942,15 @@ const Page = () => {
                             maxHeight: laptopSmallSize ? 'calc(100vh - 435px)' : 'calc(100vh - 0px)',
                           }}
                         >
-                          {/* {JSON.stringify(transformLinkedTicketsToRows(linkedTickets))} */}
+                          {/* {JSON.stringify(transformedLinkedTicketsRows)} */}
                           <StyledDataGrid
-                            rows={transformLinkedTicketsToRows(linkedTickets)}
+                            rows={transformedLinkedTicketsRows}
                             columns={linkedTicketsColumns}
                             sx={dataGridStylesListView}
                             density={density}
-                            onDensityChange={newDensity => setDensity(newDensity)}
+                            onDensityChange={setDensity}
                             pagination={false}
-                            initialState={{
-                              pagination: {
-                                paginationModel: {
-                                  pageSize: 100,
-                                },
-                              },
-                            }}
+                            initialState={defaultGridInitialState}
                             pageSizeOptions={[25, 50, 100]}
                             checkboxSelection
                             disableRowSelectionOnClick
@@ -3862,23 +3960,7 @@ const Page = () => {
                             hideFooterRowCount
                             hideFooter
                             hideFooterSelectedRowCount
-                            onRowSelectionModelChange={(newRowSelectionModel: any) => {
-                              if (newRowSelectionModel.length > 0) {
-                                setRowTicketSelectionModel(true); // Set to true when one or more checkboxes are selected
-
-                                // Store full row data for selected rows (including linkId)
-                                const linkedTicketsRows = transformLinkedTicketsToRows(linkedTickets);
-                                const selectedRows = newRowSelectionModel.map((rowId: number) => linkedTicketsRows[rowId]).filter(Boolean);
-                                setSelectedLinkedTicketRows(selectedRows);
-
-                                console.log('Selected linked ticket rows:', selectedRows);
-                              } else {
-                                setRowTicketSelectionModel(false); // Set to false when no checkbox is selected
-                                setSelectedLinkedTicketRows([]);
-                              }
-
-                              console.log('rowTicketSelectionModel: ', rowTicketSelectionModel);
-                            }}
+                            onRowSelectionModelChange={handleRowSelectionChangeLinkedTickets}
                           />
                         </div>
                       )}
@@ -3951,7 +4033,7 @@ const Page = () => {
                     )}
 
                     {ticketTimeline?.statusChanges && ticketTimeline.statusChanges.length > 0 ? (
-                      transformStatusChangesToTimeline(ticketTimeline.statusChanges).map((item, index) => (
+                      transformedTimelineItems.map((item, index) => (
                         <TimelineItem item={item} key={item.id} timelineLength={ticketTimeline.statusChanges.length} />
                       ))
                     ) : (
@@ -4743,15 +4825,7 @@ const Page = () => {
               <StyledDataGrid
                 loading={isLoadingDrawerTickets}
                 columns={linkDrawerText === 'Link Tickets' ? linkedTicketsColumns : drawerColumn}
-                rows={
-                  linkDrawerText === 'Link Tickets'
-                    ? showAllRows
-                      ? transformDrawerTicketsToRows(drawerTicketsData)
-                      : transformDrawerTicketsToRows(drawerTicketsData).filter(row => selectedRows.includes(row.id))
-                    : showAllRows
-                      ? drawerRow
-                      : drawerRow.filter(row => selectedRows.includes(row.id))
-                }
+                rows={linkDrawerRows}
                 sx={dataGridStylesListView}
                 density={density}
                 onDensityChange={newDensity => setDensity(newDensity)}
@@ -4790,9 +4864,7 @@ const Page = () => {
 
                     allRowSelectionButtonText: allRowSelectionButtonText,
                     allRowSelectionButtonVariant: 'text',
-                    allRowSelectionButtonClick: () => {
-                      clearAllRowSelection ? clearAllRowSelectionButton() : allRowSelectionButtonClick();
-                    },
+                    allRowSelectionButtonClick: handleAllRowSelectionButtonClick,
                     showTrashButton: false,
                     showEllipsisMenuButton: false,
                     showEllipsisButton: false,
@@ -4807,9 +4879,7 @@ const Page = () => {
                     searchValue: drawerSearchQuery,
                     searchPlaceholder: 'Search tickets...',
                     enableRealTimeFiltering: false,
-                    onSearchChange: (value: string) => {
-                      debouncedDrawerSearch(value);
-                    },
+                    onSearchChange: handleDrawerSearchChange,
                     onSearchSubmit: handleSearchSubmitDebounced,
                     onClickCustomMenuButtonProps: {
                       buttonText: linkDrawerText === 'Link Tickets' ? `${selectedTicketIds.size} Selected` : `${selectedRows?.length} Selected`,
@@ -4841,31 +4911,7 @@ const Page = () => {
                   },
                 }}
                 rowSelectionModel={selectedRows}
-                onRowSelectionModelChange={(newRowSelectionModel: any) => {
-                  // Update UI state
-                  if (newRowSelectionModel.length === 0) {
-                    setCheckboxSelectionVisibleOnly(true);
-                  }
-                  setRowDrawerSelectionModel(newRowSelectionModel.length > 0);
-                  checkboxSelectionVisibleOnly && newRowSelectionModel.length >= drawerPaginationModel.pageSize
-                    ? setAllRowDrawerSelection(true)
-                    : setAllRowDrawerSelection(false);
-
-                  // Update row indices for current page
-                  setSelectedRows(newRowSelectionModel);
-
-                  // Update persistent selection with ticket IDs
-                  if (linkDrawerText === 'Link Tickets') {
-                    const ticketIds = convertRowIndicesToTicketIds(drawerTicketsData, newRowSelectionModel);
-
-                    console.log('✅ Selection changed:', {
-                      rowIndices: newRowSelectionModel,
-                      ticketIds: ticketIds,
-                    });
-
-                    setSelectedTicketIds(new Set(ticketIds));
-                  }
-                }}
+                onRowSelectionModelChange={handleRowSelectionChangeDrawer}
               />
             </div>
           </>

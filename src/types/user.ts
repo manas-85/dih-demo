@@ -123,6 +123,7 @@ export interface CreateUsersQueueRequest {
   lastName: string;
   email: string;
   isSystemAdmin: boolean;
+  roleId?: string | null;
   workspace: string | any;
   shouldInvite: boolean;
   workspaces: any;

@@ -1,13 +1,13 @@
 /**
  * Custom hook for managing ticket edit state and operations
- * 
+ *
  * This hook provides a complete interface for editing tickets, including:
  * - Form state management
  * - Data fetching and transformation
  * - File upload handling
  * - Partial update diff computation
  * - Validation and error handling
- * 
+ *
  * @param ticketId - The ID of the ticket to edit, or null for new tickets
  * @param showSnackbar - Optional callback for displaying snackbar notifications
  * @returns Hook interface with state and handlers
@@ -40,12 +40,7 @@ import { storageApi } from '@/app/api/storage';
 import { validateFiles } from '../../shared/utils/file-validation';
 import { toIsoOrNull } from './utils/ticket-edit-helpers';
 import { transformApiResponseToFormState, TicketEditError, resolveDataTypeId, normalizeDateToIso } from './utils/ticket-edit-transformers';
-import {
-  createInitialSnapshot,
-  computeFieldResponseDiffs,
-  rebuildFileAdditionsAfterUpload,
-  FieldResponseDiff,
-} from './utils/ticket-edit-snapshot';
+import { createInitialSnapshot, computeFieldResponseDiffs, rebuildFileAdditionsAfterUpload, FieldResponseDiff } from './utils/ticket-edit-snapshot';
 import { SnapshotEntry } from './utils/ticket-edit-helpers';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
 
@@ -59,7 +54,7 @@ import { DataTypeEnum } from '@/types/dataTypeEnum';
 function logError(error: unknown, context: string, additionalContext?: Record<string, unknown>): void {
   const errorMessage = error instanceof Error ? error.message : String(error);
   const errorStack = error instanceof Error ? error.stack : undefined;
-  
+
   console.error(`[useTicketEdit] ${context}`, {
     error: errorMessage,
     stack: errorStack,
@@ -140,7 +135,7 @@ function createInitialFormState(): TicketCreationFormState {
 
     // Configuration
     ticketTypeConfiguration: null,
-    
+
     // Linkages
     allowTicketLinking: false,
   };
@@ -150,10 +145,7 @@ function createInitialFormState(): TicketCreationFormState {
 // Main Hook
 // ============================================================================
 
-export const useTicketEdit = (
-  ticketId: string | null,
-  showSnackbar?: (type: 'success' | 'error' | 'info' | 'warning', message: string) => void
-) => {
+export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'success' | 'error' | 'info' | 'warning', message: string) => void) => {
   // Safe snackbar function with error handling
   const enqueueSnackbar = useMemo(() => createSafeSnackbar(showSnackbar), [showSnackbar]);
 
@@ -285,13 +277,9 @@ export const useTicketEdit = (
     locations: LocationOption[];
   } {
     const configuredFields = configuration.configuredFields || [];
-    
-    const assigneeField = configuredFields.find(cf => 
-      cf.defaultFieldId?.includes(DefaultFieldIds.AssignedTo)
-    );
-    const locationField = configuredFields.find(cf => 
-      cf.defaultFieldId?.includes(DefaultFieldIds.Locations)
-    );
+
+    const assigneeField = configuredFields.find(cf => cf.defaultFieldId?.includes(DefaultFieldIds.AssignedTo));
+    const locationField = configuredFields.find(cf => cf.defaultFieldId?.includes(DefaultFieldIds.Locations));
 
     // Extract initial assignees from initialOptions
     const assigneeInitialOptions = assigneeField?.initialOptions || assigneeField?.InitialOptions || [];
@@ -314,10 +302,7 @@ export const useTicketEdit = (
   /**
    * Enriches assignees list with ticket response data
    */
-  function enrichAssigneesFromTicket(
-    assignees: AssigneeOption[],
-    ticketFieldResponses: Array<Record<string, unknown>>
-  ): AssigneeOption[] {
+  function enrichAssigneesFromTicket(assignees: AssigneeOption[], ticketFieldResponses: Array<Record<string, unknown>>): AssigneeOption[] {
     const ticketAssigneeField = ticketFieldResponses.find((fr: Record<string, unknown>) => {
       const defaultFieldId = fr.defaultFieldId as string | undefined;
       // Fallback to name-based detection when defaultFieldId is missing from API
@@ -338,7 +323,7 @@ export const useTicketEdit = (
       const selection = sel as { value?: string | number; id?: string | number; displayText?: string };
       const assigneeId = String(selection.value || selection.id || '');
       const displayText = selection.displayText || '';
-      
+
       if (assigneeId && displayText && !existingIds.has(assigneeId)) {
         enriched.push({
           id: assigneeId,
@@ -373,8 +358,9 @@ export const useTicketEdit = (
           throw new TicketEditError('Ticket type ID not found in response', 'MISSING_TICKET_TYPE_ID', { data });
         }
 
+        debugger;
         // Fetch ticket type configuration
-        const configuration = await fetchTicketTypeConfiguration(ticketTypeId);
+        const configuration = await fetchTicketTypeConfiguration(ticketTypeId, id);
 
         const workflows = configuration.availableWorkflows || [];
         const workflowNames = workflows.map(w => w.name).filter(Boolean);
@@ -398,8 +384,7 @@ export const useTicketEdit = (
         const { assignees: initialAssignees, locations: initialLocations } = extractOptionsFromConfiguration(configuration);
 
         // Enrich assignees with ticket response data
-        const ticketFieldResponses = 
-          (data?.fieldResponses || data?.fields || data?.fieldResponse || []) as Array<Record<string, unknown>>;
+        const ticketFieldResponses = (data?.fieldResponses || data?.fields || data?.fieldResponse || []) as Array<Record<string, unknown>>;
         const assigneesList = enrichAssigneesFromTicket(initialAssignees, ticketFieldResponses);
 
         // Update form state with fetched options first
@@ -431,16 +416,10 @@ export const useTicketEdit = (
 
         // Build initial snapshot for diffing FROM TRANSFORMED STATE to avoid phantom diffs
         const configured = configuration.configuredFields || [];
-        const snap = createInitialSnapshot(
-          transformedState,
-          configured,
-          prioritiesList,
-          initialLocations,
-          {
-            plannedDate: data?.plannedDate as string | undefined,
-            priorityId: data?.priorityId as string | number | undefined,
-          }
-        );
+        const snap = createInitialSnapshot(transformedState, configured, prioritiesList, initialLocations, {
+          plannedDate: data?.plannedDate as string | undefined,
+          priorityId: data?.priorityId as string | number | undefined,
+        });
 
         initialSnapshotRef.current = snap;
 
@@ -487,7 +466,8 @@ export const useTicketEdit = (
       });
 
       try {
-        const configuration = await fetchTicketTypeConfiguration(ticketTypeId);
+        debugger;
+        const configuration = await fetchTicketTypeConfiguration(ticketTypeId, existingTicketData?.ticketId || existingTicketData?.id);
 
         const workflows = configuration.availableWorkflows || [];
         const workflowNames = workflows.map(w => w.name).filter(Boolean);
@@ -648,7 +628,7 @@ export const useTicketEdit = (
     (newFiles: File[], fieldId?: string): void => {
       // Validate files using common validation function
       const { validFiles, rejectedFiles } = validateFiles(newFiles);
-      
+
       // Show snackbar for rejected files
       if (rejectedFiles.length > 0) {
         rejectedFiles.forEach(({ result }) => {
@@ -657,7 +637,7 @@ export const useTicketEdit = (
           }
         });
       }
-      
+
       // Only add valid files to state
       if (validFiles.length > 0) {
         if (fieldId) {
@@ -666,8 +646,8 @@ export const useTicketEdit = (
           updateFormState({
             dynamicFieldValues: {
               ...formState.dynamicFieldValues,
-              [fieldId]: [...currentFiles, ...validFiles]
-            }
+              [fieldId]: [...currentFiles, ...validFiles],
+            },
           });
         } else {
           // System Attachment field - store in formState.files
@@ -701,12 +681,12 @@ export const useTicketEdit = (
           if (fileObj.path || fileToRemove.path) return fileObj.path !== fileToRemove.path;
           return fileObj.name !== fileToRemove.name;
         });
-        
+
         updateFormState({
           dynamicFieldValues: {
             ...formState.dynamicFieldValues,
-            [fieldId]: updatedFiles
-          }
+            [fieldId]: updatedFiles,
+          },
         });
       } else {
         // System Attachment field - remove from formState.files
@@ -724,11 +704,12 @@ export const useTicketEdit = (
         });
 
         // Also remove from uploadedFiles if it was a newly uploaded file
-        const updatedUploadedFiles = formState.uploadedFiles?.filter((uploaded: UploadFileResponse) => {
-          if (objectName && uploaded.objectName === objectName) return false;
-          if (fileName && uploaded.fileName === fileName) return false;
-          return true;
-        }) || [];
+        const updatedUploadedFiles =
+          formState.uploadedFiles?.filter((uploaded: UploadFileResponse) => {
+            if (objectName && uploaded.objectName === objectName) return false;
+            if (fileName && uploaded.fileName === fileName) return false;
+            return true;
+          }) || [];
 
         updateFormState({
           files: updatedFiles,
@@ -739,24 +720,27 @@ export const useTicketEdit = (
     [formState.files, formState.uploadedFiles, formState.dynamicFieldValues, updateFormState]
   );
 
-  const handleFilesRemoveAll = useCallback((fieldId?: string): void => {
-    if (fieldId) {
-      // Custom Document field - clear from dynamicFieldValues
-      updateFormState({ 
-        dynamicFieldValues: {
-          ...formState.dynamicFieldValues,
-          [fieldId]: []
-        }
-      });
-    } else {
-      // System Attachment field - clear from formState.files
-      updateFormState({
-        files: [],
-        uploadedFiles: [],
-        isUploadDocumentComplete: false,
-      });
-    }
-  }, [formState.dynamicFieldValues, updateFormState]);
+  const handleFilesRemoveAll = useCallback(
+    (fieldId?: string): void => {
+      if (fieldId) {
+        // Custom Document field - clear from dynamicFieldValues
+        updateFormState({
+          dynamicFieldValues: {
+            ...formState.dynamicFieldValues,
+            [fieldId]: [],
+          },
+        });
+      } else {
+        // System Attachment field - clear from formState.files
+        updateFormState({
+          files: [],
+          uploadedFiles: [],
+          isUploadDocumentComplete: false,
+        });
+      }
+    },
+    [formState.dynamicFieldValues, updateFormState]
+  );
 
   /**
    * Uploads files to storage
@@ -773,7 +757,7 @@ export const useTicketEdit = (
 
       // Validate files using common validation function (safety check)
       const { validFiles, rejectedFiles } = validateFiles(realFiles);
-      
+
       // Show error messages for rejected files
       if (rejectedFiles.length > 0) {
         rejectedFiles.forEach(({ result }) => {
@@ -829,37 +813,35 @@ export const useTicketEdit = (
   // Only upload new files (not existing files from API which have id, mediaFileId, or isExisting properties)
   useEffect(() => {
     if (formState.showProgress) return; // Don't start new upload if one is in progress
-    
+
     const uploadedFiles = Array.isArray(formState.uploadedFiles) ? formState.uploadedFiles : [];
     const allFilesToUpload: File[] = [];
-    
+
     // Filter out existing files from system Attachment field - they should NOT trigger POST upload (use GET via proxy URL instead)
     const newAttachmentFiles = formState.files.filter(isNewFile);
-    const attachmentFilesToUpload = newAttachmentFiles.filter((file: File) => 
-      !uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
+    const attachmentFilesToUpload = newAttachmentFiles.filter(
+      (file: File) => !uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
     );
     allFilesToUpload.push(...attachmentFilesToUpload);
-    
+
     // Check custom Document fields
     if (formState.ticketTypeConfiguration?.configuredFields) {
       formState.ticketTypeConfiguration.configuredFields.forEach(field => {
         const dataTypeId = field.dataTypeId;
-        const isDocument = dataTypeId === DataTypeEnum.Document || 
-                         dataTypeId === DataTypeEnum.Image || 
-                         dataTypeId === DataTypeEnum.Media;
+        const isDocument = dataTypeId === DataTypeEnum.Document || dataTypeId === DataTypeEnum.Image || dataTypeId === DataTypeEnum.Media;
         const isAttachment = field.defaultFieldId === DefaultFieldIds.Attachment;
-        
+
         // Only process custom Document fields (not the system Attachment field)
         if (isDocument && !isAttachment) {
-          const customFiles = (formState.dynamicFieldValues[field.id] as File[] || []).filter(isNewFile);
-          const customFilesToUpload = customFiles.filter((file: File) => 
-            !uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
+          const customFiles = ((formState.dynamicFieldValues[field.id] as File[]) || []).filter(isNewFile);
+          const customFilesToUpload = customFiles.filter(
+            (file: File) => !uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
           );
           allFilesToUpload.push(...customFilesToUpload);
         }
       });
     }
-    
+
     const filesToUpload = allFilesToUpload;
 
     if (filesToUpload.length > 0 && !formState.showProgress) {
@@ -902,38 +884,31 @@ export const useTicketEdit = (
       const snap = initialSnapshotRef.current || {};
 
       // Compute field response diffs
-      let fieldResponses = computeFieldResponseDiffs(
-        formStateRef.current,
-        configured,
-        snap,
-        formStateRef.current.priorityOptions || []
-      );
+      let fieldResponses = computeFieldResponseDiffs(formStateRef.current, configured, snap, formStateRef.current.priorityOptions || []);
 
       // Check if there are new files that need to be uploaded BEFORE building final payload
       // Check both Attachment field and custom Document fields
       const allFilesToUpload: File[] = [];
-      
+
       // Check system Attachment field
       const newAttachmentFiles = formStateRef.current.files.filter(isNewFile);
-      const attachmentFilesToUpload = newAttachmentFiles.filter((file: File) => 
-        !formStateRef.current.uploadedFiles?.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
+      const attachmentFilesToUpload = newAttachmentFiles.filter(
+        (file: File) => !formStateRef.current.uploadedFiles?.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
       );
       allFilesToUpload.push(...attachmentFilesToUpload);
-      
+
       // Check custom Document fields
       const customDocumentFields = configured.filter(field => {
         const dataTypeId = field.dataTypeId;
-        const isDocument = dataTypeId === DataTypeEnum.Document || 
-                         dataTypeId === DataTypeEnum.Image || 
-                         dataTypeId === DataTypeEnum.Media;
+        const isDocument = dataTypeId === DataTypeEnum.Document || dataTypeId === DataTypeEnum.Image || dataTypeId === DataTypeEnum.Media;
         const isAttachment = field.defaultFieldId === DefaultFieldIds.Attachment;
         return isDocument && !isAttachment;
       });
-      
+
       customDocumentFields.forEach(field => {
-        const customFiles = (formStateRef.current.dynamicFieldValues[field.id] as File[] || []).filter(isNewFile);
-        const customFilesToUpload = customFiles.filter((file: File) => 
-          !formStateRef.current.uploadedFiles?.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
+        const customFiles = ((formStateRef.current.dynamicFieldValues[field.id] as File[]) || []).filter(isNewFile);
+        const customFilesToUpload = customFiles.filter(
+          (file: File) => !formStateRef.current.uploadedFiles?.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
         );
         allFilesToUpload.push(...customFilesToUpload);
       });
@@ -941,20 +916,18 @@ export const useTicketEdit = (
       if (allFilesToUpload.length > 0) {
         // Upload files first if not already uploaded
         await handleFileUpload(allFilesToUpload);
-        
+
         // Wait for upload to complete and state to update
         await new Promise(resolve => setTimeout(resolve, 1000));
 
         // Rebuild additions with newly uploaded files for ALL Document fields
         const uploadedFiles = formStateRef.current.uploadedFiles || [];
-        
+
         // Rebuild Attachment field additions
         const attachField = configured.find(c => c.defaultFieldId === DefaultFieldIds.Attachment);
         if (attachField && uploadedFiles.length > 0) {
           // Remove old additions and rebuild with new upload responses
-          const oldAdditionsIndex = fieldResponses.findIndex(
-            fr => fr.fieldTemplateId === attachField.id && fr.mediaFiles?.some(mf => !('id' in mf && mf.id))
-          );
+          const oldAdditionsIndex = fieldResponses.findIndex(fr => fr.fieldTemplateId === attachField.id && fr.mediaFiles?.some(mf => !('id' in mf && mf.id)));
           if (oldAdditionsIndex >= 0) {
             fieldResponses.splice(oldAdditionsIndex, 1);
           }
@@ -963,10 +936,8 @@ export const useTicketEdit = (
           // Filter to only include files that are in formState.files
           const attachmentFileNames = new Set((formStateRef.current.files || []).map((f: File) => f.name));
           const attachmentAdditions = uploadedFiles
-            .filter((uploadResponse: UploadFileResponse) => 
-              uploadResponse?.objectPath && 
-              uploadResponse?.fileName && 
-              attachmentFileNames.has(uploadResponse.fileName)
+            .filter(
+              (uploadResponse: UploadFileResponse) => uploadResponse?.objectPath && uploadResponse?.fileName && attachmentFileNames.has(uploadResponse.fileName)
             )
             .map((uploadResponse: UploadFileResponse) => ({
               id: null,
@@ -988,26 +959,22 @@ export const useTicketEdit = (
             });
           }
         }
-        
+
         // Rebuild custom Document field additions
         customDocumentFields.forEach(field => {
-          const customFiles = formStateRef.current.dynamicFieldValues[field.id] as File[] || [];
+          const customFiles = (formStateRef.current.dynamicFieldValues[field.id] as File[]) || [];
           const customFileNames = new Set(customFiles.map((f: File) => f.name));
-          
+
           // Remove old additions for this field
-          const oldAdditionsIndex = fieldResponses.findIndex(
-            fr => fr.fieldTemplateId === field.id && fr.mediaFiles?.some(mf => !('id' in mf && mf.id))
-          );
+          const oldAdditionsIndex = fieldResponses.findIndex(fr => fr.fieldTemplateId === field.id && fr.mediaFiles?.some(mf => !('id' in mf && mf.id)));
           if (oldAdditionsIndex >= 0) {
             fieldResponses.splice(oldAdditionsIndex, 1);
           }
-          
+
           // Rebuild additions with uploaded file paths from uploadedFiles state
           const customAdditions = uploadedFiles
-            .filter((uploadResponse: UploadFileResponse) => 
-              uploadResponse?.objectPath && 
-              uploadResponse?.fileName && 
-              customFileNames.has(uploadResponse.fileName)
+            .filter(
+              (uploadResponse: UploadFileResponse) => uploadResponse?.objectPath && uploadResponse?.fileName && customFileNames.has(uploadResponse.fileName)
             )
             .map((uploadResponse: UploadFileResponse) => ({
               id: null,
@@ -1059,7 +1026,7 @@ export const useTicketEdit = (
         updateFormState({ buttonLoading: false });
         return;
       }
-      
+
       // Debug logging to help diagnose issues
       if (process.env.NODE_ENV === 'development') {
         console.log('📤 Update payload:', {
@@ -1113,10 +1080,8 @@ export const useTicketEdit = (
             const value = formStateRef.current.dynamicFieldValues?.[cf.id];
             if (initialSnapshotRef.current[cf.id] && value !== undefined) {
               const dataTypeId = resolveDataTypeId(cf);
-              const snapshotValue = 
-                (dataTypeId === DataTypeEnum.Date || dataTypeId === DataTypeEnum.DateTime)
-                  ? normalizeDateToIso(value, dataTypeId === DataTypeEnum.Date)
-                  : value;
+              const snapshotValue =
+                dataTypeId === DataTypeEnum.Date || dataTypeId === DataTypeEnum.DateTime ? normalizeDateToIso(value, dataTypeId === DataTypeEnum.Date) : value;
               initialSnapshotRef.current[cf.id] = {
                 ...initialSnapshotRef.current[cf.id],
                 value: snapshotValue,

@@ -10,6 +10,11 @@ export enum RuleType {
   FormValidation = 9,
 }
 
+// Canonical action vocabulary for FieldVisibility rules.
+export type FieldVisibilityRuleAction = 'edit' | 'readonly' | 'hidden';
+// Legacy values still accepted when reading older persisted rules.
+export type LegacyFieldVisibilityRuleAction = 'show' | 'hide';
+
 export interface TicketTypeRule {
   id: string;
   ticketTypeId: string;

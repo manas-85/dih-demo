@@ -161,8 +161,6 @@ import {
 } from '@/lib/utils/grid-state-persistence-helpers';
 import { createAsyncSearchFilterOperators } from '@/lib/utils/async-filter-operators';
 
-
-
 interface EditedCells {
   [key: string]: {
     [field: string]: boolean;
@@ -664,9 +662,12 @@ const Page = () => {
   };
 
   // Function to get filterOptions for a column by matching field name
-  const getFilterOptions = useCallback((fieldName: string) => {
-    return getFilterOptionsUtil(gridFilterOptions, fieldName);
-  }, [gridFilterOptions]);
+  const getFilterOptions = useCallback(
+    (fieldName: string) => {
+      return getFilterOptionsUtil(gridFilterOptions, fieldName);
+    },
+    [gridFilterOptions]
+  );
 
   // Function to get column config for async filter operators
   const getColumnConfig = useCallback(
@@ -705,15 +706,21 @@ const Page = () => {
   };
 
   // Helper function to get API field name from grid filter options
-  const getApiFieldName = useCallback((columnField: string): string => {
-    return getApiFieldNameUtil(gridFilterOptions, columnField);
-  }, [gridFilterOptions]);
+  const getApiFieldName = useCallback(
+    (columnField: string): string => {
+      return getApiFieldNameUtil(gridFilterOptions, columnField);
+    },
+    [gridFilterOptions]
+  );
 
   // Function to convert API field names back to grid column field names
   // This is used when loading persisted state to convert API field names back to grid field names
-  const getGridFieldName = useCallback((apiField: string): string => {
-    return getGridFieldNameUtil(gridFilterOptions, apiField);
-  }, [gridFilterOptions]);
+  const getGridFieldName = useCallback(
+    (apiField: string): string => {
+      return getGridFieldNameUtil(gridFilterOptions, apiField);
+    },
+    [gridFilterOptions]
+  );
 
   // Generic persistent grid state (sort, filter, density, column visibility)
   const {
@@ -746,21 +753,27 @@ const Page = () => {
   // Ticket Type quick filter (AUG-363 - multi-select support) - use generic typeFilterSelection from hook
   // typeFilterSelection stores filter items, extract IDs for use
   const selectedTicketTypeIds = extractTypeFilterIds(typeFilterSelection);
-  
+
   // Create a stable string representation for dependency tracking
   const selectedTicketTypeIdsKey = useMemo(() => {
     return createTypeFilterIdsKey(selectedTicketTypeIds);
   }, [selectedTicketTypeIds]);
 
   // Helper function to get API value from grid filter options
-  const getApiValue = useCallback((columnField: string, itemValue: any): any => {
-    return getApiValueUtil(gridFilterOptions, columnField, itemValue);
-  }, [gridFilterOptions]);
+  const getApiValue = useCallback(
+    (columnField: string, itemValue: any): any => {
+      return getApiValueUtil(gridFilterOptions, columnField, itemValue);
+    },
+    [gridFilterOptions]
+  );
 
   // Convert MUI Grid filter to API filter format
-  const convertGridFilterToApiFilter = useCallback((gridFilter: GridFilterModel): FilterModel => {
-    return convertGridFilterToApiFilterUtil(gridFilter, getApiFieldName, getApiValue);
-  }, [getApiFieldName, getApiValue]);
+  const convertGridFilterToApiFilter = useCallback(
+    (gridFilter: GridFilterModel): FilterModel => {
+      return convertGridFilterToApiFilterUtil(gridFilter, getApiFieldName, getApiValue);
+    },
+    [getApiFieldName, getApiValue]
+  );
 
   // Fetch tickets data from API
   const fetchTicketsData = async (request: any) => {
@@ -821,12 +834,7 @@ const Page = () => {
   // Debounced filter change handler - triggers API call when filters are actually applied
   const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
     // Create separated filter models: column filters (AND) and global filters (OR)
-    const { filterModel, globalFilterModel } = createSeparatedFilterModels(
-      newFilterModel,
-      typeFilterSelection,
-      getApiFieldName,
-      getApiValue
-    );
+    const { filterModel, globalFilterModel } = createSeparatedFilterModels(newFilterModel, typeFilterSelection, getApiFieldName, getApiValue);
 
     await fetchTicketsData({
       page: 1, // Reset to first page when filters change
@@ -936,12 +944,7 @@ const Page = () => {
         setTicketsToDelete([]);
 
         // Refetch the grid data with separated filter models
-        const { filterModel, globalFilterModel } = createSeparatedFilterModels(
-          gridFilterModel,
-          typeFilterSelection,
-          getApiFieldName,
-          getApiValue
-        );
+        const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, typeFilterSelection, getApiFieldName, getApiValue);
         await fetchTicketsData({
           page: currentPage,
           pageSize: pageSize,
@@ -956,7 +959,8 @@ const Page = () => {
     } catch (error: any) {
       console.error('Error deleting tickets:', error);
       const isPlural = ticketsToDelete.length > 1;
-      showSnackbar('error', `Failed to delete ticket${isPlural ? 's' : ''}. Please try again.`);
+      const responseMessage = error?.error?.message || (typeof error?.error === 'string' ? error.error : null) || error?.message;
+      showSnackbar('error', responseMessage || `Failed to delete ticket${isPlural ? 's' : ''}. Please try again.`);
     } finally {
       setIsDeleting(false);
       setDeleteDialogOpen(false);
@@ -1088,18 +1092,18 @@ const Page = () => {
         if (statusResponse.status === 'completed') {
           // Stop the preparing tracker since export is now complete
           preparingTracker.stop();
-          
+
           // Download the completed file
           // Set up periodic progress messages during download
           const progressTracker = createDownloadProgressTracker(showSnackbar);
           progressTracker.start();
-          
+
           try {
             const fileBlob = await ticketsApi.downloadExportFile(jobId);
-            
+
             // Stop the progress tracker once download completes
             progressTracker.stop();
-            
+
             try {
               downloadFileFromBlob(fileBlob, fileName);
               showSnackbar('success', 'Your export is ready and has been downloaded.');
@@ -1144,8 +1148,6 @@ const Page = () => {
   const handleExportMenuClose = () => {
     setExportAnchorEl(null);
   };
-
-
 
   const setLocalStorageValues = (params: any) => {
     const ticketForm = params.row.ticketForm;
@@ -3007,12 +3009,7 @@ const Page = () => {
 
     try {
       // Create separated filter models: column filters (AND) and global filters (OR)
-      const { filterModel, globalFilterModel } = createSeparatedFilterModels(
-        gridFilterModel,
-        typeFilterSelection,
-        getApiFieldName,
-        getApiValue
-      );
+      const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, typeFilterSelection, getApiFieldName, getApiValue);
 
       await fetchTicketsData({
         page: currentPage,
@@ -3383,7 +3380,7 @@ const Page = () => {
               filterModel={gridFilterModel}
               onFilterModelChange={onFilterChange}
               columnVisibilityModel={Object.keys(columnVisibilityModel).length ? columnVisibilityModel : undefined}
-              onColumnVisibilityModelChange={(newModel) => {
+              onColumnVisibilityModelChange={newModel => {
                 // Ensure Ticket ID is always visible
                 const updatedModel = {
                   ...newModel,
@@ -3744,12 +3741,7 @@ const Page = () => {
           onSuccess={() => {
             setCreateDrawer(false);
             // Refresh the tickets data with separated filter models
-            const { filterModel, globalFilterModel } = createSeparatedFilterModels(
-              gridFilterModel,
-              typeFilterSelection,
-              getApiFieldName,
-              getApiValue
-            );
+            const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, typeFilterSelection, getApiFieldName, getApiValue);
             fetchTicketsData({
               page: paginationModel.page + 1,
               pageSize: paginationModel.pageSize,
@@ -4225,12 +4217,7 @@ const Page = () => {
           }}
           onSuccess={() => {
             // Refresh tickets data after successful update with separated filter models
-            const { filterModel, globalFilterModel } = createSeparatedFilterModels(
-              gridFilterModel,
-              typeFilterSelection,
-              getApiFieldName,
-              getApiValue
-            );
+            const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, typeFilterSelection, getApiFieldName, getApiValue);
             const request = {
               page: currentPage,
               pageSize: pageSize,
@@ -4248,6 +4235,7 @@ const Page = () => {
       )}
 
       {/* Legacy TicketsEdit - can be removed if no longer needed */}
+
       <TicketsEdit title='Tickets' subTiile='T00585' openDrawer={drawerOpen} closeDrawer={handleDrawerClose} drawerWidth={1000} />
 
       {/* Export Options Menu */}

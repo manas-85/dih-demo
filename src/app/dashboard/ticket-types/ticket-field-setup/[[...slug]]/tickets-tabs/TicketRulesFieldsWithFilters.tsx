@@ -9,7 +9,7 @@
  *
  * Persistence uses the access-control rules API with RuleType.FieldVisibility.
  * Each rule's `scope` encodes { roleId, statusId } and the access level is
- * carried on `action` directly (show | readonly | hide). `metadata` is null
+ * carried on `action` directly (edit | readonly | hidden). `metadata` is null
  * on new writes; the legacy `metadata.access` side-channel is still honored
  * during read-back so pre-migration rules continue to deserialize correctly.
  */
@@ -54,7 +54,13 @@ import { ticketTypesApi } from '@/app/api/ticket-types';
 import { ticketStatusesApi } from '@/app/api/ticket-types/statuses';
 import type { TicketField, TicketStatus } from '@/types/ticket-types';
 import { RuleType } from '@/types/ticket-type-rules';
-import type { CreateTicketTypeRuleRequest, TicketTypeRule, TicketTypeRuleWithVersions, UpdateTicketTypeRuleRequest } from '@/types/ticket-type-rules';
+import type {
+  CreateTicketTypeRuleRequest,
+  FieldVisibilityRuleAction,
+  TicketTypeRule,
+  TicketTypeRuleWithVersions,
+  UpdateTicketTypeRuleRequest,
+} from '@/types/ticket-type-rules';
 
 // ── Style Constants ──────────────────────────────────────────────────
 
@@ -102,8 +108,8 @@ const getStatusIdFromKey = (statusKey: string) => statusKey.replace(/^status_/, 
 
 /**
  * Maps backend action strings to the internal FieldAccessValue union.
- * Canonical values from the API are `show` / `readonly` / `hide`; historical
- * variants (`edit`, `editable`, `hidden`, `read-only`, `read_only`) are still
+ * Canonical values from the API are `edit` / `readonly` / `hidden`; legacy
+ * variants (`show`, `hide`, `editable`, `read-only`, `read_only`) are still
  * accepted so pre-migration rows deserialize unchanged.
  */
 const toAccessValueFromAction = (action: string): FieldAccessValue => {
@@ -134,10 +140,10 @@ const toAccessValueFromMetadata = (metadata: string | null): FieldAccessValue | 
 /**
  * Maps the UI-internal access value to the backend's action verb.
  * The UI keeps `edit`/`readOnly`/`hidden` for historical reasons; the wire
- * contract uses `show`/`readonly`/`hide`.
+ * contract uses `edit`/`readonly`/`hidden`.
  */
-const toFieldVisibilityAction = (value: FieldAccessValue): 'show' | 'readonly' | 'hide' =>
-  value === 'readOnly' ? 'readonly' : value === 'hidden' ? 'hide' : 'show';
+const toFieldVisibilityAction = (value: FieldAccessValue): FieldVisibilityRuleAction =>
+  value === 'readOnly' ? 'readonly' : value === 'hidden' ? 'hidden' : 'edit';
 
 const makeRuleCompositeKey = (roleId: string, statusKey: string, fieldId: string) => `${roleId}|${statusKey}|${fieldId}`;
 
@@ -405,48 +411,77 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       }
     };
 
+    /**
+     * Fetches field-bank data for the current ticket type and normalizes it into
+     * `FieldOption[]` for matrix rendering.
+     *
+     * The API has returned multiple payload shapes over time:
+     * - `TicketField[]`
+     * - `{ data: TicketField[] }`
+     * - grouped objects containing `fields` / `previewFields` / `coreFields` /
+     *   `optionalFields` / `customFields` (at root or nested under `data`).
+     *
+     * For grouped payloads, required/system fields are excluded because this
+     * screen only edits configurable field visibility.
+     *
+     * @returns Normalized `{ id, name }` options used by the UI.
+     */
     const fetchFields = async (): Promise<FieldOption[]> => {
       try {
         const fieldBank = await ticketTypesApi.getTicketTypeFieldBank(ticketTypeId, controller.signal);
         if (controller.signal.aborted) return [];
 
         const fieldBankRecord = fieldBank as unknown as Record<string, unknown>;
-        const objectCandidates = Array.isArray(fieldBank)
-          ? []
-          : ([
-              fieldBankRecord,
-              typeof fieldBankRecord?.data === 'object' && fieldBankRecord?.data !== null ? (fieldBankRecord.data as Record<string, unknown>) : null,
-            ].filter(Boolean) as Record<string, unknown>[]);
+        // Single-pass normalization:
+        // - handles all payload variants
+        // - deduplicates by field ID while iterating
+        // - avoids building large intermediate arrays
+        const dedupedFieldOptions = new Map<string, FieldOption>();
+        const appendField = (field: TicketField) => {
+          if (!field?.id || dedupedFieldOptions.has(field.id)) return;
+          dedupedFieldOptions.set(field.id, {
+            id: field.id,
+            name: field.displayName || field.fieldName,
+          });
+        };
 
-        const objectFields = objectCandidates.flatMap(candidate => {
-          const fields = Array.isArray(candidate.fields) ? (candidate.fields as TicketField[]) : [];
-          const previewFields = Array.isArray(candidate.previewFields) ? (candidate.previewFields as TicketField[]) : [];
-          const coreFields = Array.isArray(candidate.coreFields) ? (candidate.coreFields as TicketField[]) : [];
-          const optionalFields = Array.isArray(candidate.optionalFields) ? (candidate.optionalFields as TicketField[]) : [];
-          const customFields = Array.isArray(candidate.customFields) ? (candidate.customFields as TicketField[]) : [];
-          return [...fields, ...previewFields, ...coreFields, ...optionalFields, ...customFields];
+        if (Array.isArray(fieldBank)) {
+          (fieldBank as TicketField[]).forEach(appendField);
+          return Array.from(dedupedFieldOptions.values());
+        }
+
+        if (Array.isArray(fieldBankRecord?.data)) {
+          (fieldBankRecord.data as TicketField[]).forEach(appendField);
+          return Array.from(dedupedFieldOptions.values());
+        }
+
+        // Probe both root and nested `data` objects so we can support legacy and
+        // current response wrappers with one normalization path.
+        const objectCandidates = [
+          fieldBankRecord,
+          typeof fieldBankRecord?.data === 'object' && fieldBankRecord?.data !== null ? (fieldBankRecord.data as Record<string, unknown>) : null,
+        ].filter(Boolean) as Record<string, unknown>[];
+
+        objectCandidates.forEach(candidate => {
+          const groupedFields = [
+            Array.isArray(candidate.fields) ? (candidate.fields as TicketField[]) : [],
+            Array.isArray(candidate.previewFields) ? (candidate.previewFields as TicketField[]) : [],
+            Array.isArray(candidate.coreFields) ? (candidate.coreFields as TicketField[]) : [],
+            Array.isArray(candidate.optionalFields) ? (candidate.optionalFields as TicketField[]) : [],
+            Array.isArray(candidate.customFields) ? (candidate.customFields as TicketField[]) : [],
+          ];
+
+          groupedFields.forEach(group => {
+            group.forEach(field => {
+              // Required/system fields are not configurable in this screen, so we
+              // retain only optional/custom candidates when flattening grouped payloads.
+              if (field?.isRequired == true) return;
+              appendField(field);
+            });
+          });
         });
 
-        const rawFields: TicketField[] = Array.isArray(fieldBank)
-          ? (fieldBank as TicketField[])
-          : Array.isArray(fieldBankRecord?.data)
-            ? (fieldBankRecord.data as TicketField[])
-            : objectFields;
-
-        const dedupedFields = Array.from(
-          rawFields
-            .reduce<Map<string, TicketField>>((acc, field) => {
-              if (!field?.id) return acc;
-              if (!acc.has(field.id)) acc.set(field.id, field);
-              return acc;
-            }, new Map())
-            .values()
-        );
-
-        return dedupedFields.map((field: TicketField) => ({
-          id: field.id,
-          name: field.displayName || field.fieldName,
-        }));
+        return Array.from(dedupedFieldOptions.values());
       } catch (error) {
         if (!controller.signal.aborted) console.error('Failed to fetch field bank:', error);
         return [];
@@ -475,6 +510,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       const [roles, fields, statuses] = await Promise.all([fetchRoles(), fetchFields(), fetchStatuses()]);
       if (controller.signal.aborted) return;
 
+      // var filteredFields=fields.filter(field=>field.i);
       setAllRoles(roles);
       setAllFields(fields);
       setAllStatuses(statuses);

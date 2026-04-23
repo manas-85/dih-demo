@@ -8,32 +8,61 @@ import { TicketRulesPermission } from './TicketRulesPermission';
 import { TicketRulesFieldsVisibilityWithFilters } from './TicketRulesFieldsWithFilters';
 import { TicketRulesSectionControl } from './TicketRulesSectionControl';
 
+/**
+ * Module: TicketRulesTabs
+ * Tabbed interface for managing ticket type rules including access control,
+ * field visibility, and section control with unsaved changes protection.
+ */
+
+/** Component props for TicketRulesTabs */
 interface TicketRulesTabsProps {
+  /** The ticket type ID to configure rules for */
   ticketTypeId: string;
+  /** Callback fired when any tab has unsaved changes */
   onDirtyChange?: (dirty: boolean) => void;
 }
 
+// Available rule configuration sections with display labels
 const ruleSections = [
   { value: 'permissions', label: 'Access Control' },
   { value: 'field-visibility', label: 'Field Visibility' },
   { value: 'sections', label: 'Section Control' },
 ] as const;
 
+/**
+ * Tabbed interface for configuring ticket type rules across three sections:
+ * permissions, field visibility, and section control. Prevents navigation
+ * between tabs when there are unsaved changes by showing a confirmation dialog.
+ *
+ * @param props - Component props
+ * @param props.ticketTypeId - The ticket type ID to configure rules for
+ * @param props.onDirtyChange - Callback fired when any tab has unsaved changes
+ */
 export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabsProps) => {
+  // ── Tab Navigation State ──────────────────────────────────
   const [selectedSection, setSelectedSection] = useState<(typeof ruleSections)[number]['value']>('permissions');
+  
+  // ── Dirty State Tracking ─────────────────────────────────
   const [isPermissionsDirty, setIsPermissionsDirty] = useState(false);
   const [isFieldVisibilityDirty, setIsFieldVisibilityDirty] = useState(false);
   const [isSectionControlDirty, setIsSectionControlDirty] = useState(false);
+  
+  // ── Unsaved Changes Dialog State ─────────────────────────
   const [isTabSwitchDialogOpen, setIsTabSwitchDialogOpen] = useState(false);
   const [pendingSection, setPendingSection] = useState<(typeof ruleSections)[number]['value'] | null>(null);
 
+  // ── Event Handlers ───────────────────────────────────────
   const handleSectionChange = (section: (typeof ruleSections)[number]['value']) => {
     if (section === selectedSection) return;
 
+    // Check if current tab has unsaved changes before switching
     const isCurrentDirty =
-      (selectedSection === 'permissions' && isPermissionsDirty) || (selectedSection === 'field-visibility' && isFieldVisibilityDirty) || (selectedSection === 'sections' && isSectionControlDirty);
+      (selectedSection === 'permissions' && isPermissionsDirty) || 
+      (selectedSection === 'field-visibility' && isFieldVisibilityDirty) || 
+      (selectedSection === 'sections' && isSectionControlDirty);
 
     if (isCurrentDirty) {
+      // Show confirmation dialog and store the target section
       setPendingSection(section);
       setIsTabSwitchDialogOpen(true);
       return;
@@ -42,6 +71,7 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
     setSelectedSection(section);
   };
 
+  // Individual dirty change handlers for each tab section
   const handlePermissionsDirtyChange = useCallback(
     (dirty: boolean) => {
       setIsPermissionsDirty(dirty);
@@ -66,6 +96,7 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
     [onDirtyChange]
   );
 
+  // ── Render ───────────────────────────────────────────────
   return (
     <>
       <Grid container spacing={0} mt={'0 !important'}>
@@ -78,6 +109,7 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
           }}
         >
           <Stack spacing={2}>
+            {/* Tab Navigation Pills */}
             <Stack direction='row' pt={2} spacing={2} alignItems='center'>
               {ruleSections.map(section => (
                 <Chip
@@ -104,6 +136,8 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
               ))}
             </Stack>
           </Stack>
+          
+          {/* Conditionally render the selected tab content */}
           {selectedSection === 'permissions' && <TicketRulesPermission ticketTypeId={ticketTypeId} onDirtyChange={handlePermissionsDirtyChange} />}
           {selectedSection === 'field-visibility' && (
             <TicketRulesFieldsVisibilityWithFilters ticketTypeId={ticketTypeId} onDirtyChange={handleFieldVisibilityDirtyChange} />
@@ -114,6 +148,7 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
         </Grid>
       </Grid>
 
+      {/* Unsaved Changes Confirmation Dialog */}
       <CustomDialog
         isOpen={isTabSwitchDialogOpen}
         onClose={() => {
@@ -133,6 +168,7 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
         Button2={() => {
           setIsTabSwitchDialogOpen(false);
           if (pendingSection) {
+            // Clear the dirty state for the current section before switching
             if (selectedSection === 'permissions') {
               setIsPermissionsDirty(false);
             } else if (selectedSection === 'field-visibility') {
