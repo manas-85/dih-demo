@@ -64,6 +64,7 @@ import type {
 
 // ── Style Constants (module scope for stable references) ──────────────
 
+/** Derives viewport-relative table height so grid + action rows fit without nested page scrolling. */
 const getGridWrapperHeight = (tabletSize: boolean, isRoleFiltered: boolean) => {
   if (tabletSize) {
     return isRoleFiltered ? 'calc(100vh - 458px)' : 'calc(100vh - 236px)';
@@ -71,6 +72,7 @@ const getGridWrapperHeight = (tabletSize: boolean, isRoleFiltered: boolean) => {
   return isRoleFiltered ? 'calc(100vh - 342px)' : 'calc(100vh - 176px)';
 };
 
+/** Keeps pinned columns and hover states visually aligned across both grid modes. */
 const getDataGridSx = (theme: Theme) => {
   const isDark = theme.palette.mode === 'dark';
   const hoverBg = isDark ? (theme.palette.neutral?.[800] ?? 'rgb(28, 37, 54)') : alpha(theme.palette.primary.light, 0.08);
@@ -122,6 +124,7 @@ const DRAWER_FIELD_ROW_BASE_SX = {
   justifyContent: 'space-between',
 } as const;
 
+/** Shared pill-button shape so clickable and read-only status chips use one visual contract. */
 const getStatusPillButtonSx = (isClickable: boolean) => ({
   display: 'inline-flex',
   alignItems: 'center',
@@ -258,6 +261,7 @@ const normalizeRulesResponse = (input: unknown): TicketTypeRuleWithVersions[] =>
     .filter((row): row is TicketTypeRuleWithVersions => Boolean(row));
 };
 
+/** Converts filtered-mode baseline rows to a map for O(1) diff checks while saving. */
 const parseFilteredBaseline = (baseline: FilteredBaselineRow[] | null): Record<string, FieldAccessValue> | null => {
   if (!baseline) return null;
   return baseline.reduce<Record<string, FieldAccessValue>>((acc, row) => {
@@ -268,6 +272,7 @@ const parseFilteredBaseline = (baseline: FilteredBaselineRow[] | null): Record<s
   }, {});
 };
 
+/** Converts drawer baseline rows to a map keyed by field name for targeted save diffing. */
 const parseDrawerBaseline = (baseline: DrawerBaselineRow[] | null): Record<string, FieldAccessValue> | null => {
   if (!baseline) return null;
   return baseline.reduce<Record<string, FieldAccessValue>>((acc, row) => {
@@ -278,6 +283,7 @@ const parseDrawerBaseline = (baseline: DrawerBaselineRow[] | null): Record<strin
   }, {});
 };
 
+/** Aggregates access counters for summary cards, drawer pills, and status-cell tooltips. */
 const summarizeAccessValues = (values: FieldAccessValue[]) =>
   values.reduce(
     (acc, access) => {
@@ -289,6 +295,7 @@ const summarizeAccessValues = (values: FieldAccessValue[]) =>
     { edit: 0, readOnly: 0, hidden: 0 }
   );
 
+/** Cycles visibility state in the canonical order used by all chip editors. */
 const getNextAccessValue = (current: FieldAccessValue): FieldAccessValue => {
   if (current === 'edit') return 'readOnly';
   if (current === 'readOnly') return 'hidden';
@@ -389,17 +396,20 @@ interface FieldMatrixRow {
   [key: string]: string;
 }
 
+/** Role metadata used for filter controls and default matrix construction. */
 interface RoleOption {
   id: string;
   name: string;
 }
 
+/** Status metadata used to build ordered dynamic columns in the matrix views. */
 interface StatusOption {
   id: string;
   name: string;
   sortOrder?: number;
 }
 
+/** Normalized field option derived from multiple field-bank response shapes. */
 interface FieldOption {
   id: string;
   name: string;
@@ -532,48 +542,77 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       }
     };
 
+    /**
+     * Fetches field-bank data for the current ticket type and normalizes it into
+     * `FieldOption[]` for matrix rendering.
+     *
+     * The API has returned multiple payload shapes over time:
+     * - `TicketField[]`
+     * - `{ data: TicketField[] }`
+     * - grouped objects containing `fields` / `previewFields` / `coreFields` /
+     *   `optionalFields` / `customFields` (at root or nested under `data`).
+     *
+     * For grouped payloads, required/system fields are excluded because this
+     * screen only edits configurable field visibility.
+     *
+     * @returns Normalized `{ id, name }` options used by the UI.
+     */
     const fetchFields = async (): Promise<FieldOption[]> => {
       try {
         const fieldBank = await ticketTypesApi.getTicketTypeFieldBank(ticketTypeId, controller.signal);
         if (controller.signal.aborted) return [];
 
         const fieldBankRecord = fieldBank as unknown as Record<string, unknown>;
-        const objectCandidates = Array.isArray(fieldBank)
-          ? []
-          : ([
-              fieldBankRecord,
-              typeof fieldBankRecord?.data === 'object' && fieldBankRecord?.data !== null ? (fieldBankRecord.data as Record<string, unknown>) : null,
-            ].filter(Boolean) as Record<string, unknown>[]);
+        // Single-pass normalization:
+        // - handles all payload variants
+        // - deduplicates by field ID while iterating
+        // - avoids building large intermediate arrays
+        const dedupedFieldOptions = new Map<string, FieldOption>();
+        const appendField = (field: TicketField) => {
+          if (!field?.id || dedupedFieldOptions.has(field.id)) return;
+          dedupedFieldOptions.set(field.id, {
+            id: field.id,
+            name: field.displayName || field.fieldName,
+          });
+        };
 
-        const objectFields = objectCandidates.flatMap(candidate => {
-          const fields = Array.isArray(candidate.fields) ? (candidate.fields as TicketField[]) : [];
-          const previewFields = Array.isArray(candidate.previewFields) ? (candidate.previewFields as TicketField[]) : [];
-          const coreFields = Array.isArray(candidate.coreFields) ? (candidate.coreFields as TicketField[]) : [];
-          const optionalFields = Array.isArray(candidate.optionalFields) ? (candidate.optionalFields as TicketField[]) : [];
-          const customFields = Array.isArray(candidate.customFields) ? (candidate.customFields as TicketField[]) : [];
-          return [...fields, ...previewFields, ...coreFields, ...optionalFields, ...customFields];
+        if (Array.isArray(fieldBank)) {
+          (fieldBank as TicketField[]).forEach(appendField);
+          return Array.from(dedupedFieldOptions.values());
+        }
+
+        if (Array.isArray(fieldBankRecord?.data)) {
+          (fieldBankRecord.data as TicketField[]).forEach(appendField);
+          return Array.from(dedupedFieldOptions.values());
+        }
+
+        // Probe both root and nested `data` objects so we can support legacy and
+        // current response wrappers with one normalization path.
+        const objectCandidates = [
+          fieldBankRecord,
+          typeof fieldBankRecord?.data === 'object' && fieldBankRecord?.data !== null ? (fieldBankRecord.data as Record<string, unknown>) : null,
+        ].filter(Boolean) as Record<string, unknown>[];
+
+        objectCandidates.forEach(candidate => {
+          const groupedFields = [
+            Array.isArray(candidate.fields) ? (candidate.fields as TicketField[]) : [],
+            Array.isArray(candidate.previewFields) ? (candidate.previewFields as TicketField[]) : [],
+            Array.isArray(candidate.coreFields) ? (candidate.coreFields as TicketField[]) : [],
+            Array.isArray(candidate.optionalFields) ? (candidate.optionalFields as TicketField[]) : [],
+            Array.isArray(candidate.customFields) ? (candidate.customFields as TicketField[]) : [],
+          ];
+
+          groupedFields.forEach(group => {
+            group.forEach(field => {
+              // Required/system fields are not configurable in this screen, so we
+              // retain only optional/custom candidates when flattening grouped payloads.
+              if (field?.isRequired == true) return;
+              appendField(field);
+            });
+          });
         });
 
-        const rawFields: TicketField[] = Array.isArray(fieldBank)
-          ? (fieldBank as TicketField[])
-          : Array.isArray(fieldBankRecord?.data)
-            ? (fieldBankRecord.data as TicketField[])
-            : objectFields;
-
-        const dedupedFields = Array.from(
-          rawFields
-            .reduce<Map<string, TicketField>>((acc, field) => {
-              if (!field?.id) return acc;
-              if (!acc.has(field.id)) acc.set(field.id, field);
-              return acc;
-            }, new Map())
-            .values()
-        );
-
-        return dedupedFields.map((field: TicketField) => ({
-          id: field.id,
-          name: field.displayName || field.fieldName,
-        }));
+        return Array.from(dedupedFieldOptions.values());
       } catch (error) {
         if (!controller.signal.aborted) {
           console.error('Failed to fetch field bank:', error);
@@ -612,6 +651,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       const [roles, fields, statuses] = await Promise.all([fetchRoles(), fetchFields(), fetchStatuses()]);
       if (controller.signal.aborted) return;
 
+      // var filteredFields=fields.filter(field=>field.i);
       setAllRoles(roles);
       setAllFields(fields);
       setAllStatuses(statuses);
@@ -796,7 +836,8 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     [fieldNames.length, getVisibleCount]
   );
   const getStatusBreakdown = useCallback((rule: RoleRule, statusId: string) => summarizeAccessValues(Object.values(rule.statusFields[statusId] ?? {})), []);
-  const getStatusLabel = useCallback((statusId: string) => statusMeta.find(item => item.key === statusId)?.label ?? statusId, [statusMeta]);
+  const statusLabelByKey = useMemo(() => new Map(statusMeta.map(item => [item.key, item.label])), [statusMeta]);
+  const getStatusLabel = useCallback((statusId: string) => statusLabelByKey.get(statusId) ?? statusId, [statusLabelByKey]);
 
   const valueStyles = useMemo(
     () => ({
@@ -1837,6 +1878,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
                   <Typography variant='subtitle2' sx={{ color: 'primary.main', fontWeight: 700, letterSpacing: 1 }}>
                     FIELDS ({fieldNames.length})
                   </Typography>
+
                   {fieldNames.map(fieldName => {
                     const accessValue = activeRole.statusFields[activeStatus]?.[fieldName] ?? 'readOnly';
                     const chipStyles = getAccessChipStyles(accessValue);
@@ -1858,6 +1900,10 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
                       </Box>
                     );
                   })}
+
+                  <Typography variant='caption' sx={{ color: 'text.secondary', fontWeight: 400, letterSpacing: 0.4 }}>
+                    Optional fields only.
+                  </Typography>
                 </Stack>
               </Scrollbar>
 
