@@ -9,7 +9,7 @@
  *
  * Persistence uses the access-control rules API with RuleType.FieldVisibility.
  * Each rule's `scope` encodes { roleId, statusId } and the access level is
- * carried on `action` directly (show | readonly | hide). `metadata` is null
+ * carried on `action` directly (edit | readonly | hidden). `metadata` is null
  * on new writes; the legacy `metadata.access` side-channel is still honored
  * during read-back so pre-migration rules continue to deserialize correctly.
  *
@@ -59,7 +59,13 @@ import { ticketTypesApi } from '@/app/api/ticket-types';
 import { ticketStatusesApi } from '@/app/api/ticket-types/statuses';
 import type { TicketField, TicketStatus } from '@/types/ticket-types';
 import { RuleType } from '@/types/ticket-type-rules';
-import type { CreateTicketTypeRuleRequest, TicketTypeRule, TicketTypeRuleWithVersions, UpdateTicketTypeRuleRequest } from '@/types/ticket-type-rules';
+import type {
+  CreateTicketTypeRuleRequest,
+  FieldVisibilityRuleAction,
+  TicketTypeRule,
+  TicketTypeRuleWithVersions,
+  UpdateTicketTypeRuleRequest,
+} from '@/types/ticket-type-rules';
 
 // ── Style Constants (module scope for stable references) ──────────────
 const PUBLISH_DIALOG_PAPER_SX = {
@@ -204,8 +210,8 @@ const getStatusIdFromKey = (statusKey: string) => statusKey.replace(/^status_/, 
 
 /**
  * Maps backend action strings to the internal FieldAccessValue union.
- * Canonical values from the API are `show` / `readonly` / `hide`; historical
- * variants (`edit`, `editable`, `hidden`, `read-only`, `read_only`) are still
+ * Canonical values from the API are `edit` / `readonly` / `hidden`; legacy
+ * variants (`show`, `hide`, `editable`, `read-only`, `read_only`) are still
  * accepted so pre-migration rows deserialize unchanged.
  */
 const toAccessValueFromAction = (action: string): FieldAccessValue => {
@@ -237,10 +243,10 @@ const toAccessValueFromMetadata = (metadata: string | null): FieldAccessValue | 
 /**
  * Maps the UI-internal access value to the backend's action verb.
  * The UI keeps `edit`/`readOnly`/`hidden` for historical reasons; the wire
- * contract uses `show`/`readonly`/`hide`.
+ * contract uses `edit`/`readonly`/`hidden`.
  */
-const toFieldVisibilityAction = (value: FieldAccessValue): 'show' | 'readonly' | 'hide' =>
-  value === 'readOnly' ? 'readonly' : value === 'hidden' ? 'hide' : 'show';
+const toFieldVisibilityAction = (value: FieldAccessValue): FieldVisibilityRuleAction =>
+  value === 'readOnly' ? 'readonly' : value === 'hidden' ? 'hidden' : 'edit';
 
 /** Builds a composite lookup key for O(1) rule-ID resolution during save. */
 const makeRuleCompositeKey = (roleId: string, statusKey: string, fieldId: string) => `${roleId}|${statusKey}|${fieldId}`;
@@ -695,7 +701,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
    * into the provided default rule set. Rules are matched by scope (roleId + statusId)
    * and targetEntityId (fieldId). Access level is read from `action` (the canonical
    * source post-migration); `metadata.access` is consulted only as a legacy fallback
-   * for rules written before the backend supported `show`/`hide` action verbs.
+   * for rules written before the backend supported `edit`/`hidden` action verbs.
    */
   const fetchFieldVisibilityRules = useCallback(
     async (baseRules: RoleRule[]) => {
