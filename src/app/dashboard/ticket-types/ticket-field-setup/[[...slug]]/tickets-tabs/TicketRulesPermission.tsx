@@ -26,6 +26,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import type { GridColDef } from '@mui/x-data-grid';
 import type { GridDensity } from '@mui/x-data-grid';
+import { GridColumnMenu, type GridColumnMenuItemProps, type GridColumnMenuProps } from '@mui/x-data-grid-premium';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import Groups2RoundedIcon from '@mui/icons-material/Groups2Rounded';
 
@@ -82,6 +83,64 @@ const permissionColumns: Array<{ field: PermissionField; headerName: string; min
   { field: 'delete', headerName: 'Delete', minWidth: 110 },
   { field: 'review', headerName: 'Review', minWidth: 110 },
 ];
+
+const isPermissionField = (field: string): field is PermissionField => permissionColumns.some(column => column.field === field);
+
+interface BulkPermissionColumnMenuItemProps extends GridColumnMenuItemProps {
+  icon: typeof faCheckCircle | typeof faTimesCircle;
+  label: string;
+  onApply: (field: PermissionField) => void;
+}
+
+const BulkPermissionColumnMenuItem = ({ colDef, icon, label, onApply, onClick }: BulkPermissionColumnMenuItemProps) => {
+  const field = colDef.field;
+  if (!isPermissionField(field)) return null;
+
+  return (
+    <MenuItem
+      onClick={event => {
+        onApply(field);
+        onClick(event);
+      }}
+    >
+      <Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, mr: 1.5 }}>
+        <FontAwesomeIcon icon={icon} fontSize='16px' />
+      </Box>
+      {label}
+    </MenuItem>
+  );
+};
+
+interface PermissionColumnMenuProps extends GridColumnMenuProps {
+  onSetAllAllowed: (field: PermissionField) => void;
+  onSetAllDenied: (field: PermissionField) => void;
+}
+
+const PermissionColumnMenu = ({ onSetAllAllowed, onSetAllDenied, slots, slotProps, ...props }: PermissionColumnMenuProps) => (
+  <GridColumnMenu
+    {...props}
+    slots={{
+      ...slots,
+      columnMenuSetAllAllowedItem: BulkPermissionColumnMenuItem,
+      columnMenuSetAllDeniedItem: BulkPermissionColumnMenuItem,
+    }}
+    slotProps={{
+      ...slotProps,
+      columnMenuSetAllAllowedItem: {
+        displayOrder: 1,
+        label: 'Set all Allowed',
+        icon: faCheckCircle,
+        onApply: onSetAllAllowed,
+      },
+      columnMenuSetAllDeniedItem: {
+        displayOrder: 2,
+        label: 'Set all Denied',
+        icon: faTimesCircle,
+        onApply: onSetAllDenied,
+      },
+    }}
+  />
+);
 
 // Pre-created icon elements — avoids re-creating JSX on every call [M3]
 const AllowIcon = <FontAwesomeIcon icon={faCheckCircle} fontSize='24px' />;
@@ -517,20 +576,20 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
       rows.push(row);
     }
 
-    // Prepend "Set All" row if there are roles
-    if (rows.length > 0) {
-      rows.unshift({
-        roleId: '__set_all__',
-        roleName: 'Set All',
-        create: rows.every(r => r.create === 'allow') ? 'allow' : 'deny',
-        edit: rows.every(r => r.edit === 'allow') ? 'allow' : 'deny',
-        delete: rows.every(r => r.delete === 'allow') ? 'allow' : 'deny',
-        view: rows.every(r => r.view === 'allow') ? 'allow' : 'deny',
-        review: rows.every(r => r.review === 'allow') ? 'allow' : 'deny',
-        dataScope: rows.every(r => r.dataScope === 'All') ? 'All' : 'Own',
-        priority: 0,
-      });
-    }
+    // // Prepend "Set All" row if there are roles
+    // if (rows.length > 0) {
+    //   rows.unshift({
+    //     roleId: '__set_all__',
+    //     roleName: 'Set All',
+    //     create: rows.every(r => r.create === 'allow') ? 'allow' : 'deny',
+    //     edit: rows.every(r => r.edit === 'allow') ? 'allow' : 'deny',
+    //     delete: rows.every(r => r.delete === 'allow') ? 'allow' : 'deny',
+    //     view: rows.every(r => r.view === 'allow') ? 'allow' : 'deny',
+    //     review: rows.every(r => r.review === 'allow') ? 'allow' : 'deny',
+    //     dataScope: rows.every(r => r.dataScope === 'All') ? 'All' : 'Own',
+    //     priority: 0,
+    //   });
+    // }
 
     return rows;
   }, [rules, rolesMap]);
@@ -1072,10 +1131,15 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                     initialState={DATAGRID_INITIAL_STATE}
                     slots={{
                       toolbar: CustomToolbar,
+                      columnMenu: PermissionColumnMenu,
                       noRowsOverlay: CustomNoRowsOverlay,
                       noResultsOverlay: CustomNoResultOverlay,
                     }}
                     slotProps={{
+                      columnMenu: {
+                        onSetAllAllowed: (field: PermissionField) => handleSetAllColumn(field, 'allow'),
+                        onSetAllDenied: (field: PermissionField) => handleSetAllColumn(field, 'deny'),
+                      },
                       panel: {
                         anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
                         ...(isFilterActive === false && {

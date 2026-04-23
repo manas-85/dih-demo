@@ -49,8 +49,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCloudArrowUp } from '@fortawesome/pro-solid-svg-icons';
 
 import { accessControlApi } from '@/app/api/ticket-types/access-control';
-import { rolesApi } from '@/app/api/roles';
-import type { RoleDTO } from '@/types/role';
 import { formConfigurationsApi } from '@/app/api/ticket-types/forms';
 import { ticketStatusesApi } from '@/app/api/ticket-types/statuses';
 import type { TicketStatus } from '@/types/ticket-types';
@@ -103,15 +101,28 @@ const parseRuleScope = (scope: string): { roleId?: string; statusId?: string } |
 
 const getStatusIdFromKey = (statusKey: string) => statusKey.replace(/^status_/, '');
 
+/**
+ * Maps backend action strings to the internal SectionAccessValue union.
+ * Canonical values from the API are `show` / `readonly` / `hide`; historical
+ * variants (`edit`, `editable`, `hidden`, `read-only`, `read_only`) are still
+ * accepted so pre-migration rows deserialize unchanged.
+ */
 const toAccessValueFromAction = (action: string): SectionAccessValue => {
   const normalized = action.toLowerCase().replace(/[\s-]/g, '');
-  if (normalized === 'edit' || normalized === 'editable') return 'edit';
+  if (normalized === 'show' || normalized === 'edit' || normalized === 'editable') return 'edit';
   if (normalized === 'readonly' || normalized === 'read_only') return 'readOnly';
-  if (normalized === 'hidden' || normalized === 'hide') return 'hidden';
+  if (normalized === 'hide' || normalized === 'hidden') return 'hidden';
   return 'readOnly';
 };
 
-const toAccessValueFromMetadata = (metadata: string): SectionAccessValue | null => {
+/**
+ * Extracts the `access` field from the JSON-encoded metadata string on a rule.
+ * Only used as a legacy fallback — new rules write the access level on `action`
+ * and leave `metadata` null. Returns null for null/empty/malformed metadata so
+ * callers can cleanly fall back to `toAccessValueFromAction`.
+ */
+const toAccessValueFromMetadata = (metadata: string | null): SectionAccessValue | null => {
+  if (!metadata) return null;
   try {
     const parsed = JSON.parse(metadata) as { access?: string };
     const access = parsed?.access;
@@ -121,7 +132,14 @@ const toAccessValueFromMetadata = (metadata: string): SectionAccessValue | null 
   }
 };
 
-const SECTION_EDIT_ACTION = 'readonly';
+/**
+ * Maps the UI-internal access value to the backend's action verb.
+ * Per the SectionEdit spec, the wire contract is `edit` / `readonly` / `hidden`.
+ * The UI-side union differs only in casing (`readOnly` vs `readonly`).
+ */
+const toSectionEditAction = (value: SectionAccessValue): 'edit' | 'readonly' | 'hidden' =>
+  value === 'readOnly' ? 'readonly' : value;
+
 const makeRuleCompositeKey = (roleId: string, statusKey: string, sectionId: string) => `${roleId}|${statusKey}|${sectionId}`;
 
 const normalizeRulesResponse = (input: unknown): TicketTypeRuleWithVersions[] => {
@@ -375,14 +393,18 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
       if (!ticketTypeId) { setAllRoles([]); setAllSections([]); setAllStatuses([]); return; }
 
       try {
+        // Roles come from the RBAC-configured-roles endpoint — a role removed
+        // from Access Control disappears here automatically. Prior section
+        // rules for that role remain in the backend untouched, so re-adding
+        // the role in AC restores the saved config verbatim.
         const [rolesData, statusesData, formsList] = await Promise.all([
-          rolesApi.getRoles(controller.signal).catch(() => [] as RoleDTO[]),
+          accessControlApi.getRbacRoles(ticketTypeId, controller.signal).catch(() => []),
           ticketStatusesApi.getTicketStatusesByType(ticketTypeId, controller.signal).catch(() => ({ categories: [] })),
           formConfigurationsApi.getFormConfigurations(ticketTypeId).catch(() => []),
         ]);
         if (controller.signal.aborted) return;
 
-        const roles: RoleOption[] = rolesData.map((r: RoleDTO) => ({ id: r.id, name: r.name }));
+        const roles: RoleOption[] = rolesData.map(r => ({ id: r.id, name: r.name }));
         const statuses: StatusOption[] = (statusesData.categories ?? [])
           .flatMap((c: { statuses?: TicketStatus[] }) => c.statuses ?? [])
           .map((s: TicketStatus) => ({ id: s.id, name: s.statusName, sortOrder: s.sortOrder }));
@@ -431,7 +453,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
           setAllSections([]);
         }
 
-        if (!roles.length) setFetchError('Unable to load roles.');
+        if (!roles.length) setFetchError('No roles are configured in Access Control. Configure roles there first to manage section control.');
         else if (!forms.length || !firstFormWithSections) setFetchError('No form sections found for this ticket type. Please configure forms first.');
         else if (!statuses.length) setFetchError('Unable to load statuses for this ticket type.');
       } catch (err) {
@@ -1005,22 +1027,24 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
         const batch = targets.slice(i, i + BATCH_SIZE);
         await Promise.all(batch.map(async (t) => {
           const statusId = getStatusIdFromKey(t.statusKey);
+          const action = toSectionEditAction(t.value);
           const scope = JSON.stringify({ roleId: t.roleId, statusId });
-          const metadata = JSON.stringify({ sectionName: t.sectionName, access: t.value });
+          // Access level rides on `action`; metadata is retired for new writes.
+          const metadata = null;
           const compositeKey = makeRuleCompositeKey(t.roleId, t.statusKey, t.sectionId);
           const existingId = latestIdMap[compositeKey] ?? ruleIdsByComposite[compositeKey];
           const priority = existingId ? maxPriority : ++maxPriority;
 
           if (existingId) {
             const req: UpdateTicketTypeRuleRequest = {
-              ruleType: RuleType.SectionEdit, scope, condition: null, action: SECTION_EDIT_ACTION,
+              ruleType: RuleType.SectionEdit, scope, condition: null, action,
               targetEntityType: 'section', targetEntityId: t.sectionId, metadata, priority, isActive: true,
             };
             await accessControlApi.updateRule(ticketTypeId, existingId, req, abortSignal);
             updatedCount++;
           } else {
             const req: CreateTicketTypeRuleRequest = {
-              ruleType: RuleType.SectionEdit, scope, condition: null as unknown as string, action: SECTION_EDIT_ACTION,
+              ruleType: RuleType.SectionEdit, scope, condition: null as unknown as string, action,
               targetEntityType: 'section', targetEntityId: t.sectionId, metadata, priority,
             };
             await accessControlApi.createRule(ticketTypeId, req, abortSignal);

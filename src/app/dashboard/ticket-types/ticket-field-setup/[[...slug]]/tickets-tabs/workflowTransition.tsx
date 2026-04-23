@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Formik, Form, Field } from 'formik';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -52,7 +52,9 @@ import { paths } from 'src/paths';
 import { useUI } from '@/hooks/use-ui';
 import { workflowTransitionsApi } from '@/app/api/ticket-types/workflow-transitions';
 import { ticketStatusesApi } from '@/app/api/ticket-types/statuses';
+import { rolesApi } from '@/app/api/roles';
 import { WorkflowTransitionsResponse, TicketStatusesByTypeResponse, BulkUpdateTransitionsRequest, TransitionChange } from '@/types/ticket-types';
+import type { RoleDTO } from '@/types/role';
 import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
 
 interface Status {
@@ -81,6 +83,8 @@ interface WorkflowTransitionProps {
 export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) => {
   const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const toStatusesFieldRef = useRef<HTMLDivElement | null>(null);
+  const rolesFieldRef = useRef<HTMLDivElement | null>(null);
   const [transitionForm, setTransitionForm] = useState<TransitionFormData>({
     fromStatus: '',
     toStatuses: [],
@@ -88,10 +92,11 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   });
   const [workflowTransitionsData, setWorkflowTransitionsData] = useState<WorkflowTransitionsResponse | null>(null);
   const [statusesData, setStatusesData] = useState<TicketStatusesByTypeResponse | null>(null);
+  const [roles, setRoles] = useState<RoleDTO[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [creatingTransition, setCreatingTransition] = useState<boolean>(false);
-  const [deletedTransitions, setDeletedTransitions] = useState<Map<string, {fromStatusId: string, toStatusId: string}>>(new Map());
+  const [deletedTransitions, setDeletedTransitions] = useState<Map<string, { fromStatusId: string, toStatusId: string }>>(new Map());
   const [initialFormValues, setInitialFormValues] = useState<WorkflowTransitionFormValues>({
     transitions: []
   });
@@ -99,13 +104,13 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   const router = useRouter();
   const [pageViews, setpageViews] = React.useState('table');
 
-  
+
   const fetchWorkflowTransitions = async () => {
     try {
       setLoading(true);
       const data = await workflowTransitionsApi.getWorkflowTransitions(ticketTypeId);
       setWorkflowTransitionsData(data);
-      
+
       // Transform API data to Formik form values
       const formValues: WorkflowTransitionFormValues = {
         transitions: data.transitionGroups.map(group => ({
@@ -132,11 +137,22 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     }
   };
 
+  const fetchRoles = async () => {
+    try {
+      const data = await rolesApi.getRoles();
+      setRoles(data);
+    } catch (error) {
+      console.error('Error fetching roles:', error);
+      showSnackbar('error', 'Error fetching roles');
+    }
+  };
+
   useEffect(() => {
     const loadData = async () => {
       await Promise.all([
         fetchWorkflowTransitions(),
-        fetchStatuses()
+        fetchStatuses(),
+        fetchRoles(),
       ]);
     };
     loadData();
@@ -180,22 +196,22 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   const handleSave = async (values: WorkflowTransitionFormValues) => {
     try {
       setSaving(true);
-      
+
       // Calculate changes by comparing current form values with initial values
       const changes: TransitionChange[] = [];
-      
+
       // Get all current transitions from form
       const currentTransitions = new Map<string, Set<string>>();
       values.transitions.forEach(transition => {
         currentTransitions.set(transition.fromStatusId, new Set(transition.toStatusIds));
       });
-      
+
       // Get all initial transitions
       const initialTransitions = new Map<string, Set<string>>();
       initialFormValues.transitions.forEach(transition => {
         initialTransitions.set(transition.fromStatusId, new Set(transition.toStatusIds));
       });
-      
+
       // Find transitions to delete (in initial but not in current)
       initialTransitions.forEach((toStatusIds, fromStatusId) => {
         const currentToStatusIds = currentTransitions.get(fromStatusId) || new Set();
@@ -220,7 +236,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
           isDeleted: true
         });
       });
-      
+
       // Find transitions to create (in current but not in initial)
       currentTransitions.forEach((toStatusIds, fromStatusId) => {
         const initialToStatusIds = initialTransitions.get(fromStatusId) || new Set();
@@ -234,16 +250,16 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
           }
         });
       });
-      
+
       if (changes.length > 0) {
         const request: BulkUpdateTransitionsRequest = { changes };
         const response = await workflowTransitionsApi.bulkUpdateWorkflowTransitions(ticketTypeId, request);
-        
+
         showSnackbar('success', `Configuration saved successfully.`);
-        
+
         // Clear deleted transitions after successful save
         setDeletedTransitions(new Map());
-        
+
         // Re-fetch transitions to update the UI
         await fetchWorkflowTransitions();
       } else {
@@ -270,7 +286,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
 
     try {
       setCreatingTransition(true);
-      
+
       // Add the new transition to the Formik form values
       const newTransition = {
         fromStatusId: transitionForm.fromStatus,
@@ -315,9 +331,9 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
         });
         return next;
       });
-      
+
       showSnackbar('success', `Added ${transitionForm.toStatuses.length} transition(s) to form. Click Save to apply changes.`);
-      
+
       handleCloseDrawer();
     } catch (error) {
       console.error('Error adding transitions:', error);
@@ -356,8 +372,8 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
 
     // Return statuses that don't already have transitions from the selected fromStatus
     // Deleted transitions are automatically excluded from allExistingToStatuses above
-    return allStatuses.filter(status => 
-      status.id !== transitionForm.fromStatus && 
+    return allStatuses.filter(status =>
+      status.id !== transitionForm.fromStatus &&
       !allExistingToStatuses.includes(status.id)
     );
   };
@@ -412,62 +428,62 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
         <>
           <Form>
             <Scrollbar sx={{ height: 'calc(100vh - 240px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
-        <Grid container spacing={2} rowSpacing={2}>
-          <Grid
-            xl={8}
-            lg={8}
-            md={12}
-            sx={{
-              margin: '0 auto',
-            }}
-          >
-            <Card>
-              <CardHeader
-                sx={{
-                  padding: 3,
-                  '& .MuiCardHeader-action': {
-                    margin: 0,
-                    alignSelf: 'center',
-                  },
-                }}
-                /* action={
-                  <IconButton
-                    sx={{ color: 'text.secondary' }}
-                    size="small"
-                    onClick={() => setIsCustomFieldsExpanded(!isCustomFieldsExpanded)}
-                  >
-                    <SvgIcon sx={{ fontSize: '16px' }}>
-                      <FontAwesomeIcon
-                        icon={isCustomFieldsExpanded ? faChevronUp : faChevronDown}
-                      />
-                    </SvgIcon>
-                  </IconButton>
-                } */
-                title='Define Valid Status Transitions'
-                subheader='Configure allowed transitions between statuses, set role permissions, define conditions, and add automation actions.'
-                titleTypographyProps={{
-                  color: 'text.primary',
-                  fontWeight: '600',
-                  fontSize: '1.25rem',
-                  variant: 'h6',
-                }}
-                subheaderTypographyProps={{
-                  color: 'text.secondary',
-                  variant: 'h6',
-                }}
-              ></CardHeader>
-              {isCustomFieldsExpanded && <Divider />}
+              <Grid container spacing={2} rowSpacing={2}>
+                <Grid
+                  xl={8}
+                  lg={8}
+                  md={12}
+                  sx={{
+                    margin: '0 auto',
+                  }}
+                >
+                  <Card>
+                    <CardHeader
+                      sx={{
+                        padding: 3,
+                        '& .MuiCardHeader-action': {
+                          margin: 0,
+                          alignSelf: 'center',
+                        },
+                      }}
+                      /* action={
+                        <IconButton
+                          sx={{ color: 'text.secondary' }}
+                          size="small"
+                          onClick={() => setIsCustomFieldsExpanded(!isCustomFieldsExpanded)}
+                        >
+                          <SvgIcon sx={{ fontSize: '16px' }}>
+                            <FontAwesomeIcon
+                              icon={isCustomFieldsExpanded ? faChevronUp : faChevronDown}
+                            />
+                          </SvgIcon>
+                        </IconButton>
+                      } */
+                      title='Define Valid Status Transitions'
+                      subheader='Configure allowed transitions between statuses, set role permissions, define conditions, and add automation actions.'
+                      titleTypographyProps={{
+                        color: 'text.primary',
+                        fontWeight: '600',
+                        fontSize: '1.25rem',
+                        variant: 'h6',
+                      }}
+                      subheaderTypographyProps={{
+                        color: 'text.secondary',
+                        variant: 'h6',
+                      }}
+                    ></CardHeader>
+                    {isCustomFieldsExpanded && <Divider />}
 
-              {isCustomFieldsExpanded && (
-                <CardContent sx={{ padding: '24px !important' }}>
-                  {values.transitions.length > 0 ? (
-                    <Stack
-                      direction='row'
-                      justifyContent='flex-end'
-                      // justifyContent="space-between"
-                      alignItems='center'
-                    >
-                      {/* <ToggleButtonGroup
+                    {isCustomFieldsExpanded && (
+                      <CardContent sx={{ padding: '24px !important' }}>
+                        {values.transitions.length > 0 ? (
+                          <Stack
+                            direction='row'
+                            justifyContent='flex-end'
+                            // justifyContent="space-between"
+                            alignItems='center'
+                          >
+                            {/* <ToggleButtonGroup
                       color="primary"
                       size="medium"
                       value={pageViews}
@@ -489,132 +505,80 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                       </ToggleButton>
                     </ToggleButtonGroup> */}
 
-                      <Button variant='contained' color='primary' onClick={handleOpenDrawer}>
-                        Add Transition
-                      </Button>
-                    </Stack>
-                  ) : (
-                    <Stack direction='column' alignItems='center' justifyContent='center' spacing={2}>
-                      <Stack
-                        sx={{
-                          alignItems: 'center',
-                          mb: 2,
-                        }}
-                      >
-                        <SvgIcon sx={{ fontSize: '4rem', color: 'grey.400' }}>
-                          <FontAwesomeIcon icon={faTableRows} />
-                        </SvgIcon>
-                      </Stack>
-                      <Stack direction='column' alignItems='center' spacing={1}>
-                        <Typography
-                          variant='h6'
-                          sx={{
-                            fontWeight: 600,
-                            color: 'text.primary',
-                            textAlign: 'center',
-                          }}
-                        >
-                          No Transitions Defined
-                        </Typography>
-                        <Typography
-                          variant='body2'
-                          sx={{
-                            color: 'text.secondary',
-                            textAlign: 'center',
-                          }}
-                        >
-                          Start by adding your first workflow transition to connect statuses.
-                        </Typography>
-                      </Stack>
-                      <Button
-                        variant='contained'
-                        color='primary'
-                        onClick={handleOpenDrawer}
-                        sx={{
-                          mt: 2,
-                        }}
-                      >
-                        Add Your First Transition
-                      </Button>
-                    </Stack>
-                  )}
+                            <Button variant='contained' color='primary' onClick={handleOpenDrawer}>
+                              Add Transition
+                            </Button>
+                          </Stack>
+                        ) : (
+                          <Stack direction='column' alignItems='center' justifyContent='center' spacing={2}>
+                            <Stack
+                              sx={{
+                                alignItems: 'center',
+                                mb: 2,
+                              }}
+                            >
+                              <SvgIcon sx={{ fontSize: '4rem', color: 'grey.400' }}>
+                                <FontAwesomeIcon icon={faTableRows} />
+                              </SvgIcon>
+                            </Stack>
+                            <Stack direction='column' alignItems='center' spacing={1}>
+                              <Typography
+                                variant='h6'
+                                sx={{
+                                  fontWeight: 600,
+                                  color: 'text.primary',
+                                  textAlign: 'center',
+                                }}
+                              >
+                                No Transitions Defined
+                              </Typography>
+                              <Typography
+                                variant='body2'
+                                sx={{
+                                  color: 'text.secondary',
+                                  textAlign: 'center',
+                                }}
+                              >
+                                Start by adding your first workflow transition to connect statuses.
+                              </Typography>
+                            </Stack>
+                            <Button
+                              variant='contained'
+                              color='primary'
+                              onClick={handleOpenDrawer}
+                              sx={{
+                                mt: 2,
+                              }}
+                            >
+                              Add Your First Transition
+                            </Button>
+                          </Stack>
+                        )}
 
-                  {values.transitions.length > 0 && (
-                    <Stack sx={{ mt: 2 }}>
-                      <Card>
-                        <CardContent sx={{ padding: '24px !important' }}>
-                          {pageViews === 'table' && (
-                            <Stack spacing={2}>
-                              {values.transitions.map((transition, index) => {
-                                // Get status info from statusesData
-                                const fromStatus = statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === transition.fromStatusId);
-                                const toStatuses = transition.toStatusIds.map(toStatusId => 
-                                  statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === toStatusId)
-                                ).filter(Boolean);
-                                
-                                return (
-                                <Box key={transition.fromStatusId} sx={{ mt: index === 0 ? 0 : '32px !important' }}>
-                                  {/* Group Header */}
-                                  <Box
-                                    sx={{
-                                      mb: 1,
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      gap: 1,
-                                    }}
-                                  >
-                                    <Box
-                                      sx={{
-                                        width: 8,
-                                        height: 8,
-                                        borderRadius: '50%',
-                                        backgroundColor: fromStatus?.color || '#9E9E9E',
-                                      }}
-                                    />
-                                    <Typography
-                                      variant='subtitle1'
-                                      sx={{
-                                        fontWeight: 600,
-                                        fontSize: '1.15rem',
-                                        marginLeft: '4px',
-                                      }}
-                                    >
-                                      {fromStatus?.statusName}
-                                    </Typography>
-                                    <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-                                      ({toStatuses.length} transition
-                                      {toStatuses.length !== 1 ? 's' : ''})
-                                    </Typography>
-                                  </Box>
+                        {values.transitions.length > 0 && (
+                          <Stack sx={{ mt: 2 }}>
+                            <Card>
+                              <CardContent sx={{ padding: '24px !important' }}>
+                                {pageViews === 'table' && (
+                                  <Stack spacing={2}>
+                                    {values.transitions.map((transition, index) => {
+                                      // Get status info from statusesData
+                                      const fromStatus = statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === transition.fromStatusId);
+                                      const toStatuses = transition.toStatusIds.map(toStatusId =>
+                                        statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === toStatusId)
+                                      ).filter(Boolean);
 
-                                  {/* Individual Transitions */}
-                                  <Stack spacing={1}>
-                                    {toStatuses.map(toStatus => {
-                                      const transitionKey = `${transition.fromStatusId}-${toStatus.id}`;
-                                      const isDeleted = deletedTransitions.has(transitionKey);
-                                      
                                       return (
-                                      <Card
-                                        key={`${transition.fromStatusId}-${toStatus.id}`}
-                                        variant='outlined'
-                                        sx={{
-                                          p: 2,
-                                          opacity: isDeleted ? 0.5 : 1,
-                                          backgroundColor: isDeleted ? 'grey.100' : 'transparent',
-                                          borderColor: isDeleted ? 'grey.300' : 'divider',
-                                          '& .actions-container': {
-                                            opacity: 0,
-                                            transition: 'opacity 0.2s ease-in-out',
-                                          },
-                                          '&:hover': {
-                                            '& .actions-container': {
-                                              opacity: 1,
-                                            },
-                                          },
-                                        }}
-                                      >
-                                        <Stack direction='row' alignItems='center' justifyContent='space-between'>
-                                          <Stack direction='row' alignItems='center' spacing={2}>
+                                        <Box key={transition.fromStatusId} sx={{ mt: index === 0 ? 0 : '32px !important' }}>
+                                          {/* Group Header */}
+                                          <Box
+                                            sx={{
+                                              mb: 1,
+                                              display: 'flex',
+                                              alignItems: 'center',
+                                              gap: 1,
+                                            }}
+                                          >
                                             <Box
                                               sx={{
                                                 width: 8,
@@ -624,280 +588,384 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                               }}
                                             />
                                             <Typography
-                                              variant='body2'
+                                              variant='subtitle1'
                                               sx={{
-                                                fontWeight: 500,
-                                                fontSize: '1rem',
-                                                marginLeft: '8px !important',
+                                                fontWeight: 600,
+                                                fontSize: '1.15rem',
+                                                marginLeft: '4px',
                                               }}
                                             >
                                               {fromStatus?.statusName}
                                             </Typography>
-                                            <SvgIcon
-                                              sx={{
-                                                fontSize: '16px',
-                                                color: 'text.secondary',
-                                              }}
-                                            >
-                                              <FontAwesomeIcon icon={faArrowRight} />
-                                            </SvgIcon>
-                                            <Box
-                                              sx={{
-                                                width: 8,
-                                                height: 8,
-                                                borderRadius: '50%',
-                                                backgroundColor: toStatus?.color || '#9E9E9E',
-                                              }}
-                                            />
-                                            <Typography
-                                              variant='body2'
-                                              sx={{
-                                                fontWeight: 500,
-                                                fontSize: '1rem',
-                                                marginLeft: '8px !important',
-                                              }}
-                                            >
-                                              {toStatus?.statusName}
+                                            <Typography variant='body2' sx={{ color: 'text.secondary' }}>
+                                              ({toStatuses.length} transition
+                                              {toStatuses.length !== 1 ? 's' : ''})
                                             </Typography>
-                                          </Stack>
+                                          </Box>
 
-                                          <Stack direction='row' alignItems='center' spacing={1}>
-                                            {isDeleted ? (
-                                              <Button
-                                                size='small'
-                                                variant='outlined'
-                                                color='primary'
-                                                onClick={() => handleUndoDelete(transition.fromStatusId, toStatus.id)}
-                                                sx={{ fontSize: '12px', minWidth: 'auto', px: 1 }}
-                                              >
-                                                Undo
-                                              </Button>
-                                            ) : (
-                                              <IconButton
-                                                size='small'
-                                                className='actions-container'
-                                                onClick={() => handleDeleteTransition(transition.fromStatusId, toStatus.id)}
-                                                sx={{
-                                                  color: 'text.secondary',
-                                                  '&:hover': { color: 'error.main' },
-                                                }}
-                                              >
-                                                <SvgIcon sx={{ fontSize: '16px' }}>
-                                                  <FontAwesomeIcon icon={faTrash} />
-                                                </SvgIcon>
-                                              </IconButton>
-                                            )}
+                                          {/* Individual Transitions */}
+                                          <Stack spacing={1}>
+                                            {toStatuses.map(toStatus => {
+                                              const transitionKey = `${transition.fromStatusId}-${toStatus.id}`;
+                                              const isDeleted = deletedTransitions.has(transitionKey);
+
+                                              return (
+                                                <Card
+                                                  key={`${transition.fromStatusId}-${toStatus.id}`}
+                                                  variant='outlined'
+                                                  sx={{
+                                                    p: 2,
+                                                    opacity: isDeleted ? 0.5 : 1,
+                                                    backgroundColor: isDeleted ? 'grey.100' : 'transparent',
+                                                    borderColor: isDeleted ? 'grey.300' : 'divider',
+                                                    '& .actions-container': {
+                                                      opacity: 0,
+                                                      transition: 'opacity 0.2s ease-in-out',
+                                                    },
+                                                    '&:hover': {
+                                                      '& .actions-container': {
+                                                        opacity: 1,
+                                                      },
+                                                    },
+                                                  }}
+                                                >
+                                                  <Stack direction='row' alignItems='center' justifyContent='space-between'>
+                                                    <Stack direction='row' alignItems='center' spacing={2}>
+                                                      <Box
+                                                        sx={{
+                                                          width: 8,
+                                                          height: 8,
+                                                          borderRadius: '50%',
+                                                          backgroundColor: fromStatus?.color || '#9E9E9E',
+                                                        }}
+                                                      />
+                                                      <Typography
+                                                        variant='body2'
+                                                        sx={{
+                                                          fontWeight: 500,
+                                                          fontSize: '1rem',
+                                                          marginLeft: '8px !important',
+                                                        }}
+                                                      >
+                                                        {fromStatus?.statusName}
+                                                      </Typography>
+                                                      <SvgIcon
+                                                        sx={{
+                                                          fontSize: '16px',
+                                                          color: 'text.secondary',
+                                                        }}
+                                                      >
+                                                        <FontAwesomeIcon icon={faArrowRight} />
+                                                      </SvgIcon>
+                                                      <Box
+                                                        sx={{
+                                                          width: 8,
+                                                          height: 8,
+                                                          borderRadius: '50%',
+                                                          backgroundColor: toStatus?.color || '#9E9E9E',
+                                                        }}
+                                                      />
+                                                      <Typography
+                                                        variant='body2'
+                                                        sx={{
+                                                          fontWeight: 500,
+                                                          fontSize: '1rem',
+                                                          marginLeft: '8px !important',
+                                                        }}
+                                                      >
+                                                        {toStatus?.statusName}
+                                                      </Typography>
+                                                    </Stack>
+
+                                                    <Stack direction='row' alignItems='center' spacing={1}>
+                                                      {isDeleted ? (
+                                                        <Button
+                                                          size='small'
+                                                          variant='outlined'
+                                                          color='primary'
+                                                          onClick={() => handleUndoDelete(transition.fromStatusId, toStatus.id)}
+                                                          sx={{ fontSize: '12px', minWidth: 'auto', px: 1 }}
+                                                        >
+                                                          Undo
+                                                        </Button>
+                                                      ) : (
+                                                        <IconButton
+                                                          size='small'
+                                                          className='actions-container'
+                                                          onClick={() => handleDeleteTransition(transition.fromStatusId, toStatus.id)}
+                                                          sx={{
+                                                            color: 'text.secondary',
+                                                            '&:hover': { color: 'error.main' },
+                                                          }}
+                                                        >
+                                                          <SvgIcon sx={{ fontSize: '16px' }}>
+                                                            <FontAwesomeIcon icon={faTrash} />
+                                                          </SvgIcon>
+                                                        </IconButton>
+                                                      )}
+                                                    </Stack>
+                                                  </Stack>
+                                                </Card>
+                                              );
+                                            })}
                                           </Stack>
-                                        </Stack>
-                                      </Card>
+                                        </Box>
                                       );
                                     })}
                                   </Stack>
-                                </Box>
-                                );
-                              })}
-                            </Stack>
-                          )}
+                                )}
 
-                          {pageViews === 'graph' && (
-                            <Stack direction='column' alignItems='center' justifyContent='center' spacing={2}>
-                              <Typography variant='h6' color='text.secondary'>
-                                Graph View - Coming Soon
-                              </Typography>
-                            </Stack>
-                          )}
-                        </CardContent>
-                      </Card>
-                    </Stack>
-                  )}
-                </CardContent>
-              )}
-            </Card>
-          </Grid>
-        </Grid>
-      </Scrollbar>
-      {(values.transitions.length > 0 || deletedTransitions.size > 0 || dirty) && (
-        <Grid container spacing={0} mt={'16px !important'}>
-          <Grid
-            xl={12}
-            md={12}
-            sx={{
-              margin: '0 auto',
-            }}
-          >
-            <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
-              <Button
-                variant='text'
-                color='inherit'
-                onClick={() => {
-                  router.push(paths.dashboard.ticketTypes.index);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant='contained'
-                color='primary'
-                type='submit'
-                disabled={(!dirty && deletedTransitions.size === 0) || isSubmitting || saving}
-              >
-                {saving ? 'Saving...' : 'Save'}
-              </Button>
-            </Stack>
-          </Grid>
-        </Grid>
-      )}
+                                {pageViews === 'graph' && (
+                                  <Stack direction='column' alignItems='center' justifyContent='center' spacing={2}>
+                                    <Typography variant='h6' color='text.secondary'>
+                                      Graph View - Coming Soon
+                                    </Typography>
+                                  </Stack>
+                                )}
+                              </CardContent>
+                            </Card>
+                          </Stack>
+                        )}
+                      </CardContent>
+                    )}
+                  </Card>
+                </Grid>
+              </Grid>
+            </Scrollbar>
+            {(values.transitions.length > 0 || deletedTransitions.size > 0 || dirty) && (
+              <Grid container spacing={0} mt={'16px !important'}>
+                <Grid
+                  xl={12}
+                  md={12}
+                  sx={{
+                    margin: '0 auto',
+                  }}
+                >
+                  <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
+                    <Button
+                      variant='text'
+                      color='inherit'
+                      onClick={() => {
+                        router.push(paths.dashboard.ticketTypes.index);
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      variant='contained'
+                      color='primary'
+                      type='submit'
+                      disabled={(!dirty && deletedTransitions.size === 0) || isSubmitting || saving}
+                    >
+                      {saving ? 'Saving...' : 'Save'}
+                    </Button>
+                  </Stack>
+                </Grid>
+              </Grid>
+            )}
           </Form>
 
           <CustomDrawer
-      isOpen={drawerOpen}
-      onClose={handleCloseDrawer}
-      title='Add Status Transitions'
-      subTitle='Add Field'
-      titleColor='text.primary'
-      subTitleVariant='subtitle1'
-      subTitleColor='text.secondary'
-      hideBackDrop={true}
-      commentStyle={true}
-      selectableBackground={true}
-      drawerWidth={'450px'}
-      content={
-        <Stack gap={2}>
-          <Scrollbar
-            sx={{
-              height: 'calc(100vh - 206px)',
-              overflowX: 'hidden',
-            }}
-            autoHide={true}
-          >
-            <Stack spacing={2} sx={{ mt: '8px', px: '2px' }}>
-              {/* From Status */}
-              <FormControl fullWidth>
-                <InputLabel>From Status</InputLabel>
-                <Select value={transitionForm.fromStatus} onChange={e => handleFormChange('fromStatus', e.target.value)} label='From Status'>
-                  {statusesData?.categories.flatMap(category => category.statuses || []).map(status => (
-                    <MenuItem key={status.id} value={status.id}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Box
-                          sx={{
-                            width: 12,
-                            height: 12,
-                            borderRadius: '50%',
-                            backgroundColor: status.color || '#9E9E9E',
-                          }}
-                        />
-                        {status.statusName}
-                      </Box>
-                    </MenuItem>
-                  ))}
-                </Select>
-                <FormHelperText>Choose the starting status for the transition</FormHelperText>
-              </FormControl>
-
-              {/* Can Transition To */}
-              {areAllTransitionsAdded(values) ? (
-                <Box
+            isOpen={drawerOpen}
+            onClose={handleCloseDrawer}
+            title='Add Status Transitions'
+            subTitle='Add Field'
+            titleColor='text.primary'
+            subTitleVariant='subtitle1'
+            subTitleColor='text.secondary'
+            hideBackDrop={true}
+            commentStyle={true}
+            selectableBackground={true}
+            drawerWidth={'450px'}
+            content={
+              <Stack gap={2}>
+                <Scrollbar
                   sx={{
-                    border: '1px solid',
-                    borderColor: 'grey.300',
-                    borderRadius: 1,
-                    p: 2,
-                    backgroundColor: 'grey.50',
-                    textAlign: 'center',
-                    color: 'text.secondary',
-                    minHeight: '56px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
+                    height: 'calc(100vh - 206px)',
+                    overflowX: 'hidden',
                   }}
+                  autoHide={true}
                 >
-                  <Typography variant='body2'>
-                    All possible transitions from "{statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === transitionForm.fromStatus)?.statusName}" have already been added.
-                  </Typography>
-                </Box>
-              ) : (
-                <FormControl fullWidth>
-                  <InputLabel>Can Transition To (select multiple)</InputLabel>
-                  <Select
-                    multiple
-                    value={transitionForm.toStatuses}
-                    onChange={e => handleFormChange('toStatuses', e.target.value)}
-                    input={<OutlinedInput label='Can Transition To (select multiple)' />}
-                    disabled={!transitionForm.fromStatus}
-                    renderValue={selected => (
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                        {selected.map(value => {
-                          // Find the status from all available statuses in the API response
-                          const allStatuses = statusesData?.categories.flatMap(category => category.statuses || []) || [];
-                          const status = allStatuses.find(s => s.id === value);
-                          return (
-                            <Chip
-                              key={value}
-                              label={status?.statusName}
-                              size='small'
-                              sx={{
-                                backgroundColor: 'white',
-                                border: '1px solid transparent',
-                                borderColor: status?.color || 'grey.300',
-                                color: status?.color || 'grey.300',
-                                '& .MuiChip-label': {
-                                  color: status?.color || 'grey.300',
-                                },
-                              }}
-                            />
-                          );
-                        })}
-                      </Box>
-                    )}
-                  >
-                    {getAvailableToStatuses(values).map(status => (
-                      <MenuItem key={status.id} value={status.id}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
-                          <Box
-                            sx={{
-                              width: 12,
-                              height: 12,
-                              borderRadius: '50%',
-                              backgroundColor: status.color || '#9E9E9E',
-                            }}
-                          />
-                          <ListItemText primary={status.statusName} />
-                          {transitionForm.toStatuses.includes(status.id) && (
-                            <SvgIcon sx={{ color: 'primary.main', ml: 'auto', fontSize: '16px' }}>
-                              <FontAwesomeIcon icon={faCheck} />
-                            </SvgIcon>
-                          )}
-                        </Box>
-                      </MenuItem>
-                    ))}
-                  </Select>
+                  <Stack spacing={2} sx={{ mt: '8px', px: '2px' }}>
+                    {/* From Status */}
+                    <FormControl fullWidth>
+                      <InputLabel>From Status</InputLabel>
+                      <Select value={transitionForm.fromStatus} onChange={e => handleFormChange('fromStatus', e.target.value)} label='From Status'>
+                        {statusesData?.categories.flatMap(category => category.statuses || []).map(status => (
+                          <MenuItem key={status.id} value={status.id}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <Box
+                                sx={{
+                                  width: 12,
+                                  height: 12,
+                                  borderRadius: '50%',
+                                  backgroundColor: status.color || '#9E9E9E',
+                                }}
+                              />
+                              {status.statusName}
+                            </Box>
+                          </MenuItem>
+                        ))}
+                      </Select>
+                      <FormHelperText>Choose the starting status for the transition</FormHelperText>
+                    </FormControl>
 
-                  <FormHelperText>
-                    {!transitionForm.fromStatus
-                      ? 'Please select a "From Status" first'
-                      : areAllTransitionsAdded(values)
-                      ? 'Select one or more destination statuses'
-                      : `${transitionForm.toStatuses.length} status${transitionForm.toStatuses.length !== 1 ? 'es' : ''} selected`}
-                  </FormHelperText>
-                </FormControl>
-              )}
-            </Stack>
-          </Scrollbar>
-          <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
-            <Button onClick={handleCloseDrawer} variant='outlined'>
-              Cancel
-            </Button>
-            <Button
-              variant='contained'
-              onClick={() => handleAddTransitions(setFieldValue, values)}
-              disabled={!transitionForm.fromStatus || transitionForm.toStatuses.length === 0 || areAllTransitionsAdded(values) || creatingTransition}
-            >
-              {creatingTransition ? 'Adding...' : 'Add'}
-            </Button>
-          </Stack>
-        </Stack>
-      }
-    />
+                    {/* Can Transition To */}
+                    {areAllTransitionsAdded(values) ? (
+                      <Box
+                        sx={{
+                          border: '1px solid',
+                          borderColor: 'grey.300',
+                          borderRadius: 1,
+                          p: 2,
+                          backgroundColor: 'grey.50',
+                          textAlign: 'center',
+                          color: 'text.secondary',
+                          minHeight: '56px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Typography variant='body2'>
+                          All possible transitions from "{statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === transitionForm.fromStatus)?.statusName}" have already been added.
+                        </Typography>
+                      </Box>
+                    ) : (
+                      <FormControl fullWidth ref={toStatusesFieldRef}>
+                        <InputLabel>Can Transition To (select multiple)</InputLabel>
+                        <Select
+                          multiple
+                          value={transitionForm.toStatuses}
+                          onChange={e => handleFormChange('toStatuses', e.target.value)}
+                          input={<OutlinedInput label='Can Transition To (select multiple)' />}
+                          disabled={!transitionForm.fromStatus}
+                          MenuProps={{
+                            PaperProps: {
+                              sx: {
+                                width: toStatusesFieldRef.current?.clientWidth,
+                                maxWidth: toStatusesFieldRef.current?.clientWidth,
+                              },
+                            },
+                          }}
+                          renderValue={selected => (
+                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                              {selected.map(value => {
+                                // Find the status from all available statuses in the API response
+                                const allStatuses = statusesData?.categories.flatMap(category => category.statuses || []) || [];
+                                const status = allStatuses.find(s => s.id === value);
+                                return (
+                                  <Chip
+                                    key={value}
+                                    label={status?.statusName}
+                                    size='small'
+                                    sx={{
+                                      backgroundColor: 'white',
+                                      border: '1px solid transparent',
+                                      borderColor: status?.color || 'grey.300',
+                                      color: status?.color || 'grey.300',
+                                      '& .MuiChip-label': {
+                                        color: status?.color || 'grey.300',
+                                      },
+                                    }}
+                                  />
+                                );
+                              })}
+                            </Box>
+                          )}
+                        >
+                          {getAvailableToStatuses(values).map(status => (
+                            <MenuItem key={status.id} value={status.id}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
+                                <Box
+                                  sx={{
+                                    width: 12,
+                                    height: 12,
+                                    borderRadius: '50%',
+                                    backgroundColor: status.color || '#9E9E9E',
+                                  }}
+                                />
+                                <ListItemText primary={status.statusName} />
+                                {transitionForm.toStatuses.includes(status.id) && (
+                                  <SvgIcon sx={{ color: 'primary.main', ml: 'auto', fontSize: '16px' }}>
+                                    <FontAwesomeIcon icon={faCheck} />
+                                  </SvgIcon>
+                                )}
+                              </Box>
+                            </MenuItem>
+                          ))}
+                        </Select>
+
+                        <FormHelperText>
+                          {!transitionForm.fromStatus
+                            ? 'Please select a "From Status" first'
+                            : areAllTransitionsAdded(values)
+                              ? 'Select one or more destination statuses'
+                              : `${transitionForm.toStatuses.length} status${transitionForm.toStatuses.length !== 1 ? 'es' : ''} selected`}
+                        </FormHelperText>
+                      </FormControl>
+                    )}
+
+                    <FormControl fullWidth ref={rolesFieldRef}>
+                      <InputLabel>Roles (select multiple)</InputLabel>
+                      <Select
+                        multiple
+                        value={transitionForm.allowedRoles}
+                        onChange={e => handleFormChange('allowedRoles', e.target.value)}
+                        input={<OutlinedInput label='Roles (select multiple)' />}
+                        MenuProps={{
+                          PaperProps: {
+                            sx: {
+                              width: rolesFieldRef.current?.clientWidth,
+                              maxWidth: rolesFieldRef.current?.clientWidth,
+                            },
+                          },
+                        }}
+                        renderValue={selected => (
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                            {selected.map(value => {
+                              const role = roles.find(item => item.id === value);
+                              return <Chip key={value} label={role?.name ?? value} size='small' />;
+                            })}
+                          </Box>
+                        )}
+                      >
+                        {roles.map(role => (
+                          <MenuItem key={role.id} value={role.id}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
+                              <ListItemText primary={role.name} />
+                              {transitionForm.allowedRoles.includes(role.id) && (
+                                <SvgIcon sx={{ color: 'primary.main', ml: 'auto', fontSize: '16px' }}>
+                                  <FontAwesomeIcon icon={faCheck} />
+                                </SvgIcon>
+                              )}
+                            </Box>
+                          </MenuItem>
+                        ))}
+                      </Select>
+                      <FormHelperText>
+                        {transitionForm.allowedRoles.length > 0
+                          ? `${transitionForm.allowedRoles.length} role${transitionForm.allowedRoles.length !== 1 ? 's' : ''} selected`
+                          : 'Choose which roles can perform this transition'}
+                      </FormHelperText>
+                    </FormControl>
+                  </Stack>
+                </Scrollbar>
+                <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
+                  <Button onClick={handleCloseDrawer} variant='outlined'>
+                    Cancel
+                  </Button>
+                  <Button
+                    variant='contained'
+                    onClick={() => handleAddTransitions(setFieldValue, values)}
+                    disabled={!transitionForm.fromStatus || transitionForm.toStatuses.length === 0 || areAllTransitionsAdded(values) || creatingTransition}
+                  >
+                    {creatingTransition ? 'Adding...' : 'Add'}
+                  </Button>
+                </Stack>
+              </Stack>
+            }
+          />
         </>
       )}
     </Formik>
