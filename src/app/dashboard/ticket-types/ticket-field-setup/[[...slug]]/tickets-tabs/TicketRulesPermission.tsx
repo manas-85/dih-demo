@@ -24,6 +24,7 @@ import Typography from '@mui/material/Typography';
 import Grid from '@mui/material/Unstable_Grid2';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
+import type { Theme } from '@mui/material/styles';
 import type { GridColDef } from '@mui/x-data-grid';
 import type { GridDensity } from '@mui/x-data-grid';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
@@ -229,7 +230,7 @@ const GRID_WRAPPER_SX = { margin: '0 auto' };
 const CARD_SX = { mt: '16px !important' };
 const EMPTY_STATE_CARD_SX = { borderRadius: 2, mt: 2, height: 'calc(100vh - 176px)', display: 'flex', alignItems: 'center', justifyContent: 'center' };
 const AUTOCOMPLETE_SX = { '& .MuiFilledInput-root': { paddingBottom: '12px !important', paddingTop: '12px !important' } };
-const DRAWER_FOOTER_SX = { mt: 'auto', pt: 1.5, borderTop: (theme: any) => `1px solid ${theme.palette.divider}` };
+const DRAWER_FOOTER_SX = { mt: 'auto', pt: 1.5, borderTop: (theme: Theme) => `1px solid ${theme.palette.divider}` };
 
 // Mapping: UI permission field ↔ API permission type
 // "view" is not user-toggled and is derived from accessScope
@@ -303,6 +304,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
   const [activeRoleId, setActiveRoleId] = useState<string | null>(null);
   const [actionsAnchorEl, setActionsAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedActionRoleId, setSelectedActionRoleId] = useState<string | null>(null);
+  const [selectedActionRoleName, setSelectedActionRoleName] = useState<string>('');
   const [draftRole, setDraftRole] = useState<RoleRule | null>(null);
   const [isPublishConfirmOpen, setIsPublishConfirmOpen] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
@@ -598,9 +600,10 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
 
   const isActionsMenuOpen = Boolean(actionsAnchorEl);
 
-  const handleActionsMenuOpen = useCallback((event: MouseEvent<HTMLElement>, roleId: string) => {
+  const handleActionsMenuOpen = useCallback((event: MouseEvent<HTMLElement>, roleId: string, roleName: string) => {
     setActionsAnchorEl(event.currentTarget);
     setSelectedActionRoleId(roleId);
+    setSelectedActionRoleName(roleName);
     // Keep the row visually highlighted while actions menu is open
     const row = (event.currentTarget as HTMLElement).closest<HTMLElement>('.MuiDataGrid-row');
     if (row) {
@@ -616,6 +619,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
     }
     setActionsAnchorEl(null);
     setSelectedActionRoleId(null);
+    setSelectedActionRoleName('');
   }, []);
 
   const handleDeleteRule = async (roleId: string) => {
@@ -904,7 +908,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
             {loading ? (
               <Skeleton animation='wave' variant='rounded' height={30} width={30} />
             ) : (
-              <IconButton aria-label='project-menu' sx={{ width: '34px' }} onClick={event => handleActionsMenuOpen(event, params.row.roleId)}>
+              <IconButton aria-label='project-menu' sx={{ width: '34px' }} onClick={event => handleActionsMenuOpen(event, params.row.roleId, params.row.roleName)}>
                 <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
               </IconButton>
             )}
@@ -953,6 +957,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                     getRowId={row => row.roleId}
                     columns={ruleColumns}
                     density={density}
+                    loading={isLoadingRules || isLoadingRoles}
                     sx={dataGridSx}
                     onDensityChange={setDensity}
                     pagination
@@ -1186,9 +1191,8 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         <MenuItem
           onClick={() => {
             if (selectedActionRoleId) {
-              const roleName = gridRows.find(r => r.roleId === selectedActionRoleId)?.roleName ?? '';
               setDeleteTargetRoleId(selectedActionRoleId);
-              setDeleteTargetRoleName(roleName);
+              setDeleteTargetRoleName(selectedActionRoleName);
               setIsDeleteConfirmOpen(true);
             }
             handleActionsMenuClose();
