@@ -1,9 +1,24 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
-import { Box, IconButton, InputBase, alpha, type Theme } from '@mui/material';
+import {
+  Box,
+  IconButton,
+  InputBase,
+  Tooltip,
+  Chip,
+  alpha,
+  type Theme,
+} from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUp, faStop } from '@fortawesome/pro-regular-svg-icons';
+import {
+  faArrowUp,
+  faStop,
+  faRobot,
+  faSitemap,
+} from '@fortawesome/pro-regular-svg-icons';
+import type { IconProp } from '@fortawesome/fontawesome-svg-core';
+import type { ExecutionMode } from '../types/orchestrator';
 
 interface PromptInputProps {
   onSubmit: (text: string) => void;
@@ -11,6 +26,12 @@ interface PromptInputProps {
   isStreaming: boolean;
   disabled?: boolean;
   theme: Theme;
+  /** Current execution mode — hides the toggle if omitted. */
+  executionMode?: ExecutionMode;
+  /** Switch the execution mode. */
+  onExecutionModeChange?: (mode: ExecutionMode) => void;
+  /** Disable the execution-mode toggle (e.g. mid-batch). */
+  executionModeLocked?: boolean;
 }
 
 const PromptInput: React.FC<PromptInputProps> = ({
@@ -19,6 +40,9 @@ const PromptInput: React.FC<PromptInputProps> = ({
   isStreaming,
   disabled,
   theme,
+  executionMode,
+  onExecutionModeChange,
+  executionModeLocked,
 }) => {
   const [value, setValue] = useState('');
 
@@ -38,6 +62,9 @@ const PromptInput: React.FC<PromptInputProps> = ({
     },
     [handleSubmit],
   );
+
+  const showModeToggle = executionMode && onExecutionModeChange;
+  const isOrchestrate = executionMode === 'orchestrate';
 
   return (
     <Box
@@ -79,6 +106,54 @@ const PromptInput: React.FC<PromptInputProps> = ({
           },
         }}
       />
+
+      {showModeToggle && (
+        <Tooltip
+          title={
+            isOrchestrate
+              ? 'Orchestrate — plan then execute. Click to switch to Copilot.'
+              : 'Copilot — confirm each action. Click to switch to Orchestrate.'
+          }
+        >
+          <Chip
+            size="small"
+            icon={
+              <FontAwesomeIcon
+                icon={(isOrchestrate ? faSitemap : faRobot) as IconProp}
+                style={{ fontSize: 12 }}
+              />
+            }
+            label={isOrchestrate ? 'Orchestrate' : 'Copilot'}
+            onClick={
+              executionModeLocked
+                ? undefined
+                : () =>
+                    onExecutionModeChange!(isOrchestrate ? 'copilot' : 'orchestrate')
+            }
+            sx={{
+              height: 30,
+              px: 0.5,
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: executionModeLocked ? 'not-allowed' : 'pointer',
+              opacity: executionModeLocked ? 0.6 : 1,
+              background: alpha(
+                theme.palette.primary.main,
+                isOrchestrate ? 0.15 : 0.08,
+              ),
+              color: theme.palette.primary.main,
+              border: `1px solid ${alpha(
+                theme.palette.primary.main,
+                isOrchestrate ? 0.35 : 0.18,
+              )}`,
+              '& .MuiChip-icon': { color: theme.palette.primary.main, ml: 0.5 },
+              '&:hover': executionModeLocked
+                ? undefined
+                : { background: alpha(theme.palette.primary.main, 0.2) },
+            }}
+          />
+        </Tooltip>
+      )}
 
       {isStreaming ? (
         <IconButton

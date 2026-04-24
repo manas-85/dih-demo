@@ -3,13 +3,33 @@
 import React, { useRef, useEffect, useCallback, useState, useImperativeHandle } from 'react';
 import { Box, Typography, Button, alpha, useTheme, useMediaQuery } from '@mui/material';
 import { useOrchestratorChat } from '../hooks/use-orchestrator-chat';
-import type { ChatMessage, ChatMode } from '../types/orchestrator';
+import {
+  useChatHistoryList,
+  useOpenChat,
+  useRenameChat,
+  useDeleteChat,
+  useInvalidateChatHistory,
+} from '../hooks/use-chat-history';
+import type { ChatMessage, ChatMode, ExecutionMode } from '../types/orchestrator';
+import type { ChatHistoryMessage } from '@/app/api/orchestrator';
 import PromptInput from './prompt-input';
 import LandingHero from './landing-hero';
 import UserBubble from './user-bubble';
 import AssistantBubble from './assistant-bubble';
 import ChatToolbar from './chat-toolbar';
 import RecentConversationsPanel from './recent-conversations-panel';
+import OrchestratorContextPanel from './orchestrator-context-panel';
+
+// Map backend history message → UI ChatMessage.
+function historyToChatMessage(m: ChatHistoryMessage): ChatMessage {
+  const role: ChatMessage['role'] = m.role === 'user' ? 'user' : 'assistant';
+  return {
+    id: m.id,
+    role,
+    content: m.content,
+    timestamp: new Date(m.created_at),
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Props
@@ -29,12 +49,32 @@ export interface OrchestratorChatProps {
   initialMode?: ChatMode;
   /** Lock the mode — hides the mode toggle chip. */
   lockMode?: boolean;
+  /** Initial execution mode. Default: 'copilot'. */
+  initialExecutionMode?: ExecutionMode;
+  /** Hide the copilot/orchestrate toggle next to the send button. Default: false. */
+  hideExecutionModeToggle?: boolean;
   /** Show the ChatToolbar (quota, mode, new-conversation, history). Default: true. */
   showToolbar?: boolean;
   /** Enable the history side panel and toggle button. Default: true. */
   showHistory?: boolean;
   /** Show the LandingHero when no messages exist. Default: true. */
   showLandingHero?: boolean;
+  /** Show the orchestrator plan/todo context panel. Default: true. */
+  showContextPanel?: boolean;
+  /** Context panel header title. Default: "Context". */
+  contextPanelTitle?: string;
+  /** Caller-supplied content rendered at the top of the context panel body. */
+  contextPanelExtra?: React.ReactNode;
+  /** Heading shown above `contextPanelExtra`. */
+  contextPanelExtraTitle?: string;
+  /** Hide the live plan (todo_update) section inside the context panel. */
+  hideContextPanelTodos?: boolean;
+  /** Controlled open state for the context panel. If omitted, managed internally. */
+  contextPanelOpen?: boolean;
+  /** Called when the panel open state should change (toggle button click). */
+  onContextPanelOpenChange?: (open: boolean) => void;
+  /** Initial open state when uncontrolled. Default: false. */
+  defaultContextPanelOpen?: boolean;
   /** Seed an assistant greeting that appears immediately on mount. */
   initialAssistantMessage?: string;
   /** Action buttons shown below the initial assistant message. Clicking sends the value as a user message. */
@@ -64,9 +104,19 @@ export interface OrchestratorChatProps {
 const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   initialMode = 'chat',
   lockMode = false,
+  initialExecutionMode = 'copilot',
+  hideExecutionModeToggle = false,
   showToolbar = true,
   showHistory = true,
   showLandingHero = true,
+  showContextPanel = true,
+  contextPanelTitle,
+  contextPanelExtra,
+  contextPanelExtraTitle,
+  hideContextPanelTodos = false,
+  contextPanelOpen,
+  onContextPanelOpenChange,
+  defaultContextPanelOpen = false,
   initialAssistantMessage,
   initialActions,
   beforeInput,
@@ -94,14 +144,24 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     conversationBusy,
     mode,
     setMode,
+    executionMode,
+    setExecutionMode,
+    todos,
     sendMessage,
     stopStreaming,
     confirmAction,
     declineAction,
+    confirmPlan,
+    cancelPlan,
     selectDisambiguation,
     resetConversation,
     loadChat,
-  } = useOrchestratorChat({ initialMode, initialAssistantMessage, onToolResult });
+  } = useOrchestratorChat({
+    initialMode,
+    initialExecutionMode,
+    initialAssistantMessage,
+    onToolResult,
+  });
 
   // ---- Expose sendMessage to parent via ref ---------------------------------
   useImperativeHandle(chatRef, () => ({ sendMessage }), [sendMessage]);
@@ -129,44 +189,76 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
 
   // ---- History state (only when showHistory is true) ----------------------
 
-  const [historySessions, setHistorySessions] = useState<
-    Array<{ id: string; title: string; age: string }>
-  >([]);
-  const sessionSnapshotsRef = useRef<Record<string, ChatMessage[]>>({});
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const toggleHistory = useCallback(() => {
     setHistoryOpen((prev) => !prev);
   }, []);
 
-  const deleteSession = useCallback((id: string) => {
-    setHistorySessions((prev) => prev.filter((s) => s.id !== id));
-    delete sessionSnapshotsRef.current[id];
-  }, []);
+  // ---- Context panel open state (supports controlled + uncontrolled) ------
 
-  // Track completed conversations in history
+  const [uncontrolledPanelOpen, setUncontrolledPanelOpen] = useState(defaultContextPanelOpen);
+  const isPanelControlled = contextPanelOpen !== undefined;
+  const panelOpen = isPanelControlled ? contextPanelOpen! : uncontrolledPanelOpen;
+
+  const toggleContextPanel = useCallback(() => {
+    const next = !panelOpen;
+    if (isPanelControlled) {
+      onContextPanelOpenChange?.(next);
+    } else {
+      setUncontrolledPanelOpen(next);
+      onContextPanelOpenChange?.(next);
+    }
+  }, [panelOpen, isPanelControlled, onContextPanelOpenChange]);
+
+  const historyQuery = useChatHistoryList(showHistory);
+  const openChatMutation = useOpenChat();
+  const renameMutation = useRenameChat();
+  const deleteMutation = useDeleteChat();
+  const invalidateHistory = useInvalidateChatHistory();
+
+  const historySessions = historyQuery.data?.sessions ?? [];
+
+  // Refetch history when the active conversation id changes or streaming ends
+  // (the backend saves after the SSE `done` event, fire-and-forget).
+  const lastRefetchedIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (!showHistory) return;
-    if (!conversationId || isStreaming || messages.length === 0) return;
-    const title =
-      messages.find((m) => m.role === 'user')?.content.slice(0, 60) ?? 'Conversation';
-    setHistorySessions((prev) => {
-      if (prev.some((s) => s.id === conversationId)) return prev;
-      return [{ id: conversationId, title, age: 'just now' }, ...prev];
-    });
-    sessionSnapshotsRef.current[conversationId] = messages;
+    if (isStreaming) return;
+    if (!conversationId) return;
+    if (lastRefetchedIdRef.current === conversationId && historyQuery.dataUpdatedAt > 0) return;
+    lastRefetchedIdRef.current = conversationId;
+    // Small delay gives backend time to persist
+    const t = setTimeout(() => invalidateHistory(), 800);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId, isStreaming, showHistory]);
 
-  const handleSessionClick = useCallback(
-    (sessionId: string) => {
-      const snapshot = sessionSnapshotsRef.current[sessionId];
-      if (snapshot) {
-        loadChat(snapshot);
-        setHistoryOpen(false);
-      }
+  const deleteSession = useCallback(
+    (threadId: string) => {
+      deleteMutation.mutate(threadId);
     },
-    [loadChat],
+    [deleteMutation],
+  );
+
+  const renameSession = useCallback(
+    async (threadId: string, title: string) => {
+      await renameMutation.mutateAsync({ threadId, title });
+    },
+    [renameMutation],
+  );
+
+  const handleSessionClick = useCallback(
+    (threadId: string) => {
+      openChatMutation.mutate(threadId, {
+        onSuccess: (detail) => {
+          const chatMessages = detail.messages.map(historyToChatMessage);
+          loadChat(chatMessages, detail.thread_id);
+          setHistoryOpen(false);
+        },
+      });
+    },
+    [loadChat, openChatMutation],
   );
 
   // ---- Auto-scroll --------------------------------------------------------
@@ -266,6 +358,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
             hideModeToggle={lockMode}
             hideHistory={!showHistory}
             onClose={onClose}
+            onToggleContextPanel={showContextPanel ? toggleContextPanel : undefined}
+            isContextPanelOpen={panelOpen}
           />
         )}
 
@@ -416,20 +510,51 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 isStreaming={isStreaming}
                 disabled={isStreaming || rateLimitRetryAfter > 0}
                 theme={theme}
+                executionMode={hideExecutionModeToggle ? undefined : executionMode}
+                onExecutionModeChange={
+                  hideExecutionModeToggle ? undefined : setExecutionMode
+                }
+                executionModeLocked={isStreaming}
               />
             </Box>
           </>
         )}
       </Box>
 
+      {/* Orchestrator context panel — generic container. Toggled by the
+          toolbar's sidebar button (or externally via contextPanelOpen prop).
+          Callers inject their domain UI via `contextPanelExtra`. */}
+      {showContextPanel && (
+        <OrchestratorContextPanel
+          open={panelOpen}
+          theme={theme}
+          todos={todos}
+          isStreaming={isStreaming}
+          onConfirmPlan={confirmPlan}
+          onCancelPlan={cancelPlan}
+          title={contextPanelTitle}
+          extraContent={contextPanelExtra}
+          extraContentTitle={contextPanelExtraTitle}
+          hideTodoSection={hideContextPanelTodos}
+        />
+      )}
+
       {/* Right-side recent conversations panel */}
       {showHistory && (
         <RecentConversationsPanel
           open={historyOpen}
           theme={theme}
-          historySessions={historySessions}
+          sessions={historySessions}
+          activeThreadId={conversationId}
+          isLoading={historyQuery.isLoading}
+          isOpeningThreadId={
+            openChatMutation.isPending ? (openChatMutation.variables ?? null) : null
+          }
+          error={historyQuery.error as Error | null}
           onClose={toggleHistory}
+          onRefresh={() => historyQuery.refetch()}
           onDeleteSession={deleteSession}
+          onRenameSession={renameSession}
           onSessionClick={handleSessionClick}
         />
       )}

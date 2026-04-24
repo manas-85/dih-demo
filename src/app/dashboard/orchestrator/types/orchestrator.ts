@@ -2,6 +2,32 @@
 
 export type ChatMode = 'chat' | 'wizard';
 
+// ---- Execution Mode (copilot vs orchestrate) ----
+
+export type ExecutionMode = 'copilot' | 'orchestrate';
+
+// ---- Todo update (orchestrate plan/history checklist) ----
+
+export type TodoStatus =
+  | 'pending'
+  | 'in_progress'
+  | 'completed'
+  | 'failed'
+  | 'cancelled';
+
+export interface TodoItem {
+  /** tool_call_id — stable per step, use as React key */
+  id: string;
+  content: string;
+  status: TodoStatus;
+  tool: string;
+  rule_type?: string | null;
+}
+
+export interface TodoUpdateEventData {
+  todos: TodoItem[];
+}
+
 // ---- SSE Event Payloads ----
 
 export interface TokenEventData {
@@ -148,11 +174,14 @@ export interface TokenRefreshEventData {
   refreshToken?: string | null;
 }
 
+export type InterruptType = 'confirmation' | null;
+
 export interface DoneEventData {
   conversation_id: string;
   requires_confirmation: boolean;
   messages_remaining: number;
   reply?: string | null;
+  interrupt_type?: InterruptType;
 }
 
 // ---- Chat Message ----
@@ -199,6 +228,7 @@ export type SSEEventType =
   | 'error'
   | 'token_refresh'
   | 'metadata'
+  | 'todo_update'
   | 'done';
 
 export type SSEEvent =
@@ -217,4 +247,5 @@ export type SSEEvent =
   | { event: 'error'; data: ErrorEventData }
   | { event: 'token_refresh'; data: TokenRefreshEventData }
   | { event: 'metadata'; data: MetadataEventData }
+  | { event: 'todo_update'; data: TodoUpdateEventData }
   | { event: 'done'; data: DoneEventData };
