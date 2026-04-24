@@ -10,7 +10,7 @@ import {
   useDeleteChat,
   useInvalidateChatHistory,
 } from '../hooks/use-chat-history';
-import type { ChatMessage, ChatMode, ExecutionMode } from '../types/orchestrator';
+import type { ChatMessage, ChatMode, ExecutionMode, TodoItem } from '../types/orchestrator';
 import type { ChatHistoryMessage } from '@/app/api/orchestrator';
 import PromptInput from './prompt-input';
 import LandingHero from './landing-hero';
@@ -95,6 +95,9 @@ export interface OrchestratorChatProps {
   onMessagesRemainingChange?: (remaining: number | null) => void;
   /** Called when any tool_result SSE event arrives. */
   onToolResult?: (toolName: string, content: string) => void;
+  /** Called with the latest `todo_update` todo list. Parent can mirror the
+   *  running plan into its own UI (e.g. a wizard step tracker). */
+  onTodosChange?: (todos: TodoItem[]) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -127,6 +130,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   background = 'transparent',
   onMessagesRemainingChange,
   onToolResult,
+  onTodosChange,
 }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -170,6 +174,11 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   useEffect(() => {
     onMessagesRemainingChange?.(messagesRemaining);
   }, [messagesRemaining, onMessagesRemainingChange]);
+
+  // ---- Mirror todos to parent (for wizard step tracker, etc.) -------------
+  useEffect(() => {
+    onTodosChange?.(todos);
+  }, [todos, onTodosChange]);
 
   // ---- Initial actions state -----------------------------------------------
 

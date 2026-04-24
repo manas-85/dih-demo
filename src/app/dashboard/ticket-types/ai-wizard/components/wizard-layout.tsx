@@ -13,9 +13,14 @@ import { faArrowRight } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { WIZARD_STEPS } from '../utils/wizard-data';
 import { useWizardStream } from '../hooks/use-wizard-stream';
+import {
+  mergePlanHistory,
+  type PlanHistoryItem,
+} from '../utils/workflow-stages';
 import WizardToolbar from './wizard-toolbar';
 import WizardStepsTracker from './wizard-steps-tracker';
 import OrchestratorChat, { type OrchestratorChatHandle } from '../../../orchestrator/components/orchestrator-chat';
+import type { TodoItem } from '../../../orchestrator/types/orchestrator';
 
 // ---------------------------------------------------------------------------
 // Reusable wizard layout
@@ -47,6 +52,16 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
   const [messagesRemaining, setMessagesRemaining] = useState<number | null>(null);
   const [ticketTypeReady, setTicketTypeReady] = useState(false);
   const chatRef = useRef<OrchestratorChatHandle>(null);
+
+  // Running plan history fed by orchestrator SSE `todo_update` events.
+  // Drives the step tracker's per-stage status (pending / active / done /
+  // skipped) using the same merge + derivation rules as the reference
+  // `frontend.html` (see utils/workflow-stages.ts).
+  const [planHistory, setPlanHistory] = useState<PlanHistoryItem[]>([]);
+
+  const handleTodosChange = useCallback((todos: TodoItem[]) => {
+    setPlanHistory((prev) => mergePlanHistory(todos, prev));
+  }, []);
 
   // Sub-step tracking (null when not inside a step with sub-steps)
   const [subStepState, setSubStepState] = useState<{
@@ -251,6 +266,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     setSubStepState(null);
     setChatInitiated(false);
     setTicketTypeReady(false);
+    setPlanHistory([]);
     resetAll();
     bumpChatResetKey();
     // Mark step 1 as complete immediately — the initial greeting + action
@@ -321,6 +337,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
               currentStep={currentStep}
               skippedSteps={skippedSteps}
               subStepState={subStepState}
+              planHistory={planHistory}
             />
           }
           initialAssistantMessage="Do you want to create a new ticket type or edit an existing one?"
@@ -331,6 +348,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           chatRef={chatRef}
           onUserInteract={(actionValue) => { setChatInitiated(true); if (!isMobile && actionValue === 'create') setPanelOpen(true); }}
           onMessagesRemainingChange={setMessagesRemaining}
+          onTodosChange={handleTodosChange}
           onToolResult={(toolName) => {
             if (toolName === 'admin_create_ticket_type' || toolName === 'admin_update_ticket_type') {
               setTicketTypeReady(true);
