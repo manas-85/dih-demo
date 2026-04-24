@@ -707,7 +707,7 @@ function validateDynamicFields(formState: TicketCreationFormState): ValidationRe
   }
 
   formState.ticketTypeConfiguration.configuredFields.forEach((field: ConfiguredField) => {
-    if (field.isRequired) {
+    if (field.isRequired && !field.isReadOnly) {
       // Special handling for Location fields
       if (field.defaultFieldId === DefaultFieldIds.Locations) {
         // Location fields use selectedLocationRows, not locationInputValue
