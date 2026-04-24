@@ -12,6 +12,9 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
+import BackspaceOutlinedIcon from '@mui/icons-material/BackspaceOutlined';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
+import CheckIcon from '@mui/icons-material/Check';
 import {
   Box,
   Button,
@@ -44,6 +47,18 @@ const formOptions = [
 
 const createOptions = ['Show/Hide Field', 'Update/Calculate Field', 'Error/Warning Text'] as const;
 type ConditionType = (typeof createOptions)[number];
+const variableOptions = [
+  { value: 'user-value', label: 'User Defined Value' },
+  { value: 'numerical', label: 'Numerical' },
+  { value: 'decimal', label: 'Decimal' },
+];
+const formulaOperatorOptions = ['(', ')', '%', '+', '-', '*', '/', '[', ']', '{', '}'];
+const formulaTokenLabels: Record<string, string> = {
+  'section-1': 'Section 1',
+  numerical: 'Numerical',
+  decimal: 'Decimal',
+};
+const showHideTargetFieldOptions = ['Field 1', 'Field 2', 'Field 3', 'Field 4', 'Field 5'];
 
 const getDoOptionsByConditionType = (type: ConditionType | undefined) => {
   if (type === 'Show/Hide Field') {
@@ -55,8 +70,8 @@ const getDoOptionsByConditionType = (type: ConditionType | undefined) => {
 
   if (type === 'Update/Calculate Field') {
     return [
-      { value: 'update-field', label: 'Update Field' },
-      { value: 'calculate-field', label: 'Calculate Field' },
+      { value: 'update-field', label: 'Copy Field Value' },
+      { value: 'calculate-field', label: 'Calculate Field Value' },
     ];
   }
 
@@ -66,16 +81,45 @@ const getDoOptionsByConditionType = (type: ConditionType | undefined) => {
   ];
 };
 
+const getValueOptionsByConditionType = (type: ConditionType | undefined) => {
+  if (type === 'Update/Calculate Field' || type === 'Error/Warning Text') {
+    return [
+      { value: 'user-value', label: 'User Defined Value' },
+      { value: 'section-1', label: 'Section 1' },
+      { value: 'numerical', label: 'Numerical' },
+      { value: 'decimal', label: 'Decimal' },
+      { value: 'formula', label: 'Formula' },
+    ];
+  }
+
+  return [
+    { value: 'high', label: 'High' },
+    { value: 'medium', label: 'Medium' },
+    { value: 'low', label: 'Low' },
+  ];
+};
+
 interface ConditionItem {
   id: string;
+  name: string;
   type: ConditionType;
   ifRules: Array<{
     ifField: string;
     stateField: string;
     valueField: string;
+    formulaTokens: string[];
+    userDefinedValues: Record<string, string>;
   }>;
   ifMatchType: 'any' | 'all';
   doField: string;
+  targetFields: string[];
+  fromField: string;
+  toField: string;
+  summaryField: string;
+  calculationFormulaTokens: string[];
+  calculationUserDefinedValues: Record<string, string>;
+  errorMessageText: string;
+  warningMessageText: string;
   isDisabled: boolean;
 }
 
@@ -91,26 +135,52 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
   const [conditionSearchQuery, setConditionSearchQuery] = useState('');
   const [isSummaryView, setIsSummaryView] = useState(false);
   const [draggedConditionId, setDraggedConditionId] = useState<string | null>(null);
+  const [conditionActionsAnchorEl, setConditionActionsAnchorEl] = useState<null | HTMLElement>(null);
+  const [conditionActionsId, setConditionActionsId] = useState<string | null>(null);
+  const [renamingConditionId, setRenamingConditionId] = useState<string | null>(null);
+  const [renameInputValue, setRenameInputValue] = useState('');
 
   const selectedFormName = useMemo(() => formOptions.find(form => form.id === selectedForm)?.name ?? 'Unknown Form', [selectedForm]);
   const hasConditions = conditions.length > 0;
   const activeCondition = useMemo(() => conditions.find(condition => condition.id === activeConditionId) ?? null, [conditions, activeConditionId]);
-  const filteredConditions = useMemo(() => {
+  const filteredSummaryConditions = useMemo(() => {
     const query = conditionSearchQuery.trim().toLowerCase();
     if (!query) return conditions;
-    return conditions.filter((condition, index) => `condition ${index + 1}`.toLowerCase().includes(query));
+    return conditions.filter((condition, index) => {
+      const searchableText = [
+        `condition ${index + 1}`,
+        condition.name,
+        condition.type,
+        condition.ifRules[0]?.ifField,
+        condition.ifRules[0]?.stateField,
+        condition.ifRules[0]?.valueField,
+        condition.doField,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return searchableText.includes(query);
+    });
   }, [conditions, conditionSearchQuery]);
   const isShowHideRule = activeCondition?.type === 'Show/Hide Field';
   const isUpdateCalculateRule = activeCondition?.type === 'Update/Calculate Field';
   const isErrorWarningRule = activeCondition?.type === 'Error/Warning Text';
   const activeDoOptions = getDoOptionsByConditionType(activeCondition?.type);
   const normalizedDoValue = activeDoOptions.some(option => option.value === activeCondition?.doField) ? (activeCondition?.doField ?? '') : '';
-  const createConditionItem = (type: ConditionType): ConditionItem => ({
+  const createConditionItem = (type: ConditionType, name: string): ConditionItem => ({
     id: `condition-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    name,
     type,
-    ifRules: [{ ifField: '', stateField: '', valueField: '' }],
+    ifRules: [{ ifField: '', stateField: '', valueField: '', formulaTokens: [], userDefinedValues: {} }],
     ifMatchType: 'any',
     doField: '',
+    targetFields: [],
+    fromField: '',
+    toField: '',
+    summaryField: '',
+    calculationFormulaTokens: [],
+    calculationUserDefinedValues: {},
+    errorMessageText: '',
+    warningMessageText: '',
     isDisabled: false,
   });
 
@@ -127,14 +197,17 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
   };
 
   const handleSelectRuleType = (option: ConditionType) => {
-    const nextCondition = createConditionItem(option);
+    const nextCondition = createConditionItem(option, `Condition ${conditions.length + 1}`);
     setConditions(prev => [...prev, nextCondition]);
     setActiveConditionId(nextCondition.id);
     setIsSummaryView(false);
     handleCloseMenu();
   };
 
-  const handleConditionFieldChange = (field: 'doField', value: string) => {
+  const handleConditionFieldChange = (
+    field: 'doField' | 'targetFields' | 'fromField' | 'toField' | 'summaryField' | 'errorMessageText' | 'warningMessageText',
+    value: string | string[]
+  ) => {
     if (!activeConditionId) return;
     setConditions(prev => prev.map(condition => (condition.id === activeConditionId ? { ...condition, [field]: value } : condition)));
   };
@@ -160,7 +233,7 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
         condition.id === activeConditionId
           ? {
               ...condition,
-              ifRules: [...condition.ifRules, { ifField: '', stateField: '', valueField: '' }],
+              ifRules: [...condition.ifRules, { ifField: '', stateField: '', valueField: '', formulaTokens: [], userDefinedValues: {} }],
             }
           : condition
       )
@@ -185,6 +258,174 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
     setConditions(prev => prev.map(condition => (condition.id === activeConditionId ? { ...condition, ifMatchType: value } : condition)));
   };
 
+  const handleAddFormulaToken = (ruleIndex: number, token: string) => {
+    if (!activeConditionId) return;
+    setConditions(prev =>
+      prev.map(condition =>
+        condition.id === activeConditionId
+          ? {
+              ...condition,
+              ifRules: condition.ifRules.map((rule, index) => {
+                if (index !== ruleIndex) return rule;
+                if (token === 'user-value') {
+                  const userValueToken = `user-value-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+                  return {
+                    ...rule,
+                    formulaTokens: [...rule.formulaTokens, userValueToken],
+                    userDefinedValues: {
+                      ...rule.userDefinedValues,
+                      [userValueToken]: '',
+                    },
+                  };
+                }
+                return { ...rule, formulaTokens: [...rule.formulaTokens, token] };
+              }),
+            }
+          : condition
+      )
+    );
+  };
+
+  const handleUserDefinedValueChange = (ruleIndex: number, token: string, value: string) => {
+    if (!activeConditionId) return;
+    setConditions(prev =>
+      prev.map(condition =>
+        condition.id === activeConditionId
+          ? {
+              ...condition,
+              ifRules: condition.ifRules.map((rule, index) =>
+                index === ruleIndex
+                  ? {
+                      ...rule,
+                      userDefinedValues: {
+                        ...rule.userDefinedValues,
+                        [token]: value,
+                      },
+                    }
+                  : rule
+              ),
+            }
+          : condition
+      )
+    );
+  };
+
+  const handleClearFormulaTokens = (ruleIndex: number) => {
+    if (!activeConditionId) return;
+    setConditions(prev =>
+      prev.map(condition =>
+        condition.id === activeConditionId
+          ? {
+              ...condition,
+              ifRules: condition.ifRules.map((rule, index) => (index === ruleIndex ? { ...rule, formulaTokens: [], userDefinedValues: {} } : rule)),
+            }
+          : condition
+      )
+    );
+  };
+
+  const handleBackspaceFormulaToken = (ruleIndex: number) => {
+    if (!activeConditionId) return;
+    setConditions(prev =>
+      prev.map(condition => {
+        if (condition.id !== activeConditionId) return condition;
+        return {
+          ...condition,
+          ifRules: condition.ifRules.map((rule, index) => {
+            if (index !== ruleIndex || rule.formulaTokens.length === 0) return rule;
+            const lastToken = rule.formulaTokens[rule.formulaTokens.length - 1];
+            const nextTokens = rule.formulaTokens.slice(0, -1);
+            if (!lastToken.startsWith('user-value-')) {
+              return { ...rule, formulaTokens: nextTokens };
+            }
+            const { [lastToken]: _removed, ...remainingValues } = rule.userDefinedValues;
+            return {
+              ...rule,
+              formulaTokens: nextTokens,
+              userDefinedValues: remainingValues,
+            };
+          }),
+        };
+      })
+    );
+  };
+
+  const handleAddConditionFormulaToken = (token: string) => {
+    if (!activeConditionId) return;
+    setConditions(prev =>
+      prev.map(condition => {
+        if (condition.id !== activeConditionId) return condition;
+        if (token === 'user-value') {
+          const userValueToken = `user-value-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          return {
+            ...condition,
+            calculationFormulaTokens: [...condition.calculationFormulaTokens, userValueToken],
+            calculationUserDefinedValues: {
+              ...condition.calculationUserDefinedValues,
+              [userValueToken]: '',
+            },
+          };
+        }
+        return {
+          ...condition,
+          calculationFormulaTokens: [...condition.calculationFormulaTokens, token],
+        };
+      })
+    );
+  };
+
+  const handleConditionUserDefinedValueChange = (token: string, value: string) => {
+    if (!activeConditionId) return;
+    setConditions(prev =>
+      prev.map(condition =>
+        condition.id === activeConditionId
+          ? {
+              ...condition,
+              calculationUserDefinedValues: {
+                ...condition.calculationUserDefinedValues,
+                [token]: value,
+              },
+            }
+          : condition
+      )
+    );
+  };
+
+  const handleBackspaceConditionFormulaToken = () => {
+    if (!activeConditionId) return;
+    setConditions(prev =>
+      prev.map(condition => {
+        if (condition.id !== activeConditionId || condition.calculationFormulaTokens.length === 0) return condition;
+        const lastToken = condition.calculationFormulaTokens[condition.calculationFormulaTokens.length - 1];
+        const nextTokens = condition.calculationFormulaTokens.slice(0, -1);
+        if (!lastToken.startsWith('user-value-')) {
+          return { ...condition, calculationFormulaTokens: nextTokens };
+        }
+        const { [lastToken]: _removed, ...remainingValues } = condition.calculationUserDefinedValues;
+        return {
+          ...condition,
+          calculationFormulaTokens: nextTokens,
+          calculationUserDefinedValues: remainingValues,
+        };
+      })
+    );
+  };
+
+  const handleClearConditionFormulaTokens = () => {
+    if (!activeConditionId) return;
+    setConditions(prev =>
+      prev.map(condition =>
+        condition.id === activeConditionId
+          ? {
+              ...condition,
+              calculationFormulaTokens: [],
+              calculationUserDefinedValues: {},
+            }
+          : condition
+      )
+    );
+  };
+
   const handleDeleteCondition = (conditionId: string) => {
     setConditions(prev => {
       const updated = prev.filter(condition => condition.id !== conditionId);
@@ -205,6 +446,7 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
       const cloned: ConditionItem = {
         ...source,
         id: `condition-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: `${source.name} Copy`,
         isDisabled: false,
       };
       return [...prev, cloned];
@@ -235,6 +477,47 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
 
     setDraggedConditionId(null);
   };
+
+  const handleOpenConditionActionsMenu = (event: React.MouseEvent<HTMLButtonElement>, conditionId: string) => {
+    setConditionActionsAnchorEl(event.currentTarget);
+    setConditionActionsId(conditionId);
+  };
+
+  const handleCloseConditionActionsMenu = () => {
+    setConditionActionsAnchorEl(null);
+    setConditionActionsId(null);
+  };
+
+  const handleRenameCondition = () => {
+    if (!conditionActionsId) return;
+    const currentCondition = conditions.find(condition => condition.id === conditionActionsId);
+    setRenamingConditionId(conditionActionsId);
+    setRenameInputValue(currentCondition?.name ?? '');
+    handleCloseConditionActionsMenu();
+  };
+
+  const handleConfirmRenameCondition = () => {
+    if (!renamingConditionId) return;
+    const nextName = renameInputValue.trim();
+    if (!nextName) return;
+    setConditions(prev => prev.map(condition => (condition.id === renamingConditionId ? { ...condition, name: nextName } : condition)));
+    setRenamingConditionId(null);
+    setRenameInputValue('');
+  };
+
+  const handleDeleteFromActionsMenu = () => {
+    if (!conditionActionsId) return;
+    handleDeleteCondition(conditionActionsId);
+    handleCloseConditionActionsMenu();
+  };
+
+  const handleToggleDisabledFromActionsMenu = () => {
+    if (!conditionActionsId) return;
+    handleToggleConditionDisabled(conditionActionsId);
+    handleCloseConditionActionsMenu();
+  };
+
+  const isTargetRuleType = isUpdateCalculateRule || isErrorWarningRule;
 
   return (
     <>
@@ -300,8 +583,9 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
                       <AddIcon sx={{ fontSize: 16 }} />
                     </IconButton>
                   </Stack>
+                  <Divider sx={{ my: 1.5 }} />
 
-                  <TextField
+                  {/* <TextField
                     size='small'
                     variant='outlined'
                     placeholder='Search'
@@ -314,31 +598,76 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
                         </InputAdornment>
                       ),
                     }}
-                  />
+                  /> */}
 
-                  {filteredConditions.map(condition => {
+                  {conditions.map(condition => {
                     const index = conditions.findIndex(item => item.id === condition.id);
                     const isActive = !isSummaryView && condition.id === activeConditionId;
+                    const isRenaming = renamingConditionId === condition.id;
                     return (
-                      <Button
-                        key={condition.id}
-                        size='small'
-                        variant={isActive ? 'contained' : 'outlined'}
-                        onClick={() => {
-                          setActiveConditionId(condition.id);
-                          setIsSummaryView(false);
-                        }}
-                        sx={{
-                          borderRadius: '999px',
-                          px: 2.5,
-                          py: 0.75,
-                          fontWeight: 600,
-                          fontSize: '0.875rem',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        Condition {index + 1}
-                      </Button>
+                      <Stack key={condition.id} direction='row' spacing={0.5} alignItems='center'>
+                        {isRenaming ? (
+                          <>
+                            <TextField
+                              size='small'
+                              value={renameInputValue}
+                              onChange={event => setRenameInputValue(event.target.value)}
+                              onKeyDown={event => {
+                                if (event.key === 'Enter') {
+                                  event.preventDefault();
+                                  handleConfirmRenameCondition();
+                                }
+                              }}
+                              autoFocus
+                              sx={{ flex: 1, '& .MuiInputBase-input': { pt: 0.5 } }}
+                            />
+                            <IconButton size='small' color='primary' onClick={handleConfirmRenameCondition}>
+                              <CheckIcon fontSize='small' />
+                            </IconButton>
+                          </>
+                        ) : (
+                          <>
+                            <Button
+                              size='small'
+                              variant={isActive ? 'contained' : 'outlined'}
+                              onClick={() => {
+                                setActiveConditionId(condition.id);
+                                setIsSummaryView(false);
+                              }}
+                              sx={{
+                                borderRadius: '999px',
+                                px: 2,
+                                py: 0.75,
+                                fontWeight: 600,
+                                fontSize: '0.875rem',
+                                justifyContent: 'flex-start',
+                                flex: 1,
+                                textTransform: 'none',
+                                ...(condition.isDisabled
+                                  ? {
+                                      bgcolor: 'action.disabledBackground',
+                                      color: 'text.disabled',
+                                      borderColor: 'action.disabledBackground',
+                                      '&:hover': {
+                                        bgcolor: 'action.disabledBackground',
+                                        borderColor: 'action.disabledBackground',
+                                      },
+                                    }
+                                  : {}),
+                              }}
+                            >
+                              {condition.name || `Condition ${index + 1}`}
+                            </Button>
+                            <IconButton
+                              size='small'
+                              onClick={event => handleOpenConditionActionsMenu(event, condition.id)}
+                              sx={condition.isDisabled ? { color: 'text.disabled' } : undefined}
+                            >
+                              <MoreVertIcon fontSize='small' />
+                            </IconButton>
+                          </>
+                        )}
+                      </Stack>
                     );
                   })}
                 </Stack>
@@ -348,78 +677,107 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
                 <Stack spacing={2.5} sx={{ flex: 1, width: '100%' }}>
                   {isSummaryView ? (
                     <Stack spacing={2}>
-                      {conditions.map((condition, index) => (
-                        <Box
-                          key={condition.id}
-                          draggable
-                          onDragStart={() => handleDragStart(condition.id)}
-                          onDragOver={event => event.preventDefault()}
-                          onDrop={() => handleDropOnCondition(condition.id)}
-                          onDragEnd={() => setDraggedConditionId(null)}
-                          sx={{
-                            border: theme => `1px solid ${theme.palette.divider}`,
-                            borderRadius: 1.5,
-                            p: 2,
-                            opacity: condition.isDisabled ? 0.6 : 1,
-                            cursor: 'move',
+                      <Stack direction='row' justifyContent='space-between' alignItems='center'>
+                        <Typography variant='h6'>Condition Summary</Typography>
+                        <TextField
+                          size='small'
+                          variant='outlined'
+                          placeholder='Search'
+                          value={conditionSearchQuery}
+                          onChange={event => setConditionSearchQuery(event.target.value)}
+                          InputProps={{
+                            startAdornment: (
+                              <InputAdornment position='start'>
+                                <SearchIcon fontSize='small' />
+                              </InputAdornment>
+                            ),
                           }}
-                        >
-                          <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ mb: 1 }}>
-                            <Stack direction='row' alignItems='center' spacing={1}>
-                              <Typography variant='subtitle2'>Condition {index + 1}</Typography>
-                              {condition.isDisabled ? <Chip label='Disabled' size='small' color='default' /> : null}
-                            </Stack>
-                            <Stack direction='row' spacing={0.5}>
-                              <IconButton
-                                size='small'
-                                onClick={() => {
-                                  setActiveConditionId(condition.id);
-                                  setIsSummaryView(false);
-                                }}
-                                sx={{
-                                  color: 'text.secondary',
-                                  '&:hover': { color: 'info.main' },
-                                }}
-                              >
-                                <EditOutlinedIcon fontSize='small' />
-                              </IconButton>
-                              <IconButton
-                                size='small'
-                                onClick={() => handleCloneCondition(condition.id)}
-                                sx={{
-                                  color: 'text.secondary',
-                                  '&:hover': { color: 'success.main' },
-                                }}
-                              >
-                                <ContentCopyOutlinedIcon fontSize='small' />
-                              </IconButton>
-                              <IconButton
-                                size='small'
-                                onClick={() => handleDeleteCondition(condition.id)}
-                                sx={{
-                                  color: 'text.secondary',
-                                  '&:hover': { color: 'error.main' },
-                                }}
-                              >
-                                <DeleteOutlineOutlinedIcon fontSize='small' />
-                              </IconButton>
-                              <IconButton size='small' onClick={() => handleToggleConditionDisabled(condition.id)}>
-                                <BlockOutlinedIcon fontSize='small' />
-                              </IconButton>
-                            </Stack>
-                          </Stack>
-                          <Typography variant='body2' color='text.secondary'>
-                            Type: {condition.type}
-                          </Typography>
-                          <Typography variant='body2' color='text.secondary'>
-                            If: {condition.ifRules[0]?.ifField || 'Not set'} | State: {condition.ifRules[0]?.stateField || 'Not set'}
-                          </Typography>
-                          <Typography variant='body2' color='text.secondary'>
-                            {condition.type === 'Error/Warning Text' ? 'Target' : 'Value'}: {condition.ifRules[0]?.valueField || 'Not set'} | Do:{' '}
-                            {condition.doField || 'Not set'}
-                          </Typography>
-                        </Box>
-                      ))}
+                        />
+                      </Stack>
+                      <Scrollbar sx={{ height: 'calc(100vh - 386px)' }}>
+                        <Stack spacing={2}>
+                          {filteredSummaryConditions.map(condition => {
+                            const index = conditions.findIndex(item => item.id === condition.id);
+                            return (
+                            <Box
+                              key={condition.id}
+                              draggable
+                              onDragStart={() => handleDragStart(condition.id)}
+                              onDragOver={event => event.preventDefault()}
+                              onDrop={() => handleDropOnCondition(condition.id)}
+                              onDragEnd={() => setDraggedConditionId(null)}
+                              sx={{
+                                border: theme => `1px solid ${theme.palette.grey[300]}`,
+                                backgroundColor: 'grey.100',
+                                borderRadius: 1.5,
+                                p: 2,
+                                opacity: condition.isDisabled ? 0.6 : 1,
+                                cursor: 'move',
+                                transition: 'all 0.2s ease-in-out',
+                                '&:hover': {
+                                  backgroundColor: 'grey.200',
+                                },
+                              }}
+                            >
+                              <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ mb: 1 }}>
+                                <Stack direction='row' alignItems='center' spacing={1}>
+                                  <Typography variant='subtitle2'>{condition.name || `Condition ${index + 1}`}</Typography>
+                                  {condition.isDisabled ? <Chip label='Disabled' size='small' color='default' /> : null}
+                                </Stack>
+                                <Stack direction='row' spacing={0.5}>
+                                  <IconButton
+                                    size='small'
+                                    onClick={() => {
+                                      setActiveConditionId(condition.id);
+                                      setIsSummaryView(false);
+                                    }}
+                                    sx={{
+                                      color: 'text.secondary',
+                                      '&:hover': { color: 'info.main' },
+                                    }}
+                                  >
+                                    <EditOutlinedIcon fontSize='small' />
+                                  </IconButton>
+                                  <IconButton
+                                    size='small'
+                                    onClick={() => handleCloneCondition(condition.id)}
+                                    sx={{
+                                      color: 'text.secondary',
+                                      '&:hover': { color: 'success.main' },
+                                    }}
+                                  >
+                                    <ContentCopyOutlinedIcon fontSize='small' />
+                                  </IconButton>
+                                  <IconButton
+                                    size='small'
+                                    onClick={() => handleDeleteCondition(condition.id)}
+                                    sx={{
+                                      color: 'text.secondary',
+                                      '&:hover': { color: 'error.main' },
+                                    }}
+                                  >
+                                    <DeleteOutlineOutlinedIcon fontSize='small' />
+                                  </IconButton>
+                                  <IconButton size='small' onClick={() => handleToggleConditionDisabled(condition.id)}>
+                                    <BlockOutlinedIcon fontSize='small' />
+                                  </IconButton>
+                                </Stack>
+                              </Stack>
+                              <Typography variant='body2' color='text.secondary'>
+                                Type: {condition.type}
+                              </Typography>
+                              <Typography variant='body2' color='text.secondary'>
+                                If: {condition.ifRules[0]?.ifField || 'Not set'} | State: {condition.ifRules[0]?.stateField || 'Not set'}
+                              </Typography>
+                              <Typography variant='body2' color='text.secondary'>
+                                {condition.type === 'Error/Warning Text' ? 'Target' : 'Value'}: {condition.ifRules[0]?.valueField || 'Not set'} | Do:{' '}
+                                {condition.doField || 'Not set'}
+                              </Typography>
+                            </Box>
+                            );
+                          })}
+                        </Stack>
+                      </Scrollbar>
                     </Stack>
                   ) : (
                     <>
@@ -447,94 +805,235 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
 
                       <Stack spacing={2.5} sx={{ width: '100%' }}>
                         <Scrollbar sx={{ height: 'calc(100vh - 408px)' }}>
-                          {activeCondition?.ifRules.map((rule, ruleIndex) => (
-                            <Stack key={`if-rule-${ruleIndex}`} spacing={2.5}>
-                              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems='flex-start'>
-                                <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>If</Typography>
-                                <Box sx={{ flex: 1 }}>
-                                  <FormControl fullWidth variant='filled'>
-                                    <InputLabel id={`if-field-label-${ruleIndex}`}>Please select</InputLabel>
-                                    <Select
-                                      labelId={`if-field-label-${ruleIndex}`}
-                                      value={rule.ifField}
-                                      onChange={e => handleIfRuleFieldChange(ruleIndex, 'ifField', e.target.value)}
-                                    >
-                                      <MenuItem value='priority'>Priority</MenuItem>
-                                      <MenuItem value='category'>Category</MenuItem>
-                                      <MenuItem value='ticket-status'>Ticket Status</MenuItem>
-                                    </Select>
-                                  </FormControl>
-                                  <Typography variant='caption' color='text.secondary'>
-                                    Select a field to implement the branching logic.
-                                  </Typography>
-                                </Box>
-                                <Stack direction='row' spacing={0.5} sx={{ mt: '14px !important' }}>
-                                  <IconButton
-                                    size='small'
-                                    color='primary'
-                                    onClick={handleAddIfRule}
-                                    aria-label='add if rule'
-                                    sx={{ border: theme => `1px solid ${theme.palette.divider}` }}
-                                  >
-                                    <AddIcon fontSize='small' />
-                                  </IconButton>
-                                  <IconButton
-                                    size='small'
-                                    onClick={() => handleRemoveIfRule(ruleIndex)}
-                                    disabled={(activeCondition?.ifRules.length ?? 0) <= 1}
-                                    aria-label='remove if rule'
-                                    sx={{ border: theme => `1px solid ${theme.palette.divider}` }}
-                                  >
-                                    <RemoveIcon fontSize='small' />
-                                  </IconButton>
+                          {activeCondition?.ifRules.map((rule, ruleIndex) => {
+                            const totalIfRules = activeCondition.ifRules.length;
+                            const isLastIfRule = ruleIndex === totalIfRules - 1;
+                            return (
+                              <Stack key={`if-rule-${ruleIndex}`} spacing={2.5} sx={{ mb: isLastIfRule ? 0 : 2 }}>
+                                <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems='flex-start'>
+                                  <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>If</Typography>
+                                  <Box sx={{ flex: 1 }}>
+                                    <FormControl fullWidth variant='filled'>
+                                      <InputLabel id={`if-field-label-${ruleIndex}`}>Please select</InputLabel>
+                                      <Select
+                                        labelId={`if-field-label-${ruleIndex}`}
+                                        value={rule.ifField}
+                                        onChange={e => handleIfRuleFieldChange(ruleIndex, 'ifField', e.target.value)}
+                                      >
+                                        <MenuItem value='priority'>Priority</MenuItem>
+                                        <MenuItem value='category'>Category</MenuItem>
+                                        <MenuItem value='ticket-status'>Ticket Status</MenuItem>
+                                      </Select>
+                                    </FormControl>
+                                    <Typography variant='caption' color='text.secondary'>
+                                      Select a field to implement the branching logic.
+                                    </Typography>
+                                  </Box>
+                                  {isLastIfRule ? (
+                                    <Stack direction='row' spacing={0.5} sx={{ mt: '14px !important' }}>
+                                      <IconButton
+                                        size='small'
+                                        color='primary'
+                                        onClick={handleAddIfRule}
+                                        aria-label='add if rule'
+                                        sx={{ border: theme => `1px solid ${theme.palette.divider}` }}
+                                      >
+                                        <AddIcon fontSize='small' />
+                                      </IconButton>
+                                      {totalIfRules > 1 ? (
+                                        <IconButton
+                                          size='small'
+                                          onClick={() => handleRemoveIfRule(ruleIndex)}
+                                          aria-label='remove if rule'
+                                          sx={{ border: theme => `1px solid ${theme.palette.divider}` }}
+                                        >
+                                          <RemoveIcon fontSize='small' />
+                                        </IconButton>
+                                      ) : null}
+                                    </Stack>
+                                  ) : null}
                                 </Stack>
-                              </Stack>
 
-                              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-                                <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>State</Typography>
-                                <Box sx={{ flex: 1 }}>
-                                  <FormControl fullWidth variant='filled'>
-                                    <InputLabel id={`state-field-label-${ruleIndex}`}>Please select</InputLabel>
-                                    <Select
-                                      labelId={`state-field-label-${ruleIndex}`}
-                                      value={rule.stateField}
-                                      onChange={e => handleIfRuleFieldChange(ruleIndex, 'stateField', e.target.value)}
-                                    >
-                                      <MenuItem value='equals'>Equals</MenuItem>
-                                      <MenuItem value='not-equals'>Not Equals</MenuItem>
-                                      <MenuItem value='contains'>Contains</MenuItem>
-                                    </Select>
-                                  </FormControl>
-                                  <Typography variant='caption' color='text.secondary'>
-                                    {isShowHideRule
-                                      ? 'Select the field state against which the logic is evaluated.'
-                                      : 'Select the field state during which the logic is applied.'}
-                                  </Typography>
-                                </Box>
-                              </Stack>
+                                <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                                  <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>State</Typography>
+                                  <Box sx={{ flex: 1 }}>
+                                    <FormControl fullWidth variant='filled'>
+                                      <InputLabel id={`state-field-label-${ruleIndex}`}>Please select</InputLabel>
+                                      <Select
+                                        labelId={`state-field-label-${ruleIndex}`}
+                                        value={rule.stateField}
+                                        onChange={e => handleIfRuleFieldChange(ruleIndex, 'stateField', e.target.value)}
+                                      >
+                                        <MenuItem value='equals'>Equals</MenuItem>
+                                        <MenuItem value='not-equals'>Not Equals</MenuItem>
+                                        <MenuItem value='contains'>Contains</MenuItem>
+                                      </Select>
+                                    </FormControl>
+                                    <Typography variant='caption' color='text.secondary'>
+                                      {isShowHideRule
+                                        ? 'Select the field state against which the logic is evaluated.'
+                                        : 'Select the field state during which the logic is applied.'}
+                                    </Typography>
+                                  </Box>
+                                </Stack>
 
-                              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-                                <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>{isErrorWarningRule ? 'Target' : 'Value'}</Typography>
-                                <Box sx={{ flex: 1 }}>
-                                  <FormControl fullWidth variant='filled'>
-                                    <InputLabel id={`value-field-label-${ruleIndex}`}>Please select</InputLabel>
-                                    <Select
-                                      labelId={`value-field-label-${ruleIndex}`}
-                                      value={rule.valueField}
-                                      onChange={e => handleIfRuleFieldChange(ruleIndex, 'valueField', e.target.value)}
-                                    >
-                                      <MenuItem value='high'>High</MenuItem>
-                                      <MenuItem value='medium'>Medium</MenuItem>
-                                      <MenuItem value='low'>Low</MenuItem>
-                                    </Select>
-                                  </FormControl>
-                                  <Typography variant='caption' color='text.secondary'>
-                                    {isErrorWarningRule ? 'Select the target for building the logic.' : 'Select trigger value for field.'}
-                                  </Typography>
-                                </Box>
+                                <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                                  <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>{isTargetRuleType ? 'Target' : 'Value'}</Typography>
+                                  <Box sx={{ flex: 1 }}>
+                                    {(() => {
+                                      const valueOptions = getValueOptionsByConditionType(activeCondition?.type);
+                                      const normalizedValue = valueOptions.some(option => option.value === rule.valueField) ? rule.valueField : '';
+                                      return (
+                                        <FormControl fullWidth variant='filled'>
+                                          <InputLabel id={`value-field-label-${ruleIndex}`}>Please select</InputLabel>
+                                          <Select
+                                            labelId={`value-field-label-${ruleIndex}`}
+                                            value={normalizedValue}
+                                            onChange={e => handleIfRuleFieldChange(ruleIndex, 'valueField', e.target.value)}
+                                          >
+                                            {valueOptions.map(option => (
+                                              <MenuItem key={option.value} value={option.value}>
+                                                {option.label}
+                                              </MenuItem>
+                                            ))}
+                                          </Select>
+                                        </FormControl>
+                                      );
+                                    })()}
+                                    <Typography variant='caption' color='text.secondary'>
+                                      {isTargetRuleType ? 'Select the target for building the logic.' : 'Select trigger value for field.'}
+                                    </Typography>
+                                  </Box>
+                                </Stack>
+
+                                {isTargetRuleType && rule.valueField === 'formula' ? (
+                                  <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                                    <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>Formula</Typography>
+                                    <Stack direction={{ xs: 'column', lg: 'row' }} spacing={1.5} sx={{ flex: 1 }}>
+                                      <Box
+                                        sx={{
+                                          flex: 1,
+                                          minHeight: 150,
+                                          border: theme => `1px solid ${theme.palette.divider}`,
+                                          borderRadius: 1,
+                                          p: 1.5,
+                                          bgcolor: '#F7F6FF',
+                                        }}
+                                      >
+                                        <Box
+                                          sx={{
+                                            minHeight: 120,
+                                            height: '100%',
+                                            border: theme => `1px solid ${theme.palette.divider}`,
+                                            borderRadius: 1,
+                                            bgcolor: 'common.white',
+                                            p: 1,
+                                          }}
+                                        >
+                                          <Stack direction='row' spacing={0.75} flexWrap='wrap' alignItems='center' useFlexGap>
+                                            {rule.formulaTokens.length > 0 ? (
+                                              rule.formulaTokens.map((token, tokenIndex) =>
+                                                token.startsWith('user-value-') ? (
+                                                  <TextField
+                                                    key={`${token}-${tokenIndex}`}
+                                                    size='small'
+                                                    type='number'
+                                                    value={rule.userDefinedValues[token] ?? ''}
+                                                    onChange={e => handleUserDefinedValueChange(ruleIndex, token, e.target.value)}
+                                                    placeholder='0.00'
+                                                    inputProps={{ step: 'any' }}
+                                                    sx={{ width: 90, '& .MuiFilledInput-input': { pt: 0.5 } }}
+                                                  />
+                                                ) : (
+                                                  <Chip
+                                                    key={`${token}-${tokenIndex}`}
+                                                    label={formulaTokenLabels[token] ?? token}
+                                                    size='small'
+                                                    color='primary'
+                                                    variant={formulaOperatorOptions.includes(token) ? 'outlined' : 'filled'}
+                                                  />
+                                                )
+                                              )
+                                            ) : (
+                                              <Typography variant='caption' color='text.secondary'>
+                                                Select variables and operators to build your formula.
+                                              </Typography>
+                                            )}
+                                          </Stack>
+                                        </Box>
+                                      </Box>
+
+                                      <Box
+                                        sx={{
+                                          width: { xs: '100%', lg: 220 },
+                                          border: theme => `1px solid ${theme.palette.divider}`,
+                                          borderRadius: 1,
+                                          p: 1,
+                                          bgcolor: '#F7F6FF',
+                                        }}
+                                      >
+                                        <FormControl
+                                          fullWidth
+                                          size='small'
+                                          variant='filled'
+                                          sx={{
+                                            mb: 1,
+                                            '& .MuiInputLabel-root': { transform: 'translate(12px, 10px) scale(1) !important' },
+                                            '& .MuiSelect-select': { py: 1 },
+                                          }}
+                                        >
+                                          <InputLabel id={`formula-variable-label-${ruleIndex}`}>Add variable</InputLabel>
+                                          <Select
+                                            labelId={`formula-variable-label-${ruleIndex}`}
+                                            value=''
+                                            onChange={e => handleAddFormulaToken(ruleIndex, e.target.value)}
+                                          >
+                                            {variableOptions.map(option => (
+                                              <MenuItem key={option.value} value={option.value}>
+                                                {option.label}
+                                              </MenuItem>
+                                            ))}
+                                          </Select>
+                                        </FormControl>
+
+                                        <Grid container spacing={0.75}>
+                                          <Grid item xs={3}>
+                                            <Button
+                                              variant='outlined'
+                                              size='small'
+                                              fullWidth
+                                              onClick={() => handleBackspaceFormulaToken(ruleIndex)}
+                                              sx={{ minWidth: 0, px: 0.5, height: '100%' }}
+                                            >
+                                              <BackspaceOutlinedIcon sx={{ fontSize: 16 }} />
+                                            </Button>
+                                          </Grid>
+                                          {formulaOperatorOptions.map(operator => (
+                                            <Grid key={operator} item xs={3}>
+                                              <Button
+                                                variant='outlined'
+                                                size='small'
+                                                fullWidth
+                                                onClick={() => handleAddFormulaToken(ruleIndex, operator)}
+                                                sx={{ minWidth: 0, px: 0.5 }}
+                                              >
+                                                {operator}
+                                              </Button>
+                                            </Grid>
+                                          ))}
+                                          <Grid item xs={12}>
+                                            <Button variant='outlined' color='error' size='small' fullWidth onClick={() => handleClearFormulaTokens(ruleIndex)}>
+                                              Clear All
+                                            </Button>
+                                          </Grid>
+                                        </Grid>
+                                      </Box>
+                                    </Stack>
+                                  </Stack>
+                                ) : null}
                               </Stack>
-                            </Stack>
-                          ))}
+                            );
+                          })}
 
                           {activeCondition && activeCondition.ifRules.length > 1 ? (
                             <Box
@@ -573,9 +1072,9 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
                             </Box>
                           ) : null}
 
-                          <Divider sx={{ mb: 1.5 }} />
+                          <Divider sx={{ mt: 1, mb: 1.5 }} />
 
-                          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: isUpdateCalculateRule && normalizedDoValue ? 1 : 2 }}>
                             <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>Do</Typography>
                             <Box sx={{ flex: 1 }}>
                               <FormControl fullWidth variant='filled'>
@@ -601,6 +1100,277 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
                               </Typography>
                             </Box>
                           </Stack>
+
+                          {isShowHideRule && normalizedDoValue ? (
+                            <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mt: 0.5 }}>
+                              <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>Field(s)</Typography>
+                              <Box sx={{ flex: 1 }}>
+                                <FormControl fullWidth variant='filled'>
+                                  <InputLabel id='target-fields-label'>Please select</InputLabel>
+                                  <Select
+                                    labelId='target-fields-label'
+                                    multiple
+                                    value={activeCondition?.targetFields ?? []}
+                                    onChange={e =>
+                                      handleConditionFieldChange(
+                                        'targetFields',
+                                        typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value
+                                      )
+                                    }
+                                    renderValue={selected => (
+                                      <Stack direction='row' spacing={0.5} flexWrap='wrap' useFlexGap>
+                                        {(selected as string[]).map(field => (
+                                          <Chip key={field} label={field} size='small' />
+                                        ))}
+                                      </Stack>
+                                    )}
+                                  >
+                                    {showHideTargetFieldOptions.map(field => (
+                                      <MenuItem key={field} value={field}>
+                                        {field}
+                                      </MenuItem>
+                                    ))}
+                                  </Select>
+                                </FormControl>
+                                <Typography variant='caption' color='text.secondary'>
+                                  Target field(s)
+                                </Typography>
+                              </Box>
+                            </Stack>
+                          ) : null}
+
+                          {isUpdateCalculateRule && normalizedDoValue === 'update-field' ? (
+                            <>
+                              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                                <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>From</Typography>
+                                <Box sx={{ flex: 1 }}>
+                                  <FormControl fullWidth variant='filled'>
+                                    <InputLabel id='from-field-label'>Please select</InputLabel>
+                                    <Select
+                                      labelId='from-field-label'
+                                      value={activeCondition?.fromField ?? ''}
+                                      onChange={e => handleConditionFieldChange('fromField', e.target.value)}
+                                    >
+                                      {showHideTargetFieldOptions.map(field => (
+                                        <MenuItem key={field} value={field}>
+                                          {field}
+                                        </MenuItem>
+                                      ))}
+                                    </Select>
+                                  </FormControl>
+                                  <Typography variant='caption' color='text.secondary'>
+                                    Select a field to copy value from
+                                  </Typography>
+                                </Box>
+                              </Stack>
+                              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mt: 0.5 }}>
+                                <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>To</Typography>
+                                <Box sx={{ flex: 1 }}>
+                                  <FormControl fullWidth variant='filled'>
+                                    <InputLabel id='to-field-label'>Please select</InputLabel>
+                                    <Select
+                                      labelId='to-field-label'
+                                      value={activeCondition?.toField ?? ''}
+                                      onChange={e => handleConditionFieldChange('toField', e.target.value)}
+                                    >
+                                      {showHideTargetFieldOptions.map(field => (
+                                        <MenuItem key={field} value={field}>
+                                          {field}
+                                        </MenuItem>
+                                      ))}
+                                    </Select>
+                                  </FormControl>
+                                  <Typography variant='caption' color='text.secondary'>
+                                    Select a field to paste value in
+                                  </Typography>
+                                </Box>
+                              </Stack>
+                            </>
+                          ) : null}
+
+                          {isUpdateCalculateRule && normalizedDoValue === 'calculate-field' ? (
+                            <Stack spacing={2.5}>
+                              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                                <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>Formula</Typography>
+                                <Stack direction={{ xs: 'column', lg: 'row' }} spacing={1.5} sx={{ flex: 1 }}>
+                                  <Box
+                                    sx={{
+                                      flex: 1,
+                                      minHeight: 150,
+                                      border: theme => `1px solid ${theme.palette.divider}`,
+                                      borderRadius: 1,
+                                      p: 1.5,
+                                      bgcolor: '#F7F6FF',
+                                    }}
+                                  >
+                                    <Box
+                                      sx={{
+                                        minHeight: 120,
+                                        height: '100%',
+                                        border: theme => `1px solid ${theme.palette.divider}`,
+                                        borderRadius: 1,
+                                        bgcolor: 'common.white',
+                                        p: 1,
+                                      }}
+                                    >
+                                      <Stack direction='row' spacing={0.75} flexWrap='wrap' alignItems='center' useFlexGap>
+                                        {(activeCondition?.calculationFormulaTokens.length ?? 0) > 0 ? (
+                                          activeCondition?.calculationFormulaTokens.map((token, tokenIndex) =>
+                                            token.startsWith('user-value-') ? (
+                                              <TextField
+                                                key={`${token}-${tokenIndex}`}
+                                                size='small'
+                                                type='number'
+                                                value={activeCondition.calculationUserDefinedValues[token] ?? ''}
+                                                onChange={e => handleConditionUserDefinedValueChange(token, e.target.value)}
+                                                placeholder='0.00'
+                                                inputProps={{ step: 'any' }}
+                                                sx={{ width: 90, '& .MuiFilledInput-input': { pt: 0.5 } }}
+                                              />
+                                            ) : (
+                                              <Chip
+                                                key={`${token}-${tokenIndex}`}
+                                                label={formulaTokenLabels[token] ?? token}
+                                                size='small'
+                                                color='primary'
+                                                variant={formulaOperatorOptions.includes(token) ? 'outlined' : 'filled'}
+                                              />
+                                            )
+                                          )
+                                        ) : (
+                                          <Typography variant='caption' color='text.secondary'>
+                                            Select variables and operators to build your formula.
+                                          </Typography>
+                                        )}
+                                      </Stack>
+                                    </Box>
+                                  </Box>
+
+                                  <Box
+                                    sx={{
+                                      width: { xs: '100%', lg: 220 },
+                                      border: theme => `1px solid ${theme.palette.divider}`,
+                                      borderRadius: 1,
+                                      p: 1,
+                                      bgcolor: '#F7F6FF',
+                                    }}
+                                  >
+                                    <FormControl
+                                      fullWidth
+                                      size='small'
+                                      variant='filled'
+                                      sx={{
+                                        mb: 1,
+                                        '& .MuiInputLabel-root': { transform: 'translate(12px, 10px) scale(1) !important' },
+                                        '& .MuiSelect-select': { py: 1 },
+                                      }}
+                                    >
+                                      <InputLabel id='formula-variable-condition-label'>Add variable</InputLabel>
+                                      <Select
+                                        labelId='formula-variable-condition-label'
+                                        value=''
+                                        onChange={e => handleAddConditionFormulaToken(e.target.value)}
+                                      >
+                                        {variableOptions.map(option => (
+                                          <MenuItem key={option.value} value={option.value}>
+                                            {option.label}
+                                          </MenuItem>
+                                        ))}
+                                      </Select>
+                                    </FormControl>
+
+                                    <Grid container spacing={0.75}>
+                                      <Grid item xs={3}>
+                                        <Button
+                                          variant='outlined'
+                                          size='small'
+                                          fullWidth
+                                          onClick={handleBackspaceConditionFormulaToken}
+                                          sx={{ minWidth: 0, px: 0.5, height: '100%' }}
+                                        >
+                                          <BackspaceOutlinedIcon sx={{ fontSize: 16 }} />
+                                        </Button>
+                                      </Grid>
+                                      {formulaOperatorOptions.map(operator => (
+                                        <Grid key={operator} item xs={3}>
+                                          <Button
+                                            variant='outlined'
+                                            size='small'
+                                            fullWidth
+                                            onClick={() => handleAddConditionFormulaToken(operator)}
+                                            sx={{ minWidth: 0, px: 0.5 }}
+                                          >
+                                            {operator}
+                                          </Button>
+                                        </Grid>
+                                      ))}
+                                      <Grid item xs={12}>
+                                        <Button variant='outlined' color='error' size='small' fullWidth onClick={handleClearConditionFormulaTokens}>
+                                          Clear All
+                                        </Button>
+                                      </Grid>
+                                    </Grid>
+                                  </Box>
+                                </Stack>
+                              </Stack>
+
+                              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                                <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>Summary *</Typography>
+                                <Box sx={{ flex: 1 }}>
+                                  <FormControl fullWidth variant='filled'>
+                                    <InputLabel id='summary-field-label'>Please select</InputLabel>
+                                    <Select
+                                      labelId='summary-field-label'
+                                      value={activeCondition?.summaryField ?? ''}
+                                      onChange={e => handleConditionFieldChange('summaryField', e.target.value)}
+                                    >
+                                      {showHideTargetFieldOptions.map(field => (
+                                        <MenuItem key={field} value={field}>
+                                          {field}
+                                        </MenuItem>
+                                      ))}
+                                    </Select>
+                                  </FormControl>
+                                  <Typography variant='caption' color='text.secondary'>
+                                    Select field for final result
+                                  </Typography>
+                                </Box>
+                              </Stack>
+                            </Stack>
+                          ) : null}
+
+                          {isErrorWarningRule && normalizedDoValue ? (
+                            <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mt: 0.5 }}>
+                              <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>
+                                {normalizedDoValue === 'warning-text' ? 'Warning Text' : 'Error Text'}
+                              </Typography>
+                              <Box sx={{ flex: 1 }}>
+                                <TextField
+                                  fullWidth
+                                  variant='filled'
+                                  sx={{ '& .MuiInputBase-input': { pt: '16px', pb: '17px' } }}
+                                  placeholder={normalizedDoValue === 'warning-text' ? 'Warning Text' : 'Error Text'}
+                                  value={
+                                    normalizedDoValue === 'warning-text'
+                                      ? (activeCondition?.warningMessageText ?? '')
+                                      : (activeCondition?.errorMessageText ?? '')
+                                  }
+                                  onChange={e =>
+                                    handleConditionFieldChange(
+                                      normalizedDoValue === 'warning-text' ? 'warningMessageText' : 'errorMessageText',
+                                      e.target.value.slice(0, 100)
+                                    )
+                                  }
+                                />
+                                <Typography variant='caption' color='text.secondary' sx={{ display: 'block', textAlign: 'right' }}>
+                                  {normalizedDoValue === 'warning-text'
+                                    ? (activeCondition?.warningMessageText ?? '').length
+                                    : (activeCondition?.errorMessageText ?? '').length}
+                                  /100
+                                </Typography>
+                              </Box>
+                            </Stack>
+                          ) : null}
                         </Scrollbar>
                       </Stack>
                     </>
@@ -620,11 +1390,56 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
                       How to configure a condition?
                     </Typography>
                     <Typography component='ul' variant='body2' color='text.secondary' sx={{ pl: 2.5, m: 0 }}>
-                      <li>Click the + button to add conditions.</li>
-                      <li>Begin by selecting the desired field where you wish to apply conditional logic.</li>
-                      <li>Determine the state of the selected field that will govern the action.</li>
-                      <li>Define the specific value of the input to which this conditional functionality will be applied.</li>
-                      <li>Finally, select the action to dynamically show or hide fields.</li>
+                      {isErrorWarningRule ? (
+                        <>
+                          <li>Click the '+' button to add conditions.</li>
+                          <li>
+                            Begin by selecting the desired field where you wish to apply conditional logic. The error/warning functionality will be tied to the
+                            choices made for this field.
+                          </li>
+                          <li>Determine the state of the selected field that will govern the activation of the error/warning functionality.</li>
+                          <li>Define the specific value of the input to which this conditional functionality will be applied.</li>
+                          <li>
+                            After defining your selection criteria, the form will dynamically show the error or warning text in response to the set input
+                            conditions.
+                          </li>
+                        </>
+                      ) : isShowHideRule ? (
+                        <>
+                          <li>Click the '+' button to add conditions.</li>
+                          <li>
+                            Begin by selecting the desired field where you wish to apply conditional logic. The show/hide functionality will be tied to the
+                            choices made for this field.
+                          </li>
+                          <li>Determine the state of the selected field that will govern the activation of the hide/show functionality.</li>
+                          <li>Define the specific value of the input to which this conditional functionality will be applied.</li>
+                          <li>
+                            After defining your selection criteria, the form will dynamically show or hide fields in response to the set input conditions.
+                          </li>
+                        </>
+                      ) : isUpdateCalculateRule ? (
+                        <>
+                          <li>Click the '+' button to add conditions.</li>
+                          <li>
+                            Begin by selecting the desired field where you wish to apply conditional logic. The update/calculate functionality will be tied to
+                            the choices made for this field.
+                          </li>
+                          <li>Determine the state of the selected field that will govern the activation of the update/calculate functionality.</li>
+                          <li>Define the specific value of the input to which this conditional functionality will be applied.</li>
+                          <li>
+                            After defining your selection criteria, the form will dynamically update or calculate fields in response to the set input
+                            conditions.
+                          </li>
+                        </>
+                      ) : (
+                        <>
+                          <li>Click the + button to add conditions.</li>
+                          <li>Begin by selecting the desired field where you wish to apply conditional logic.</li>
+                          <li>Determine the state of the selected field that will govern the action.</li>
+                          <li>Define the specific value of the input to which this conditional functionality will be applied.</li>
+                          <li>Finally, select the action to dynamically show or hide fields.</li>
+                        </>
+                      )}
                     </Typography>
                   </Box>
                 ) : null}
@@ -665,6 +1480,14 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
                   {option}
                 </MenuItem>
               ))}
+            </Menu>
+
+            <Menu anchorEl={conditionActionsAnchorEl} open={Boolean(conditionActionsAnchorEl)} onClose={handleCloseConditionActionsMenu}>
+              <MenuItem onClick={handleRenameCondition}>Rename</MenuItem>
+              <MenuItem onClick={handleDeleteFromActionsMenu}>Delete</MenuItem>
+              <MenuItem onClick={handleToggleDisabledFromActionsMenu}>
+                {conditions.find(condition => condition.id === conditionActionsId)?.isDisabled ? 'Enable' : 'Disable'}
+              </MenuItem>
             </Menu>
           </Stack>
         </CardContent>
