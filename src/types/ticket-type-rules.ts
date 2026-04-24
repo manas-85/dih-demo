@@ -84,3 +84,20 @@ export interface UpdateTicketTypeRuleRequest {
   priority: number;
   isActive: boolean;
 }
+
+/**
+ * Role summary returned by `GET /tickets/types/{id}/rules/rbac/roles`.
+ * Represents a role that has at least one active RBAC rule configured on
+ * this ticket type — i.e. the authoritative "configured roles" set for
+ * Field Visibility and Section Control to follow.
+ */
+export interface RbacRole {
+  id: string;
+  name: string;
+  description: string;
+  isSystemRole: boolean;
+}
+
+export interface RbacRolesResponse {
+  roles: RbacRole[];
+}
