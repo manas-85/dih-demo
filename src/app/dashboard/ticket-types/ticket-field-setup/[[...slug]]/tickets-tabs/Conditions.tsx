@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import AddIcon from '@mui/icons-material/Add';
+import RemoveIcon from '@mui/icons-material/Remove';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import SearchIcon from '@mui/icons-material/Search';
 import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
@@ -33,6 +34,7 @@ import {
 import type { SelectChangeEvent } from '@mui/material/Select';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileExclamation } from '@fortawesome/pro-light-svg-icons';
+import { Scrollbar } from '@/components/scrollbar';
 
 const formOptions = [
   { id: 'default-intake', name: 'Default Intake Form' },
@@ -67,9 +69,12 @@ const getDoOptionsByConditionType = (type: ConditionType | undefined) => {
 interface ConditionItem {
   id: string;
   type: ConditionType;
-  ifField: string;
-  stateField: string;
-  valueField: string;
+  ifRules: Array<{
+    ifField: string;
+    stateField: string;
+    valueField: string;
+  }>;
+  ifMatchType: 'any' | 'all';
   doField: string;
   isDisabled: boolean;
 }
@@ -99,7 +104,15 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
   const isUpdateCalculateRule = activeCondition?.type === 'Update/Calculate Field';
   const isErrorWarningRule = activeCondition?.type === 'Error/Warning Text';
   const activeDoOptions = getDoOptionsByConditionType(activeCondition?.type);
-  const normalizedDoValue = activeDoOptions.some(option => option.value === activeCondition?.doField) ? activeCondition?.doField ?? '' : '';
+  const normalizedDoValue = activeDoOptions.some(option => option.value === activeCondition?.doField) ? (activeCondition?.doField ?? '') : '';
+  const createConditionItem = (type: ConditionType): ConditionItem => ({
+    id: `condition-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    type,
+    ifRules: [{ ifField: '', stateField: '', valueField: '' }],
+    ifMatchType: 'any',
+    doField: '',
+    isDisabled: false,
+  });
 
   const handleFormChange = (event: SelectChangeEvent<string>) => {
     setSelectedForm(event.target.value);
@@ -114,27 +127,62 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
   };
 
   const handleSelectRuleType = (option: ConditionType) => {
-    const nextId = `condition-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setConditions(prev => [
-      ...prev,
-      {
-        id: nextId,
-        type: option,
-        ifField: '',
-        stateField: '',
-        valueField: '',
-        doField: '',
-        isDisabled: false,
-      },
-    ]);
-    setActiveConditionId(nextId);
+    const nextCondition = createConditionItem(option);
+    setConditions(prev => [...prev, nextCondition]);
+    setActiveConditionId(nextCondition.id);
     setIsSummaryView(false);
     handleCloseMenu();
   };
 
-  const handleConditionFieldChange = (field: keyof Pick<ConditionItem, 'ifField' | 'stateField' | 'valueField' | 'doField'>, value: string) => {
+  const handleConditionFieldChange = (field: 'doField', value: string) => {
     if (!activeConditionId) return;
     setConditions(prev => prev.map(condition => (condition.id === activeConditionId ? { ...condition, [field]: value } : condition)));
+  };
+
+  const handleIfRuleFieldChange = (ruleIndex: number, field: 'ifField' | 'stateField' | 'valueField', value: string) => {
+    if (!activeConditionId) return;
+    setConditions(prev =>
+      prev.map(condition =>
+        condition.id === activeConditionId
+          ? {
+              ...condition,
+              ifRules: condition.ifRules.map((rule, index) => (index === ruleIndex ? { ...rule, [field]: value } : rule)),
+            }
+          : condition
+      )
+    );
+  };
+
+  const handleAddIfRule = () => {
+    if (!activeConditionId) return;
+    setConditions(prev =>
+      prev.map(condition =>
+        condition.id === activeConditionId
+          ? {
+              ...condition,
+              ifRules: [...condition.ifRules, { ifField: '', stateField: '', valueField: '' }],
+            }
+          : condition
+      )
+    );
+  };
+
+  const handleRemoveIfRule = (ruleIndex: number) => {
+    if (!activeConditionId) return;
+    setConditions(prev =>
+      prev.map(condition => {
+        if (condition.id !== activeConditionId || condition.ifRules.length <= 1) return condition;
+        return {
+          ...condition,
+          ifRules: condition.ifRules.filter((_, index) => index !== ruleIndex),
+        };
+      })
+    );
+  };
+
+  const handleIfMatchTypeChange = (value: 'any' | 'all') => {
+    if (!activeConditionId) return;
+    setConditions(prev => prev.map(condition => (condition.id === activeConditionId ? { ...condition, ifMatchType: value } : condition)));
   };
 
   const handleDeleteCondition = (conditionId: string) => {
@@ -364,10 +412,10 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
                             Type: {condition.type}
                           </Typography>
                           <Typography variant='body2' color='text.secondary'>
-                            If: {condition.ifField || 'Not set'} | State: {condition.stateField || 'Not set'}
+                            If: {condition.ifRules[0]?.ifField || 'Not set'} | State: {condition.ifRules[0]?.stateField || 'Not set'}
                           </Typography>
                           <Typography variant='body2' color='text.secondary'>
-                            {condition.type === 'Error/Warning Text' ? 'Target' : 'Value'}: {condition.valueField || 'Not set'} | Do:{' '}
+                            {condition.type === 'Error/Warning Text' ? 'Target' : 'Value'}: {condition.ifRules[0]?.valueField || 'Not set'} | Do:{' '}
                             {condition.doField || 'Not set'}
                           </Typography>
                         </Box>
@@ -398,99 +446,162 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
                       </Stack>
 
                       <Stack spacing={2.5} sx={{ width: '100%' }}>
-                        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-                          <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>If</Typography>
-                          <Box sx={{ flex: 1 }}>
-                            <FormControl fullWidth variant='filled'>
-                              <InputLabel id='if-field-label'>Please select</InputLabel>
-                              <Select
-                                labelId='if-field-label'
-                                value={activeCondition?.ifField ?? ''}
-                                onChange={e => handleConditionFieldChange('ifField', e.target.value)}
-                              >
-                                <MenuItem value='priority'>Priority</MenuItem>
-                                <MenuItem value='category'>Category</MenuItem>
-                                <MenuItem value='ticket-status'>Ticket Status</MenuItem>
-                              </Select>
-                            </FormControl>
-                            <Typography variant='caption' color='text.secondary'>
-                              Select a field to implement the branching logic.
-                            </Typography>
-                          </Box>
-                        </Stack>
+                        <Scrollbar sx={{ height: 'calc(100vh - 408px)' }}>
+                          {activeCondition?.ifRules.map((rule, ruleIndex) => (
+                            <Stack key={`if-rule-${ruleIndex}`} spacing={2.5}>
+                              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems='flex-start'>
+                                <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>If</Typography>
+                                <Box sx={{ flex: 1 }}>
+                                  <FormControl fullWidth variant='filled'>
+                                    <InputLabel id={`if-field-label-${ruleIndex}`}>Please select</InputLabel>
+                                    <Select
+                                      labelId={`if-field-label-${ruleIndex}`}
+                                      value={rule.ifField}
+                                      onChange={e => handleIfRuleFieldChange(ruleIndex, 'ifField', e.target.value)}
+                                    >
+                                      <MenuItem value='priority'>Priority</MenuItem>
+                                      <MenuItem value='category'>Category</MenuItem>
+                                      <MenuItem value='ticket-status'>Ticket Status</MenuItem>
+                                    </Select>
+                                  </FormControl>
+                                  <Typography variant='caption' color='text.secondary'>
+                                    Select a field to implement the branching logic.
+                                  </Typography>
+                                </Box>
+                                <Stack direction='row' spacing={0.5} sx={{ mt: '14px !important' }}>
+                                  <IconButton
+                                    size='small'
+                                    color='primary'
+                                    onClick={handleAddIfRule}
+                                    aria-label='add if rule'
+                                    sx={{ border: theme => `1px solid ${theme.palette.divider}` }}
+                                  >
+                                    <AddIcon fontSize='small' />
+                                  </IconButton>
+                                  <IconButton
+                                    size='small'
+                                    onClick={() => handleRemoveIfRule(ruleIndex)}
+                                    disabled={(activeCondition?.ifRules.length ?? 0) <= 1}
+                                    aria-label='remove if rule'
+                                    sx={{ border: theme => `1px solid ${theme.palette.divider}` }}
+                                  >
+                                    <RemoveIcon fontSize='small' />
+                                  </IconButton>
+                                </Stack>
+                              </Stack>
 
-                        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-                          <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>State</Typography>
-                          <Box sx={{ flex: 1 }}>
-                            <FormControl fullWidth variant='filled'>
-                              <InputLabel id='state-field-label'>Please select</InputLabel>
-                              <Select
-                                labelId='state-field-label'
-                                value={activeCondition?.stateField ?? ''}
-                                onChange={e => handleConditionFieldChange('stateField', e.target.value)}
-                              >
-                                <MenuItem value='equals'>Equals</MenuItem>
-                                <MenuItem value='not-equals'>Not Equals</MenuItem>
-                                <MenuItem value='contains'>Contains</MenuItem>
-                              </Select>
-                            </FormControl>
-                            <Typography variant='caption' color='text.secondary'>
-                              {isShowHideRule
-                                ? 'Select the field state against which the logic is evaluated.'
-                                : 'Select the field state during which the logic is applied.'}
-                            </Typography>
-                          </Box>
-                        </Stack>
+                              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                                <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>State</Typography>
+                                <Box sx={{ flex: 1 }}>
+                                  <FormControl fullWidth variant='filled'>
+                                    <InputLabel id={`state-field-label-${ruleIndex}`}>Please select</InputLabel>
+                                    <Select
+                                      labelId={`state-field-label-${ruleIndex}`}
+                                      value={rule.stateField}
+                                      onChange={e => handleIfRuleFieldChange(ruleIndex, 'stateField', e.target.value)}
+                                    >
+                                      <MenuItem value='equals'>Equals</MenuItem>
+                                      <MenuItem value='not-equals'>Not Equals</MenuItem>
+                                      <MenuItem value='contains'>Contains</MenuItem>
+                                    </Select>
+                                  </FormControl>
+                                  <Typography variant='caption' color='text.secondary'>
+                                    {isShowHideRule
+                                      ? 'Select the field state against which the logic is evaluated.'
+                                      : 'Select the field state during which the logic is applied.'}
+                                  </Typography>
+                                </Box>
+                              </Stack>
 
-                        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-                          <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>{isErrorWarningRule ? 'Target' : 'Value'}</Typography>
-                          <Box sx={{ flex: 1 }}>
-                            <FormControl fullWidth variant='filled'>
-                              <InputLabel id='value-field-label'>Please select</InputLabel>
-                              <Select
-                                labelId='value-field-label'
-                                value={activeCondition?.valueField ?? ''}
-                                onChange={e => handleConditionFieldChange('valueField', e.target.value)}
-                              >
-                                <MenuItem value='high'>High</MenuItem>
-                                <MenuItem value='medium'>Medium</MenuItem>
-                                <MenuItem value='low'>Low</MenuItem>
-                              </Select>
-                            </FormControl>
-                            <Typography variant='caption' color='text.secondary'>
-                              {isErrorWarningRule ? 'Select the target for building the logic.' : 'Select trigger value for field.'}
-                            </Typography>
-                          </Box>
-                        </Stack>
+                              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                                <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>{isErrorWarningRule ? 'Target' : 'Value'}</Typography>
+                                <Box sx={{ flex: 1 }}>
+                                  <FormControl fullWidth variant='filled'>
+                                    <InputLabel id={`value-field-label-${ruleIndex}`}>Please select</InputLabel>
+                                    <Select
+                                      labelId={`value-field-label-${ruleIndex}`}
+                                      value={rule.valueField}
+                                      onChange={e => handleIfRuleFieldChange(ruleIndex, 'valueField', e.target.value)}
+                                    >
+                                      <MenuItem value='high'>High</MenuItem>
+                                      <MenuItem value='medium'>Medium</MenuItem>
+                                      <MenuItem value='low'>Low</MenuItem>
+                                    </Select>
+                                  </FormControl>
+                                  <Typography variant='caption' color='text.secondary'>
+                                    {isErrorWarningRule ? 'Select the target for building the logic.' : 'Select trigger value for field.'}
+                                  </Typography>
+                                </Box>
+                              </Stack>
+                            </Stack>
+                          ))}
 
-                        <Divider />
+                          {activeCondition && activeCondition.ifRules.length > 1 ? (
+                            <Box
+                              sx={{
+                                borderRadius: '8px',
+                                bgcolor: 'primary.main',
+                                color: 'common.white',
+                                px: 2,
+                                py: 1.5,
+                                my: 1.5,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: 1,
+                                fontWeight: 700,
+                                textTransform: 'uppercase',
+                              }}
+                            >
+                              <Typography variant='body2' sx={{ color: 'inherit', fontWeight: 700 }}>
+                                If
+                              </Typography>
+                              <FormControl hiddenLabel size='small' variant='filled' sx={{ minWidth: 86, bgcolor: 'common.white', borderRadius: 1 }}>
+                                <Select
+                                  value={activeCondition.ifMatchType}
+                                  onChange={e => handleIfMatchTypeChange(e.target.value as 'any' | 'all')}
+                                  disableUnderline
+                                  sx={{ fontWeight: 700, textTransform: 'none' }}
+                                >
+                                  <MenuItem value='any'>Any</MenuItem>
+                                  <MenuItem value='all'>All</MenuItem>
+                                </Select>
+                              </FormControl>
+                              <Typography variant='body2' sx={{ color: 'inherit', fontWeight: 700 }}>
+                                of the "if" rules are matched, then
+                              </Typography>
+                            </Box>
+                          ) : null}
 
-                        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-                          <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>Do</Typography>
-                          <Box sx={{ flex: 1 }}>
-                            <FormControl fullWidth variant='filled'>
-                              <InputLabel id='do-field-label'>Please select</InputLabel>
-                              <Select
-                                labelId='do-field-label'
-                                value={normalizedDoValue}
-                                onChange={e => handleConditionFieldChange('doField', e.target.value)}
-                              >
-                                {activeDoOptions.map(option => (
-                                  <MenuItem key={option.value} value={option.value}>
-                                    {option.label}
-                                  </MenuItem>
-                                ))}
-                              </Select>
-                            </FormControl>
-                            <Typography variant='caption' color='text.secondary'>
-                              {isShowHideRule
-                                ? 'Choose whether to Show/Hide fields.'
-                                : isUpdateCalculateRule
-                                  ? 'Choose whether to Update/Calculate fields.'
-                                  : 'Select the action.'}
-                            </Typography>
-                          </Box>
-                        </Stack>
+                          <Divider sx={{ mb: 1.5 }} />
+
+                          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                            <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>Do</Typography>
+                            <Box sx={{ flex: 1 }}>
+                              <FormControl fullWidth variant='filled'>
+                                <InputLabel id='do-field-label'>Please select</InputLabel>
+                                <Select
+                                  labelId='do-field-label'
+                                  value={normalizedDoValue}
+                                  onChange={e => handleConditionFieldChange('doField', e.target.value)}
+                                >
+                                  {activeDoOptions.map(option => (
+                                    <MenuItem key={option.value} value={option.value}>
+                                      {option.label}
+                                    </MenuItem>
+                                  ))}
+                                </Select>
+                              </FormControl>
+                              <Typography variant='caption' color='text.secondary'>
+                                {isShowHideRule
+                                  ? 'Choose whether to Show/Hide fields.'
+                                  : isUpdateCalculateRule
+                                    ? 'Choose whether to Update/Calculate fields.'
+                                    : 'Select the action.'}
+                              </Typography>
+                            </Box>
+                          </Stack>
+                        </Scrollbar>
                       </Stack>
                     </>
                   )}
