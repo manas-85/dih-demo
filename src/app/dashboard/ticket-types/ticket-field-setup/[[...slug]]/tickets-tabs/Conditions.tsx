@@ -1485,52 +1485,49 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
                     <Typography component='ul' variant='body2' color='text.secondary' sx={{ pl: 2.5, m: 0 }}>
                       {isErrorWarningRule ? (
                         <>
-                          <li>Click the '+' button to add conditions.</li>
+                          <li>Click the '+' button to add conditions</li>
                           <li>
                             Begin by selecting the desired field where you wish to apply conditional logic. The error/warning functionality will be tied to the
-                            choices made for this field.
+                            choices made for this field
                           </li>
-                          <li>Determine the state of the selected field that will govern the activation of the error/warning functionality.</li>
-                          <li>Define the specific value of the input to which this conditional functionality will be applied.</li>
+                          <li>Determine the state of the selected field that will govern the activation of the error/warning functionality</li>
+                          <li>Define the specific value of the input to which this conditional functionality will be applied</li>
                           <li>
                             After defining your selection criteria, the form will dynamically show the error or warning text in response to the set input
-                            conditions.
+                            conditions
                           </li>
                         </>
                       ) : isShowHideRule ? (
                         <>
-                          <li>Click the '+' button to add conditions.</li>
+                          <li>Click the '+' button to add conditions</li>
                           <li>
                             Begin by selecting the desired field where you wish to apply conditional logic. The show/hide functionality will be tied to the
-                            choices made for this field.
+                            choices made for this field
                           </li>
-                          <li>Determine the state of the selected field that will govern the activation of the hide/show functionality.</li>
-                          <li>Define the specific value of the input to which this conditional functionality will be applied.</li>
-                          <li>
-                            After defining your selection criteria, the form will dynamically show or hide fields in response to the set input conditions.
-                          </li>
+                          <li>Determine the state of the selected field that will govern the activation of the hide/show functionality</li>
+                          <li>Define the specific value of the input to which this conditional functionality will be applied</li>
+                          <li>After defining your selection criteria, the form will dynamically show or hide fields in response to the set input conditions</li>
                         </>
                       ) : isUpdateCalculateRule ? (
                         <>
-                          <li>Click the '+' button to add conditions.</li>
+                          <li>Click the '+' button to add conditions</li>
                           <li>
                             Begin by selecting the desired field where you wish to apply conditional logic. The update/calculate functionality will be tied to
-                            the choices made for this field.
+                            the choices made for this field
                           </li>
-                          <li>Determine the state of the selected field that will govern the activation of the update/calculate functionality.</li>
-                          <li>Define the specific value of the input to which this conditional functionality will be applied.</li>
+                          <li>Determine the state of the selected field that will govern the activation of the update/calculate functionality</li>
+                          <li>Define the specific value of the input to which this conditional functionality will be applied</li>
                           <li>
-                            After defining your selection criteria, the form will dynamically update or calculate fields in response to the set input
-                            conditions.
+                            After defining your selection criteria, the form will dynamically update or calculate fields in response to the set input conditions
                           </li>
                         </>
                       ) : (
                         <>
-                          <li>Click the + button to add conditions.</li>
-                          <li>Begin by selecting the desired field where you wish to apply conditional logic.</li>
-                          <li>Determine the state of the selected field that will govern the action.</li>
-                          <li>Define the specific value of the input to which this conditional functionality will be applied.</li>
-                          <li>Finally, select the action to dynamically show or hide fields.</li>
+                          <li>Click the + button to add conditions</li>
+                          <li>Begin by selecting the desired field where you wish to apply conditional logic</li>
+                          <li>Determine the state of the selected field that will govern the action</li>
+                          <li>Define the specific value of the input to which this conditional functionality will be applied</li>
+                          <li>Finally, select the action to dynamically show or hide fields</li>
                         </>
                       )}
                     </Typography>
