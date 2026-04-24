@@ -694,86 +694,86 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
                           }}
                         />
                       </Stack>
-                      <Scrollbar sx={{ height: 'calc(100vh - 386px)' }}>
+                      <Scrollbar sx={{ height: 'calc(100vh - 390px)' }}>
                         <Stack spacing={2}>
                           {filteredSummaryConditions.map(condition => {
                             const index = conditions.findIndex(item => item.id === condition.id);
                             return (
-                            <Box
-                              key={condition.id}
-                              draggable
-                              onDragStart={() => handleDragStart(condition.id)}
-                              onDragOver={event => event.preventDefault()}
-                              onDrop={() => handleDropOnCondition(condition.id)}
-                              onDragEnd={() => setDraggedConditionId(null)}
-                              sx={{
-                                border: theme => `1px solid ${theme.palette.grey[300]}`,
-                                backgroundColor: 'grey.100',
-                                borderRadius: 1.5,
-                                p: 2,
-                                opacity: condition.isDisabled ? 0.6 : 1,
-                                cursor: 'move',
-                                transition: 'all 0.2s ease-in-out',
-                                '&:hover': {
-                                  backgroundColor: 'grey.200',
-                                },
-                              }}
-                            >
-                              <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ mb: 1 }}>
-                                <Stack direction='row' alignItems='center' spacing={1}>
-                                  <Typography variant='subtitle2'>{condition.name || `Condition ${index + 1}`}</Typography>
-                                  {condition.isDisabled ? <Chip label='Disabled' size='small' color='default' /> : null}
+                              <Box
+                                key={condition.id}
+                                draggable
+                                onDragStart={() => handleDragStart(condition.id)}
+                                onDragOver={event => event.preventDefault()}
+                                onDrop={() => handleDropOnCondition(condition.id)}
+                                onDragEnd={() => setDraggedConditionId(null)}
+                                sx={{
+                                  border: theme => `1px solid ${theme.palette.grey[300]}`,
+                                  backgroundColor: 'grey.100',
+                                  borderRadius: 1.5,
+                                  p: 2,
+                                  opacity: condition.isDisabled ? 0.6 : 1,
+                                  cursor: 'move',
+                                  transition: 'all 0.2s ease-in-out',
+                                  '&:hover': {
+                                    backgroundColor: 'grey.200',
+                                  },
+                                }}
+                              >
+                                <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ mb: 1 }}>
+                                  <Stack direction='row' alignItems='center' spacing={1}>
+                                    <Typography variant='subtitle2'>{condition.name || `Condition ${index + 1}`}</Typography>
+                                    {condition.isDisabled ? <Chip label='Disabled' size='small' color='default' /> : null}
+                                  </Stack>
+                                  <Stack direction='row' spacing={0.5}>
+                                    <IconButton
+                                      size='small'
+                                      onClick={() => {
+                                        setActiveConditionId(condition.id);
+                                        setIsSummaryView(false);
+                                      }}
+                                      sx={{
+                                        color: 'text.secondary',
+                                        '&:hover': { color: 'info.main' },
+                                      }}
+                                    >
+                                      <EditOutlinedIcon fontSize='small' />
+                                    </IconButton>
+                                    <IconButton
+                                      size='small'
+                                      onClick={() => handleCloneCondition(condition.id)}
+                                      sx={{
+                                        color: 'text.secondary',
+                                        '&:hover': { color: 'success.main' },
+                                      }}
+                                    >
+                                      <ContentCopyOutlinedIcon fontSize='small' />
+                                    </IconButton>
+                                    <IconButton
+                                      size='small'
+                                      onClick={() => handleDeleteCondition(condition.id)}
+                                      sx={{
+                                        color: 'text.secondary',
+                                        '&:hover': { color: 'error.main' },
+                                      }}
+                                    >
+                                      <DeleteOutlineOutlinedIcon fontSize='small' />
+                                    </IconButton>
+                                    <IconButton size='small' onClick={() => handleToggleConditionDisabled(condition.id)}>
+                                      <BlockOutlinedIcon fontSize='small' />
+                                    </IconButton>
+                                  </Stack>
                                 </Stack>
-                                <Stack direction='row' spacing={0.5}>
-                                  <IconButton
-                                    size='small'
-                                    onClick={() => {
-                                      setActiveConditionId(condition.id);
-                                      setIsSummaryView(false);
-                                    }}
-                                    sx={{
-                                      color: 'text.secondary',
-                                      '&:hover': { color: 'info.main' },
-                                    }}
-                                  >
-                                    <EditOutlinedIcon fontSize='small' />
-                                  </IconButton>
-                                  <IconButton
-                                    size='small'
-                                    onClick={() => handleCloneCondition(condition.id)}
-                                    sx={{
-                                      color: 'text.secondary',
-                                      '&:hover': { color: 'success.main' },
-                                    }}
-                                  >
-                                    <ContentCopyOutlinedIcon fontSize='small' />
-                                  </IconButton>
-                                  <IconButton
-                                    size='small'
-                                    onClick={() => handleDeleteCondition(condition.id)}
-                                    sx={{
-                                      color: 'text.secondary',
-                                      '&:hover': { color: 'error.main' },
-                                    }}
-                                  >
-                                    <DeleteOutlineOutlinedIcon fontSize='small' />
-                                  </IconButton>
-                                  <IconButton size='small' onClick={() => handleToggleConditionDisabled(condition.id)}>
-                                    <BlockOutlinedIcon fontSize='small' />
-                                  </IconButton>
-                                </Stack>
-                              </Stack>
-                              <Typography variant='body2' color='text.secondary'>
-                                Type: {condition.type}
-                              </Typography>
-                              <Typography variant='body2' color='text.secondary'>
-                                If: {condition.ifRules[0]?.ifField || 'Not set'} | State: {condition.ifRules[0]?.stateField || 'Not set'}
-                              </Typography>
-                              <Typography variant='body2' color='text.secondary'>
-                                {condition.type === 'Error/Warning Text' ? 'Target' : 'Value'}: {condition.ifRules[0]?.valueField || 'Not set'} | Do:{' '}
-                                {condition.doField || 'Not set'}
-                              </Typography>
-                            </Box>
+                                <Typography variant='body2' color='text.secondary'>
+                                  Type: {condition.type}
+                                </Typography>
+                                <Typography variant='body2' color='text.secondary'>
+                                  If: {condition.ifRules[0]?.ifField || 'Not set'} | State: {condition.ifRules[0]?.stateField || 'Not set'}
+                                </Typography>
+                                <Typography variant='body2' color='text.secondary'>
+                                  {condition.type === 'Error/Warning Text' ? 'Target' : 'Value'}: {condition.ifRules[0]?.valueField || 'Not set'} | Do:{' '}
+                                  {condition.doField || 'Not set'}
+                                </Typography>
+                              </Box>
                             );
                           })}
                         </Stack>
