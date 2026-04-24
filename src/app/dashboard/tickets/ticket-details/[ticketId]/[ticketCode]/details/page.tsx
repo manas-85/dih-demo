@@ -213,6 +213,44 @@ const notesTextFieldSx: SxProps<Theme> = {
   },
 } as const;
 
+// Display-mode Select styles for the optionChoice column (no padding/margin overrides — only hover suppression)
+const optionChoiceDisplaySelectSx: SxProps<Theme> = {
+  '&:hover': {
+    backgroundColor: 'transparent !important',
+  },
+  '& .MuiSelect-select:hover': {
+    backgroundColor: 'transparent !important',
+  },
+} as const;
+
+// Toolbar "Show/Hide Notes" switch — FormControlLabel and Switch styles
+const notesSwitchFormControlLabelSx: SxProps<Theme> = {
+  '&.MuiFormControlLabel-root': {
+    marginLeft: 0,
+    '& .MuiTypography-root': {
+      fontSize: '14px',
+      fontWeight: 600,
+    },
+  },
+} as const;
+
+const notesSwitchSx: SxProps<Theme> = {
+  marginX: '4px',
+  '&.MuiSwitch-root': {
+    height: '40px !important',
+    width: '60px !important',
+  },
+  '& .MuiSwitch-track': {
+    borderRadius: '12px',
+  },
+  '& .MuiSwitch-thumb': {
+    marginLeft: '-4px',
+    marginBottom: '2px',
+    height: '20px',
+    width: '20px',
+  },
+} as const;
+
 // DataGrid styles - moved to module level to prevent recreation on every render
 const DATA_GRID_STYLES_LIST_VIEW: SxProps<Theme> = {
   '& .edited-cell': {
@@ -1303,6 +1341,13 @@ const Page = () => {
     onSubmit: () => {},
   });
 
+  // Always-fresh handle to the Formik bag. Read via `formikRef.current` from inside
+  // useCallback / useMemo bodies so we don't need to list `formik` as a dependency
+  // (useFormik returns a new object every render; including it would defeat memoisation).
+  // Keep `formik.dirty` direct in render and useEffect deps — those *should* re-evaluate.
+  const formikRef = useRef(formik);
+  formikRef.current = formik;
+
   // ── API loading & form lifecycle ────────────────────────────────────────────
   const getTicketTypeRules = async (ticketTypeId: string, statusId: string, version: number) => {
     try {
@@ -1720,11 +1765,12 @@ const Page = () => {
   const handleSaveFormData = useCallback(async () => {
     // Bump load id so a stale refresh from a prior load won't clobber the post-save state
     const version = ++loadVersionRef.current;
+    const formikValues = formikRef.current.values as any;
     try {
       setIsSaving(true);
       // Merge current Formik values back into rows so we send latest edits
       const mergedRows = (ticketsData || []).map((r: any) => {
-        const fv = (formik.values as any)?.[r.id] || {};
+        const fv = formikValues?.[r.id] || {};
         return {
           ...r,
           value: fv.value !== undefined ? fv.value : r.value,
@@ -1741,7 +1787,7 @@ const Page = () => {
         const rowId = String(row?.id ?? '');
         if (!rowId) return;
         const baseline = (baselineRef.current as any)?.[rowId] || {};
-        const current = (formik.values as any)?.[rowId] || {};
+        const current = formikValues?.[rowId] || {};
 
         const mediaChanged = JSON.stringify(Array.isArray(current.media) ? current.media : []) !== JSON.stringify(Array.isArray(baseline.media) ? baseline.media : []);
         const valueChanged = (current.value ?? null) !== (baseline.value ?? null);
@@ -1769,11 +1815,11 @@ const Page = () => {
         baselineRef.current = freshBaseline;
         setTicketsData(rows);
         // Reset formik so form is pristine after save
-        formik.resetForm({ values: freshBaseline });
+        formikRef.current.resetForm({ values: freshBaseline });
       } else {
         // If no refresh, reset baseline from current formik values
-        baselineRef.current = formik.values as any;
-        formik.resetForm({ values: baselineRef.current });
+        baselineRef.current = formikRef.current.values as any;
+        formikRef.current.resetForm({ values: baselineRef.current });
       }
     } catch (e) {
       if (!isMounted() || version !== loadVersionRef.current) return;
@@ -1799,19 +1845,19 @@ const Page = () => {
     } finally {
       if (isMounted() && version === loadVersionRef.current) setIsSaving(false);
     }
-  }, [ticketsData, formik, params?.ticketId, showSnackbar, isMounted]);
+  }, [ticketsData, params?.ticketId, showSnackbar, isMounted]);
 
   // Handler for discarding changes
   const handleDiscardChanges = useCallback(() => {
     // Reset formik to baseline values
-    formik.resetForm({ values: baselineRef.current });
+    formikRef.current.resetForm({ values: baselineRef.current });
     // Reload data from last saved state by re-fetching
     if (params?.ticketId) {
       getTicketFormDetails(params.ticketId);
     }
     setShowDiscardDialog(false);
     showSnackbar('success', 'Changes discarded');
-  }, [formik, params?.ticketId, showSnackbar]);
+  }, [params?.ticketId, showSnackbar]);
 
   // Register handlers with the unsaved changes context
   useEffect(() => {
@@ -1874,10 +1920,6 @@ const Page = () => {
     setOpenMediaDrawer(false);
     setAnchorEl(null);
     setAnchorProjectBtn(null);
-    const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach(row => {
-      row.classList.remove('Mui-hovered');
-    });
   };
 
   // light gallery
@@ -1999,9 +2041,9 @@ const Page = () => {
       // Update the row data in DataGrid (immediate UI update)
       api.updateRows([{ id: rowId, value: newValue }]);
       // Update formik WITHOUT triggering validation (false = skip validation)
-      formik.setFieldValue(`${rowId}.value`, newValue, false);
+      formikRef.current.setFieldValue(`${rowId}.value`, newValue, false);
     },
-    [formik]
+    []
   );
 
   /**
@@ -2022,10 +2064,10 @@ const Page = () => {
       // Update the row data in DataGrid (immediate UI update)
       api.updateRows([{ id: rowId, value: newValue, time: timeString }]);
       // Update formik WITHOUT triggering validation
-      formik.setFieldValue(`${rowId}.value`, newValue, false);
-      formik.setFieldValue(`${rowId}.time`, timeString, false);
+      formikRef.current.setFieldValue(`${rowId}.value`, newValue, false);
+      formikRef.current.setFieldValue(`${rowId}.time`, timeString, false);
     },
-    [formik]
+    []
   );
 
   /**
@@ -2306,16 +2348,16 @@ const Page = () => {
 
       // Preserve existing unsaved changes and add empty entries for new rows
       try {
-        const currentValues: any = { ...(formik.values as any) };
+        const currentValues: any = { ...(formikRef.current.values as any) };
         clonedRows.forEach((cr: any) => {
           currentValues[cr.id] = { value: '', optionChoice: '-', comments: '', media: [] };
         });
-        formik.setValues(currentValues, false);
+        formikRef.current.setValues(currentValues, false);
       } catch (_) {}
 
       showSnackbar('success', `${newInstanceLabel} added successfully.`);
     },
-    [ticketsData, formik, showSnackbar]
+    [ticketsData, showSnackbar]
   );
 
   // Function to handle instance cloning
@@ -2357,10 +2399,11 @@ const Page = () => {
 
     // Generate a brand new backend instanceId for this cloned instance
     const newInstanceId = uuidv7();
+    const formikValues = formikRef.current.values as any;
     // Produce clones with copied values
     const clonedRows = instanceRows.map((row: any) => {
       // Get the latest media from formik values if available, otherwise from row
-      const formikMedia = (formik.values as any)?.[row.id]?.media;
+      const formikMedia = formikValues?.[row.id]?.media;
       const currentMedia = Array.isArray(formikMedia) ? formikMedia : Array.isArray(row.media) ? row.media : [];
       const currentOriginalMedia = Array.isArray(row.originalMedia) ? row.originalMedia : currentMedia;
 
@@ -2371,9 +2414,9 @@ const Page = () => {
         instanceIdOriginal: newInstanceId,
         fieldResponseId: null, // Generate new fieldResponseId when saving
         // Copy values from source instance - get from formik if available, otherwise from row
-        value: (formik.values as any)?.[row.id]?.value ?? row.value ?? '',
-        optionChoice: (formik.values as any)?.[row.id]?.optionChoice ?? row.optionChoice ?? '-',
-        comments: (formik.values as any)?.[row.id]?.comments ?? row.comments ?? '',
+        value: formikValues?.[row.id]?.value ?? row.value ?? '',
+        optionChoice: formikValues?.[row.id]?.optionChoice ?? row.optionChoice ?? '-',
+        comments: formikValues?.[row.id]?.comments ?? row.comments ?? '',
         // Deep copy media objects and set mediaFileId to null for new cloned media
         media: currentMedia.map((m: any) => ({ ...m, mediaFileId: null })), // New media items get new mediaFileId on save
         imageCount: currentMedia.length,
@@ -2391,7 +2434,7 @@ const Page = () => {
 
     // Preserve existing unsaved changes and add entries for new rows with copied values
     try {
-      const currentValues: any = { ...(formik.values as any) };
+      const currentValues: any = { ...formikValues };
       clonedRows.forEach((clonedRow: any) => {
         // Copy values from the cloned row (media is already deep copied in clonedRows with mediaFileId: null)
         currentValues[clonedRow.id] = {
@@ -2401,11 +2444,11 @@ const Page = () => {
           media: clonedRow.media.map((m: any) => ({ ...m, mediaFileId: null })), // Deep copy media objects with mediaFileId: null
         };
       });
-      formik.setValues(currentValues, false);
+      formikRef.current.setValues(currentValues, false);
     } catch (_) {
       console.error('Error cloning itinerary', _);
     }
-  }, [ticketsData, formik]);
+  }, [ticketsData]);
 
   // Function to delete instance
   // Delete an existing itinerary (instance) by its instance label
@@ -2497,7 +2540,7 @@ const Page = () => {
           getFileExtension={getFileExtension}
           onSaveNote={(rowId: string, note: string) => {
             setTicketsData(prev => prev.map((r: any) => (String(r.id) === String(rowId) ? { ...r, comments: note } : r)));
-            formik.setFieldValue(`${rowId}.comments`, note, false);
+            formikRef.current.setFieldValue(`${rowId}.comments`, note, false);
           }}
         />
       ),
@@ -2518,7 +2561,6 @@ const Page = () => {
       isImageFile,
       getFileExtension,
       TaskDetailsDialog,
-      formik,
     ]
   );
 
@@ -2580,42 +2622,15 @@ const Page = () => {
               // Grid-internal row update (cheap, no React state churn) so display reflects the new value
               params.api.updateRows([{ id: params.id, optionChoice: newValue }]);
               // Formik is the source of truth for dirty-state and save payload
-              formik.setFieldValue(`${params.id}.optionChoice`, newValue, true);
+              formikRef.current.setFieldValue(`${params.id}.optionChoice`, newValue, true);
             }}
             fullWidth
             autoFocus
             onMouseDown={e => e.stopPropagation()}
             onClick={e => e.stopPropagation()}
             onClose={e => e.stopPropagation()}
-            sx={{
-              padding: '0 !important',
-              margin: '0 !important',
-              '&:hover': {
-                backgroundColor: 'transparent !important',
-              },
-              '& .MuiSelect-select:hover': {
-                backgroundColor: 'transparent !important',
-              },
-              '& .MuiSelect-select': {
-                padding: '0 !important',
-                margin: '0 !important',
-              },
-              '& .MuiInputBase-root': {
-                padding: '0 !important',
-                margin: '0 !important',
-              },
-            }}
-            MenuProps={{
-              PaperProps: {
-                sx: {
-                  '& .MuiMenuItem-root': {
-                    '&:hover': {
-                      backgroundColor: 'rgba(0, 0, 0, 0.04) !important',
-                    },
-                  },
-                },
-              },
-            }}
+            sx={selectSx}
+            MenuProps={selectMenuProps}
           >
             <MenuItem value=''>-</MenuItem>
             {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
@@ -2652,32 +2667,15 @@ const Page = () => {
                   // Grid-internal row update (cheap, no React state churn) so display reflects the new value
                   params.api.updateRows([{ id: params.id, optionChoice: newValue }]);
                   // Formik is the source of truth for dirty-state and save payload
-                  formik.setFieldValue(`${params.id}.optionChoice`, newValue, true);
+                  formikRef.current.setFieldValue(`${params.id}.optionChoice`, newValue, true);
                 }}
                 fullWidth
                 disabled={params?.row?.isReadOnly === true}
                 onMouseDown={e => e.stopPropagation()}
                 onClick={e => e.stopPropagation()}
                 onClose={e => e.stopPropagation()}
-                sx={{
-                  '&:hover': {
-                    backgroundColor: 'transparent !important',
-                  },
-                  '& .MuiSelect-select:hover': {
-                    backgroundColor: 'transparent !important',
-                  },
-                }}
-                MenuProps={{
-                  PaperProps: {
-                    sx: {
-                      '& .MuiMenuItem-root': {
-                        '&:hover': {
-                          backgroundColor: 'rgba(0, 0, 0, 0.04) !important',
-                        },
-                      },
-                    },
-                  },
-                }}
+                sx={optionChoiceDisplaySelectSx}
+                MenuProps={selectMenuProps}
               >
                 <MenuItem value=''>-</MenuItem>
                 {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
@@ -2802,7 +2800,7 @@ const Page = () => {
               // Grid-internal row update so display reflects the new value
               params.api.updateRows([{ id: params.id, comments: newValue }]);
               // Formik is the source of truth for dirty-state and save payload
-              formik.setFieldValue(`${params.id}.comments`, newValue, false);
+              formikRef.current.setFieldValue(`${params.id}.comments`, newValue, false);
             }}
             autoFocus
             fullWidth
@@ -2853,7 +2851,7 @@ const Page = () => {
         );
       },
     },
-  ], [loading, renderCell, renderEditCell, formik]);
+  ], [loading, renderCell, renderEditCell]);
 
   // ── Top-nav breadcrumb setup + per-row avatar colour assignment ─────────────
   // Pushes the breadcrumb / fav-icon block into the global UI context so it appears
@@ -3070,15 +3068,7 @@ const Page = () => {
                           <Stack alignItems='center' direction='row' flexWrap='wrap' ml={1} key={0}>
                             <FormControlLabel
                               value='start'
-                              sx={{
-                                '&.MuiFormControlLabel-root': {
-                                  marginLeft: 0,
-                                  '& .MuiTypography-root': {
-                                    fontSize: '14px',
-                                    fontWeight: 600,
-                                  },
-                                },
-                              }}
+                              sx={notesSwitchFormControlLabelSx}
                               control={
                                 <Switch
                                   checked={isCommentSwitch}
@@ -3086,22 +3076,7 @@ const Page = () => {
                                     setCommentSwitch(!isCommentSwitch);
                                   }}
                                   size='medium'
-                                  sx={{
-                                    marginX: '4px',
-                                    '&.MuiSwitch-root': {
-                                      height: '40px !important',
-                                      width: '60px !important',
-                                    },
-                                    '& .MuiSwitch-track': {
-                                      borderRadius: '12px',
-                                    },
-                                    '& .MuiSwitch-thumb': {
-                                      marginLeft: '-4px',
-                                      marginBottom: '2px',
-                                      height: '20px',
-                                      width: '20px',
-                                    },
-                                  }}
+                                  sx={notesSwitchSx}
                                   color='primary'
                                 />
                               }
