@@ -26,6 +26,7 @@ import { SettingsDrawer } from 'src/components/settings/settings-drawer';
 import { Toaster } from 'src/components/toaster';
 import { gtmConfig } from 'src/config';
 import { AuthConsumer, AuthProvider } from 'src/providers/auth/jwt';
+import { NotificationProvider } from 'src/providers/notifications';
 import { SettingsConsumer, SettingsProvider } from 'src/providers/settings';
 import { useAnalytics } from 'src/lib/hooks/use-analytics';
 import { createTheme } from 'src/theme';
@@ -241,9 +242,11 @@ export const Layout: FC<LayoutProps> = (props: LayoutProps) => {
             <AuthConsumer>
               {auth => {
                 return (
-                  <SettingsProvider onReset={resetSettings} onUpdate={updateSettings} settings={settings}>
-                    <SettingsConsumer>{settings => <ThemeWrapper settings={settings} auth={auth} children={children} />}</SettingsConsumer>
-                  </SettingsProvider>
+                  <NotificationProvider>
+                    <SettingsProvider onReset={resetSettings} onUpdate={updateSettings} settings={settings}>
+                      <SettingsConsumer>{settings => <ThemeWrapper settings={settings} auth={auth} children={children} />}</SettingsConsumer>
+                    </SettingsProvider>
+                  </NotificationProvider>
                 );
               }}
             </AuthConsumer>
