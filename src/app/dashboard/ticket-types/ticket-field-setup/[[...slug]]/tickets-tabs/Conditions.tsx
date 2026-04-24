@@ -672,7 +672,7 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
                     const isActive = !isSummaryView && condition.id === activeConditionId;
                     const isRenaming = renamingConditionId === condition.id;
                     return (
-                      <Stack key={condition.id} direction='row' spacing={0.5} alignItems='center'>
+                      <Stack key={condition.id} spacing={0.25} sx={{ width: '100%', position: 'relative' }}>
                         {isRenaming ? (
                           <>
                             <TextField
@@ -688,50 +688,76 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
                               autoFocus
                               sx={{ flex: 1, '& .MuiInputBase-input': { pt: 0.5 } }}
                             />
-                            <IconButton size='small' color='primary' onClick={handleConfirmRenameCondition}>
+                            <IconButton size='small' color='primary' onClick={handleConfirmRenameCondition} sx={{ position: 'absolute', right: 4 }}>
                               <CheckIcon fontSize='small' />
                             </IconButton>
                           </>
                         ) : (
                           <>
-                            <Button
-                              size='small'
-                              variant={isActive ? 'contained' : 'outlined'}
-                              onClick={() => {
-                                setActiveConditionId(condition.id);
-                                setIsSummaryView(false);
-                              }}
+                            <Box
                               sx={{
-                                borderRadius: '999px',
-                                px: 2,
-                                py: 0.75,
-                                fontWeight: 600,
-                                fontSize: '0.875rem',
-                                justifyContent: 'flex-start',
-                                flex: 1,
-                                textTransform: 'none',
-                                ...(condition.isDisabled
-                                  ? {
-                                      bgcolor: 'action.disabledBackground',
-                                      color: 'text.disabled',
-                                      borderColor: 'action.disabledBackground',
-                                      '&:hover': {
-                                        bgcolor: 'action.disabledBackground',
-                                        borderColor: 'action.disabledBackground',
-                                      },
-                                    }
-                                  : {}),
+                                width: '100%',
+                                display: 'flex',
+                                flexDirection: 'row',
+                                position: 'relative',
+                                '& .condition-actions-btn': {
+                                  opacity: 0,
+                                  position: 'absolute',
+                                  right: 4,
+                                  top: 4,
+                                  pointerEvents: 'none',
+                                },
+                                '&:hover .condition-actions-btn': {
+                                  opacity: 1,
+                                  pointerEvents: 'auto',
+                                },
                               }}
                             >
-                              {condition.name || `Condition ${index + 1}`}
-                            </Button>
-                            <IconButton
-                              size='small'
-                              onClick={event => handleOpenConditionActionsMenu(event, condition.id)}
-                              sx={condition.isDisabled ? { color: 'text.disabled' } : undefined}
-                            >
-                              <MoreVertIcon fontSize='small' />
-                            </IconButton>
+                              <Button
+                                size='small'
+                                variant={isActive ? 'contained' : 'outlined'}
+                                onClick={() => {
+                                  setActiveConditionId(condition.id);
+                                  setIsSummaryView(false);
+                                }}
+                                sx={{
+                                  borderRadius: '999px',
+                                  px: 2,
+                                  py: 0.75,
+                                  fontWeight: 600,
+                                  fontSize: '0.875rem',
+                                  justifyContent: 'center',
+                                  width: '100%',
+                                  textTransform: 'none',
+                                  ...(condition.isDisabled
+                                    ? {
+                                        bgcolor: 'action.disabledBackground',
+                                        color: 'text.disabled',
+                                        borderColor: 'action.disabledBackground',
+                                        '&:hover': {
+                                          bgcolor: 'action.disabledBackground',
+                                          borderColor: 'action.disabledBackground',
+                                        },
+                                      }
+                                    : {}),
+                                }}
+                              >
+                                {condition.name || `Condition ${index + 1}`}
+                              </Button>
+                              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.25 }}>
+                                <IconButton
+                                  size='small'
+                                  className='condition-actions-btn'
+                                  onClick={event => handleOpenConditionActionsMenu(event, condition.id)}
+                                  sx={{
+                                    transition: 'opacity 0.2s ease-in-out',
+                                    ...(condition.isDisabled ? { color: 'text.disabled' } : isActive ? { color: 'common.white' } : {}),
+                                  }}
+                                >
+                                  <MoreVertIcon fontSize='small' />
+                                </IconButton>
+                              </Box>
+                            </Box>
                           </>
                         )}
                       </Stack>
