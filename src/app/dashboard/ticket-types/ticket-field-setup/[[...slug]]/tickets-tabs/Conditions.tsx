@@ -39,6 +39,14 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileExclamation } from '@fortawesome/pro-light-svg-icons';
 import { Scrollbar } from '@/components/scrollbar';
 
+/**
+ * Module: Conditions Tab
+ * Builds per-ticket-type conditional rules (Show/Hide, Update/Calculate,
+ * Error/Warning). Each rule owns an ordered list of "if" predicates, an
+ * optional formula expression, and a "do" action with type-specific
+ * target inputs. State is kept local — no persistence hook is wired yet.
+ */
+
 const formOptions = [
   { id: 'default-intake', name: 'Default Intake Form' },
   { id: 'incident-response', name: 'Incident Response Form' },
@@ -47,6 +55,11 @@ const formOptions = [
 
 const createOptions = ['Show/Hide Field', 'Update/Calculate Field', 'Error/Warning Text'] as const;
 type ConditionType = (typeof createOptions)[number];
+
+// Formula builder tokens. Operator keys are stored verbatim; variable
+// keys are stored either as their static id ('numerical', 'section-1'…)
+// or as a runtime-generated 'user-value-*' id so multiple numeric
+// inputs can coexist in a single expression.
 const variableOptions = [
   { value: 'user-value', label: 'User Defined Value' },
   { value: 'numerical', label: 'Numerical' },
@@ -60,6 +73,7 @@ const formulaTokenLabels: Record<string, string> = {
 };
 const showHideTargetFieldOptions = ['Field 1', 'Field 2', 'Field 3', 'Field 4', 'Field 5'];
 
+/** "Do" action options vary by rule type — each type exposes its own verbs. */
 const getDoOptionsByConditionType = (type: ConditionType | undefined) => {
   if (type === 'Show/Hide Field') {
     return [
@@ -81,6 +95,11 @@ const getDoOptionsByConditionType = (type: ConditionType | undefined) => {
   ];
 };
 
+/**
+ * "Value/Target" options for the if-rule selector. Show/Hide rules
+ * compare against a primitive ('high'/'medium'/'low'); the other two
+ * types target fields, variables, or a composed formula.
+ */
 const getValueOptionsByConditionType = (type: ConditionType | undefined) => {
   if (type === 'Update/Calculate Field' || type === 'Error/Warning Text') {
     return [
@@ -99,27 +118,40 @@ const getValueOptionsByConditionType = (type: ConditionType | undefined) => {
   ];
 };
 
+/** One saved conditional rule within the active form. */
 interface ConditionItem {
   id: string;
   name: string;
   type: ConditionType;
+  /** Ordered list of predicates combined via {@link ConditionItem.ifMatchType}. */
   ifRules: Array<{
     ifField: string;
     stateField: string;
+    /** One of the values returned by {@link getValueOptionsByConditionType} (or 'formula'). */
     valueField: string;
+    /** Tokens composing the if-rule's formula (operators, variable IDs, user-value-* IDs). */
     formulaTokens: string[];
+    /** Numeric inputs for 'user-value-*' tokens, keyed by the token string. */
     userDefinedValues: Record<string, string>;
   }>;
   ifMatchType: 'any' | 'all';
+  /** Selected "do" action. Valid values depend on the rule `type` — see {@link getDoOptionsByConditionType}. */
   doField: string;
+  /** Show/Hide: fields the rule will show or hide. */
   targetFields: string[];
+  /** Update/Calculate (copy): source field. */
   fromField: string;
+  /** Update/Calculate (copy): destination field. */
   toField: string;
+  /** Update/Calculate (formula): field that receives the computed result. */
   summaryField: string;
+  /** Update/Calculate (formula): the rule-level formula tokens (distinct from per-if-rule formula). */
   calculationFormulaTokens: string[];
+  /** Update/Calculate (formula): numeric inputs for rule-level 'user-value-*' tokens. */
   calculationUserDefinedValues: Record<string, string>;
   errorMessageText: string;
   warningMessageText: string;
+  /** Grays the rule in the rail and summary view; excluded when the form evaluates conditions. */
   isDisabled: boolean;
 }
 
@@ -127,7 +159,14 @@ interface ConditionsProps {
   ticketTypeId: string;
 }
 
+/**
+ * Builder UI for a ticket type's conditional rules. Users pick a rule
+ * type (Show/Hide, Update/Calculate, Error/Warning), compose "if"
+ * predicates, optionally build a formula, and choose the "do" action
+ * and its targets. State is local; there is no persistence hook yet.
+ */
 export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
+  // ── State ─────────────────────────────────────────────────
   const [selectedForm, setSelectedForm] = useState(formOptions[0].id);
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [conditions, setConditions] = useState<ConditionItem[]>([]);
@@ -140,6 +179,7 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
   const [renamingConditionId, setRenamingConditionId] = useState<string | null>(null);
   const [renameInputValue, setRenameInputValue] = useState('');
 
+  // ── Derived Values ────────────────────────────────────────
   const selectedFormName = useMemo(() => formOptions.find(form => form.id === selectedForm)?.name ?? 'Unknown Form', [selectedForm]);
   const hasConditions = conditions.length > 0;
   const activeCondition = useMemo(() => conditions.find(condition => condition.id === activeConditionId) ?? null, [conditions, activeConditionId]);
@@ -165,7 +205,12 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
   const isUpdateCalculateRule = activeCondition?.type === 'Update/Calculate Field';
   const isErrorWarningRule = activeCondition?.type === 'Error/Warning Text';
   const activeDoOptions = getDoOptionsByConditionType(activeCondition?.type);
+  // Guard against stale doField values: each condition type exposes a
+  // different set of options, so a previously selected value is cleared
+  // when it no longer maps to the current type's option list.
   const normalizedDoValue = activeDoOptions.some(option => option.value === activeCondition?.doField) ? (activeCondition?.doField ?? '') : '';
+
+  // ── Condition Factory ─────────────────────────────────────
   const createConditionItem = (type: ConditionType, name: string): ConditionItem => ({
     id: `condition-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     name,
@@ -184,6 +229,7 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
     isDisabled: false,
   });
 
+  // ── Form & Create-Menu Handlers ───────────────────────────
   const handleFormChange = (event: SelectChangeEvent<string>) => {
     setSelectedForm(event.target.value);
   };
@@ -204,6 +250,7 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
     handleCloseMenu();
   };
 
+  // ── If-Rule Handlers ──────────────────────────────────────
   const handleConditionFieldChange = (
     field: 'doField' | 'targetFields' | 'fromField' | 'toField' | 'summaryField' | 'errorMessageText' | 'warningMessageText',
     value: string | string[]
@@ -258,6 +305,7 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
     setConditions(prev => prev.map(condition => (condition.id === activeConditionId ? { ...condition, ifMatchType: value } : condition)));
   };
 
+  // ── Formula Token Handlers (If-Rules) ─────────────────────
   const handleAddFormulaToken = (ruleIndex: number, token: string) => {
     if (!activeConditionId) return;
     setConditions(prev =>
@@ -268,6 +316,9 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
               ifRules: condition.ifRules.map((rule, index) => {
                 if (index !== ruleIndex) return rule;
                 if (token === 'user-value') {
+                  // Each user-defined numeric input needs a unique token ID
+                  // so multiple inputs can coexist in one expression without
+                  // sharing state.
                   const userValueToken = `user-value-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
                   return {
                     ...rule,
@@ -338,6 +389,8 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
             if (!lastToken.startsWith('user-value-')) {
               return { ...rule, formulaTokens: nextTokens };
             }
+            // Dropping a user-value token also strips its paired input
+            // value so userDefinedValues never accumulates orphan keys.
             const { [lastToken]: _removed, ...remainingValues } = rule.userDefinedValues;
             return {
               ...rule,
@@ -350,6 +403,10 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
     );
   };
 
+  // ── Formula Token Handlers (Calculation) ──────────────────
+  // Mirrors the if-rule formula handlers but operates on the rule-level
+  // calculationFormulaTokens/calculationUserDefinedValues used by the
+  // Update/Calculate → Calculate Field Value flow.
   const handleAddConditionFormulaToken = (token: string) => {
     if (!activeConditionId) return;
     setConditions(prev =>
@@ -426,9 +483,12 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
     );
   };
 
+  // ── Condition Lifecycle ───────────────────────────────────
   const handleDeleteCondition = (conditionId: string) => {
     setConditions(prev => {
       const updated = prev.filter(condition => condition.id !== conditionId);
+      // When the active rule is removed, fall back to the first remaining
+      // rule (or null). Summary view is also closed if nothing is left.
       if (activeConditionId === conditionId) {
         setActiveConditionId(updated[0]?.id ?? null);
       }
@@ -447,6 +507,8 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
         ...source,
         id: `condition-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         name: `${source.name} Copy`,
+        // Clones always start enabled — a disabled source should not
+        // silently produce another disabled rule.
         isDisabled: false,
       };
       return [...prev, cloned];
@@ -457,6 +519,7 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
     setConditions(prev => prev.map(condition => (condition.id === conditionId ? { ...condition, isDisabled: !condition.isDisabled } : condition)));
   };
 
+  // ── Drag & Drop (reorder) ─────────────────────────────────
   const handleDragStart = (conditionId: string) => {
     setDraggedConditionId(conditionId);
   };
@@ -478,6 +541,7 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
     setDraggedConditionId(null);
   };
 
+  // ── Condition Actions Menu & Rename ───────────────────────
   const handleOpenConditionActionsMenu = (event: React.MouseEvent<HTMLButtonElement>, conditionId: string) => {
     setConditionActionsAnchorEl(event.currentTarget);
     setConditionActionsId(conditionId);
@@ -517,8 +581,11 @@ export const Conditions = ({ ticketTypeId }: ConditionsProps) => {
     handleCloseConditionActionsMenu();
   };
 
+  // Update/Calculate and Error/Warning rules label their third predicate
+  // slot "Target" (a field/variable/formula) instead of "Value".
   const isTargetRuleType = isUpdateCalculateRule || isErrorWarningRule;
 
+  // ── Render ────────────────────────────────────────────────
   return (
     <>
       <Card
