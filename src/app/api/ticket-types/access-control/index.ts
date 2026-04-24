@@ -9,7 +9,11 @@ import {
   CreateTicketTypeRuleRequest,
   CreateTicketTypeRuleResponse,
   UpdateTicketTypeRuleRequest,
+  RbacRole,
+  RbacRolesResponse,
+  RuleType,
 } from '@/types/ticket-type-rules';
+import { rolesApi } from '@/app/api/roles';
 
 class AccessControlApi {
   /**
@@ -117,6 +121,95 @@ class AccessControlApi {
         reject(handleApiError(error));
       }
     });
+  }
+
+  /**
+   * Get the roles that have at least one active RBAC rule on this ticket type.
+   * This is the authoritative "configured roles" list that Field Visibility and
+   * Section Control filter against — deleting a role's RBAC rules removes it
+   * from this response, hiding it from those tabs automatically.
+   *
+   * Primary path hits `GET /tickets/types/{id}/rules/rbac/roles`. If that
+   * endpoint is unavailable (e.g. not yet deployed on an environment), falls
+   * back to computing the set client-side: tenant role list ∩ active RBAC
+   * rule scopes. The fallback is equivalent behaviourally but makes an extra
+   * round trip, so it's strictly a transitional shim.
+   *
+   * @param {string} ticketTypeId
+   * @returns {Promise<RbacRole[]>} unwrapped roles array; empty on malformed payloads
+   */
+  async getRbacRoles(ticketTypeId: string, signal?: AbortSignal): Promise<RbacRole[]> {
+    try {
+      console.log('🔄 Getting RBAC-configured roles...');
+
+      const environmentPassing = env.api().baseUrl;
+      const environmentTimeout = env.config().timeout;
+      const apiVersion = env.config().apiVersion;
+
+      const apiURL = createMultiOptionAPIStringNoMethodName(
+        environmentPassing,
+        `tickets/types/${ticketTypeId}/rules/rbac/roles`,
+        apiVersion,
+        'GET'
+      );
+
+      const data = await handleApiCall<RbacRolesResponse | RbacRole[]>(() =>
+        axios.get(apiURL, {
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+          signal,
+        })
+      );
+
+      // Backend is documented to return `{ roles: [...] }`; tolerate a bare
+      // array too so a future shape change doesn't silently break consumers.
+      const roles = Array.isArray(data) ? data : Array.isArray(data?.roles) ? data.roles : [];
+      return roles;
+    } catch (primaryError) {
+      if (signal?.aborted) throw handleApiError(primaryError);
+
+      console.warn('⚠️ getRbacRoles: dedicated endpoint unavailable, falling back to client-side intersection', primaryError);
+
+      try {
+        const [allRoles, rbacRulesResponse] = await Promise.all([
+          rolesApi.getRoles(signal),
+          this.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Rbac.toString() }, signal),
+        ]);
+
+        // getRules may return either `TicketTypeRuleWithVersions[]` or a wrapped
+        // `{ rules: [...] }` — normalise both, then tolerate bare TicketTypeRule
+        // entries since the wire shape varies across environments.
+        const rawList: unknown[] = Array.isArray(rbacRulesResponse)
+          ? rbacRulesResponse
+          : Array.isArray((rbacRulesResponse as unknown as { rules?: unknown[] })?.rules)
+            ? (rbacRulesResponse as unknown as { rules: unknown[] }).rules
+            : [];
+
+        const configuredRoleIds = new Set<string>();
+        for (const entry of rawList) {
+          const rule = (entry as { rule?: TicketTypeRule })?.rule ?? (entry as TicketTypeRule);
+          if (!rule?.scope) continue;
+          try {
+            const scope = JSON.parse(rule.scope) as { roleId?: string };
+            if (scope?.roleId) configuredRoleIds.add(scope.roleId);
+          } catch {
+            // ignore malformed scope strings
+          }
+        }
+
+        return allRoles
+          .filter(role => configuredRoleIds.has(role.id))
+          .map(role => ({
+            id: role.id,
+            name: role.name,
+            description: role.description ?? '',
+            isSystemRole: false,
+          }));
+      } catch (fallbackError) {
+        // Surface the original error so the UI sees the real failure cause.
+        throw handleApiError(primaryError);
+      }
+    }
   }
 
   /**
