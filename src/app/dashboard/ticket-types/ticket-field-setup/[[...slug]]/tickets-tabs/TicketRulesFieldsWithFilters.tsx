@@ -66,12 +66,30 @@ import type {
 
 const PUBLISH_DIALOG_PAPER_SX = { width: '100%', maxWidth: 430, borderRadius: 4, p: 1 } as const;
 const PUBLISH_DIALOG_CONTENT_SX = { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, py: 3 } as const;
-const PUBLISH_ICON_BOX_SX = { width: 72, height: 72, borderRadius: 3, bgcolor: 'primary.main', display: 'flex', alignItems: 'center', justifyContent: 'center' } as const;
+const PUBLISH_ICON_BOX_SX = {
+  width: 72,
+  height: 72,
+  borderRadius: 3,
+  bgcolor: 'primary.main',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
 
 const ACCESS_CHIP_BUTTON_BASE_SX = {
-  minWidth: 92, borderRadius: 1.25, px: 1, py: 0.5, fontSize: '14px', fontWeight: 700,
-  cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center',
-  justifyContent: 'center', gap: 0.5, '&:hover': { opacity: 0.88 },
+  minWidth: 92,
+  borderRadius: 1.25,
+  px: 1,
+  py: 0.5,
+  fontSize: '14px',
+  fontWeight: 700,
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 0.5,
+  '&:hover': { opacity: 0.88 },
 } as const;
 
 const getDataGridSx = (theme: Theme) => {
@@ -178,15 +196,18 @@ const getNextAccessValue = (current: FieldAccessValue): FieldAccessValue => {
 type AccessChipStyle = {
   label: 'Edit' | 'Read-Only' | 'Hidden';
   icon: typeof EditOutlinedIcon | typeof LockOutlinedIcon | typeof VisibilityOffOutlinedIcon;
-  color: string; borderColor: string; backgroundColor: string;
+  color: string;
+  borderColor: string;
+  backgroundColor: string;
 };
 
-const buildAccessChipSx = (chipStyles: AccessChipStyle) => ({
-  ...ACCESS_CHIP_BUTTON_BASE_SX,
-  border: `1px solid ${chipStyles.borderColor}`,
-  backgroundColor: chipStyles.backgroundColor,
-  color: chipStyles.color,
-}) as const;
+const buildAccessChipSx = (chipStyles: AccessChipStyle) =>
+  ({
+    ...ACCESS_CHIP_BUTTON_BASE_SX,
+    border: `1px solid ${chipStyles.borderColor}`,
+    backgroundColor: chipStyles.backgroundColor,
+    color: chipStyles.color,
+  }) as const;
 
 // ── Bulk-set chip with dropdown ──────────────────────────────────────
 
@@ -201,22 +222,40 @@ const BulkSetChip: React.FC<BulkSetChipProps> = ({ chipSx, icon: ChipIcon, label
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   return (
     <>
-      <Box component='button' onClick={(e) => setAnchorEl(e.currentTarget)} sx={chipSx}>
+      <Box component='button' onClick={e => setAnchorEl(e.currentTarget)} sx={chipSx}>
         <ChipIcon sx={{ fontSize: 14 }} />
         {label}
       </Box>
-      <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}
+      <Menu
+        anchorEl={anchorEl}
+        open={Boolean(anchorEl)}
+        onClose={() => setAnchorEl(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         transformOrigin={{ vertical: 'top', horizontal: 'center' }}
         slotProps={{ paper: { sx: { borderRadius: 2, minWidth: 180, mt: 0.5 } } }}
       >
-        <MenuItem onClick={() => { onSetAll('edit'); setAnchorEl(null); }}>
+        <MenuItem
+          onClick={() => {
+            onSetAll('edit');
+            setAnchorEl(null);
+          }}
+        >
           <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 500 }}>Set all Edit</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => { onSetAll('readOnly'); setAnchorEl(null); }}>
+        <MenuItem
+          onClick={() => {
+            onSetAll('readOnly');
+            setAnchorEl(null);
+          }}
+        >
           <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 500 }}>Set all Read-Only</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => { onSetAll('hidden'); setAnchorEl(null); }}>
+        <MenuItem
+          onClick={() => {
+            onSetAll('hidden');
+            setAnchorEl(null);
+          }}
+        >
           <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 500 }}>Set all Hidden</ListItemText>
         </MenuItem>
       </Menu>
@@ -238,8 +277,20 @@ const BulkSetBars: React.FC<BulkSetBarsProps> = ({ segments, e, ro, h, onSetAll 
     <>
       <Box
         component='button'
-        onClick={(evt) => setAnchorEl(evt.currentTarget)}
-        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, cursor: 'pointer', background: 'none', border: 'none', fontFamily: 'inherit', borderRadius: 1, px: 0.5, py: 0.25, '&:hover': { backgroundColor: 'action.hover' } }}
+        onClick={evt => setAnchorEl(evt.currentTarget)}
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 0.75,
+          cursor: 'pointer',
+          background: 'none',
+          border: 'none',
+          fontFamily: 'inherit',
+          borderRadius: 1,
+          px: 0.5,
+          py: 0.25,
+          '&:hover': { backgroundColor: 'action.hover' },
+        }}
       >
         <Box sx={{ display: 'flex', gap: '2px', alignItems: 'center' }}>
           {segments.map((seg, si) =>
@@ -250,18 +301,36 @@ const BulkSetBars: React.FC<BulkSetBarsProps> = ({ segments, e, ro, h, onSetAll 
         </Box>
         <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.secondary' }}>mixed</Typography>
       </Box>
-      <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}
+      <Menu
+        anchorEl={anchorEl}
+        open={Boolean(anchorEl)}
+        onClose={() => setAnchorEl(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         transformOrigin={{ vertical: 'top', horizontal: 'center' }}
         slotProps={{ paper: { sx: { borderRadius: 2, minWidth: 180, mt: 0.5 } } }}
       >
-        <MenuItem onClick={() => { onSetAll('edit'); setAnchorEl(null); }}>
+        <MenuItem
+          onClick={() => {
+            onSetAll('edit');
+            setAnchorEl(null);
+          }}
+        >
           <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Edit</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => { onSetAll('readOnly'); setAnchorEl(null); }}>
+        <MenuItem
+          onClick={() => {
+            onSetAll('readOnly');
+            setAnchorEl(null);
+          }}
+        >
           <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Read-Only</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => { onSetAll('hidden'); setAnchorEl(null); }}>
+        <MenuItem
+          onClick={() => {
+            onSetAll('hidden');
+            setAnchorEl(null);
+          }}
+        >
           <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Hidden</ListItemText>
         </MenuItem>
       </Menu>
@@ -279,21 +348,45 @@ const RowActionsMenu: React.FC<RowActionsMenuProps> = ({ onSetAll }) => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   return (
     <>
-      <IconButton size='small' onClick={(e) => { e.stopPropagation(); setAnchorEl(e.currentTarget); }}>
+      <IconButton
+        size='small'
+        onClick={e => {
+          e.stopPropagation();
+          setAnchorEl(e.currentTarget);
+        }}
+      >
         <MoreVertIcon sx={{ fontSize: 18 }} />
       </IconButton>
-      <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}
+      <Menu
+        anchorEl={anchorEl}
+        open={Boolean(anchorEl)}
+        onClose={() => setAnchorEl(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         slotProps={{ paper: { sx: { borderRadius: 2, minWidth: 180, mt: 0.5 } } }}
       >
-        <MenuItem onClick={() => { onSetAll('edit'); setAnchorEl(null); }}>
+        <MenuItem
+          onClick={() => {
+            onSetAll('edit');
+            setAnchorEl(null);
+          }}
+        >
           <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Edit</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => { onSetAll('readOnly'); setAnchorEl(null); }}>
+        <MenuItem
+          onClick={() => {
+            onSetAll('readOnly');
+            setAnchorEl(null);
+          }}
+        >
           <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Read-Only</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => { onSetAll('hidden'); setAnchorEl(null); }}>
+        <MenuItem
+          onClick={() => {
+            onSetAll('hidden');
+            setAnchorEl(null);
+          }}
+        >
           <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Hidden</ListItemText>
         </MenuItem>
       </Menu>
@@ -305,15 +398,25 @@ const RowActionsMenu: React.FC<RowActionsMenuProps> = ({ onSetAll }) => {
 
 class LocalErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   override state = { hasError: false };
-  static getDerivedStateFromError() { return { hasError: true }; }
-  override componentDidCatch(error: Error, errorInfo: ErrorInfo) { console.error('FieldVisibility crashed:', error, errorInfo); }
-  private readonly handleRetry = () => { this.setState({ hasError: false }); };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error('FieldVisibility crashed:', error, errorInfo);
+  }
+  private readonly handleRetry = () => {
+    this.setState({ hasError: false });
+  };
   override render() {
     if (this.state.hasError) {
       return (
         <Card sx={{ mt: 2, p: 2 }}>
-          <Typography variant='body1' color='error.main' sx={{ mb: 1 }}>Something went wrong while rendering field visibility rules.</Typography>
-          <Button variant='contained' onClick={this.handleRetry}>Retry</Button>
+          <Typography variant='body1' color='error.main' sx={{ mb: 1 }}>
+            Something went wrong while rendering field visibility rules.
+          </Typography>
+          <Button variant='contained' onClick={this.handleRetry}>
+            Retry
+          </Button>
         </Card>
       );
     }
@@ -340,9 +443,19 @@ interface FieldGridRow {
   [key: string]: string;
 }
 
-interface RoleOption { id: string; name: string; }
-interface StatusOption { id: string; name: string; sortOrder?: number; }
-interface FieldOption { id: string; name: string; }
+interface RoleOption {
+  id: string;
+  name: string;
+}
+interface StatusOption {
+  id: string;
+  name: string;
+  sortOrder?: number;
+}
+interface FieldOption {
+  id: string;
+  name: string;
+}
 
 interface TicketRulesFieldsVisibilityWithFiltersProps {
   ticketTypeId: string;
@@ -354,7 +467,10 @@ interface TicketRulesFieldsVisibilityWithFiltersProps {
 export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyChange }: TicketRulesFieldsVisibilityWithFiltersProps) => {
   const componentAbortRef = useRef<AbortController>(new AbortController());
   const { showSnackbar } = useUI();
-  useEffect(() => { const c = componentAbortRef.current; return () => c.abort(); }, []);
+  useEffect(() => {
+    const c = componentAbortRef.current;
+    return () => c.abort();
+  }, []);
 
   const theme = useTheme();
   const [density, setDensity] = useState<GridDensity>('standard');
@@ -379,14 +495,25 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   /** Role filter: 'all' shows all roles, a specific roleId filters to that role only. */
   const [selectedRoleFilter, setSelectedRoleFilter] = useState<'all' | string>('all');
 
-  useEffect(() => { if (!fetchError) return; showSnackbar('error', fetchError); setFetchError(null); }, [fetchError, showSnackbar]);
-  useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
+  useEffect(() => {
+    if (!fetchError) return;
+    showSnackbar('error', fetchError);
+    setFetchError(null);
+  }, [fetchError, showSnackbar]);
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const isDark = theme.palette.mode === 'dark';
-  const progressBarSx = useMemo(() => ({
-    height: 8, borderRadius: 4, backgroundColor: isDark ? 'grey.800' : 'grey.200',
-    '& .MuiLinearProgress-bar': { borderRadius: 4 },
-  }), [isDark]);
+  const progressBarSx = useMemo(
+    () => ({
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: isDark ? 'grey.800' : 'grey.200',
+      '& .MuiLinearProgress-bar': { borderRadius: 4 },
+    }),
+    [isDark]
+  );
 
   // ── Data Fetching ──────────────────────────────────────────────────
 
@@ -473,9 +600,9 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
           groupedFields.forEach(group => {
             group.forEach(field => {
-              // Required/system fields are not configurable in this screen, so we
-              // retain only optional/custom candidates when flattening grouped payloads.
-              if (field?.isRequired == true) return;
+              // // Required/system fields are not configurable in this screen, so we
+              // // retain only optional/custom candidates when flattening grouped payloads.
+              // if (field?.isRequired == true) return;
               appendField(field);
             });
           });
@@ -505,7 +632,12 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     };
 
     const fetchAll = async () => {
-      if (!ticketTypeId) { setAllRoles([]); setAllFields([]); setAllStatuses([]); return; }
+      if (!ticketTypeId) {
+        setAllRoles([]);
+        setAllFields([]);
+        setAllStatuses([]);
+        return;
+      }
 
       const [roles, fields, statuses] = await Promise.all([fetchRoles(), fetchFields(), fetchStatuses()]);
       if (controller.signal.aborted) return;
@@ -528,64 +660,79 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
   const fieldNames = useMemo(() => allFields.map(f => f.name), [allFields]);
   const statusMeta = useMemo(
-    () => [...allStatuses]
-      .filter(s => s.id && s.name)
-      .sort((a, b) => (a.sortOrder ?? Infinity) - (b.sortOrder ?? Infinity))
-      .map(s => ({ key: `status_${s.id}`, label: s.name })),
-    [allStatuses],
+    () =>
+      [...allStatuses]
+        .filter(s => s.id && s.name)
+        .sort((a, b) => (a.sortOrder ?? Infinity) - (b.sortOrder ?? Infinity))
+        .map(s => ({ key: `status_${s.id}`, label: s.name })),
+    [allStatuses]
   );
 
   const buildDefaultRules = useCallback((): RoleFieldRule[] => {
     return allRoles.map(role => {
       const statusFields: Record<string, Record<string, FieldAccessValue>> = {};
       statusMeta.forEach(s => {
-        statusFields[s.key] = fieldNames.reduce<Record<string, FieldAccessValue>>((acc, n) => { acc[n] = 'readOnly'; return acc; }, {});
+        statusFields[s.key] = fieldNames.reduce<Record<string, FieldAccessValue>>((acc, n) => {
+          acc[n] = 'readOnly';
+          return acc;
+        }, {});
       });
       return { id: role.id, role: role.name, statusFields };
     });
   }, [allRoles, statusMeta, fieldNames]);
 
-  const fetchFieldVisibilityRules = useCallback(async (baseRules: RoleFieldRule[]) => {
-    if (!ticketTypeId) return;
-    let backendRules: TicketTypeRuleWithVersions[] = [];
-    try {
-      const resp = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.FieldVisibility.toString() }, componentAbortRef.current.signal);
-      backendRules = normalizeRulesResponse(resp);
-    } catch (err) {
-      setFetchError('Unable to load field visibility rules. Please refresh and try again.'); return;
-    }
+  const fetchFieldVisibilityRules = useCallback(
+    async (baseRules: RoleFieldRule[]) => {
+      if (!ticketTypeId) return;
+      let backendRules: TicketTypeRuleWithVersions[] = [];
+      try {
+        const resp = await accessControlApi.getRules(
+          ticketTypeId,
+          { isActive: true, ruleType: RuleType.FieldVisibility.toString() },
+          componentAbortRef.current.signal
+        );
+        backendRules = normalizeRulesResponse(resp);
+      } catch (err) {
+        setFetchError('Unable to load field visibility rules. Please refresh and try again.');
+        return;
+      }
 
-    const fieldNameById = new Map(allFields.map(f => [f.id, f.name]));
-    const statusKeyById = new Map(statusMeta.map(s => [getStatusIdFromKey(s.key), s.key]));
-    const nextIds: Record<string, string> = {};
-    const merged = baseRules.map(r => ({ ...r, statusFields: { ...r.statusFields } }));
-    const mergedById = new Map(merged.map(r => [r.id, r]));
+      const fieldNameById = new Map(allFields.map(f => [f.id, f.name]));
+      const statusKeyById = new Map(statusMeta.map(s => [getStatusIdFromKey(s.key), s.key]));
+      const nextIds: Record<string, string> = {};
+      const merged = baseRules.map(r => ({ ...r, statusFields: { ...r.statusFields } }));
+      const mergedById = new Map(merged.map(r => [r.id, r]));
 
-    backendRules.forEach(item => {
-      const scope = parseRuleScope(item.rule.scope);
-      if (!scope?.roleId || typeof scope.statusId !== 'string') return;
-      const statusKey = statusKeyById.get(scope.statusId);
-      if (!statusKey) return;
-      const fieldId = item.rule.targetEntityId;
-      if (!fieldId) return;
-      const fieldName = fieldNameById.get(fieldId);
-      if (!fieldName) return;
-      const match = mergedById.get(scope.roleId);
-      if (!match) return;
-      if (!match.statusFields[statusKey]) match.statusFields[statusKey] = {};
-      const fromMeta = toAccessValueFromMetadata(item.rule.metadata);
-      match.statusFields[statusKey][fieldName] = fromMeta ?? toAccessValueFromAction(item.rule.action);
-      nextIds[makeRuleCompositeKey(scope.roleId, statusKey, fieldId)] = item.rule.id;
-    });
+      backendRules.forEach(item => {
+        const scope = parseRuleScope(item.rule.scope);
+        if (!scope?.roleId || typeof scope.statusId !== 'string') return;
+        const statusKey = statusKeyById.get(scope.statusId);
+        if (!statusKey) return;
+        const fieldId = item.rule.targetEntityId;
+        if (!fieldId) return;
+        const fieldName = fieldNameById.get(fieldId);
+        if (!fieldName) return;
+        const match = mergedById.get(scope.roleId);
+        if (!match) return;
+        if (!match.statusFields[statusKey]) match.statusFields[statusKey] = {};
+        const fromMeta = toAccessValueFromMetadata(item.rule.metadata);
+        match.statusFields[statusKey][fieldName] = fromMeta ?? toAccessValueFromAction(item.rule.action);
+        nextIds[makeRuleCompositeKey(scope.roleId, statusKey, fieldId)] = item.rule.id;
+      });
 
-    setRuleIdsByComposite(nextIds);
-    setRules(merged);
-    setBaselineSnapshot(JSON.stringify(merged.map(r => r.statusFields)));
-    setIsDirty(false);
-  }, [allFields, statusMeta, ticketTypeId]);
+      setRuleIdsByComposite(nextIds);
+      setRules(merged);
+      setBaselineSnapshot(JSON.stringify(merged.map(r => r.statusFields)));
+      setIsDirty(false);
+    },
+    [allFields, statusMeta, ticketTypeId]
+  );
 
   useEffect(() => {
-    if (!allRoles.length || !statusMeta.length) { setRules([]); return; }
+    if (!allRoles.length || !statusMeta.length) {
+      setRules([]);
+      return;
+    }
     const defaults = buildDefaultRules();
     setRules(defaults);
     fetchFieldVisibilityRules(defaults);
@@ -605,7 +752,9 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
   useEffect(() => {
     if (!isDirty) return;
-    const handler = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
   }, [isDirty]);
@@ -636,65 +785,104 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         >
           <MenuItem value='all'>All Roles</MenuItem>
           {rules.map(r => (
-            <MenuItem key={r.id} value={r.id}>{r.role}</MenuItem>
+            <MenuItem key={r.id} value={r.id}>
+              {r.role}
+            </MenuItem>
           ))}
         </Select>
       </FormControl>
     );
   }, [loading, selectedRoleFilter, rules]);
 
-  const wrapperStyle = useMemo(() => ({
-    height: tabletSize ? 'calc(100vh - 342px)' : 'calc(100vh - 240px)', width: '100%' as const,
-  }), [tabletSize]);
+  const wrapperStyle = useMemo(
+    () => ({
+      height: tabletSize ? 'calc(100vh - 342px)' : 'calc(100vh - 240px)',
+      width: '100%' as const,
+    }),
+    [tabletSize]
+  );
 
   const dataGridSx = useMemo(() => getDataGridSx(theme), [theme]);
 
-  const getAccessChipStyles = useCallback((value: FieldAccessValue): AccessChipStyle => {
-    if (value === 'edit') return { label: 'Edit', icon: EditOutlinedIcon, color: theme.palette.success.dark, borderColor: alpha(theme.palette.success.main, 0.35), backgroundColor: alpha(theme.palette.success.main, 0.12) };
-    if (value === 'hidden') return { label: 'Hidden', icon: VisibilityOffOutlinedIcon, color: theme.palette.error.main, borderColor: alpha(theme.palette.error.main, 0.35), backgroundColor: alpha(theme.palette.error.main, 0.12) };
-    return { label: 'Read-Only', icon: LockOutlinedIcon, color: theme.palette.warning.main, borderColor: alpha(theme.palette.warning.main, 0.38), backgroundColor: alpha(theme.palette.warning.main, 0.12) };
-  }, [theme]);
+  const getAccessChipStyles = useCallback(
+    (value: FieldAccessValue): AccessChipStyle => {
+      if (value === 'edit')
+        return {
+          label: 'Edit',
+          icon: EditOutlinedIcon,
+          color: theme.palette.success.dark,
+          borderColor: alpha(theme.palette.success.main, 0.35),
+          backgroundColor: alpha(theme.palette.success.main, 0.12),
+        };
+      if (value === 'hidden')
+        return {
+          label: 'Hidden',
+          icon: VisibilityOffOutlinedIcon,
+          color: theme.palette.error.main,
+          borderColor: alpha(theme.palette.error.main, 0.35),
+          backgroundColor: alpha(theme.palette.error.main, 0.12),
+        };
+      return {
+        label: 'Read-Only',
+        icon: LockOutlinedIcon,
+        color: theme.palette.warning.main,
+        borderColor: alpha(theme.palette.warning.main, 0.38),
+        backgroundColor: alpha(theme.palette.warning.main, 0.12),
+      };
+    },
+    [theme]
+  );
 
-  const accessChipSxByValue = useMemo(() => ({
-    edit: buildAccessChipSx(getAccessChipStyles('edit')),
-    readOnly: buildAccessChipSx(getAccessChipStyles('readOnly')),
-    hidden: buildAccessChipSx(getAccessChipStyles('hidden')),
-  }), [getAccessChipStyles]);
+  const accessChipSxByValue = useMemo(
+    () => ({
+      edit: buildAccessChipSx(getAccessChipStyles('edit')),
+      readOnly: buildAccessChipSx(getAccessChipStyles('readOnly')),
+      hidden: buildAccessChipSx(getAccessChipStyles('hidden')),
+    }),
+    [getAccessChipStyles]
+  );
 
   const cycleFieldAccess = useCallback((roleId: string, statusKey: string, fieldName: string) => {
-    setRules(prev => prev.map(r => {
-      if (r.id !== roleId) return r;
-      return {
-        ...r,
-        statusFields: {
-          ...r.statusFields,
-          [statusKey]: {
-            ...(r.statusFields[statusKey] ?? {}),
-            [fieldName]: getNextAccessValue(r.statusFields[statusKey]?.[fieldName] ?? 'readOnly'),
+    setRules(prev =>
+      prev.map(r => {
+        if (r.id !== roleId) return r;
+        return {
+          ...r,
+          statusFields: {
+            ...r.statusFields,
+            [statusKey]: {
+              ...(r.statusFields[statusKey] ?? {}),
+              [fieldName]: getNextAccessValue(r.statusFields[statusKey]?.[fieldName] ?? 'readOnly'),
+            },
           },
-        },
-      };
-    }));
+        };
+      })
+    );
   }, []);
 
   // ── Bulk-set handler for group rows ─────────────────────────────
 
-  const bulkSetAll = useCallback((roleId: string, statusKey: string, value: FieldAccessValue) => {
-    setRules(prev => prev.map(r => {
-      if (r.id !== roleId) return r;
-      const updatedFields: Record<string, FieldAccessValue> = {};
-      for (const name of fieldNames) {
-        updatedFields[name] = value;
-      }
-      return {
-        ...r,
-        statusFields: {
-          ...r.statusFields,
-          [statusKey]: updatedFields,
-        },
-      };
-    }));
-  }, [fieldNames]);
+  const bulkSetAll = useCallback(
+    (roleId: string, statusKey: string, value: FieldAccessValue) => {
+      setRules(prev =>
+        prev.map(r => {
+          if (r.id !== roleId) return r;
+          const updatedFields: Record<string, FieldAccessValue> = {};
+          for (const name of fieldNames) {
+            updatedFields[name] = value;
+          }
+          return {
+            ...r,
+            statusFields: {
+              ...r.statusFields,
+              [statusKey]: updatedFields,
+            },
+          };
+        })
+      );
+    },
+    [fieldNames]
+  );
 
   const toggleRole = useCallback((roleId: string) => {
     setExpandedRoles(prev => {
@@ -735,48 +923,58 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     });
   }, []);
 
-  const expandCollapseButton = useMemo(() => (
-    <Button
-      variant='outlined'
-      size='small'
-      onClick={isAllExpanded ? collapseAll : expandAll}
-      startIcon={<FontAwesomeIcon icon={isAllExpanded ? faChevronUp : faChevronDown} style={{ fontSize: 16 }} />}
-      sx={{
-        textTransform: 'none',
-        fontSize: '14px',
-        fontWeight: 600,
-        borderColor: (t: Theme) => t.palette.divider,
-        px: 1.5,
-        height: 36,
-        whiteSpace: 'nowrap',
-        '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
-      }}
-    >
-      {isAllExpanded ? 'Collapse All' : 'Expand All'}
-    </Button>
-  ), [isAllExpanded, collapseAll, expandAll]);
+  const expandCollapseButton = useMemo(
+    () => (
+      <Button
+        variant='outlined'
+        size='small'
+        onClick={isAllExpanded ? collapseAll : expandAll}
+        startIcon={<FontAwesomeIcon icon={isAllExpanded ? faChevronUp : faChevronDown} style={{ fontSize: 16 }} />}
+        sx={{
+          textTransform: 'none',
+          fontSize: '14px',
+          fontWeight: 600,
+          borderColor: (t: Theme) => t.palette.divider,
+          px: 1.5,
+          height: 36,
+          whiteSpace: 'nowrap',
+          '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
+        }}
+      >
+        {isAllExpanded ? 'Collapse All' : 'Expand All'}
+      </Button>
+    ),
+    [isAllExpanded, collapseAll, expandAll]
+  );
 
   /** Set all statuses across an entire row to a single value.
    *  For group rows: sets every field x every status under that role.
    *  For child rows: sets every status for that one field under that role. */
-  const setRowAll = useCallback((roleId: string, fieldName: string | null, value: FieldAccessValue) => {
-    setRules(prev => prev.map(r => {
-      if (r.id !== roleId) return r;
-      const nextStatusFields = { ...r.statusFields };
-      for (const sk of Object.keys(nextStatusFields)) {
-        if (fieldName) {
-          // Child row — only this field across all statuses
-          nextStatusFields[sk] = { ...nextStatusFields[sk], [fieldName]: value };
-        } else {
-          // Group row — all fields across all statuses
-          const updated: Record<string, FieldAccessValue> = {};
-          for (const name of fieldNames) { updated[name] = value; }
-          nextStatusFields[sk] = updated;
-        }
-      }
-      return { ...r, statusFields: nextStatusFields };
-    }));
-  }, [fieldNames]);
+  const setRowAll = useCallback(
+    (roleId: string, fieldName: string | null, value: FieldAccessValue) => {
+      setRules(prev =>
+        prev.map(r => {
+          if (r.id !== roleId) return r;
+          const nextStatusFields = { ...r.statusFields };
+          for (const sk of Object.keys(nextStatusFields)) {
+            if (fieldName) {
+              // Child row — only this field across all statuses
+              nextStatusFields[sk] = { ...nextStatusFields[sk], [fieldName]: value };
+            } else {
+              // Group row — all fields across all statuses
+              const updated: Record<string, FieldAccessValue> = {};
+              for (const name of fieldNames) {
+                updated[name] = value;
+              }
+              nextStatusFields[sk] = updated;
+            }
+          }
+          return { ...r, statusFields: nextStatusFields };
+        })
+      );
+    },
+    [fieldNames]
+  );
 
   // ── Flat rows: group headers + visible children ─────────────────────
 
@@ -807,211 +1005,253 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
   // ── Columns ────────────────────────────────────────────────────────
 
-  const columns = useMemo<GridColDef<FieldGridRow>[]>(() => [
-    {
-      field: 'displayName',
-      headerName: 'ROLE / FIELD',
-      minWidth: 360,
-      flex: 2,
-      sortable: false,
-      filterable: false,
-      pinnable: false,
-      hideable: false,
-      renderCell: (params: GridRenderCellParams<FieldGridRow>) => {
-        if (!params.row) return null;
-        if (params.row.kind === 'group') {
-          const isExpanded = expandedRoles.has(params.row.roleId);
-          // Compute totals across ALL statuses for this role
-          const role = rulesRef.current.find(r => r.id === params.row.roleId);
-          let totalE = 0, totalR = 0, totalH = 0;
-          if (role) {
-            for (const sk of Object.keys(role.statusFields)) {
-              for (const val of Object.values(role.statusFields[sk])) {
-                if (val === 'edit') totalE++;
-                else if (val === 'readOnly') totalR++;
-                else totalH++;
+  const columns = useMemo<GridColDef<FieldGridRow>[]>(
+    () => [
+      {
+        field: 'displayName',
+        headerName: 'ROLE / FIELD',
+        minWidth: 360,
+        flex: 2,
+        sortable: false,
+        filterable: false,
+        pinnable: false,
+        hideable: false,
+        renderCell: (params: GridRenderCellParams<FieldGridRow>) => {
+          if (!params.row) return null;
+          if (params.row.kind === 'group') {
+            const isExpanded = expandedRoles.has(params.row.roleId);
+            // Compute totals across ALL statuses for this role
+            const role = rulesRef.current.find(r => r.id === params.row.roleId);
+            let totalE = 0,
+              totalR = 0,
+              totalH = 0;
+            if (role) {
+              for (const sk of Object.keys(role.statusFields)) {
+                for (const val of Object.values(role.statusFields[sk])) {
+                  if (val === 'edit') totalE++;
+                  else if (val === 'readOnly') totalR++;
+                  else totalH++;
+                }
               }
             }
-          }
-          const total = totalE + totalR + totalH;
-          const pctE = total > 0 ? (totalE / total) * 100 : 0;
-          const pctR = total > 0 ? (totalR / total) * 100 : 0;
+            const total = totalE + totalR + totalH;
+            const pctE = total > 0 ? (totalE / total) * 100 : 0;
+            const pctR = total > 0 ? (totalR / total) * 100 : 0;
 
+            return (
+              <Box sx={{ display: 'flex', alignItems: 'center', height: '100%', width: '100%', gap: 1.5 }}>
+                <IconButton onClick={() => toggleRole(params.row.roleId)} tabIndex={-1} size='small'>
+                  <ExpandMoreIcon sx={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
+                </IconButton>
+                <Typography variant='subtitle2' sx={{ fontWeight: 600, color: 'primary.main', whiteSpace: 'nowrap' }}>
+                  {params.row.displayName}
+                </Typography>
+                {total > 0 && (
+                  <Tooltip
+                    title={
+                      <Box sx={{ fontSize: 14, lineHeight: 1.8, py: 0.5 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                          <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'success.main', flexShrink: 0 }} />
+                          <span>{totalE} Edits</span>
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                          <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'warning.main', flexShrink: 0 }} />
+                          <span>{totalR} Read Only</span>
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                          <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'error.main', flexShrink: 0 }} />
+                          <span>{totalH} Hidden</span>
+                        </Box>
+                      </Box>
+                    }
+                    arrow
+                    placement='top'
+                  >
+                    <Box
+                      onClick={evt => {
+                        evt.stopPropagation();
+                        toggleProgressView(params.row.roleId);
+                      }}
+                      sx={{ flex: 1, minWidth: 60, maxWidth: 200, cursor: 'pointer', display: 'flex', alignItems: 'center', '&:hover': { opacity: 0.8 } }}
+                    >
+                      {showCountsRoles.has(params.row.roleId) ? (
+                        <Stack direction='row' gap={0.75} alignItems='center'>
+                          {totalE > 0 && (
+                            <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'success.main' }}>
+                              {totalE} Edit
+                            </Typography>
+                          )}
+                          {totalR > 0 && (
+                            <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'warning.main' }}>
+                              {totalR} Read Only
+                            </Typography>
+                          )}
+                          {totalH > 0 && (
+                            <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'error.main' }}>
+                              {totalH} Hidden
+                            </Typography>
+                          )}
+                        </Stack>
+                      ) : (
+                        <Box sx={{ width: '100%', height: 8, borderRadius: 4, overflow: 'hidden', display: 'flex', backgroundColor: theme.palette.error.main }}>
+                          {pctE > 0 && (
+                            <Box sx={{ width: `${pctE}%`, height: '100%', backgroundColor: theme.palette.success.main, transition: 'width 0.3s ease' }} />
+                          )}
+                          {pctR > 0 && (
+                            <Box sx={{ width: `${pctR}%`, height: '100%', backgroundColor: theme.palette.warning.main, transition: 'width 0.3s ease' }} />
+                          )}
+                        </Box>
+                      )}
+                    </Box>
+                  </Tooltip>
+                )}
+              </Box>
+            );
+          }
           return (
-            <Box sx={{ display: 'flex', alignItems: 'center', height: '100%', width: '100%', gap: 1.5 }}>
-              <IconButton onClick={() => toggleRole(params.row.roleId)} tabIndex={-1} size='small'>
-                <ExpandMoreIcon sx={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
-              </IconButton>
-              <Typography variant='subtitle2' sx={{ fontWeight: 600, color: 'primary.main', whiteSpace: 'nowrap' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', height: '100%', ml: 7 }}>
+              <Typography variant='body2' sx={{ fontWeight: 500, color: 'text.primary' }}>
                 {params.row.displayName}
               </Typography>
-              {total > 0 && (
-                <Tooltip
-                  title={
-                    <Box sx={{ fontSize: 14, lineHeight: 1.8, py: 0.5 }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'success.main', flexShrink: 0 }} />
-                        <span>{totalE} Edits</span>
-                      </Box>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'warning.main', flexShrink: 0 }} />
-                        <span>{totalR} Read Only</span>
-                      </Box>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'error.main', flexShrink: 0 }} />
-                        <span>{totalH} Hidden</span>
-                      </Box>
-                    </Box>
-                  }
-                  arrow
-                  placement='top'
-                >
-                  <Box
-                    onClick={(evt) => { evt.stopPropagation(); toggleProgressView(params.row.roleId); }}
-                    sx={{ flex: 1, minWidth: 60, maxWidth: 200, cursor: 'pointer', display: 'flex', alignItems: 'center', '&:hover': { opacity: 0.8 } }}
-                  >
-                    {showCountsRoles.has(params.row.roleId) ? (
-                      <Stack direction='row' gap={0.75} alignItems='center'>
-                        {totalE > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'success.main' }}>{totalE} Edit</Typography>}
-                        {totalR > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'warning.main' }}>{totalR} Read Only</Typography>}
-                        {totalH > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'error.main' }}>{totalH} Hidden</Typography>}
-                      </Stack>
-                    ) : (
-                      <Box sx={{ width: '100%', height: 8, borderRadius: 4, overflow: 'hidden', display: 'flex', backgroundColor: theme.palette.error.main }}>
-                        {pctE > 0 && <Box sx={{ width: `${pctE}%`, height: '100%', backgroundColor: theme.palette.success.main, transition: 'width 0.3s ease' }} />}
-                        {pctR > 0 && <Box sx={{ width: `${pctR}%`, height: '100%', backgroundColor: theme.palette.warning.main, transition: 'width 0.3s ease' }} />}
-                      </Box>
-                    )}
-                  </Box>
-                </Tooltip>
-              )}
             </Box>
           );
-        }
-        return (
-          <Box sx={{ display: 'flex', alignItems: 'center', height: '100%', ml: 7 }}>
-            <Typography variant='body2' sx={{ fontWeight: 500, color: 'text.primary' }}>
-              {params.row.displayName}
-            </Typography>
-          </Box>
-        );
+        },
       },
-    },
-    ...statusMeta.map(status => ({
-      field: status.key,
-      headerName: status.label.toUpperCase(),
-      minWidth: 130,
-      flex: 1,
-      align: 'center' as const,
-      headerAlign: 'center' as const,
-      sortable: false,
-      filterable: false,
-      renderCell: (params: GridRenderCellParams<FieldGridRow>) => {
-        if (!params.row) return null;
+      ...statusMeta.map(status => ({
+        field: status.key,
+        headerName: status.label.toUpperCase(),
+        minWidth: 130,
+        flex: 1,
+        align: 'center' as const,
+        headerAlign: 'center' as const,
+        sortable: false,
+        filterable: false,
+        renderCell: (params: GridRenderCellParams<FieldGridRow>) => {
+          if (!params.row) return null;
 
-        // Group row
-        if (params.row.kind === 'group') {
-          const role = rulesRef.current.find(r => r.id === params.row.roleId);
-          if (!role) return null;
-          const vals = Object.values(role.statusFields[status.key] ?? {});
-          const e = vals.filter(v => v === 'edit').length;
-          const ro = vals.filter(v => v === 'readOnly').length;
-          const h = vals.filter(v => v === 'hidden').length;
-          const isExpanded = expandedRoles.has(params.row.roleId);
+          // Group row
+          if (params.row.kind === 'group') {
+            const role = rulesRef.current.find(r => r.id === params.row.roleId);
+            if (!role) return null;
+            const vals = Object.values(role.statusFields[status.key] ?? {});
+            const e = vals.filter(v => v === 'edit').length;
+            const ro = vals.filter(v => v === 'readOnly').length;
+            const h = vals.filter(v => v === 'hidden').length;
+            const isExpanded = expandedRoles.has(params.row.roleId);
 
-          // Collapsed — hide status cells on group row
-          if (!isExpanded) {
-            return null;
+            // Collapsed — hide status cells on group row
+            if (!isExpanded) {
+              return null;
+            }
+
+            // Expanded — progress bar, clickable with bulk-set dropdown
+            const onSetAll = (value: FieldAccessValue) => bulkSetAll(role.id, status.key, value);
+            const total = e + ro + h;
+            const pctE = total > 0 ? (e / total) * 100 : 0;
+            const pctR = total > 0 ? (ro / total) * 100 : 0;
+
+            const ProgressBarIcon = () => (
+              <Box
+                sx={{ width: '100%', height: 8, borderRadius: 4, overflow: 'hidden', display: 'flex', backgroundColor: theme.palette.error.main, minWidth: 60 }}
+              >
+                {pctE > 0 && <Box sx={{ width: `${pctE}%`, height: '100%', backgroundColor: theme.palette.success.main, transition: 'width 0.3s ease' }} />}
+                {pctR > 0 && <Box sx={{ width: `${pctR}%`, height: '100%', backgroundColor: theme.palette.warning.main, transition: 'width 0.3s ease' }} />}
+              </Box>
+            );
+
+            return total > 0 ? (
+              <Tooltip
+                title={
+                  <Box sx={{ fontSize: 14, lineHeight: 1.8, py: 0.5 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'success.main', flexShrink: 0 }} />
+                      <span>{e} Edits</span>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'warning.main', flexShrink: 0 }} />
+                      <span>{ro} Read Only</span>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'error.main', flexShrink: 0 }} />
+                      <span>{h} Hidden</span>
+                    </Box>
+                  </Box>
+                }
+                arrow
+                placement='top'
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', px: 2 }}>
+                  <BulkSetChip
+                    chipSx={{
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                      display: 'flex',
+                      width: '100%',
+                      p: 0,
+                      minWidth: 'auto',
+                      '&:hover': { opacity: 0.8 },
+                    }}
+                    icon={ProgressBarIcon}
+                    label=''
+                    onSetAll={onSetAll}
+                  />
+                </Box>
+              </Tooltip>
+            ) : null;
           }
 
-          // Expanded — progress bar, clickable with bulk-set dropdown
-          const onSetAll = (value: FieldAccessValue) => bulkSetAll(role.id, status.key, value);
-          const total = e + ro + h;
-          const pctE = total > 0 ? (e / total) * 100 : 0;
-          const pctR = total > 0 ? (ro / total) * 100 : 0;
-
-          const ProgressBarIcon = () => (
-            <Box sx={{ width: '100%', height: 8, borderRadius: 4, overflow: 'hidden', display: 'flex', backgroundColor: theme.palette.error.main, minWidth: 60 }}>
-              {pctE > 0 && <Box sx={{ width: `${pctE}%`, height: '100%', backgroundColor: theme.palette.success.main, transition: 'width 0.3s ease' }} />}
-              {pctR > 0 && <Box sx={{ width: `${pctR}%`, height: '100%', backgroundColor: theme.palette.warning.main, transition: 'width 0.3s ease' }} />}
+          // Child row — clickable access chip
+          const value = params.value as FieldAccessValue;
+          const chipStyles = getAccessChipStyles(value);
+          const ChipIcon = chipStyles.icon;
+          return (
+            <Box component='button' onClick={() => cycleFieldAccess(params.row.roleId, status.key, params.row.displayName)} sx={accessChipSxByValue[value]}>
+              <ChipIcon sx={{ fontSize: 14 }} />
+              {chipStyles.label}
             </Box>
           );
-
-          return total > 0 ? (
-            <Tooltip
-              title={
-                <Box sx={{ fontSize: 14, lineHeight: 1.8, py: 0.5 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'success.main', flexShrink: 0 }} />
-                    <span>{e} Edits</span>
-                  </Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'warning.main', flexShrink: 0 }} />
-                    <span>{ro} Read Only</span>
-                  </Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'error.main', flexShrink: 0 }} />
-                    <span>{h} Hidden</span>
-                  </Box>
-                </Box>
-              }
-              arrow
-              placement='top'
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', px: 2 }}>
-                <BulkSetChip
-                  chipSx={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', width: '100%', p: 0, minWidth: 'auto', '&:hover': { opacity: 0.8 } }}
-                  icon={ProgressBarIcon}
-                  label=''
-                  onSetAll={onSetAll}
-                />
-              </Box>
-            </Tooltip>
-          ) : null;
-        }
-
-        // Child row — clickable access chip
-        const value = params.value as FieldAccessValue;
-        const chipStyles = getAccessChipStyles(value);
-        const ChipIcon = chipStyles.icon;
-        return (
-          <Box
-            component='button'
-            onClick={() => cycleFieldAccess(params.row.roleId, status.key, params.row.displayName)}
-            sx={accessChipSxByValue[value]}
-          >
-            <ChipIcon sx={{ fontSize: 14 }} />
-            {chipStyles.label}
-          </Box>
-        );
+        },
+      })),
+      {
+        field: 'actions',
+        headerName: '',
+        width: 50,
+        minWidth: 50,
+        maxWidth: 50,
+        sortable: false,
+        filterable: false,
+        disableColumnMenu: true,
+        align: 'center' as const,
+        renderCell: (params: GridRenderCellParams<FieldGridRow>) => {
+          if (!params.row) return null;
+          const isGroup = params.row.kind === 'group';
+          return <RowActionsMenu onSetAll={value => setRowAll(params.row.roleId, isGroup ? null : params.row.displayName, value)} />;
+        },
       },
-    })),
-    {
-      field: 'actions',
-      headerName: '',
-      width: 50,
-      minWidth: 50,
-      maxWidth: 50,
-      sortable: false,
-      filterable: false,
-      disableColumnMenu: true,
-      align: 'center' as const,
-      renderCell: (params: GridRenderCellParams<FieldGridRow>) => {
-        if (!params.row) return null;
-        const isGroup = params.row.kind === 'group';
-        return (
-          <RowActionsMenu
-            onSetAll={(value) => setRowAll(params.row.roleId, isGroup ? null : params.row.displayName, value)}
-          />
-        );
-      },
-    },
-  ], [statusMeta, getAccessChipStyles, accessChipSxByValue, cycleFieldAccess, bulkSetAll, theme, expandedRoles, toggleRole, setRowAll, showCountsRoles, toggleProgressView]);
+    ],
+    [
+      statusMeta,
+      getAccessChipStyles,
+      accessChipSxByValue,
+      cycleFieldAccess,
+      bulkSetAll,
+      theme,
+      expandedRoles,
+      toggleRole,
+      setRowAll,
+      showCountsRoles,
+      toggleProgressView,
+    ]
+  );
 
   // ── Summary ────────────────────────────────────────────────────────
 
   const summary = useMemo(() => {
-    let edit = 0, readOnly = 0, hidden = 0;
+    let edit = 0,
+      readOnly = 0,
+      hidden = 0;
     for (const rule of rules) {
       for (const statusKey of Object.keys(rule.statusFields)) {
         for (const val of Object.values(rule.statusFields[statusKey])) {
@@ -1031,11 +1271,13 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
     setIsSaving(true);
     try {
       const abortSignal = componentAbortRef.current.signal;
-      let addedCount = 0, updatedCount = 0;
+      let addedCount = 0,
+        updatedCount = 0;
 
       // Build save targets: every changed cell
-      const baseline = baselineSnapshot ? JSON.parse(baselineSnapshot) as Record<string, Record<string, FieldAccessValue>>[] : null;
-      const targets: { roleIdx: number; roleId: string; roleName: string; statusKey: string; fieldId: string; fieldName: string; value: FieldAccessValue }[] = [];
+      const baseline = baselineSnapshot ? (JSON.parse(baselineSnapshot) as Record<string, Record<string, FieldAccessValue>>[]) : null;
+      const targets: { roleIdx: number; roleId: string; roleName: string; statusKey: string; fieldId: string; fieldName: string; value: FieldAccessValue }[] =
+        [];
 
       rules.forEach((rule, rIdx) => {
         statusMeta.forEach(status => {
@@ -1043,13 +1285,24 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
             const current = rule.statusFields[status.key]?.[field.name] ?? 'readOnly';
             const base = baseline?.[rIdx]?.[status.key]?.[field.name] ?? 'readOnly';
             if (current !== base) {
-              targets.push({ roleIdx: rIdx, roleId: rule.id, roleName: rule.role, statusKey: status.key, fieldId: field.id, fieldName: field.name, value: current });
+              targets.push({
+                roleIdx: rIdx,
+                roleId: rule.id,
+                roleName: rule.role,
+                statusKey: status.key,
+                fieldId: field.id,
+                fieldName: field.name,
+                value: current,
+              });
             }
           });
         });
       });
 
-      if (targets.length === 0) { setIsSaving(false); return; }
+      if (targets.length === 0) {
+        setIsSaving(false);
+        return;
+      }
 
       setSaveProgress({ current: 0, total: targets.length, currentRoleName: 'Processing...' });
 
@@ -1069,7 +1322,11 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       };
 
       // Fetch latest backend rules for conflict detection
-      let latestBackendRulesResponse = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.FieldVisibility.toString() }, abortSignal);
+      let latestBackendRulesResponse = await accessControlApi.getRules(
+        ticketTypeId,
+        { isActive: true, ruleType: RuleType.FieldVisibility.toString() },
+        abortSignal
+      );
       let latestBackendRules = normalizeRulesResponse(latestBackendRulesResponse);
       let latestRuleIdByComposite = buildLatestRuleMap(latestBackendRules);
       let maxPriority = latestBackendRules.reduce((m, i) => Math.max(m, i.rule.priority ?? 0), 0);
@@ -1078,7 +1335,15 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       const BATCH_SIZE = 5;
       let processed = 0;
 
-      const upsertOne = async (t: { roleIdx: number; roleId: string; roleName: string; statusKey: string; fieldId: string; fieldName: string; value: FieldAccessValue }) => {
+      const upsertOne = async (t: {
+        roleIdx: number;
+        roleId: string;
+        roleName: string;
+        statusKey: string;
+        fieldId: string;
+        fieldName: string;
+        value: FieldAccessValue;
+      }) => {
         const statusId = getStatusIdFromKey(t.statusKey);
         const action = toFieldVisibilityAction(t.value);
         const scope = JSON.stringify({ roleId: t.roleId, statusId });
@@ -1090,8 +1355,15 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
         if (existingId) {
           const req: UpdateTicketTypeRuleRequest = {
-            ruleType: RuleType.FieldVisibility, scope, condition: null, action,
-            targetEntityType: 'field', targetEntityId: t.fieldId, metadata, priority, isActive: true,
+            ruleType: RuleType.FieldVisibility,
+            scope,
+            condition: null,
+            action,
+            targetEntityType: 'field',
+            targetEntityId: t.fieldId,
+            metadata,
+            priority,
+            isActive: true,
           };
           await accessControlApi.updateRule(ticketTypeId, existingId, req, abortSignal);
           updatedCount++;
@@ -1099,8 +1371,14 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         }
 
         const req: CreateTicketTypeRuleRequest = {
-          ruleType: RuleType.FieldVisibility, scope, condition: null as unknown as string, action,
-          targetEntityType: 'field', targetEntityId: t.fieldId, metadata, priority,
+          ruleType: RuleType.FieldVisibility,
+          scope,
+          condition: null as unknown as string,
+          action,
+          targetEntityType: 'field',
+          targetEntityId: t.fieldId,
+          metadata,
+          priority,
         };
 
         try {
@@ -1123,8 +1401,15 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
           if (recoveredRuleId) {
             const updateReq: UpdateTicketTypeRuleRequest = {
-              ruleType: RuleType.FieldVisibility, scope, condition: null, action,
-              targetEntityType: 'field', targetEntityId: t.fieldId, metadata, priority, isActive: true,
+              ruleType: RuleType.FieldVisibility,
+              scope,
+              condition: null,
+              action,
+              targetEntityType: 'field',
+              targetEntityId: t.fieldId,
+              metadata,
+              priority,
+              isActive: true,
             };
             await accessControlApi.updateRule(ticketTypeId, recoveredRuleId, updateReq, abortSignal);
             updatedCount++;
@@ -1166,20 +1451,38 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   // ── Grid slots ─────────────────────────────────────────────────────
 
   const dataGridSlots = useMemo(() => ({ toolbar: CustomToolbar, noRowsOverlay: CustomNoRowsOverlay, noResultsOverlay: CustomNoResultOverlay }), []);
-  const panelSlotProps = useMemo(() => ({ anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl, ...(!isFilterActive ? { placement: 'bottom-end' as const } : {}) }), [columnsButtonEl, filterButtonEl, isFilterActive]);
-  const toolbarSlotProps = useMemo(() => ({
-    showCreateButton: false, loadingState: loading, showSearchBar: true, searchPlaceholder: 'Search fields',
-    showFilterButton: true, showColumnsButton: true, showDensitySelector: true, showExportButton: false,
-    setFilterButtonEl, setColumnsButtonEl, setFilterActive, showCustomFilterButton: false,
-    toolbarSlotAfterSearch: roleFilterSelect,
-    showCustomIconButtons: true,
-    customIconButtons: expandCollapseButton,
-  }), [loading, setColumnsButtonEl, setFilterActive, setFilterButtonEl, expandCollapseButton, roleFilterSelect]);
+  const panelSlotProps = useMemo(
+    () => ({ anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl, ...(!isFilterActive ? { placement: 'bottom-end' as const } : {}) }),
+    [columnsButtonEl, filterButtonEl, isFilterActive]
+  );
+  const toolbarSlotProps = useMemo(
+    () => ({
+      showCreateButton: false,
+      loadingState: loading,
+      showSearchBar: true,
+      searchPlaceholder: 'Search fields',
+      showFilterButton: true,
+      showColumnsButton: true,
+      showDensitySelector: true,
+      showExportButton: false,
+      setFilterButtonEl,
+      setColumnsButtonEl,
+      setFilterActive,
+      showCustomFilterButton: false,
+      toolbarSlotAfterSearch: roleFilterSelect,
+      showCustomIconButtons: true,
+      customIconButtons: expandCollapseButton,
+    }),
+    [loading, setColumnsButtonEl, setFilterActive, setFilterButtonEl, expandCollapseButton, roleFilterSelect]
+  );
   const dataGridSlotProps = useMemo(() => ({ panel: panelSlotProps, toolbar: toolbarSlotProps }), [panelSlotProps, toolbarSlotProps]);
-  const dataGridInitialState = useMemo(() => ({
-    pagination: { paginationModel: { pageSize: 100 } },
-    pinnedColumns: { left: ['displayName'] },
-  }), []);
+  const dataGridInitialState = useMemo(
+    () => ({
+      pagination: { paginationModel: { pageSize: 100 } },
+      pinnedColumns: { left: ['displayName'] },
+    }),
+    []
+  );
 
   // ── Render ─────────────────────────────────────────────────────────
 
@@ -1208,7 +1511,9 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       <Grid container spacing={0} mt={2}>
         <Grid item xl={12} md={12} sx={{ margin: '0 auto' }}>
           <Stack display='flex' flexDirection='row' justifyContent='flex-end' gap={2}>
-            <Button variant='text' color='inherit' onClick={handleDiscard} disabled={!isDirty}>Discard</Button>
+            <Button variant='text' color='inherit' onClick={handleDiscard} disabled={!isDirty}>
+              Discard
+            </Button>
             <Button variant='contained' color='primary' onClick={() => setIsSaveConfirmOpen(true)} disabled={isSaving || !isDirty}>
               {isSaving ? 'Saving...' : 'Save'}
             </Button>
@@ -1218,16 +1523,49 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
       <Dialog open={isSaving} PaperProps={{ sx: PUBLISH_DIALOG_PAPER_SX }}>
         <DialogContent sx={PUBLISH_DIALOG_CONTENT_SX}>
-          <Box sx={PUBLISH_ICON_BOX_SX}><FontAwesomeIcon icon={faCloudArrowUp} style={{ fontSize: 32, color: 'white' }} /></Box>
-          <Typography variant='h6' fontWeight={700}>Publishing Rules</Typography>
-          <Box sx={{ width: '100%' }}><LinearProgress variant='determinate' value={saveProgress.total > 0 ? (saveProgress.current / saveProgress.total) * 100 : 0} sx={progressBarSx} /></Box>
-          <Typography variant='body2' color='text.secondary'>{saveProgress.currentRoleName || 'Preparing...'}</Typography>
-          <Typography variant='caption' color='text.disabled'>{saveProgress.current} of {saveProgress.total} rule(s) processed</Typography>
+          <Box sx={PUBLISH_ICON_BOX_SX}>
+            <FontAwesomeIcon icon={faCloudArrowUp} style={{ fontSize: 32, color: 'white' }} />
+          </Box>
+          <Typography variant='h6' fontWeight={700}>
+            Publishing Rules
+          </Typography>
+          <Box sx={{ width: '100%' }}>
+            <LinearProgress variant='determinate' value={saveProgress.total > 0 ? (saveProgress.current / saveProgress.total) * 100 : 0} sx={progressBarSx} />
+          </Box>
+          <Typography variant='body2' color='text.secondary'>
+            {saveProgress.currentRoleName || 'Preparing...'}
+          </Typography>
+          <Typography variant='caption' color='text.disabled'>
+            {saveProgress.current} of {saveProgress.total} rule(s) processed
+          </Typography>
         </DialogContent>
       </Dialog>
 
-      <CustomDialog isOpen={isSaveConfirmOpen} onClose={() => setIsSaveConfirmOpen(false)} icon={faCloudArrowUp} iconBackgroundColor='primary.main' title='Publish Rules' content='Are you sure you want to update field visibility rules? This action will create/update the rules in the system.' button1Text='Cancel' button2Text='Publish' Button1={() => setIsSaveConfirmOpen(false)} Button2={async () => { setIsSaveConfirmOpen(false); await handleSave(); }} />
-      <CustomDialog isOpen={isSaveSuccessOpen} onClose={() => setIsSaveSuccessOpen(false)} icon={faCheckCircle} iconBackgroundColor='success.main' title='Rules Published' content={`${savedCount.added === 0 && savedCount.updated === 0 ? 'No changes were detected.' : `${savedCount.added > 0 ? `${savedCount.added} added` : ''}${savedCount.added > 0 && savedCount.updated > 0 ? ' and ' : ''}${savedCount.updated > 0 ? `${savedCount.updated} updated` : ''} field visibility rule(s) have been successfully published.`}`} button1Text='OK' Button1={() => setIsSaveSuccessOpen(false)} />
+      <CustomDialog
+        isOpen={isSaveConfirmOpen}
+        onClose={() => setIsSaveConfirmOpen(false)}
+        icon={faCloudArrowUp}
+        iconBackgroundColor='primary.main'
+        title='Publish Rules'
+        content='Are you sure you want to update field visibility rules? This action will create/update the rules in the system.'
+        button1Text='Cancel'
+        button2Text='Publish'
+        Button1={() => setIsSaveConfirmOpen(false)}
+        Button2={async () => {
+          setIsSaveConfirmOpen(false);
+          await handleSave();
+        }}
+      />
+      <CustomDialog
+        isOpen={isSaveSuccessOpen}
+        onClose={() => setIsSaveSuccessOpen(false)}
+        icon={faCheckCircle}
+        iconBackgroundColor='success.main'
+        title='Rules Published'
+        content={`${savedCount.added === 0 && savedCount.updated === 0 ? 'No changes were detected.' : `${savedCount.added > 0 ? `${savedCount.added} added` : ''}${savedCount.added > 0 && savedCount.updated > 0 ? ' and ' : ''}${savedCount.updated > 0 ? `${savedCount.updated} updated` : ''} field visibility rule(s) have been successfully published.`}`}
+        button1Text='OK'
+        Button1={() => setIsSaveSuccessOpen(false)}
+      />
     </LocalErrorBoundary>
   );
 };
