@@ -38,6 +38,10 @@ export interface OrchestratorContextPanelProps {
   onConfirmPlan?: () => void;
   /** Discard the queued plan before execution. */
   onCancelPlan?: () => void;
+  /** Label for the confirm button. Default: "Confirm & Run". */
+  confirmLabel?: string;
+  /** Label for the cancel button. Default: "Cancel Plan". */
+  cancelLabel?: string;
   /** Header title. Default: "Plan". */
   title?: string;
   /** Optional width override. Default: 22% (min 280, max 400). */
@@ -233,6 +237,8 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
   isStreaming,
   onConfirmPlan,
   onCancelPlan,
+  confirmLabel = 'Confirm & Run',
+  cancelLabel = 'Cancel Plan',
   title = 'Context',
   width,
   extraContent,
@@ -306,7 +312,8 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
             flex: 1,
             overflowY: 'auto',
             overflowX: 'hidden',
-            px: 2.5,
+            pl: 2.5,
+            pr: 1,
             pt: 2,
             pb: 2,
             '&::-webkit-scrollbar': { width: 4 },
@@ -427,8 +434,11 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
           )}
         </Box>
 
-        {/* Action footer — Confirm & Run / Cancel Plan */}
-        {!hideTodoSection && canConfirmOrCancel && (onConfirmPlan || onCancelPlan) && (
+        {/* Action footer — Confirm & Run / Cancel Plan. Shown whenever the
+            backend has queued a plan awaiting confirmation, regardless of
+            whether the live todo list is hidden (e.g. the wizard hides it but
+            still needs the buttons visible in its stepper drawer). */}
+        {canConfirmOrCancel && (onConfirmPlan || onCancelPlan) && (
           <Box
             sx={{
               px: 2,
@@ -457,7 +467,7 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
                   color: theme.palette.text.secondary,
                 }}
               >
-                Cancel Plan
+                {cancelLabel}
               </Button>
             )}
             {onConfirmPlan && (
@@ -476,7 +486,7 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
                   borderRadius: 1.5,
                 }}
               >
-                Confirm &amp; Run
+                {confirmLabel}
               </Button>
             )}
           </Box>
