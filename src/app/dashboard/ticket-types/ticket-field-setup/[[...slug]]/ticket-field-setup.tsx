@@ -41,11 +41,10 @@ import { faTimesCircle } from '@fortawesome/pro-light-svg-icons';
 const tabs = [
   { label: 'Field Bank', value: 'field-bank' },
   { label: 'Forms', value: 'forms' },
-  { label: 'Conditions', value: 'conditions' },
-  { label: 'Workflow', value: 'workflow' },
   { label: 'Permissions', value: 'rules' },
-  { label: 'Notifications', value: 'notifications' },
-  /* { label: 'Review & Publish', value: 'review-publish' }, */
+  { label: 'Workflow', value: 'workflow' },
+  // { label: 'Notifications', value: 'notifications' },
+  // { label: 'Review & Publish', value: 'review-publish' },
 ];
 
 /** Props for the ticket-type field setup page, passed down from the route segment. */

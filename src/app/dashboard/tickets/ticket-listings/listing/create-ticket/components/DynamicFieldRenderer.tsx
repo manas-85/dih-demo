@@ -18,6 +18,7 @@ import {
   LinearProgress,
   CircularProgress,
 } from '@mui/material';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -329,6 +330,11 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
           <TableCell>
             {field.displayName}
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
+            {isReadOnly && (
+              <Tooltip title='This field is read-only field. No changes can happen on it.'>
+                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+              </Tooltip>
+            )}
           </TableCell>
           <TableCell>
             <TextField
@@ -372,6 +378,11 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
           <TableCell>
             {field.displayName}
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
+            {isReadOnly && (
+              <Tooltip title='This field is read-only field. No changes can happen on it.'>
+                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+              </Tooltip>
+            )}
           </TableCell>
           <TableCell>
             <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -420,6 +431,11 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
           <TableCell>
             {field.displayName}
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
+            {isReadOnly && (
+              <Tooltip title='This field is read-only field. No changes can happen on it.'>
+                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+              </Tooltip>
+            )}
           </TableCell>
           <TableCell>
             <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -482,6 +498,11 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             <TableCell>
               {field.displayName}
               {field.isRequired && <sup className='required-asterisk'>*</sup>}
+              {isReadOnly && (
+                <Tooltip title='This field is read-only field. No changes can happen on it.'>
+                  <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                </Tooltip>
+              )}
             </TableCell>
             <TableCell>
               <ToggleButtonGroup value={currentPriority} exclusive onChange={onPriorityChange} aria-label='Priority' sx={{ height: '42px' }} disabled={isReadOnly}>
@@ -539,6 +560,11 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             <TableCell>
               {field.displayName}
               {field.isRequired && <sup className='required-asterisk'>*</sup>}
+              {isReadOnly && (
+                <Tooltip title='This field is read-only field. No changes can happen on it.'>
+                  <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                </Tooltip>
+              )}
             </TableCell>
             <TableCell>
               <Stack flexDirection='row' gap={2} alignItems='center' justifyContent='space-between'>
@@ -596,6 +622,11 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             <TableCell>
               {field.displayName}
               {field.isRequired && <sup className='required-asterisk'>*</sup>}
+              {isReadOnly && (
+                <Tooltip title='This field is read-only field. No changes can happen on it.'>
+                  <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                </Tooltip>
+              )}
             </TableCell>
             <TableCell>
               <Stack direction='row' gap={2} className='autocompleteStack'>
@@ -701,6 +732,11 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
           <TableCell>
             {field.displayName}
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
+            {isReadOnly && (
+              <Tooltip title='This field is read-only field. No changes can happen on it.'>
+                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+              </Tooltip>
+            )}
           </TableCell>
           <TableCell>
             <Autocomplete
@@ -745,6 +781,11 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
           <TableCell className='longHeight-Attachmentlabel'>
             {field.displayName}
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
+            {isReadOnly && (
+              <Tooltip title='This field is read-only field. No changes can happen on it.'>
+                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+              </Tooltip>
+            )}
           </TableCell>
           <TableCell>
             <FileDropzone
@@ -783,6 +824,11 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
           <TableCell>
             {field.displayName}
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
+            {isReadOnly && (
+              <Tooltip title='This field is read-only field. No changes can happen on it.'>
+                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+              </Tooltip>
+            )}
           </TableCell>
           <TableCell>
             <TextField
@@ -820,6 +866,11 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
           <TableCell>
             {field.displayName}
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
+            {isReadOnly && (
+              <Tooltip title='This field is read-only field. No changes can happen on it.'>
+                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+              </Tooltip>
+            )}
           </TableCell>
           <TableCell>
             <TextField
@@ -856,6 +907,11 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
           <TableCell>
             {field.displayName}
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
+            {isReadOnly && (
+              <Tooltip title='This field is read-only field. No changes can happen on it.'>
+                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+              </Tooltip>
+            )}
           </TableCell>
           <TableCell>
             <TextField

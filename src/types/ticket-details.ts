@@ -8,7 +8,7 @@ export enum ResponseState {
  * Ticket form and details-specific types
  */
 
-import { DropdownGroup } from "./ticket-type-form-configurations";
+import { DropdownGroup } from './ticket-type-form-configurations';
 
 export interface InputConfig {
   inputConfigId: string;
@@ -88,22 +88,27 @@ export interface FormSection {
   isRepeatable: boolean;
   sortOrder: number;
   instances: FormSectionInstance[];
+
+  sectionAction?: null | string;
 }
 
 export interface GetTicketFormDetailsResponse {
-  ticketId: string;
-  ticketDisplayId: string;
-  ticketTypeId: string;
-  ticketTypeName: string;
-  formConfigurationId: string;
-  formConfigurationName: string;
-  configurationVersion: number;
-  formConfigurationSnapshot: string;
-  sections: FormSection[];
-  createdAt: string;
-  createdBy: string;
-  updatedAt: string;
-  updatedBy: string;
+  sections?: FormSection[];
+
+  ticketId?: string;
+  ticketDisplayId?: string;
+  ticketTypeId?: string;
+  ticketTypeName?: string;
+  formConfigurationId?: string;
+  formConfigurationName?: string;
+  configurationVersion?: number;
+  statusId?: string;
+  status?: string;
+  formConfigurationSnapshot?: null;
+  createdAt?: Date;
+  createdBy?: string;
+  updatedAt?: Date;
+  updatedBy?: string;
 }
 
 export interface UpdateDropdownSelection {
@@ -165,5 +170,3 @@ export interface UpdateTicketFormDataResponse {
   message: string;
   updatedAt: string;
 }
-
-

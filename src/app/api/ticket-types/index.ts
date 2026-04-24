@@ -2,7 +2,7 @@ import { createAPIString, createMultiOptionAPIString, createMultiOptionAPIString
 import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
-import { CreateTicketTypeRequest, CreateTicketTypeResponse, TicketTypeDto, UpdateTicketTypeRequest, TicketTypeFieldBankResponse, UpdateTicketTypeFieldBankRequest, UpdateTicketTypeFieldBankResponse } from '@/types/ticket-types';
+import { CreateTicketTypeRequest, CreateTicketTypeResponse, TicketTypeDto, UpdateTicketTypeRequest, TicketTypeFieldBankResponse, UpdateTicketTypeFieldBankRequest, UpdateTicketTypeFieldBankResponse, TicketTypeRulesClientPayloadResponse } from '@/types/ticket-types';
 
 class TicketTypesApi {
   /**
@@ -184,6 +184,49 @@ class TicketTypesApi {
           axios.put(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Get ticket type rules client payload for a status
+   * @param {string} ticketTypeId
+   * @param {string} statusId
+   * @returns {Promise<TicketTypeRulesClientPayloadResponse>}
+   */
+  async getTicketTypeRulesClientPayload(
+    ticketTypeId: string,
+    statusId: string,
+    signal?: AbortSignal
+  ): Promise<TicketTypeRulesClientPayloadResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Getting ticket type rules client payload...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(
+          environmentPassing,
+          'tickets/types',
+          `${ticketTypeId}/rules/client-payload`,
+          apiVersion,
+          'GET',
+          [{ Key: 'statusId', Value: statusId }]
+        );
+
+        const data = await handleApiCall<TicketTypeRulesClientPayloadResponse>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+            signal,
           })
         );
 

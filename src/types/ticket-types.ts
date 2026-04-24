@@ -100,7 +100,7 @@ export interface TicketTypeFieldBankResponse {
 export interface UpdateTicketTypeFieldBankRequest {
   optionalFields: TicketField[];
   customFields: TicketField[];
-  coreFields:TicketField[];
+  coreFields: TicketField[];
 }
 
 export interface UpdateTicketTypeFieldBankResponse {
@@ -264,4 +264,80 @@ export interface ReorderTicketStatusesRequest {
   ticketTypeId: string;
   statusCategoryId: number;
   statuses: StatusReorderItem[];
+}
+
+// Rules Client Payload Types
+export type TicketRulesFieldAction = 'Hidden' | 'ReadOnly' | 'Editable';
+export type TicketRulesSectionAction = 'Hidden' | 'Collapsed' | 'Expanded';
+export type TicketRulesTransitionAction = 'Show' | 'Hide' | 'Enable' | 'Disable';
+export type TicketRulesConditionOperator = 'Equals' | 'NotEquals' | 'Contains' | 'StartsWith' | 'EndsWith' | 'GreaterThan' | 'LessThan' | 'In';
+export type TicketRulesValidationSeverity = 'Info' | 'Warning' | 'Error';
+
+export interface TicketRulesAllowedTransition {
+  fromStatusId: string;
+  toStatusId: string;
+  requiresComment: boolean;
+}
+
+export interface TicketRulesTransitionGating {
+  fromStatusId?: string;
+  toStatusId?: string;
+  requireMandatoryFormFields?: boolean;
+  requiredTicketFieldIds?: string[];
+  requiredFormFieldIds?: string[];
+}
+
+export interface TicketRulesFormCondition {
+  targetFieldId: string;
+  action: TicketRulesTransitionAction | string;
+  sourceFieldId: string;
+  operator: TicketRulesConditionOperator | string;
+  value: string | number | boolean | null;
+  statusId: string | null;
+}
+
+export interface TicketRulesFormValidation {
+  severity?: TicketRulesValidationSeverity | string;
+  operator?: TicketRulesConditionOperator | string;
+  value?: string | number | boolean | null;
+  compareToFieldId?: string | null;
+
+  targetFieldId?: string;
+  message?: string;
+  sourceFieldId?: string;
+}
+
+export interface TicketRulesFormulaVariable {
+  name: string;
+  fieldId: string;
+}
+
+export interface TicketRulesFieldFormula {
+  targetFieldId: string;
+  expression: string;
+  variables: TicketRulesFormulaVariable[];
+  triggerFieldIds: string[];
+}
+
+export interface TicketRulesDropdownDependencyMapping {
+  parentValue: string;
+  allowedOptions: string[];
+}
+
+export interface TicketRulesDropdownDependency {
+  parentFieldId: string;
+  childFieldId: string;
+  mappings: TicketRulesDropdownDependencyMapping[];
+}
+
+export interface TicketTypeRulesClientPayloadResponse {
+  fieldActions: Record<string, TicketRulesFieldAction | string>;
+  sectionActions: Record<string, TicketRulesSectionAction | string>;
+  allowedTransitions: TicketRulesAllowedTransition[];
+  allowedLinkTypes: string[];
+  transitionGating: TicketRulesTransitionGating[];
+  formConditions: TicketRulesFormCondition[];
+  formValidations: TicketRulesFormValidation[];
+  fieldFormulas: TicketRulesFieldFormula[];
+  dropdownDependencies: TicketRulesDropdownDependency[];
 }

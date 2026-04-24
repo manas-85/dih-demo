@@ -27,6 +27,7 @@ import { useTheme } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 import type { GridColDef } from '@mui/x-data-grid';
 import type { GridDensity } from '@mui/x-data-grid';
+import { GridColumnMenu, type GridColumnMenuItemProps, type GridColumnMenuProps } from '@mui/x-data-grid-premium';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import Groups2RoundedIcon from '@mui/icons-material/Groups2Rounded';
 
@@ -94,6 +95,65 @@ const permissionColumns: Array<{ field: PermissionField; headerName: string; min
   { field: 'delete', headerName: 'Delete', minWidth: 145 },
 ];
 
+const isPermissionField = (field: string): field is PermissionField => permissionColumns.some(column => column.field === field);
+
+interface BulkPermissionColumnMenuItemProps extends GridColumnMenuItemProps {
+  icon: typeof faCheckCircle | typeof faTimesCircle;
+  label: string;
+  onApply: (field: PermissionField) => void;
+}
+
+const BulkPermissionColumnMenuItem = ({ colDef, icon, label, onApply, onClick }: BulkPermissionColumnMenuItemProps) => {
+  const field = colDef.field;
+  if (!isPermissionField(field)) return null;
+
+  return (
+    <MenuItem
+      onClick={event => {
+        onApply(field);
+        onClick(event);
+      }}
+    >
+      <Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, mr: 1.5 }}>
+        <FontAwesomeIcon icon={icon} fontSize='16px' />
+      </Box>
+      {label}
+    </MenuItem>
+  );
+};
+
+interface PermissionColumnMenuProps extends GridColumnMenuProps {
+  onSetAllAllowed: (field: PermissionField) => void;
+  onSetAllDenied: (field: PermissionField) => void;
+}
+
+const PermissionColumnMenu = ({ onSetAllAllowed, onSetAllDenied, slots, slotProps, ...props }: PermissionColumnMenuProps) => (
+  <GridColumnMenu
+    {...props}
+    slots={{
+      ...slots,
+      columnMenuSetAllAllowedItem: BulkPermissionColumnMenuItem,
+      columnMenuSetAllDeniedItem: BulkPermissionColumnMenuItem,
+    }}
+    slotProps={{
+      ...slotProps,
+      columnMenuSetAllAllowedItem: {
+        displayOrder: 1,
+        label: 'Set all Allowed',
+        icon: faCheckCircle,
+        onApply: onSetAllAllowed,
+      },
+      columnMenuSetAllDeniedItem: {
+        displayOrder: 2,
+        label: 'Set all Denied',
+        icon: faTimesCircle,
+        onApply: onSetAllDenied,
+      },
+    }}
+  />
+);
+
+// Pre-created icon elements — avoids re-creating JSX on every call [M3]
 // Pre-created icon elements — avoids re-creating JSX on every render for performance
 const AllowIcon = <FontAwesomeIcon icon={faCheckCircle} fontSize='24px' />;
 const DenyIcon = <FontAwesomeIcon icon={faTimesCircle} fontSize='24px' />;
@@ -325,6 +385,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
   const loading = useLoadingDelay(1000);
   const isDark = theme.palette.mode === 'dark';
   const { filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl, isFilterActive, setFilterActive } = useFilterPanel();
+  const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
   const componentAbortRef = useRef<AbortController>(new AbortController());
 
   // ── Lifecycle Guard ────────────────────────────────────────────────────────
@@ -558,6 +619,21 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
       rows.push(row);
     }
 
+    // // Prepend "Set All" row if there are roles
+    // if (rows.length > 0) {
+    //   rows.unshift({
+    //     roleId: '__set_all__',
+    //     roleName: 'Set All',
+    //     create: rows.every(r => r.create === 'allow') ? 'allow' : 'deny',
+    //     edit: rows.every(r => r.edit === 'allow') ? 'allow' : 'deny',
+    //     delete: rows.every(r => r.delete === 'allow') ? 'allow' : 'deny',
+    //     view: rows.every(r => r.view === 'allow') ? 'allow' : 'deny',
+    //     review: rows.every(r => r.review === 'allow') ? 'allow' : 'deny',
+    //     dataScope: rows.every(r => r.dataScope === 'All') ? 'All' : 'Own',
+    //     priority: 0,
+    //   });
+    // }
+
     return rows;
   }, [rules, rolesMap]);
 
@@ -661,6 +737,66 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
       setDeleteTargetRoleName('');
     }
   };
+
+  const handleTrashSelected = useCallback(() => {
+    if (selectedRowIds.length === 0) return;
+    const roleName = selectedRowIds.length === 1
+      ? (gridRows.find(r => r.roleId === selectedRowIds[0])?.roleName ?? '')
+      : `${selectedRowIds.length} roles`;
+    setDeleteTargetRoleId('__bulk__');
+    setDeleteTargetRoleName(roleName);
+    setIsDeleteConfirmOpen(true);
+  }, [selectedRowIds, gridRows]);
+
+  const handleBulkDeleteRoles = useCallback(async () => {
+    if (selectedRowIds.length === 0) return;
+    setIsDeleting(true);
+    try {
+      const roleIdsToDelete = new Set(selectedRowIds);
+
+      // Collect all backend rule IDs for the selected roles
+      const backendRuleIdsToDelete: string[] = [];
+      for (const rule of rules) {
+        const scope = parseScope(rule.scope);
+        if (scope && roleIdsToDelete.has(scope.roleId) && savedRuleIdsRef.current.has(rule.id)) {
+          backendRuleIdsToDelete.push(rule.id);
+        }
+      }
+
+      // Delete backend rules
+      if (backendRuleIdsToDelete.length > 0) {
+        await Promise.all(backendRuleIdsToDelete.map(ruleId => accessControlApi.deleteRule(ticketTypeId, ruleId)));
+      }
+
+      // Remove from local state (both temporary and backend)
+      const localTemporaryRules = rules.filter(r => {
+        const scope = parseScope(r.scope);
+        return scope && !roleIdsToDelete.has(scope.roleId) && !savedRuleIdsRef.current.has(r.id);
+      });
+
+      // Fetch latest backend state
+      const response = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Rbac.toString() });
+      const fetchedRules = normalizeRulesResponse(response);
+
+      savedRuleIdsRef.current = new Set(fetchedRules.map(r => r.id));
+      savedRulesSnapshotRef.current = new Map(fetchedRules.map(r => [r.id, snapshotRule(r)]));
+      setRules([...fetchedRules, ...localTemporaryRules]);
+
+      // Close editor if active role was deleted
+      if (activeRoleId && roleIdsToDelete.has(activeRoleId)) closeRoleEditor();
+
+      setSelectedRowIds([]);
+      showSnackbar('success', `${selectedRowIds.length} role(s) deleted successfully`);
+    } catch (error) {
+      console.error('❌ Error deleting roles:', error);
+      showSnackbar('error', error instanceof Error ? error.message : 'Failed to delete roles. Please try again.');
+    } finally {
+      setIsDeleting(false);
+      setIsDeleteConfirmOpen(false);
+      setDeleteTargetRoleId(null);
+      setDeleteTargetRoleName('');
+    }
+  }, [selectedRowIds, rules, ticketTypeId, activeRoleId, showSnackbar]);
 
   const handlePermissionCellToggle = useCallback((roleId: string, field: PermissionField) => {
     const apiPerm = uiToApiPermission[field];
@@ -845,6 +981,59 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
     }
   };
 
+  /** Set all roles to allow or deny for a given permission column. */
+  const handleSetAllColumn = useCallback((field: PermissionField, value: AccessValue) => {
+    const apiPerm = uiToApiPermission[field];
+    if (!apiPerm) return;
+
+    setRules(prev =>
+      prev.map(rule => {
+        const metadata = parseMetadata(rule.metadata);
+        if (!metadata) return rule;
+
+        const hasPermission = metadata.permissions.includes(apiPerm);
+        if (value === 'allow' && !hasPermission) {
+          return { ...rule, metadata: JSON.stringify({ ...metadata, permissions: [...metadata.permissions, apiPerm] }) };
+        }
+        if (value === 'deny' && hasPermission) {
+          return { ...rule, metadata: JSON.stringify({ ...metadata, permissions: metadata.permissions.filter(p => p !== apiPerm) }) };
+        }
+        return rule;
+      })
+    );
+  }, []);
+
+  /** Set all roles to the same data scope. */
+  const handleSetAllDataScope = useCallback((scope: 'All' | 'Own') => {
+    const accessScope = scope === 'All' ? 'all_tickets' : 'my_tickets';
+    setRules(prev =>
+      prev.map(rule => {
+        const metadata = parseMetadata(rule.metadata);
+        if (!metadata) return rule;
+        return { ...rule, metadata: JSON.stringify({ ...metadata, accessScope }) };
+      })
+    );
+  }, []);
+
+  /** Compute the aggregate value for a permission column across all roles. */
+  const getColumnAggregate = useCallback((field: PermissionField): AccessValue | 'mixed' => {
+    if (gridRows.length === 0) return 'deny';
+    const allAllow = gridRows.every(r => r[field] === 'allow');
+    const allDeny = gridRows.every(r => r[field] === 'deny');
+    if (allAllow) return 'allow';
+    if (allDeny) return 'deny';
+    return 'mixed';
+  }, [gridRows]);
+
+  const getDataScopeAggregate = useCallback((): 'All' | 'Own' | 'mixed' => {
+    if (gridRows.length === 0) return 'Own';
+    const allAll = gridRows.every(r => r.dataScope === 'All');
+    const allOwn = gridRows.every(r => r.dataScope === 'Own');
+    if (allAll) return 'All';
+    if (allOwn) return 'Own';
+    return 'mixed';
+  }, [gridRows]);
+
   const renderAccessPill = useCallback(
     (roleId: string, field: PermissionField, value: AccessValue) => {
       const config = getValueChipStyles(value);
@@ -869,7 +1058,20 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         minWidth,
         sortable: false,
         filterable: false,
-        renderCell: params => renderAccessPill(params.row.roleId, field, params.row[field]),
+        renderCell: params => {
+          if (params.row.roleId === '__set_all__') {
+            const value = params.row[field] as AccessValue;
+            const config = getValueChipStyles(value);
+            return (
+              <Tooltip title={`Set all roles to ${value === 'allow' ? 'Deny' : 'Allow'}`}>
+                <IconButton size='small' onClick={() => handleSetAllColumn(field, value === 'allow' ? 'deny' : 'allow')} sx={ACCESS_PILL_SX[value]}>
+                  {config.icon}
+                </IconButton>
+              </Tooltip>
+            );
+          }
+          return renderAccessPill(params.row.roleId, field, params.row[field]);
+        },
       })),
       {
         field: 'dataScope',
@@ -877,17 +1079,33 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         flex: 0.9,
         minWidth: 120,
         sortable: false,
-        renderCell: params => (
-          <Tooltip title={params.row.dataScope === 'All' ? 'All Tickets' : 'My Tickets'}>
-            <Chip
-              size='small'
-              icon={getDataScopeChipIcon(params.row.dataScope)}
-              label={params.row.dataScope}
-              onClick={() => handleDataScopeToggle(params.row.roleId)}
-              sx={params.row.dataScope === 'All' ? DATA_SCOPE_CHIP_SX.all : DATA_SCOPE_CHIP_SX.own}
-            />
-          </Tooltip>
-        ),
+        renderCell: params => {
+          if (params.row.roleId === '__set_all__') {
+            const scope = params.row.dataScope as 'All' | 'Own';
+            return (
+              <Tooltip title={`Set all roles to ${scope === 'All' ? 'Own' : 'All'}`}>
+                <Chip
+                  size='small'
+                  icon={getDataScopeChipIcon(scope)}
+                  label={scope}
+                  onClick={() => handleSetAllDataScope(scope === 'All' ? 'Own' : 'All')}
+                  sx={scope === 'All' ? DATA_SCOPE_CHIP_SX.all : DATA_SCOPE_CHIP_SX.own}
+                />
+              </Tooltip>
+            );
+          }
+          return (
+            <Tooltip title={params.row.dataScope === 'All' ? 'All Tickets' : 'My Tickets'}>
+              <Chip
+                size='small'
+                icon={getDataScopeChipIcon(params.row.dataScope)}
+                label={params.row.dataScope}
+                onClick={() => handleDataScopeToggle(params.row.roleId)}
+                sx={params.row.dataScope === 'All' ? DATA_SCOPE_CHIP_SX.all : DATA_SCOPE_CHIP_SX.own}
+              />
+            </Tooltip>
+          );
+        },
       },
       {
         field: 'Actions',
@@ -903,7 +1121,9 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         cellClassName: 'option-cell',
         flex: 1,
         display: 'flex',
-        renderCell: params => (
+        renderCell: params => {
+          if (params.row.roleId === '__set_all__') return null;
+          return (
           <>
             {loading ? (
               <Skeleton animation='wave' variant='rounded' height={30} width={30} />
@@ -913,10 +1133,11 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
               </IconButton>
             )}
           </>
-        ),
+        );
+        },
       },
     ],
-    [loading, renderAccessPill, handleDataScopeToggle, handleActionsMenuOpen]
+    [loading, renderAccessPill, handleDataScopeToggle, handleActionsMenuOpen, handleSetAllColumn, handleSetAllDataScope]
   );
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -961,16 +1182,24 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                     sx={dataGridSx}
                     onDensityChange={setDensity}
                     pagination
+                    checkboxSelection
+                    isRowSelectable={(params: any) => params.row.roleId !== '__set_all__'}
                     disableRowSelectionOnClick
                     disableAggregation
                     disableRowGrouping
+                    onRowSelectionModelChange={(model) => setSelectedRowIds(model as string[])}
                     initialState={DATAGRID_INITIAL_STATE}
                     slots={{
                       toolbar: CustomToolbar,
+                      columnMenu: PermissionColumnMenu,
                       noRowsOverlay: CustomNoRowsOverlay,
                       noResultsOverlay: CustomNoResultOverlay,
                     }}
                     slotProps={{
+                      columnMenu: {
+                        onSetAllAllowed: (field: PermissionField) => handleSetAllColumn(field, 'allow'),
+                        onSetAllDenied: (field: PermissionField) => handleSetAllColumn(field, 'deny'),
+                      },
                       panel: {
                         anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
                         ...(isFilterActive === false && {
@@ -992,6 +1221,11 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                         setColumnsButtonEl,
                         setFilterActive,
                         showCustomFilterButton: false,
+                        RowSelectionModel: selectedRowIds.length > 0,
+                        showTrashButton: selectedRowIds.length > 0,
+                        showEllipsisMenuButton: false,
+                        showEllipsisButton:false,
+                        onTrashButtonClick: handleTrashSelected,
                       },
                       columnsPanel: {
                         sx: {
@@ -1040,7 +1274,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                 </Stack>
                 <Box display='flex' flexDirection='column' alignItems='center' gap={0.5}>
                   <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: 600 }}>
-                  No permissions configured yet
+                    No permissions configured yet
                   </Typography>
                   <Typography variant='h6' sx={{ color: 'text.secondary' }}>
                   Add a role to define who can create, edit, and delete tickets of this type
@@ -1269,7 +1503,9 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
           setDeleteTargetRoleName('');
         }}
         Button2={() => {
-          if (deleteTargetRoleId) {
+          if (deleteTargetRoleId === '__bulk__') {
+            handleBulkDeleteRoles();
+          } else if (deleteTargetRoleId) {
             handleDeleteRule(deleteTargetRoleId);
           }
         }}
