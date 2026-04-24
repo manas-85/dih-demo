@@ -63,9 +63,13 @@ import LightGallery from 'lightgallery/react';
 import lgThumbnail from 'lightgallery/plugins/thumbnail';
 import lgZoom from 'lightgallery/plugins/zoom';
 import { ticketDetailsApi } from '@/app/api/tickets/details';
+import { ticketTypesApi } from '@/app/api/ticket-types';
+import { ticketsApi } from '@/app/api/tickets';
 import { storageApi } from '@/app/api/storage';
 import type { GetTicketFormDetailsResponse, FormSection, FormSectionInstance, FormFieldResponse, InputConfig } from 'src/types/ticket-details';
 import type { UpdateTicketFormDataRequest } from 'src/types/ticket-details';
+import type { TicketSummaryResponse } from '@/types/tickets';
+import type { TicketTypeRulesClientPayloadResponse } from 'src/types/ticket-types';
 import { uuidv7 } from 'uuidv7';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
@@ -1122,6 +1126,8 @@ const Page = () => {
   } = useUnsavedChanges();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [response, setResponse] = useState<GetTicketFormDetailsResponse>(null);
+  const [ticketSummary, setTicketSummary] = useState<TicketSummaryResponse | null>(null);
+  const [rulesPayload, setRulesPayload] = useState<TicketTypeRulesClientPayloadResponse | null>(null);
   // state management
 
   const [isMilestoneView, setMilestoneView] = React.useState<boolean>(true);
@@ -1225,6 +1231,21 @@ const Page = () => {
   });
 
   // API call
+  const getTicketSummaryAndRules = async (ticketId: string, ticketTypeId: string) => {
+    try {
+      const summary = await ticketsApi.getTicketSummary(ticketId);
+      setTicketSummary(summary);
+
+      const statusId = summary.currentStatus?.statusId;
+      if (statusId && ticketTypeId) {
+        const rules = await ticketTypesApi.getTicketTypeRulesClientPayload(ticketTypeId, statusId);
+        setRulesPayload(rules);
+      }
+    } catch (error) {
+      console.error('Error fetching ticket summary or rules:', error);
+    }
+  };
+
   const getTicketFormDetails = async (ticketId: string) => {
     setLoading(true);
     try {
@@ -1234,6 +1255,12 @@ const Page = () => {
       // const rows = mapTicketFormDetailsToRows(response);
       setResponse(response);
       setTicketsData(rows);
+
+      // Fetch summary and rules after getting form details (which provides ticketTypeId)
+      if (response.ticketTypeId) {
+        getTicketSummaryAndRules(ticketId, response.ticketTypeId);
+      }
+
       // Establish baseline initial values once on first load
       if (!baselineRef.current || Object.keys(baselineRef.current).length === 0) {
         baselineRef.current = buildFormValuesFromRows(rows);
