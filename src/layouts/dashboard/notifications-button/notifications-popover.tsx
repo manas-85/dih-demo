@@ -1,6 +1,5 @@
-import type { FC } from 'react';
+import { memo, type FC } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import User01Icon from '@untitled-ui/icons-react/build/esm/User01';
 import XIcon from '@untitled-ui/icons-react/build/esm/X';
 import CheckIcon from '@untitled-ui/icons-react/build/esm/Check';
 import Avatar from '@mui/material/Avatar';
@@ -202,12 +201,12 @@ interface NotificationListItemProps {
   onRemove: () => void;
 }
 
-const NotificationListItem: FC<NotificationListItemProps> = ({
+const NotificationListItem: FC<NotificationListItemProps> = memo(function NotificationListItem({
   notification,
   onClick,
   onMarkAsRead,
   onRemove,
-}) => {
+}) {
   const createdAt = formatDistanceToNow(new Date(notification.createdAt), {
     addSuffix: true,
   });
@@ -314,4 +313,4 @@ const NotificationListItem: FC<NotificationListItemProps> = ({
       />
     </ListItem>
   );
-};
+});

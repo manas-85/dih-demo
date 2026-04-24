@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useCallback,
+  useMemo,
   type ReactNode,
 } from 'react';
 import toast from 'react-hot-toast';
@@ -55,7 +56,16 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
     }))
   );
 
-  // Get notification store state and actions
+  // Get notification store state - use useShallow to prevent unnecessary re-renders
+  const { unreadCount, isConnected, hasMore } = useNotificationStore(
+    useShallow((state) => ({
+      unreadCount: state.unreadCount,
+      isConnected: state.isConnected,
+      hasMore: state.hasMore,
+    }))
+  );
+
+  // Get notification store actions - use useShallow for consistency
   const {
     setNotifications,
     appendNotifications,
@@ -63,11 +73,18 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
     setConnected,
     setConnectionError,
     setLoading,
-    unreadCount,
-    isConnected,
-    hasMore,
     reset,
-  } = useNotificationStore();
+  } = useNotificationStore(
+    useShallow((state) => ({
+      setNotifications: state.setNotifications,
+      appendNotifications: state.appendNotifications,
+      addRealtimeNotification: state.addRealtimeNotification,
+      setConnected: state.setConnected,
+      setConnectionError: state.setConnectionError,
+      setLoading: state.setLoading,
+      reset: state.reset,
+    }))
+  );
 
   // --------------------------------------------------------------------------
   // API Operations
@@ -264,12 +281,15 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
   // Render
   // --------------------------------------------------------------------------
 
-  const contextValue: NotificationContextValue = {
-    isConnected,
-    unreadCount,
-    refreshNotifications,
-    loadMore,
-  };
+  const contextValue: NotificationContextValue = useMemo(
+    () => ({
+      isConnected,
+      unreadCount,
+      refreshNotifications,
+      loadMore,
+    }),
+    [isConnected, unreadCount, refreshNotifications, loadMore]
+  );
 
   return (
     <NotificationContext.Provider value={contextValue}>
