@@ -46,6 +46,7 @@ interface NotificationProviderProps {
 export function NotificationProvider({ children }: NotificationProviderProps) {
   const isInitialized = useRef(false);
   const currentPage = useRef(0);
+  const forceLogoutTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pageSize = 20;
 
   // Get auth state - use useShallow to prevent infinite loops
@@ -149,15 +150,20 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
     [addRealtimeNotification]
   );
 
-  const handleForceLogout = useCallback(async (payload: ForceLogoutPayload) => {
+  const handleForceLogout = useCallback((payload: ForceLogoutPayload) => {
     console.warn('[SignalR] ForceLogout:', payload);
 
     toast.error(payload.message || 'Your session has ended', {
       duration: 10000,
     });
 
+    // Clear any existing timeout
+    if (forceLogoutTimeoutRef.current) {
+      clearTimeout(forceLogoutTimeoutRef.current);
+    }
+
     // Clear session and redirect after a short delay
-    setTimeout(async () => {
+    forceLogoutTimeoutRef.current = setTimeout(async () => {
       const { clearAuth } = useAuthStore.getState();
       await clearAuth();
 
@@ -193,6 +199,8 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
   // --------------------------------------------------------------------------
 
   useEffect(() => {
+    const abortController = new AbortController();
+
     // Only initialize when authenticated with a valid token
     if (!isAuthenticated || !token) {
       // If we were previously initialized, clean up
@@ -212,11 +220,14 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
 
     const initialize = async () => {
       try {
-        console.log('[Notifications] Initializing SignalR connection...');
-        console.log('[Notifications] Token available:', !!token, 'length:', token?.length);
+        console.debug('[Notifications] Initializing SignalR connection...');
 
         // Start SignalR connection
         await webSocketService.connect(token);
+
+        // Check if aborted before updating state
+        if (abortController.signal.aborted) return;
+
         setConnected(webSocketService.isWebSocketConnected());
 
         // Subscribe to events
@@ -239,12 +250,16 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
 
         // Monitor connection state
         webSocketService.onStateChange((state) => {
+          if (abortController.signal.aborted) return;
           setConnected(state === HubConnectionState.Connected);
         });
 
         // Load initial notifications
         await refreshNotifications();
       } catch (error) {
+        // Skip error handling if component unmounted
+        if (abortController.signal.aborted) return;
+
         console.error('[Notifications] Initialization failed:', error);
         setConnectionError(
           error instanceof Error ? error.message : 'Connection failed'
@@ -256,6 +271,10 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
 
     // Cleanup on unmount
     return () => {
+      abortController.abort();
+      if (forceLogoutTimeoutRef.current) {
+        clearTimeout(forceLogoutTimeoutRef.current);
+      }
       webSocketService.off('NotificationCreated');
       webSocketService.off('ForceLogout');
       webSocketService.off('TicketAssigned');
@@ -315,17 +334,22 @@ export function useNotifications(): NotificationContextValue {
 }
 
 // ============================================================================
+// Constants
+// ============================================================================
+
+const CATEGORY_ICONS: Record<string, string> = {
+  Ticket: '🎫',
+  Asset: '📦',
+  Location: '📍',
+  User: '👤',
+  System: '⚙️',
+  Report: '📊',
+};
+
+// ============================================================================
 // Helper Functions
 // ============================================================================
 
 function getCategoryIcon(category: string): string {
-  const icons: Record<string, string> = {
-    Ticket: '🎫',
-    Asset: '📦',
-    Location: '📍',
-    User: '👤',
-    System: '⚙️',
-    Report: '📊',
-  };
-  return icons[category] || '🔔';
+  return CATEGORY_ICONS[category] || '🔔';
 }
