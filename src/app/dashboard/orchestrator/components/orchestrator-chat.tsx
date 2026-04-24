@@ -10,7 +10,7 @@ import {
   useDeleteChat,
   useInvalidateChatHistory,
 } from '../hooks/use-chat-history';
-import type { ChatMessage, ChatMode } from '../types/orchestrator';
+import type { ChatMessage, ChatMode, ExecutionMode } from '../types/orchestrator';
 import type { ChatHistoryMessage } from '@/app/api/orchestrator';
 import PromptInput from './prompt-input';
 import LandingHero from './landing-hero';
@@ -18,6 +18,7 @@ import UserBubble from './user-bubble';
 import AssistantBubble from './assistant-bubble';
 import ChatToolbar from './chat-toolbar';
 import RecentConversationsPanel from './recent-conversations-panel';
+import OrchestratorContextPanel from './orchestrator-context-panel';
 
 // Map backend history message → UI ChatMessage.
 function historyToChatMessage(m: ChatHistoryMessage): ChatMessage {
@@ -48,12 +49,32 @@ export interface OrchestratorChatProps {
   initialMode?: ChatMode;
   /** Lock the mode — hides the mode toggle chip. */
   lockMode?: boolean;
+  /** Initial execution mode. Default: 'copilot'. */
+  initialExecutionMode?: ExecutionMode;
+  /** Hide the copilot/orchestrate toggle next to the send button. Default: false. */
+  hideExecutionModeToggle?: boolean;
   /** Show the ChatToolbar (quota, mode, new-conversation, history). Default: true. */
   showToolbar?: boolean;
   /** Enable the history side panel and toggle button. Default: true. */
   showHistory?: boolean;
   /** Show the LandingHero when no messages exist. Default: true. */
   showLandingHero?: boolean;
+  /** Show the orchestrator plan/todo context panel. Default: true. */
+  showContextPanel?: boolean;
+  /** Context panel header title. Default: "Context". */
+  contextPanelTitle?: string;
+  /** Caller-supplied content rendered at the top of the context panel body. */
+  contextPanelExtra?: React.ReactNode;
+  /** Heading shown above `contextPanelExtra`. */
+  contextPanelExtraTitle?: string;
+  /** Hide the live plan (todo_update) section inside the context panel. */
+  hideContextPanelTodos?: boolean;
+  /** Controlled open state for the context panel. If omitted, managed internally. */
+  contextPanelOpen?: boolean;
+  /** Called when the panel open state should change (toggle button click). */
+  onContextPanelOpenChange?: (open: boolean) => void;
+  /** Initial open state when uncontrolled. Default: false. */
+  defaultContextPanelOpen?: boolean;
   /** Seed an assistant greeting that appears immediately on mount. */
   initialAssistantMessage?: string;
   /** Action buttons shown below the initial assistant message. Clicking sends the value as a user message. */
@@ -83,9 +104,19 @@ export interface OrchestratorChatProps {
 const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   initialMode = 'chat',
   lockMode = false,
+  initialExecutionMode = 'copilot',
+  hideExecutionModeToggle = false,
   showToolbar = true,
   showHistory = true,
   showLandingHero = true,
+  showContextPanel = true,
+  contextPanelTitle,
+  contextPanelExtra,
+  contextPanelExtraTitle,
+  hideContextPanelTodos = false,
+  contextPanelOpen,
+  onContextPanelOpenChange,
+  defaultContextPanelOpen = false,
   initialAssistantMessage,
   initialActions,
   beforeInput,
@@ -113,14 +144,24 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     conversationBusy,
     mode,
     setMode,
+    executionMode,
+    setExecutionMode,
+    todos,
     sendMessage,
     stopStreaming,
     confirmAction,
     declineAction,
+    confirmPlan,
+    cancelPlan,
     selectDisambiguation,
     resetConversation,
     loadChat,
-  } = useOrchestratorChat({ initialMode, initialAssistantMessage, onToolResult });
+  } = useOrchestratorChat({
+    initialMode,
+    initialExecutionMode,
+    initialAssistantMessage,
+    onToolResult,
+  });
 
   // ---- Expose sendMessage to parent via ref ---------------------------------
   useImperativeHandle(chatRef, () => ({ sendMessage }), [sendMessage]);
@@ -153,6 +194,22 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   const toggleHistory = useCallback(() => {
     setHistoryOpen((prev) => !prev);
   }, []);
+
+  // ---- Context panel open state (supports controlled + uncontrolled) ------
+
+  const [uncontrolledPanelOpen, setUncontrolledPanelOpen] = useState(defaultContextPanelOpen);
+  const isPanelControlled = contextPanelOpen !== undefined;
+  const panelOpen = isPanelControlled ? contextPanelOpen! : uncontrolledPanelOpen;
+
+  const toggleContextPanel = useCallback(() => {
+    const next = !panelOpen;
+    if (isPanelControlled) {
+      onContextPanelOpenChange?.(next);
+    } else {
+      setUncontrolledPanelOpen(next);
+      onContextPanelOpenChange?.(next);
+    }
+  }, [panelOpen, isPanelControlled, onContextPanelOpenChange]);
 
   const historyQuery = useChatHistoryList(showHistory);
   const openChatMutation = useOpenChat();
@@ -301,6 +358,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
             hideModeToggle={lockMode}
             hideHistory={!showHistory}
             onClose={onClose}
+            onToggleContextPanel={showContextPanel ? toggleContextPanel : undefined}
+            isContextPanelOpen={panelOpen}
           />
         )}
 
@@ -451,11 +510,34 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 isStreaming={isStreaming}
                 disabled={isStreaming || rateLimitRetryAfter > 0}
                 theme={theme}
+                executionMode={hideExecutionModeToggle ? undefined : executionMode}
+                onExecutionModeChange={
+                  hideExecutionModeToggle ? undefined : setExecutionMode
+                }
+                executionModeLocked={isStreaming}
               />
             </Box>
           </>
         )}
       </Box>
+
+      {/* Orchestrator context panel — generic container. Toggled by the
+          toolbar's sidebar button (or externally via contextPanelOpen prop).
+          Callers inject their domain UI via `contextPanelExtra`. */}
+      {showContextPanel && (
+        <OrchestratorContextPanel
+          open={panelOpen}
+          theme={theme}
+          todos={todos}
+          isStreaming={isStreaming}
+          onConfirmPlan={confirmPlan}
+          onCancelPlan={cancelPlan}
+          title={contextPanelTitle}
+          extraContent={contextPanelExtra}
+          extraContentTitle={contextPanelExtraTitle}
+          hideTodoSection={hideContextPanelTodos}
+        />
+      )}
 
       {/* Right-side recent conversations panel */}
       {showHistory && (

@@ -14,7 +14,7 @@ import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { WIZARD_STEPS } from '../utils/wizard-data';
 import { useWizardStream } from '../hooks/use-wizard-stream';
 import WizardToolbar from './wizard-toolbar';
-import WizardContextPanel from './wizard-context-panel';
+import WizardStepsTracker from './wizard-steps-tracker';
 import OrchestratorChat, { type OrchestratorChatHandle } from '../../../orchestrator/components/orchestrator-chat';
 
 // ---------------------------------------------------------------------------
@@ -60,7 +60,6 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
 
   const {
     isStepComplete,
-    performingAction,
     resetAll,
     playStep,
     skipToEnd,
@@ -301,7 +300,9 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           showStepChip={chatInitiated}
         />
 
-        {/* Orchestrator chat — reusable message feed + input */}
+        {/* Orchestrator chat — reusable message feed + input. The wizard
+            injects its step tracker into the orchestrator's context panel
+            via `contextPanelExtra`, keeping the panel component generic. */}
         <OrchestratorChat
           key={chatResetKey}
           initialMode="wizard"
@@ -309,6 +310,19 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           showToolbar={false}
           showHistory={false}
           showLandingHero={false}
+          contextPanelOpen={!isMobile && panelOpen}
+          onContextPanelOpenChange={setPanelOpen}
+          contextPanelTitle="Steps to follow"
+          hideContextPanelTodos
+          contextPanelExtra={
+            <WizardStepsTracker
+              theme={theme}
+              steps={WIZARD_STEPS}
+              currentStep={currentStep}
+              skippedSteps={skippedSteps}
+              subStepState={subStepState}
+            />
+          }
           initialAssistantMessage="Do you want to create a new ticket type or edit an existing one?"
           initialActions={[
             { label: 'Create new ticket type', value: 'create' },
@@ -399,21 +413,6 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
         />
       </Box>
 
-      {/* Right panel — stepper + context */}
-      {!isMobile && (
-        <WizardContextPanel
-          open={panelOpen}
-          theme={theme}
-          steps={WIZARD_STEPS}
-          currentStep={currentStep}
-          skippedSteps={skippedSteps}
-          subStepState={subStepState}
-          panelTitle={currentSubStep?.panel.title ?? step.panel.title}
-          panelContent={currentSubStep?.panel.content ?? step.panel.content}
-          isStepComplete={isStepComplete}
-          performingAction={performingAction}
-        />
-      )}
     </Box>
   );
 };

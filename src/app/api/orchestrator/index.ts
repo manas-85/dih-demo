@@ -11,12 +11,17 @@ export interface OrchestratorSSEEvent {
   data: unknown;
 }
 
+export type ExecutionMode = 'copilot' | 'orchestrate';
+
 export interface StreamChatParams {
   message: string;
   conversationId: string | null;
   accessToken: string;
   refreshToken: string | null;
   mode?: 'chat' | 'wizard';
+  executionMode?: ExecutionMode;
+  confirmPlan?: boolean;
+  cancelPlan?: boolean;
 }
 
 // ---- Chat History types -----------------------------------------------------
@@ -94,7 +99,16 @@ class OrchestratorApi {
     onEvent: (evt: OrchestratorSSEEvent) => void,
     signal: AbortSignal,
   ): Promise<void> {
-    const { message, conversationId, accessToken, refreshToken, mode } = params;
+    const {
+      message,
+      conversationId,
+      accessToken,
+      refreshToken,
+      mode,
+      executionMode,
+      confirmPlan,
+      cancelPlan,
+    } = params;
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -124,7 +138,14 @@ class OrchestratorApi {
       await fetchEventSource(`${this.getBaseUrl()}/chat`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ conversation_id: conversationId, message, mode: mode ?? 'chat' }),
+        body: JSON.stringify({
+          conversation_id: conversationId,
+          message,
+          mode: mode ?? 'chat',
+          execution_mode: executionMode ?? 'copilot',
+          confirm_plan: confirmPlan ?? false,
+          cancel_plan: cancelPlan ?? false,
+        }),
         signal: connectController.signal,
         openWhenHidden: true,
 
@@ -259,6 +280,26 @@ class OrchestratorApi {
       method: 'DELETE',
       headers: this.buildAuthHeaders(accessToken, refreshToken),
     });
+    if (!res.ok && res.status !== 204) throw await this.parseError(res);
+  }
+
+  /**
+   * POST /chat/{conversation_id}/cancel — fire-and-forget cancel of a running
+   * orchestrate batch. Returns 204. The in-flight step completes; remaining
+   * queued steps are marked `cancelled`.
+   */
+  async cancelBatch(
+    conversationId: string,
+    accessToken: string,
+    refreshToken: string | null,
+  ): Promise<void> {
+    const res = await fetch(
+      `${this.getBaseUrl()}/chat/${encodeURIComponent(conversationId)}/cancel`,
+      {
+        method: 'POST',
+        headers: this.buildAuthHeaders(accessToken, refreshToken),
+      },
+    );
     if (!res.ok && res.status !== 204) throw await this.parseError(res);
   }
 }

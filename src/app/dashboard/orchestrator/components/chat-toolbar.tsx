@@ -15,7 +15,15 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import { faClockRotateLeft } from '@fortawesome/pro-light-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import { faClock, faPlus, faComments, faWandMagicSparkles, faXmark } from '@fortawesome/pro-regular-svg-icons';
+import {
+  faClock,
+  faPlus,
+  faComments,
+  faWandMagicSparkles,
+  faXmark,
+  faSidebar,
+  faSidebarFlip,
+} from '@fortawesome/pro-regular-svg-icons';
 import type { ChatMode } from '../types/orchestrator';
 
 interface ChatToolbarProps {
@@ -33,6 +41,9 @@ interface ChatToolbarProps {
   hideHistory?: boolean;
   /** Render a close (X) button — used when embedded in another page. */
   onClose?: () => void;
+  /** Context panel toggle — shows the sidebar button when provided. */
+  onToggleContextPanel?: () => void;
+  isContextPanelOpen?: boolean;
 }
 
 const ChatToolbar: React.FC<ChatToolbarProps> = ({
@@ -47,6 +58,8 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
   hideModeToggle,
   hideHistory,
   onClose,
+  onToggleContextPanel,
+  isContextPanelOpen,
 }) => {
   const isWizard = mode === 'wizard';
 
@@ -123,6 +136,27 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
               }}
             >
               <FontAwesomeIcon icon={faClock} style={{ fontSize: '22px' }} />
+            </IconButton>
+          </Tooltip>
+        )}
+
+        {onToggleContextPanel && (
+          <Tooltip title={isContextPanelOpen ? 'Hide context panel' : 'Show context panel'}>
+            <IconButton
+              onClick={onToggleContextPanel}
+              size="small"
+              sx={{
+                color: 'primary.main',
+                '&:hover': {
+                  color: 'primary.main',
+                  background: alpha(theme.palette.primary.main, 0.08),
+                },
+              }}
+            >
+              <FontAwesomeIcon
+                icon={(isContextPanelOpen ? faSidebarFlip : faSidebar) as IconProp}
+                style={{ fontSize: '22px' }}
+              />
             </IconButton>
           </Tooltip>
         )}
