@@ -64,11 +64,11 @@ import lgThumbnail from 'lightgallery/plugins/thumbnail';
 import lgZoom from 'lightgallery/plugins/zoom';
 import { ticketDetailsApi } from '@/app/api/tickets/details';
 import { ticketTypesApi } from '@/app/api/ticket-types';
-import { ticketsApi } from '@/app/api/tickets';
+// import { ticketsApi } from '@/app/api/tickets';
 import { storageApi } from '@/app/api/storage';
 import type { GetTicketFormDetailsResponse, FormSection, FormSectionInstance, FormFieldResponse, InputConfig } from 'src/types/ticket-details';
 import type { UpdateTicketFormDataRequest } from 'src/types/ticket-details';
-import type { TicketSummaryResponse } from '@/types/tickets';
+// import type { TicketSummaryResponse } from '@/types/tickets';
 import type { TicketTypeRulesClientPayloadResponse } from 'src/types/ticket-types';
 import { uuidv7 } from 'uuidv7';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
@@ -546,15 +546,7 @@ interface OptimizedTextFieldProps {
  * Key optimization: Debounced parent sync prevents blocking the main thread
  * during rapid typing while keeping the UI responsive
  */
-const OptimizedTextField = memo(({
-  initialValue,
-  placeholder,
-  rowId,
-  api,
-  onValueChange,
-  type = 'text',
-  inputProps
-}: OptimizedTextFieldProps) => {
+const OptimizedTextField = memo(({ initialValue, placeholder, rowId, api, onValueChange, type = 'text', inputProps }: OptimizedTextFieldProps) => {
   const [localValue, setLocalValue] = useState(initialValue);
   const isFirstRender = useRef(true);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -579,24 +571,27 @@ const OptimizedTextField = memo(({
     };
   }, []);
 
-  const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const newValue = e.target.value;
+  const handleChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const newValue = e.target.value;
 
-    // Update local state immediately for instant feedback (non-blocking)
-    setLocalValue(newValue);
-    latestValueRef.current = newValue;
+      // Update local state immediately for instant feedback (non-blocking)
+      setLocalValue(newValue);
+      latestValueRef.current = newValue;
 
-    // Clear existing debounce timer
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
+      // Clear existing debounce timer
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
 
-    // Debounce the expensive parent sync (150ms delay)
-    // This prevents blocking the main thread during rapid typing
-    debounceTimerRef.current = setTimeout(() => {
-      onValueChange(rowId, latestValueRef.current, api);
-    }, 150);
-  }, [rowId, api, onValueChange]);
+      // Debounce the expensive parent sync (150ms delay)
+      // This prevents blocking the main thread during rapid typing
+      debounceTimerRef.current = setTimeout(() => {
+        onValueChange(rowId, latestValueRef.current, api);
+      }, 150);
+    },
+    [rowId, api, onValueChange]
+  );
 
   // Flush pending changes on blur to ensure data is saved
   const handleBlur = useCallback(() => {
@@ -610,7 +605,7 @@ const OptimizedTextField = memo(({
 
   return (
     <TextField
-      variant="standard"
+      variant='standard'
       type={type}
       value={localValue}
       onChange={handleChange}
@@ -636,13 +631,7 @@ interface OptimizedSelectProps {
 /**
  * Optimized Select component with local state for instant feedback
  */
-const OptimizedSelect = memo(({
-  initialValue,
-  options,
-  rowId,
-  api,
-  onValueChange
-}: OptimizedSelectProps) => {
+const OptimizedSelect = memo(({ initialValue, options, rowId, api, onValueChange }: OptimizedSelectProps) => {
   const [localValue, setLocalValue] = useState(initialValue);
 
   // Sync local value when initialValue changes from external source
@@ -650,11 +639,14 @@ const OptimizedSelect = memo(({
     setLocalValue(initialValue);
   }, [initialValue]);
 
-  const handleChange = useCallback((e: any) => {
-    const newValue = e.target.value;
-    setLocalValue(newValue);
-    onValueChange(rowId, newValue, api);
-  }, [rowId, api, onValueChange]);
+  const handleChange = useCallback(
+    (e: any) => {
+      const newValue = e.target.value;
+      setLocalValue(newValue);
+      onValueChange(rowId, newValue, api);
+    },
+    [rowId, api, onValueChange]
+  );
 
   const stopPropagation = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
@@ -768,13 +760,7 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
   const makeId = (sectionId: string, instanceId: string | null, field: FormFieldResponse) =>
     field.fieldResponseId || `${sectionId}-${instanceId ?? 'i0'}-${field.formFieldId}-${autoId++}`;
 
-  const pushField = (
-    hierarchy: string[],
-    sectionId: string,
-    sectionInstanceId: string | null,
-    originalInstanceId: string | null,
-    field: FormFieldResponse
-  ) => {
+  const pushField = (hierarchy: string[], sectionId: string, sectionInstanceId: string | null, originalInstanceId: string | null, field: FormFieldResponse) => {
     const valueCfg = getValueConfig(field);
     const optionCfg = getOptionChoiceConfig(field);
     const dataTypeId = valueCfg?.dataTypeId ?? null;
@@ -913,220 +899,215 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
 const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined): UpdateTicketFormDataRequest => {
   if (!rows || rows.length === 0) return { ticketId, sections: [] };
 
-    // Helper: Build option lookup map for O(1) access - called once per row's options array
-    const buildOptionMap = (options: any[]): Map<string, any> => {
-      const map = new Map<string, any>();
-      if (!Array.isArray(options)) return map;
-      for (let i = 0; i < options.length; i++) {
-        const opt = options[i];
-        const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
-        if (optVal != null) map.set(String(optVal), opt);
-      }
-      return map;
-    };
+  // Helper: Build option lookup map for O(1) access - called once per row's options array
+  const buildOptionMap = (options: any[]): Map<string, any> => {
+    const map = new Map<string, any>();
+    if (!Array.isArray(options)) return map;
+    for (let i = 0; i < options.length; i++) {
+      const opt = options[i];
+      const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+      if (optVal != null) map.set(String(optVal), opt);
+    }
+    return map;
+  };
 
-    // Helper: Build dropdown selections lookup map for O(1) access
-    const buildDropdownSelectionsMap = (selections: any[]): Map<string, any> => {
-      const map = new Map<string, any>();
-      if (!Array.isArray(selections)) return map;
-      for (let i = 0; i < selections.length; i++) {
-        const ds = selections[i];
-        if (ds?.dropdownGroupValueId != null) {
-          map.set(String(ds.dropdownGroupValueId), ds);
-        }
+  // Helper: Build dropdown selections lookup map for O(1) access
+  const buildDropdownSelectionsMap = (selections: any[]): Map<string, any> => {
+    const map = new Map<string, any>();
+    if (!Array.isArray(selections)) return map;
+    for (let i = 0; i < selections.length; i++) {
+      const ds = selections[i];
+      if (ds?.dropdownGroupValueId != null) {
+        map.set(String(ds.dropdownGroupValueId), ds);
       }
-      return map;
-    };
+    }
+    return map;
+  };
 
-    // Helper: Get media key for consistent lookups
-    const getMediaKey = (m: any): string => {
-      if (!m) return '';
-      return String(m?.mediaFileId || m?.objectName || m);
-    };
+  // Helper: Get media key for consistent lookups
+  const getMediaKey = (m: any): string => {
+    if (!m) return '';
+    return String(m?.mediaFileId || m?.objectName || m);
+  };
 
-    // Helper: Convert media item to API format
-    const mediaToApiFormat = (m: any, isDeleted: boolean): any => {
-      if (m && typeof m === 'object') {
-        const objectName = m.objectName || '';
-        const fileUrl = m.objectPath || m.fileUrl || '';
-        const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
-        return {
-          mediaFileId: m.mediaFileId || null,
-          fileName,
-          fileUrl,
-          objectName,
-          contentType: m.contentType || '',
-          fileSizeBytes: m.fileSizeBytes ?? 0,
-          description: m.description || '',
-          fileData: null,
-          isDeleted,
-        };
-      }
-      // Backward-compat: handle string values
-      const raw = String(m);
-      const looksLikeUrl = raw.includes('/') || raw.startsWith('http');
-      const fileName = looksLikeUrl ? raw.split('/').pop() || raw : raw;
+  // Helper: Convert media item to API format
+  const mediaToApiFormat = (m: any, isDeleted: boolean): any => {
+    if (m && typeof m === 'object') {
+      const objectName = m.objectName || '';
+      const fileUrl = m.objectPath || m.fileUrl || '';
+      const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
       return {
-        mediaFileId: null,
+        mediaFileId: m.mediaFileId || null,
         fileName,
-        fileUrl: looksLikeUrl ? raw : '',
-        objectName: looksLikeUrl ? fileName : raw,
-        contentType: '',
-        fileSizeBytes: 0,
-        description: '',
+        fileUrl,
+        objectName,
+        contentType: m.contentType || '',
+        fileSizeBytes: m.fileSizeBytes ?? 0,
+        description: m.description || '',
         fileData: null,
         isDeleted,
       };
+    }
+    // Backward-compat: handle string values
+    const raw = String(m);
+    const looksLikeUrl = raw.includes('/') || raw.startsWith('http');
+    const fileName = looksLikeUrl ? raw.split('/').pop() || raw : raw;
+    return {
+      mediaFileId: null,
+      fileName,
+      fileUrl: looksLikeUrl ? raw : '',
+      objectName: looksLikeUrl ? fileName : raw,
+      contentType: '',
+      fileSizeBytes: 0,
+      description: '',
+      fileData: null,
+      isDeleted,
     };
+  };
 
-    // Group rows by section - O(n)
-    const bySection = new Map<string, any[]>();
-    for (let i = 0; i < rows.length; i++) {
-      const r = rows[i];
-      if (!Array.isArray(r.hierarchy)) continue;
-      if (r.hierarchy.length !== 3 && r.hierarchy.length !== 2) continue;
-      const secId = r.sectionId as string;
-      if (!secId) continue;
-      if (!bySection.has(secId)) bySection.set(secId, []);
-      bySection.get(secId)!.push(r);
+  // Group rows by section - O(n)
+  const bySection = new Map<string, any[]>();
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (!Array.isArray(r.hierarchy)) continue;
+    if (r.hierarchy.length !== 3 && r.hierarchy.length !== 2) continue;
+    const secId = r.sectionId as string;
+    if (!secId) continue;
+    if (!bySection.has(secId)) bySection.set(secId, []);
+    bySection.get(secId)!.push(r);
+  }
+
+  const sections: any[] = [];
+
+  // Process each section
+  for (const [secId, sectionRows] of bySection) {
+    // Group by instance - O(sectionRows)
+    const byInstance = new Map<string, any[]>();
+    for (let i = 0; i < sectionRows.length; i++) {
+      const r = sectionRows[i];
+      const instLabel = r.hierarchy.length === 3 ? (r.hierarchy[1] as string) : r.sectionInstanceId || 'Instance 0';
+      if (!byInstance.has(instLabel)) byInstance.set(instLabel, []);
+      byInstance.get(instLabel)!.push(r);
     }
 
-    const sections: any[] = [];
+    // Process each instance
+    for (const [instLabel, instanceRows] of byInstance) {
+      const instanceId = instanceRows[0]?.instanceIdOriginal || null;
 
-    // Process each section
-    for (const [secId, sectionRows] of bySection) {
-      // Group by instance - O(sectionRows)
-      const byInstance = new Map<string, any[]>();
-      for (let i = 0; i < sectionRows.length; i++) {
-        const r = sectionRows[i];
-        const instLabel = r.hierarchy.length === 3 ? (r.hierarchy[1] as string) : r.sectionInstanceId || 'Instance 0';
-        if (!byInstance.has(instLabel)) byInstance.set(instLabel, []);
-        byInstance.get(instLabel)!.push(r);
+      // Check if instance is deleted - O(instanceRows)
+      let isInstanceDeleted = instanceRows.length > 0;
+      for (let i = 0; i < instanceRows.length && isInstanceDeleted; i++) {
+        if (instanceRows[i].isDeleted !== true) isInstanceDeleted = false;
       }
 
-      // Process each instance
-      for (const [instLabel, instanceRows] of byInstance) {
-        const instanceId = instanceRows[0]?.instanceIdOriginal || null;
+      // Process fields - O(instanceRows × m) where m = max media per row
+      const fields: any[] = [];
+      for (let i = 0; i < instanceRows.length; i++) {
+        const r = instanceRows[i];
 
-        // Check if instance is deleted - O(instanceRows)
-        let isInstanceDeleted = instanceRows.length > 0;
-        for (let i = 0; i < instanceRows.length && isInstanceDeleted; i++) {
-          if (instanceRows[i].isDeleted !== true) isInstanceDeleted = false;
+        // Build option maps once per row - O(k) where k = options count
+        const optionChoiceMap = buildOptionMap(r.optionChoiceOptions);
+        const valueDropdownMap = buildOptionMap(r.valueDropdownOptions);
+        const dropdownSelectionsMap = buildDropdownSelectionsMap(r.originalDropdownSelections);
+
+        // Resolve optionId - O(1) lookup
+        let optionId: string | null = null;
+        if (r.optionChoice != null) {
+          const match = optionChoiceMap.get(String(r.optionChoice));
+          optionId = match?.id || null;
         }
 
-        // Process fields - O(instanceRows × m) where m = max media per row
-        const fields: any[] = [];
-        for (let i = 0; i < instanceRows.length; i++) {
-          const r = instanceRows[i];
-
-          // Build option maps once per row - O(k) where k = options count
-          const optionChoiceMap = buildOptionMap(r.optionChoiceOptions);
-          const valueDropdownMap = buildOptionMap(r.valueDropdownOptions);
-          const dropdownSelectionsMap = buildDropdownSelectionsMap(r.originalDropdownSelections);
-
-          // Resolve optionId - O(1) lookup
-          let optionId: string | null = null;
-          if (r.optionChoice != null) {
-            const match = optionChoiceMap.get(String(r.optionChoice));
-            optionId = match?.id || null;
-          }
-
-          // Resolve dropdown selections - O(1) lookups
-          let dropdownSelections: any[] = [];
-          if (r.dataTypeId === 4 && r.value != null) {
-            const match = valueDropdownMap.get(String(r.value));
-            if (match?.id) {
-              const existingSelection = dropdownSelectionsMap.get(String(match.id));
-              dropdownSelections = [{
+        // Resolve dropdown selections - O(1) lookups
+        let dropdownSelections: any[] = [];
+        if (r.dataTypeId === 4 && r.value != null) {
+          const match = valueDropdownMap.get(String(r.value));
+          if (match?.id) {
+            const existingSelection = dropdownSelectionsMap.get(String(match.id));
+            dropdownSelections = [
+              {
                 dropdownResponseId: existingSelection?.dropdownResponseId || null,
                 dropdownGroupValueId: match.id,
                 selectionOrder: 0,
                 isDeleted: false,
-              }];
-            }
+              },
+            ];
           }
-
-          // Process media - O(m) using Maps for O(1) lookups
-          const originalMedia = Array.isArray(r.originalMedia) ? r.originalMedia : [];
-          const currentMedia = Array.isArray(r.media) ? r.media : [];
-
-          // Build lookup maps - O(m)
-          const currentMediaMap = new Map<string, any>();
-          for (let j = 0; j < currentMedia.length; j++) {
-            const key = getMediaKey(currentMedia[j]);
-            if (key) currentMediaMap.set(key, currentMedia[j]);
-          }
-
-          const originalMediaMap = new Map<string, any>();
-          for (let j = 0; j < originalMedia.length; j++) {
-            const key = getMediaKey(originalMedia[j]);
-            if (key) originalMediaMap.set(key, originalMedia[j]);
-          }
-
-          // Process original media (mark deleted if not in current) - O(m)
-          const mediaFiles: any[] = [];
-          for (let j = 0; j < originalMedia.length; j++) {
-            const m = originalMedia[j];
-            const key = getMediaKey(m);
-            const isDeleted = !currentMediaMap.has(key);
-            mediaFiles.push(mediaToApiFormat(m, isDeleted));
-          }
-
-          // Add new media items (not in original) - O(m) with O(1) lookup
-          for (let j = 0; j < currentMedia.length; j++) {
-            const m = currentMedia[j];
-            const key = getMediaKey(m);
-            if (!originalMediaMap.has(key) && m && typeof m === 'object') {
-              mediaFiles.push(mediaToApiFormat(m, false));
-            }
-          }
-
-          const isDropdownValue = (typeof r.fieldType === 'string' && r.fieldType.toLowerCase() === 'dropdown') || r.dataTypeId === 4;
-
-          fields.push({
-            fieldResponseId: r.fieldResponseId || null,
-            formFieldId: r.formFieldId,
-            valueData: isDropdownValue ? null : r.value === '' ? null : r.value,
-            optionGroupValueId: optionId,
-            notesData: r.comments || null,
-            dropdownSelections,
-            responseTags: [],
-            mediaFiles,
-            isDeleted: false,
-          });
         }
 
-        sections.push({
-          sectionInstanceId: null,
-          formSectionId: secId,
-          instanceId: instanceId,
-          instanceName: instLabel,
-          sortOrder: 0,
-          isDeleted: isInstanceDeleted,
-          fields,
+        // Process media - O(m) using Maps for O(1) lookups
+        const originalMedia = Array.isArray(r.originalMedia) ? r.originalMedia : [];
+        const currentMedia = Array.isArray(r.media) ? r.media : [];
+
+        // Build lookup maps - O(m)
+        const currentMediaMap = new Map<string, any>();
+        for (let j = 0; j < currentMedia.length; j++) {
+          const key = getMediaKey(currentMedia[j]);
+          if (key) currentMediaMap.set(key, currentMedia[j]);
+        }
+
+        const originalMediaMap = new Map<string, any>();
+        for (let j = 0; j < originalMedia.length; j++) {
+          const key = getMediaKey(originalMedia[j]);
+          if (key) originalMediaMap.set(key, originalMedia[j]);
+        }
+
+        // Process original media (mark deleted if not in current) - O(m)
+        const mediaFiles: any[] = [];
+        for (let j = 0; j < originalMedia.length; j++) {
+          const m = originalMedia[j];
+          const key = getMediaKey(m);
+          const isDeleted = !currentMediaMap.has(key);
+          mediaFiles.push(mediaToApiFormat(m, isDeleted));
+        }
+
+        // Add new media items (not in original) - O(m) with O(1) lookup
+        for (let j = 0; j < currentMedia.length; j++) {
+          const m = currentMedia[j];
+          const key = getMediaKey(m);
+          if (!originalMediaMap.has(key) && m && typeof m === 'object') {
+            mediaFiles.push(mediaToApiFormat(m, false));
+          }
+        }
+
+        const isDropdownValue = (typeof r.fieldType === 'string' && r.fieldType.toLowerCase() === 'dropdown') || r.dataTypeId === 4;
+
+        fields.push({
+          fieldResponseId: r.fieldResponseId || null,
+          formFieldId: r.formFieldId,
+          valueData: isDropdownValue ? null : r.value === '' ? null : r.value,
+          optionGroupValueId: optionId,
+          notesData: r.comments || null,
+          dropdownSelections,
+          responseTags: [],
+          mediaFiles,
+          isDeleted: false,
         });
       }
-    }
 
-    return { ticketId, sections };
-  };
+      sections.push({
+        sectionInstanceId: null,
+        formSectionId: secId,
+        instanceId: instanceId,
+        instanceName: instLabel,
+        sortOrder: 0,
+        isDeleted: isInstanceDeleted,
+        fields,
+      });
+    }
+  }
+
+  return { ticketId, sections };
+};
 
 const Page = () => {
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const TaskDetailsDialog = useDialog();
   const { showSnackbar } = useUI();
-  const {
-    setHasUnsavedChanges,
-    pendingNavigation,
-    cancelNavigation,
-    saveAndNavigate,
-    registerSaveHandler,
-    registerDiscardHandler,
-  } = useUnsavedChanges();
+  const { setHasUnsavedChanges, pendingNavigation, cancelNavigation, saveAndNavigate, registerSaveHandler, registerDiscardHandler } = useUnsavedChanges();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [response, setResponse] = useState<GetTicketFormDetailsResponse>(null);
-  const [ticketSummary, setTicketSummary] = useState<TicketSummaryResponse | null>(null);
+  // const [ticketSummary, setTicketSummary] = useState<TicketSummaryResponse | null>(null);
   const [rulesPayload, setRulesPayload] = useState<TicketTypeRulesClientPayloadResponse | null>(null);
   // state management
 
@@ -1227,22 +1208,31 @@ const Page = () => {
       });
       return errors;
     },
-    onSubmit: () => { },
+    onSubmit: () => {},
   });
 
   // API call
-  const getTicketSummaryAndRules = async (ticketId: string, ticketTypeId: string) => {
-    try {
-      const summary = await ticketsApi.getTicketSummary(ticketId);
-      setTicketSummary(summary);
+  // const getTicketSummaryAndRules = async (ticketId: string, ticketTypeId: string) => {
+  //   try {
+  //     const summary = await ticketsApi.getTicketSummary(ticketId);
+  //     setTicketSummary(summary);
+  //
+  //     const statusId = summary.currentStatus?.statusId;
+  //     if (statusId && ticketTypeId) {
+  //       const rules = await ticketTypesApi.getTicketTypeRulesClientPayload(ticketTypeId, statusId);
+  //       setRulesPayload(rules);
+  //     }
+  //   } catch (error) {
+  //     console.error('Error fetching ticket summary or rules:', error);
+  //   }
+  // };
 
-      const statusId = summary.currentStatus?.statusId;
-      if (statusId && ticketTypeId) {
-        const rules = await ticketTypesApi.getTicketTypeRulesClientPayload(ticketTypeId, statusId);
-        setRulesPayload(rules);
-      }
+  const getTicketTypeRules = async (ticketTypeId: string, statusId: string) => {
+    try {
+      const rules = await ticketTypesApi.getTicketTypeRulesClientPayload(ticketTypeId, statusId);
+      setRulesPayload(rules);
     } catch (error) {
-      console.error('Error fetching ticket summary or rules:', error);
+      console.error('Error fetching ticket type rules:', error);
     }
   };
 
@@ -1256,9 +1246,9 @@ const Page = () => {
       setResponse(response);
       setTicketsData(rows);
 
-      // Fetch summary and rules after getting form details (which provides ticketTypeId)
-      if (response.ticketTypeId) {
-        getTicketSummaryAndRules(ticketId, response.ticketTypeId);
+      // Fetch rules using ticketTypeId + statusId from the form details response itself
+      if (response.ticketTypeId && response.statusId) {
+        getTicketTypeRules(response.ticketTypeId, response.statusId);
       }
 
       // Establish baseline initial values once on first load
@@ -1421,16 +1411,10 @@ const Page = () => {
     },
     // Subtle zebra striping for body rows (theme-aware for light and dark mode)
     '& .MuiDataGrid-virtualScrollerRenderZone .MuiDataGrid-row:nth-of-type(odd)': {
-      backgroundColor:
-        theme?.palette?.mode === 'dark'
-          ? 'neutral.900'
-          : 'neutral.50',
+      backgroundColor: theme?.palette?.mode === 'dark' ? 'neutral.900' : 'neutral.50',
     },
     '& .MuiDataGrid-virtualScrollerRenderZone .MuiDataGrid-row:nth-of-type(even)': {
-      backgroundColor:
-        theme?.palette?.mode === 'dark'
-          ? 'rgba(0, 0, 0, 0.3)'
-          : '#FFFFFF',
+      backgroundColor: theme?.palette?.mode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : '#FFFFFF',
     },
     // Remove borders from all cells including notes column - override theme styles and center vertically
     '& .MuiDataGrid-cell[data-field="comments"]': {
@@ -1893,12 +1877,15 @@ const Page = () => {
    * - Update formik WITHOUT validation (false) to prevent validation on every keystroke
    * - Skip setTicketsData as DataGrid API handles the display
    */
-  const handleValueChange = useCallback((rowId: string, newValue: any, api: any) => {
-    // Update the row data in DataGrid (immediate UI update)
-    api.updateRows([{ id: rowId, value: newValue }]);
-    // Update formik WITHOUT triggering validation (false = skip validation)
-    formik.setFieldValue(`${rowId}.value`, newValue, false);
-  }, [formik]);
+  const handleValueChange = useCallback(
+    (rowId: string, newValue: any, api: any) => {
+      // Update the row data in DataGrid (immediate UI update)
+      api.updateRows([{ id: rowId, value: newValue }]);
+      // Update formik WITHOUT triggering validation (false = skip validation)
+      formik.setFieldValue(`${rowId}.value`, newValue, false);
+    },
+    [formik]
+  );
 
   /**
    * Extracted onChange handler for datetime updates (includes time field)
@@ -1906,20 +1893,23 @@ const Page = () => {
    *
    * Performance optimization: Same as handleValueChange
    */
-  const handleDateTimeChange = useCallback((rowId: string, newValue: any, api: any) => {
-    if (!newValue) return;
-    // Extract and format the time
-    const timeString = newValue.toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
-    // Update the row data in DataGrid (immediate UI update)
-    api.updateRows([{ id: rowId, value: newValue, time: timeString }]);
-    // Update formik WITHOUT triggering validation
-    formik.setFieldValue(`${rowId}.value`, newValue, false);
-    formik.setFieldValue(`${rowId}.time`, timeString, false);
-  }, [formik]);
+  const handleDateTimeChange = useCallback(
+    (rowId: string, newValue: any, api: any) => {
+      if (!newValue) return;
+      // Extract and format the time
+      const timeString = newValue.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      });
+      // Update the row data in DataGrid (immediate UI update)
+      api.updateRows([{ id: rowId, value: newValue, time: timeString }]);
+      // Update formik WITHOUT triggering validation
+      formik.setFieldValue(`${rowId}.value`, newValue, false);
+      formik.setFieldValue(`${rowId}.time`, timeString, false);
+    },
+    [formik]
+  );
 
   /**
    * Helper to compute placeholder text
@@ -1935,113 +1925,115 @@ const Page = () => {
    * Memoized renderEditCell function
    * Uses optimized cell components with local state for instant keystroke feedback
    */
-  const renderEditCell = useCallback((params: any) => {
-    // Only render input fields for leaf nodes (fields), not for section/instance grouping rows
-    const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
-    if (!isLeaf) {
-      return null; // Return null for section/instance rows
-    }
-
-    const dataTypeId = params?.row?.dataTypeId;
-    if (loading) {
-      return <Skeleton width={130} />;
-    }
-
-    // Get the current row to ensure we have the latest value
-    const currentRow = params.api.getRow(params.id);
-    const currentValue = currentRow?.[params.field] ?? params.value;
-    const isMandatory = params.row.valueMandatory === true;
-
-    switch (dataTypeId) {
-      case DataTypeEnum.Text: {
-        const textValue = (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && !isMandatory
-          ? ''
-          : currentValue || '';
-        return (
-          <OptimizedTextField
-            initialValue={textValue}
-            placeholder={getPlaceholder(currentValue, isMandatory)}
-            rowId={params.id}
-            api={params.api}
-            onValueChange={handleValueChange}
-          />
-        );
+  const renderEditCell = useCallback(
+    (params: any) => {
+      // Only render input fields for leaf nodes (fields), not for section/instance grouping rows
+      const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
+      if (!isLeaf) {
+        return null; // Return null for section/instance rows
       }
 
-      case DataTypeEnum.Dropdown:
-        return (
-          <OptimizedSelect
-            initialValue={currentValue || ''}
-            options={Array.isArray(params?.row?.valueDropdownOptions) ? params.row.valueDropdownOptions : []}
-            rowId={params.id}
-            api={params.api}
-            onValueChange={handleValueChange}
-          />
-        );
+      const dataTypeId = params?.row?.dataTypeId;
+      if (loading) {
+        return <Skeleton width={130} />;
+      }
 
-      case DataTypeEnum.Date:
-        return (
-          <DatePicker
-            value={currentValue ? new Date(currentValue) : null}
-            onChange={(newValue: any) => {
-              if (newValue) {
-                handleValueChange(params.id, newValue, params.api);
-              }
-            }}
-            slots={{ textField: TextField }} // Use slots instead of renderInput
-            slotProps={{
-              textField: {
-                variant: 'standard',
-                fullWidth: true,
-                placeholder: getPlaceholder(currentValue, isMandatory),
-                sx: textFieldSx,
-              },
-            }}
-          />
-        );
+      // Get the current row to ensure we have the latest value
+      const currentRow = params.api.getRow(params.id);
+      const currentValue = currentRow?.[params.field] ?? params.value;
+      const isMandatory = params.row.valueMandatory === true;
 
-      case DataTypeEnum.DateTime:
-        return (
-          <DateTimePicker
-            value={currentValue ? new Date(currentValue) : null}
-            onChange={(newValue: any) => handleDateTimeChange(params.id, newValue, params.api)}
-            slots={{ textField: TextField }}
-            slotProps={{
-              textField: {
-                variant: 'standard',
-                fullWidth: true,
-                placeholder: getPlaceholder(currentValue, isMandatory),
-                sx: textFieldSx,
-              },
-            }}
-          />
-        );
+      switch (dataTypeId) {
+        case DataTypeEnum.Text: {
+          const textValue =
+            (currentValue === '-' || currentValue === '' || currentValue === null || currentValue === undefined) && !isMandatory ? '' : currentValue || '';
+          return (
+            <OptimizedTextField
+              initialValue={textValue}
+              placeholder={getPlaceholder(currentValue, isMandatory)}
+              rowId={params.id}
+              api={params.api}
+              onValueChange={handleValueChange}
+            />
+          );
+        }
 
-      case DataTypeEnum.Decimal:
-        return (
-          <OptimizedTextField
-            initialValue={currentValue || ''}
-            placeholder={getPlaceholder(currentValue, isMandatory)}
-            rowId={params.id}
-            api={params.api}
-            onValueChange={handleValueChange}
-            type="number"
-            inputProps={{ step: '0.01' }}
-          />
-        );
+        case DataTypeEnum.Dropdown:
+          return (
+            <OptimizedSelect
+              initialValue={currentValue || ''}
+              options={Array.isArray(params?.row?.valueDropdownOptions) ? params.row.valueDropdownOptions : []}
+              rowId={params.id}
+              api={params.api}
+              onValueChange={handleValueChange}
+            />
+          );
 
-      default:
-        return (
-          <OptimizedTextField
-            initialValue={currentValue || ''}
-            placeholder={getPlaceholder(currentValue, isMandatory)}
-            rowId={params.id}
-            api={params.api}
-            onValueChange={handleValueChange}
-          />
-        );
-    }
-  }, [loading, handleValueChange, handleDateTimeChange, getPlaceholder]);
+        case DataTypeEnum.Date:
+          return (
+            <DatePicker
+              value={currentValue ? new Date(currentValue) : null}
+              onChange={(newValue: any) => {
+                if (newValue) {
+                  handleValueChange(params.id, newValue, params.api);
+                }
+              }}
+              slots={{ textField: TextField }} // Use slots instead of renderInput
+              slotProps={{
+                textField: {
+                  variant: 'standard',
+                  fullWidth: true,
+                  placeholder: getPlaceholder(currentValue, isMandatory),
+                  sx: textFieldSx,
+                },
+              }}
+            />
+          );
+
+        case DataTypeEnum.DateTime:
+          return (
+            <DateTimePicker
+              value={currentValue ? new Date(currentValue) : null}
+              onChange={(newValue: any) => handleDateTimeChange(params.id, newValue, params.api)}
+              slots={{ textField: TextField }}
+              slotProps={{
+                textField: {
+                  variant: 'standard',
+                  fullWidth: true,
+                  placeholder: getPlaceholder(currentValue, isMandatory),
+                  sx: textFieldSx,
+                },
+              }}
+            />
+          );
+
+        case DataTypeEnum.Decimal:
+          return (
+            <OptimizedTextField
+              initialValue={currentValue || ''}
+              placeholder={getPlaceholder(currentValue, isMandatory)}
+              rowId={params.id}
+              api={params.api}
+              onValueChange={handleValueChange}
+              type='number'
+              inputProps={{ step: '0.01' }}
+            />
+          );
+
+        default:
+          return (
+            <OptimizedTextField
+              initialValue={currentValue || ''}
+              placeholder={getPlaceholder(currentValue, isMandatory)}
+              rowId={params.id}
+              api={params.api}
+              onValueChange={handleValueChange}
+            />
+          );
+      }
+    },
+    [loading, handleValueChange, handleDateTimeChange, getPlaceholder]
+  );
 
   /**
    * Helper to get display value for renderCell
@@ -2070,140 +2062,142 @@ const Page = () => {
   /**
    * Memoized renderCell function for display mode
    */
-  const renderCell = useCallback((params: any) => {
-    // Only render content for leaf nodes (fields), not for section/instance grouping rows
-    const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
-    
-    // For value field, return null for non-leaf nodes (sections/instances)
-    if (params.field === 'value' && !isLeaf) {
-      return null;
-    }
+  const renderCell = useCallback(
+    (params: any) => {
+      // Only render content for leaf nodes (fields), not for section/instance grouping rows
+      const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
 
-    if (params.field === 'value' && !params?.row?.hasValueConfig) {
-      if (!isLeaf) return null;
+      // For value field, return null for non-leaf nodes (sections/instances)
+      if (params.field === 'value' && !isLeaf) {
+        return null;
+      }
+
+      if (params.field === 'value' && !params?.row?.hasValueConfig) {
+        if (!isLeaf) return null;
+        return (
+          <Tooltip title='Not configured'>
+            <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
+              Not configured
+            </Typography>
+          </Tooltip>
+        );
+      }
+
+      // For "Assignee Dropdown" case
+      if (params.row.fieldType === 'Assignee Dropdown' && params.value) {
+        return (
+          <Stack direction='row' alignItems='center' spacing={1}>
+            <Avatar
+              sx={{
+                width: 24,
+                height: 24,
+                backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#F9EBB2',
+              }}
+            >
+              {generateAvatarInitials(params.value)}
+            </Avatar>
+            <Typography variant='body2' sx={{ fontWeight: 500 }}>
+              {params.value}
+            </Typography>
+          </Stack>
+        );
+      }
+
+      if (loading) {
+        return <Skeleton width={130} />;
+      }
+
+      const isEmpty = params.value === '-' || params.value === '' || params.value === null || params.value === undefined;
+      const isMandatory = params.row.valueMandatory === true;
+
+      // Compute color
+      let textColor = 'text.primary';
+      if (isEmpty && !isMandatory) textColor = 'text.secondary';
+      else if (isEmpty && isMandatory && isMilestoneView) textColor = 'error.main';
+
+      // Compute fontWeight
+      let fontWeight = 500;
+      if (isEmpty) fontWeight = isMilestoneView ? 600 : 300;
+
       return (
-        <Tooltip title='Not configured'>
-          <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
-            Not configured
-          </Typography>
-        </Tooltip>
+        <Typography variant='body2' color={textColor} sx={{ fontWeight }}>
+          {getDisplayValue(params.value, params.row)}
+        </Typography>
       );
-    }
-
-    // For "Assignee Dropdown" case
-    if (params.row.fieldType === 'Assignee Dropdown' && params.value) {
-      return (
-        <Stack direction='row' alignItems='center' spacing={1}>
-          <Avatar
-            sx={{
-              width: 24,
-              height: 24,
-              backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#F9EBB2',
-            }}
-          >
-            {generateAvatarInitials(params.value)}
-          </Avatar>
-          <Typography variant='body2' sx={{ fontWeight: 500 }}>
-            {params.value}
-          </Typography>
-        </Stack>
-      );
-    }
-
-    if (loading) {
-      return <Skeleton width={130} />;
-    }
-
-    const isEmpty = params.value === '-' || params.value === '' || params.value === null || params.value === undefined;
-    const isMandatory = params.row.valueMandatory === true;
-
-    // Compute color
-    let textColor = 'text.primary';
-    if (isEmpty && !isMandatory) textColor = 'text.secondary';
-    else if (isEmpty && isMandatory && isMilestoneView) textColor = 'error.main';
-
-    // Compute fontWeight
-    let fontWeight = 500;
-    if (isEmpty) fontWeight = isMilestoneView ? 600 : 300;
-
-    return (
-      <Typography
-        variant='body2'
-        color={textColor}
-        sx={{ fontWeight }}
-      >
-        {getDisplayValue(params.value, params.row)}
-      </Typography>
-    );
-  }, [loading, isMilestoneView, avatarBackgroundColors, getDisplayValue]);
+    },
+    [loading, isMilestoneView, avatarBackgroundColors, getDisplayValue]
+  );
 
   // Itinerary functionality
 
   // Add a new itinerary by cloning the first instance under the given section
-  const addNewItinerary = useCallback((sectionLabel: string) => {
-    // Gather all rows for this section by label
-    const sectionRows = ticketsData.filter((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === sectionLabel);
-    if (sectionRows.length === 0) return;
+  const addNewItinerary = useCallback(
+    (sectionLabel: string) => {
+      // Gather all rows for this section by label
+      const sectionRows = ticketsData.filter((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === sectionLabel);
+      if (sectionRows.length === 0) return;
 
-    // Determine the source (first) instance label in order of appearance
-    const existingInstanceOrder: string[] = [];
-    sectionRows.forEach((r: any) => {
-      const inst = r.hierarchy[1];
-      if (inst && !existingInstanceOrder.includes(inst)) existingInstanceOrder.push(inst);
-    });
-    const sourceInstanceLabel = existingInstanceOrder[0];
-    if (!sourceInstanceLabel) return;
-
-    // Determine a unique new instance label
-    let idx = existingInstanceOrder.length;
-    let newInstanceLabel = `${sectionRows[0].hierarchy[0]} ${idx}`;
-    while (existingInstanceOrder.includes(newInstanceLabel)) {
-      idx += 1;
-      newInstanceLabel = `${sectionRows[0].hierarchy[0]} ${idx}`;
-    }
-
-    // Rows to clone
-    const sourceRows = sectionRows.filter((r: any) => r.hierarchy[1] === sourceInstanceLabel);
-    // Generate a brand new backend instanceId for this new instance
-    const newInstanceId = uuidv7();
-    // Create cleared clones (no values/comments/media/option)
-    const clonedRows = sourceRows.map((row: any) => ({
-      ...row,
-      id: uuidv7(),
-      hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
-      instanceIdOriginal: newInstanceId,
-      fieldResponseId: null, // Generate new fieldResponseId when saving (new instance, new response)
-      // formFieldId remains the same (same form field definition)
-      value: '',
-      optionChoice: '-',
-      comments: '',
-      media: [],
-      originalMedia: [], // New instance has no original media
-      imageCount: 0,
-      documentCount: 0,
-      audioCount: 0,
-      responseState: ResponseState.NotStarted,
-    }));
-
-    // Append new cleared rows without resetting existing unsaved changes
-    setTicketsData(prev => [...prev, ...clonedRows]);
-
-    // Update itineraries helper state for UI consumers
-    setItineraries(prev => [...prev, { id: uuidv7(), hierarchy: [newInstanceLabel], children: clonedRows }]);
-
-    setDynamicItineraries(prev => [...prev, newInstanceLabel]);
-
-    // Preserve existing unsaved changes and add empty entries for new rows
-    try {
-      const currentValues: any = { ...(formik.values as any) };
-      clonedRows.forEach((cr: any) => {
-        currentValues[cr.id] = { value: '', optionChoice: '-', comments: '', media: [] };
+      // Determine the source (first) instance label in order of appearance
+      const existingInstanceOrder: string[] = [];
+      sectionRows.forEach((r: any) => {
+        const inst = r.hierarchy[1];
+        if (inst && !existingInstanceOrder.includes(inst)) existingInstanceOrder.push(inst);
       });
-      formik.setValues(currentValues, false);
-    } catch (_) { }
+      const sourceInstanceLabel = existingInstanceOrder[0];
+      if (!sourceInstanceLabel) return;
 
-    showSnackbar('success', `${newInstanceLabel} added successfully.`);
-  }, [ticketsData, formik, showSnackbar]);
+      // Determine a unique new instance label
+      let idx = existingInstanceOrder.length;
+      let newInstanceLabel = `${sectionRows[0].hierarchy[0]} ${idx}`;
+      while (existingInstanceOrder.includes(newInstanceLabel)) {
+        idx += 1;
+        newInstanceLabel = `${sectionRows[0].hierarchy[0]} ${idx}`;
+      }
+
+      // Rows to clone
+      const sourceRows = sectionRows.filter((r: any) => r.hierarchy[1] === sourceInstanceLabel);
+      // Generate a brand new backend instanceId for this new instance
+      const newInstanceId = uuidv7();
+      // Create cleared clones (no values/comments/media/option)
+      const clonedRows = sourceRows.map((row: any) => ({
+        ...row,
+        id: uuidv7(),
+        hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
+        instanceIdOriginal: newInstanceId,
+        fieldResponseId: null, // Generate new fieldResponseId when saving (new instance, new response)
+        // formFieldId remains the same (same form field definition)
+        value: '',
+        optionChoice: '-',
+        comments: '',
+        media: [],
+        originalMedia: [], // New instance has no original media
+        imageCount: 0,
+        documentCount: 0,
+        audioCount: 0,
+        responseState: ResponseState.NotStarted,
+      }));
+
+      // Append new cleared rows without resetting existing unsaved changes
+      setTicketsData(prev => [...prev, ...clonedRows]);
+
+      // Update itineraries helper state for UI consumers
+      setItineraries(prev => [...prev, { id: uuidv7(), hierarchy: [newInstanceLabel], children: clonedRows }]);
+
+      setDynamicItineraries(prev => [...prev, newInstanceLabel]);
+
+      // Preserve existing unsaved changes and add empty entries for new rows
+      try {
+        const currentValues: any = { ...(formik.values as any) };
+        clonedRows.forEach((cr: any) => {
+          currentValues[cr.id] = { value: '', optionChoice: '-', comments: '', media: [] };
+        });
+        formik.setValues(currentValues, false);
+      } catch (_) {}
+
+      showSnackbar('success', `${newInstanceLabel} added successfully.`);
+    },
+    [ticketsData, formik, showSnackbar]
+  );
 
   // Function to handle instance cloning
   // Clone an existing itinerary (instance) identified by its instance label (groupingKey)
@@ -2246,7 +2240,7 @@ const Page = () => {
     const clonedRows = instanceRows.map((row: any) => {
       // Get the latest media from formik values if available, otherwise from row
       const formikMedia = (formik.values as any)?.[row.id]?.media;
-      const currentMedia = Array.isArray(formikMedia) ? formikMedia : (Array.isArray(row.media) ? row.media : []);
+      const currentMedia = Array.isArray(formikMedia) ? formikMedia : Array.isArray(row.media) ? row.media : [];
       const currentOriginalMedia = Array.isArray(row.originalMedia) ? row.originalMedia : currentMedia;
 
       return {
@@ -2896,11 +2890,7 @@ const Page = () => {
             onChange={e => {
               const newValue = e.target.value;
               // Update ticketsData state directly
-              setTicketsData((prev: any[]) =>
-                prev.map((row: any) =>
-                  row.id === params.id ? { ...row, optionChoice: newValue } : row
-                )
-              );
+              setTicketsData((prev: any[]) => prev.map((row: any) => (row.id === params.id ? { ...row, optionChoice: newValue } : row)));
               // Update the row data in DataGrid
               params.api.updateRows([{ id: params.id, optionChoice: newValue }]);
               // Also update formik
@@ -2962,12 +2952,7 @@ const Page = () => {
             {!params?.row?.hasOptionChoice ? (
               Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
                 <Tooltip title='Not configured'>
-                  <Typography
-                    variant='body2'
-                    color='text.secondary'
-                    className='not-configured-container'
-                    sx={{ fontStyle: 'italic' }}
-                  >
+                  <Typography variant='body2' color='text.secondary' className='not-configured-container' sx={{ fontStyle: 'italic' }}>
                     {/* <span className='default-label'>-</span> */}
                     <span className='hover-label'>Not configured</span>
                   </Typography>
@@ -2979,11 +2964,7 @@ const Page = () => {
                 onChange={e => {
                   const newValue = e.target.value;
                   // Update ticketsData state directly
-                  setTicketsData((prev: any[]) =>
-                    prev.map((row: any) =>
-                      row.id === params.id ? { ...row, optionChoice: newValue } : row
-                    )
-                  );
+                  setTicketsData((prev: any[]) => prev.map((row: any) => (row.id === params.id ? { ...row, optionChoice: newValue } : row)));
                   // Update the row data in DataGrid
                   params.api.updateRows([{ id: params.id, optionChoice: newValue }]);
                   // Also update formik
@@ -3101,15 +3082,9 @@ const Page = () => {
         return (
           <>
             {!params?.row?.hasNotesConfig ? (
-              Array.isArray(params?.row?.hierarchy) &&
-                (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
+              Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
                 <Tooltip title='Not configured'>
-                  <Typography
-                    variant='body2'
-                    color='text.secondary'
-                    className='not-configured-container'
-                    sx={{ fontStyle: 'italic' }}
-                  >
+                  <Typography variant='body2' color='text.secondary' className='not-configured-container' sx={{ fontStyle: 'italic' }}>
                     <span className='hover-label'>Not configured</span>
                   </Typography>
                 </Tooltip>
@@ -3170,11 +3145,7 @@ const Page = () => {
               const newValue = input.length > notesMaxLength ? input.slice(0, notesMaxLength) : input;
 
               // Update ticketsData state directly
-              setTicketsData((prev: any[]) =>
-                prev.map((row: any) =>
-                  row.id === params.id ? { ...row, comments: newValue } : row
-                )
-              );
+              setTicketsData((prev: any[]) => prev.map((row: any) => (row.id === params.id ? { ...row, comments: newValue } : row)));
 
               // Update the row data in DataGrid
               params.api.updateRows([{ id: params.id, comments: newValue }]);
@@ -3188,10 +3159,9 @@ const Page = () => {
             minRows={1}
             disabled={
               !params?.row?.hasNotesConfig ||
-              !(Array.isArray(params?.row?.hierarchy) &&
-                (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
+              !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
             }
-            variant="standard"
+            variant='standard'
             inputProps={{ maxLength: notesMaxLength }}
             sx={{
               padding: '0 !important',
@@ -3231,7 +3201,7 @@ const Page = () => {
           />
         );
       },
-    }
+    },
     // {
     //   field: 'media',
     //   headerName: 'Media',
@@ -3689,13 +3659,13 @@ const Page = () => {
                       noRowsOverlay: CustomNoResultOverlay,
                       noResultsOverlay: searchValue.trim()
                         ? CustomNoRowsOverlay({
-                          text: 'No results found',
-                          description: `No sections or fields match "${searchValue}"`,
-                        })
+                            text: 'No results found',
+                            description: `No sections or fields match "${searchValue}"`,
+                          })
                         : CustomNoRowsOverlay({
-                          text: 'Form not configured for this ticket type',
-                          description: 'Please configure the form for this ticket type',
-                        }),
+                            text: 'Form not configured for this ticket type',
+                            description: 'Please configure the form for this ticket type',
+                          }),
                     }}
                     slotProps={{
                       toolbar: {
@@ -4279,7 +4249,7 @@ const Page = () => {
             minRows={4}
             maxRows={10}
             value={notesPopoverValue}
-            onChange={(e) => {
+            onChange={e => {
               const input = e.target.value ?? '';
               const newValue = input.length > notesPopoverMaxLength ? input.slice(0, notesPopoverMaxLength) : input;
               setNotesPopoverValue(newValue);
@@ -4308,13 +4278,9 @@ const Page = () => {
               onClick={() => {
                 if (notesPopoverRowId) {
                   const newValue = notesPopoverValue;
-                  
+
                   // Update ticketsData state directly
-                  setTicketsData((prev: any[]) =>
-                    prev.map((row: any) =>
-                      row.id === notesPopoverRowId ? { ...row, comments: newValue } : row
-                    )
-                  );
+                  setTicketsData((prev: any[]) => prev.map((row: any) => (row.id === notesPopoverRowId ? { ...row, comments: newValue } : row)));
 
                   // Also update formik
                   formik.setFieldValue(`${notesPopoverRowId}.comments`, newValue, false);
