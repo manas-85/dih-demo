@@ -98,6 +98,10 @@ export interface OrchestratorChatProps {
   /** Called with the latest `todo_update` todo list. Parent can mirror the
    *  running plan into its own UI (e.g. a wizard step tracker). */
   onTodosChange?: (todos: TodoItem[]) => void;
+  /** Called whenever the user toggles the execution mode (Copilot/Orchestrate).
+   *  Parents that remount this component should persist the value and pass
+   *  it back via `initialExecutionMode` so the mode survives resets. */
+  onExecutionModeChange?: (mode: ExecutionMode) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -131,6 +135,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   onMessagesRemainingChange,
   onToolResult,
   onTodosChange,
+  onExecutionModeChange,
 }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -179,6 +184,11 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   useEffect(() => {
     onTodosChange?.(todos);
   }, [todos, onTodosChange]);
+
+  // ---- Mirror execution mode to parent so it can survive a remount --------
+  useEffect(() => {
+    onExecutionModeChange?.(executionMode);
+  }, [executionMode, onExecutionModeChange]);
 
   // ---- Initial actions state -----------------------------------------------
 

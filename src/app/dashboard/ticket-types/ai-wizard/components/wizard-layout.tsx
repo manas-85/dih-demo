@@ -11,7 +11,7 @@ import {
 import WizardToolbar from './wizard-toolbar';
 import WizardStepsTracker from './wizard-steps-tracker';
 import OrchestratorChat, { type OrchestratorChatHandle } from '../../../orchestrator/components/orchestrator-chat';
-import type { TodoItem } from '../../../orchestrator/types/orchestrator';
+import type { ExecutionMode, TodoItem } from '../../../orchestrator/types/orchestrator';
 
 // ---------------------------------------------------------------------------
 // Reusable wizard layout
@@ -39,6 +39,10 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
   const [chatInitiated, setChatInitiated] = useState(false);
   const [messagesRemaining, setMessagesRemaining] = useState<number | null>(null);
   const chatRef = useRef<OrchestratorChatHandle>(null);
+
+  // Persisted execution mode — survives the `chatResetKey` remount so reset
+  // does not snap the user's Copilot/Orchestrate choice back to the default.
+  const [executionMode, setExecutionModeState] = useState<ExecutionMode>('copilot');
 
   // Running plan history fed by orchestrator SSE `todo_update` events.
   // Drives the step tracker and the toolbar step chip.
@@ -129,6 +133,8 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           key={chatResetKey}
           initialMode="wizard"
           lockMode
+          initialExecutionMode={executionMode}
+          onExecutionModeChange={setExecutionModeState}
           showToolbar={false}
           showHistory={false}
           showLandingHero={false}
