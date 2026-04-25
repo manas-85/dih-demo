@@ -18,8 +18,13 @@ import ToolCallCard from './tool-call-card';
 import StatusIndicator from './status-indicator';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
+import { faRobot } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import type { ChatMessage, DisambiguationOption } from '../types/orchestrator';
+import type {
+  ChatMessage,
+  DisambiguationOption,
+  ExecutionMode,
+} from '../types/orchestrator';
 
 /** Blinking cursor shown while assistant tokens stream in. */
 const StreamingCursor = ({ color }: { color: string }) => (
@@ -54,6 +59,8 @@ interface AssistantBubbleProps {
   isDisambiguationActive: boolean;
   /** Optional content rendered inside the response bubble card, after text and before thinking. */
   inlineExtra?: React.ReactNode;
+  /** Drives the avatar bubble color/icon — pink for orchestrate, blue for copilot. */
+  executionMode?: ExecutionMode;
 }
 
 const AssistantBubble: React.FC<AssistantBubbleProps> = ({
@@ -67,7 +74,12 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   isConfirmationActive,
   isDisambiguationActive,
   inlineExtra,
+  executionMode,
 }) => {
+  const isOrchestrate = executionMode !== 'copilot';
+  const avatarPalette = isOrchestrate
+    ? theme.palette.primary
+    : theme.palette.info;
   const hasContent = message.content.length > 0;
   const hasThinking = !!message.thinking;
   // Thinking is "live" only while streaming AND no text content has arrived yet
@@ -85,7 +97,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
 
   return (
     <Box sx={{ display: 'flex', mb: 2.5, gap: 1.25 }}>
-      {/* Avatar */}
+      {/* Avatar — switches color (and icon) with the execution mode. */}
       <Box
         sx={{
           width: 32,
@@ -96,17 +108,27 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: alpha(theme.palette.primary.main, 0.2),
-          color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
+          lineHeight: 0,
+          background: alpha(avatarPalette.main, 0.2),
+          color: theme.palette.mode === 'dark' ? '#fff' : avatarPalette.main,
+          transition: 'background 0.2s ease, color 0.2s ease',
           '@keyframes spin360': {
             '0%': { transform: 'rotate(0deg)' },
             '100%': { transform: 'rotate(360deg)' },
           },
+          '& > svg': {
+            display: 'block',
+            width: 16,
+            height: 16,
+          },
         }}
       >
         <FontAwesomeIcon
-          icon={faConnectdevelop as IconProp}
-          style={{ fontSize: 18, animation: 'spin360 5s linear infinite' }}
+          icon={(isOrchestrate ? faConnectdevelop : faRobot) as IconProp}
+          style={{
+            fontSize: 16,
+            animation: isOrchestrate ? 'spin360 5s linear infinite' : undefined,
+          }}
         />
       </Box>
 

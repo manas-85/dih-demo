@@ -91,6 +91,8 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           onExecutionModeChange={setExecutionModeState}
       showToolbar
       hideNewConversation
+      hideQuota
+      executionModeInToolbar
       onReset={handleReset}
       resetTooltip="Reset wizard"
       showHistory={false}

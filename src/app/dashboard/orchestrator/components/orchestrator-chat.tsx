@@ -53,10 +53,18 @@ export interface OrchestratorChatProps {
   initialExecutionMode?: ExecutionMode;
   /** Hide the copilot/orchestrate toggle next to the send button. Default: false. */
   hideExecutionModeToggle?: boolean;
+  /**
+   * Render the Copilot/Orchestrate chip in the ChatToolbar's left slot
+   * instead of inside the PromptInput. Implies the chip is hidden from the
+   * prompt input. Default: false.
+   */
+  executionModeInToolbar?: boolean;
   /** Show the ChatToolbar (quota, mode, new-conversation, history). Default: true. */
   showToolbar?: boolean;
   /** Hide the "+" new-conversation button in the ChatToolbar. */
   hideNewConversation?: boolean;
+  /** Hide the "Requests : N left" quota chip in the ChatToolbar. */
+  hideQuota?: boolean;
   /**
    * Reset callback shown as a rotate-left icon button in the ChatToolbar.
    * Receives the chat's internal reset function so callers can compose their
@@ -134,8 +142,10 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   lockMode = false,
   initialExecutionMode = 'copilot',
   hideExecutionModeToggle = false,
+  executionModeInToolbar = false,
   showToolbar = true,
   hideNewConversation,
+  hideQuota,
   onReset,
   resetTooltip,
   toolbarSlot,
@@ -409,6 +419,14 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 hideModeToggle={lockMode}
                 hideHistory={!showHistory}
                 hideNewConversation={hideNewConversation}
+                hideQuota={hideQuota}
+                executionMode={
+                  executionModeInToolbar ? executionMode : undefined
+                }
+                onExecutionModeChange={
+                  executionModeInToolbar ? setExecutionMode : undefined
+                }
+                executionModeLocked={isStreaming}
                 onClose={onClose}
                 onToggleContextPanel={showContextPanel ? toggleContextPanel : undefined}
                 isContextPanelOpen={panelOpen}
@@ -470,6 +488,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                       onRetry={() => handleSubmit('retry')}
                       isConfirmationActive={msg.id === activeConfirmationId}
                       isDisambiguationActive={msg.id === activeDisambiguationId}
+                      executionMode={executionMode}
                       inlineExtra={
                         showActions ? (
                           <Box

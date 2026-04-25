@@ -71,6 +71,10 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
           py: 1,
           cursor: 'pointer',
           borderTop: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+          borderBottom: expanded
+            ? `1px solid ${alpha(theme.palette.divider, 0.5)}`
+            : 'none',
+          transition: 'border-color 0.2s ease',
           '&:hover': { background: alpha(theme.palette.action.hover, 0.04) },
         }}
       >
@@ -112,32 +116,24 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
       <Collapse in={expanded}>
         <Box
           sx={{
-            mx: 2,
-            my: 1.5,
-            p: 1.5,
-            borderRadius: 1.5,
-            background: alpha(theme.palette.text.primary, 0.03),
-            border: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+            px: 2,
+            pt: 1.5,
+            pb: 1.5,
+            fontSize: 14,
+            color: theme.palette.text.secondary,
+            lineHeight: 1.6,
+            '& p': { m: 0, mb: 1, '&:last-child': { mb: 0 } },
+            '& pre': {
+              p: 1,
+              borderRadius: 1,
+              overflow: 'auto',
+              background: alpha(theme.palette.text.primary, 0.04),
+            },
+            '& code': { fontSize: 13 },
+            '& ul, & ol': { m: 0, pl: 2.5 },
           }}
         >
-          <Box
-            sx={{
-              fontSize: 12,
-              color: theme.palette.text.secondary,
-              lineHeight: 1.6,
-              '& p': { m: 0, mb: 1, '&:last-child': { mb: 0 } },
-              '& pre': {
-                p: 1,
-                borderRadius: 1,
-                overflow: 'auto',
-                background: alpha(theme.palette.text.primary, 0.04),
-              },
-              '& code': { fontSize: 11 },
-              '& ul, & ol': { m: 0, pl: 2.5 },
-            }}
-          >
-            <Markdown>{content}</Markdown>
-          </Box>
+          <Markdown>{content}</Markdown>
         </Box>
       </Collapse>
     </Box>

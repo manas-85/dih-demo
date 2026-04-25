@@ -15,8 +15,8 @@ import {
   faArrowUp,
   faStop,
   faRobot,
-  faSitemap,
 } from '@fortawesome/pro-regular-svg-icons';
+import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { ExecutionMode } from '../types/orchestrator';
 
@@ -66,6 +66,17 @@ const PromptInput: React.FC<PromptInputProps> = ({
   const showModeToggle = executionMode && onExecutionModeChange;
   const isOrchestrate = executionMode === 'orchestrate';
 
+  // Mode-driven palette: pink (primary) for Orchestrate, blue (info) for Copilot.
+  // Falls back to standard palette fields when custom shades (`darkest`) are
+  // missing on the info palette.
+  const modePalette = isOrchestrate
+    ? theme.palette.primary
+    : theme.palette.info;
+  const idleBorder =
+    theme.palette.mode === 'dark'
+      ? (modePalette as any).darkest ?? modePalette.dark
+      : modePalette.light;
+
   return (
     <Box
       sx={{
@@ -76,16 +87,12 @@ const PromptInput: React.FC<PromptInputProps> = ({
         borderRadius: 3,
         maxWidth: '85%',
         mx: 'auto',
-        border: `1px solid ${
-          theme.palette.mode === 'dark'
-            ? theme.palette.primary.darkest
-            : theme.palette.primary.light
-        }`,
+        border: `1px solid ${idleBorder}`,
         background: theme.palette.background.paper,
-        transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
+        transition: 'border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease',
         '&:focus-within': {
-          borderColor: theme.palette.primary.main,
-          boxShadow: `0 0 0 2px ${alpha(theme.palette.primary.main, 0.12)}`,
+          borderColor: modePalette.main,
+          boxShadow: `0 0 0 2px ${alpha(modePalette.main, 0.12)}`,
         },
       }}
     >
@@ -123,7 +130,7 @@ const PromptInput: React.FC<PromptInputProps> = ({
             size="small"
             icon={
               <FontAwesomeIcon
-                icon={(isOrchestrate ? faSitemap : faRobot) as IconProp}
+                icon={(isOrchestrate ? faConnectdevelop : faRobot) as IconProp}
                 style={{ fontSize: 12 }}
               />
             }
@@ -141,19 +148,29 @@ const PromptInput: React.FC<PromptInputProps> = ({
               fontWeight: 600,
               cursor: executionModeLocked ? 'not-allowed' : 'pointer',
               opacity: executionModeLocked ? 0.6 : 1,
-              background: alpha(
-                theme.palette.primary.main,
-                isOrchestrate ? 0.15 : 0.08,
-              ),
-              color: theme.palette.primary.main,
-              border: `1px solid ${alpha(
-                theme.palette.primary.main,
-                isOrchestrate ? 0.35 : 0.18,
-              )}`,
-              '& .MuiChip-icon': { color: theme.palette.primary.main, ml: 0.5 },
+              background: alpha(modePalette.main, 0.15),
+              color: modePalette.main,
+              border: `1px solid ${alpha(modePalette.main, 0.35)}`,
+              transition: 'all 0.2s ease',
+              '& .MuiChip-icon': {
+                color: modePalette.main,
+                ml: 0.75,
+                mr: -0.25,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 1,
+              },
+              '& .MuiChip-label': {
+                display: 'flex',
+                alignItems: 'center',
+                lineHeight: 1,
+                pl: 1,
+                pr: 1,
+              },
               '&:hover': executionModeLocked
                 ? undefined
-                : { background: alpha(theme.palette.primary.main, 0.2) },
+                : { background: alpha(modePalette.main, 0.22) },
             }}
           />
         </Tooltip>
@@ -183,31 +200,22 @@ const PromptInput: React.FC<PromptInputProps> = ({
             width: 36,
             height: 36,
             borderRadius: 2,
-            background: value.trim()
-              ? theme.palette.primary.main
-              : theme.palette.mode === 'dark'
-                ? theme.palette.primary.darkest
-                : theme.palette.primary.light,
+            background: value.trim() ? modePalette.main : idleBorder,
             color: value.trim()
               ? '#fff'
               : theme.palette.mode === 'dark'
-                ? theme.palette.primary.light
-                : theme.palette.primary.main,
+                ? modePalette.light
+                : modePalette.main,
             '&.Mui-disabled': {
-              background: theme.palette.mode === 'dark'
-                ? theme.palette.primary.darkest
-                : theme.palette.primary.light,
-              color: theme.palette.mode === 'dark'
-                ? theme.palette.primary.light
-                : theme.palette.primary.main,
+              background: idleBorder,
+              color:
+                theme.palette.mode === 'dark'
+                  ? modePalette.light
+                  : modePalette.main,
               opacity: 0.85,
             },
             '&:hover': {
-              background: value.trim()
-                ? theme.palette.primary.dark
-                : theme.palette.mode === 'dark'
-                  ? theme.palette.primary.darkest
-                  : theme.palette.primary.light,
+              background: value.trim() ? modePalette.dark : idleBorder,
             },
             transition: 'all 0.2s ease',
           }}

@@ -7,7 +7,7 @@ import {
   faCheck,
   faCircle,
   faRocket,
-  faGear,
+  faPenField,
   faFileLines,
   faDiagramProject,
   faShieldCheck,
@@ -40,7 +40,7 @@ import {
 
 const STEP_ICONS: IconProp[] = [
   faRocket as IconProp,
-  faGear as IconProp,
+  faPenField as IconProp,
   faFileLines as IconProp,
   faDiagramProject as IconProp,
   faShieldCheck as IconProp,
@@ -454,7 +454,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                             sx={{
                               width: 2,
                               height: 12,
-                              background: alpha(theme.palette.primary.main, 0.25),
+                              background: alpha(theme.palette.text.secondary, 0.25),
                             }}
                           />
                           <Box
@@ -508,9 +508,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                                 width: 2,
                                 flex: 1,
                                 minHeight: isLastSub ? 16 : 0,
-                                background: isLastSub
-                                  ? alpha(theme.palette.text.secondary, 0.3)
-                                  : alpha(theme.palette.primary.main, 0.25),
+                                background: alpha(theme.palette.text.secondary, 0.25),
                               }}
                             />
                           )}
