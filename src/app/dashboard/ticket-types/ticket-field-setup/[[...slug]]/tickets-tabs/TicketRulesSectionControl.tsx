@@ -49,8 +49,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCloudArrowUp } from '@fortawesome/pro-solid-svg-icons';
 
 import { accessControlApi } from '@/app/api/ticket-types/access-control';
-import { rolesApi } from '@/app/api/roles';
-import type { RoleDTO } from '@/types/role';
 import { formConfigurationsApi } from '@/app/api/ticket-types/forms';
 import { ticketStatusesApi } from '@/app/api/ticket-types/statuses';
 import type { TicketStatus } from '@/types/ticket-types';
@@ -64,7 +62,7 @@ const PUBLISH_DIALOG_CONTENT_SX = { display: 'flex', flexDirection: 'column', al
 const PUBLISH_ICON_BOX_SX = { width: 72, height: 72, borderRadius: 3, bgcolor: 'primary.main', display: 'flex', alignItems: 'center', justifyContent: 'center' } as const;
 
 const ACCESS_CHIP_BUTTON_BASE_SX = {
-  minWidth: 92, borderRadius: 1.25, px: 1, py: 0.5, fontSize: '0.75rem', fontWeight: 700,
+  minWidth: 92, borderRadius: 1.25, px: 1, py: 0.5, fontSize: '14px', fontWeight: 700,
   cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center',
   justifyContent: 'center', gap: 0.5, '&:hover': { opacity: 0.88 },
 } as const;
@@ -77,10 +75,16 @@ const getDataGridSx = (theme: Theme) => {
     '& .MuiDataGrid-row:hover, & .MuiDataGrid-row.Mui-hovered': {
       backgroundColor: `${hoverBg} !important`,
     },
+    '& .MuiDataGrid-cell[data-field="actions"]': {
+      visibility: 'hidden',
+    },
+    '& .MuiDataGrid-row:hover .MuiDataGrid-cell[data-field="actions"]': {
+      visibility: 'visible',
+    },
   };
 };
 
-const WIDGET_AVATAR_COLOR = (theme: Theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF');
+const WIDGET_AVATAR_COLOR = (theme: Theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white');
 
 // ── Pure Helpers ─────────────────────────────────────────────────────
 
@@ -97,15 +101,28 @@ const parseRuleScope = (scope: string): { roleId?: string; statusId?: string } |
 
 const getStatusIdFromKey = (statusKey: string) => statusKey.replace(/^status_/, '');
 
+/**
+ * Maps backend action strings to the internal SectionAccessValue union.
+ * Canonical values from the API are `show` / `readonly` / `hide`; historical
+ * variants (`edit`, `editable`, `hidden`, `read-only`, `read_only`) are still
+ * accepted so pre-migration rows deserialize unchanged.
+ */
 const toAccessValueFromAction = (action: string): SectionAccessValue => {
   const normalized = action.toLowerCase().replace(/[\s-]/g, '');
-  if (normalized === 'edit' || normalized === 'editable') return 'edit';
+  if (normalized === 'show' || normalized === 'edit' || normalized === 'editable') return 'edit';
   if (normalized === 'readonly' || normalized === 'read_only') return 'readOnly';
-  if (normalized === 'hidden' || normalized === 'hide') return 'hidden';
+  if (normalized === 'hide' || normalized === 'hidden') return 'hidden';
   return 'readOnly';
 };
 
-const toAccessValueFromMetadata = (metadata: string): SectionAccessValue | null => {
+/**
+ * Extracts the `access` field from the JSON-encoded metadata string on a rule.
+ * Only used as a legacy fallback — new rules write the access level on `action`
+ * and leave `metadata` null. Returns null for null/empty/malformed metadata so
+ * callers can cleanly fall back to `toAccessValueFromAction`.
+ */
+const toAccessValueFromMetadata = (metadata: string | null): SectionAccessValue | null => {
+  if (!metadata) return null;
   try {
     const parsed = JSON.parse(metadata) as { access?: string };
     const access = parsed?.access;
@@ -115,7 +132,14 @@ const toAccessValueFromMetadata = (metadata: string): SectionAccessValue | null 
   }
 };
 
-const SECTION_EDIT_ACTION = 'readonly';
+/**
+ * Maps the UI-internal access value to the backend's action verb.
+ * Per the SectionEdit spec, the wire contract is `edit` / `readonly` / `hidden`.
+ * The UI-side union differs only in casing (`readOnly` vs `readonly`).
+ */
+const toSectionEditAction = (value: SectionAccessValue): 'edit' | 'readonly' | 'hidden' =>
+  value === 'readOnly' ? 'readonly' : value;
+
 const makeRuleCompositeKey = (roleId: string, statusKey: string, sectionId: string) => `${roleId}|${statusKey}|${sectionId}`;
 
 const normalizeRulesResponse = (input: unknown): TicketTypeRuleWithVersions[] => {
@@ -227,16 +251,13 @@ const BulkSetBars: React.FC<BulkSetBarsProps> = ({ segments, e, ro, h, onSetAll 
         slotProps={{ paper: { sx: { borderRadius: 2, minWidth: 180, mt: 0.5 } } }}
       >
         <MenuItem onClick={() => { onSetAll('edit'); setAnchorEl(null); }}>
-          <ListItemIcon><EditOutlinedIcon sx={{ fontSize: 16, color: 'success.main' }} /></ListItemIcon>
-          <ListItemText primaryTypographyProps={{ fontSize: 13, fontWeight: 600 }}>Set all Edit</ListItemText>
+          <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Edit</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => { onSetAll('readOnly'); setAnchorEl(null); }}>
-          <ListItemIcon><LockOutlinedIcon sx={{ fontSize: 16, color: 'warning.main' }} /></ListItemIcon>
-          <ListItemText primaryTypographyProps={{ fontSize: 13, fontWeight: 600 }}>Set all Read-Only</ListItemText>
+          <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Read-Only</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => { onSetAll('hidden'); setAnchorEl(null); }}>
-          <ListItemIcon><VisibilityOffOutlinedIcon sx={{ fontSize: 16, color: 'error.main' }} /></ListItemIcon>
-          <ListItemText primaryTypographyProps={{ fontSize: 13, fontWeight: 600 }}>Set all Hidden</ListItemText>
+          <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Hidden</ListItemText>
         </MenuItem>
       </Menu>
     </>
@@ -262,16 +283,13 @@ const RowActionsMenu: React.FC<RowActionsMenuProps> = ({ onSetAll }) => {
         slotProps={{ paper: { sx: { borderRadius: 2, minWidth: 180, mt: 0.5 } } }}
       >
         <MenuItem onClick={() => { onSetAll('edit'); setAnchorEl(null); }}>
-          <ListItemIcon><EditOutlinedIcon sx={{ fontSize: 16, color: 'success.main' }} /></ListItemIcon>
-          <ListItemText primaryTypographyProps={{ fontSize: 13, fontWeight: 600 }}>Set all Edit</ListItemText>
+          <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Edit</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => { onSetAll('readOnly'); setAnchorEl(null); }}>
-          <ListItemIcon><LockOutlinedIcon sx={{ fontSize: 16, color: 'warning.main' }} /></ListItemIcon>
-          <ListItemText primaryTypographyProps={{ fontSize: 13, fontWeight: 600 }}>Set all Read-Only</ListItemText>
+          <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Read-Only</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => { onSetAll('hidden'); setAnchorEl(null); }}>
-          <ListItemIcon><VisibilityOffOutlinedIcon sx={{ fontSize: 16, color: 'error.main' }} /></ListItemIcon>
-          <ListItemText primaryTypographyProps={{ fontSize: 13, fontWeight: 600 }}>Set all Hidden</ListItemText>
+          <ListItemText primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}>Set all Hidden</ListItemText>
         </MenuItem>
       </Menu>
     </>
@@ -354,6 +372,8 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
   const [baselineSnapshot, setBaselineSnapshot] = useState<string | null>(null);
   const [isDirty, setIsDirty] = useState(false);
   const [expandedRoles, setExpandedRoles] = useState<Set<string>>(new Set());
+  /** Roles where the progress bar is toggled to show text counts instead. */
+  const [showCountsRoles, setShowCountsRoles] = useState<Set<string>>(new Set());
 
   useEffect(() => { if (!fetchError) return; showSnackbar('error', fetchError); setFetchError(null); }, [fetchError, showSnackbar]);
   useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
@@ -373,14 +393,18 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
       if (!ticketTypeId) { setAllRoles([]); setAllSections([]); setAllStatuses([]); return; }
 
       try {
+        // Roles come from the RBAC-configured-roles endpoint — a role removed
+        // from Access Control disappears here automatically. Prior section
+        // rules for that role remain in the backend untouched, so re-adding
+        // the role in AC restores the saved config verbatim.
         const [rolesData, statusesData, formsList] = await Promise.all([
-          rolesApi.getRoles(controller.signal).catch(() => [] as RoleDTO[]),
+          accessControlApi.getRbacRoles(ticketTypeId, controller.signal).catch(() => []),
           ticketStatusesApi.getTicketStatusesByType(ticketTypeId, controller.signal).catch(() => ({ categories: [] })),
           formConfigurationsApi.getFormConfigurations(ticketTypeId).catch(() => []),
         ]);
         if (controller.signal.aborted) return;
 
-        const roles: RoleOption[] = rolesData.map((r: RoleDTO) => ({ id: r.id, name: r.name }));
+        const roles: RoleOption[] = rolesData.map(r => ({ id: r.id, name: r.name }));
         const statuses: StatusOption[] = (statusesData.categories ?? [])
           .flatMap((c: { statuses?: TicketStatus[] }) => c.statuses ?? [])
           .map((s: TicketStatus) => ({ id: s.id, name: s.statusName, sortOrder: s.sortOrder }));
@@ -429,7 +453,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
           setAllSections([]);
         }
 
-        if (!roles.length) setFetchError('Unable to load roles.');
+        if (!roles.length) setFetchError('No roles are configured in Access Control. Configure roles there first to manage section control.');
         else if (!forms.length || !firstFormWithSections) setFetchError('No form sections found for this ticket type. Please configure forms first.');
         else if (!statuses.length) setFetchError('Unable to load statuses for this ticket type.');
       } catch (err) {
@@ -505,6 +529,10 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
     const defaults = buildDefaultRules();
     setRules(defaults);
     fetchSectionEditRules(defaults);
+    // Expand the first group by default
+    if (allRoles.length > 0 && expandedRoles.size === 0) {
+      setExpandedRoles(new Set([allRoles[0].id]));
+    }
   }, [allRoles, statusMeta, sectionNames, buildDefaultRules, fetchSectionEditRules]);
 
   // ── Dirty tracking ─────────────────────────────────────────────────
@@ -553,7 +581,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
             borderRadius: '8px',
             backgroundColor: (t: Theme) => (t.palette.mode === 'dark' ? 'transparent' : t.palette.background.paper),
             '& .MuiOutlinedInput-notchedOutline': { borderColor: (t: Theme) => t.palette.divider },
-            '& .MuiSelect-select': { py: 1.125, fontSize: '0.875rem', fontWeight: 600 },
+            '& .MuiSelect-select': { py: 1.125, fontSize: '14px', fontWeight: 600 },
           }}
         >
           {allForms.map(form => (
@@ -636,29 +664,35 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
 
   const isAllExpanded = useMemo(() => rules.length > 0 && expandedRoles.size === rules.length, [rules, expandedRoles]);
 
-  const toolbarSlotContent = useMemo(() => (
-    <Stack direction='row' gap={1} alignItems='center'>
-      <Button
-        variant='outlined'
-        size='small'
-        onClick={isAllExpanded ? collapseAll : expandAll}
-        startIcon={<FontAwesomeIcon icon={isAllExpanded ? faChevronUp : faChevronDown} style={{ fontSize: 16 }} />}
-        sx={{
-          textTransform: 'none',
-          fontSize: '14px',
-          fontWeight: 600,
-          borderColor: (t: Theme) => t.palette.divider,
-          px: 1.5,
-          height: 36,
-          whiteSpace: 'nowrap',
-          '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
-        }}
-      >
-        {isAllExpanded ? 'Collapse All' : 'Expand All'}
-      </Button>
-      {formFilterSelect}
-    </Stack>
-  ), [isAllExpanded, collapseAll, expandAll, formFilterSelect]);
+  const toggleProgressView = useCallback((roleId: string) => {
+    setShowCountsRoles(prev => {
+      const next = new Set(prev);
+      if (next.has(roleId)) next.delete(roleId);
+      else next.add(roleId);
+      return next;
+    });
+  }, []);
+
+  const expandCollapseButton = useMemo(() => (
+    <Button
+      variant='outlined'
+      size='small'
+      onClick={isAllExpanded ? collapseAll : expandAll}
+      startIcon={<FontAwesomeIcon icon={isAllExpanded ? faChevronUp : faChevronDown} style={{ fontSize: 16 }} />}
+      sx={{
+        textTransform: 'none',
+        fontSize: '14px',
+        fontWeight: 600,
+        borderColor: (t: Theme) => t.palette.divider,
+        px: 1.5,
+        height: 36,
+        whiteSpace: 'nowrap',
+        '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
+      }}
+    >
+      {isAllExpanded ? 'Collapse All' : 'Expand All'}
+    </Button>
+  ), [isAllExpanded, collapseAll, expandAll]);
 
   /** Set all statuses across an entire row to a single value.
    *  For group rows: sets every section × every status under that role.
@@ -710,11 +744,12 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
     {
       field: 'displayName',
       headerName: 'ROLE / SECTION',
-      minWidth: 280,
+      minWidth: 360,
       flex: 2,
       sortable: false,
       filterable: false,
       pinnable: false,
+      hideable: false,
       renderCell: (params: GridRenderCellParams<SectionGridRow>) => {
         if (!params.row) return null;
         if (params.row.kind === 'group') {
@@ -746,17 +781,17 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
               {total > 0 && (
                 <Tooltip
                   title={
-                    <Box sx={{ fontSize: 12, lineHeight: 1.8, py: 0.5 }}>
+                    <Box sx={{ fontSize: 14, lineHeight: 1.8, py: 0.5 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10B981', flexShrink: 0 }} />
+                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'success.main', flexShrink: 0 }} />
                         <span>{totalE} Edits</span>
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#F59E0B', flexShrink: 0 }} />
+                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'warning.main', flexShrink: 0 }} />
                         <span>{totalR} Read Only</span>
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#EF4444', flexShrink: 0 }} />
+                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'error.main', flexShrink: 0 }} />
                         <span>{totalH} Hidden</span>
                       </Box>
                     </Box>
@@ -764,9 +799,22 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
                   arrow
                   placement='top'
                 >
-                  <Box sx={{ flex: 1, minWidth: 60, maxWidth: 140, height: 6, borderRadius: 3, overflow: 'hidden', display: 'flex', backgroundColor: theme.palette.error.main }}>
-                    {pctE > 0 && <Box sx={{ width: `${pctE}%`, height: '100%', backgroundColor: theme.palette.success.main, transition: 'width 0.3s ease' }} />}
-                    {pctR > 0 && <Box sx={{ width: `${pctR}%`, height: '100%', backgroundColor: theme.palette.warning.main, transition: 'width 0.3s ease' }} />}
+                  <Box
+                    onClick={(evt) => { evt.stopPropagation(); toggleProgressView(params.row.roleId); }}
+                    sx={{ flex: 1, minWidth: 60, maxWidth: 200, cursor: 'pointer', display: 'flex', alignItems: 'center', '&:hover': { opacity: 0.8 } }}
+                  >
+                    {showCountsRoles.has(params.row.roleId) ? (
+                      <Stack direction='row' gap={0.75} alignItems='center'>
+                        {totalE > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'success.main' }}>{totalE} Edit</Typography>}
+                        {totalR > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'warning.main' }}>{totalR} Read Only</Typography>}
+                        {totalH > 0 && <Typography component='span' sx={{ fontSize: 14, fontWeight: 600, color: 'error.main' }}>{totalH} Hidden</Typography>}
+                      </Stack>
+                    ) : (
+                      <Box sx={{ width: '100%', height: 8, borderRadius: 4, overflow: 'hidden', display: 'flex', backgroundColor: theme.palette.error.main }}>
+                        {pctE > 0 && <Box sx={{ width: `${pctE}%`, height: '100%', backgroundColor: theme.palette.success.main, transition: 'width 0.3s ease' }} />}
+                        {pctR > 0 && <Box sx={{ width: `${pctR}%`, height: '100%', backgroundColor: theme.palette.warning.main, transition: 'width 0.3s ease' }} />}
+                      </Box>
+                    )}
                   </Box>
                 </Tooltip>
               )}
@@ -774,9 +822,11 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
           );
         }
         return (
-          <Typography variant='body2' sx={{ ml: 5, fontWeight: 500, color: 'text.primary' }}>
-            {params.row.displayName}
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', height: '100%', ml: 7 }}>
+            <Typography variant='body2' sx={{ fontWeight: 500, color: 'text.primary' }}>
+              {params.row.displayName}
+            </Typography>
+          </Box>
         );
       },
     },
@@ -802,54 +852,76 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
           const h = vals.filter(v => v === 'hidden').length;
           const isExpanded = expandedRoles.has(params.row.roleId);
 
-          // Collapsed — colored text with tooltip
+          // Collapsed — hide status cells on group row
           if (!isExpanded) {
+            return null;
+          }
+
+          /* ── Collapsed progress bar (kept for future use) ──
+          if (!isExpanded) {
+            const total = e + ro + h;
+            const pctE = total > 0 ? (e / total) * 100 : 0;
+            const pctR = total > 0 ? (ro / total) * 100 : 0;
             return (
-              <Tooltip
-                title={
-                  <Box sx={{ fontSize: 12, lineHeight: 1.8, py: 0.5 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10B981', flexShrink: 0 }} />
-                      <span>{e} Edits</span>
+              <Tooltip title={...} arrow placement='top'>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', px: 2 }}>
+                  {total > 0 ? (
+                    <Box sx={{ width: '100%', height: 8, borderRadius: 4, overflow: 'hidden', display: 'flex', backgroundColor: theme.palette.error.main }}>
+                      {pctE > 0 && <Box sx={{ width: `${pctE}%`, height: '100%', backgroundColor: theme.palette.success.main }} />}
+                      {pctR > 0 && <Box sx={{ width: `${pctR}%`, height: '100%', backgroundColor: theme.palette.warning.main }} />}
                     </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#F59E0B', flexShrink: 0 }} />
-                      <span>{ro} Read Only</span>
-                    </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#EF4444', flexShrink: 0 }} />
-                      <span>{h} Hidden</span>
-                    </Box>
-                  </Box>
-                }
-                arrow
-                placement='top'
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', gap: 0.75 }}>
-                  <Typography component='span' sx={{ fontSize: 13, fontWeight: 600, color: 'success.main' }}>{e}E</Typography>
-                  <Typography component='span' sx={{ fontSize: 13, fontWeight: 600, color: 'warning.main' }}>{ro}R</Typography>
-                  <Typography component='span' sx={{ fontSize: 13, fontWeight: 600, color: 'error.main' }}>{h}H</Typography>
+                  ) : null}
                 </Box>
               </Tooltip>
             );
           }
+          */
 
-          // Expanded — uniform chip or mixed bars
-          const total = e + ro + h;
-          const isUniform = total > 0 && (e === total || ro === total || h === total);
-          const uniformValue: SectionAccessValue = e === total ? 'edit' : ro === total ? 'readOnly' : 'hidden';
+          // Expanded — progress bar, clickable with bulk-set dropdown
           const onSetAll = (value: SectionAccessValue) => bulkSetAll(role.id, status.key, value);
+          const total = e + ro + h;
+          const pctE = total > 0 ? (e / total) * 100 : 0;
+          const pctR = total > 0 ? (ro / total) * 100 : 0;
 
-          if (isUniform) {
-            const cs = getAccessChipStyles(uniformValue);
-            return <BulkSetChip chipSx={accessChipSxByValue[uniformValue]} icon={cs.icon} label={cs.label} onSetAll={onSetAll} />;
-          }
+          // Wrap progress bar in BulkSetChip for the dropdown
+          const ProgressBarIcon = () => (
+            <Box sx={{ width: '100%', height: 8, borderRadius: 4, overflow: 'hidden', display: 'flex', backgroundColor: theme.palette.error.main, minWidth: 60 }}>
+              {pctE > 0 && <Box sx={{ width: `${pctE}%`, height: '100%', backgroundColor: theme.palette.success.main, transition: 'width 0.3s ease' }} />}
+              {pctR > 0 && <Box sx={{ width: `${pctR}%`, height: '100%', backgroundColor: theme.palette.warning.main, transition: 'width 0.3s ease' }} />}
+            </Box>
+          );
 
-          const segments: { count: number; color: string }[] = [];
-          if (e > 0) segments.push({ count: e, color: theme.palette.success.main });
-          if (ro > 0) segments.push({ count: ro, color: theme.palette.warning.main });
-          if (h > 0) segments.push({ count: h, color: theme.palette.error.main });
-          return <BulkSetBars segments={segments} e={e} ro={ro} h={h} onSetAll={onSetAll} />;
+          return total > 0 ? (
+            <Tooltip
+              title={
+                <Box sx={{ fontSize: 14, lineHeight: 1.8, py: 0.5 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                    <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'success.main', flexShrink: 0 }} />
+                    <span>{e} Edits</span>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                    <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'warning.main', flexShrink: 0 }} />
+                    <span>{ro} Read Only</span>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                    <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'error.main', flexShrink: 0 }} />
+                    <span>{h} Hidden</span>
+                  </Box>
+                </Box>
+              }
+              arrow
+              placement='top'
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', px: 2 }}>
+                <BulkSetChip
+                  chipSx={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', width: '100%', p: 0, minWidth: 'auto', '&:hover': { opacity: 0.8 } }}
+                  icon={ProgressBarIcon}
+                  label=''
+                  onSetAll={onSetAll}
+                />
+              </Box>
+            </Tooltip>
+          ) : null;
         }
 
         // Child row — clickable access chip
@@ -888,7 +960,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
         );
       },
     },
-  ], [statusMeta, getAccessChipStyles, accessChipSxByValue, cycleSectionAccess, bulkSetAll, theme, expandedRoles, toggleRole, setRowAll]);
+  ], [statusMeta, getAccessChipStyles, accessChipSxByValue, cycleSectionAccess, bulkSetAll, theme, expandedRoles, toggleRole, setRowAll, showCountsRoles, toggleProgressView]);
 
   // ── Summary ────────────────────────────────────────────────────────
 
@@ -955,22 +1027,24 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
         const batch = targets.slice(i, i + BATCH_SIZE);
         await Promise.all(batch.map(async (t) => {
           const statusId = getStatusIdFromKey(t.statusKey);
+          const action = toSectionEditAction(t.value);
           const scope = JSON.stringify({ roleId: t.roleId, statusId });
-          const metadata = JSON.stringify({ sectionName: t.sectionName, access: t.value });
+          // Access level rides on `action`; metadata is retired for new writes.
+          const metadata = null;
           const compositeKey = makeRuleCompositeKey(t.roleId, t.statusKey, t.sectionId);
           const existingId = latestIdMap[compositeKey] ?? ruleIdsByComposite[compositeKey];
           const priority = existingId ? maxPriority : ++maxPriority;
 
           if (existingId) {
             const req: UpdateTicketTypeRuleRequest = {
-              ruleType: RuleType.SectionEdit, scope, condition: null, action: SECTION_EDIT_ACTION,
+              ruleType: RuleType.SectionEdit, scope, condition: null, action,
               targetEntityType: 'section', targetEntityId: t.sectionId, metadata, priority, isActive: true,
             };
             await accessControlApi.updateRule(ticketTypeId, existingId, req, abortSignal);
             updatedCount++;
           } else {
             const req: CreateTicketTypeRuleRequest = {
-              ruleType: RuleType.SectionEdit, scope, condition: null as unknown as string, action: SECTION_EDIT_ACTION,
+              ruleType: RuleType.SectionEdit, scope, condition: null as unknown as string, action,
               targetEntityType: 'section', targetEntityId: t.sectionId, metadata, priority,
             };
             await accessControlApi.createRule(ticketTypeId, req, abortSignal);
@@ -1008,10 +1082,12 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
   const panelSlotProps = useMemo(() => ({ anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl, ...(!isFilterActive ? { placement: 'bottom-end' as const } : {}) }), [columnsButtonEl, filterButtonEl, isFilterActive]);
   const toolbarSlotProps = useMemo(() => ({
     showCreateButton: false, loadingState: loading, showSearchBar: true, searchPlaceholder: 'Search sections',
-    showFilterButton: false, showColumnsButton: true, showDensitySelector: true,
+    showFilterButton: true, showColumnsButton: true, showDensitySelector: true, showExportButton: false,
     setFilterButtonEl, setColumnsButtonEl, setFilterActive, showCustomFilterButton: false,
-    toolbarSlotAfterSearch: toolbarSlotContent,
-  }), [loading, setColumnsButtonEl, setFilterActive, setFilterButtonEl, toolbarSlotContent]);
+    toolbarSlotAfterSearch: formFilterSelect,
+    showCustomIconButtons: true,
+    customIconButtons: expandCollapseButton,
+  }), [loading, setColumnsButtonEl, setFilterActive, setFilterButtonEl, formFilterSelect, expandCollapseButton]);
   const dataGridSlotProps = useMemo(() => ({ panel: panelSlotProps, toolbar: toolbarSlotProps }), [panelSlotProps, toolbarSlotProps]);
   const dataGridInitialState = useMemo(() => ({
     pagination: { paginationModel: { pageSize: 100 } },
@@ -1047,7 +1123,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
             disableRowSelectionOnClick
             disableAggregation
             disableRowGrouping
-            disableColumnFilter
+            // disableColumnFilter
             initialState={dataGridInitialState}
             slots={dataGridSlots}
             slotProps={dataGridSlotProps}

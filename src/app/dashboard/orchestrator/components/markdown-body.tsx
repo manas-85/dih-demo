@@ -28,7 +28,9 @@ const MarkdownBody = styled('div')(({ theme }) => ({
   '& a': { color: theme.palette.primary.main },
   '& h1, & h2, & h3': { fontWeight: 600, margin: '12px 0 4px' },
   '& table': {
-    width: '100%',
+    display: 'block',
+    maxWidth: '100%',
+    overflowX: 'auto',
     borderCollapse: 'collapse',
     marginBottom: 8,
     fontSize: 13,
@@ -37,6 +39,7 @@ const MarkdownBody = styled('div')(({ theme }) => ({
     border: `1px solid ${theme.palette.divider}`,
     padding: '6px 10px',
     textAlign: 'left',
+    whiteSpace: 'nowrap',
   },
   '& th': {
     fontWeight: 600,

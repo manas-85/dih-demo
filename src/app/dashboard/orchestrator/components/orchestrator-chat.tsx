@@ -55,6 +55,23 @@ export interface OrchestratorChatProps {
   hideExecutionModeToggle?: boolean;
   /** Show the ChatToolbar (quota, mode, new-conversation, history). Default: true. */
   showToolbar?: boolean;
+  /** Hide the "+" new-conversation button in the ChatToolbar. */
+  hideNewConversation?: boolean;
+  /**
+   * Reset callback shown as a rotate-left icon button in the ChatToolbar.
+   * Receives the chat's internal reset function so callers can compose their
+   * own reset logic (e.g. also clearing a plan history alongside).
+   */
+  onReset?: (resetChat: () => void) => void;
+  /** Tooltip text for the reset button. Default: "Reset". */
+  resetTooltip?: string;
+  /**
+   * Replace the default ChatToolbar with a caller-supplied node. Renders at
+   * the top of the chat column so the toolbar sits inside the chat width
+   * (letting the context panel span the full parent height beside it).
+   * When provided, `showToolbar` is ignored.
+   */
+  toolbarSlot?: React.ReactNode;
   /** Enable the history side panel and toggle button. Default: true. */
   showHistory?: boolean;
   /** Show the LandingHero when no messages exist. Default: true. */
@@ -69,6 +86,10 @@ export interface OrchestratorChatProps {
   contextPanelExtraTitle?: string;
   /** Hide the live plan (todo_update) section inside the context panel. */
   hideContextPanelTodos?: boolean;
+  /** Label for the Confirm button in the context panel footer. */
+  contextPanelConfirmLabel?: string;
+  /** Label for the Cancel button in the context panel footer. */
+  contextPanelCancelLabel?: string;
   /** Controlled open state for the context panel. If omitted, managed internally. */
   contextPanelOpen?: boolean;
   /** Called when the panel open state should change (toggle button click). */
@@ -114,6 +135,10 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   initialExecutionMode = 'copilot',
   hideExecutionModeToggle = false,
   showToolbar = true,
+  hideNewConversation,
+  onReset,
+  resetTooltip,
+  toolbarSlot,
   showHistory = true,
   showLandingHero = true,
   showContextPanel = true,
@@ -121,6 +146,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   contextPanelExtra,
   contextPanelExtraTitle,
   hideContextPanelTodos = false,
+  contextPanelConfirmLabel,
+  contextPanelCancelLabel,
   contextPanelOpen,
   onContextPanelOpenChange,
   defaultContextPanelOpen = false,
@@ -363,24 +390,32 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           px: isMobile ? 1.5 : 3,
         }}
       >
-        {/* Toolbar */}
-        {showToolbar && (
-          <ChatToolbar
-            theme={theme}
-            messagesRemaining={messagesRemaining}
-            quotaColor={quotaColor}
-            mode={mode}
-            onModeChange={setMode}
-            onToggleHistory={toggleHistory}
-            isHistoryOpen={historyOpen}
-            onNewConversation={resetConversation}
-            hideModeToggle={lockMode}
-            hideHistory={!showHistory}
-            onClose={onClose}
-            onToggleContextPanel={showContextPanel ? toggleContextPanel : undefined}
-            isContextPanelOpen={panelOpen}
-          />
-        )}
+        {/* Toolbar — caller-supplied slot takes precedence over the default
+            ChatToolbar. The wizard injects its own toolbar here so the
+            drawer (rendered as a sibling below) spans the full parent height
+            instead of starting below a full-width toolbar row. */}
+        {toolbarSlot
+          ? toolbarSlot
+          : showToolbar && (
+              <ChatToolbar
+                theme={theme}
+                messagesRemaining={messagesRemaining}
+                quotaColor={quotaColor}
+                mode={mode}
+                onModeChange={setMode}
+                onToggleHistory={toggleHistory}
+                isHistoryOpen={historyOpen}
+                onNewConversation={resetConversation}
+                hideModeToggle={lockMode}
+                hideHistory={!showHistory}
+                hideNewConversation={hideNewConversation}
+                onClose={onClose}
+                onToggleContextPanel={showContextPanel ? toggleContextPanel : undefined}
+                isContextPanelOpen={panelOpen}
+                onReset={onReset ? () => onReset(resetConversation) : undefined}
+                resetTooltip={resetTooltip}
+              />
+            )}
 
         {/* Content — landing or chat */}
         {!hasMessages && !isStreaming ? (
@@ -551,6 +586,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           isStreaming={isStreaming}
           onConfirmPlan={confirmPlan}
           onCancelPlan={cancelPlan}
+          confirmLabel={contextPanelConfirmLabel}
+          cancelLabel={contextPanelCancelLabel}
           title={contextPanelTitle}
           extraContent={contextPanelExtra}
           extraContentTitle={contextPanelExtraTitle}

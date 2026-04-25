@@ -23,6 +23,7 @@ import {
   faXmark,
   faSidebar,
   faSidebarFlip,
+  faRotateLeft,
 } from '@fortawesome/pro-regular-svg-icons';
 import type { ChatMode } from '../types/orchestrator';
 
@@ -39,11 +40,17 @@ interface ChatToolbarProps {
   hideModeToggle?: boolean;
   /** Hide the conversation history button. */
   hideHistory?: boolean;
+  /** Hide the "+" new-conversation button. */
+  hideNewConversation?: boolean;
   /** Render a close (X) button — used when embedded in another page. */
   onClose?: () => void;
   /** Context panel toggle — shows the sidebar button when provided. */
   onToggleContextPanel?: () => void;
   isContextPanelOpen?: boolean;
+  /** Reset callback — shows the rotate-left reset button when provided. */
+  onReset?: () => void;
+  /** Tooltip text for the reset button. Default: "Reset". */
+  resetTooltip?: string;
 }
 
 const ChatToolbar: React.FC<ChatToolbarProps> = ({
@@ -57,10 +64,20 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
   onNewConversation,
   hideModeToggle,
   hideHistory,
+  hideNewConversation,
   onClose,
   onToggleContextPanel,
   isContextPanelOpen,
+  onReset,
+  resetTooltip = 'Reset',
 }) => {
+  const iconButtonSx = {
+    color: 'text.secondary',
+    '&:hover': {
+      color: 'primary.main',
+      background: alpha(theme.palette.primary.main, 0.08),
+    },
+  };
   const isWizard = mode === 'wizard';
 
   return (
@@ -116,26 +133,29 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
           </Tooltip>
         )}
 
-        <Tooltip title="New conversation">
-          <IconButton sx={{ color: 'primary.main', fontSize: '24px' }} onClick={onNewConversation} size="small">
-            <FontAwesomeIcon icon={faPlus} />
-          </IconButton>
-        </Tooltip>
+        {!hideNewConversation && (
+          <Tooltip title="New conversation">
+            <IconButton size="small" onClick={onNewConversation} sx={iconButtonSx}>
+              <FontAwesomeIcon icon={faPlus} style={{ fontSize: 18 }} />
+            </IconButton>
+          </Tooltip>
+        )}
+
+        {onReset && (
+          <Tooltip title={resetTooltip}>
+            <IconButton size="small" onClick={onReset} sx={iconButtonSx}>
+              <FontAwesomeIcon
+                icon={faRotateLeft as IconProp}
+                style={{ fontSize: 18 }}
+              />
+            </IconButton>
+          </Tooltip>
+        )}
 
         {!hideHistory && (
           <Tooltip title={isHistoryOpen ? 'Close history' : 'Conversation history'}>
-            <IconButton
-              onClick={onToggleHistory}
-              size="small"
-              sx={{
-                color: 'primary.main',
-                '&:hover': {
-                  color: 'primary.main',
-                  background: alpha(theme.palette.primary.main, 0.08),
-                },
-              }}
-            >
-              <FontAwesomeIcon icon={faClock} style={{ fontSize: '22px' }} />
+            <IconButton onClick={onToggleHistory} size="small" sx={iconButtonSx}>
+              <FontAwesomeIcon icon={faClock} style={{ fontSize: 18 }} />
             </IconButton>
           </Tooltip>
         )}
@@ -145,17 +165,11 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
             <IconButton
               onClick={onToggleContextPanel}
               size="small"
-              sx={{
-                color: 'primary.main',
-                '&:hover': {
-                  color: 'primary.main',
-                  background: alpha(theme.palette.primary.main, 0.08),
-                },
-              }}
+              sx={iconButtonSx}
             >
               <FontAwesomeIcon
                 icon={(isContextPanelOpen ? faSidebarFlip : faSidebar) as IconProp}
-                style={{ fontSize: '22px' }}
+                style={{ fontSize: 18 }}
               />
             </IconButton>
           </Tooltip>
@@ -174,7 +188,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
                 },
               }}
             >
-              <FontAwesomeIcon icon={faXmark} style={{ fontSize: '20px' }} />
+              <FontAwesomeIcon icon={faXmark} style={{ fontSize: 18 }} />
             </IconButton>
           </Tooltip>
         )}

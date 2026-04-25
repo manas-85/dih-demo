@@ -161,50 +161,53 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
           ? getStageItems(WORKFLOW_STAGES[i]?.id ?? '', planHistory!)
           : [];
 
+        const showStepConnector =
+          i < steps.length - 1 && !isExpanded && stageItems.length === 0;
         return (
           <React.Fragment key={i}>
-            <Box sx={{ display: 'flex', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
               <Box
                 sx={{
+                  width: 32,
+                  minWidth: 32,
                   display: 'flex',
-                  flexDirection: 'column',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   flexShrink: 0,
                 }}
               >
                 <Box
                   sx={{
-                    width: 28,
-                    height: 28,
+                    width: 32,
+                    height: 32,
                     borderRadius: '50%',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontWeight: 700,
                     flexShrink: 0,
                     transition: 'all 0.3s ease',
                     ...(isSkipped
                       ? {
                           background: 'transparent',
                           color: theme.palette.text.disabled,
-                          border: `1px dashed ${alpha(theme.palette.text.disabled, 0.4)}`,
+                          border: `1.5px dashed ${alpha(theme.palette.text.disabled, 0.5)}`,
                         }
                       : isDone
                         ? {
-                            background: alpha(theme.palette.success.main, 0.15),
+                            background: alpha(theme.palette.success.main, 0.08),
                             color: theme.palette.success.main,
-                            border: `1px solid ${theme.palette.success.main}`,
+                            border: `1.5px solid ${theme.palette.success.main}`,
                           }
                         : isActive
                           ? {
-                              background: alpha(theme.palette.primary.main, 0.15),
+                              background: alpha(theme.palette.primary.main, 0.08),
                               color: theme.palette.primary.main,
-                              border: `1px solid ${theme.palette.primary.main}`,
+                              border: `1.5px solid ${theme.palette.primary.main}`,
                             }
                           : {
                               background: 'transparent',
                               color: theme.palette.text.secondary,
-                              border: `1px solid ${alpha(theme.palette.text.secondary, 0.6)}`,
+                              border: `1.5px solid ${alpha(theme.palette.text.secondary, 0.4)}`,
                             }),
                   }}
                 >
@@ -213,33 +216,18 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                   ) : (
                     <FontAwesomeIcon
                       icon={STEP_ICONS[i] ?? (faCircle as IconProp)}
-                      style={{ fontSize: 14, ...(isSkipped && { opacity: 0.4 }) }}
+                      style={{
+                        fontSize: 14,
+                        ...(isSkipped && { opacity: 0.5 }),
+                      }}
                     />
                   )}
                 </Box>
-
-                {i < steps.length - 1 && !isExpanded && stageItems.length === 0 && (
-                  <Box
-                    sx={{
-                      width: 2,
-                      flex: 1,
-                      minHeight: 12,
-                      background: isDone
-                        ? theme.palette.success.main
-                        : isSkipped
-                          ? alpha(theme.palette.text.disabled, 0.2)
-                          : alpha(theme.palette.text.secondary, 0.4),
-                      transition: 'background 0.3s ease',
-                    }}
-                  />
-                )}
               </Box>
 
               <Box
                 onClick={hasSubSteps ? () => toggleExpand(i) : undefined}
                 sx={{
-                  py: 0.25,
-                  pb: i < steps.length - 1 && !isExpanded && stageItems.length === 0 ? 1.5 : 0,
                   display: 'flex',
                   alignItems: 'center',
                   gap: 0.75,
@@ -252,7 +240,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                   sx={{
                     fontSize: 14,
                     fontWeight: isActive ? 600 : isDone ? 500 : 400,
-                    lineHeight: '28px',
+                    lineHeight: '14px',
                     transition: 'color 0.3s ease',
                     ...(isSkipped
                       ? {
@@ -290,10 +278,39 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
               </Box>
             </Box>
 
-            {/* Stage-anchored items (live tool calls) — SSE mode only */}
+            {/* Connector line between steps — rendered as a sibling after
+                the step row (rather than inside the icon column) so the row
+                itself can use alignItems:'center' to keep the circle and
+                title vertically aligned. */}
+            {showStepConnector && (
+              <Box sx={{ display: 'flex' }}>
+                <Box
+                  sx={{
+                    width: 32,
+                    minWidth: 32,
+                    display: 'flex',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Box
+                    sx={{
+                      width: 2,
+                      height: 16,
+                      background: alpha(theme.palette.text.secondary, 0.25),
+                    }}
+                  />
+                </Box>
+              </Box>
+            )}
+
+            {/* Stage-anchored items (live tool calls) — SSE mode only.
+                Each item reuses the parent's 32px icon column so its bullet
+                sits directly on the stepper line (same vertical axis as the
+                parent circle's center at x=16). */}
             {stageItems.length > 0 && (
-              <Box sx={{ pl: '20px', pt: 0.5, pb: i < steps.length - 1 ? 1.5 : 0 }}>
-                {stageItems.map((item) => {
+              <Box>
+                {stageItems.map((item, itemIdx) => {
                   const itemDone = item.status === 'completed';
                   const itemActive =
                     item.status === 'pending' || item.status === 'in_progress';
@@ -302,38 +319,71 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                     : itemActive
                       ? theme.palette.primary.main
                       : theme.palette.text.disabled;
+                  const isLastOfLastStage =
+                    i === steps.length - 1 && itemIdx === stageItems.length - 1;
+                  const isLastItem = itemIdx === stageItems.length - 1;
+                  const showBottomLine = !isLastOfLastStage;
                   return (
                     <Box
                       key={item.id}
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: 1,
-                        py: 0.4,
-                        pl: 1.5,
-                        borderLeft: `2px solid ${alpha(color, 0.35)}`,
-                      }}
+                      sx={{ display: 'flex', gap: 1.5 }}
                     >
+                      {/* Icon column — 32px wide, matches parent step column
+                          so the bullet lands on the stepper line. */}
                       <Box
                         sx={{
-                          width: 6,
-                          height: 6,
-                          borderRadius: '50%',
-                          background: color,
-                          mt: '7px',
+                          width: 32,
+                          minWidth: 32,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
                           flexShrink: 0,
                         }}
-                      />
-                      <Typography
-                        sx={{
-                          fontSize: 12,
-                          lineHeight: 1.4,
-                          color: itemDone ? 'text.secondary' : 'text.primary',
-                          wordBreak: 'break-word',
-                        }}
                       >
-                        {item.content}
-                      </Typography>
+                        <Box
+                          sx={{
+                            width: 2,
+                            height: 10,
+                            background: alpha(color, 0.35),
+                          }}
+                        />
+                        <Box
+                          sx={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: '50%',
+                            background: color,
+                            flexShrink: 0,
+                          }}
+                        />
+                        {showBottomLine && (
+                          <Box
+                            sx={{
+                              width: 2,
+                              flex: 1,
+                              minHeight: isLastItem ? 10 : 6,
+                              background: alpha(color, 0.35),
+                            }}
+                          />
+                        )}
+                      </Box>
+                      <Box sx={{ flex: 1, minWidth: 0, py: 0.4 }}>
+                        <Typography
+                          sx={{
+                            fontSize: 12,
+                            lineHeight: 1.4,
+                            fontWeight: itemActive ? 500 : 400,
+                            color: itemDone
+                              ? theme.palette.success.main
+                              : itemActive
+                                ? theme.palette.primary.main
+                                : theme.palette.text.secondary,
+                            wordBreak: 'break-word',
+                          }}
+                        >
+                          {item.content}
+                        </Typography>
+                      </Box>
                     </Box>
                   );
                 })}
@@ -387,11 +437,12 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                       <Box sx={{ display: 'flex', gap: 1.5 }}>
                         <Box
                           sx={{
+                            width: 32,
+                            minWidth: 32,
                             display: 'flex',
                             flexDirection: 'column',
                             alignItems: 'center',
                             flexShrink: 0,
-                            ml: '4px',
                           }}
                         >
                           <Box
@@ -489,8 +540,8 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                       </Box>
 
                       {subItems.length > 0 && (
-                        <Box sx={{ pl: '36px', py: 0.5 }}>
-                          {subItems.map((item) => {
+                        <Box>
+                          {subItems.map((item, itemIdx) => {
                             const itemDone = item.status === 'completed';
                             const itemActive =
                               item.status === 'pending' || item.status === 'in_progress';
@@ -499,36 +550,73 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                               : itemActive
                                 ? theme.palette.primary.main
                                 : theme.palette.text.disabled;
+                            const isLastSubItem = itemIdx === subItems.length - 1;
+                            // Bottom line continues unless we're the last sub-item
+                            // of the last sub-step of the last stage.
+                            const showBottomLine = !(
+                              isLastSubItem &&
+                              isLastSub &&
+                              i === steps.length - 1
+                            );
                             return (
-                              <Box
-                                key={item.id}
-                                sx={{
-                                  display: 'flex',
-                                  alignItems: 'flex-start',
-                                  gap: 1,
-                                  py: 0.3,
-                                }}
-                              >
+                              <Box key={item.id} sx={{ display: 'flex', gap: 1.5 }}>
+                                {/* Icon column — same 32px width as sub-step
+                                    above, so this bullet lands on the same
+                                    vertical stepper line. */}
                                 <Box
                                   sx={{
-                                    width: 5,
-                                    height: 5,
-                                    borderRadius: '50%',
-                                    background: color,
-                                    mt: '7px',
+                                    width: 32,
+                                    minWidth: 32,
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    alignItems: 'center',
                                     flexShrink: 0,
                                   }}
-                                />
-                                <Typography
-                                  sx={{
-                                    fontSize: 11,
-                                    lineHeight: 1.4,
-                                    color: itemDone ? 'text.secondary' : 'text.primary',
-                                    wordBreak: 'break-word',
-                                  }}
                                 >
-                                  {item.content}
-                                </Typography>
+                                  <Box
+                                    sx={{
+                                      width: 2,
+                                      height: 8,
+                                      background: alpha(color, 0.35),
+                                    }}
+                                  />
+                                  <Box
+                                    sx={{
+                                      width: 6,
+                                      height: 6,
+                                      borderRadius: '50%',
+                                      background: color,
+                                      flexShrink: 0,
+                                    }}
+                                  />
+                                  {showBottomLine && (
+                                    <Box
+                                      sx={{
+                                        width: 2,
+                                        flex: 1,
+                                        minHeight: isLastSubItem ? 10 : 6,
+                                        background: alpha(color, 0.35),
+                                      }}
+                                    />
+                                  )}
+                                </Box>
+                                <Box sx={{ flex: 1, minWidth: 0, py: 0.3 }}>
+                                  <Typography
+                                    sx={{
+                                      fontSize: 11,
+                                      lineHeight: 1.4,
+                                      fontWeight: itemActive ? 500 : 400,
+                                      color: itemDone
+                                        ? theme.palette.success.main
+                                        : itemActive
+                                          ? theme.palette.primary.main
+                                          : theme.palette.text.secondary,
+                                      wordBreak: 'break-word',
+                                    }}
+                                  >
+                                    {item.content}
+                                  </Typography>
+                                </Box>
                               </Box>
                             );
                           })}

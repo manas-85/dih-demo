@@ -6,10 +6,12 @@ import Grid from '@mui/material/Unstable_Grid2';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { WorkflowStatus } from './workflowStatus';
 import { WorkflowTransition } from './workflowTransition';
+import { WorkflowNotifications } from './workflowNotifications';
 
 const initialChipViews = [
   { id: 1, label: 'Statuses', value: 'status' },
   { id: 2, label: 'Transitions', value: 'workflow' },
+  { id: 3, label: 'Notifications', value: 'notifications' }
 ];
 
 interface WorkFlowTabsProps {
@@ -97,6 +99,7 @@ export const WorkFlowTabs = ({ ticketTypeId }: WorkFlowTabsProps) => {
       </Grid>
       {selectedChipView === 'status' && <WorkflowStatus ticketTypeId={ticketTypeId} />}
       {selectedChipView === 'workflow' && <WorkflowTransition ticketTypeId={ticketTypeId} />}
+      {selectedChipView === 'notifications' && <WorkflowNotifications ticketTypeId={ticketTypeId} />}
     </>
   );
 };

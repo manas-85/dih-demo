@@ -70,13 +70,17 @@ const PromptInput: React.FC<PromptInputProps> = ({
     <Box
       sx={{
         display: 'flex',
-        alignItems: 'flex-end',
+        alignItems: 'center',
         gap: 1,
         p: 1.5,
         borderRadius: 3,
         maxWidth: '85%',
         mx: 'auto',
-        border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
+        border: `1px solid ${
+          theme.palette.mode === 'dark'
+            ? theme.palette.primary.darkest
+            : theme.palette.primary.light
+        }`,
         background: theme.palette.background.paper,
         transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
         '&:focus-within': {
@@ -181,12 +185,29 @@ const PromptInput: React.FC<PromptInputProps> = ({
             borderRadius: 2,
             background: value.trim()
               ? theme.palette.primary.main
-              : alpha(theme.palette.action.disabled, 0.1),
-            color: value.trim() ? '#fff' : theme.palette.action.disabled,
+              : theme.palette.mode === 'dark'
+                ? theme.palette.primary.darkest
+                : theme.palette.primary.light,
+            color: value.trim()
+              ? '#fff'
+              : theme.palette.mode === 'dark'
+                ? theme.palette.primary.light
+                : theme.palette.primary.main,
+            '&.Mui-disabled': {
+              background: theme.palette.mode === 'dark'
+                ? theme.palette.primary.darkest
+                : theme.palette.primary.light,
+              color: theme.palette.mode === 'dark'
+                ? theme.palette.primary.light
+                : theme.palette.primary.main,
+              opacity: 0.85,
+            },
             '&:hover': {
               background: value.trim()
                 ? theme.palette.primary.dark
-                : alpha(theme.palette.action.disabled, 0.15),
+                : theme.palette.mode === 'dark'
+                  ? theme.palette.primary.darkest
+                  : theme.palette.primary.light,
             },
             transition: 'all 0.2s ease',
           }}

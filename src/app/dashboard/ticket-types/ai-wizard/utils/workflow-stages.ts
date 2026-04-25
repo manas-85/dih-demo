@@ -47,6 +47,7 @@ export const WORKFLOW_STAGES: WorkflowStage[] = [
       'admin_create_ticket_form',
       'admin_update_ticket_form',
       'admin_delete_ticket_form',
+      'admin_publish_ticket_form',
     ],
     children: [
       { id: 'conditions', label: 'Conditions', ruleType: 'form_condition' },
@@ -89,8 +90,7 @@ export const WORKFLOW_STAGES: WorkflowStage[] = [
   },
   {
     id: 'review_publish',
-    label: 'Review & Publish',
-    tools: ['admin_publish_ticket_form'],
+    label: 'Review',
   },
 ];
 

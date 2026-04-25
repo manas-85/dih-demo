@@ -13,11 +13,10 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faWandMagicSparkles,
-  faRotateLeft,
   faArrowLeft,
+  faRotateLeft,
   faSidebar,
   faSidebarFlip,
-  faArrowsRotate,
 } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 
@@ -49,18 +48,8 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
   isPanelOpen,
   isMobile,
   onClose,
-  messagesRemaining,
-  onResetQuota,
   showStepChip = true,
 }) => {
-  const quotaColor =
-    messagesRemaining == null
-      ? theme.palette.text.secondary
-      : messagesRemaining > 10
-        ? theme.palette.success.main
-        : messagesRemaining > 0
-          ? theme.palette.warning.main
-          : theme.palette.error.main;
 
   return (
     <Box
@@ -70,6 +59,7 @@ const WizardToolbar: React.FC<WizardToolbarProps> = ({
         justifyContent: 'space-between',
         py: 2,
         flexShrink: 0,
+        
       }}
     >
       {/* Left: go back + step chip */}

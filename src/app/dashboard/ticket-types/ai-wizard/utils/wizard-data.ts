@@ -387,8 +387,8 @@ export const WIZARD_STEPS: WizardStep[] = [
 
   // ===== Step 7: Review & Publish =====
   {
-    title: 'Step 7: Review & Publish',
-    label: 'Review & Publish',
+    title: 'Step 7: Review',
+    label: 'Review',
     chat: [
       {
         type: 'assistant',
