@@ -12,7 +12,7 @@ import {
   faDiagramProject,
   faShieldCheck,
   faBell,
-  faCircleCheck,
+  faLink,
   faChevronDown,
 } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
@@ -45,7 +45,7 @@ const STEP_ICONS: IconProp[] = [
   faDiagramProject as IconProp,
   faShieldCheck as IconProp,
   faBell as IconProp,
-  faCircleCheck as IconProp,
+  faLink as IconProp,
 ];
 
 export interface SubStepState {

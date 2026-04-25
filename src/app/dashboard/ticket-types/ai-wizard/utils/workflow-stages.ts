@@ -37,7 +37,7 @@ export const WORKFLOW_STAGES: WorkflowStage[] = [
   },
   {
     id: 'fields',
-    label: 'Fields',
+    label: 'Field Bank',
     tools: ['admin_update_ticket_field_bank'],
   },
   {
@@ -50,6 +50,7 @@ export const WORKFLOW_STAGES: WorkflowStage[] = [
       'admin_publish_ticket_form',
     ],
     children: [
+      { id: 'section-field', label: 'Sections & Fields', ruleType: 'section_field' },
       { id: 'conditions', label: 'Conditions', ruleType: 'form_condition' },
       { id: 'validations', label: 'Validations', ruleType: 'form_validation' },
     ],
@@ -89,8 +90,8 @@ export const WORKFLOW_STAGES: WorkflowStage[] = [
     ruleType: 'notification_trigger',
   },
   {
-    id: 'review_publish',
-    label: 'Review',
+    id: 'linking',
+    label: 'Linking',
   },
 ];
 
