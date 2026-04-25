@@ -13,6 +13,7 @@ import type {
   DisambiguationOption,
   DoneEventData,
   ErrorEventData,
+  ExecutionMode,
   FieldInfoEventData,
   FormEventData,
   MetadataEventData,
@@ -21,6 +22,8 @@ import type {
   ResultCardEventData,
   StatusEventData,
   TableEventData,
+  TodoItem,
+  TodoUpdateEventData,
   ToolCallEventData,
   ToolResultEventData,
   TokenRefreshEventData,
@@ -49,7 +52,7 @@ function toSSEEvent(raw: OrchestratorSSEEvent): SSEEvent | null {
     'token', 'thinking', 'tool_call', 'tool_result', 'status',
     'confirmation', 'disambiguation', 'progress', 'result_card',
     'table_data', 'form_data', 'field_info', 'error', 'token_refresh',
-    'metadata', 'done',
+    'metadata', 'todo_update', 'done',
   ];
   if (!knownEvents.includes(raw.event)) return null;
   return raw as unknown as SSEEvent;
@@ -61,6 +64,8 @@ function toSSEEvent(raw: OrchestratorSSEEvent): SSEEvent | null {
 
 export interface UseOrchestratorChatOptions {
   initialMode?: ChatMode;
+  /** Initial execution mode — defaults to 'copilot'. */
+  initialExecutionMode?: ExecutionMode;
   /** Seed an assistant greeting that appears immediately on mount. */
   initialAssistantMessage?: string;
   /** Called when a tool_result SSE event arrives. */
@@ -88,6 +93,14 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   /** Chat mode — "chat" (default) or "wizard". */
   const [mode, setMode] = useState<ChatMode>(options?.initialMode ?? 'chat');
 
+  /** Execution mode — "copilot" (default) or "orchestrate". */
+  const [executionMode, setExecutionMode] = useState<ExecutionMode>(
+    options?.initialExecutionMode ?? 'copilot',
+  );
+
+  /** Canonical orchestrate todo list — backend replaces wholesale on each todo_update. */
+  const [todos, setTodos] = useState<TodoItem[]>([]);
+
   /** Rate limit — seconds until retry is allowed. 0 = not limited. */
   const [rateLimitRetryAfter, setRateLimitRetryAfter] = useState(0);
 
@@ -101,6 +114,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const requiresConfirmationRef = useRef(false);
   const hasDisambiguationRef = useRef(false);
   const cancelRef = useRef<AbortController | null>(null);
+  const executionModeRef = useRef<ExecutionMode>(options?.initialExecutionMode ?? 'copilot');
+  executionModeRef.current = executionMode;
   const onToolResultRef = useRef(options?.onToolResult);
   onToolResultRef.current = options?.onToolResult;
 
@@ -273,6 +288,12 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           updateAssistant((msg) => ({ ...msg, metadata: meta }));
           break;
         }
+        case 'todo_update': {
+          // Full-list replacement — do not merge.
+          const update = evt.data as TodoUpdateEventData;
+          setTodos(update.todos ?? []);
+          break;
+        }
         case 'token_refresh': {
           const refresh = evt.data as TokenRefreshEventData;
           if (refresh.accessToken) {
@@ -318,12 +339,18 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       message,
       conversationId: convId,
       chatMode,
+      execMode,
+      confirmPlan,
+      cancelPlan,
       signal,
       onEvent,
     }: {
       message: string;
       conversationId: string | null;
       chatMode: ChatMode;
+      execMode: ExecutionMode;
+      confirmPlan?: boolean;
+      cancelPlan?: boolean;
       signal: AbortSignal;
       onEvent: (evt: SSEEvent) => void;
     }) => {
@@ -332,7 +359,16 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       const refreshToken = await getRefreshToken();
 
       await orchestratorApi.streamChat(
-        { message, conversationId: convId, accessToken: token, refreshToken, mode: chatMode },
+        {
+          message,
+          conversationId: convId,
+          accessToken: token,
+          refreshToken,
+          mode: chatMode,
+          executionMode: execMode,
+          confirmPlan,
+          cancelPlan,
+        },
         (raw) => {
           const typed = toSSEEvent(raw);
           if (typed) onEvent(typed);
@@ -373,7 +409,10 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   // ---- Send message -------------------------------------------------------
 
   const sendMessage = useCallback(
-    (text: string) => {
+    (
+      text: string,
+      opts?: { confirmPlan?: boolean; cancelPlan?: boolean },
+    ) => {
       if (rateLimitRetryAfter > 0) return;
 
       const userMsg: ChatMessage = {
@@ -431,6 +470,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         message: text,
         conversationId: conversationIdRef.current,
         chatMode: mode,
+        execMode: executionModeRef.current,
+        confirmPlan: opts?.confirmPlan,
+        cancelPlan: opts?.cancelPlan,
         signal: abortController.signal,
         onEvent: (evt) => handleEvent(evt, fullReplyRef, updateAssistant),
       });
@@ -441,15 +483,54 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   // ---- Stop streaming -----------------------------------------------------
 
   const stopStreaming = useCallback(() => {
-    cancelRef.current?.abort();
-    cancelRef.current = null;
-    setMessages((prev) =>
-      prev.map((m) =>
-        m.isStreaming ? { ...m, isStreaming: false } : m,
-      ),
-    );
-    setIsStreaming(false);
+    const convId = conversationIdRef.current;
+    const isOrchestrate = executionModeRef.current === 'orchestrate';
+
+    // Fire the backend cancel for any active conversation, regardless of
+    // mode. In orchestrate mode this stops the batch gracefully (in-flight
+    // step completes, remaining steps flip to `cancelled`, summary arrives).
+    // In copilot mode it tells the backend the user no longer wants the
+    // current tool call to land if it hasn't already.
+    if (convId) {
+      (async () => {
+        try {
+          const { token, getRefreshToken } = useAuthStore.getState();
+          if (!token) return;
+          const refreshToken = await getRefreshToken();
+          await orchestratorApi.cancelBatch(convId, token, refreshToken);
+        } catch (err) {
+          console.warn('[orchestrator] cancel request failed:', err);
+        }
+      })();
+    }
+
+    // Orchestrate keeps the SSE stream open so the frontend still receives
+    // the final `todo_update` + summary after the backend cancels. In
+    // copilot mode (or when there's no conversation yet) we abort the local
+    // SSE stream so the spinner stops immediately.
+    if (!isOrchestrate || !convId) {
+      cancelRef.current?.abort();
+      cancelRef.current = null;
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.isStreaming ? { ...m, isStreaming: false } : m,
+        ),
+      );
+      setIsStreaming(false);
+    }
   }, []);
+
+  // ---- Orchestrate plan helpers ------------------------------------------
+
+  /** Confirm & run a queued orchestrate plan (button fast-path). */
+  const confirmPlan = useCallback(() => {
+    sendMessage('Confirm plan', { confirmPlan: true });
+  }, [sendMessage]);
+
+  /** Discard a queued orchestrate plan before execution (button fast-path). */
+  const cancelPlan = useCallback(() => {
+    sendMessage('Cancel plan', { cancelPlan: true });
+  }, [sendMessage]);
 
   // ---- Confirmation helpers -----------------------------------------------
 
@@ -488,22 +569,26 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     setHasDisambiguation(false);
     setMessagesRemaining(null);
     setConversationBusy(false);
+    setTodos([]);
   }, []);
 
-  // ---- Load a saved chat (in-session snapshot) ----------------------------
+  // ---- Load a saved chat --------------------------------------------------
 
-  const loadChat = useCallback((chatMessages: ChatMessage[]) => {
+  const loadChat = useCallback((chatMessages: ChatMessage[], threadId?: string | null) => {
     cancelRef.current?.abort();
     cancelRef.current = null;
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
     unclearAttemptsRef.current = 0;
     setMessages(chatMessages);
-    setConversationId(chatMessages[0]?.id ?? null);
+    const nextId = threadId ?? null;
+    conversationIdRef.current = nextId;
+    setConversationId(nextId);
     setIsStreaming(false);
     setRequiresConfirmation(false);
     setHasDisambiguation(false);
     setConversationBusy(false);
+    setTodos([]);
   }, []);
 
   return {
@@ -517,10 +602,15 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     conversationBusy,
     mode,
     setMode,
+    executionMode,
+    setExecutionMode,
+    todos,
     sendMessage,
     stopStreaming,
     confirmAction,
     declineAction,
+    confirmPlan,
+    cancelPlan,
     selectDisambiguation,
     resetConversation,
     loadChat,

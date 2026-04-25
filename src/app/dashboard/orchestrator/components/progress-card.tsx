@@ -12,19 +12,25 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faCircle } from '@fortawesome/pro-regular-svg-icons';
 import { faSpinner } from '@fortawesome/pro-regular-svg-icons';
-import type { ProgressEventData } from '../types/orchestrator';
+import type { ExecutionMode, ProgressEventData } from '../types/orchestrator';
 
 interface ProgressCardProps {
   progress: ProgressEventData;
   theme: Theme;
+  /** Drives accent color — pink for orchestrate, blue for copilot. */
+  executionMode?: ExecutionMode;
 }
 
-const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme }) => {
+const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme, executionMode }) => {
   const { title, steps, active_step } = progress;
   const totalSteps = steps.length;
   const completedSteps = active_step + 1; // active_step is 0-based, steps up to it are done
   const isComplete = completedSteps >= totalSteps;
   const percent = Math.round((completedSteps / totalSteps) * 100);
+  const accent = (executionMode === 'copilot'
+    ? theme.palette.info
+    : theme.palette.primary
+  ).main;
 
   return (
     <Box
@@ -84,12 +90,12 @@ const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme }) => {
           sx={{
             height: 6,
             borderRadius: 3,
-            background: alpha(theme.palette.primary.main, 0.1),
+            background: alpha(accent, 0.1),
             '& .MuiLinearProgress-bar': {
               borderRadius: 3,
               background: isComplete
                 ? theme.palette.success.main
-                : theme.palette.primary.main,
+                : accent,
               transition: 'transform 0.6s ease',
             },
           }}
@@ -144,18 +150,18 @@ const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme }) => {
                   background: isDone
                     ? alpha(theme.palette.success.main, 0.12)
                     : isActive
-                      ? alpha(theme.palette.primary.main, 0.12)
+                      ? alpha(accent, 0.12)
                       : 'transparent',
                   color: isDone
                     ? theme.palette.success.main
                     : isActive
-                      ? theme.palette.primary.main
+                      ? accent
                       : theme.palette.text.disabled,
                   border: `1.5px solid ${
                     isDone
                       ? theme.palette.success.main
                       : isActive
-                        ? theme.palette.primary.main
+                        ? accent
                         : theme.palette.divider
                   }`,
                 }}
