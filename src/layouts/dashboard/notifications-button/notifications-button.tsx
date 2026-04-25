@@ -1,51 +1,79 @@
 import type { FC } from 'react';
-import { useCallback, useMemo, useState } from 'react';
-import Bell01Icon from '@untitled-ui/icons-react/build/esm/Bell01';
+import { useCallback } from 'react';
 import Badge from '@mui/material/Badge';
 import IconButton from '@mui/material/IconButton';
 import SvgIcon from '@mui/material/SvgIcon';
 import Tooltip from '@mui/material/Tooltip';
-
-import { usePopover } from 'src/lib/hooks/use-popover';
-
-import type { Notification } from './notifications';
-import { notifications as initialNotifications } from './notifications';
-import { NotificationsPopover } from './notifications-popover';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBell } from '@fortawesome/pro-light-svg-icons';
+import { useShallow } from 'zustand/shallow';
 
-const useNotifications = () => {
-  const [notifications, setNotifications] = useState<Notification[]>(initialNotifications);
-  const unread = useMemo((): number => {
-    return notifications.reduce((acc, notification) => acc + (notification.read ? 0 : 1), 0);
-  }, [notifications]);
+import { usePopover } from 'src/lib/hooks/use-popover';
+import { useNotificationStore } from '@/lib/stores/notification-store';
+import { useNotifications } from '@/providers/notifications';
+import { notificationApi } from '@/lib/api/notifications';
 
-  const handleRemoveOne = useCallback((notificationId: string): void => {
-    setNotifications((prevState) => {
-      return prevState.filter((notification) => notification.id !== notificationId);
-    });
-  }, []);
-
-  const handleMarkAllAsRead = useCallback((): void => {
-    setNotifications((prevState) => {
-      return prevState.map((notification) => ({
-        ...notification,
-        read: true,
-      }));
-    });
-  }, []);
-
-  return {
-    handleMarkAllAsRead,
-    handleRemoveOne,
-    notifications,
-    unread,
-  };
-};
+import { NotificationsPopover } from './notifications-popover';
 
 export const NotificationsButton: FC = () => {
   const popover = usePopover<HTMLButtonElement>();
-  const { handleRemoveOne, handleMarkAllAsRead, notifications, unread } = useNotifications();
+
+  // Get state from Zustand store - use useShallow to prevent infinite loops
+  const { notifications, unreadCount, isConnected } = useNotificationStore(
+    useShallow((state) => ({
+      notifications: state.notifications,
+      unreadCount: state.unreadCount,
+      isConnected: state.isConnected,
+    }))
+  );
+
+  // Get actions from store - use useShallow for consistency
+  const { markAsRead, markAllAsRead, removeNotification } = useNotificationStore(
+    useShallow((state) => ({
+      markAsRead: state.markAsRead,
+      markAllAsRead: state.markAllAsRead,
+      removeNotification: state.removeNotification,
+    }))
+  );
+
+  // Get provider actions
+  const { loadMore } = useNotifications();
+
+  // Handle mark as read with API call
+  const handleMarkAsRead = useCallback(
+    async (id: string) => {
+      try {
+        await notificationApi.markAsRead(id);
+        markAsRead(id);
+      } catch (error) {
+        console.error('Failed to mark notification as read:', error);
+      }
+    },
+    [markAsRead]
+  );
+
+  // Handle mark all as read with API call
+  const handleMarkAllAsRead = useCallback(async () => {
+    try {
+      await notificationApi.markAllAsRead();
+      markAllAsRead();
+    } catch (error) {
+      console.error('Failed to mark all notifications as read:', error);
+    }
+  }, [markAllAsRead]);
+
+  // Handle remove notification with API call
+  const handleRemoveOne = useCallback(
+    async (id: string) => {
+      try {
+        await notificationApi.deleteNotification(id);
+        removeNotification(id);
+      } catch (error) {
+        console.error('Failed to delete notification:', error);
+      }
+    },
+    [removeNotification]
+  );
 
   return (
     <>
@@ -56,11 +84,11 @@ export const NotificationsButton: FC = () => {
         >
           <Badge
             color="error"
-            badgeContent={unread}
+            badgeContent={unreadCount}
+            max={99}
           >
             <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
               <FontAwesomeIcon icon={faBell} />
-              {/* <Bell01Icon /> */}
             </SvgIcon>
           </Badge>
         </IconButton>
@@ -69,9 +97,12 @@ export const NotificationsButton: FC = () => {
         anchorEl={popover.anchorRef.current}
         notifications={notifications}
         onClose={popover.handleClose}
+        onMarkAsRead={handleMarkAsRead}
         onMarkAllAsRead={handleMarkAllAsRead}
         onRemoveOne={handleRemoveOne}
+        onLoadMore={loadMore}
         open={popover.open}
+        isConnected={isConnected}
       />
     </>
   );

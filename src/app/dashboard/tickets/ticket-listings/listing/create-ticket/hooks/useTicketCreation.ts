@@ -707,10 +707,10 @@ function validateDynamicFields(formState: TicketCreationFormState): ValidationRe
   }
 
   formState.ticketTypeConfiguration.configuredFields.forEach((field: ConfiguredField) => {
-    if (field.isRequired && !field.isReadOnly) {
-          // Fields that are required but also read-only should bypass the `isRequired` validation.
+    // Fields that are required but also read-only should bypass the `isRequired` validation.
     // This is because read-only fields are expected to have their values pre-filled or managed
     // by the system, and the user cannot interact with them to provide a value.
+    if (field.isRequired && !field.isReadOnly) {
       if (field.defaultFieldId === DefaultFieldIds.Locations) {
         // Location fields use selectedLocationRows, not locationInputValue
         if (!formState.selectedLocationRows || formState.selectedLocationRows.length === 0) {
