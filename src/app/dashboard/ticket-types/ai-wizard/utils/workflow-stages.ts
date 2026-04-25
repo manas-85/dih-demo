@@ -29,11 +29,7 @@ export const WORKFLOW_STAGES: WorkflowStage[] = [
   {
     id: 'type_basics',
     label: 'Type basics',
-    tools: [
-      'admin_create_ticket_type',
-      'admin_update_ticket_type',
-      'admin_delete_ticket_type',
-    ],
+    tools: ['admin_create_ticket_type', 'admin_update_ticket_type', 'admin_delete_ticket_type'],
   },
   {
     id: 'fields',
@@ -43,14 +39,9 @@ export const WORKFLOW_STAGES: WorkflowStage[] = [
   {
     id: 'forms',
     label: 'Forms',
-    tools: [
-      'admin_create_ticket_form',
-      'admin_update_ticket_form',
-      'admin_delete_ticket_form',
-      'admin_publish_ticket_form',
-    ],
+    tools: ['admin_create_ticket_form', 'admin_delete_ticket_form', 'admin_publish_ticket_form'],
     children: [
-      { id: 'section-field', label: 'Sections & Fields', ruleType: 'section_field' },
+      { id: 'section-field', label: 'Sections & Fields', ruleType: 'section_field', tools: ['admin_update_ticket_form'] },
       { id: 'conditions', label: 'Conditions', ruleType: 'form_condition' },
       { id: 'validations', label: 'Validations', ruleType: 'form_validation' },
     ],
@@ -114,22 +105,15 @@ export interface PlanHistoryItem extends TodoItem {
  *   - non-empty → merge incoming (minus cancelled), dedup by id. Failed
  *     items are kept so they surface in red in the tracker.
  */
-export function mergePlanHistory(
-  incoming: TodoItem[],
-  prev: PlanHistoryItem[],
-): PlanHistoryItem[] {
+export function mergePlanHistory(incoming: TodoItem[], prev: PlanHistoryItem[]): PlanHistoryItem[] {
   if (incoming.length === 0) {
-    return prev.filter((t) => t.status === 'completed' || t.status === 'failed');
+    return prev.filter(t => t.status === 'completed' || t.status === 'failed');
   }
 
-  const terminalHistory = prev.filter(
-    (t) => t.status === 'completed' || t.status === 'failed',
-  );
-  const incomingLive = incoming.filter((t) => t.status !== 'cancelled');
-  const terminalIds = new Set(terminalHistory.map((c) => c.id));
-  const newItems = incomingLive
-    .filter((t) => !terminalIds.has(t.id))
-    .map<PlanHistoryItem>((t) => ({ ...t, stageId: getStageForItem(t) }));
+  const terminalHistory = prev.filter(t => t.status === 'completed' || t.status === 'failed');
+  const incomingLive = incoming.filter(t => t.status !== 'cancelled');
+  const terminalIds = new Set(terminalHistory.map(c => c.id));
+  const newItems = incomingLive.filter(t => !terminalIds.has(t.id)).map<PlanHistoryItem>(t => ({ ...t, stageId: getStageForItem(t) }));
 
   return [...terminalHistory, ...newItems];
 }
@@ -156,14 +140,10 @@ export function getStageForItem(item: TodoItem): string | null {
  * Derive a stage's status by rolling up its own items + any child items.
  * Matches `getStageStatus` in the reference HTML.
  */
-export function getStageStatus(
-  stageId: string,
-  children: WorkflowChildStage[] | undefined,
-  history: PlanHistoryItem[],
-): StageStatus {
-  const directItems = history.filter((h) => h.stageId === stageId);
-  const childIds = (children ?? []).map((c) => c.id);
-  const childItems = history.filter((h) => childIds.includes(h.stageId ?? ''));
+export function getStageStatus(stageId: string, children: WorkflowChildStage[] | undefined, history: PlanHistoryItem[]): StageStatus {
+  const directItems = history.filter(h => h.stageId === stageId);
+  const childIds = (children ?? []).map(c => c.id);
+  const childItems = history.filter(h => childIds.includes(h.stageId ?? ''));
   const allItems = [...directItems, ...childItems];
 
   if (allItems.length === 0) return 'pending';
@@ -179,35 +159,18 @@ export function getStageStatus(
  * "auto-skipped" rule: any `pending` stage strictly before the last touched
  * stage is marked `skipped`.
  */
-export function deriveStageStatuses(
-  history: PlanHistoryItem[],
-): StageStatus[] {
-  const raw = WORKFLOW_STAGES.map((s) =>
-    getStageStatus(s.id, s.children, history),
-  );
-  const lastTouchedIdx = raw.reduce(
-    (last, s, i) => (s !== 'pending' ? i : last),
-    -1,
-  );
-  return raw.map((s, i) =>
-    s === 'pending' && i < lastTouchedIdx ? 'skipped' : s,
-  );
+export function deriveStageStatuses(history: PlanHistoryItem[]): StageStatus[] {
+  const raw = WORKFLOW_STAGES.map(s => getStageStatus(s.id, s.children, history));
+  const lastTouchedIdx = raw.reduce((last, s, i) => (s !== 'pending' ? i : last), -1);
+  return raw.map((s, i) => (s === 'pending' && i < lastTouchedIdx ? 'skipped' : s));
 }
 
 /** Roll up child-stage statuses for a parent stage. */
-export function deriveChildStatuses(
-  parent: WorkflowStage,
-  history: PlanHistoryItem[],
-): StageStatus[] {
-  return (parent.children ?? []).map((c) =>
-    getStageStatus(c.id, undefined, history),
-  );
+export function deriveChildStatuses(parent: WorkflowStage, history: PlanHistoryItem[]): StageStatus[] {
+  return (parent.children ?? []).map(c => getStageStatus(c.id, undefined, history));
 }
 
 /** Items anchored to a specific stage (for inline "recently executed" rows). */
-export function getStageItems(
-  stageId: string,
-  history: PlanHistoryItem[],
-): PlanHistoryItem[] {
-  return history.filter((h) => h.stageId === stageId);
+export function getStageItems(stageId: string, history: PlanHistoryItem[]): PlanHistoryItem[] {
+  return history.filter(h => h.stageId === stageId);
 }
