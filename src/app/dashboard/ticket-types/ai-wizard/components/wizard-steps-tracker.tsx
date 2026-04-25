@@ -66,6 +66,8 @@ interface WizardStepsTrackerProps {
    * When non-empty, drives per-stage status instead of `currentStep`.
    */
   planHistory?: PlanHistoryItem[];
+  /** Drives the active/done accent color — pink for orchestrate, blue for copilot. */
+  executionMode?: import('@/app/dashboard/orchestrator/types/orchestrator').ExecutionMode;
 }
 
 const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
@@ -75,7 +77,14 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
   skippedSteps = new Set(),
   subStepState,
   planHistory,
+  executionMode,
 }) => {
+  // Active/in-progress accent — pink for orchestrate, blue for copilot.
+  // Done stays green; skipped/pending stay neutral.
+  const accent = (executionMode === 'copilot'
+    ? theme.palette.info
+    : theme.palette.primary
+  ).main;
   const usePlan = (planHistory?.length ?? 0) > 0;
   const isLastStep = currentStep === steps.length - 1;
 
@@ -200,9 +209,9 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                           }
                         : isActive
                           ? {
-                              background: alpha(theme.palette.primary.main, 0.08),
-                              color: theme.palette.primary.main,
-                              border: `1.5px solid ${theme.palette.primary.main}`,
+                              background: alpha(accent, 0.08),
+                              color: accent,
+                              border: `1.5px solid ${accent}`,
                             }
                           : {
                               background: 'transparent',
@@ -252,7 +261,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                           color: isDone
                             ? theme.palette.success.main
                             : isActive
-                              ? theme.palette.primary.main
+                              ? accent
                               : theme.palette.text.secondary,
                         }),
                   }}
@@ -268,7 +277,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                       color: isDone
                         ? theme.palette.success.main
                         : isActive
-                          ? theme.palette.primary.main
+                          ? accent
                           : theme.palette.text.disabled,
                       transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
                       transition: 'transform 0.25s ease',
@@ -320,7 +329,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                     : itemDone
                       ? theme.palette.success.main
                       : itemActive
-                        ? theme.palette.primary.main
+                        ? accent
                         : theme.palette.text.disabled;
                   const isLastOfLastStage =
                     i === steps.length - 1 && itemIdx === stageItems.length - 1;
@@ -381,7 +390,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                               : itemDone
                                 ? theme.palette.success.main
                                 : itemActive
-                                  ? theme.palette.primary.main
+                                  ? accent
                                   : theme.palette.text.secondary,
                             wordBreak: 'break-word',
                           }}
@@ -481,9 +490,9 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                                     }
                                   : subActive
                                     ? {
-                                        background: alpha(theme.palette.primary.main, 0.15),
-                                        border: `1.5px solid ${theme.palette.primary.main}`,
-                                        color: theme.palette.primary.main,
+                                        background: alpha(accent, 0.15),
+                                        border: `1.5px solid ${accent}`,
+                                        color: accent,
                                       }
                                     : {
                                         background: 'transparent',
@@ -531,7 +540,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                                     color: subDone
                                       ? theme.palette.success.main
                                       : subActive
-                                        ? theme.palette.primary.main
+                                        ? accent
                                         : theme.palette.text.secondary,
                                   }),
                             }}
@@ -554,7 +563,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                               : itemDone
                                 ? theme.palette.success.main
                                 : itemActive
-                                  ? theme.palette.primary.main
+                                  ? accent
                                   : theme.palette.text.disabled;
                             const isLastSubItem = itemIdx === subItems.length - 1;
                             // Bottom line continues unless we're the last sub-item
@@ -617,7 +626,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                                         : itemDone
                                           ? theme.palette.success.main
                                           : itemActive
-                                            ? theme.palette.primary.main
+                                            ? accent
                                             : theme.palette.text.secondary,
                                       wordBreak: 'break-word',
                                     }}

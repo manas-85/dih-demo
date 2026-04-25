@@ -13,9 +13,9 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowUp,
-  faStop,
   faRobot,
 } from '@fortawesome/pro-regular-svg-icons';
+import { faStop } from '@fortawesome/pro-solid-svg-icons';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { ExecutionMode } from '../types/orchestrator';
@@ -184,12 +184,12 @@ const PromptInput: React.FC<PromptInputProps> = ({
             width: 36,
             height: 36,
             borderRadius: 2,
-            background: theme.palette.error.main,
+            background: modePalette.main,
             color: '#fff',
-            '&:hover': { background: theme.palette.error.dark },
+            '&:hover': { background: modePalette.dark },
           }}
         >
-          <FontAwesomeIcon icon={faStop} style={{ fontSize: 14 }} />
+          <FontAwesomeIcon icon={faStop as IconProp} style={{ fontSize: 18 }} />
         </IconButton>
       ) : (
         <IconButton

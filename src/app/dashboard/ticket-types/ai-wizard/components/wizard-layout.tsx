@@ -111,6 +111,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           steps={WIZARD_STEPS}
           currentStep={currentStep}
           planHistory={planHistory}
+          executionMode={executionMode}
         />
       }
       initialAssistantMessage="Do you want to create a new ticket type or edit an existing one?"

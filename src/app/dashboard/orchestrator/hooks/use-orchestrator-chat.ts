@@ -483,13 +483,15 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   // ---- Stop streaming -----------------------------------------------------
 
   const stopStreaming = useCallback(() => {
-    // In orchestrate mode with an active conversation, a stop click should
-    // trigger the backend cancel endpoint so the running batch stops gracefully
-    // (the in-flight step completes, remaining steps flip to `cancelled`, and
-    // a final todo_update + summary arrive). We keep the SSE stream open so
-    // the frontend still receives those final events.
     const convId = conversationIdRef.current;
-    if (executionModeRef.current === 'orchestrate' && convId) {
+    const isOrchestrate = executionModeRef.current === 'orchestrate';
+
+    // Fire the backend cancel for any active conversation, regardless of
+    // mode. In orchestrate mode this stops the batch gracefully (in-flight
+    // step completes, remaining steps flip to `cancelled`, summary arrives).
+    // In copilot mode it tells the backend the user no longer wants the
+    // current tool call to land if it hasn't already.
+    if (convId) {
       (async () => {
         try {
           const { token, getRefreshToken } = useAuthStore.getState();
@@ -500,18 +502,22 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           console.warn('[orchestrator] cancel request failed:', err);
         }
       })();
-      return;
     }
 
-    // Copilot mode — abort the SSE stream locally.
-    cancelRef.current?.abort();
-    cancelRef.current = null;
-    setMessages((prev) =>
-      prev.map((m) =>
-        m.isStreaming ? { ...m, isStreaming: false } : m,
-      ),
-    );
-    setIsStreaming(false);
+    // Orchestrate keeps the SSE stream open so the frontend still receives
+    // the final `todo_update` + summary after the backend cancels. In
+    // copilot mode (or when there's no conversation yet) we abort the local
+    // SSE stream so the spinner stops immediately.
+    if (!isOrchestrate || !convId) {
+      cancelRef.current?.abort();
+      cancelRef.current = null;
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.isStreaming ? { ...m, isStreaming: false } : m,
+        ),
+      );
+      setIsStreaming(false);
+    }
   }, []);
 
   // ---- Orchestrate plan helpers ------------------------------------------

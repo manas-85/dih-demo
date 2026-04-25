@@ -13,6 +13,7 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown, faBrain } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
+import type { ExecutionMode } from '../types/orchestrator';
 
 const KNOWN_STATUSES = [
   'Running tools...',
@@ -25,15 +26,22 @@ interface ThinkingIndicatorProps {
   theme: Theme;
   /** true = still streaming thinking content (show spinner). false/undefined = finished. */
   isLive?: boolean;
+  /** Drives the spinner color — pink for orchestrate, blue for copilot. */
+  executionMode?: ExecutionMode;
 }
 
 const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
   content,
   theme,
   isLive,
+  executionMode,
 }) => {
   const [expanded, setExpanded] = useState(false);
   const isKnownStatus = KNOWN_STATUSES.includes(content);
+  const accent =
+    executionMode === 'copilot'
+      ? theme.palette.info.main
+      : theme.palette.primary.main;
 
   // Known status — just spinner + label (inline, no collapsible)
   if (isKnownStatus) {
@@ -42,7 +50,7 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
         <CircularProgress
           size={14}
           thickness={5}
-          sx={{ color: theme.palette.primary.main }}
+          sx={{ color: accent }}
         />
         <Typography
           variant="body2"

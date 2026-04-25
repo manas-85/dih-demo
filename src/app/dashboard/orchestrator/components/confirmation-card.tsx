@@ -15,9 +15,9 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import MarkdownBody from './markdown-body';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCheck, faXmark, faClock, faChevronDown, faChevronRight } from '@fortawesome/pro-regular-svg-icons';
+import { faCheck, faXmark, faClock, faChevronDown } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import type { ConfirmationEventData } from '../types/orchestrator';
+import type { ConfirmationEventData, ExecutionMode } from '../types/orchestrator';
 
 interface ConfirmationCardProps {
   confirmation: ConfirmationEventData;
@@ -28,6 +28,8 @@ interface ConfirmationCardProps {
   /** Epoch ms when this confirmation expires. */
   expiresAt?: number | null;
   isExpired?: boolean;
+  /** Drives the Confirm button accent — pink for orchestrate, blue for copilot. */
+  executionMode?: ExecutionMode;
 }
 
 const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
@@ -38,10 +40,13 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
   theme,
   expiresAt,
   isExpired: isExpiredProp,
+  executionMode,
 }) => {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
-  const [detailsOpen, setDetailsOpen] = useState(true);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const isExpired = isExpiredProp || (secondsLeft !== null && secondsLeft <= 0);
+  const accentPalette =
+    executionMode === 'copilot' ? theme.palette.info : theme.palette.primary;
 
   // Countdown timer
   useEffect(() => {
@@ -124,11 +129,11 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
           {isActive && secondsLeft != null && !isExpired && (
             <Chip
               size="small"
-              icon={<FontAwesomeIcon icon={faClock as IconProp} style={{ fontSize: 10 }} />}
+              icon={<FontAwesomeIcon icon={faClock as IconProp} style={{ fontSize: 12 }} />}
               label={formatTime(secondsLeft)}
               sx={{
-                height: 22,
-                fontSize: 12,
+                height: 24,
+                fontSize: 14,
                 fontWeight: 600,
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -143,8 +148,8 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
             size="small"
             label={badgeLabel}
             sx={{
-              height: 22,
-              fontSize: 12,
+              height: 24,
+              fontSize: 14,
               fontWeight: 600,
               display: 'inline-flex',
               alignItems: 'center',
@@ -235,7 +240,9 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
         </Box>
       )}
 
-      {/* Prompt text — collapsible */}
+      {/* Prompt text — collapsible. Mirrors the "Thought process" pattern:
+          chevron on the right that rotates, divider under the header when
+          expanded, and a margin-top breathing room above the content. */}
       <Box
         onClick={() => setDetailsOpen((prev) => !prev)}
         sx={{
@@ -243,22 +250,43 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
           py: 1,
           display: 'flex',
           alignItems: 'center',
-          gap: 0.75,
+          justifyContent: 'space-between',
           cursor: 'pointer',
           userSelect: 'none',
+          borderBottom: detailsOpen
+            ? `1px solid ${alpha(theme.palette.divider, 0.5)}`
+            : 'none',
+          transition: 'border-color 0.2s ease',
           '&:hover': { background: alpha(theme.palette.action.hover, 0.04) },
         }}
       >
-        <FontAwesomeIcon
-          icon={(detailsOpen ? faChevronDown : faChevronRight) as IconProp}
-          style={{ fontSize: 10, color: theme.palette.text.secondary }}
-        />
-        <Typography variant="caption" sx={{ fontSize: 12, color: theme.palette.text.secondary, fontWeight: 500 }}>
+        <Typography
+          variant="caption"
+          sx={{ fontSize: 14, color: theme.palette.text.secondary, fontWeight: 500 }}
+        >
           {detailsOpen ? 'Hide details' : 'Show details'}
         </Typography>
+        <FontAwesomeIcon
+          icon={faChevronDown as IconProp}
+          style={{
+            fontSize: 12,
+            color: theme.palette.text.disabled,
+            transform: detailsOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+            transition: 'transform 0.2s ease',
+          }}
+        />
       </Box>
       <Collapse in={detailsOpen}>
-        <Box sx={{ px: 2, pb: 1.25, color: theme.palette.text.secondary }}>
+        <Box
+          sx={{
+            px: 2,
+            pt: 1.5,
+            pb: 1.5,
+            fontSize: 14,
+            color: theme.palette.text.secondary,
+            '& p, & li': { fontSize: 14 },
+          }}
+        >
           <MarkdownBody>
             <Markdown remarkPlugins={[remarkGfm]}>{confirmation.prompt}</Markdown>
           </MarkdownBody>
@@ -282,12 +310,12 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
             size="small"
             onClick={onDecline}
             startIcon={
-              <FontAwesomeIcon icon={faXmark} style={{ fontSize: 12 }} />
+              <FontAwesomeIcon icon={faXmark} style={{ fontSize: 14 }} />
             }
             sx={{
               borderRadius: 1.5,
               textTransform: 'none',
-              fontSize: 12,
+              fontSize: 14,
               fontWeight: 600,
               borderColor: theme.palette.divider,
               color: theme.palette.text.secondary,
@@ -300,13 +328,16 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
             size="small"
             onClick={onConfirm}
             startIcon={
-              <FontAwesomeIcon icon={faCheck} style={{ fontSize: 12 }} />
+              <FontAwesomeIcon icon={faCheck} style={{ fontSize: 14 }} />
             }
             sx={{
               borderRadius: 1.5,
               textTransform: 'none',
-              fontSize: 12,
+              fontSize: 14,
               fontWeight: 600,
+              background: accentPalette.main,
+              color: accentPalette.contrastText,
+              '&:hover': { background: accentPalette.dark },
             }}
           >
             Confirm

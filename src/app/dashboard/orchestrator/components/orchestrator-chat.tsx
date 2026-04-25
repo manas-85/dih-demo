@@ -227,6 +227,27 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     onExecutionModeChange?.(executionMode);
   }, [executionMode, onExecutionModeChange]);
 
+  // ---- Esc-to-cancel ------------------------------------------------------
+  // While the chat is streaming, pressing Escape calls `stopStreaming` —
+  // identical to clicking the stop button in the prompt input. In Orchestrate
+  // mode this dispatches the backend cancel-batch request; in Copilot it
+  // aborts the local SSE stream. The listener is attached only while
+  // `isStreaming` is true so it doesn't intercept Esc otherwise (e.g. closing
+  // dialogs, dropdowns).
+  useEffect(() => {
+    if (!isStreaming) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      // Don't fight IME composition (e.g. Korean/Japanese input).
+      if (e.isComposing) return;
+      e.preventDefault();
+      e.stopPropagation();
+      stopStreaming();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isStreaming, stopStreaming]);
+
   // ---- Initial actions state -----------------------------------------------
 
   const [initialActionsUsed, setInitialActionsUsed] = useState(false);
@@ -475,7 +496,12 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                   const showActions = isInitialMsg && initialActions && initialActions.length > 0;
 
                   return msg.role === 'user' ? (
-                    <UserBubble key={msg.id} content={msg.content} theme={theme} />
+                    <UserBubble
+                      key={msg.id}
+                      content={msg.content}
+                      theme={theme}
+                      executionMode={executionMode}
+                    />
                   ) : (
                     <AssistantBubble
                       key={msg.id}
@@ -611,6 +637,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           extraContent={contextPanelExtra}
           extraContentTitle={contextPanelExtraTitle}
           hideTodoSection={hideContextPanelTodos}
+          executionMode={executionMode}
         />
       )}
 

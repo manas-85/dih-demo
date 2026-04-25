@@ -56,6 +56,8 @@ export interface OrchestratorContextPanelProps {
   extraContentTitle?: string;
   /** Hide the "Plan" (todo list) section entirely. */
   hideTodoSection?: boolean;
+  /** Drives accent color of action buttons — pink for orchestrate, blue for copilot. */
+  executionMode?: import('../types/orchestrator').ExecutionMode;
 }
 
 // ---------------------------------------------------------------------------
@@ -244,8 +246,11 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
   extraContent,
   extraContentTitle,
   hideTodoSection = false,
+  executionMode,
 }) => {
   const isDark = theme.palette.mode === 'dark';
+  const accentPalette =
+    executionMode === 'copilot' ? theme.palette.info : theme.palette.primary;
 
   // Split active (plan + currently running) from historical (terminal states).
   const { activeTodos, historyTodos, hasPending, hasInProgress } = useMemo(() => {
@@ -484,6 +489,9 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
                   fontWeight: 600,
                   textTransform: 'none',
                   borderRadius: 1.5,
+                  background: accentPalette.main,
+                  color: accentPalette.contrastText,
+                  '&:hover': { background: accentPalette.dark },
                 }}
               >
                 {confirmLabel}

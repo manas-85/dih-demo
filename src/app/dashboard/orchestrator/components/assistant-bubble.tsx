@@ -135,7 +135,11 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
       <Box sx={{ maxWidth: '85%', minWidth: 0, flex: 1 }}>
         {/* Progress card first */}
         {hasProgress && (
-          <ProgressCard progress={message.progress!} theme={theme} />
+          <ProgressCard
+            progress={message.progress!}
+            theme={theme}
+            executionMode={executionMode}
+          />
         )}
 
         {/* Response bubble — thinking + text + tool calls all inside */}
@@ -166,7 +170,12 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
 
             {/* Thinking (collapsible, under text, above tool calls) */}
             {hasThinking && (
-              <ThinkingIndicator content={message.thinking!} theme={theme} isLive={isThinkingLive} />
+              <ThinkingIndicator
+                content={message.thinking!}
+                theme={theme}
+                isLive={isThinkingLive}
+                executionMode={executionMode}
+              />
             )}
 
             {/* Tool calls (collapsible, under thinking — hidden while thinking is live) */}
@@ -175,6 +184,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                 toolCalls={message.toolCalls!}
                 toolResults={message.toolResults || []}
                 theme={theme}
+                executionMode={executionMode}
               />
             )}
           </Box>
@@ -205,14 +215,23 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
         {/* Status indicator (agent state) */}
         {hasStatus && (
           <Box sx={{ mt: hasContent || hasProgress || hasToolCalls ? 1 : 0 }}>
-            <StatusIndicator status={message.status!} theme={theme} />
+            <StatusIndicator
+              status={message.status!}
+              theme={theme}
+              executionMode={executionMode}
+            />
           </Box>
         )}
 
         {/* Initial loading state */}
         {!hasContent && !hasThinking && !hasStatus && !hasProgress && !hasToolCalls && message.isStreaming && (
           <Box sx={{ mt: 0.25 }}>
-            <ThinkingIndicator content="Processing..." theme={theme} isLive />
+            <ThinkingIndicator
+              content="Processing..."
+              theme={theme}
+              isLive
+              executionMode={executionMode}
+            />
           </Box>
         )}
 
@@ -230,6 +249,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             isActive={isConfirmationActive}
             theme={theme}
             expiresAt={message.confirmationExpiresAt}
+            executionMode={executionMode}
           />
         )}
 
@@ -245,6 +265,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             onSelect={onDisambiguationSelect}
             isActive={isDisambiguationActive}
             theme={theme}
+            executionMode={executionMode}
           />
         )}
 
