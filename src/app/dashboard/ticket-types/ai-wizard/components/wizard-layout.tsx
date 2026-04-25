@@ -39,7 +39,9 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
 
   // Persisted execution mode — survives the `chatResetKey` remount so reset
   // does not snap the user's Copilot/Orchestrate choice back to the default.
-  const [executionMode, setExecutionModeState] = useState<ExecutionMode>('copilot');
+  // Defaults to 'orchestrate' since the wizard is launched from the
+  // "Create with orchestrator" CTA on the ticket-types page.
+  const [executionMode, setExecutionModeState] = useState<ExecutionMode>('orchestrate');
 
   // Running plan history fed by orchestrator SSE `todo_update` events.
   // Drives the step tracker.

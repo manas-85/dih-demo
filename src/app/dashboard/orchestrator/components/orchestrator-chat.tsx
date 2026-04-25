@@ -527,29 +527,41 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                               flexWrap: 'wrap',
                             }}
                           >
-                            {initialActions!.map((action, idx) => (
-                              <Button
-                                key={action.value}
-                                size="small"
-                                variant={idx === 0 ? 'contained' : 'outlined'}
-                                disableElevation
-                                disabled={initialActionsUsed}
-                                onClick={() => handleInitialAction(action)}
-                                sx={{
-                                  fontSize: 12,
-                                  fontWeight: 600,
-                                  textTransform: 'none',
-                                  borderRadius: 1.5,
-                                  px: 2,
-                                  ...(idx > 0 && {
-                                    borderColor: theme.palette.divider,
-                                    color: theme.palette.text.secondary,
-                                  }),
-                                }}
-                              >
-                                {action.label}
-                              </Button>
-                            ))}
+                            {(() => {
+                              const accentPalette =
+                                executionMode === 'copilot'
+                                  ? theme.palette.info
+                                  : theme.palette.primary;
+                              return initialActions!.map((action, idx) => (
+                                <Button
+                                  key={action.value}
+                                  size="small"
+                                  variant={idx === 0 ? 'contained' : 'outlined'}
+                                  disableElevation
+                                  disabled={initialActionsUsed}
+                                  onClick={() => handleInitialAction(action)}
+                                  sx={{
+                                    fontSize: 12,
+                                    fontWeight: 600,
+                                    textTransform: 'none',
+                                    borderRadius: 1.5,
+                                    px: 2,
+                                    ...(idx === 0
+                                      ? {
+                                          background: accentPalette.main,
+                                          color: accentPalette.contrastText,
+                                          '&:hover': { background: accentPalette.dark },
+                                        }
+                                      : {
+                                          borderColor: theme.palette.divider,
+                                          color: theme.palette.text.secondary,
+                                        }),
+                                  }}
+                                >
+                                  {action.label}
+                                </Button>
+                              ));
+                            })()}
                           </Box>
                         ) : undefined
                       }
