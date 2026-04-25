@@ -43,7 +43,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
   executionMode,
 }) => {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(true);
   const isExpired = isExpiredProp || (secondsLeft !== null && secondsLeft <= 0);
   const accentPalette =
     executionMode === 'copilot' ? theme.palette.info : theme.palette.primary;

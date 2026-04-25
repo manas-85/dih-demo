@@ -4,7 +4,6 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Box, Typography, alpha, type Theme } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faCheck,
   faCircle,
   faRocket,
   faPenField,
@@ -68,6 +67,13 @@ interface WizardStepsTrackerProps {
   planHistory?: PlanHistoryItem[];
   /** Drives the active/done accent color — pink for orchestrate, blue for copilot. */
   executionMode?: import('@/app/dashboard/orchestrator/types/orchestrator').ExecutionMode;
+  /**
+   * When true, render the full predefined stepper — all `steps` rows show,
+   * with derived statuses for each. When false (default), only stages the
+   * orchestrator has actually touched are rendered, and the tracker stays
+   * hidden entirely until any SSE activity arrives.
+   */
+  showAllStages?: boolean;
 }
 
 const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
@@ -78,6 +84,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
   subStepState,
   planHistory,
   executionMode,
+  showAllStages = false,
 }) => {
   // Active/in-progress accent — pink for orchestrate, blue for copilot.
   // Done stays green; skipped/pending stay neutral.
@@ -134,10 +141,36 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
     });
   }, []);
 
+  // Two modes:
+  //   • Full stepper (showAllStages=true): render every predefined stage
+  //     in `steps` regardless of plan activity. Used when the user enters
+  //     via the "Create new" / "Edit existing" wizard buttons.
+  //   • Deviated stepper (default): only render stages the orchestrator
+  //     has actually touched (active/done, or with stage items). Stages
+  //     that `deriveStageStatuses` auto-marked 'skipped' (pending stages
+  //     positioned before a later-touched stage) are intentionally
+  //     excluded — the user didn't ask for them, so they shouldn't show.
+  //     The whole tracker stays hidden until real activity arrives.
+  const visibleIndices = showAllStages
+    ? steps.map((_, i) => i)
+    : steps
+        .map((_, i) => i)
+        .filter((i) => {
+          const status = stageStatuses[i] ?? 'pending';
+          const items = usePlan
+            ? getStageItems(WORKFLOW_STAGES[i]?.id ?? '', planHistory!)
+            : [];
+          return status === 'active' || status === 'done' || items.length > 0;
+        });
+
+  if (visibleIndices.length === 0) return null;
+
   return (
     <Box>
-      {steps.map((st, i) => {
+      {visibleIndices.map((i, visibleIdx) => {
+        const st = steps[i];
         const hasSubSteps = !!st.subSteps && st.subSteps.length > 0;
+        const isLastVisible = visibleIdx === visibleIndices.length - 1;
 
         // ------ Resolve per-step status ------
         let isDone: boolean;
@@ -171,7 +204,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
           : [];
 
         const showStepConnector =
-          i < steps.length - 1 && !isExpanded && stageItems.length === 0;
+          !isLastVisible && !isExpanded && stageItems.length === 0;
         return (
           <React.Fragment key={i}>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
@@ -220,17 +253,16 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                             }),
                   }}
                 >
-                  {isDone ? (
-                    <FontAwesomeIcon icon={faCheck} style={{ fontSize: 14 }} />
-                  ) : (
-                    <FontAwesomeIcon
-                      icon={STEP_ICONS[i] ?? (faCircle as IconProp)}
-                      style={{
-                        fontSize: 14,
-                        ...(isSkipped && { opacity: 0.5 }),
-                      }}
-                    />
-                  )}
+                  {/* Always render the stage's own icon — only the surrounding
+                      color/border switches with status. Done is signalled by
+                      the green ring + green icon, not a checkmark swap. */}
+                  <FontAwesomeIcon
+                    icon={STEP_ICONS[i] ?? (faCircle as IconProp)}
+                    style={{
+                      fontSize: 14,
+                      ...(isSkipped && { opacity: 0.5 }),
+                    }}
+                  />
                 </Box>
               </Box>
 
@@ -404,40 +436,75 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
               </Box>
             )}
 
-            {isExpanded && (
-              <Box>
-                {st.subSteps!.map((sub, si) => {
-                  // ------ Resolve per-substep status ------
-                  let subDone: boolean;
-                  let subActive: boolean;
-                  let subSkipped: boolean;
-                  if (usePlan) {
-                    const parentStage = WORKFLOW_STAGES[i];
-                    const childStatus =
-                      parentStage?.children?.[si] && planHistory
-                        ? deriveChildStatuses(parentStage, planHistory)[si]
-                        : 'pending';
-                    subDone = childStatus === 'done';
-                    subActive = childStatus === 'active';
-                    subSkipped = childStatus === 'skipped';
-                  } else {
-                    const isSubStepParent = subStepState?.parentIndex === i;
-                    subSkipped =
-                      isSubStepParent && subStepState
-                        ? subStepState.skipped.has(si)
-                        : false;
-                    subDone =
-                      isDone ||
-                      (isSubStepParent && subStepState
-                        ? !subSkipped && si < subStepState.current
-                        : false);
-                    subActive =
-                      isSubStepParent && subStepState
-                        ? si === subStepState.current && !subSkipped
-                        : false;
-                  }
+            {isExpanded && (() => {
+              // Filter sub-steps the same way as parent stages: in deviated
+              // mode (default), only render children the user actually
+              // touched — active/done or with their own items. This keeps
+              // expanded parents like "Permissions > Access Control" from
+              // listing untouched siblings ("Field Visibility", "Section
+              // Control"). When showAllStages is true, every child renders.
+              const allSubs = st.subSteps!;
+              const visibleSubIndices = showAllStages
+                ? allSubs.map((_, si) => si)
+                : allSubs
+                    .map((_, si) => si)
+                    .filter((si) => {
+                      if (!usePlan) return true;
+                      const parentStage = WORKFLOW_STAGES[i];
+                      const status =
+                        parentStage?.children?.[si] && planHistory
+                          ? deriveChildStatuses(parentStage, planHistory)[si]
+                          : 'pending';
+                      const subStageId =
+                        parentStage?.children?.[si]?.id ?? '';
+                      const items = subStageId
+                        ? getStageItems(subStageId, planHistory!)
+                        : [];
+                      return (
+                        status === 'active' ||
+                        status === 'done' ||
+                        items.length > 0
+                      );
+                    });
 
-                  const isLastSub = si === st.subSteps!.length - 1;
+              if (visibleSubIndices.length === 0) return null;
+
+              return (
+                <Box>
+                  {visibleSubIndices.map((si, visibleSubIdx) => {
+                    const sub = allSubs[si];
+                    // ------ Resolve per-substep status ------
+                    let subDone: boolean;
+                    let subActive: boolean;
+                    let subSkipped: boolean;
+                    if (usePlan) {
+                      const parentStage = WORKFLOW_STAGES[i];
+                      const childStatus =
+                        parentStage?.children?.[si] && planHistory
+                          ? deriveChildStatuses(parentStage, planHistory)[si]
+                          : 'pending';
+                      subDone = childStatus === 'done';
+                      subActive = childStatus === 'active';
+                      subSkipped = childStatus === 'skipped';
+                    } else {
+                      const isSubStepParent = subStepState?.parentIndex === i;
+                      subSkipped =
+                        isSubStepParent && subStepState
+                          ? subStepState.skipped.has(si)
+                          : false;
+                      subDone =
+                        isDone ||
+                        (isSubStepParent && subStepState
+                          ? !subSkipped && si < subStepState.current
+                          : false);
+                      subActive =
+                        isSubStepParent && subStepState
+                          ? si === subStepState.current && !subSkipped
+                          : false;
+                    }
+
+                    const isLastSub =
+                      visibleSubIdx === visibleSubIndices.length - 1;
 
                   // Sub-stage items in SSE mode.
                   const subStageId = WORKFLOW_STAGES[i]?.children?.[si]?.id ?? '';
@@ -501,15 +568,11 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                                       }),
                             }}
                           >
-                            {subDone ? (
-                              <FontAwesomeIcon icon={faCheck} style={{ fontSize: 10 }} />
-                            ) : (
-                              <Typography
-                                sx={{ fontSize: 10, fontWeight: 700, color: 'inherit' }}
-                              >
-                                {si + 1}
-                              </Typography>
-                            )}
+                            <Typography
+                              sx={{ fontSize: 10, fontWeight: 700, color: 'inherit' }}
+                            >
+                              {si + 1}
+                            </Typography>
                           </Box>
                           {(!isLastSub || i < steps.length - 1) && (
                             <Box
@@ -642,8 +705,9 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                     </React.Fragment>
                   );
                 })}
-              </Box>
-            )}
+                </Box>
+              );
+            })()}
           </React.Fragment>
         );
       })}

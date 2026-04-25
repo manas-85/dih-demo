@@ -34,7 +34,15 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
   onClose,
   background,
 }) => {
+  // Drawer is closed by default. It opens the moment the user sends any
+  // message — either via an initial-action button or a free-form prompt.
   const [panelOpen, setPanelOpen] = useState(false);
+
+  // Whether to render the full predefined 7-stage stepper. Only set when the
+  // user enters via the "Create new" / "Edit existing" buttons. Free-form
+  // queries leave this false, and the stepper instead shows only the stages
+  // the orchestrator actually touches via SSE.
+  const [showFullStepper, setShowFullStepper] = useState(false);
   const chatRef = useRef<OrchestratorChatHandle>(null);
 
   // Persisted execution mode — survives the `chatResetKey` remount so reset
@@ -77,6 +85,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     resetChat();
     setPlanHistory([]);
     setPanelOpen(false);
+    setShowFullStepper(false);
     bumpChatResetKey();
   }, []);
 
@@ -114,6 +123,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           currentStep={currentStep}
           planHistory={planHistory}
           executionMode={executionMode}
+          showAllStages={showFullStepper}
         />
       }
       initialAssistantMessage="Do you want to create a new ticket type or edit an existing one?"
@@ -123,7 +133,13 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       ]}
       chatRef={chatRef}
       onUserInteract={(actionValue) => {
-        if (!isMobile && actionValue === 'create') setPanelOpen(true);
+        // Any send (button click or free-form prompt) opens the drawer.
+        if (!isMobile) setPanelOpen(true);
+        // Only the predefined wizard entry points show the full 7-stage
+        // stepper. Free-form queries leave it deviated-only.
+        if (actionValue === 'create' || actionValue === 'edit') {
+          setShowFullStepper(true);
+        }
       }}
       onTodosChange={handleTodosChange}
     />
