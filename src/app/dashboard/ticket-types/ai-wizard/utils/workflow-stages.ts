@@ -92,6 +92,7 @@ export const WORKFLOW_STAGES: WorkflowStage[] = [
   {
     id: 'linking',
     label: 'Linking',
+    ruleType: 'linking',
   },
 ];
 
