@@ -11,13 +11,19 @@ import {
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck } from '@fortawesome/pro-regular-svg-icons';
-import type { DisambiguationEventData, DisambiguationOption } from '../types/orchestrator';
+import type {
+  DisambiguationEventData,
+  DisambiguationOption,
+  ExecutionMode,
+} from '../types/orchestrator';
 
 interface DisambiguationCardProps {
   disambiguation: DisambiguationEventData;
   onSelect: (option: DisambiguationOption) => void;
   isActive: boolean;
   theme: Theme;
+  /** Drives accent color — pink for orchestrate, blue for copilot. */
+  executionMode?: ExecutionMode;
 }
 
 const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
@@ -25,7 +31,12 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
   onSelect,
   isActive,
   theme,
+  executionMode,
 }) => {
+  const accent = (executionMode === 'copilot'
+    ? theme.palette.info
+    : theme.palette.primary
+  ).main;
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
@@ -117,14 +128,14 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
                     ? `1px solid ${theme.palette.divider}`
                     : 'none',
                 background: isSelected
-                  ? alpha(theme.palette.primary.main, 0.06)
+                  ? alpha(accent, 0.06)
                   : 'transparent',
                 opacity: isDimmed ? 0.35 : 1,
                 transition: 'all 0.2s ease',
                 '&:hover': isActive && !submitted
                   ? {
                       background: isSelected
-                        ? alpha(theme.palette.primary.main, 0.08)
+                        ? alpha(accent, 0.08)
                         : alpha(theme.palette.action.hover, 0.04),
                     }
                   : {},
@@ -144,7 +155,7 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
                   flexShrink: 0,
                   transition: 'all 0.2s ease',
                   background: isSelected
-                    ? theme.palette.primary.main
+                    ? accent
                     : alpha(theme.palette.text.primary, 0.06),
                   color: isSelected
                     ? '#fff'

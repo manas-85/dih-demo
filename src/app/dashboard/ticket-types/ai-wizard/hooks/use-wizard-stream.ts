@@ -2,8 +2,14 @@
 
 import { useState, useRef, useCallback } from 'react';
 import type { WizardMsg, ActionButton } from '../utils/wizard-data';
-import type { PerformingAction } from '../components/wizard-context-panel';
 import { runWizardStep, runUserResponse, runConfirmCreateResponse, runEditCreateResponse, type WizardStreamEvent } from '../utils/wizard-stream';
+
+type ActionType = 'create' | 'update' | 'delete' | 'read';
+interface PerformingAction {
+  type: ActionType;
+  target: string;
+  detail?: string;
+}
 
 // ---------------------------------------------------------------------------
 // Types
