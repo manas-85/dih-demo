@@ -108,27 +108,29 @@ export interface PlanHistoryItem extends TodoItem {
 
 /**
  * Apply the HTML-reference merge rules to a new `todo_update`:
- *   - empty array → backend "plan cleared"; drop non-completed from history
- *   - non-empty → merge incoming (minus failed/cancelled), dedup by id
+ *   - empty array → backend "plan cleared"; keep terminal-state items
+ *     (completed + failed) so the user retains a record of what ran.
+ *   - non-empty → merge incoming (minus cancelled), dedup by id. Failed
+ *     items are kept so they surface in red in the tracker.
  */
 export function mergePlanHistory(
   incoming: TodoItem[],
   prev: PlanHistoryItem[],
 ): PlanHistoryItem[] {
   if (incoming.length === 0) {
-    return prev.filter((t) => t.status === 'completed');
+    return prev.filter((t) => t.status === 'completed' || t.status === 'failed');
   }
 
-  const completedHistory = prev.filter((t) => t.status === 'completed');
-  const incomingLive = incoming.filter(
-    (t) => t.status !== 'cancelled' && t.status !== 'failed',
+  const terminalHistory = prev.filter(
+    (t) => t.status === 'completed' || t.status === 'failed',
   );
-  const completedIds = new Set(completedHistory.map((c) => c.id));
+  const incomingLive = incoming.filter((t) => t.status !== 'cancelled');
+  const terminalIds = new Set(terminalHistory.map((c) => c.id));
   const newItems = incomingLive
-    .filter((t) => !completedIds.has(t.id))
+    .filter((t) => !terminalIds.has(t.id))
     .map<PlanHistoryItem>((t) => ({ ...t, stageId: getStageForItem(t) }));
 
-  return [...completedHistory, ...newItems];
+  return [...terminalHistory, ...newItems];
 }
 
 /** Resolve a todo's owning stage (parent or child) from its tool / rule_type. */

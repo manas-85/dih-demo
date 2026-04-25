@@ -312,13 +312,16 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
               <Box>
                 {stageItems.map((item, itemIdx) => {
                   const itemDone = item.status === 'completed';
+                  const itemFailed = item.status === 'failed';
                   const itemActive =
                     item.status === 'pending' || item.status === 'in_progress';
-                  const color = itemDone
-                    ? theme.palette.success.main
-                    : itemActive
-                      ? theme.palette.primary.main
-                      : theme.palette.text.disabled;
+                  const color = itemFailed
+                    ? theme.palette.error.main
+                    : itemDone
+                      ? theme.palette.success.main
+                      : itemActive
+                        ? theme.palette.primary.main
+                        : theme.palette.text.disabled;
                   const isLastOfLastStage =
                     i === steps.length - 1 && itemIdx === stageItems.length - 1;
                   const isLastItem = itemIdx === stageItems.length - 1;
@@ -372,12 +375,14 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                           sx={{
                             fontSize: 12,
                             lineHeight: 1.4,
-                            fontWeight: itemActive ? 500 : 400,
-                            color: itemDone
-                              ? theme.palette.success.main
-                              : itemActive
-                                ? theme.palette.primary.main
-                                : theme.palette.text.secondary,
+                            fontWeight: itemFailed || itemActive ? 500 : 400,
+                            color: itemFailed
+                              ? theme.palette.error.main
+                              : itemDone
+                                ? theme.palette.success.main
+                                : itemActive
+                                  ? theme.palette.primary.main
+                                  : theme.palette.text.secondary,
                             wordBreak: 'break-word',
                           }}
                         >
@@ -543,13 +548,16 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                         <Box>
                           {subItems.map((item, itemIdx) => {
                             const itemDone = item.status === 'completed';
+                            const itemFailed = item.status === 'failed';
                             const itemActive =
                               item.status === 'pending' || item.status === 'in_progress';
-                            const color = itemDone
-                              ? theme.palette.success.main
-                              : itemActive
-                                ? theme.palette.primary.main
-                                : theme.palette.text.disabled;
+                            const color = itemFailed
+                              ? theme.palette.error.main
+                              : itemDone
+                                ? theme.palette.success.main
+                                : itemActive
+                                  ? theme.palette.primary.main
+                                  : theme.palette.text.disabled;
                             const isLastSubItem = itemIdx === subItems.length - 1;
                             // Bottom line continues unless we're the last sub-item
                             // of the last sub-step of the last stage.
@@ -605,12 +613,14 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                                     sx={{
                                       fontSize: 11,
                                       lineHeight: 1.4,
-                                      fontWeight: itemActive ? 500 : 400,
-                                      color: itemDone
-                                        ? theme.palette.success.main
-                                        : itemActive
-                                          ? theme.palette.primary.main
-                                          : theme.palette.text.secondary,
+                                      fontWeight: itemFailed || itemActive ? 500 : 400,
+                                      color: itemFailed
+                                        ? theme.palette.error.main
+                                        : itemDone
+                                          ? theme.palette.success.main
+                                          : itemActive
+                                            ? theme.palette.primary.main
+                                            : theme.palette.text.secondary,
                                       wordBreak: 'break-word',
                                     }}
                                   >
