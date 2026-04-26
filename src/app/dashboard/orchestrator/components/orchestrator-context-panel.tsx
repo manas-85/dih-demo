@@ -356,7 +356,7 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
             )}
           </Box>
           {/* Caller-supplied content (e.g. wizard step tracker). Rendered above
-              the live plan so domain UI sits with its own context. */}
+              the live plan so that domain UI sits with its own context. */}
           {extraContent && (
             <Box sx={{ mb: !hideTodoSection && todos.length > 0 ? 3 : 0 }}>
               {extraContentTitle && (
