@@ -19,6 +19,7 @@ import { RouterLink } from '@/components/router-link';
 import { paths } from '@/paths';
 import type { ChangeEvent } from 'react';
 import { WorkFlowTabs } from './tickets-tabs/workflowTabs';
+import { Conditions } from './tickets-tabs/Conditions';
 import { TemplateFieldsMulti } from './tickets-tabs/templateFieldsMulti';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { formConfigurationsApi } from '@/app/api/ticket-types/forms';
@@ -108,9 +109,7 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
       if (isMounted()) setFormConfigurations(configurations);
     } catch (error) {
       if (isMounted()) {
-        setFormConfigurationsError(
-          error instanceof Error ? error.message : 'Failed to fetch form configurations'
-        );
+        setFormConfigurationsError(error instanceof Error ? error.message : 'Failed to fetch form configurations');
       }
     } finally {
       if (isMounted()) setIsLoadingFormConfigurations(false);
@@ -282,6 +281,8 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
                   onSaveSuccess={fetchFormConfigurations}
                 />
               );
+            case 'conditions': // Conditions
+              return <Conditions key='workflow' ticketTypeId={ticketTypeId} />;
             case 'workflow': // Workflow
               return <WorkFlowTabs key='workflow' ticketTypeId={ticketTypeId} />;
             case 'rules': // Rules

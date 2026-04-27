@@ -59,6 +59,52 @@ class AccessControlApi {
   }
 
   /**
+   * Get all form rules (types 7, 8, 9) for a ticket type in a single call
+   * @param {string} ticketTypeId
+   * @param {boolean} isActive
+   * @param {string} formId - Optional form configuration ID to filter rules
+   * @returns {Promise<TicketTypeRuleWithVersions[]>}
+   */
+  async getFormRules(ticketTypeId: string, isActive: boolean = true, signal?: AbortSignal, formId?: string): Promise<TicketTypeRuleWithVersions[]> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Getting form rules (types 7, 8, 9)...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const queryParams: { Key: string; Value: string | number | boolean | null }[] = [
+          { Key: 'isActive', Value: isActive },
+        ];
+        if (formId) {
+          queryParams.push({ Key: 'formId', Value: formId });
+        }
+
+        const apiURL = createMultiOptionAPIStringNoMethodName(
+          environmentPassing,
+          `tickets/types/${ticketTypeId}/rules/form-rules`,
+          apiVersion,
+          'GET',
+          queryParams
+        );
+
+        const data = await handleApiCall<TicketTypeRuleWithVersions[]>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+            signal,
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
    * Create a new ticket rule
    * @param {string} ticketTypeId
    * @param {CreateTicketTypeRuleRequest} request
@@ -243,6 +289,81 @@ class AccessControlApi {
       }
     });
   }
+
+  /**
+   * Get published form fields available for rule creation
+   * @param {string} ticketTypeId
+   * @param {string} formId
+   * @returns {Promise<RuleFormField[]>}
+   */
+  async getPublishedFormFields(ticketTypeId: string, formId: string, signal?: AbortSignal): Promise<RuleFormField[]> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Getting published form fields for rules...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const queryParams = [{ Key: 'formId', Value: formId }];
+
+        const apiURL = createMultiOptionAPIStringNoMethodName(
+          environmentPassing,
+          `tickets/types/${ticketTypeId}/forms/published/fields`,
+          apiVersion,
+          'GET',
+          queryParams
+        );
+
+        const data = await handleApiCall<{ fields: RuleFormField[] } | RuleFormField[]>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+            signal,
+          })
+        );
+
+        // Handle both wrapped and unwrapped response shapes
+        const fields = Array.isArray(data) ? data : Array.isArray(data?.fields) ? data.fields : [];
+        resolve(fields);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+}
+
+/** Dropdown value option */
+export interface DropdownValue {
+  id: string;
+  value: string;
+  displayText: string;
+  sortOrder: number;
+}
+
+/** Dropdown group with values */
+export interface DropdownGroup {
+  id: string;
+  groupName: string;
+  values: DropdownValue[];
+}
+
+/** Form field available for rules (from published fields endpoint) */
+export interface RuleFormField {
+  id: string;
+  formId: string;
+  formName: string;
+  sectionId: string;
+  sectionName: string;
+  fieldName: string;
+  displayName: string;
+  inputTypeGroup: string;
+  dataTypeId: number | null;
+  dataTypeName: string | null;
+  requirementLevel: string;
+  sortOrder: number;
+  dropdownGroupId?: string;
+  dropdownGroup?: DropdownGroup | null;
 }
 
 export const accessControlApi = new AccessControlApi();
