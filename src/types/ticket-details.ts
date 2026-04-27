@@ -88,7 +88,13 @@ export interface FormSection {
   isRepeatable: boolean;
   sortOrder: number;
   instances: FormSectionInstance[];
-
+  isReadOnly: boolean;
+  isHidden: boolean;
+  isSystemDefined: boolean;
+  isRequired: boolean;
+  isNotApplicable: boolean;
+  isCustom: boolean;
+  isOptional: boolean;
   sectionAction?: null | string;
 }
 

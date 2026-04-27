@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   Box,
   Typography,
   IconButton,
   InputBase,
   Stack,
-  Chip,
+  CircularProgress,
   alpha,
   type Theme,
 } from '@mui/material';
@@ -17,80 +17,51 @@ import {
   faTrash,
   faXmark,
   faMagnifyingGlass,
-  faEllipsis,
+  faCheck,
 } from '@fortawesome/pro-regular-svg-icons';
 import { faClockRotateLeft } from '@fortawesome/pro-light-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
+import type { ChatHistorySessionSummary } from '@/app/api/orchestrator';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-interface HistorySession {
-  id: string;
-  title: string;
-  age: string;
-}
-
 interface RecentConversationsPanelProps {
   open: boolean;
   theme: Theme;
-  historySessions: HistorySession[];
+  sessions: ChatHistorySessionSummary[];
+  activeThreadId: string | null;
+  isLoading?: boolean;
+  isOpeningThreadId?: string | null;
+  error?: Error | null;
   onClose: () => void;
-  onDeleteSession: (id: string) => void;
-  onSessionClick: (sessionId: string) => void;
+  onRefresh?: () => void;
+  onDeleteSession: (threadId: string) => void;
+  onRenameSession: (threadId: string, title: string) => Promise<void> | void;
+  onSessionClick: (threadId: string) => void;
 }
-
-// ---------------------------------------------------------------------------
-// Static data
-// ---------------------------------------------------------------------------
-
-const FILTERS = ['All', 'Tickets', 'Assets', 'Locations'] as const;
-
-type FilterType = (typeof FILTERS)[number];
-
-/** Keywords per filter to match against session titles. */
-const FILTER_KEYWORDS: Record<FilterType, string[]> = {
-  All: [],
-  Tickets: ['ticket', 'emergency'],
-  Assets: ['asset', 'create', 'field', 'digital media'],
-  Locations: ['location', 'browse', 'anaheim', 'distribution'],
-
-};
-
-interface ActivityCard {
-  id: string;
-  status: string;
-  statusColor: string;
-  title: string;
-  description: string;
-}
-
-const ACTIVITY_CARDS: ActivityCard[] = [
-  {
-    id: 'a1',
-    status: 'Processing',
-    statusColor: '#22C55E',
-    title: 'Ticket resolution pipeline',
-    description: 'Auto-routing 3 new emergency tickets to field technicians.',
-  },
-  {
-    id: 'a2',
-    status: 'Analyzing',
-    statusColor: '#8B5CF6',
-    title: 'Cross-referencing asset records',
-    description: 'Finding duplicate entries across 12 warehouse locations.',
-  },
-  {
-    id: 'a3',
-    status: 'Ready to review',
-    statusColor: '#F59E0B',
-    title: 'Generated maintenance schedule Q2',
-    description: 'Extracted overdue tasks and proposed new rotation plan.',
-  },
-];
 
 const PANEL_WIDTH = 400;
+
+function relativeAge(iso: string): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return '';
+  const diff = Date.now() - then;
+  const s = Math.floor(diff / 1000);
+  if (s < 60) return 'just now';
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  if (d < 7) return `${d}d ago`;
+  const w = Math.floor(d / 7);
+  if (w < 5) return `${w}w ago`;
+  const mo = Math.floor(d / 30);
+  if (mo < 12) return `${mo}mo ago`;
+  return `${Math.floor(d / 365)}y ago`;
+}
 
 // ---------------------------------------------------------------------------
 // Component
@@ -99,34 +70,55 @@ const PANEL_WIDTH = 400;
 const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
   open,
   theme,
-  historySessions,
+  sessions,
+  activeThreadId,
+  isLoading = false,
+  isOpeningThreadId = null,
+  error = null,
   onClose,
   onDeleteSession,
+  onRenameSession,
   onSessionClick,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeFilter, setActiveFilter] = useState<FilterType>('All');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState('');
+  const [savingId, setSavingId] = useState<string | null>(null);
 
   const filteredSessions = useMemo(() => {
-    let result = historySessions;
+    if (!searchQuery.trim()) return sessions;
+    const q = searchQuery.toLowerCase();
+    return sessions.filter((s) => (s.title ?? '').toLowerCase().includes(q));
+  }, [searchQuery, sessions]);
 
-    // Keyword filter
-    if (activeFilter !== 'All') {
-      const keywords = FILTER_KEYWORDS[activeFilter];
-      result = result.filter((s) => {
-        const t = s.title.toLowerCase();
-        return keywords.some((k) => t.includes(k));
-      });
-    }
+  const startEdit = useCallback((s: ChatHistorySessionSummary) => {
+    setEditingId(s.thread_id);
+    setEditValue(s.title ?? '');
+  }, []);
 
-    // Search filter
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter((s) => s.title.toLowerCase().includes(q));
-    }
+  const cancelEdit = useCallback(() => {
+    setEditingId(null);
+    setEditValue('');
+  }, []);
 
-    return result;
-  }, [searchQuery, activeFilter, historySessions]);
+  const commitEdit = useCallback(
+    async (threadId: string) => {
+      const title = editValue.trim();
+      if (!title || title.length > 120) {
+        cancelEdit();
+        return;
+      }
+      try {
+        setSavingId(threadId);
+        await onRenameSession(threadId, title);
+        setEditingId(null);
+        setEditValue('');
+      } finally {
+        setSavingId(null);
+      }
+    },
+    [editValue, onRenameSession, cancelEdit],
+  );
 
   const isDark = theme.palette.mode === 'dark';
 
@@ -175,40 +167,8 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
           </IconButton>
         </Stack>
 
-        {/* Filters */}
-        <Stack direction="row" gap={0.75} sx={{ px: 2.5, pb: 1.5, flexWrap: 'wrap' }}>
-          {FILTERS.map((f) => {
-            const isActive = activeFilter === f;
-            return (
-              <Chip
-                key={f}
-                label={f}
-                size="small"
-                onClick={() => setActiveFilter(f)}
-                sx={{
-                  height: 28,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  border: '1px solid',
-                  borderColor: isActive ? 'primary.main' : 'divider',
-                  background: isActive
-                    ? alpha(theme.palette.primary.main, 0.12)
-                    : 'transparent',
-                  color: isActive ? 'primary.main' : 'text.secondary',
-                  '&:hover': {
-                    background: isActive
-                      ? alpha(theme.palette.primary.main, 0.18)
-                      : alpha(theme.palette.text.primary, 0.04),
-                  },
-                }}
-              />
-            );
-          })}
-        </Stack>
-
         {/* Search */}
-        <Box sx={{ px: 2.5, pb: 1.5 }}>
+        <Box sx={{ px: 2.5, pb: 1.5, pt: 0.5 }}>
           <Box
             sx={{
               display: 'flex',
@@ -254,9 +214,21 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
             '&::-webkit-scrollbar-track': { background: 'transparent' },
           }}
         >
-          {/* Session list */}
           <Box sx={{ px: 1.5 }}>
-            {filteredSessions.length === 0 ? (
+            {isLoading && sessions.length === 0 ? (
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}>
+                <CircularProgress size={22} />
+              </Box>
+            ) : error ? (
+              <Box sx={{ py: 5, textAlign: 'center' }}>
+                <Typography variant="body2" sx={{ color: 'error.main', fontSize: 13 }}>
+                  Failed to load history
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: 12 }}>
+                  {error.message}
+                </Typography>
+              </Box>
+            ) : filteredSessions.length === 0 ? (
               <Box
                 sx={{
                   display: 'flex',
@@ -274,185 +246,195 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
                   variant="body2"
                   sx={{ color: 'text.secondary', fontWeight: 500, fontSize: 13, textAlign: 'center' }}
                 >
-                  {searchQuery.trim() || activeFilter !== 'All'
-                    ? 'No matching conversations'
-                    : 'No conversation history'}
+                  {searchQuery.trim() ? 'No matching conversations' : 'No conversation history'}
                 </Typography>
               </Box>
             ) : (
               <Stack gap={0.25}>
-                {filteredSessions.map((session, index) => (
-                  <Box
-                    key={session.id}
-                    onClick={() => onSessionClick(session.id)}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: 1.5,
-                      px: 1.5,
-                      py: 1.25,
-                      borderRadius: 2,
-                      cursor: 'pointer',
-                      transition: 'background 0.15s',
-                      '&:hover': {
-                        background: alpha(theme.palette.primary.main, 0.06),
-                      },
-                      '&:hover .session-actions': { opacity: 1 },
-                    }}
-                  >
-                    {/* Number */}
-                    {/* <Typography
+                {filteredSessions.map((session) => {
+                  const isEditing = editingId === session.thread_id;
+                  const isActive = activeThreadId === session.thread_id;
+                  const isOpening = isOpeningThreadId === session.thread_id;
+                  const displayTitle = session.title ?? 'New conversation';
+
+                  return (
+                    <Box
+                      key={session.thread_id}
+                      onClick={() => {
+                        if (isEditing || isOpening) return;
+                        onSessionClick(session.thread_id);
+                      }}
                       sx={{
-                        fontSize: 12,
-                        fontWeight: 600,
-                        color: 'text.disabled',
-                        minWidth: 18,
-                        pt: 0.25,
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 1.5,
+                        px: 1.5,
+                        py: 1.25,
+                        borderRadius: 2,
+                        cursor: isEditing ? 'default' : 'pointer',
+                        background: isActive
+                          ? alpha(theme.palette.primary.main, 0.1)
+                          : 'transparent',
+                        transition: 'background 0.15s',
+                        '&:hover': {
+                          background: isActive
+                            ? alpha(theme.palette.primary.main, 0.14)
+                            : alpha(theme.palette.primary.main, 0.06),
+                        },
+                        '&:hover .session-actions': { opacity: 1 },
                       }}
                     >
-                      {index + 1}.
-                    </Typography> */}
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        {isEditing ? (
+                          <InputBase
+                            fullWidth
+                            autoFocus
+                            value={editValue}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => setEditValue(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                void commitEdit(session.thread_id);
+                              } else if (e.key === 'Escape') {
+                                e.preventDefault();
+                                cancelEdit();
+                              }
+                            }}
+                            inputProps={{ maxLength: 120 }}
+                            sx={{
+                              fontSize: 14,
+                              fontWeight: 500,
+                              px: 1,
+                              py: 0.25,
+                              borderRadius: 1,
+                              border: `1px solid ${theme.palette.primary.main}`,
+                              background: theme.palette.background.paper,
+                            }}
+                          />
+                        ) : (
+                          <Typography
+                            variant="body2"
+                            sx={{
+                              fontSize: 14,
+                              fontWeight: 500,
+                              color: session.title ? 'text.primary' : 'text.disabled',
+                              lineHeight: 1.3,
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                              fontStyle: session.title ? 'normal' : 'italic',
+                            }}
+                          >
+                            {displayTitle}
+                          </Typography>
+                        )}
+                        <Typography
+                          variant="caption"
+                          sx={{ fontSize: 12, color: 'text.disabled', mt: 0.25, display: 'block' }}
+                        >
+                          {relativeAge(session.updated_at)}
+                          {session.turn_count > 0 && ` · ${session.turn_count} turn${session.turn_count === 1 ? '' : 's'}`}
+                        </Typography>
+                      </Box>
 
-                    {/* Content */}
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography
-                        variant="body2"
+                      <Stack
+                        direction="row"
+                        gap={0.25}
+                        className="session-actions"
                         sx={{
-                          fontSize: 14,
-                          fontWeight: 500,
-                          color: 'text.primary',
-                          lineHeight: 1,
-                          display: '-webkit-box',
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: 'vertical',
-                          overflow: 'hidden',
+                          opacity: isEditing || isActive ? 1 : 0,
+                          transition: 'opacity 0.15s',
+                          flexShrink: 0,
+                          pt: 0.25,
                         }}
                       >
-                        {session.title}
-                      </Typography>
-                      <Typography
-                        variant="caption"
-                        sx={{ fontSize: 12, color: 'text.disabled', mt: 0.25, display: 'block' }}
-                      >
-                        {session.age} ago
-                      </Typography>
+                        {isOpening ? (
+                          <Box sx={{ px: 0.75, pt: 0.5 }}>
+                            <CircularProgress size={14} />
+                          </Box>
+                        ) : isEditing ? (
+                          <>
+                            <IconButton
+                              size="small"
+                              disabled={savingId === session.thread_id}
+                              onClick={(e: React.MouseEvent) => {
+                                e.stopPropagation();
+                                void commitEdit(session.thread_id);
+                              }}
+                              sx={{
+                                p: 0.5,
+                                color: 'success.main',
+                                '&:hover': { background: alpha(theme.palette.success.main, 0.08) },
+                              }}
+                            >
+                              {savingId === session.thread_id ? (
+                                <CircularProgress size={14} />
+                              ) : (
+                                <FontAwesomeIcon icon={faCheck as IconProp} style={{ fontSize: 14 }} />
+                              )}
+                            </IconButton>
+                            <IconButton
+                              size="small"
+                              onClick={(e: React.MouseEvent) => {
+                                e.stopPropagation();
+                                cancelEdit();
+                              }}
+                              sx={{
+                                p: 0.5,
+                                color: 'text.secondary',
+                                '&:hover': { background: alpha(theme.palette.text.primary, 0.06) },
+                              }}
+                            >
+                              <FontAwesomeIcon icon={faXmark as IconProp} style={{ fontSize: 14 }} />
+                            </IconButton>
+                          </>
+                        ) : (
+                          <>
+                            <IconButton
+                              size="small"
+                              onClick={(e: React.MouseEvent) => {
+                                e.stopPropagation();
+                                startEdit(session);
+                              }}
+                              sx={{
+                                p: 0.5,
+                                color: 'text.secondary',
+                                '&:hover': {
+                                  color: 'info.main',
+                                  background: alpha(theme.palette.primary.main, 0.08),
+                                },
+                              }}
+                            >
+                              <FontAwesomeIcon icon={faPencil as IconProp} style={{ fontSize: 14 }} />
+                            </IconButton>
+                            <IconButton
+                              size="small"
+                              onClick={(e: React.MouseEvent) => {
+                                e.stopPropagation();
+                                onDeleteSession(session.thread_id);
+                              }}
+                              sx={{
+                                p: 0.5,
+                                color: 'text.secondary',
+                                '&:hover': {
+                                  color: 'error.main',
+                                  background: alpha(theme.palette.error.main, 0.08),
+                                },
+                              }}
+                            >
+                              <FontAwesomeIcon icon={faTrash as IconProp} style={{ fontSize: 14 }} />
+                            </IconButton>
+                          </>
+                        )}
+                      </Stack>
                     </Box>
-
-                    {/* Actions */}
-                    <Stack
-                      direction="row"
-                      gap={0.25}
-                      className="session-actions"
-                      sx={{ opacity: 0, transition: 'opacity 0.15s', flexShrink: 0, pt: 0.25 }}
-                    >
-                      <IconButton
-                        size="small"
-                        onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                        sx={{
-                          p: 0.5,
-                          color: 'text.secondary',
-                          '&:hover': {
-                            color: 'info.main',
-                            background: alpha(theme.palette.primary.main, 0.08),
-                          },
-                        }}
-                      >
-                        <FontAwesomeIcon icon={faPencil as IconProp} style={{ fontSize: 14 }} />
-                      </IconButton>
-                      <IconButton
-                        size="small"
-                        onClick={(e: React.MouseEvent) => {
-                          e.stopPropagation();
-                          onDeleteSession(session.id);
-                        }}
-                        sx={{
-                          p: 0.5,
-                          color: 'text.secondary',
-                          '&:hover': {
-                            color: 'error.main',
-                            background: alpha(theme.palette.error.main, 0.08),
-                          },
-                        }}
-                      >
-                        <FontAwesomeIcon icon={faTrash as IconProp} style={{ fontSize: 14 }} />
-                      </IconButton>
-                    </Stack>
-                  </Box>
-                ))}
+                  );
+                })}
               </Stack>
             )}
           </Box>
-
-          {/* Activity cards */}
-          {/* <Box sx={{ px: 2.5, pt: 2, pb: 2 }}>
-            <Typography
-              variant="caption"
-              sx={{
-                fontSize: 12,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: 0.8,
-                color: 'text.disabled',
-                mb: 1.25,
-                display: 'block',
-              }}
-            >
-              Activity
-            </Typography>
-            <Stack gap={1.25}>
-              {ACTIVITY_CARDS.map((card) => (
-                <Box
-                  key={card.id}
-                  sx={{
-                    p: 2,
-                    borderRadius: 2.5,
-                    border: `1px solid ${theme.palette.divider}`,
-                    background: isDark
-                      ? alpha(theme.palette.background.default, 0.4)
-                      : theme.palette.background.paper,
-                    transition: 'border-color 0.2s, box-shadow 0.2s',
-                    '&:hover': {
-                      borderColor: alpha(card.statusColor, 0.4),
-                      boxShadow: `0 0 0 1px ${alpha(card.statusColor, 0.08)}`,
-                    },
-                  }}
-                >
-                  <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
-                    <Chip
-                      label={card.status}
-                      size="small"
-                      sx={{
-                        height: 22,
-                        fontSize: 12,
-                        fontWeight: 700,
-                        background: alpha(card.statusColor, 0.15),
-                        color: card.statusColor,
-                        borderRadius: 1,
-                      }}
-                    />
-                    <IconButton
-                      size="small"
-                      sx={{ p: 0.25, color: 'text.disabled', '&:hover': { color: 'text.secondary' } }}
-                    >
-                      <FontAwesomeIcon icon={faEllipsis as IconProp} style={{ fontSize: 14 }} />
-                    </IconButton>
-                  </Stack>
-                  <Typography
-                    variant="body2"
-                    sx={{ fontSize: 13, fontWeight: 600, color: 'text.primary', mb: 0.5 }}
-                  >
-                    {card.title}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.5 }}
-                  >
-                    {card.description}
-                  </Typography>
-                </Box>
-              ))}
-            </Stack>
-          </Box> */}
         </Box>
 
         {/* Footer count */}

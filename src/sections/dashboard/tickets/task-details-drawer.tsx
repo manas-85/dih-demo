@@ -1080,7 +1080,6 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
     handleImageIconClick,
   ]);
 
-  const maxSubtitleLength = 60;
   const defaultContent = {
     title: 'Section',
     subTitle: 'Field',
@@ -1098,19 +1097,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
         title={content.title}
         subTitleVariant='subtitle2'
         subTitleColor='text.secondary'
-        subTitle={
-          content.subTitle && content.subTitle.length > maxSubtitleLength ? (
-            <Tooltip title={content.subTitle}>
-              <Typography noWrap variant='subtitle2' color='text.secondary'>
-                {`${content.subTitle.substring(0, maxSubtitleLength)}...`}
-              </Typography>
-            </Tooltip>
-          ) : (
-            <Typography variant='subtitle2' color='text.secondary'>
-              {content.subTitle}
-            </Typography>
-          )
-        }
+        subTitle={content.subTitle}
         contentPadding={0}
         drawerWidth={800}
         actionButton={

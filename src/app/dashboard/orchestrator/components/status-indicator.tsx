@@ -7,7 +7,7 @@ import {
   CircularProgress,
   type Theme,
 } from '@mui/material';
-import type { StatusEventData } from '../types/orchestrator';
+import type { ExecutionMode, StatusEventData } from '../types/orchestrator';
 
 const STATE_LABELS: Record<string, string> = {
   calling_tool: 'Calling tool',
@@ -19,17 +19,23 @@ const STATE_LABELS: Record<string, string> = {
 interface StatusIndicatorProps {
   status: StatusEventData;
   theme: Theme;
+  /** Drives spinner color — pink for orchestrate, blue for copilot. */
+  executionMode?: ExecutionMode;
 }
 
-const StatusIndicator: React.FC<StatusIndicatorProps> = ({ status, theme }) => {
+const StatusIndicator: React.FC<StatusIndicatorProps> = ({ status, theme, executionMode }) => {
   const label = STATE_LABELS[status.state] || status.state;
+  const accent = (executionMode === 'copilot'
+    ? theme.palette.info
+    : theme.palette.primary
+  ).main;
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 0.75 }}>
       <CircularProgress
         size={14}
         thickness={5}
-        sx={{ color: theme.palette.primary.main }}
+        sx={{ color: accent }}
       />
       <Typography
         variant="body2"

@@ -274,6 +274,7 @@ const NotificationListItem: FC<NotificationListItemProps> = memo(function Notifi
         </Avatar>
       </ListItemAvatar>
       <ListItemText
+        disableTypography
         primary={
           <Box
             sx={{

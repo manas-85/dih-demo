@@ -18,8 +18,13 @@ import ToolCallCard from './tool-call-card';
 import StatusIndicator from './status-indicator';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
+import { faRobot } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import type { ChatMessage, DisambiguationOption } from '../types/orchestrator';
+import type {
+  ChatMessage,
+  DisambiguationOption,
+  ExecutionMode,
+} from '../types/orchestrator';
 
 /** Blinking cursor shown while assistant tokens stream in. */
 const StreamingCursor = ({ color }: { color: string }) => (
@@ -54,6 +59,8 @@ interface AssistantBubbleProps {
   isDisambiguationActive: boolean;
   /** Optional content rendered inside the response bubble card, after text and before thinking. */
   inlineExtra?: React.ReactNode;
+  /** Drives the avatar bubble color/icon — pink for orchestrate, blue for copilot. */
+  executionMode?: ExecutionMode;
 }
 
 const AssistantBubble: React.FC<AssistantBubbleProps> = ({
@@ -67,7 +74,12 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   isConfirmationActive,
   isDisambiguationActive,
   inlineExtra,
+  executionMode,
 }) => {
+  const isOrchestrate = executionMode !== 'copilot';
+  const avatarPalette = isOrchestrate
+    ? theme.palette.primary
+    : theme.palette.info;
   const hasContent = message.content.length > 0;
   const hasThinking = !!message.thinking;
   // Thinking is "live" only while streaming AND no text content has arrived yet
@@ -85,7 +97,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
 
   return (
     <Box sx={{ display: 'flex', mb: 2.5, gap: 1.25 }}>
-      {/* Avatar */}
+      {/* Avatar — switches color (and icon) with the execution mode. */}
       <Box
         sx={{
           width: 32,
@@ -96,24 +108,38 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: alpha(theme.palette.primary.main, 0.2),
-          color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
+          lineHeight: 0,
+          background: alpha(avatarPalette.main, 0.2),
+          color: theme.palette.mode === 'dark' ? '#fff' : avatarPalette.main,
+          transition: 'background 0.2s ease, color 0.2s ease',
           '@keyframes spin360': {
             '0%': { transform: 'rotate(0deg)' },
             '100%': { transform: 'rotate(360deg)' },
           },
+          '& > svg': {
+            display: 'block',
+            width: 16,
+            height: 16,
+          },
         }}
       >
         <FontAwesomeIcon
-          icon={faConnectdevelop as IconProp}
-          style={{ fontSize: 18, animation: 'spin360 5s linear infinite' }}
+          icon={(isOrchestrate ? faConnectdevelop : faRobot) as IconProp}
+          style={{
+            fontSize: 16,
+            animation: isOrchestrate ? 'spin360 5s linear infinite' : undefined,
+          }}
         />
       </Box>
 
       <Box sx={{ maxWidth: '85%', minWidth: 0, flex: 1 }}>
         {/* Progress card first */}
         {hasProgress && (
-          <ProgressCard progress={message.progress!} theme={theme} />
+          <ProgressCard
+            progress={message.progress!}
+            theme={theme}
+            executionMode={executionMode}
+          />
         )}
 
         {/* Response bubble — thinking + text + tool calls all inside */}
@@ -144,7 +170,12 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
 
             {/* Thinking (collapsible, under text, above tool calls) */}
             {hasThinking && (
-              <ThinkingIndicator content={message.thinking!} theme={theme} isLive={isThinkingLive} />
+              <ThinkingIndicator
+                content={message.thinking!}
+                theme={theme}
+                isLive={isThinkingLive}
+                executionMode={executionMode}
+              />
             )}
 
             {/* Tool calls (collapsible, under thinking — hidden while thinking is live) */}
@@ -153,6 +184,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                 toolCalls={message.toolCalls!}
                 toolResults={message.toolResults || []}
                 theme={theme}
+                executionMode={executionMode}
               />
             )}
           </Box>
@@ -183,14 +215,23 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
         {/* Status indicator (agent state) */}
         {hasStatus && (
           <Box sx={{ mt: hasContent || hasProgress || hasToolCalls ? 1 : 0 }}>
-            <StatusIndicator status={message.status!} theme={theme} />
+            <StatusIndicator
+              status={message.status!}
+              theme={theme}
+              executionMode={executionMode}
+            />
           </Box>
         )}
 
         {/* Initial loading state */}
         {!hasContent && !hasThinking && !hasStatus && !hasProgress && !hasToolCalls && message.isStreaming && (
           <Box sx={{ mt: 0.25 }}>
-            <ThinkingIndicator content="Processing..." theme={theme} isLive />
+            <ThinkingIndicator
+              content="Processing..."
+              theme={theme}
+              isLive
+              executionMode={executionMode}
+            />
           </Box>
         )}
 
@@ -208,6 +249,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             isActive={isConfirmationActive}
             theme={theme}
             expiresAt={message.confirmationExpiresAt}
+            executionMode={executionMode}
           />
         )}
 
@@ -223,6 +265,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             onSelect={onDisambiguationSelect}
             isActive={isDisambiguationActive}
             theme={theme}
+            executionMode={executionMode}
           />
         )}
 
