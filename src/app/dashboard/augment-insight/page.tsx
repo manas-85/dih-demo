@@ -145,7 +145,6 @@ const Page = () => {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${jwtToken}`,
         },
-        credentials: 'include',
         body: JSON.stringify(requestBody),
         signal: controller.signal,
       });

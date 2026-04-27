@@ -1,43 +1,45 @@
 import { useState, useEffect } from 'react';
-import { augmentAiApi } from 'src/app/api/augment-ai';
-import type { SessionData } from '../types/augment-ai';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 
 export function useAugmentAuth() {
   const [isAuthenticating, setIsAuthenticating] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const token = useAuthStore((s) => s.token);
 
   useEffect(() => {
-    const checkAndEstablishSession = async () => {
-      try {
-        const authStore = localStorage.getItem('auth-store');
-        const jwtToken = JSON.parse(authStore || '{}').state?.token;
+    let cancelled = false;
+    const start = Date.now();
+    const timeoutMs = 8000;
 
-        if (jwtToken) {
+    const tick = () => {
+      if (cancelled) return;
+
+      const hydrated = (useAuthStore as any).persist?.hasHydrated?.() === true;
+      if (!hydrated) {
+        if (Date.now() - start > timeoutMs) {
+          setAuthError('Authentication state failed to load. Please refresh the page.');
+          setIsAuthenticating(false);
+          return;
         }
-
-        let sessionData: SessionData = { authenticated: false };
-        try {
-          sessionData = await augmentAiApi.checkSession();
-        } catch (sessionError) { }
-
-        if (!sessionData || !sessionData.authenticated) {
-          if (!jwtToken) {
-            throw new Error('No authentication token found. Please log in again.');
-          }
-
-          const oauthResponse = await augmentAiApi.authTokenLogin({ token: jwtToken });
-        }
-
-        setIsAuthenticating(false);
-        setAuthError(null);
-      } catch (error) {
-        setAuthError(error instanceof Error ? error.message : 'Authentication failed');
-        setIsAuthenticating(false);
+        requestAnimationFrame(tick);
+        return;
       }
+
+      if (!token) {
+        setAuthError('No authentication token found. Please log in again.');
+        setIsAuthenticating(false);
+        return;
+      }
+
+      setIsAuthenticating(false);
+      setAuthError(null);
     };
 
-    checkAndEstablishSession();
-  }, []);
+    tick();
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   return { isAuthenticating, authError };
 }
