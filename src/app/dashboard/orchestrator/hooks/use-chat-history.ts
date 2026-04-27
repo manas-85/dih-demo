@@ -1,5 +1,6 @@
 'use client';
 
+import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import {
@@ -81,5 +82,5 @@ export function useDeleteChat() {
 
 export function useInvalidateChatHistory() {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: LIST_KEY });
+  return useCallback(() => qc.invalidateQueries({ queryKey: LIST_KEY }), [qc]);
 }

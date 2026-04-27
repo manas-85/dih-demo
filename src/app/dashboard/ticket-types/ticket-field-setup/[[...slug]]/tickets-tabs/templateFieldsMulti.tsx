@@ -4,6 +4,8 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import Tabs from '@mui/material/Tabs';
+import Tab from '@mui/material/Tab';
 import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
 import TextField from '@mui/material/TextField';
@@ -73,6 +75,7 @@ import {
   DialogActions,
   CircularProgress,
   InputAdornment,
+  ButtonGroup,
 } from '@mui/material';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { useRouter } from 'next/navigation';
@@ -91,6 +94,10 @@ import {
 import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { formConfigurationsApi } from '@/app/api/ticket-types/forms';
 import { uuidv7 } from 'uuidv7';
+import { boxShadow } from 'html2canvas/dist/types/css/property-descriptors/box-shadow';
+import { Conditions, type ConditionsRef } from './Conditions';
+import { TicketRulesSectionControl } from './TicketRulesSectionControl';
+import type { RuleFormField } from '@/app/api/ticket-types/access-control';
 
 // Mapping from form dropdown values to DataTypeEnum
 const getDataTypeId = (dropdownSource: string): number => {
@@ -214,9 +221,7 @@ const createFieldValidationSchema = (existingFieldNames: string[], currentFieldN
       .min(1, 'At least one attribute must be selected')
       .required('Attributes are required'),
     // VALUE (Data Type) validations
-    dropdownSource: Yup.string()
-      .oneOf(['text', 'paragraph', 'email', 'barcode', 'phone', 'wholenumber', 'number', 'date', 'datetime', 'dropdown'])
-      .optional(),
+    dropdownSource: Yup.string().oneOf(['text', 'paragraph', 'email', 'barcode', 'phone', 'wholenumber', 'number', 'date', 'datetime', 'dropdown']).optional(),
     datatypesSource: Yup.string().oneOf(['custom', 'system']).optional(),
     dropdownOptions: Yup.array()
       .of(Yup.string().trim().min(1))
@@ -1268,10 +1273,47 @@ interface TemplateFieldsMultiProps {
 export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, ticketTypeId, onSaveSuccess }: TemplateFieldsMultiProps) => {
   const theme = useTheme();
   const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
+  const [activeTab, setActiveTab] = useState<'configuration' | 'permission' | 'conditions' | 'dropdown-dependencies'>('configuration');
+
+  // Ref for Conditions component to check dirty state from parent
+  const conditionsRef = useRef<ConditionsRef>(null);
+
+  // Track dirty state for Conditions tab
+  const [isConditionsDirty, setIsConditionsDirty] = useState(false);
+  const [showConditionsDiscardDialog, setShowConditionsDiscardDialog] = useState(false);
+  const [pendingTabSwitch, setPendingTabSwitch] = useState<'configuration' | 'permission' | 'conditions' | 'dropdown-dependencies' | null>(null);
+
+  const handleConditionsDirtyChange = useCallback((dirty: boolean) => {
+    setIsConditionsDirty(dirty);
+  }, []);
+
+  const handleTabSwitch = useCallback((newTab: 'configuration' | 'permission' | 'conditions' | 'dropdown-dependencies') => {
+    // If leaving Conditions tab, use ref to check dirty and show dialog
+    if (activeTab === 'conditions' && newTab !== 'conditions') {
+      const wasDirty = !conditionsRef.current?.confirmIfDirty(() => setActiveTab(newTab));
+      if (wasDirty) return;
+    }
+    setActiveTab(newTab);
+  }, [activeTab]);
+
+  const handleConfirmDiscardConditions = useCallback(() => {
+    setShowConditionsDiscardDialog(false);
+    setIsConditionsDirty(false);
+    conditionsRef.current?.discardChanges();
+    if (pendingTabSwitch) {
+      setActiveTab(pendingTabSwitch);
+      setPendingTabSwitch(null);
+    }
+  }, [pendingTabSwitch]);
+
+  const handleCancelDiscardConditions = useCallback(() => {
+    setShowConditionsDiscardDialog(false);
+    setPendingTabSwitch(null);
+  }, []);
 
   // Local state to track all form configurations (prop + newly created ones)
   const [allFormConfigurations, setAllFormConfigurations] = useState<FormConfiguration[]>(formConfigurations || []);
-  
+
   // Track if initial load has completed (to distinguish initial load from refetch after save)
   const hasLoadedOnceRef = useRef<boolean>(false);
 
@@ -1401,6 +1443,38 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
   // Unsaved changes dialog state
   const [isUnsavedChangesDialogOpen, setIsUnsavedChangesDialogOpen] = useState<boolean>(false);
   const [pendingChipChange, setPendingChipChange] = useState<ChipView | null>(null);
+
+  // Transform selectedFormConfiguration fields to RuleFormField format for Conditions tab
+  const conditionsFormFields = useMemo<RuleFormField[]>(() => {
+    if (!selectedFormConfiguration) return [];
+    const fields: RuleFormField[] = [];
+    for (const section of selectedFormConfiguration.sections || []) {
+      if (section.isDeleted) continue;
+      for (const field of section.fields || []) {
+        if (field.isDeleted) continue;
+        const inputConfig = field.inputConfigs?.[0];
+        fields.push({
+          id: field.id,
+          formId: selectedFormConfiguration.id,
+          formName: selectedFormConfiguration.formName,
+          sectionId: section.id,
+          sectionName: section.displayName || section.sectionName,
+          fieldName: field.fieldName,
+          displayName: field.displayName || field.fieldName,
+          inputTypeGroup: inputConfig?.inputTypeGroup || 'VALUE',
+          dataTypeId: inputConfig?.dataTypeId ?? null,
+          dataTypeName: inputConfig?.dataType?.typeName ?? null,
+          requirementLevel: inputConfig?.requirementLevel || 'OPTIONAL',
+          sortOrder: field.sortOrder,
+        });
+      }
+    }
+    return fields;
+  }, [selectedFormConfiguration]);
+
+  const handleTabChange = (_event: React.SyntheticEvent, newValue: 'configuration' | 'permission' | 'conditions' | 'dropdown-dependencies') => {
+    handleTabSwitch(newValue);
+  };
 
   // Check sections length on mount and when sections change
   useEffect(() => {
@@ -1589,9 +1663,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
 
               // For each new inputConfig, if a persisted one with same type existed, reuse its id
               const reconciledNew = newInputConfigs.map(newCfg => {
-                const existingPersisted = oldInputConfigs.find(
-                  old => old.isPersisted && old.inputTypeGroup === newCfg.inputTypeGroup && !old.isDeleted
-                );
+                const existingPersisted = oldInputConfigs.find(old => old.isPersisted && old.inputTypeGroup === newCfg.inputTypeGroup && !old.isDeleted);
                 if (existingPersisted) {
                   return { ...newCfg, id: existingPersisted.id, isPersisted: true };
                 }
@@ -2198,9 +2270,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                   .filter(field => !field.isDeleted)
                   .map(field => ({
                     ...field,
-                    inputConfigs: Array.isArray(field.inputConfigs)
-                      ? field.inputConfigs.map(cfg => ({ ...cfg, isPersisted: true }))
-                      : field.inputConfigs,
+                    inputConfigs: Array.isArray(field.inputConfigs) ? field.inputConfigs.map(cfg => ({ ...cfg, isPersisted: true })) : field.inputConfigs,
                   })),
               }));
 
@@ -2850,8 +2920,8 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                                 <Typography variant='body2' sx={{ fontWeight: 500 }}>
                                   {view.label}
                                 </Typography>
-                                {view.formConfiguration && (
-                                  selectedFormConfiguration && view.id === selectedFormConfiguration.id && draftId ? (
+                                {view.formConfiguration &&
+                                  (selectedFormConfiguration && view.id === selectedFormConfiguration.id && draftId ? (
                                     <Tooltip placement='top-start' title='Draft'>
                                       <DescriptionOutlinedIcon
                                         sx={{
@@ -2891,8 +2961,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                                         }}
                                       />
                                     </Tooltip>
-                                  )
-                                )}
+                                  ))}
                               </Box>
                             }
                             size='small'
@@ -2927,7 +2996,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                                 color: 'success.main',
                               },
                               '& .published-status-icon.MuiSvgIcon-root': {
-                                color: 'success.main',
+                                color: selectedChipView === view.value ? 'common.white' : 'success.main',
                               },
                               borderColor: selectedChipView === view.value ? 'primary.main' : 'grey.300',
                               '&:hover': {
@@ -3049,7 +3118,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                         </Formik>
                       ) : (
                         // Add new chip button
-                        <Tooltip title="Create New Form">
+                        <Tooltip title='Create New Form'>
                           <IconButton
                             sx={{
                               border: '2px dashed',
@@ -3093,265 +3162,259 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
         </Grid>
       </Grid>
 
-      <Scrollbar sx={{ height: 'calc(100vh - 240px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
-        {isLoadingFormData ? (
-          <Box
+      {isLoadingFormData ? (
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            minHeight: 400,
+            position: 'relative',
+          }}
+        >
+          <Stack spacing={2} alignItems='center'>
+            <Typography variant='h6' color='text.secondary'>
+              Loading form data...
+            </Typography>
+            <CircularProgress size={50} />
+          </Stack>
+        </Box>
+      ) : (
+        <Grid container spacing={2} rowSpacing={2}>
+          <Grid
+            xl={12}
+            md={12}
             sx={{
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              minHeight: 400,
-              position: 'relative',
+              margin: '0 auto',
             }}
           >
-            <Stack spacing={2} alignItems='center'>
-              <Typography variant='h6' color='text.secondary'>
-                Loading form data...
-              </Typography>
-              <CircularProgress size={50} />
-            </Stack>
-          </Box>
-        ) : (
-          <Grid container spacing={2} rowSpacing={2}>
-            <Grid
-              xl={12}
-              md={12}
-              sx={{
-                margin: '0 auto',
-              }}
-            >
-              {!allFormConfigurations || allFormConfigurations.length === 0 ? (
-                <Card>
-                  <CardContent sx={{ padding: '24px !important' }}>
-                    <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
-                      <Stack spacing={2} alignItems='center'>
-                        <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
-                          <FontAwesomeIcon icon={faServer} />
-                        </SvgIcon>
-                        <Typography variant='h6' sx={{ color: 'text.secondary' }}>
-                          No form configurations found
-                        </Typography>
-                        <Typography variant='body2' sx={{ color: 'text.secondary', textAlign: 'center' }}>
-                          Create your first form configuration using the + button above to get started.
-                        </Typography>
-                      </Stack>
-                    </Box>
-                  </CardContent>
-                </Card>
-              ) : (
-                <Card>
-                  <CardHeader
-                    sx={{
-                      padding: 3,
-                      '& .MuiCardHeader-action': {
-                        margin: 0,
-                        alignSelf: 'center',
-                      },
-                    }}
-                    action={
-                      <IconButton sx={{ color: 'text.secondary' }} size='small' onClick={() => setIsCustomFieldsExpanded(!isCustomFieldsExpanded)}>
-                        <SvgIcon sx={{ fontSize: '16px' }}>
-                          <FontAwesomeIcon icon={isCustomFieldsExpanded ? faChevronUp : faChevronDown} />
-                        </SvgIcon>
-                      </IconButton>
-                    }
-                    title='Custom Sections & Fields'
-                    subheader='Create custom sections and fields to organize your data effectively'
-                    titleTypographyProps={{
-                      color: 'text.primary',
-                      fontWeight: '600',
-                      fontSize: '1.25rem',
-                      variant: 'h6',
-                    }}
-                    subheaderTypographyProps={{
-                      color: 'text.secondary',
-                      variant: 'h6',
-                    }}
-                  ></CardHeader>
-                  {isCustomFieldsExpanded && <Divider />}
-
-                  {isCustomFieldsExpanded && (
-                    <CardContent sx={{ padding: '24px !important' }}>
-                      {formConfigFetchError ? (
-                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
-                          <Stack spacing={2} alignItems='center'>
-                            <SvgIcon sx={{ fontSize: '4rem', color: 'error.main' }}>
-                              <FontAwesomeIcon icon={faServer} />
-                            </SvgIcon>
-                            <Typography variant='h6' sx={{ color: 'error.main' }}>
-                              Call Failed
-                            </Typography>
-                            <Typography variant='body2' sx={{ color: 'text.secondary', textAlign: 'center' }}>
-                              {formConfigFetchError}
-                            </Typography>
-                          </Stack>
-                        </Box>
-                      ) : (
-                        <Stack direction='row' gap={2}>
-                          {sections.filter(s => !s.isDeleted).length > 0 || hideEmptyState ? (
+            {!allFormConfigurations || allFormConfigurations.length === 0 ? (
+              <Card>
+                <CardContent sx={{ padding: '24px !important' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
+                    <Stack spacing={2} alignItems='center'>
+                      <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
+                        <FontAwesomeIcon icon={faServer} />
+                      </SvgIcon>
+                      <Typography variant='h6' sx={{ color: 'text.secondary' }}>
+                        No form configurations found
+                      </Typography>
+                      <Typography variant='body2' sx={{ color: 'text.secondary', textAlign: 'center' }}>
+                        Create your first form configuration using the + button above to get started.
+                      </Typography>
+                    </Stack>
+                  </Box>
+                </CardContent>
+              </Card>
+            ) : (
+              <>
+                <Stack
+                  sx={{
+                    mb: 2,
+                    borderBottom: '1px solid',
+                    borderBottomColor: 'divider',
+                    /* position: 'sticky',
+                    top: 0,
+                    backgroundColor: 'background.default',
+                    zIndex: 10, */
+                  }}
+                >
+                  <Tabs value={activeTab} onChange={handleTabChange}>
+                    <Tab label='Configuration' value='configuration' />
+                    <Tab label='Permission' value='permission' />
+                    <Tab label='Conditions' value='conditions' />
+                    <Tab label='Dropdown Dependencies' value='dropdown-dependencies' />
+                  </Tabs>
+                </Stack>
+                {activeTab === 'configuration' && (
+                  <Scrollbar sx={{ height: 'calc(100vh - 304px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
+                    <Card>
+                      {isCustomFieldsExpanded && (
+                        <CardContent sx={{ padding: '24px !important' }}>
+                          {formConfigFetchError ? (
+                            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
+                              <Stack spacing={2} alignItems='center'>
+                                <SvgIcon sx={{ fontSize: '4rem', color: 'error.main' }}>
+                                  <FontAwesomeIcon icon={faServer} />
+                                </SvgIcon>
+                                <Typography variant='h6' sx={{ color: 'error.main' }}>
+                                  Call Failed
+                                </Typography>
+                                <Typography variant='body2' sx={{ color: 'text.secondary', textAlign: 'center' }}>
+                                  {formConfigFetchError}
+                                </Typography>
+                              </Stack>
+                            </Box>
+                          ) : (
                             <>
-                              <Stack width={'30%'}>
-                                <Card sx={{ p: 2, height: 'fit-content' }}>
-                                  <Stack spacing={2}>
-                                    <Stack direction='row' spacing={1} alignItems='center' justifyContent='space-between'>
-                                      <Typography
-                                        variant='h6'
-                                        sx={{
-                                          fontWeight: 600,
-                                          fontSize: '1.125rem',
-                                        }}
-                                      >
-                                        Sections
-                                      </Typography>
-                                      <Button
-                                        variant='contained'
-                                        startIcon={<FontAwesomeIcon icon={faPlus} />}
-                                        onClick={() => setShowAddSectionForm(true)}
-                                        sx={{ alignSelf: 'flex-start' }}
-                                      >
-                                        Add Section
-                                      </Button>
-                                    </Stack>
-                                    {showAddSectionForm && (
-                                      <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
-                                        <SectionForm
-                                          isEdit={false}
-                                          initialValues={{
-                                            name: newSectionName,
-                                            isRepeatable: newSectionRepeatable,
-                                            showInSummary: newSectionShowInSummary,
-                                          }}
-                                          existingSectionNames={sections.filter(s => !s.isDeleted).map(s => s.sectionName)}
-                                          onSubmit={values => {
-                                            handleAddSection(values);
-                                            setShowAddSectionForm(false);
-                                          }}
-                                          onCancel={() => {
-                                            setShowAddSectionForm(false);
-                                            setNewSectionName('');
-                                            setNewSectionRepeatable(false);
-                                            setNewSectionShowInSummary(false);
-                                            handleCheckSectionsLength();
-                                          }}
-                                        />
-                                      </Card>
-                                    )}
-                                    <Stack spacing={1}>
-                                      {sections
-                                        .filter(section => !section.isDeleted)
-                                        .map(section => (
-                                          <div key={section.id}>
-                                            {editingSectionId === section.id ? (
-                                              <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
-                                                <SectionForm
-                                                  isEdit={true}
-                                                  initialValues={{
-                                                    name: editSectionName,
-                                                    isRepeatable: editSectionRepeatable,
-                                                    showInSummary: editSectionShowInSummary,
-                                                  }}
-                                                  existingSectionNames={sections.filter(s => !s.isDeleted).map(s => s.sectionName)}
-                                                  onSubmit={values => {
-                                                    handleUpdateSection(values);
-                                                  }}
-                                                  onCancel={handleCancelEditSection}
-                                                />
-                                              </Card>
-                                            ) : (
-                                              <Card
-                                                onDragOver={e => handleSectionDragOver(e, section.id)}
-                                                onDragLeave={handleSectionDragLeave}
-                                                onDrop={e => handleSectionDrop(e, section.id)}
-                                                sx={{
-                                                  p: 2,
-                                                  border: (() => {
-                                                    const isEmpty = isSectionEmpty(section);
-                                                    if (isEmpty) return '2px solid';
-                                                    if (selectedSection === section.id) return '2px solid';
-                                                    return '1px solid';
-                                                  })(),
-                                                  borderColor: (() => {
-                                                    const isEmpty = isSectionEmpty(section);
-                                                    if (isEmpty) return 'error.main';
-                                                    if (selectedSection === section.id) return 'primary.main';
-                                                    return 'divider';
-                                                  })(),
-                                                  backgroundColor: (() => {
-                                                    const isEmpty = isSectionEmpty(section);
-                                                    if (isEmpty) return 'error.lighter';
-                                                    if (selectedSection === section.id) return 'primary.50';
-                                                    return 'background.paper';
-                                                  })(),
-                                                  opacity: draggedSectionId === section.id ? 0.5 : 1,
-                                                  transform: dragOverSectionId === section.id ? 'scale(1.02)' : 'scale(1)',
-                                                  transition: 'all 0.2s ease-in-out',
-                                                  '& .actions-container': {
-                                                    opacity: 0,
-                                                    transition: 'opacity 0.2s ease-in-out',
-                                                  },
-                                                  '&:hover': {
-                                                    backgroundColor: isSectionEmpty(section) ? 'error.lighter' : 'action.hover',
-                                                    '& .actions-container': {
-                                                      opacity: 1,
-                                                    },
-                                                  },
+                              <Stack sx={{ mb: 2, mt: '-8px' }}>
+                                <Typography variant='h2'>Custom Sections & Fields</Typography>
+                              </Stack>
+                              <Stack direction='row' gap={2}>
+                                {sections.filter(s => !s.isDeleted).length > 0 || hideEmptyState ? (
+                                  <>
+                                    <Stack width={'30%'}>
+                                      <Card sx={{ p: 2, height: 'fit-content' }}>
+                                        <Stack spacing={2}>
+                                          <Stack direction='row' spacing={1} alignItems='center' justifyContent='space-between'>
+                                            <Typography
+                                              variant='h6'
+                                              sx={{
+                                                fontWeight: 600,
+                                                fontSize: '1.125rem',
+                                              }}
+                                            >
+                                              Sections
+                                            </Typography>
+                                            <Button
+                                              variant='contained'
+                                              startIcon={<FontAwesomeIcon icon={faPlus} />}
+                                              onClick={() => setShowAddSectionForm(true)}
+                                              sx={{ alignSelf: 'flex-start' }}
+                                            >
+                                              Add Section
+                                            </Button>
+                                          </Stack>
+                                          {showAddSectionForm && (
+                                            <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
+                                              <SectionForm
+                                                isEdit={false}
+                                                initialValues={{
+                                                  name: newSectionName,
+                                                  isRepeatable: newSectionRepeatable,
+                                                  showInSummary: newSectionShowInSummary,
                                                 }}
-                                                onClick={() => handleSelectSection(section.id)}
-                                              >
-                                                <Stack direction='row' justifyContent='space-between' alignItems='center'>
-                                                  <Stack direction='row' alignItems='center' spacing={1} sx={{ width: '96%' }}>
-                                                    {sections.filter(s => !s.isDeleted).length > 1 && (
-                                                      <IconButton
-                                                        className='actions-container'
-                                                        size='small'
-                                                        draggable
-                                                        onDragStart={e => handleSectionDragStart(e, section.id)}
-                                                        sx={{
-                                                          color: 'text.secondary',
-                                                          cursor: 'grab',
-                                                          '&:active': {
-                                                            cursor: 'grabbing',
-                                                          },
+                                                existingSectionNames={sections.filter(s => !s.isDeleted).map(s => s.sectionName)}
+                                                onSubmit={values => {
+                                                  handleAddSection(values);
+                                                  setShowAddSectionForm(false);
+                                                }}
+                                                onCancel={() => {
+                                                  setShowAddSectionForm(false);
+                                                  setNewSectionName('');
+                                                  setNewSectionRepeatable(false);
+                                                  setNewSectionShowInSummary(false);
+                                                  handleCheckSectionsLength();
+                                                }}
+                                              />
+                                            </Card>
+                                          )}
+                                          <Stack spacing={1}>
+                                            {sections
+                                              .filter(section => !section.isDeleted)
+                                              .map(section => (
+                                                <div key={section.id}>
+                                                  {editingSectionId === section.id ? (
+                                                    <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
+                                                      <SectionForm
+                                                        isEdit={true}
+                                                        initialValues={{
+                                                          name: editSectionName,
+                                                          isRepeatable: editSectionRepeatable,
+                                                          showInSummary: editSectionShowInSummary,
                                                         }}
-                                                        onMouseDown={e => e.stopPropagation()}
-                                                        onClick={e => e.stopPropagation()}
-                                                      >
-                                                        <FontAwesomeIcon icon={faGripDotsVertical} />
-                                                      </IconButton>
-                                                    )}
-                                                    <Stack sx={{ width: '90%' }} spacing={1}>
-                                                      <Tooltip
-                                                        title={section.sectionName}
-                                                        open={openTooltipSectionId === section.id}
-                                                        onOpen={() => handleOpenTooltip(section.id, section.sectionName, 42)}
-                                                        onClose={handleCloseTooltip}
-                                                      >
-                                                        <Typography
-                                                          variant='h6'
-                                                          sx={{
-                                                            maxWidth: '100%',
-                                                            overflow: 'hidden',
-                                                            textOverflow: 'ellipsis',
-                                                            whiteSpace: 'nowrap',
-                                                          }}
-                                                        >
-                                                          {section.sectionName}
-                                                        </Typography>
-                                                      </Tooltip>
-                                                      <Stack direction='row' spacing={1} alignItems='center'>
-                                                        <Typography variant='body2' color='text.secondary'>
-                                                          {section.fields.filter(f => !f.isDeleted).length} fields
-                                                        </Typography>
-                                                        {section.isRepeatable && (
-                                                          <Chip
-                                                            label='Repeatable'
-                                                            size='small'
-                                                            color='info'
-                                                            variant='outlined'
-                                                            sx={{ fontSize: '0.75rem', height: '20px' }}
-                                                          />
-                                                        )}
-                                                        {/* {section.showInSummary && (
+                                                        existingSectionNames={sections.filter(s => !s.isDeleted).map(s => s.sectionName)}
+                                                        onSubmit={values => {
+                                                          handleUpdateSection(values);
+                                                        }}
+                                                        onCancel={handleCancelEditSection}
+                                                      />
+                                                    </Card>
+                                                  ) : (
+                                                    <Card
+                                                      onDragOver={e => handleSectionDragOver(e, section.id)}
+                                                      onDragLeave={handleSectionDragLeave}
+                                                      onDrop={e => handleSectionDrop(e, section.id)}
+                                                      sx={{
+                                                        p: 2,
+                                                        border: (() => {
+                                                          const isEmpty = isSectionEmpty(section);
+                                                          if (isEmpty) return '2px solid';
+                                                          if (selectedSection === section.id) return '2px solid';
+                                                          return '1px solid';
+                                                        })(),
+                                                        borderColor: (() => {
+                                                          const isEmpty = isSectionEmpty(section);
+                                                          if (isEmpty) return 'error.main';
+                                                          if (selectedSection === section.id) return 'primary.main';
+                                                          return 'divider';
+                                                        })(),
+                                                        backgroundColor: (() => {
+                                                          const isEmpty = isSectionEmpty(section);
+                                                          if (isEmpty) return 'error.lighter';
+                                                          if (selectedSection === section.id) return 'primary.50';
+                                                          return 'background.paper';
+                                                        })(),
+                                                        opacity: draggedSectionId === section.id ? 0.5 : 1,
+                                                        transform: dragOverSectionId === section.id ? 'scale(1.02)' : 'scale(1)',
+                                                        transition: 'all 0.2s ease-in-out',
+                                                        '& .actions-container': {
+                                                          opacity: 0,
+                                                          transition: 'opacity 0.2s ease-in-out',
+                                                        },
+                                                        '&:hover': {
+                                                          backgroundColor: isSectionEmpty(section) ? 'error.lighter' : 'action.hover',
+                                                          '& .actions-container': {
+                                                            opacity: 1,
+                                                          },
+                                                        },
+                                                      }}
+                                                      onClick={() => handleSelectSection(section.id)}
+                                                    >
+                                                      <Stack direction='row' justifyContent='space-between' alignItems='center'>
+                                                        <Stack direction='row' alignItems='center' spacing={1} sx={{ width: '96%' }}>
+                                                          {sections.filter(s => !s.isDeleted).length > 1 && (
+                                                            <IconButton
+                                                              className='actions-container'
+                                                              size='small'
+                                                              draggable
+                                                              onDragStart={e => handleSectionDragStart(e, section.id)}
+                                                              sx={{
+                                                                color: 'text.secondary',
+                                                                cursor: 'grab',
+                                                                '&:active': {
+                                                                  cursor: 'grabbing',
+                                                                },
+                                                              }}
+                                                              onMouseDown={e => e.stopPropagation()}
+                                                              onClick={e => e.stopPropagation()}
+                                                            >
+                                                              <FontAwesomeIcon icon={faGripDotsVertical} />
+                                                            </IconButton>
+                                                          )}
+                                                          <Stack sx={{ width: '90%' }} spacing={1}>
+                                                            <Tooltip
+                                                              title={section.sectionName}
+                                                              open={openTooltipSectionId === section.id}
+                                                              onOpen={() => handleOpenTooltip(section.id, section.sectionName, 42)}
+                                                              onClose={handleCloseTooltip}
+                                                            >
+                                                              <Typography
+                                                                variant='h6'
+                                                                sx={{
+                                                                  maxWidth: '100%',
+                                                                  overflow: 'hidden',
+                                                                  textOverflow: 'ellipsis',
+                                                                  whiteSpace: 'nowrap',
+                                                                }}
+                                                              >
+                                                                {section.sectionName}
+                                                              </Typography>
+                                                            </Tooltip>
+                                                            <Stack direction='row' spacing={1} alignItems='center'>
+                                                              <Typography variant='body2' color='text.secondary'>
+                                                                {section.fields.filter(f => !f.isDeleted).length} fields
+                                                              </Typography>
+                                                              {section.isRepeatable && (
+                                                                <Chip
+                                                                  label='Repeatable'
+                                                                  size='small'
+                                                                  color='info'
+                                                                  variant='outlined'
+                                                                  sx={{ fontSize: '0.75rem', height: '20px' }}
+                                                                />
+                                                              )}
+                                                              {/* {section.showInSummary && (
                                                   <Chip
                                                     label="Show in Summary"
                                                     size="small"
@@ -3360,173 +3423,178 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                                                     sx={{ fontSize: '0.75rem', height: '20px' }}
                                                   />
                                                 )} */}
-                                                      </Stack>
-                                                      {isSectionEmpty(section) && (
-                                                        <Typography variant='caption' color='error.main' sx={{ mt: 0.5 }}>
-                                                          At least one field is required
-                                                        </Typography>
-                                                      )}
-                                                    </Stack>
-                                                  </Stack>
-                                                  <IconButton
-                                                    size='small'
-                                                    className='actions-container'
-                                                    onClick={e => handleSectionMenuOpen(e, section.id)}
-                                                    sx={{ color: 'text.secondary' }}
-                                                  >
-                                                    <FontAwesomeIcon icon={faEllipsisVertical} />
-                                                  </IconButton>
-                                                </Stack>
-                                              </Card>
-                                            )}
-                                          </div>
-                                        ))}
-                                    </Stack>
-                                  </Stack>
-                                </Card>
-                              </Stack>
-                              <Stack width={'70%'}>
-                                {currentSection ? (
-                                  <Card sx={{ p: 3 }}>
-                                    <Stack spacing={3}>
-                                      <Stack direction='row' justifyContent='space-between' alignItems='center'>
-                                        <Stack sx={{ width: 'calc(100% - 140px)' }}>
-                                          <Tooltip
-                                            title={currentSection.sectionName}
-                                            open={openTooltipRightPanelId === currentSection.id}
-                                            onOpen={() => handleOpenTooltipRightPanel(currentSection.id, currentSection.sectionName, 100)}
-                                            onClose={handleCloseTooltipRightPanel}
-                                          >
-                                            <Typography
-                                              variant='h6'
-                                              sx={{
-                                                fontWeight: 600,
-                                                fontSize: '1.125rem',
-                                                width: '100%',
-                                                overflow: 'hidden',
-                                                textOverflow: 'ellipsis',
-                                                whiteSpace: 'nowrap',
-                                              }}
-                                            >
-                                              {currentSection.sectionName}
-                                            </Typography>
-                                          </Tooltip>
-                                        </Stack>
-                                        <Button variant='contained' startIcon={<FontAwesomeIcon icon={faPlus} />} onClick={() => setOpenAddField(true)}>
-                                          Add Field
-                                        </Button>
-                                      </Stack>
-
-                                      <Stack spacing={2}>
-                                        {currentSection.fields
-                                          .filter(f => !f.isDeleted)
-                                          .map(field => (
-                                            <Card
-                                              key={field.id}
-                                              onDragOver={
-                                                currentSection.fields.filter(f => !f.isDeleted).length > 1 ? e => handleFieldDragOver(e, field.id) : undefined
-                                              }
-                                              onDragLeave={currentSection.fields.filter(f => !f.isDeleted).length > 1 ? handleFieldDragLeave : undefined}
-                                              onDrop={
-                                                currentSection.fields.filter(f => !f.isDeleted).length > 1 ? e => handleFieldDrop(e, field.id) : undefined
-                                              }
-                                              sx={{
-                                                p: 2,
-                                                border: '1px solid',
-                                                borderColor: 'divider',
-                                                opacity: currentSection.fields.filter(f => !f.isDeleted).length > 1 && draggedFieldId === field.id ? 0.5 : 1,
-                                                transform:
-                                                  currentSection.fields.filter(f => !f.isDeleted).length > 1 && dragOverFieldId === field.id
-                                                    ? 'scale(1.02)'
-                                                    : 'scale(1)',
-                                                transition: currentSection.fields.filter(f => !f.isDeleted).length > 1 ? 'all 0.2s ease-in-out' : 'none',
-                                                '& .actions-container': {
-                                                  opacity: 0,
-                                                  transition: 'opacity 0.2s ease-in-out',
-                                                },
-                                                '&:hover': {
-                                                  '& .actions-container': {
-                                                    opacity: 1,
-                                                  },
-                                                },
-                                              }}
-                                            >
-                                              <Stack direction='row' justifyContent='space-between' alignItems='center'>
-                                                <Stack spacing={1} direction='row' alignItems='center' sx={{ flex: 1, maxWidth: '98%' }}>
-                                                  {currentSection.fields.filter(f => !f.isDeleted).length > 1 && (
-                                                    <IconButton
-                                                      className='actions-container'
-                                                      size='small'
-                                                      draggable
-                                                      onDragStart={e => handleFieldDragStart(e, field.id)}
-                                                      sx={{
-                                                        color: 'text.secondary',
-                                                        cursor: 'grab',
-                                                        '&:active': {
-                                                          cursor: 'grabbing',
-                                                        },
-                                                      }}
-                                                      onMouseDown={e => e.stopPropagation()}
-                                                      onClick={e => e.stopPropagation()}
-                                                    >
-                                                      <FontAwesomeIcon icon={faGripDotsVertical} />
-                                                    </IconButton>
-                                                  )}
-                                                  <Stack mt={'0 !important'} sx={{ width: '100%' }} spacing={1}>
-                                                    <Stack direction='row' alignItems='center' spacing={1}>
-                                                      <Tooltip
-                                                        title={field.fieldName}
-                                                        open={openTooltipFieldId === field.id}
-                                                        onOpen={() => handleOpenTooltipField(field.id, field.fieldName, 120)}
-                                                        onClose={handleCloseTooltipField}
-                                                      >
-                                                        <Typography
-                                                          variant='h6'
-                                                          sx={{
-                                                            maxWidth: '96%',
-                                                            overflow: 'hidden',
-                                                            textOverflow: 'ellipsis',
-                                                            whiteSpace: 'nowrap',
-                                                          }}
+                                                            </Stack>
+                                                            {isSectionEmpty(section) && (
+                                                              <Typography variant='caption' color='error.main' sx={{ mt: 0.5 }}>
+                                                                At least one field is required
+                                                              </Typography>
+                                                            )}
+                                                          </Stack>
+                                                        </Stack>
+                                                        <IconButton
+                                                          size='small'
+                                                          className='actions-container'
+                                                          onClick={e => handleSectionMenuOpen(e, section.id)}
+                                                          sx={{ color: 'text.secondary' }}
                                                         >
-                                                          {field.fieldName}
-                                                        </Typography>
-                                                      </Tooltip>
-                                                    </Stack>
+                                                          <FontAwesomeIcon icon={faEllipsisVertical} />
+                                                        </IconButton>
+                                                      </Stack>
+                                                    </Card>
+                                                  )}
+                                                </div>
+                                              ))}
+                                          </Stack>
+                                        </Stack>
+                                      </Card>
+                                    </Stack>
+                                    <Stack width={'70%'}>
+                                      {currentSection ? (
+                                        <Card sx={{ p: 3 }}>
+                                          <Stack spacing={3}>
+                                            <Stack direction='row' justifyContent='space-between' alignItems='center'>
+                                              <Stack sx={{ width: 'calc(100% - 140px)' }}>
+                                                <Tooltip
+                                                  title={currentSection.sectionName}
+                                                  open={openTooltipRightPanelId === currentSection.id}
+                                                  onOpen={() => handleOpenTooltipRightPanel(currentSection.id, currentSection.sectionName, 100)}
+                                                  onClose={handleCloseTooltipRightPanel}
+                                                >
+                                                  <Typography
+                                                    variant='h6'
+                                                    sx={{
+                                                      fontWeight: 600,
+                                                      fontSize: '1.125rem',
+                                                      width: '100%',
+                                                      overflow: 'hidden',
+                                                      textOverflow: 'ellipsis',
+                                                      whiteSpace: 'nowrap',
+                                                    }}
+                                                  >
+                                                    {currentSection.sectionName}
+                                                  </Typography>
+                                                </Tooltip>
+                                              </Stack>
+                                              <Button variant='contained' startIcon={<FontAwesomeIcon icon={faPlus} />} onClick={() => setOpenAddField(true)}>
+                                                Add Field
+                                              </Button>
+                                            </Stack>
 
-                                                    <Stack direction='row' alignItems='center' spacing={1}>
-                                                      {field.inputConfigs.filter(config => !config.isDeleted).map((config, index) => {
-                                                        const typeName = config.inputTypeGroup;
-                                                        const isRequired = config.requirementLevel === 'REQUIRED';
-                                                        return (
-                                                          <Chip
-                                                            key={index}
-                                                            label={
-                                                              typeName === 'VALUE'
-                                                                ? getDataTypeLabel(field)
-                                                                : fieldTypes.find(ft => ft.value === typeName)?.label || typeName
-                                                            }
+                                            <Stack spacing={2}>
+                                              {currentSection.fields
+                                                .filter(f => !f.isDeleted)
+                                                .map(field => (
+                                                  <Card
+                                                    key={field.id}
+                                                    onDragOver={
+                                                      currentSection.fields.filter(f => !f.isDeleted).length > 1
+                                                        ? e => handleFieldDragOver(e, field.id)
+                                                        : undefined
+                                                    }
+                                                    onDragLeave={currentSection.fields.filter(f => !f.isDeleted).length > 1 ? handleFieldDragLeave : undefined}
+                                                    onDrop={
+                                                      currentSection.fields.filter(f => !f.isDeleted).length > 1 ? e => handleFieldDrop(e, field.id) : undefined
+                                                    }
+                                                    sx={{
+                                                      p: 2,
+                                                      border: '1px solid',
+                                                      borderColor: 'divider',
+                                                      opacity:
+                                                        currentSection.fields.filter(f => !f.isDeleted).length > 1 && draggedFieldId === field.id ? 0.5 : 1,
+                                                      transform:
+                                                        currentSection.fields.filter(f => !f.isDeleted).length > 1 && dragOverFieldId === field.id
+                                                          ? 'scale(1.02)'
+                                                          : 'scale(1)',
+                                                      transition: currentSection.fields.filter(f => !f.isDeleted).length > 1 ? 'all 0.2s ease-in-out' : 'none',
+                                                      '& .actions-container': {
+                                                        opacity: 0,
+                                                        transition: 'opacity 0.2s ease-in-out',
+                                                      },
+                                                      '&:hover': {
+                                                        '& .actions-container': {
+                                                          opacity: 1,
+                                                        },
+                                                      },
+                                                    }}
+                                                  >
+                                                    <Stack direction='row' justifyContent='space-between' alignItems='center'>
+                                                      <Stack spacing={1} direction='row' alignItems='center' sx={{ flex: 1, maxWidth: '98%' }}>
+                                                        {currentSection.fields.filter(f => !f.isDeleted).length > 1 && (
+                                                          <IconButton
+                                                            className='actions-container'
                                                             size='small'
-                                                            color='primary'
-                                                            variant='outlined'
-                                                            icon={
-                                                              isRequired ? (
-                                                                <FontAwesomeIcon
-                                                                  style={{
-                                                                    fontSize: '12px',
-                                                                    marginRight: '8px',
-                                                                    marginLeft: '0',
-                                                                    color: theme.palette.error.main,
-                                                                  }}
-                                                                  icon={faAsterisk}
-                                                                />
-                                                              ) : undefined
-                                                            }
-                                                            sx={{ flexDirection: 'row-reverse' }}
-                                                          />
-                                                        );
-                                                      })}
-                                                      {/* {field.required && (
+                                                            draggable
+                                                            onDragStart={e => handleFieldDragStart(e, field.id)}
+                                                            sx={{
+                                                              color: 'text.secondary',
+                                                              cursor: 'grab',
+                                                              '&:active': {
+                                                                cursor: 'grabbing',
+                                                              },
+                                                            }}
+                                                            onMouseDown={e => e.stopPropagation()}
+                                                            onClick={e => e.stopPropagation()}
+                                                          >
+                                                            <FontAwesomeIcon icon={faGripDotsVertical} />
+                                                          </IconButton>
+                                                        )}
+                                                        <Stack mt={'0 !important'} sx={{ width: '100%' }} spacing={1}>
+                                                          <Stack direction='row' alignItems='center' spacing={1}>
+                                                            <Tooltip
+                                                              title={field.fieldName}
+                                                              open={openTooltipFieldId === field.id}
+                                                              onOpen={() => handleOpenTooltipField(field.id, field.fieldName, 120)}
+                                                              onClose={handleCloseTooltipField}
+                                                            >
+                                                              <Typography
+                                                                variant='h6'
+                                                                sx={{
+                                                                  maxWidth: '96%',
+                                                                  overflow: 'hidden',
+                                                                  textOverflow: 'ellipsis',
+                                                                  whiteSpace: 'nowrap',
+                                                                }}
+                                                              >
+                                                                {field.fieldName}
+                                                              </Typography>
+                                                            </Tooltip>
+                                                          </Stack>
+
+                                                          <Stack direction='row' alignItems='center' spacing={1}>
+                                                            {field.inputConfigs
+                                                              .filter(config => !config.isDeleted)
+                                                              .map((config, index) => {
+                                                                const typeName = config.inputTypeGroup;
+                                                                const isRequired = config.requirementLevel === 'REQUIRED';
+                                                                return (
+                                                                  <Chip
+                                                                    key={index}
+                                                                    label={
+                                                                      typeName === 'VALUE'
+                                                                        ? getDataTypeLabel(field)
+                                                                        : fieldTypes.find(ft => ft.value === typeName)?.label || typeName
+                                                                    }
+                                                                    size='small'
+                                                                    color='primary'
+                                                                    variant='outlined'
+                                                                    icon={
+                                                                      isRequired ? (
+                                                                        <FontAwesomeIcon
+                                                                          style={{
+                                                                            fontSize: '12px',
+                                                                            marginRight: '8px',
+                                                                            marginLeft: '0',
+                                                                            color: theme.palette.error.main,
+                                                                          }}
+                                                                          icon={faAsterisk}
+                                                                        />
+                                                                      ) : undefined
+                                                                    }
+                                                                    sx={{ flexDirection: 'row-reverse' }}
+                                                                  />
+                                                                );
+                                                              })}
+                                                            {/* {field.required && (
                                                 <Chip
                                                   label="Required"
                                                   size="small"
@@ -3542,84 +3610,96 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                                                   variant="outlined"
                                                 />
                                               )} */}
-                                                    </Stack>
-                                                  </Stack>
-                                                </Stack>
+                                                          </Stack>
+                                                        </Stack>
+                                                      </Stack>
 
-                                                <IconButton
-                                                  size='small'
-                                                  className='actions-container'
-                                                  onClick={e => handleFieldMenuOpen(e, field.id)}
-                                                  sx={{ color: 'text.secondary' }}
-                                                >
-                                                  <FontAwesomeIcon icon={faEllipsisVertical} />
-                                                </IconButton>
-                                              </Stack>
-                                            </Card>
-                                          ))}
-                                        {currentSection.fields.filter(f => !f.isDeleted).length === 0 && (
-                                          <Stack direction='column' alignItems='center' gap={2}>
-                                            <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
-                                              <FontAwesomeIcon icon={faMemoCircleInfo} />
-                                            </SvgIcon>
-                                            <Typography variant='h6' sx={{ color: 'text.secondary' }}>
-                                              No fields have been added to this section yet. Add fields to get started.
-                                            </Typography>
+                                                      <IconButton
+                                                        size='small'
+                                                        className='actions-container'
+                                                        onClick={e => handleFieldMenuOpen(e, field.id)}
+                                                        sx={{ color: 'text.secondary' }}
+                                                      >
+                                                        <FontAwesomeIcon icon={faEllipsisVertical} />
+                                                      </IconButton>
+                                                    </Stack>
+                                                  </Card>
+                                                ))}
+                                              {currentSection.fields.filter(f => !f.isDeleted).length === 0 && (
+                                                <Stack direction='column' alignItems='center' gap={2}>
+                                                  <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
+                                                    <FontAwesomeIcon icon={faMemoCircleInfo} />
+                                                  </SvgIcon>
+                                                  <Typography variant='h6' sx={{ color: 'text.secondary' }}>
+                                                    No fields have been added to this section yet. Add fields to get started.
+                                                  </Typography>
+                                                </Stack>
+                                              )}
+                                            </Stack>
                                           </Stack>
-                                        )}
-                                      </Stack>
+                                        </Card>
+                                      ) : (
+                                        <Stack direction='column' alignItems='center' gap={2} justifyContent='center' height='100%'>
+                                          <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
+                                            <FontAwesomeIcon icon={faServer} />
+                                          </SvgIcon>
+                                          <Typography variant='h6' sx={{ color: 'text.secondary' }}>
+                                            No sections have been created yet. Add a section to get started.
+                                          </Typography>
+                                        </Stack>
+                                      )}
                                     </Stack>
-                                  </Card>
+                                  </>
                                 ) : (
-                                  <Stack direction='column' alignItems='center' gap={2} justifyContent='center' height='100%'>
-                                    <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
-                                      <FontAwesomeIcon icon={faServer} />
-                                    </SvgIcon>
-                                    <Typography variant='h6' sx={{ color: 'text.secondary' }}>
-                                      No sections have been created yet. Add a section to get started.
-                                    </Typography>
+                                  <Stack justifyContent='center' gap={2} width={'100%'}>
+                                    <Box display='flex' alignItems='center' flexDirection='column' gap={2}>
+                                      <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
+                                        <FontAwesomeIcon icon={faServer} />
+                                      </SvgIcon>
+                                      <Box display='flex' flexDirection='column' alignItems='center' gap={0.5}>
+                                        <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: '600', fontSize: '1.25rem' }}>
+                                          No custom sections created yet.
+                                        </Typography>
+                                        <Typography variant='h6' sx={{ color: 'text.secondary' }}>
+                                          Use the + Add Section button to create your first section.
+                                        </Typography>
+                                      </Box>
+                                    </Box>
+                                    <Button
+                                      variant='contained'
+                                      startIcon={<FontAwesomeIcon icon={faPlus} />}
+                                      onClick={() => {
+                                        setShowAddSectionForm(true);
+                                        setHideEmptyState(true);
+                                      }}
+                                      sx={{ alignSelf: 'center' }}
+                                    >
+                                      Add Section
+                                    </Button>
                                   </Stack>
                                 )}
                               </Stack>
                             </>
-                          ) : (
-                            <Stack justifyContent='center' gap={2} width={'100%'}>
-                              <Box display='flex' alignItems='center' flexDirection='column' gap={2}>
-                                <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
-                                  <FontAwesomeIcon icon={faServer} />
-                                </SvgIcon>
-                                <Box display='flex' flexDirection='column' alignItems='center' gap={0.5}>
-                                  <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: '600', fontSize: '1.25rem' }}>
-                                    No custom sections created yet.
-                                  </Typography>
-                                  <Typography variant='h6' sx={{ color: 'text.secondary' }}>
-                                    Use the + Add Section button to create your first section.
-                                  </Typography>
-                                </Box>
-                              </Box>
-                              <Button
-                                variant='contained'
-                                startIcon={<FontAwesomeIcon icon={faPlus} />}
-                                onClick={() => {
-                                  setShowAddSectionForm(true);
-                                  setHideEmptyState(true);
-                                }}
-                                sx={{ alignSelf: 'center' }}
-                              >
-                                Add Section
-                              </Button>
-                            </Stack>
                           )}
-                        </Stack>
+                        </CardContent>
                       )}
+                    </Card>
+                  </Scrollbar>
+                )}
+                {activeTab === 'permission' && <TicketRulesSectionControl ticketTypeId={ticketTypeId} />}
+                {activeTab === 'conditions' && <Conditions ref={conditionsRef} ticketTypeId={ticketTypeId} selectedFormId={selectedFormConfiguration?.id} formFieldsFromParent={conditionsFormFields} onDirtyChange={handleConditionsDirtyChange} />}
+                {activeTab === 'dropdown-dependencies' && (
+                  <Card>
+                    <CardContent>
+                      <Typography variant='h2'>Dropdown Dependencies</Typography>
                     </CardContent>
-                  )}
-                </Card>
-              )}
-            </Grid>
+                  </Card>
+                )}
+              </>
+            )}
           </Grid>
-        )}
-      </Scrollbar>
+        </Grid>
+      )}
       <Grid container spacing={0} mt={'16px !important'}>
         <Grid
           xl={12}
@@ -3628,23 +3708,25 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
             margin: '0 auto',
           }}
         >
-          <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
-            <Button
-              variant='text'
-              color='inherit'
-              onClick={() => {
-                router.push(paths.dashboard.ticketTypes.index);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button variant='outlined' color='primary' onClick={handleSave} disabled={!formik.dirty || isSaving || isPublishing || hasEmptySections}>
-              {isSaving ? <CircularProgress size={20} /> : 'Save Draft'}
-            </Button>
-            <Button variant='contained' color='success' onClick={handlePublish} disabled={!draftId || isSaving || isPublishing || hasEmptySections}>
-              {isPublishing ? <CircularProgress size={20} /> : 'Publish'}
-            </Button>
-          </Stack>
+          {activeTab === 'configuration' && (
+            <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
+              <Button
+                variant='text'
+                color='inherit'
+                onClick={() => {
+                  router.push(paths.dashboard.ticketTypes.index);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button variant='outlined' color='primary' onClick={handleSave} disabled={!formik.dirty || isSaving || isPublishing || hasEmptySections}>
+                {isSaving ? <CircularProgress size={20} /> : 'Save Draft'}
+              </Button>
+              <Button variant='contained' color='success' onClick={handlePublish} disabled={!draftId || isSaving || isPublishing || hasEmptySections}>
+                {isPublishing ? <CircularProgress size={20} /> : 'Publish'}
+              </Button>
+            </Stack>
+          )}
         </Grid>
       </Grid>
 
@@ -3871,6 +3953,29 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
           handleSaveAndSwitch();
         }}
       />
+
+      {/* Conditions Tab Unsaved Changes Dialog */}
+      <Dialog
+        open={showConditionsDiscardDialog}
+        onClose={handleCancelDiscardConditions}
+        aria-labelledby='conditions-discard-dialog-title'
+        aria-describedby='conditions-discard-dialog-description'
+      >
+        <DialogTitle id='conditions-discard-dialog-title'>Unsaved Changes</DialogTitle>
+        <DialogContent>
+          <DialogContentText id='conditions-discard-dialog-description'>
+            You have unsaved changes in Conditions. Are you sure you want to leave? Your changes will be lost.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCancelDiscardConditions} color='primary'>
+            Cancel
+          </Button>
+          <Button onClick={handleConfirmDiscardConditions} color='error' variant='contained'>
+            Discard
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 };

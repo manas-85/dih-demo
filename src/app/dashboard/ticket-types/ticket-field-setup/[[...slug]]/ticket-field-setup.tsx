@@ -11,7 +11,6 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Breadcrumbs from '@mui/material/Breadcrumbs';
 import Link from '@mui/material/Link';
-import { EntityAdditionalFields } from './tickets-tabs/additionalFields';
 import { usePageView } from '@/hooks/use-page-view';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 
@@ -23,8 +22,8 @@ import { TemplateFieldsMulti } from './tickets-tabs/templateFieldsMulti';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { formConfigurationsApi } from '@/app/api/ticket-types/forms';
 import { FormConfiguration } from '@/types/ticket-type-form-configurations';
-import { TicketFormJiraStyle } from './tickets-tabs/TicketFormJIRAStyle';
-import { TicketRulesTabs } from './tickets-tabs/TicketRulesTabs';
+import { TicketRulesPermission } from './tickets-tabs/TicketRulesPermission';
+import { FieldBankTabs } from './tickets-tabs/FieldBankTabs';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { faTimesCircle } from '@fortawesome/pro-light-svg-icons';
 
@@ -38,12 +37,10 @@ import { faTimesCircle } from '@fortawesome/pro-light-svg-icons';
  */
 
 const tabs = [
+  { label: 'Access Control', value: 'access-control' },
   { label: 'Field Bank', value: 'field-bank' },
   { label: 'Forms', value: 'forms' },
-  { label: 'Permissions', value: 'rules' },
   { label: 'Workflow', value: 'workflow' },
-  // { label: 'Notifications', value: 'notifications' },
-  // { label: 'Review & Publish', value: 'review-publish' },
 ];
 
 /** Props for the ticket-type field setup page, passed down from the route segment. */
@@ -65,7 +62,7 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const isMounted = useMounted();
-  const [currentTab, setCurrentTab] = useState<string>('field-bank');
+  const [currentTab, setCurrentTab] = useState<string>('access-control');
   const [formConfigurations, setFormConfigurations] = useState<FormConfiguration[]>([]);
   const [isLoadingFormConfigurations, setIsLoadingFormConfigurations] = useState<boolean>(false);
   const [formConfigurationsError, setFormConfigurationsError] = useState<string | null>(null);
@@ -108,9 +105,7 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
       if (isMounted()) setFormConfigurations(configurations);
     } catch (error) {
       if (isMounted()) {
-        setFormConfigurationsError(
-          error instanceof Error ? error.message : 'Failed to fetch form configurations'
-        );
+        setFormConfigurationsError(error instanceof Error ? error.message : 'Failed to fetch form configurations');
       }
     } finally {
       if (isMounted()) setIsLoadingFormConfigurations(false);
@@ -146,9 +141,9 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
 
   const handleTabsChange = useCallback(
     (event: ChangeEvent<any>, value: string): void => {
-      // Leaving Permissions with pending edits — defer the actual tab switch
+      // Leaving Access Control with pending edits — defer the actual tab switch
       // until the user confirms via the unsaved-changes dialog.
-      if (currentTab === 'rules' && isRulesDirty) {
+      if (currentTab === 'access-control' && isRulesDirty) {
         setPendingAction(() => () => switchToTab(value));
         setIsUnsavedDialogOpen(true);
         return;
@@ -268,11 +263,12 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
           // previous tab — intentional, since panels manage their own local
           // form state independently.
           switch (currentTab) {
-            case 'field-bank': // Field Bank
-              return <TicketFormJiraStyle key='field-bank' ticketTypeId={ticketTypeId} />;
+            case 'access-control':
+              return <TicketRulesPermission key='access-control' ticketTypeId={ticketTypeId} onDirtyChange={handleRulesDirtyChange} />;
+            case 'field-bank':
+              return <FieldBankTabs key='field-bank' ticketTypeId={ticketTypeId} />;
             case 'forms':
               return (
-                // Forms
                 <TemplateFieldsMulti
                   key='forms'
                   formConfigurations={formConfigurations}
@@ -282,12 +278,10 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
                   onSaveSuccess={fetchFormConfigurations}
                 />
               );
-            case 'workflow': // Workflow
+            case 'workflow':
               return <WorkFlowTabs key='workflow' ticketTypeId={ticketTypeId} />;
-            case 'rules': // Rules
-              return <TicketRulesTabs key='rules' ticketTypeId={ticketTypeId} onDirtyChange={handleRulesDirtyChange} />;
             default:
-              return <TicketFormJiraStyle key='field-bank' ticketTypeId={ticketTypeId} />;
+              return <TicketRulesPermission key='access-control' ticketTypeId={ticketTypeId} onDirtyChange={handleRulesDirtyChange} />;
           }
         })()}
       </Stack>

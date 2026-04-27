@@ -46,7 +46,18 @@ Used for text, backgrounds, borders, and UI chrome. This is the backbone of the 
 | **Error** | `#F04438` | `#FEE4E2` | `#FEF3F2` | Validation failures, destructive actions |
 | **Info** | `#06AED4` | `#CFF9FE` | `#ECFDFF` | Informational messages, help tips |
 
-### 1.4 Operational / Domain-Specific Colors
+### 1.4 AI / Conversational Colors
+
+The Orchestrator UI uses specific colors to distinguish between different execution modes.
+
+| Mode | Theme Palette | Usage |
+|------|---------------|-------|
+| **Orchestrate** | `primary` (Dogwood Rose) | Planning, multi-step execution, high autonomy |
+| **Copilot** | `info` (Cyan/Blue) | Direct assistance, single-step execution, low autonomy |
+
+These colors drive the branding of user/assistant bubbles, mode toggle chips, thinking indicators, and status icons.
+
+### 1.5 Operational / Domain-Specific Colors
 
 Colors used in configuration and rules-engine UIs (permissions, workflow, field visibility). These are **not** part of the core brand or semantic palette but are standardized across all configuration modules.
 
@@ -92,7 +103,7 @@ A 9-color picker palette available when creating or editing workflow statuses.
 
 **Reference implementation:** `src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/workflowStatus.tsx`
 
-### 1.5 Surface Colors by Theme Mode
+### 1.6 Surface Colors by Theme Mode
 
 | Token | Light Mode | Dark Mode |
 |-------|------------|-----------|
@@ -257,6 +268,7 @@ responsiveFontSizes: true      stretch: true
 |--------|-------------|
 | **Vertical** | Left sidebar (280px) + main content area |
 | **Horizontal** | Top navigation bar + full-width content |
+| **Conversational** | Centered chat column + side panels (History/Context) |
 
 ### 6.2 Page Structure
 
@@ -649,6 +661,68 @@ Every bulk mutation returns `{ successCount, errorCount }`. The feedback message
 | `errorCount === 0` | `success` | All items processed — singular or plural variant |
 | `successCount > 0 && errorCount > 0` | `warning` | Partial success: "{successCount} succeeded, {errorCount} failed" |
 | `successCount === 0` | `error` | Complete failure message |
+
+---
+
+## 19. Conversational UI / AI Orchestrator
+
+The Orchestrator interface introduces a chat-based interaction model for AI-driven task automation. It follows a centered-column layout with a tree of specialized message components.
+
+### 19.1 Chat Layout Architecture
+
+| Component | specification |
+|-----------|---------------|
+| **Container** | Flex row, `height: 100%`, `overflow: hidden` |
+| **Chat Column** | Centered, `flex: 1`, `maxWidth: 80%` for message area |
+| **History Panel** | Right-docked, collapsible panel for recent conversations |
+| **Context Panel** | Left or right docked, collapsible panel for live plans/todos |
+| **Toolbar** | Top-aligned inside chat column, containing mode/quota/history controls |
+
+### 19.2 Message Bubbles
+
+| Element | Specification |
+|---------|---------------|
+| **User Bubble** | Right-aligned, `borderRadius: '16px 16px 4px 16px'`, solid background (mode color) |
+| **Assistant Bubble** | Left-aligned, `borderRadius: '4px 16px 16px 16px'`, white/paper background, 1px border |
+| **Avatar** | 32x32px circle, mode-colored background, FontAwesome icon (`faConnectdevelop` for Orchestrate, `faRobot` for Copilot) |
+| **Streaming Cursor** | 2px wide, 1em tall, blinking with mode-color |
+
+### 19.3 AI Response Fragments (Assistant Bubble)
+
+Assistant responses are composed of multiple optional fragments rendered in a fixed order.
+
+| Fragment | Component | Purpose |
+|----------|-----------|---------|
+| 1. **Progress** | `ProgressCard` | Overall operation percentage and current task label |
+| 2. **Text** | `MarkdownBody` | Primary AI response rendered from markdown with GFM support |
+| 3. **Thinking** | `ThinkingIndicator` | Collapsible area showing AI's chain-of-thought/reasoning |
+| 4. **Tool Calls** | `ToolCallCard` | Collapsible list of functions/APIs invoked by the AI |
+| 5. **Data Table** | `DataTableCard` | Inline data grid for search results or listings |
+| 6. **Form** | `FormCard` | Dynamic form generated from JSON schema for user input |
+| 7. **Status** | `StatusIndicator` | Muted subtitle-style text showing current agent action |
+| 8. **Confirmation** | `ConfirmationCard` | Guardrail for destructive actions with Yes/No buttons |
+| 9. **Disambiguation** | `DisambiguationCard` | Selection chips when the AI needs clarification |
+
+### 19.4 Conversational Feedback Patterns
+
+| State | Pattern |
+|-------|---------|
+| **Thinking (Live)** | Inline pulse spinner next to "Thinking" label |
+| **Tool Execution** | Tool row expands to show "Result" once call completes |
+| **Rate Limiting** | Error-red banner above input field with countdown timer |
+| **Auto-scroll** | Chat container scrolls to bottom on new tokens unless user has manually scrolled up |
+| **Stop Generation** | Input button switches from "Send" (up arrow) to "Stop" (square) while streaming |
+
+### 19.5 Orchestrator Context Panel
+
+A specialized sidebar for monitoring long-running AI plans (Orchestrate mode).
+
+| Element | Specification |
+|---------|---------------|
+| **Todo List** | Tree of tasks with states: `pending`, `in_progress`, `completed`, `cancelled` |
+| **In-Progress Item** | Highlighted with `primary.main` color and pulsing icon |
+| **Action Buttons** | Footer contains "Confirm Plan" and "Cancel" for batch operations |
+| **Empty State** | Centered illustration + "No active plan" guidance |
 
 #### 9.4.3 Message Constants
 

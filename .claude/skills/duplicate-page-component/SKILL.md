@@ -73,12 +73,13 @@ Audit the source and map all visual details:
   - Clone/adapt the source layout into destination route tree, or
   - Inline only layout effects on the cloned page (last resort, only when wrapper cloning is not safe/practical)
 - Record this decision before coding and apply it consistently.
+- **Design character**: Note the source's overall aesthetic personality — is it dense and functional, spacious and minimal, or bold and expressive? Does it use varied section rhythms, asymmetric layouts, or atmospheric effects (glassmorphism, gradient accents)? The clone must preserve this character, not just individual style values. A page that "feels" different from the source is a fidelity failure even if every token matches.
 - Layout model: Flex, Grid, absolute, sticky, responsive containers
-- Spacing: margin, padding, gap, section rhythm
+- Spacing: margin, padding, gap, section rhythm (note any intentional variation in spacing between sections)
 - Typography: variants, sizes, weights, line-heights, letter-spacing
 - Colors: background, text, border, icon, hover, active, disabled, semantic states
-- Shape and elevation: border radius, shadows, borders, dividers
-- Motion: transitions, animations, timing, easing
+- Shape and elevation: border radius, shadows, borders, dividers (note any hierarchy in elevation — hero elements vs. supporting)
+- Motion: transitions, animations, timing, easing (note high-impact moments vs. subtle transitions)
 
 #### 2) Functionality Index
 
@@ -90,6 +91,8 @@ List every interactive element and behavior:
 - Drawers, dialogs, tooltips, menus, popovers
 - Hover/focus/active/disabled/loading states
 - Keyboard interactions and shortcuts
+- Direct manipulation patterns (drag & drop, inline editing, reorderable lists)
+- Forgiveness patterns (undo toasts, soft deletes, unsaved-changes confirmation dialogs, auto-save)
 
 **Mandatory audit items** (commonly missed during duplication — always verify these explicitly):
 
@@ -309,15 +312,37 @@ Verify equivalent behavior at:
 
 Check layout collapse/stack, content truncation, sticky elements, and overflow handling.
 
+#### Interaction & Motion Parity
+
+Verify parity for:
+
+- **Immediate feedback timing**: Source provides visual feedback within 100ms of interaction — clone must match. If source shows skeleton screens for operations >300ms, clone must replicate the same threshold.
+- **Hover/pressed states**: Cards with hover lift match source timing and transform values. DataGrid row hover color matches.
+- **Animation timing**: Transitions use the same duration and easing as source (`150–300ms`, `ease`/`cubic-bezier`). Exit animations faster than enter if source follows that pattern.
+- **Stagger sequences**: If source staggers list/card entrance, clone must replicate the same delay pattern.
+- **Disabled states**: Match source opacity and `pointer-events` behavior. Disabled elements must be visually clear and non-interactive.
+- **Loading feedback**: Buttons disable during async operations with matching spinner/progress indicators.
+- **Behavioral consistency**: All modals/dialogs close via X button, ESC key, AND outside click in the clone, matching source behavior. All drag targets share the same hover/drop feedback. All forms validate consistently (on blur + submit).
+
 #### Accessibility Parity
 
 Ensure parity for:
 
 - ARIA labels/roles
-- Keyboard navigation and focus order
-- Focus visibility
+- Keyboard navigation and focus order (must match visual order)
+- Focus visibility (2–4px focus rings on interactive elements)
 - Semantic HTML landmarks
-- Disabled/read-only semantics
+- Disabled/read-only semantics (read-only ≠ disabled — preserve source distinction)
+- Color independence — information conveyed by color must also have icon/text
+
+#### Light/Dark Mode Parity
+
+If the source supports both themes:
+
+- **Text contrast**: Primary text ≥4.5:1, secondary text ≥3:1 in both modes.
+- **Borders/dividers**: Verify separators are visible in both themes, not just the one tested first.
+- **Semantic tokens**: Clone must use `theme.palette.*` tokens, not hardcoded hex values that work in only one mode.
+- **Scrim/overlay opacity**: Modal/drawer scrims must isolate foreground content in both modes.
 
 ## Output Contract
 
@@ -365,7 +390,10 @@ Before finalizing, verify all are true:
 - [ ] No real server integration in clone path
 - [ ] Loading/error/empty states implemented
 - [ ] Mobile/tablet/desktop parity verified
-- [ ] ARIA and keyboard behavior verified
+- [ ] ARIA and keyboard behavior verified (focus order matches visual order, focus rings visible)
+- [ ] Interaction and motion parity verified (hover states, animation timing, stagger sequences, disabled states)
+- [ ] Light/dark mode parity verified (text contrast, border visibility, semantic tokens used, no hardcoded hex)
+- [ ] Design character preserved — clone "feels" like the source, not just matches individual tokens
 - [ ] Architecture aligns with project conventions
 
 ## Guardrails

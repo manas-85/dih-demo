@@ -34,6 +34,68 @@ function historyToChatMessage(m: ChatHistoryMessage): ChatMessage {
 }
 
 // ---------------------------------------------------------------------------
+// Extracted sub-component — stable reference for AssistantBubble.inlineExtra
+// ---------------------------------------------------------------------------
+
+interface InitialActionsBarProps {
+  actions: InitialAction[];
+  disabled: boolean;
+  executionMode: ExecutionMode;
+  theme: Theme;
+  onAction: (action: InitialAction) => void;
+}
+
+const InitialActionsBar = React.memo<InitialActionsBarProps>(
+  ({ actions, disabled, executionMode, theme, onAction }) => {
+    const accentPalette =
+      executionMode === 'copilot' ? theme.palette.info : theme.palette.primary;
+
+    return (
+      <Box
+        sx={{
+          px: 2,
+          py: 1.5,
+          borderTop: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+          display: 'flex',
+          gap: 1,
+          flexWrap: 'wrap',
+        }}
+      >
+        {actions.map((action, idx) => (
+          <Button
+            key={action.value}
+            size="small"
+            variant={idx === 0 ? 'contained' : 'outlined'}
+            disableElevation
+            disabled={disabled}
+            onClick={() => onAction(action)}
+            sx={{
+              fontSize: 12,
+              fontWeight: 600,
+              textTransform: 'none',
+              borderRadius: 1.5,
+              px: 2,
+              ...(idx === 0
+                ? {
+                    background: accentPalette.main,
+                    color: accentPalette.contrastText,
+                    '&:hover': { background: accentPalette.dark },
+                  }
+                : {
+                    borderColor: theme.palette.divider,
+                    color: theme.palette.text.secondary,
+                  }),
+            }}
+          >
+            {action.label}
+          </Button>
+        ))}
+      </Box>
+    );
+  },
+);
+
+// ---------------------------------------------------------------------------
 // Props
 // ---------------------------------------------------------------------------
 
@@ -390,17 +452,27 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     [sendMessage, onUserInteract],
   );
 
+  const handleRetry = useCallback(() => handleSubmit('retry'), [handleSubmit]);
+
   // ---- Derived ------------------------------------------------------------
 
   const hasMessages = messages.length > 0;
 
-  const activeConfirmationId = requiresConfirmation
-    ? [...messages].reverse().find((m) => m.role === 'assistant' && m.requiresConfirmation)?.id ?? null
-    : null;
+  const activeConfirmationId = useMemo(() => {
+    if (!requiresConfirmation) return null;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === 'assistant' && messages[i].requiresConfirmation) return messages[i].id;
+    }
+    return null;
+  }, [requiresConfirmation, messages]);
 
-  const activeDisambiguationId = hasDisambiguation
-    ? [...messages].reverse().find((m) => m.role === 'assistant' && m.disambiguation)?.id ?? null
-    : null;
+  const activeDisambiguationId = useMemo(() => {
+    if (!hasDisambiguation) return null;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === 'assistant' && messages[i].disambiguation) return messages[i].id;
+    }
+    return null;
+  }, [hasDisambiguation, messages]);
 
   const quotaColor =
     messagesRemaining === null
@@ -520,17 +592,21 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                     return null;
                   }
 
+                  if (msg.role === 'user') {
+                    return (
+                      <UserBubble
+                        key={msg.id}
+                        content={msg.content}
+                        theme={theme}
+                        executionMode={executionMode}
+                      />
+                    );
+                  }
+
                   const isInitialMsg = msg.id === initialMessageId.current;
                   const showActions = isInitialMsg && initialActions && initialActions.length > 0;
 
-                  return msg.role === 'user' ? (
-                    <UserBubble
-                      key={msg.id}
-                      content={msg.content}
-                      theme={theme}
-                      executionMode={executionMode}
-                    />
-                  ) : (
+                  return (
                     <AssistantBubble
                       key={msg.id}
                       message={msg}
@@ -539,58 +615,19 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                       onDecline={declineAction}
                       onDisambiguationSelect={selectDisambiguation}
                       onFormSubmit={handleSubmit}
-                      onRetry={() => handleSubmit('retry')}
+                      onRetry={handleRetry}
                       isConfirmationActive={msg.id === activeConfirmationId}
                       isDisambiguationActive={msg.id === activeDisambiguationId}
                       executionMode={executionMode}
                       inlineExtra={
                         showActions ? (
-                          <Box
-                            sx={{
-                              px: 2,
-                              py: 1.5,
-                              borderTop: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
-                              display: 'flex',
-                              gap: 1,
-                              flexWrap: 'wrap',
-                            }}
-                          >
-                            {(() => {
-                              const accentPalette =
-                                executionMode === 'copilot'
-                                  ? theme.palette.info
-                                  : theme.palette.primary;
-                              return initialActions!.map((action, idx) => (
-                                <Button
-                                  key={action.value}
-                                  size="small"
-                                  variant={idx === 0 ? 'contained' : 'outlined'}
-                                  disableElevation
-                                  disabled={initialActionsUsed}
-                                  onClick={() => handleInitialAction(action)}
-                                  sx={{
-                                    fontSize: 12,
-                                    fontWeight: 600,
-                                    textTransform: 'none',
-                                    borderRadius: 1.5,
-                                    px: 2,
-                                    ...(idx === 0
-                                      ? {
-                                          background: accentPalette.main,
-                                          color: accentPalette.contrastText,
-                                          '&:hover': { background: accentPalette.dark },
-                                        }
-                                      : {
-                                          borderColor: theme.palette.divider,
-                                          color: theme.palette.text.secondary,
-                                        }),
-                                  }}
-                                >
-                                  {action.label}
-                                </Button>
-                              ));
-                            })()}
-                          </Box>
+                          <InitialActionsBar
+                            actions={initialActions!}
+                            disabled={initialActionsUsed}
+                            executionMode={executionMode}
+                            theme={theme}
+                            onAction={handleInitialAction}
+                          />
                         ) : undefined
                       }
                     />
