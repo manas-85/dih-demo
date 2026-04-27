@@ -64,7 +64,7 @@ import { ticketDetailsApi } from '@/app/api/tickets/details';
 import { ticketTypesApi } from '@/app/api/ticket-types';
 // import { ticketsApi } from '@/app/api/tickets';
 import { storageApi } from '@/app/api/storage';
-import type { GetTicketFormDetailsResponse, FormSection, FormSectionInstance, FormFieldResponse, InputConfig } from 'src/types/ticket-details';
+import type { GetTicketFormDetailsResponse, GetFormRulesResponse, FormSection, FormSectionInstance, FormFieldResponse, InputConfig } from 'src/types/ticket-details';
 import type { UpdateTicketFormDataRequest } from 'src/types/ticket-details';
 // import type { TicketSummaryResponse } from '@/types/tickets';
 import type { TicketTypeRulesClientPayloadResponse } from 'src/types/ticket-types';
@@ -1233,6 +1233,7 @@ const Page = () => {
   const [response, setResponse] = useState<GetTicketFormDetailsResponse>(null);
   // const [ticketSummary, setTicketSummary] = useState<TicketSummaryResponse | null>(null);
   const [rulesPayload, setRulesPayload] = useState<TicketTypeRulesClientPayloadResponse | null>(null);
+  const [formRules, setFormRules] = useState<GetFormRulesResponse | null>(null);
   // state management
 
   const [isMilestoneView, setMilestoneView] = React.useState<boolean>(true);
@@ -1299,6 +1300,7 @@ const Page = () => {
   // Monotonic load id — bumped at the start of each fetch flight so stale responses can be ignored
   // when the user navigates between tickets faster than the API responds.
   const loadVersionRef = useRef(0);
+  const formRulesAbortRef = useRef<AbortController | null>(null);
 
   const buildFormValuesFromRows = (rows: any[]) => {
     const values: any = {};
@@ -1379,6 +1381,26 @@ const Page = () => {
     }
   };
 
+  const getFormRulesData = async (typeId: string, formId: string, version: number) => {
+    formRulesAbortRef.current?.abort();
+    const controller = new AbortController();
+    formRulesAbortRef.current = controller;
+    try {
+      const rules = await ticketDetailsApi.getFormRules(typeId, formId, true, controller.signal);
+      if (!isMounted() || version !== loadVersionRef.current) return;
+      console.log('getFormRules response:', rules);
+      setFormRules(rules);
+    } catch (error: any) {
+      if (error?.name === 'AbortError' || error?.name === 'CanceledError') return;
+      if (!isMounted() || version !== loadVersionRef.current) return;
+      console.error('Error fetching form rules:', error);
+    } finally {
+      if (formRulesAbortRef.current === controller) {
+        formRulesAbortRef.current = null;
+      }
+    }
+  };
+
   const getTicketFormDetails = async (ticketId: string) => {
     const version = ++loadVersionRef.current;
     setLoading(true);
@@ -1397,6 +1419,11 @@ const Page = () => {
         getTicketTypeRules(response.ticketTypeId, response.statusId, version);
       }
 
+      // Fetch form rules (field formulas, conditions, validations)
+      if (response.ticketTypeId && response.formConfigurationId) {
+        getFormRulesData(response.ticketTypeId, response.formConfigurationId, version);
+      }
+
       // Re-establish Formik baseline from the freshly-loaded rows on every load.
       // This is the only place (along with save/discard/itinerary) that should overwrite Formik values.
       baselineRef.current = buildFormValuesFromRows(rows);
@@ -1413,6 +1440,10 @@ const Page = () => {
     if (params?.ticketId) {
       getTicketFormDetails(params?.ticketId);
     }
+    return () => {
+      formRulesAbortRef.current?.abort();
+      formRulesAbortRef.current = null;
+    };
   }, [params?.ticketId]);
 
   // Note: Formik is the source of truth for editable field values once the form is loaded.
