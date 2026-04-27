@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChevronRight } from '@fortawesome/pro-light-svg-icons';
+import { faArrowRightLong, faChevronRight, faInfoCircle } from '@fortawesome/pro-light-svg-icons';
 import { faDiagramSubtask, faPlus, faTrashCan } from '@fortawesome/pro-regular-svg-icons';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -22,7 +22,10 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
+import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { Scrollbar } from '@/components/scrollbar';
+import BannerComponent from '@/components/bannercomponent/banner-component';
+import { useUI } from '@/hooks/use-ui';
 
 interface DropdownDependenciesProps {
   ticketTypeId: string;
@@ -35,7 +38,7 @@ interface DependencyRow {
 }
 
 const dropdownOptions = ['Business Unit', 'Shipment Purpose', 'Location', 'Priority'];
-const STANDARD_DRAWER_WIDTH = 650;
+const STANDARD_DRAWER_WIDTH = 750;
 
 const fieldValueOptions: Record<string, string[]> = {
   'Business Unit': ['New Deployment', 'Upgrade', 'Internal Transfer', 'Replacement'],
@@ -64,10 +67,12 @@ const dependencyHelpContent = (
 
 export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps) => {
   void ticketTypeId;
+  const { showSnackbar } = useUI();
 
   const [dependencies, setDependencies] = useState<DependencyRow[]>([]);
   const [mappingByDependency, setMappingByDependency] = useState<Record<string, Record<string, string[]>>>({});
   const [activeMapRowId, setActiveMapRowId] = useState<string | null>(null);
+  const [pendingDeleteRowId, setPendingDeleteRowId] = useState<string | null>(null);
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const [selectedSourceValue, setSelectedSourceValue] = useState<string>('');
 
@@ -121,6 +126,21 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
       setActiveMapRowId(null);
       setSelectedSourceValue('');
     }
+  };
+
+  const requestDependencyDelete = (id: string) => {
+    setPendingDeleteRowId(id);
+  };
+
+  const closeDeleteDialog = () => {
+    setPendingDeleteRowId(null);
+  };
+
+  const confirmDependencyDelete = () => {
+    if (!pendingDeleteRowId) return;
+    removeDependency(pendingDeleteRowId);
+    setPendingDeleteRowId(null);
+    showSnackbar('success', 'Mapping removed successfully.');
   };
 
   const hasDependencies = dependencies.length > 0;
@@ -234,9 +254,18 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                           const isExpanded = Boolean(expandedRows[row.id]);
 
                           return (
-                            <Card key={row.id} variant='outlined' sx={{ borderColor: 'divider', borderRadius: 2 }}>
+                            <Card
+                              key={row.id}
+                              variant='outlined'
+                              sx={{
+                                borderColor: 'divider',
+                                borderRadius: 2,
+                                transition: 'all 0.3s ease-in-out',
+                                '&:hover': { borderColor: 'primary.main' },
+                              }}
+                            >
                               <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-                                <Stack direction='row' spacing={1.5} alignItems='center'>
+                                <Stack direction='row' spacing={2} alignItems='center'>
                                   <IconButton
                                     disabled={!hasMappedDependents}
                                     onClick={() => toggleExpandedRow(row.id)}
@@ -273,6 +302,10 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                                     ))}
                                   </TextField>
 
+                                  <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'text.secondary' }}>
+                                    <FontAwesomeIcon icon={faArrowRightLong} size='lg' />
+                                  </Box>
+
                                   <TextField
                                     select
                                     size='small'
@@ -296,11 +329,11 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
 
                                   <Box sx={{ flex: 1 }} />
 
-                                  <Button variant='outlined' size='small' disabled={!isReady} onClick={() => openMapDrawer(row.id)}>
+                                  <Button variant='outlined' size='small' sx={{ minWidth: 140 }} disabled={!isReady} onClick={() => openMapDrawer(row.id)}>
                                     Map Value
                                   </Button>
 
-                                  <IconButton color='error' onClick={() => removeDependency(row.id)} size='small'>
+                                  <IconButton color='error' onClick={() => requestDependencyDelete(row.id)} size='small'>
                                     <FontAwesomeIcon icon={faTrashCan} fontSize='small' />
                                   </IconButton>
                                 </Stack>
@@ -367,15 +400,21 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
         contentPadding={2}
         content={
           <Stack sx={{ height: '100%' }} spacing={2}>
-            <Alert severity='info'>
-              Values from the source dropdown are listed in the left column and values from the dependent dropdown are listed in the right column. Select the
-              source value from the left column and the corresponding value(s) to map in the right column.
-            </Alert>
+            <BannerComponent
+              showShadow={true}
+              isButtonsVisible={false}
+              alwaysVisible={true}
+              customIcon={<FontAwesomeIcon icon={faInfoCircle} />}
+              customIconColor='info.main'
+              bannerBorderColor='info.main'
+              bannerText='Values from the source dropdown are listed in the left column and values from the dependent dropdown are listed in the right column. Select the
+              source value from the left column and the corresponding value(s) to map in the right column.'
+            />
 
-            <Scrollbar sx={{ height: 'calc(100vh - 316px)' }}>
+            <Scrollbar sx={{ height: 'calc(100vh - 296px)' }}>
               <Card variant='outlined' sx={{ borderColor: 'divider' }}>
                 <Stack direction='row' divider={<Divider orientation='vertical' flexItem />}>
-                  <Box sx={{ width: '30%', minWidth: 260 }}>
+                  <Box sx={{ width: '50%', minWidth: 260 }}>
                     <Box sx={{ px: 2, py: 1.25, borderBottom: 1, borderColor: 'divider', bgcolor: 'grey.100' }}>
                       <Typography variant='subtitle2' sx={{ fontWeight: 700 }}>
                         SOURCE
@@ -438,13 +477,29 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
               </Card>
             </Scrollbar>
 
-            <Stack direction='row' justifyContent='flex-end'>
-              <Button variant='contained' onClick={closeMapDrawer}>
-                OK
+            <Stack direction='row' justifyContent='flex-end' gap={2}>
+              <Button variant='text' color='inherit' onClick={closeMapDrawer}>
+                Cancel
+              </Button>
+              <Button variant='contained' color='primary' onClick={closeMapDrawer}>
+                Save
               </Button>
             </Stack>
           </Stack>
         }
+      />
+
+      <CustomDialog
+        isOpen={Boolean(pendingDeleteRowId)}
+        onClose={closeDeleteDialog}
+        icon={faTrashCan}
+        iconBackgroundColor='error.main'
+        title='Delete Mapping'
+        content='Are you sure you want to remove this mapping?'
+        button1Text='Cancel'
+        button2Text='Yes'
+        Button1={closeDeleteDialog}
+        Button2={confirmDependencyDelete}
       />
     </>
   );
