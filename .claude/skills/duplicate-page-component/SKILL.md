@@ -310,15 +310,35 @@ Verify equivalent behavior at:
 
 Check layout collapse/stack, content truncation, sticky elements, and overflow handling.
 
+#### Interaction & Motion Parity
+
+Verify parity for:
+
+- **Hover/pressed states**: Cards with hover lift match source timing and transform values. DataGrid row hover color matches.
+- **Animation timing**: Transitions use the same duration and easing as source (`150–300ms`, `ease`/`cubic-bezier`). Exit animations faster than enter if source follows that pattern.
+- **Stagger sequences**: If source staggers list/card entrance, clone must replicate the same delay pattern.
+- **Disabled states**: Match source opacity and `pointer-events` behavior. Disabled elements must be visually clear and non-interactive.
+- **Loading feedback**: Buttons disable during async operations with matching spinner/progress indicators.
+
 #### Accessibility Parity
 
 Ensure parity for:
 
 - ARIA labels/roles
-- Keyboard navigation and focus order
-- Focus visibility
+- Keyboard navigation and focus order (must match visual order)
+- Focus visibility (2–4px focus rings on interactive elements)
 - Semantic HTML landmarks
-- Disabled/read-only semantics
+- Disabled/read-only semantics (read-only ≠ disabled — preserve source distinction)
+- Color independence — information conveyed by color must also have icon/text
+
+#### Light/Dark Mode Parity
+
+If the source supports both themes:
+
+- **Text contrast**: Primary text ≥4.5:1, secondary text ≥3:1 in both modes.
+- **Borders/dividers**: Verify separators are visible in both themes, not just the one tested first.
+- **Semantic tokens**: Clone must use `theme.palette.*` tokens, not hardcoded hex values that work in only one mode.
+- **Scrim/overlay opacity**: Modal/drawer scrims must isolate foreground content in both modes.
 
 ## Output Contract
 
@@ -366,7 +386,10 @@ Before finalizing, verify all are true:
 - [ ] No real server integration in clone path
 - [ ] Loading/error/empty states implemented
 - [ ] Mobile/tablet/desktop parity verified
-- [ ] ARIA and keyboard behavior verified
+- [ ] ARIA and keyboard behavior verified (focus order matches visual order, focus rings visible)
+- [ ] Interaction and motion parity verified (hover states, animation timing, stagger sequences, disabled states)
+- [ ] Light/dark mode parity verified (text contrast, border visibility, semantic tokens used, no hardcoded hex)
+- [ ] Design character preserved — clone "feels" like the source, not just matches individual tokens
 - [ ] Architecture aligns with project conventions
 
 ## Guardrails

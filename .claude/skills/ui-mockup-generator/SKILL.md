@@ -251,12 +251,24 @@ For list/grid page mockups, use the standard toolbar composition:
 
 ## Form Patterns
 
+**Implementation:**
 - **Primary pattern**: `useFormik` + Yup schema validation.
 - **Modern alternative**: `useForm` (React Hook Form) + `zodResolver`.
 - All form fields use MUI `TextField` with `variant="filled"`.
 - Error display: `error={!!(formik.touched.field && formik.errors.field)}` + `helperText`.
 - Success/error feedback via `toast.success()` / `toast.error()`.
 - Required field indicators: red asterisk `#F04438`.
+
+**UX Rules:**
+- **Validate on blur, not keystroke** — showing errors while the user is still typing is disruptive. Validate when the field loses focus.
+- **Auto-focus first invalid field** on submit error — after a failed submission, programmatically focus the first field with an error so the user doesn't have to hunt for it.
+- **Error messages must state cause + fix** — not just "Invalid input", but "Email format is invalid. Example: user@company.com". Include a recovery path.
+- **Persistent helper text** for complex inputs — use `helperText` to provide guidance below the field, not just as a placeholder that disappears on focus.
+- **Read-only vs disabled distinction** — read-only fields should be visually different from disabled ones. Read-only: normal opacity, no interaction; disabled: reduced opacity (`0.38–0.5`), `pointer-events: none`.
+- **Progressive disclosure** — don't overwhelm users upfront. Reveal complex/conditional sections progressively using `Collapse`. Group related fields logically.
+- **Confirm before dismissing unsaved changes** — if a drawer/dialog has a form with dirty state, show a confirmation dialog on close attempts.
+- **Multi-step progress** — multi-step flows must show a step indicator (`Stepper`) and allow back navigation.
+- **Long forms should auto-save drafts** when feasible to prevent data loss on accidental navigation.
 
 ## Confirmation Dialog Pattern
 
@@ -270,6 +282,31 @@ DIALOG_CONFIG: {
 ```
 
 Each config supports singular/plural variants for single vs. bulk operations. Use `CustomDialog` (radius 20px, max-width `sm`).
+
+## Charts & Data Visualization
+
+When mockups include charts or data visualization:
+
+- **Match chart type to data**: trend → line, comparison → bar, proportion → pie/donut (max 5 categories — use bar chart beyond that), part-to-whole → stacked bar/area.
+- **Always include**: visible legend positioned near the chart, tooltips on hover showing exact values, labeled axes with units.
+- **Accessible colors**: Don't rely on color alone to distinguish data series — supplement with patterns, labels, or shapes. Ensure data-to-background contrast is at least 3:1.
+- **Data density**: Limit information density per chart to avoid cognitive overload. Split into multiple charts if needed rather than cramming everything into one.
+- **Grid lines**: Low-contrast (`neutral[200]`) so they don't compete with data.
+- **Empty/loading/error states**: Show meaningful empty state ("No data yet" + guidance), skeleton placeholder while loading, and error message with retry action on failure.
+- **Responsive**: Charts must adapt on smaller screens — consider horizontal bar instead of vertical, fewer tick marks, or simplified tooltips.
+- **Use `font-variant-numeric: tabular-nums`** for axis labels and data values to prevent layout shift.
+
+## Animation & Motion
+
+For all mockups, follow these motion rules:
+
+- **Timing**: Micro-interactions `150–300ms`, complex transitions up to `400ms`. Never exceed `500ms`.
+- **Easing**: `ease-out` for entering elements, `ease-in` for exiting. Avoid `linear` for UI transitions. Prefer `cubic-bezier(0.4, 0, 0.2, 1)` for standard MUI motion.
+- **Exit faster than enter**: Exit animations should be ~60–70% of enter duration. Feels responsive.
+- **Stagger lists**: Stagger grid/list item entrance by `30–50ms` per item. Avoid all-at-once or too-slow reveals.
+- **Performance**: Only animate `transform` and `opacity`. Never animate `width`, `height`, `top`, or `left`.
+- **Interruptible**: User action cancels in-progress animation immediately. Never block interaction during animation.
+- **Reduced motion**: Respect `prefers-reduced-motion` — disable transforms and animations, keep the UI functional.
 
 ## Content Realism
 

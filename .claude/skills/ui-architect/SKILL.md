@@ -461,12 +461,24 @@ Suggest modern layout patterns appropriate to the content type:
 
 ### 5. Motion & Micro-interactions
 
+**Timing & Easing:**
 - Every state change should have a transition — `0.15s–0.3s` with `ease` or `cubic-bezier(0.4, 0, 0.2, 1)`.
-- Drawers slide (`Slide`), dialogs fade (`Fade`), content areas crossfade.
+- **Exit animations should be faster than enter** — roughly 60–70% of the enter duration. Entering at 250ms → exiting at 150–175ms. This makes the UI feel responsive.
+- Use `ease-out` for entering elements, `ease-in` for exiting elements. Avoid `linear` for UI transitions.
+- Complex transitions (page-level, multi-element) can stretch to 400ms max. Never exceed 500ms.
+
+**Patterns:**
+- Drawers slide (`Slide`), dialogs fade+scale from trigger source (`Fade` + `Grow`), content areas crossfade.
+- **Stagger list/grid items** on entrance by 30–50ms per item for a cascading reveal. Avoid all-at-once or too-slow (>100ms per item) sequences.
 - Hover effects: subtle `transform: translateY(-2px)` + shadow increase on cards. Never more than 4px vertical lift.
+- **Scale feedback**: subtle `transform: scale(0.97)` on press for clickable cards/buttons; restore on release.
 - Loading transitions: skeleton → content should fade in, not pop.
-- **Never add motion that blocks interaction** — all animations must be non-blocking and respect `prefers-reduced-motion`.
-- Prioritize **high-impact moments** — page entry, content reveal, primary action feedback. Don't animate every element equally.
+
+**Rules:**
+- **Never add motion that blocks interaction** — all animations must be non-blocking and respect `prefers-reduced-motion`. UI must stay interactive during animations.
+- **Animations must be interruptible** — user click/action cancels in-progress animation immediately.
+- Only animate `transform` and `opacity` for performance. Never animate `width`, `height`, `top`, or `left` — these cause layout reflow.
+- Prioritize **high-impact moments** — page entry, content reveal, primary action feedback. Don't animate every element equally. Limit to 1–2 animated elements per viewport at a time.
 
 ### 6. Compositional Variety & Atmospheric Detail
 
@@ -505,6 +517,9 @@ Every generated implementation must follow these token-level rules from the desi
   - Buttons use weight 600, no uppercase transform.
   - Column headers / overline text use weight 600, uppercase.
 - **Font weights**: Light 300, Regular 400, Medium 500, SemiBold 600, Bold 700.
+- **Tabular figures**: Use `font-variant-numeric: tabular-nums` for data columns, prices, counts, and timers to prevent layout shift from varying digit widths.
+- **Truncation strategy**: Prefer wrapping over truncation. When truncation is necessary, use `text-overflow: ellipsis` with `overflow: hidden` and provide the full text via `Tooltip` on hover. Never truncate without an accessible way to see the full content.
+- **Whitespace as structure**: Use whitespace intentionally to group related items and separate sections. Tighter spacing within a group signals relationship; generous spacing between groups signals separation.
 
 ### Spacing, Shape & Elevation
 
