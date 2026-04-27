@@ -54,7 +54,7 @@ export type Contrast = 'normal' | 'high';
 
 export type Direction = 'ltr' | 'rtl';
 
-export type PaletteMode = 'dark' | 'light';
+export type PaletteMode = 'dark' | 'light' | 'system';
 
 interface ThemeConfig {
   colorPreset?: ColorPreset;
