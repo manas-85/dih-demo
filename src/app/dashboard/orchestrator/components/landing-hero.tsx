@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   Box,
   Stack,
@@ -8,6 +8,8 @@ import {
   IconButton,
   InputBase,
   Paper,
+  Chip,
+  Tooltip,
   alpha,
   type Theme,
 } from '@mui/material';
@@ -20,15 +22,21 @@ import {
   faWrench,
   faLightbulb,
   faClipboardList,
+  faRobot,
 } from '@fortawesome/pro-regular-svg-icons';
-import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
+import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
+import type { IconDefinition, IconProp } from '@fortawesome/fontawesome-svg-core';
 import { useCarousel } from 'src/app/dashboard/augment-ai/hooks/use-carousel';
+import type { ExecutionMode } from '../types/orchestrator';
 
-interface Suggestion {
+export interface Suggestion {
   label: string;
   icon: IconDefinition;
   color: string;
   query: string;
+  /** Optional discriminator forwarded to onSubmit so the host can react
+   *  differently to specific chips (e.g. wizard create/edit entry points). */
+  actionValue?: string;
 }
 
 const CAROUSEL_TEXTS = ['workflows', 'operations', 'command'];
@@ -45,13 +53,80 @@ const SUGGESTIONS: Suggestion[] = [
 ];
 
 interface LandingHeroProps {
-  onSubmit: (text: string) => void;
+  onSubmit: (text: string, actionValue?: string) => void;
   theme: Theme;
   isMobile: boolean;
+  /** Override the default morphing "Orchestrate {workflows}" headline. */
+  headline?: React.ReactNode;
+  /** Override the default suggestion chips. Pass [] to hide them. */
+  suggestions?: Suggestion[];
+  /** Drives the input border + send-button color (pink for Orchestrate, blue for Copilot). */
+  executionMode?: ExecutionMode;
+  /** Switch the execution mode. When omitted, the inline mode chip is hidden. */
+  onExecutionModeChange?: (mode: ExecutionMode) => void;
+  /** Disable the inline mode chip (e.g. mid-batch). */
+  executionModeLocked?: boolean;
 }
 
-const LandingHero: React.FC<LandingHeroProps> = ({ onSubmit, theme, isMobile }) => {
+const LandingHero: React.FC<LandingHeroProps> = ({
+  onSubmit,
+  theme,
+  isMobile,
+  headline,
+  suggestions,
+  executionMode,
+  onExecutionModeChange,
+  executionModeLocked,
+}) => {
+  // Mode-driven palette matches PromptInput: pink (primary) for Orchestrate,
+  // blue (info) for Copilot. Falls back to primary when no mode is supplied.
+  const isOrchestrate = executionMode !== 'copilot';
+  const modePalette =
+    executionMode === 'copilot' ? theme.palette.info : theme.palette.primary;
+  const showModeToggle = !!executionMode && !!onExecutionModeChange;
+
+  // Mode chip is icon-only by default and briefly expands to show its label
+  // for 3 seconds after a mode switch — same pattern as PromptInput.
+  const [showModeLabel, setShowModeLabel] = useState(false);
+  const modeLabelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (modeLabelTimerRef.current) clearTimeout(modeLabelTimerRef.current);
+    };
+  }, []);
+  const handleModeSwitch = useCallback(() => {
+    if (executionModeLocked || !onExecutionModeChange) return;
+    onExecutionModeChange(isOrchestrate ? 'copilot' : 'orchestrate');
+    setShowModeLabel(true);
+    if (modeLabelTimerRef.current) clearTimeout(modeLabelTimerRef.current);
+    modeLabelTimerRef.current = setTimeout(() => setShowModeLabel(false), 3000);
+  }, [executionModeLocked, isOrchestrate, onExecutionModeChange]);
+
   const [value, setValue] = useState('');
+  const [isMultiLine, setIsMultiLine] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Expand only when the textarea content actually wraps to a 2nd line.
+  // Hysteresis: once expanded, stay expanded until the input is fully
+  // cleared — otherwise the layout switch (which widens the input area)
+  // would let the same text fit on one line and bounce us back to
+  // single-line, forming an oscillation loop.
+  useLayoutEffect(() => {
+    if (value === '') {
+      if (isMultiLine) setIsMultiLine(false);
+      return;
+    }
+    if (isMultiLine) return;
+    const el = textareaRef.current;
+    if (!el) return;
+    const styles = window.getComputedStyle(el);
+    const lineHeight = parseFloat(styles.lineHeight);
+    const paddingY =
+      parseFloat(styles.paddingTop || '0') + parseFloat(styles.paddingBottom || '0');
+    if (!Number.isFinite(lineHeight) || lineHeight <= 0) return;
+    if (el.scrollHeight - paddingY > lineHeight * 1.5) setIsMultiLine(true);
+  }, [value, isMultiLine]);
+
   const itemHeight = isMobile ? CAROUSEL_ITEM_HEIGHT_SM : CAROUSEL_ITEM_HEIGHT_LG;
   const { trackRef } = useCarousel(CAROUSEL_TEXTS, 3000, itemHeight);
 
@@ -84,126 +159,240 @@ const LandingHero: React.FC<LandingHeroProps> = ({ onSubmit, theme, isMobile }) 
         pb: 8,
       }}
     >
-      {/* Headline with carousel */}
-      <Stack direction="row" justifyContent="center" alignItems="center" gap={1.5} sx={{ mb: 4 }}>
-        <Typography
-          variant={isMobile ? 'h5' : 'h3'}
-          sx={{
-            fontWeight: 400,
-            lineHeight: 1.25,
-            background: `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`,
-            backgroundClip: 'text',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-          }}
-        >
-          Orchestrate
-        </Typography>
-        <Box
-          sx={{
-            height: isMobile ? `${CAROUSEL_ITEM_HEIGHT_SM}px` : `${CAROUSEL_ITEM_HEIGHT_LG}px`,
-            overflow: 'hidden',
-            position: 'relative',
-          }}
-        >
-          <Box
-            ref={trackRef}
+      {/* Headline — caller-supplied override, or default morphing carousel */}
+      {headline ? (
+        <Box sx={{ mb: 4, textAlign: 'center' }}>{headline}</Box>
+      ) : (
+        <Stack direction="row" justifyContent="center" alignItems="center" gap={1.5} sx={{ mb: 4 }}>
+          <Typography
+            variant={isMobile ? 'h5' : 'h3'}
             sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+              fontWeight: 400,
+              lineHeight: 1.25,
+              background: `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`,
+              backgroundClip: 'text',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
             }}
           >
-            {[...CAROUSEL_TEXTS, ...CAROUSEL_TEXTS].map((text, index) => (
-              <Box
-                key={index}
-                sx={{
-                  height: isMobile ? `${CAROUSEL_ITEM_HEIGHT_SM}px` : `${CAROUSEL_ITEM_HEIGHT_LG}px`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <Typography
-                  variant={isMobile ? 'h5' : 'h3'}
+            Orchestrate
+          </Typography>
+          <Box
+            sx={{
+              height: isMobile ? `${CAROUSEL_ITEM_HEIGHT_SM}px` : `${CAROUSEL_ITEM_HEIGHT_LG}px`,
+              overflow: 'hidden',
+              position: 'relative',
+            }}
+          >
+            <Box
+              ref={trackRef}
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+              }}
+            >
+              {[...CAROUSEL_TEXTS, ...CAROUSEL_TEXTS].map((text, index) => (
+                <Box
+                  key={index}
                   sx={{
-                    fontWeight: 400,
-                    lineHeight: 1.25,
-                    background: `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`,
-                    backgroundClip: 'text',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
+                    height: isMobile ? `${CAROUSEL_ITEM_HEIGHT_SM}px` : `${CAROUSEL_ITEM_HEIGHT_LG}px`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    flexShrink: 0,
                   }}
                 >
-                  {text}
-                </Typography>
-              </Box>
-            ))}
+                  <Typography
+                    variant={isMobile ? 'h5' : 'h3'}
+                    sx={{
+                      fontWeight: 400,
+                      lineHeight: 1.25,
+                      background: `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`,
+                      backgroundClip: 'text',
+                      WebkitBackgroundClip: 'text',
+                      WebkitTextFillColor: 'transparent',
+                    }}
+                  >
+                    {text}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
           </Box>
-        </Box>
-      </Stack>
+        </Stack>
+      )}
 
-      {/* Search input */}
+      {/* Search input — single-row by default; expands to a column layout
+          (input full-width, action group at bottom-right) once the textarea
+          content wraps to a 2nd line. */}
       <Paper
         elevation={0}
         sx={{
-          display: 'flex',
-          alignItems: 'flex-end',
+          position: 'relative',
           width: '100%',
           maxWidth: 680,
-          p: '12px 12px 12px 20px',
-          borderRadius: 4,
+          p: 1.5,
+          pr: isMultiLine ? 1.5 : '140px',
+          pb: isMultiLine ? '60px' : 1.5,
+          borderRadius: 3,
           border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
           background: theme.palette.background.paper,
           boxShadow: `0 4px 24px ${alpha(theme.palette.text.primary, 0.06)}`,
-          transition: 'border-color 0.2s, box-shadow 0.2s',
+          transition:
+            'padding 0.25s ease, border-color 0.2s, box-shadow 0.2s',
           '&:focus-within': {
-            borderColor: theme.palette.primary.main,
-            boxShadow: `0 4px 24px ${alpha(theme.palette.primary.main, 0.10)}`,
+            borderColor: modePalette.main,
+            boxShadow: `0 4px 24px ${alpha(modePalette.main, 0.10)}`,
           },
           mb: 4,
         }}
       >
         <InputBase
+          autoFocus
+          inputRef={textareaRef}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="How can i help you today?"
           multiline
-          maxRows={4}
+          maxRows={6}
           sx={{
-            flex: 1,
-            fontSize: 15,
+            width: '100%',
+            fontSize: 14,
             lineHeight: 1.6,
             '& .MuiInputBase-input': {
-              p: '6px 0',
+              p: '4px 8px',
               '&::placeholder': { color: theme.palette.text.disabled, opacity: 1 },
+              // Thin enterprise-style scrollbar.
+              '&::-webkit-scrollbar': { width: 6 },
+              '&::-webkit-scrollbar-thumb': {
+                borderRadius: 3,
+                background: alpha(theme.palette.text.primary, 0.2),
+                '&:hover': { background: alpha(theme.palette.text.primary, 0.32) },
+              },
+              '&::-webkit-scrollbar-track': { background: 'transparent' },
+              scrollbarWidth: 'thin',
+              scrollbarColor: `${alpha(theme.palette.text.primary, 0.2)} transparent`,
             },
           }}
         />
-        <IconButton
-          onClick={handleSubmit}
-          disabled={!value.trim()}
-          size="small"
+
+        {/* Bottom-right action group — mode chip + send button */}
+        <Box
           sx={{
-            width: 40,
-            height: 40,
-            borderRadius: 2.5,
-            ml: 1,
-            background: value.trim()
-              ? theme.palette.primary.main
-              : alpha(theme.palette.action.disabled, 0.1),
-            color: value.trim() ? '#fff' : theme.palette.action.disabled,
-            '&:hover': {
-              background: value.trim()
-                ? theme.palette.primary.dark
-                : alpha(theme.palette.action.disabled, 0.15),
-            },
-            transition: 'all 0.2s ease',
+            position: 'absolute',
+            right: 12,
+            bottom: 12,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
           }}
         >
-          <FontAwesomeIcon icon={faArrowUp} style={{ fontSize: 15 }} />
-        </IconButton>
+          {showModeToggle && (
+            <Tooltip
+              title={
+                isOrchestrate
+                  ? 'Orchestrate — plan then execute. Click to switch to Copilot.'
+                  : 'Copilot — confirm each action. Click to switch to Orchestrate.'
+              }
+            >
+              <Chip
+                size="small"
+                icon={
+                  <FontAwesomeIcon
+                    icon={(isOrchestrate ? faConnectdevelop : faRobot) as IconProp}
+                    spin={isOrchestrate}
+                    style={{
+                      fontSize: showModeLabel ? 12 : 20,
+                      transition: 'font-size 0.25s ease',
+                      animationDuration: '6s',
+                    }}
+                  />
+                }
+                label={isOrchestrate ? 'Orchestrate' : 'Copilot'}
+                onClick={executionModeLocked ? undefined : handleModeSwitch}
+                sx={{
+                  height: 30,
+                  px: showModeLabel ? 0.5 : 0,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: executionModeLocked ? 'not-allowed' : 'pointer',
+                  opacity: executionModeLocked ? 0.6 : 1,
+                  background: showModeLabel
+                    ? alpha(modePalette.main, 0.15)
+                    : 'transparent',
+                  color: modePalette.main,
+                  border: `1px solid ${
+                    showModeLabel ? alpha(modePalette.main, 0.35) : 'transparent'
+                  }`,
+                  overflow: 'hidden',
+                  transition:
+                    'background 0.2s ease, border-color 0.2s ease, padding 0.25s ease, max-width 0.25s ease',
+                  '& .MuiChip-icon': {
+                    color: modePalette.main,
+                    ml: showModeLabel ? 0.75 : 0,
+                    mr: showModeLabel ? -0.25 : 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    lineHeight: 1,
+                    transition: 'margin 0.25s ease',
+                  },
+                  '& .MuiChip-label': {
+                    display: 'flex',
+                    alignItems: 'center',
+                    lineHeight: 1,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    pl: showModeLabel ? 1 : 0,
+                    pr: showModeLabel ? 1 : 0,
+                    maxWidth: showModeLabel ? 200 : 0,
+                    opacity: showModeLabel ? 1 : 0,
+                    transition:
+                      'max-width 0.25s ease, opacity 0.2s ease, padding 0.25s ease',
+                  },
+                  '&:hover': executionModeLocked
+                    ? undefined
+                    : {
+                        background: showModeLabel
+                          ? alpha(modePalette.main, 0.22)
+                          : alpha(modePalette.main, 0.1),
+                      },
+                }}
+              />
+            </Tooltip>
+          )}
+
+          <IconButton
+            onClick={handleSubmit}
+            disabled={!value.trim()}
+            size="small"
+            sx={{
+              width: 36,
+              height: 36,
+              p: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '50%',
+              background: value.trim()
+                ? modePalette.main
+                : alpha(theme.palette.action.disabled, 0.1),
+              color: value.trim() ? '#fff' : theme.palette.action.disabled,
+              '&:hover': {
+                background: value.trim()
+                  ? modePalette.dark
+                  : alpha(theme.palette.action.disabled, 0.15),
+              },
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <FontAwesomeIcon
+              icon={faArrowUp}
+              style={{ fontSize: 14, lineHeight: 1, display: 'block' }}
+            />
+          </IconButton>
+        </Box>
       </Paper>
 
       {/* Suggestion chips */}
@@ -216,10 +405,10 @@ const LandingHero: React.FC<LandingHeroProps> = ({ onSubmit, theme, isMobile }) 
           maxWidth: 720,
         }}
       >
-        {SUGGESTIONS.map((s) => (
+        {(suggestions ?? SUGGESTIONS).map((s) => (
           <Box
             key={s.label}
-            onClick={() => onSubmit(s.query)}
+            onClick={() => onSubmit(s.query, s.actionValue)}
             sx={{
               display: 'inline-flex',
               alignItems: 'center',
