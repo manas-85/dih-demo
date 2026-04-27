@@ -330,12 +330,59 @@ For all mockups, follow these motion rules:
 
 Apply these principles in every iteration:
 
-- Clarity first: reduce cognitive load with clear hierarchy, concise labels, and progressive disclosure.
-- User control: provide back/edit affordances, non-destructive defaults, and visible system status.
-- Accessibility by default: keyboard flow, readable contrast, clear focus states, and descriptive helper/error text.
-- Error prevention and recovery: inline validation, constraints, contextual guidance, and actionable error feedback.
-- Efficiency for frequent users: sensible defaults, quick actions, and reduced input friction.
-- Responsive realism: layouts should adapt well across desktop/tablet and keep critical actions reachable.
+- **Clarity first**: reduce cognitive load with clear hierarchy, concise labels, and progressive disclosure.
+- **User control**: provide back/edit affordances, non-destructive defaults, and visible system status.
+- **Accessibility by default**: keyboard flow, readable contrast, clear focus states, and descriptive helper/error text.
+- **Error prevention and recovery**: inline validation, constraints, contextual guidance, and actionable error feedback.
+- **Efficiency for frequent users**: sensible defaults, quick actions, and reduced input friction.
+- **Responsive realism**: layouts should adapt well across desktop/tablet and keep critical actions reachable.
+
+### Immediate Feedback
+
+Every interaction must provide visual feedback within **100ms**. If an operation takes longer than **300ms**, show a skeleton screen or spinner — never leave the user staring at a frozen interface.
+
+- **Visual** (all interactions): Button pressed state, hover effects, color changes — immediate
+- **Loading** (async operations): Skeleton screens for >300ms, progress indicators for >1s
+- **Success**: Checkmarks, green highlights, toast notifications
+- **Error**: Red highlights, inline error messages, field-level indicators
+
+### Behavioral Consistency
+
+Similar-looking elements must behave identically throughout the interface:
+
+- **All modals/dialogs**: Close via X button, ESC key, AND outside click — no exceptions
+- **All drag targets**: Same hover state and drop feedback
+- **All forms**: Validate on blur and on submit consistently
+- **All primary buttons**: Same colors, sizes, and hover states
+
+### Direct Manipulation
+
+Prefer interactions where users act directly on content, not through abstract controls:
+- Drag & drop to reorder items (not up/down buttons alone — provide both for accessibility).
+- Inline editing where possible (click-to-edit fields) instead of navigating to a separate form.
+- Sliders for ranges (not just numeric input with +/-).
+- Every direct manipulation must have a visible affordance (drag handle, edit icon, cursor change).
+
+### Forgiveness (Error Recovery)
+
+Make errors difficult to commit, but easy to recover from:
+- **Undo/redo**: Destructive actions (delete, bulk update) should offer an "Undo" toast for a grace period.
+- **Soft deletes**: Prefer archive/trash before permanent deletion — let users recover.
+- **Preserve user input on errors**: Never clear form data on submission failure.
+- **Confirm destructive actions**: Use `CustomDialog` with clear consequences described.
+- **Auto-save**: Long forms and configuration pages should persist drafts.
+
+### Progressive Disclosure Levels
+
+Reveal information in layers to avoid overwhelming users:
+
+| Level | What to show | Example |
+|-------|-------------|---------|
+| **Summary** | Essential info visible by default | Card title, status pill, key metric |
+| **Details** | Expand to reveal more on interaction | Description, metadata, audit trail in a drawer |
+| **Advanced** | Hide behind explicit "Advanced" toggle | Configuration options, raw data, developer settings |
+
+Apply this at every scale — page sections, card content, form fields, and filter panels. Show 3–5 common filters by default; hide the rest behind "More filters".
 
 ## Repository-Aware Constraints
 
@@ -449,6 +496,8 @@ Before finalizing, verify:
 - [ ] Design rationale thoroughly explains layout decisions, component choices, and UX reasoning.
 - [ ] Modern and practical UX patterns are used.
 - [ ] Human-centric principles (clarity, control, accessibility, recovery, efficiency) are visible.
+- [ ] **Reduction pass done** — every element justifies its existence. If removing it doesn't hurt usability, it shouldn't be there.
+- [ ] **Forgiveness patterns** considered — destructive actions have confirmation dialogs, undo toasts where appropriate, and forms preserve input on error.
 - [ ] Mockup files were actually created in the repository.
 - [ ] A local preview route exists and is shared with the user.
 - [ ] **Design tokens** (colors, spacing, radii, typography) match `docs/DESIGN_SPECIFICATION_GUIDELINE.md`.
@@ -457,6 +506,7 @@ Before finalizing, verify:
 - [ ] **Accessibility** requirements (contrast, touch targets, focus indicators) are met.
 - [ ] **Realistic content** is used — no Lorem Ipsum. Data includes variance: mixed name lengths, irregular numbers, varied statuses, null optional fields.
 - [ ] **Design intentionality** is evident — layout has varied section rhythms, asymmetric grids where appropriate, and a clear visual hierarchy (not uniform cards everywhere).
+- [ ] **"Does this look AI-generated?" test** — step back and honestly assess: does the output feel templated, predictable, or machine-made? If yes, rework the composition, vary the rhythm, or sharpen the focal hierarchy.
 - [ ] **Atmospheric effects** are selective — at most one hero element per viewport gets premium treatment (glassmorphism, gradient accent, oversized typography).
 - [ ] **Listing pages**: DataGrid is constrained to a stable viewport height (no endless page growth) with internal scroll for large datasets.
 - [ ] **DataGrid parity**: avoid local overrides that diverge from theme conventions (especially `columnHeaderHeight`), and prefer repo presets (e.g. `dataGridStylesListView`).

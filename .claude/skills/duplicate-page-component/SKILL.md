@@ -91,6 +91,8 @@ List every interactive element and behavior:
 - Drawers, dialogs, tooltips, menus, popovers
 - Hover/focus/active/disabled/loading states
 - Keyboard interactions and shortcuts
+- Direct manipulation patterns (drag & drop, inline editing, reorderable lists)
+- Forgiveness patterns (undo toasts, soft deletes, unsaved-changes confirmation dialogs, auto-save)
 
 **Mandatory audit items** (commonly missed during duplication — always verify these explicitly):
 
@@ -314,11 +316,13 @@ Check layout collapse/stack, content truncation, sticky elements, and overflow h
 
 Verify parity for:
 
+- **Immediate feedback timing**: Source provides visual feedback within 100ms of interaction — clone must match. If source shows skeleton screens for operations >300ms, clone must replicate the same threshold.
 - **Hover/pressed states**: Cards with hover lift match source timing and transform values. DataGrid row hover color matches.
 - **Animation timing**: Transitions use the same duration and easing as source (`150–300ms`, `ease`/`cubic-bezier`). Exit animations faster than enter if source follows that pattern.
 - **Stagger sequences**: If source staggers list/card entrance, clone must replicate the same delay pattern.
 - **Disabled states**: Match source opacity and `pointer-events` behavior. Disabled elements must be visually clear and non-interactive.
 - **Loading feedback**: Buttons disable during async operations with matching spinner/progress indicators.
+- **Behavioral consistency**: All modals/dialogs close via X button, ESC key, AND outside click in the clone, matching source behavior. All drag targets share the same hover/drop feedback. All forms validate consistently (on blur + submit).
 
 #### Accessibility Parity
 

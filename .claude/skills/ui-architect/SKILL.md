@@ -41,6 +41,17 @@ Do not converge on predictable, overused patterns. Watch for these signals of ge
 | Decoration-only gradients on every surface | Use atmospheric effects selectively — one glassmorphic hero card, not every card |
 | Same icon style and size everywhere | Size and style icons by importance — 32px hero icons, 18px supporting icons |
 
+### Simplicity Through Reduction
+
+Every element must justify its existence. Begin with everything you think the page needs, then deliberately remove elements until you reach the simplest effective solution. If removing an element doesn't hurt the user's ability to accomplish their goal, it shouldn't be there.
+
+This applies at every level:
+- **Page level**: Does this section earn its screen real estate, or is it filler?
+- **Component level**: Does this card need a subtitle, or does the title say enough?
+- **Detail level**: Does this icon add clarity, or is it decorative noise?
+
+When detail conflicts with clarity, clarity wins.
+
 ### Match Complexity to Vision
 
 - **Minimalist designs** demand precision in spacing, typography, and alignment. Every pixel matters because there's nothing to hide behind.
@@ -474,18 +485,31 @@ Suggest modern layout patterns appropriate to the content type:
 - **Scale feedback**: subtle `transform: scale(0.97)` on press for clickable cards/buttons; restore on release.
 - Loading transitions: skeleton → content should fade in, not pop.
 
+**Gestalt Principles for Motion:**
+- **Proximity**: Elements near each other should move together (grouped cards animate as a unit).
+- **Similarity**: Similar elements animate similarly (all buttons share the same hover timing; all cards use the same lift).
+- **Continuity**: Movement follows natural paths — smooth curves, not jumpy angles.
+- **Figure-ground**: Important foreground elements animate while backgrounds stay stable.
+
+**Physics Profiles** (match duration to element weight):
+- **Lightweight** (icons, tooltips, small badges): 150ms
+- **Standard** (cards, panels, drawers): 250–300ms
+- **Weighty** (modals, full-page transitions): 400–500ms
+
 **Rules:**
 - **Never add motion that blocks interaction** — all animations must be non-blocking and respect `prefers-reduced-motion`. UI must stay interactive during animations.
 - **Animations must be interruptible** — user click/action cancels in-progress animation immediately.
-- Only animate `transform` and `opacity` for performance. Never animate `width`, `height`, `top`, or `left` — these cause layout reflow.
+- Only animate `transform` and `opacity` for performance. Never animate `width`, `height`, `top`, or `left` — these cause layout reflow. Use `will-change` sparingly for complex animations.
+- Prefer CSS transitions for simple state changes (hover/focus); reserve JS animation libraries for complex orchestrated sequences.
 - Prioritize **high-impact moments** — page entry, content reveal, primary action feedback. Don't animate every element equally. Limit to 1–2 animated elements per viewport at a time.
 
 ### 6. Compositional Variety & Atmospheric Detail
 
 - **Vary content density across sections** — not every section should have the same information weight. A stats bar is dense; a hero chart gets breathing room.
 - **Use asymmetric layouts** to create visual interest: offset grids, hero sections with different proportions than supporting content. A 12-column grid with uniform 4/4/4 splits reads as templated; 8/4 or 7/5 feels designed.
-- **Layer atmospheric details contextually:**
-  - Subtle background tints or textures on hero sections (not everywhere).
+- **Layer atmospheric details contextually** using concrete techniques:
+  - **Gradient meshes** for multi-color depth on hero sections (not flat solid fills).
+  - **Noise textures / grain overlays** for tactile, non-digital feel on surfaces (CSS `filter: url(#noise)` or SVG turbulence).
   - Tinted surfaces that shift across sections to create visual progression.
   - Contextual shadows that respond to hierarchy — deeper shadows on foreground elements, diffuse shadows on receding elements.
 - **Apply the "scan path" test:** trace how a user's eye moves through the page. The composition should guide attention from primary → secondary → tertiary content naturally.
@@ -517,6 +541,7 @@ Every generated implementation must follow these token-level rules from the desi
   - Buttons use weight 600, no uppercase transform.
   - Column headers / overline text use weight 600, uppercase.
 - **Font weights**: Light 300, Regular 400, Medium 500, SemiBold 600, Bold 700.
+- **Letter spacing by size**: As text size increases, tighten tracking; as it decreases, loosen it. Headlines: `-0.02em` to `-0.05em`. Body text: default (`0`). Captions and small labels: `+0.01em` to `+0.03em`. This prevents large text from looking loose and small text from looking cramped.
 - **Tabular figures**: Use `font-variant-numeric: tabular-nums` for data columns, prices, counts, and timers to prevent layout shift from varying digit widths.
 - **Truncation strategy**: Prefer wrapping over truncation. When truncation is necessary, use `text-overflow: ellipsis` with `overflow: hidden` and provide the full text via `Tooltip` on hover. Never truncate without an accessible way to see the full content.
 - **Whitespace as structure**: Use whitespace intentionally to group related items and separate sections. Tighter spacing within a group signals relationship; generous spacing between groups signals separation.
@@ -569,7 +594,27 @@ Workflow status dots: `#9CA3AF` (Draft), `#F59E0B` (In Progress), `#8B5CF6` (QC 
 
 ## Interaction States (Mandatory)
 
-Every interactive element must account for these states:
+Every interactive element must account for these states.
+
+### Immediate Feedback
+
+Every interaction must provide visual feedback within **100ms**. If the operation takes longer than **300ms**, show a skeleton screen or spinner — never leave the user staring at a frozen interface. Categorize feedback by type:
+
+- **Visual** (all interactions): Button pressed state, hover effects, color changes — immediate
+- **Loading** (async operations): Skeleton screens for >300ms, progress indicators for >1s
+- **Success**: Checkmarks, green highlights, toast notifications
+- **Error**: Red highlights, inline error messages, field-level indicators
+
+### Behavioral Consistency
+
+Similar-looking elements must behave identically:
+
+- **All modals/dialogs**: Close via X button, ESC key, AND outside click — no exceptions
+- **All drag targets**: Same hover state and drop feedback across the interface
+- **All forms**: Validate on blur and on submit consistently
+- **All primary buttons**: Same colors, sizes, and hover states throughout the interface
+
+### State Requirements
 
 | State | Requirement |
 |-------|------------|
@@ -1063,6 +1108,8 @@ Before finalizing, verify:
 - [ ] Codebase research done — existing components, hooks, types, and patterns identified for reuse.
 - [ ] Design plan / gap analysis / audit was presented to user before implementing (unless `--implement`).
 - [ ] Every design decision has an explicit rationale (not just "looks better").
+- [ ] **Reduction pass done** — every element justifies its existence. If removing it doesn't hurt usability, it shouldn't be there.
+- [ ] **"Does this look AI-generated?" test** — step back and honestly assess: does the output feel templated, predictable, or machine-made? If yes, rework the composition, vary the rhythm, or sharpen the focal hierarchy.
 - [ ] **Design tokens** (colors, spacing, radii, typography) match `docs/DESIGN_SPECIFICATION_GUIDELINE.md` exactly.
 - [ ] **Component specs** follow guideline values exactly.
 - [ ] **Interaction states** (hover, disabled, loading, error, empty) are addressed.
