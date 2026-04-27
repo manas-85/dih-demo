@@ -25,6 +25,17 @@ import type {
   DisambiguationOption,
   ExecutionMode,
 } from '../types/orchestrator';
+import { useAuthStore } from 'src/lib/stores/auth-store';
+
+/**
+ * Emails allowed to see internal debug surfaces (tool-call cards) inside chat
+ * responses. Everyone else gets a clean answer-only view.
+ */
+const TOOL_DETAILS_ALLOWLIST = new Set([
+  'hamza.ali@getfieldforce.com',
+  'ayyaz.sohail@getfieldforce.com',
+  'jahanzaib.abdullah@getfieldforce.com',
+]);
 
 /** Blinking cursor shown while assistant tokens stream in. */
 const StreamingCursor = ({ color }: { color: string }) => (
@@ -94,6 +105,12 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   const hasError = !!message.error;
   const hasToolCalls = !!message.toolCalls && message.toolCalls.length > 0;
   const hasStatus = message.isStreaming && !!message.status;
+
+  // Tool-call cards are an internal debug surface — only visible for the
+  // explicit allowlist of dev/internal emails.
+  const userEmail = useAuthStore((state) => state.user?.email);
+  const canSeeToolDetails =
+    !!userEmail && TOOL_DETAILS_ALLOWLIST.has(userEmail.toLowerCase());
 
   return (
     <Box sx={{ display: 'flex', mb: 2.5, gap: 1.25 }}>
@@ -178,8 +195,10 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
               />
             )}
 
-            {/* Tool calls (collapsible, under thinking — hidden while thinking is live) */}
-            {hasToolCalls && !isThinkingLive && (
+            {/* Tool calls (collapsible, under thinking — hidden while thinking is live).
+                Restricted to the internal allowlist; regular users get an
+                answer-only view without the tool-result debug card. */}
+            {hasToolCalls && !isThinkingLive && canSeeToolDetails && (
               <ToolCallCard
                 toolCalls={message.toolCalls!}
                 toolResults={message.toolResults || []}

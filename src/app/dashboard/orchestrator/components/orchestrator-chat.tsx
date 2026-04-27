@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useRef, useEffect, useCallback, useState, useImperativeHandle } from 'react';
-import { Box, Typography, Button, alpha, useTheme, useMediaQuery } from '@mui/material';
+import { Box, Typography, Button, IconButton, alpha, useTheme, useMediaQuery } from '@mui/material';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faArrowDown } from '@fortawesome/pro-regular-svg-icons';
 import { useOrchestratorChat } from '../hooks/use-orchestrator-chat';
 import {
   useChatHistoryList,
@@ -13,7 +15,7 @@ import {
 import type { ChatMessage, ChatMode, ExecutionMode, TodoItem } from '../types/orchestrator';
 import type { ChatHistoryMessage } from '@/app/api/orchestrator';
 import PromptInput from './prompt-input';
-import LandingHero from './landing-hero';
+import LandingHero, { type Suggestion as LandingSuggestion } from './landing-hero';
 import UserBubble from './user-bubble';
 import AssistantBubble from './assistant-bubble';
 import ChatToolbar from './chat-toolbar';
@@ -84,6 +86,10 @@ export interface OrchestratorChatProps {
   showHistory?: boolean;
   /** Show the LandingHero when no messages exist. Default: true. */
   showLandingHero?: boolean;
+  /** Override the default morphing "Orchestrate {workflows}" headline shown by the LandingHero. */
+  landingHeadline?: React.ReactNode;
+  /** Override the default suggestion chips shown by the LandingHero. */
+  landingSuggestions?: LandingSuggestion[];
   /** Show the orchestrator plan/todo context panel. Default: true. */
   showContextPanel?: boolean;
   /** Context panel header title. Default: "Context". */
@@ -151,6 +157,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   toolbarSlot,
   showHistory = true,
   showLandingHero = true,
+  landingHeadline,
+  landingSuggestions,
   showContextPanel = true,
   contextPanelTitle,
   contextPanelExtra,
@@ -344,6 +352,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const userScrolledRef = useRef(false);
   const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [showScrollDownButton, setShowScrollDownButton] = useState(false);
 
   useEffect(() => {
     if (!userScrolledRef.current) {
@@ -355,7 +364,9 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     const el = containerRef.current;
     if (!el) return;
     const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
-    userScrolledRef.current = gap > 100;
+    const scrolledUp = gap > 100;
+    userScrolledRef.current = scrolledUp;
+    setShowScrollDownButton(scrolledUp);
     if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
     if (userScrolledRef.current) {
       scrollTimeoutRef.current = setTimeout(() => {
@@ -364,11 +375,17 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     }
   }, []);
 
+  const scrollToBottom = useCallback(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    userScrolledRef.current = false;
+    setShowScrollDownButton(false);
+  }, []);
+
   const handleSubmit = useCallback(
-    (text: string) => {
+    (text: string, actionValue?: string) => {
       userScrolledRef.current = false;
       sendMessage(text);
-      onUserInteract?.();
+      onUserInteract?.(actionValue);
     },
     [sendMessage, onUserInteract],
   );
@@ -459,7 +476,18 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
         {/* Content — landing or chat */}
         {!hasMessages && !isStreaming ? (
           showLandingHero ? (
-            <LandingHero onSubmit={handleSubmit} theme={theme} isMobile={isMobile} />
+            <LandingHero
+              onSubmit={handleSubmit}
+              theme={theme}
+              isMobile={isMobile}
+              headline={landingHeadline}
+              suggestions={landingSuggestions}
+              executionMode={hideExecutionModeToggle ? undefined : executionMode}
+              onExecutionModeChange={
+                hideExecutionModeToggle ? undefined : setExecutionMode
+              }
+              executionModeLocked={isStreaming}
+            />
           ) : (
             <>
               {/* No landing hero — show empty state with just the input */}
@@ -576,7 +604,56 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
             {beforeInput}
 
             {/* Input area */}
-            <Box sx={{ pb: 2, pt: 1, flexShrink: 0 }}>
+            <Box sx={{ pb: 2, pt: 1, flexShrink: 0, position: 'relative' }}>
+              {/* Floating "scroll to latest" button — appears when the user has
+                  scrolled up away from the bottom of the messages list. */}
+              <Box
+                sx={{
+                  position: 'absolute',
+                  bottom: '100%',
+                  left: '50%',
+                  transform: showScrollDownButton
+                    ? 'translate(-50%, -8px)'
+                    : 'translate(-50%, 4px)',
+                  opacity: showScrollDownButton ? 1 : 0,
+                  pointerEvents: showScrollDownButton ? 'auto' : 'none',
+                  transition: 'opacity 0.2s ease, transform 0.2s ease',
+                  zIndex: 2,
+                }}
+              >
+                <IconButton
+                  onClick={scrollToBottom}
+                  size="small"
+                  aria-label="Scroll to latest message"
+                  sx={{
+                    width: 36,
+                    height: 36,
+                    p: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: '50%',
+                    background: alpha(theme.palette.background.paper, 0.7),
+                    backdropFilter: 'blur(6px)',
+                    border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
+                    color: theme.palette.text.primary,
+                    boxShadow: 'none',
+                    transition: 'background 0.2s ease, border-color 0.2s ease',
+                    '&:hover': {
+                      background: alpha(theme.palette.background.paper, 0.9),
+                      borderColor:
+                        executionMode === 'copilot'
+                          ? theme.palette.info.main
+                          : theme.palette.primary.main,
+                    },
+                  }}
+                >
+                  <FontAwesomeIcon
+                    icon={faArrowDown}
+                    style={{ fontSize: 14, lineHeight: 1, display: 'block' }}
+                  />
+                </IconButton>
+              </Box>
               {/* Rate limit banner */}
               {rateLimitRetryAfter > 0 && (
                 <Box

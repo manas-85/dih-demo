@@ -809,23 +809,24 @@ const Page = () => {
               <Box>
                 <Stack direction="row" alignItems="center" gap={1}>
                   <Typography sx={{ fontSize: 16, fontWeight: 600, color: 'text.primary', lineHeight: 1.5 }}>
-                    Build ticket types in minutes with the AI Orchestrator
+                    Configure ticket types with Artificial Intellegence
                   </Typography>
-                  <Chip
-                    label="NEW"
+                  {/* <Chip
+                    label="ENTERPRISE"
                     size="small"
                     sx={{
                       height: 18,
                       fontSize: 12,
                       fontWeight: 500,
+                      letterSpacing:1.5,
                       color: '#fff',
                       background: `linear-gradient(135deg, ${theme.palette.primary.main}, #a855f7)`,
                       '& .MuiChip-label': { px: 1 },
                     }}
-                  />
+                  /> */}
                 </Stack>
                 <Typography sx={{ fontSize: 14, color: 'text.secondary', lineHeight: 1.4 }}>
-                  Describe your process in plain language — the orchestrator will configure fields, forms, workflows, and permissions for you.
+                  Natural-language input. Production-ready output.
                 </Typography>
               </Box>
             </Stack>

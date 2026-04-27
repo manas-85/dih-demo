@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   Box,
   IconButton,
@@ -45,11 +45,31 @@ const PromptInput: React.FC<PromptInputProps> = ({
   executionModeLocked,
 }) => {
   const [value, setValue] = useState('');
-  const [isFocused, setIsFocused] = useState(false);
+  const [isMultiLine, setIsMultiLine] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  // Expand the input box on focus, collapse on blur — but only if the user
-  // hasn't typed anything. Any non-empty value keeps it expanded.
-  const expanded = isFocused || value !== '';
+  // Expand only when the textarea content actually wraps to a 2nd line —
+  // focus alone never expands. Hysteresis: once we enter multi-line mode we
+  // stay until the input is fully cleared, otherwise the layout switch
+  // (column = wider input) would let the same text fit on one line and
+  // bounce us back to single-line, forming an oscillation loop.
+  useLayoutEffect(() => {
+    if (value === '') {
+      if (isMultiLine) setIsMultiLine(false);
+      return;
+    }
+    if (isMultiLine) return;
+    const el = textareaRef.current;
+    if (!el) return;
+    const styles = window.getComputedStyle(el);
+    const lineHeight = parseFloat(styles.lineHeight);
+    const paddingY =
+      parseFloat(styles.paddingTop || '0') + parseFloat(styles.paddingBottom || '0');
+    if (!Number.isFinite(lineHeight) || lineHeight <= 0) return;
+    if (el.scrollHeight - paddingY > lineHeight * 1.5) setIsMultiLine(true);
+  }, [value, isMultiLine]);
+
+  const expanded = isMultiLine;
 
   // The mode chip shows just an icon by default; switching modes briefly
   // expands the chip to reveal the label for 3 seconds, then collapses back.
@@ -123,11 +143,11 @@ const PromptInput: React.FC<PromptInputProps> = ({
       }}
     >
       <InputBase
+        autoFocus
+        inputRef={textareaRef}
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={handleKeyDown}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
         placeholder="Ask anything..."
         multiline
         maxRows={10}
@@ -142,6 +162,16 @@ const PromptInput: React.FC<PromptInputProps> = ({
               color: theme.palette.text.disabled,
               opacity: 1,
             },
+            // Thin enterprise-style scrollbar (matches LandingHero & messages list).
+            '&::-webkit-scrollbar': { width: 6 },
+            '&::-webkit-scrollbar-thumb': {
+              borderRadius: 3,
+              background: alpha(theme.palette.text.primary, 0.2),
+              '&:hover': { background: alpha(theme.palette.text.primary, 0.32) },
+            },
+            '&::-webkit-scrollbar-track': { background: 'transparent' },
+            scrollbarWidth: 'thin',
+            scrollbarColor: `${alpha(theme.palette.text.primary, 0.2)} transparent`,
           },
         }}
       />
