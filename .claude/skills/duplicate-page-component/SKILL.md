@@ -73,12 +73,13 @@ Audit the source and map all visual details:
   - Clone/adapt the source layout into destination route tree, or
   - Inline only layout effects on the cloned page (last resort, only when wrapper cloning is not safe/practical)
 - Record this decision before coding and apply it consistently.
+- **Design character**: Note the source's overall aesthetic personality — is it dense and functional, spacious and minimal, or bold and expressive? Does it use varied section rhythms, asymmetric layouts, or atmospheric effects (glassmorphism, gradient accents)? The clone must preserve this character, not just individual style values. A page that "feels" different from the source is a fidelity failure even if every token matches.
 - Layout model: Flex, Grid, absolute, sticky, responsive containers
-- Spacing: margin, padding, gap, section rhythm
+- Spacing: margin, padding, gap, section rhythm (note any intentional variation in spacing between sections)
 - Typography: variants, sizes, weights, line-heights, letter-spacing
 - Colors: background, text, border, icon, hover, active, disabled, semantic states
-- Shape and elevation: border radius, shadows, borders, dividers
-- Motion: transitions, animations, timing, easing
+- Shape and elevation: border radius, shadows, borders, dividers (note any hierarchy in elevation — hero elements vs. supporting)
+- Motion: transitions, animations, timing, easing (note high-impact moments vs. subtle transitions)
 
 #### 2) Functionality Index
 

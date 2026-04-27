@@ -20,6 +20,35 @@ All suggestions and implementations **MUST** comply with `docs/DESIGN_SPECIFICAT
 
 ---
 
+## Design Philosophy — Intentionality Over Defaults
+
+Every design decision must be deliberate. The difference between a polished SaaS interface and generic AI output is **intentionality** — choosing a clear direction and executing it with precision.
+
+### Core Principle
+
+> Bold maximalism and refined minimalism both work. The key is intentionality, not intensity. Choose a conceptual direction and commit to it fully.
+
+### Avoid Generic AI Aesthetics
+
+Do not converge on predictable, overused patterns. Watch for these signals of generic output:
+
+| Generic Pattern | Intentional Alternative |
+|----------------|------------------------|
+| Every card gets the same padding, radius, and shadow | Vary card prominence — hero cards get more elevation and space; secondary cards are compact |
+| Uniform spacing throughout the page | Create visual rhythm with varied density — generous whitespace around focal areas, compact supporting regions |
+| Every section looks identical in structure | Mix composition patterns — a Bento hero section, a dense data table, a card grid, a timeline |
+| Predictable symmetrical layouts everywhere | Introduce controlled asymmetry — 8/4 column splits, offset headers, varying content heights |
+| Decoration-only gradients on every surface | Use atmospheric effects selectively — one glassmorphic hero card, not every card |
+| Same icon style and size everywhere | Size and style icons by importance — 32px hero icons, 18px supporting icons |
+
+### Match Complexity to Vision
+
+- **Minimalist designs** demand precision in spacing, typography, and alignment. Every pixel matters because there's nothing to hide behind.
+- **Functional designs** need clear information hierarchy and efficient scanning patterns. Density must serve comprehension, not just fit more content.
+- **Expressive designs** require layered effects, bold typography, and dramatic focal points. Go all in on the aesthetic — half-committed expression looks worse than restrained minimalism.
+
+---
+
 ## Inputs
 
 Parse `$ARGUMENTS` to extract:
@@ -437,6 +466,19 @@ Suggest modern layout patterns appropriate to the content type:
 - Hover effects: subtle `transform: translateY(-2px)` + shadow increase on cards. Never more than 4px vertical lift.
 - Loading transitions: skeleton → content should fade in, not pop.
 - **Never add motion that blocks interaction** — all animations must be non-blocking and respect `prefers-reduced-motion`.
+- Prioritize **high-impact moments** — page entry, content reveal, primary action feedback. Don't animate every element equally.
+
+### 6. Compositional Variety & Atmospheric Detail
+
+- **Vary content density across sections** — not every section should have the same information weight. A stats bar is dense; a hero chart gets breathing room.
+- **Use asymmetric layouts** to create visual interest: offset grids, hero sections with different proportions than supporting content. A 12-column grid with uniform 4/4/4 splits reads as templated; 8/4 or 7/5 feels designed.
+- **Layer atmospheric details contextually:**
+  - Subtle background tints or textures on hero sections (not everywhere).
+  - Tinted surfaces that shift across sections to create visual progression.
+  - Contextual shadows that respond to hierarchy — deeper shadows on foreground elements, diffuse shadows on receding elements.
+- **Apply the "scan path" test:** trace how a user's eye moves through the page. The composition should guide attention from primary → secondary → tertiary content naturally.
+- **Avoid uniform section rhythm.** If every section is `py: 4` with a card at `p: 3`, the page feels auto-generated. Vary section spacing based on content importance and the transitions between content types.
+- **One atmospheric hero per viewport:** in any visible screen area, one element gets the premium treatment (glassmorphism, gradient accent, oversized typography). The rest supports it.
 
 ---
 
@@ -1056,3 +1098,7 @@ Before finalizing, verify:
 | Copying style values from an external reference (HTML, Figma) instead of looking up the guideline | External references define *what* to build, not *how* to style it. Copying their `border-radius: 14px` when the guideline says `20px` creates non-compliance | Use the external reference for layout/features/behavior. Use `docs/DESIGN_SPECIFICATION_GUIDELINE.md` for every token value — radii, spacing, colors, typography, padding |
 | Building a custom component when a codebase component exists | Duplicates code, misses established patterns, increases maintenance burden | Run the Component Reuse Gate before writing any component. Check `SeverityPill`, `CustomDrawer`, `CustomDialog`, `CustomNoRowsOverlay`, `CustomToolbar` first |
 | Writing `sx` values from memory without cross-referencing the spec | Values drift (14px instead of 20px, 10px instead of 12px, neutral hover instead of pink) | Run the Spec Verification Checkpoint: look up every `borderRadius`, `padding`, `fontSize`, `fontWeight`, and hover color in §7.x before writing it |
+| Uniform, templated layouts where every section has identical structure and spacing | Creates "AI slop" — output that feels generated, not designed. Users notice the lack of intentionality | Vary section composition: mix a full-width hero, a Bento stat grid, a compact DataGrid, and a card-based activity feed. Each section type should have its own rhythm |
+| Same elevation/shadow on every card and surface | Destroys depth hierarchy; everything floats at the same visual level, losing the layered effect | Reserve higher elevation for primary content and interactive overlays; use flat or minimal shadow on supporting elements |
+| Every page starting with a row of same-sized stat cards | Predictable opening that signals template-driven design | Vary the opening: hero KPI with trend chart (8-col), stacked secondary stats (4-col), or a context-setting narrative banner depending on the page's purpose |
+| Applying glassmorphism, gradients, or decorative shadows uniformly | Dilutes visual hierarchy — when everything is special, nothing is | Pick one atmospheric hero per viewport; let the rest be clean and supporting |

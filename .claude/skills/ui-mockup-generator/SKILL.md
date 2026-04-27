@@ -39,6 +39,29 @@ If the user has already provided a clear, detailed design prompt in their messag
 
 Only after the user answers all questions should you proceed to the Required Behavior workflow.
 
+## Design Intentionality (Mandatory)
+
+Before writing any code, establish a clear design direction for the mockup. Generic, template-like output undermines the purpose of mockups.
+
+### Principles
+
+1. **Choose a compositional approach** appropriate to the content type. A dashboard should not look like a list page with cards on top. A settings page should not look like a dashboard. Each page type has its own optimal layout patterns and information hierarchy.
+2. **Vary visual weight** across the page. Not every section should have the same padding, card style, and spacing. Create focal points (hero stats, primary data view) and supporting areas (metadata, secondary actions).
+3. **Use atmospheric effects selectively**. One glassmorphic hero card or one gradient accent creates interest. Every surface with the same treatment creates noise — when everything is special, nothing is.
+4. **Design for scanning, not just reading**. Enterprise users scan pages in F-patterns or Z-patterns. Place the most important information where eyes land first. Use visual weight (size, contrast, spacing) to guide the scan path.
+
+### Avoid Generic Patterns
+
+| Signal of Generic Output | Better Approach |
+|-------------------------|----------------|
+| Every section has identical card + padding structure | Mix layouts: Bento grid for stats, DataGrid for lists, stacked cards for activity |
+| Uniform symmetrical columns throughout | Use asymmetric splits (8/4, 7/5) for visual interest and content hierarchy |
+| Every card uses the same shadow and radius | Reserve prominent depth for hero elements; keep supporting elements flat |
+| Page opens with a row of same-sized stat cards every time | Vary the opening based on page purpose — hero KPI with trend, context banner, or search-first layout |
+| Applying glassmorphism or decorative shadows everywhere | Pick one atmospheric hero per viewport; let the rest support it cleanly |
+
+---
+
 ## Required Behavior
 
 For every request:
@@ -252,8 +275,9 @@ Each config supports singular/plural variants for single vs. bulk operations. Us
 
 - **No Lorem Ipsum**. Use realistic data that reveals layout edge cases.
 - **Edge case testing**: Verify with longest possible strings — DataGrid cells use `text-overflow: ellipsis` with `overflow: hidden`.
-- **Motion**: Drawers slide from right, page changes use fade + NProgress bar, inputs transition border-color smoothly.
+- **Motion**: Drawers slide from right, page changes use fade + NProgress bar, inputs transition border-color smoothly. Prioritize **high-impact moments** (page entry, content reveal, primary action feedback) over animating everything equally.
 - **Escape hatch**: Every flow must have a clear way to go back, cancel, or close.
+- **Data variance**: Mix short and long names, single-digit and four-digit counts, empty and populated optional fields, varied statuses. Design for the worst row, not the best row.
 
 ## Accessibility (Mandatory)
 
@@ -394,7 +418,9 @@ Before finalizing, verify:
 - [ ] **Component specs** (button sizes, input variants, card padding, DataGrid styling) follow guideline values exactly.
 - [ ] **Interaction states** (hover, disabled, loading, error, empty) are addressed.
 - [ ] **Accessibility** requirements (contrast, touch targets, focus indicators) are met.
-- [ ] **Realistic content** is used — no Lorem Ipsum.
+- [ ] **Realistic content** is used — no Lorem Ipsum. Data includes variance: mixed name lengths, irregular numbers, varied statuses, null optional fields.
+- [ ] **Design intentionality** is evident — layout has varied section rhythms, asymmetric grids where appropriate, and a clear visual hierarchy (not uniform cards everywhere).
+- [ ] **Atmospheric effects** are selective — at most one hero element per viewport gets premium treatment (glassmorphism, gradient accent, oversized typography).
 - [ ] **Listing pages**: DataGrid is constrained to a stable viewport height (no endless page growth) with internal scroll for large datasets.
 - [ ] **DataGrid parity**: avoid local overrides that diverge from theme conventions (especially `columnHeaderHeight`), and prefer repo presets (e.g. `dataGridStylesListView`).
 - [ ] **Density selector works**: do not hardcode `rowHeight` when exposing density; wire `density` to state via `onDensityChange` if using the toolbar density control.
