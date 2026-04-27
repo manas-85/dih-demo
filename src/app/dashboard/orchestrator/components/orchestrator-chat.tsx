@@ -1,15 +1,97 @@
 'use client';
 
-import React, { useRef, useEffect, useCallback, useState, useImperativeHandle } from 'react';
-import { Box, Typography, Button, alpha, useTheme, useMediaQuery } from '@mui/material';
+import React, { useRef, useEffect, useCallback, useMemo, useState, useImperativeHandle } from 'react';
+import { Box, Typography, Button, alpha, useTheme, useMediaQuery, type Theme } from '@mui/material';
 import { useOrchestratorChat } from '../hooks/use-orchestrator-chat';
-import type { ChatMessage, ChatMode } from '../types/orchestrator';
+import {
+  useChatHistoryList,
+  useOpenChat,
+  useRenameChat,
+  useDeleteChat,
+  useInvalidateChatHistory,
+} from '../hooks/use-chat-history';
+import type { ChatMessage, ChatMode, ExecutionMode, TodoItem } from '../types/orchestrator';
+import type { ChatHistoryMessage } from '@/app/api/orchestrator';
 import PromptInput from './prompt-input';
 import LandingHero from './landing-hero';
 import UserBubble from './user-bubble';
 import AssistantBubble from './assistant-bubble';
 import ChatToolbar from './chat-toolbar';
 import RecentConversationsPanel from './recent-conversations-panel';
+import OrchestratorContextPanel from './orchestrator-context-panel';
+
+// Map backend history message → UI ChatMessage.
+function historyToChatMessage(m: ChatHistoryMessage): ChatMessage {
+  const role: ChatMessage['role'] = m.role === 'user' ? 'user' : 'assistant';
+  return {
+    id: m.id,
+    role,
+    content: m.content,
+    timestamp: new Date(m.created_at),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Extracted sub-component — stable reference for AssistantBubble.inlineExtra
+// ---------------------------------------------------------------------------
+
+interface InitialActionsBarProps {
+  actions: InitialAction[];
+  disabled: boolean;
+  executionMode: ExecutionMode;
+  theme: Theme;
+  onAction: (action: InitialAction) => void;
+}
+
+const InitialActionsBar = React.memo<InitialActionsBarProps>(
+  ({ actions, disabled, executionMode, theme, onAction }) => {
+    const accentPalette =
+      executionMode === 'copilot' ? theme.palette.info : theme.palette.primary;
+
+    return (
+      <Box
+        sx={{
+          px: 2,
+          py: 1.5,
+          borderTop: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+          display: 'flex',
+          gap: 1,
+          flexWrap: 'wrap',
+        }}
+      >
+        {actions.map((action, idx) => (
+          <Button
+            key={action.value}
+            size="small"
+            variant={idx === 0 ? 'contained' : 'outlined'}
+            disableElevation
+            disabled={disabled}
+            onClick={() => onAction(action)}
+            sx={{
+              fontSize: 12,
+              fontWeight: 600,
+              textTransform: 'none',
+              borderRadius: 1.5,
+              px: 2,
+              ...(idx === 0
+                ? {
+                    background: accentPalette.main,
+                    color: accentPalette.contrastText,
+                    '&:hover': { background: accentPalette.dark },
+                  }
+                : {
+                    borderColor: theme.palette.divider,
+                    color: theme.palette.text.secondary,
+                  }),
+            }}
+          >
+            {action.label}
+          </Button>
+        ))}
+      </Box>
+    );
+  },
+);
 
 // ---------------------------------------------------------------------------
 // Props
@@ -29,12 +111,61 @@ export interface OrchestratorChatProps {
   initialMode?: ChatMode;
   /** Lock the mode — hides the mode toggle chip. */
   lockMode?: boolean;
+  /** Initial execution mode. Default: 'copilot'. */
+  initialExecutionMode?: ExecutionMode;
+  /** Hide the copilot/orchestrate toggle next to the send button. Default: false. */
+  hideExecutionModeToggle?: boolean;
+  /**
+   * Render the Copilot/Orchestrate chip in the ChatToolbar's left slot
+   * instead of inside the PromptInput. Implies the chip is hidden from the
+   * prompt input. Default: false.
+   */
+  executionModeInToolbar?: boolean;
   /** Show the ChatToolbar (quota, mode, new-conversation, history). Default: true. */
   showToolbar?: boolean;
+  /** Hide the "+" new-conversation button in the ChatToolbar. */
+  hideNewConversation?: boolean;
+  /** Hide the "Requests : N left" quota chip in the ChatToolbar. */
+  hideQuota?: boolean;
+  /**
+   * Reset callback shown as a rotate-left icon button in the ChatToolbar.
+   * Receives the chat's internal reset function so callers can compose their
+   * own reset logic (e.g. also clearing a plan history alongside).
+   */
+  onReset?: (resetChat: () => void) => void;
+  /** Tooltip text for the reset button. Default: "Reset". */
+  resetTooltip?: string;
+  /**
+   * Replace the default ChatToolbar with a caller-supplied node. Renders at
+   * the top of the chat column so the toolbar sits inside the chat width
+   * (letting the context panel span the full parent height beside it).
+   * When provided, `showToolbar` is ignored.
+   */
+  toolbarSlot?: React.ReactNode;
   /** Enable the history side panel and toggle button. Default: true. */
   showHistory?: boolean;
   /** Show the LandingHero when no messages exist. Default: true. */
   showLandingHero?: boolean;
+  /** Show the orchestrator plan/todo context panel. Default: true. */
+  showContextPanel?: boolean;
+  /** Context panel header title. Default: "Context". */
+  contextPanelTitle?: string;
+  /** Caller-supplied content rendered at the top of the context panel body. */
+  contextPanelExtra?: React.ReactNode;
+  /** Heading shown above `contextPanelExtra`. */
+  contextPanelExtraTitle?: string;
+  /** Hide the live plan (todo_update) section inside the context panel. */
+  hideContextPanelTodos?: boolean;
+  /** Label for the Confirm button in the context panel footer. */
+  contextPanelConfirmLabel?: string;
+  /** Label for the Cancel button in the context panel footer. */
+  contextPanelCancelLabel?: string;
+  /** Controlled open state for the context panel. If omitted, managed internally. */
+  contextPanelOpen?: boolean;
+  /** Called when the panel open state should change (toggle button click). */
+  onContextPanelOpenChange?: (open: boolean) => void;
+  /** Initial open state when uncontrolled. Default: false. */
+  defaultContextPanelOpen?: boolean;
   /** Seed an assistant greeting that appears immediately on mount. */
   initialAssistantMessage?: string;
   /** Action buttons shown below the initial assistant message. Clicking sends the value as a user message. */
@@ -55,6 +186,13 @@ export interface OrchestratorChatProps {
   onMessagesRemainingChange?: (remaining: number | null) => void;
   /** Called when any tool_result SSE event arrives. */
   onToolResult?: (toolName: string, content: string) => void;
+  /** Called with the latest `todo_update` todo list. Parent can mirror the
+   *  running plan into its own UI (e.g. a wizard step tracker). */
+  onTodosChange?: (todos: TodoItem[]) => void;
+  /** Called whenever the user toggles the execution mode (Copilot/Orchestrate).
+   *  Parents that remount this component should persist the value and pass
+   *  it back via `initialExecutionMode` so the mode survives resets. */
+  onExecutionModeChange?: (mode: ExecutionMode) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -64,9 +202,27 @@ export interface OrchestratorChatProps {
 const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   initialMode = 'chat',
   lockMode = false,
+  initialExecutionMode = 'copilot',
+  hideExecutionModeToggle = false,
+  executionModeInToolbar = false,
   showToolbar = true,
+  hideNewConversation,
+  hideQuota,
+  onReset,
+  resetTooltip,
+  toolbarSlot,
   showHistory = true,
   showLandingHero = true,
+  showContextPanel = true,
+  contextPanelTitle,
+  contextPanelExtra,
+  contextPanelExtraTitle,
+  hideContextPanelTodos = false,
+  contextPanelConfirmLabel,
+  contextPanelCancelLabel,
+  contextPanelOpen,
+  onContextPanelOpenChange,
+  defaultContextPanelOpen = false,
   initialAssistantMessage,
   initialActions,
   beforeInput,
@@ -77,6 +233,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   background = 'transparent',
   onMessagesRemainingChange,
   onToolResult,
+  onTodosChange,
+  onExecutionModeChange,
 }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -94,14 +252,24 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     conversationBusy,
     mode,
     setMode,
+    executionMode,
+    setExecutionMode,
+    todos,
     sendMessage,
     stopStreaming,
     confirmAction,
     declineAction,
+    confirmPlan,
+    cancelPlan,
     selectDisambiguation,
     resetConversation,
     loadChat,
-  } = useOrchestratorChat({ initialMode, initialAssistantMessage, onToolResult });
+  } = useOrchestratorChat({
+    initialMode,
+    initialExecutionMode,
+    initialAssistantMessage,
+    onToolResult,
+  });
 
   // ---- Expose sendMessage to parent via ref ---------------------------------
   useImperativeHandle(chatRef, () => ({ sendMessage }), [sendMessage]);
@@ -110,6 +278,37 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   useEffect(() => {
     onMessagesRemainingChange?.(messagesRemaining);
   }, [messagesRemaining, onMessagesRemainingChange]);
+
+  // ---- Mirror todos to parent (for wizard step tracker, etc.) -------------
+  useEffect(() => {
+    onTodosChange?.(todos);
+  }, [todos, onTodosChange]);
+
+  // ---- Mirror execution mode to parent so it can survive a remount --------
+  useEffect(() => {
+    onExecutionModeChange?.(executionMode);
+  }, [executionMode, onExecutionModeChange]);
+
+  // ---- Esc-to-cancel ------------------------------------------------------
+  // While the chat is streaming, pressing Escape calls `stopStreaming` —
+  // identical to clicking the stop button in the prompt input. In Orchestrate
+  // mode this dispatches the backend cancel-batch request; in Copilot it
+  // aborts the local SSE stream. The listener is attached only while
+  // `isStreaming` is true so it doesn't intercept Esc otherwise (e.g. closing
+  // dialogs, dropdowns).
+  useEffect(() => {
+    if (!isStreaming) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      // Don't fight IME composition (e.g. Korean/Japanese input).
+      if (e.isComposing) return;
+      e.preventDefault();
+      e.stopPropagation();
+      stopStreaming();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isStreaming, stopStreaming]);
 
   // ---- Initial actions state -----------------------------------------------
 
@@ -129,44 +328,76 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
 
   // ---- History state (only when showHistory is true) ----------------------
 
-  const [historySessions, setHistorySessions] = useState<
-    Array<{ id: string; title: string; age: string }>
-  >([]);
-  const sessionSnapshotsRef = useRef<Record<string, ChatMessage[]>>({});
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const toggleHistory = useCallback(() => {
     setHistoryOpen((prev) => !prev);
   }, []);
 
-  const deleteSession = useCallback((id: string) => {
-    setHistorySessions((prev) => prev.filter((s) => s.id !== id));
-    delete sessionSnapshotsRef.current[id];
-  }, []);
+  // ---- Context panel open state (supports controlled + uncontrolled) ------
 
-  // Track completed conversations in history
+  const [uncontrolledPanelOpen, setUncontrolledPanelOpen] = useState(defaultContextPanelOpen);
+  const isPanelControlled = contextPanelOpen !== undefined;
+  const panelOpen = isPanelControlled ? contextPanelOpen! : uncontrolledPanelOpen;
+
+  const toggleContextPanel = useCallback(() => {
+    const next = !panelOpen;
+    if (isPanelControlled) {
+      onContextPanelOpenChange?.(next);
+    } else {
+      setUncontrolledPanelOpen(next);
+      onContextPanelOpenChange?.(next);
+    }
+  }, [panelOpen, isPanelControlled, onContextPanelOpenChange]);
+
+  const historyQuery = useChatHistoryList(showHistory);
+  const openChatMutation = useOpenChat();
+  const renameMutation = useRenameChat();
+  const deleteMutation = useDeleteChat();
+  const invalidateHistory = useInvalidateChatHistory();
+
+  const historySessions = historyQuery.data?.sessions ?? [];
+
+  // Refetch history when the active conversation id changes or streaming ends
+  // (the backend saves after the SSE `done` event, fire-and-forget).
+  const lastRefetchedIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (!showHistory) return;
-    if (!conversationId || isStreaming || messages.length === 0) return;
-    const title =
-      messages.find((m) => m.role === 'user')?.content.slice(0, 60) ?? 'Conversation';
-    setHistorySessions((prev) => {
-      if (prev.some((s) => s.id === conversationId)) return prev;
-      return [{ id: conversationId, title, age: 'just now' }, ...prev];
-    });
-    sessionSnapshotsRef.current[conversationId] = messages;
+    if (isStreaming) return;
+    if (!conversationId) return;
+    if (lastRefetchedIdRef.current === conversationId && historyQuery.dataUpdatedAt > 0) return;
+    lastRefetchedIdRef.current = conversationId;
+    // Small delay gives backend time to persist
+    const t = setTimeout(() => invalidateHistory(), 800);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId, isStreaming, showHistory]);
 
-  const handleSessionClick = useCallback(
-    (sessionId: string) => {
-      const snapshot = sessionSnapshotsRef.current[sessionId];
-      if (snapshot) {
-        loadChat(snapshot);
-        setHistoryOpen(false);
-      }
+  const deleteSession = useCallback(
+    (threadId: string) => {
+      deleteMutation.mutate(threadId);
     },
-    [loadChat],
+    [deleteMutation],
+  );
+
+  const renameSession = useCallback(
+    async (threadId: string, title: string) => {
+      await renameMutation.mutateAsync({ threadId, title });
+    },
+    [renameMutation],
+  );
+
+  const handleSessionClick = useCallback(
+    (threadId: string) => {
+      openChatMutation.mutate(threadId, {
+        onSuccess: (detail) => {
+          const chatMessages = detail.messages.map(historyToChatMessage);
+          loadChat(chatMessages, detail.thread_id);
+          setHistoryOpen(false);
+        },
+      });
+    },
+    [loadChat, openChatMutation],
   );
 
   // ---- Auto-scroll --------------------------------------------------------
@@ -204,17 +435,27 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     [sendMessage, onUserInteract],
   );
 
+  const handleRetry = useCallback(() => handleSubmit('retry'), [handleSubmit]);
+
   // ---- Derived ------------------------------------------------------------
 
   const hasMessages = messages.length > 0;
 
-  const activeConfirmationId = requiresConfirmation
-    ? [...messages].reverse().find((m) => m.role === 'assistant' && m.requiresConfirmation)?.id ?? null
-    : null;
+  const activeConfirmationId = useMemo(() => {
+    if (!requiresConfirmation) return null;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === 'assistant' && messages[i].requiresConfirmation) return messages[i].id;
+    }
+    return null;
+  }, [requiresConfirmation, messages]);
 
-  const activeDisambiguationId = hasDisambiguation
-    ? [...messages].reverse().find((m) => m.role === 'assistant' && m.disambiguation)?.id ?? null
-    : null;
+  const activeDisambiguationId = useMemo(() => {
+    if (!hasDisambiguation) return null;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === 'assistant' && messages[i].disambiguation) return messages[i].id;
+    }
+    return null;
+  }, [hasDisambiguation, messages]);
 
   const quotaColor =
     messagesRemaining === null
@@ -252,22 +493,40 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           px: isMobile ? 1.5 : 3,
         }}
       >
-        {/* Toolbar */}
-        {showToolbar && (
-          <ChatToolbar
-            theme={theme}
-            messagesRemaining={messagesRemaining}
-            quotaColor={quotaColor}
-            mode={mode}
-            onModeChange={setMode}
-            onToggleHistory={toggleHistory}
-            isHistoryOpen={historyOpen}
-            onNewConversation={resetConversation}
-            hideModeToggle={lockMode}
-            hideHistory={!showHistory}
-            onClose={onClose}
-          />
-        )}
+        {/* Toolbar — caller-supplied slot takes precedence over the default
+            ChatToolbar. The wizard injects its own toolbar here so the
+            drawer (rendered as a sibling below) spans the full parent height
+            instead of starting below a full-width toolbar row. */}
+        {toolbarSlot
+          ? toolbarSlot
+          : showToolbar && (
+              <ChatToolbar
+                theme={theme}
+                messagesRemaining={messagesRemaining}
+                quotaColor={quotaColor}
+                mode={mode}
+                onModeChange={setMode}
+                onToggleHistory={toggleHistory}
+                isHistoryOpen={historyOpen}
+                onNewConversation={resetConversation}
+                hideModeToggle={lockMode}
+                hideHistory={!showHistory}
+                hideNewConversation={hideNewConversation}
+                hideQuota={hideQuota}
+                executionMode={
+                  executionModeInToolbar ? executionMode : undefined
+                }
+                onExecutionModeChange={
+                  executionModeInToolbar ? setExecutionMode : undefined
+                }
+                executionModeLocked={isStreaming}
+                onClose={onClose}
+                onToggleContextPanel={showContextPanel ? toggleContextPanel : undefined}
+                isContextPanelOpen={panelOpen}
+                onReset={onReset ? () => onReset(resetConversation) : undefined}
+                resetTooltip={resetTooltip}
+              />
+            )}
 
         {/* Content — landing or chat */}
         {!hasMessages && !isStreaming ? (
@@ -305,12 +564,21 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                     return null;
                   }
 
+                  if (msg.role === 'user') {
+                    return (
+                      <UserBubble
+                        key={msg.id}
+                        content={msg.content}
+                        theme={theme}
+                        executionMode={executionMode}
+                      />
+                    );
+                  }
+
                   const isInitialMsg = msg.id === initialMessageId.current;
                   const showActions = isInitialMsg && initialActions && initialActions.length > 0;
 
-                  return msg.role === 'user' ? (
-                    <UserBubble key={msg.id} content={msg.content} theme={theme} />
-                  ) : (
+                  return (
                     <AssistantBubble
                       key={msg.id}
                       message={msg}
@@ -319,45 +587,19 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                       onDecline={declineAction}
                       onDisambiguationSelect={selectDisambiguation}
                       onFormSubmit={handleSubmit}
-                      onRetry={() => handleSubmit('retry')}
+                      onRetry={handleRetry}
                       isConfirmationActive={msg.id === activeConfirmationId}
                       isDisambiguationActive={msg.id === activeDisambiguationId}
+                      executionMode={executionMode}
                       inlineExtra={
                         showActions ? (
-                          <Box
-                            sx={{
-                              px: 2,
-                              py: 1.5,
-                              borderTop: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
-                              display: 'flex',
-                              gap: 1,
-                              flexWrap: 'wrap',
-                            }}
-                          >
-                            {initialActions!.map((action, idx) => (
-                              <Button
-                                key={action.value}
-                                size="small"
-                                variant={idx === 0 ? 'contained' : 'outlined'}
-                                disableElevation
-                                disabled={initialActionsUsed}
-                                onClick={() => handleInitialAction(action)}
-                                sx={{
-                                  fontSize: 12,
-                                  fontWeight: 600,
-                                  textTransform: 'none',
-                                  borderRadius: 1.5,
-                                  px: 2,
-                                  ...(idx > 0 && {
-                                    borderColor: theme.palette.divider,
-                                    color: theme.palette.text.secondary,
-                                  }),
-                                }}
-                              >
-                                {action.label}
-                              </Button>
-                            ))}
-                          </Box>
+                          <InitialActionsBar
+                            actions={initialActions!}
+                            disabled={initialActionsUsed}
+                            executionMode={executionMode}
+                            theme={theme}
+                            onAction={handleInitialAction}
+                          />
                         ) : undefined
                       }
                     />
@@ -416,20 +658,54 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 isStreaming={isStreaming}
                 disabled={isStreaming || rateLimitRetryAfter > 0}
                 theme={theme}
+                executionMode={hideExecutionModeToggle ? undefined : executionMode}
+                onExecutionModeChange={
+                  hideExecutionModeToggle ? undefined : setExecutionMode
+                }
+                executionModeLocked={isStreaming}
               />
             </Box>
           </>
         )}
       </Box>
 
+      {/* Orchestrator context panel — generic container. Toggled by the
+          toolbar's sidebar button (or externally via contextPanelOpen prop).
+          Callers inject their domain UI via `contextPanelExtra`. */}
+      {showContextPanel && (
+        <OrchestratorContextPanel
+          open={panelOpen}
+          theme={theme}
+          todos={todos}
+          isStreaming={isStreaming}
+          onConfirmPlan={confirmPlan}
+          onCancelPlan={cancelPlan}
+          confirmLabel={contextPanelConfirmLabel}
+          cancelLabel={contextPanelCancelLabel}
+          title={contextPanelTitle}
+          extraContent={contextPanelExtra}
+          extraContentTitle={contextPanelExtraTitle}
+          hideTodoSection={hideContextPanelTodos}
+          executionMode={executionMode}
+        />
+      )}
+
       {/* Right-side recent conversations panel */}
       {showHistory && (
         <RecentConversationsPanel
           open={historyOpen}
           theme={theme}
-          historySessions={historySessions}
+          sessions={historySessions}
+          activeThreadId={conversationId}
+          isLoading={historyQuery.isLoading}
+          isOpeningThreadId={
+            openChatMutation.isPending ? (openChatMutation.variables ?? null) : null
+          }
+          error={historyQuery.error as Error | null}
           onClose={toggleHistory}
+          onRefresh={() => historyQuery.refetch()}
           onDeleteSession={deleteSession}
+          onRenameSession={renameSession}
           onSessionClick={handleSessionClick}
         />
       )}

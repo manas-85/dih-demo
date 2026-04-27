@@ -80,6 +80,27 @@ import { faTriangleExclamation } from '@fortawesome/pro-regular-svg-icons';
 import { useDateTimeFormats } from '@/custom-hooks';
 
 /**
+ * Module: Ticket Form Details Page
+ *
+ * Route: /dashboard/tickets/ticket-details/[ticketId]/[ticketCode]/details
+ * Renders the editable form for a single ticket — dynamic sections, repeatable instances
+ * ("itineraries"), and typed leaf fields (text, dropdown, date, datetime, decimal, etc.) —
+ * in an MUI X Tree DataGrid Premium with inline editing, media attachments, and notes.
+ *
+ * Architecture notes:
+ *  - Client Component (`'use client'`). Wrapped by `TabLayout` from `@/layouts/tickets`.
+ *  - **Formik is the source of truth** for editable field values once the form has loaded.
+ *    `ticketsData` holds row STRUCTURE (sections, instances, hierarchy, config) — cell editors
+ *    do NOT mutate it on every keystroke. They call `formik.setFieldValue` + `api.updateRows`
+ *    (grid-internal display sync). Mirroring `ticketsData -> Formik` on every change caused a
+ *    per-keystroke double-render + full validate; that effect has been intentionally removed.
+ *  - **Async loads** (`getTicketFormDetails`, `getTicketTypeRules`, `handleSaveFormData`) are
+ *    guarded by `loadVersionRef` + `useMounted` so stale responses cannot clobber fresh state
+ *    when the user navigates between tickets faster than the API responds.
+ *  - **Row identity** uses `uuidv7()` so cloned itineraries produce stable, time-ordered ids.
+ */
+
+/**
  * ============================================================================
  * MODULE-LEVEL STYLE CONSTANTS
  * These are defined outside the component to prevent recreation on every render
@@ -189,6 +210,44 @@ const notesTextFieldSx: SxProps<Theme> = {
   '& .MuiInput-underline.Mui-focused:after': {
     borderBottom: 'none !important',
     transform: 'none !important',
+  },
+} as const;
+
+// Display-mode Select styles for the optionChoice column (no padding/margin overrides — only hover suppression)
+const optionChoiceDisplaySelectSx: SxProps<Theme> = {
+  '&:hover': {
+    backgroundColor: 'transparent !important',
+  },
+  '& .MuiSelect-select:hover': {
+    backgroundColor: 'transparent !important',
+  },
+} as const;
+
+// Toolbar "Show/Hide Notes" switch — FormControlLabel and Switch styles
+const notesSwitchFormControlLabelSx: SxProps<Theme> = {
+  '&.MuiFormControlLabel-root': {
+    marginLeft: 0,
+    '& .MuiTypography-root': {
+      fontSize: '14px',
+      fontWeight: 600,
+    },
+  },
+} as const;
+
+const notesSwitchSx: SxProps<Theme> = {
+  marginX: '4px',
+  '&.MuiSwitch-root': {
+    height: '40px !important',
+    width: '60px !important',
+  },
+  '& .MuiSwitch-track': {
+    borderRadius: '12px',
+  },
+  '& .MuiSwitch-thumb': {
+    marginLeft: '-4px',
+    marginBottom: '2px',
+    height: '20px',
+    width: '20px',
   },
 } as const;
 
@@ -763,7 +822,13 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
   const makeId = (sectionId: string, instanceId: string | null, field: FormFieldResponse) =>
     field.fieldResponseId || `${sectionId}-${instanceId ?? 'i0'}-${field.formFieldId}-${autoId++}`;
 
-  const pushField = (hierarchy: string[], sectionId: string, sectionInstanceId: string | null, originalInstanceId: string | null, field: FormFieldResponse) => {
+  const pushField = (
+    hierarchy: string[],
+    sectionId: string,
+    sectionInstanceId: string | null,
+    originalInstanceId: string | null,
+    field: FormFieldResponse
+  ) => {
     const valueCfg = getValueConfig(field);
     const optionCfg = getOptionChoiceConfig(field);
     const dataTypeId = valueCfg?.dataTypeId ?? null;
@@ -892,6 +957,41 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
   return rows;
 };
 
+const applySectionReadOnlyFromRules = (
+  formDetails: GetTicketFormDetailsResponse,
+  rules: TicketTypeRulesClientPayloadResponse
+): GetTicketFormDetailsResponse => {
+  const sectionActions = rules?.sectionActions || {};
+
+  if (!Array.isArray(formDetails?.sections) || Object.keys(sectionActions).length === 0) {
+    return formDetails;
+  }
+
+  return {
+    ...formDetails,
+    sections: formDetails.sections.map((section: FormSection) => {
+      const sectionIsReadOnly = sectionActions[section.sectionId] === 'readonly' ? true : !!section.isReadOnly;
+
+      return {
+        ...section,
+        isReadOnly: sectionIsReadOnly,
+        instances: (section.instances || []).map((instance: FormSectionInstance) =>
+          sectionIsReadOnly
+            ? {
+                ...instance,
+                isReadOnly: sectionIsReadOnly,
+                fields: (instance.fields || []).map((field: FormFieldResponse) => ({
+                  ...field,
+                  isReadOnly: true,
+                })),
+              }
+            : instance
+        ),
+      };
+    }),
+  };
+};
+
 /**
  * Optimized buildUpdateRequestFromRows - O(n × m) complexity
  * Uses pre-built Maps for O(1) lookups instead of repeated array searches
@@ -899,7 +999,7 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
  * @param ticketId - The ticket ID
  * @returns UpdateTicketFormDataRequest object
  */
-const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined): UpdateTicketFormDataRequest => {
+const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined, dirtyRowIds?: Set<string>): UpdateTicketFormDataRequest => {
   if (!rows || rows.length === 0) return { ticketId, sections: [] };
 
   // Helper: Build option lookup map for O(1) access - called once per row's options array
@@ -1007,6 +1107,11 @@ const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined): 
       const fields: any[] = [];
       for (let i = 0; i < instanceRows.length; i++) {
         const r = instanceRows[i];
+        const rowId = String(r?.id ?? '');
+        const isRowDirty = !!dirtyRowIds?.has(rowId);
+        if (!isRowDirty && !isInstanceDeleted) {
+          continue;
+        }
 
         // Build option maps once per row - O(k) where k = options count
         const optionChoiceMap = buildOptionMap(r.optionChoiceOptions);
@@ -1087,6 +1192,11 @@ const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined): 
         });
       }
 
+      // Skip instances that have no dirty fields and are not deleted
+      if (fields.length === 0 && !isInstanceDeleted) {
+        continue;
+      }
+
       sections.push({
         sectionInstanceId: null,
         formSectionId: secId,
@@ -1102,12 +1212,23 @@ const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined): 
   return { ticketId, sections };
 };
 
+/**
+ * Ticket Form Details page component.
+ *
+ * Loads form structure for the current `ticketId`, flattens it into hierarchical DataGrid rows,
+ * and renders the editable tree-grid with itinerary (repeatable instance) management,
+ * media attachments, and a popover-based notes editor. Persists edits via Formik + a single
+ * batched save; integrates with the global `useUnsavedChanges` context for navigation guards.
+ */
 const Page = () => {
+  // ── Context & hooks ─────────────────────────────────────────────────────────
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const TaskDetailsDialog = useDialog();
   const { showSnackbar } = useUI();
   const { setHasUnsavedChanges, pendingNavigation, cancelNavigation, saveAndNavigate, registerSaveHandler, registerDiscardHandler } = useUnsavedChanges();
+
+  // ── UI / view state ─────────────────────────────────────────────────────────
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [response, setResponse] = useState<GetTicketFormDetailsResponse>(null);
   // const [ticketSummary, setTicketSummary] = useState<TicketSummaryResponse | null>(null);
@@ -1155,6 +1276,7 @@ const Page = () => {
   const [notesPopoverMaxLength, setNotesPopoverMaxLength] = React.useState<number>(1000);
   const params = useParams<{ ticketId: string }>();
 
+  // ── Derived labels for the media drawer header ──────────────────────────────
   const mediaDrawerField = React.useMemo(() => {
     if (!mediaEditRowId) return 'Field';
     const row = ticketsData.find((r: any) => String(r.id) === String(mediaEditRowId));
@@ -1169,8 +1291,9 @@ const Page = () => {
     return h[0] || 'Section';
   }, [ticketsData, mediaEditRowId]);
 
-  // Formik baseline and helpers
-  // It acts as a snapshot of the last known "clean" state of the form data.
+  // ── Formik baseline & async-load tracking ───────────────────────────────────
+  // baselineRef is the snapshot of the last known "clean" form values, used by discard
+  // and dirty detection. loadVersionRef gates stale async responses (see below).
   const baselineRef = useRef<any>({});
 
   // Monotonic load id — bumped at the start of each fetch flight so stale responses can be ignored
@@ -1218,12 +1341,38 @@ const Page = () => {
     onSubmit: () => {},
   });
 
+  // Always-fresh handle to the Formik bag. Read via `formikRef.current` from inside
+  // useCallback / useMemo bodies so we don't need to list `formik` as a dependency
+  // (useFormik returns a new object every render; including it would defeat memoisation).
+  // Keep `formik.dirty` direct in render and useEffect deps — those *should* re-evaluate.
+  const formikRef = useRef(formik);
+  formikRef.current = formik;
+
+  // ── API loading & form lifecycle ────────────────────────────────────────────
   const getTicketTypeRules = async (ticketTypeId: string, statusId: string, version: number) => {
     try {
       const rules = await ticketTypesApi.getTicketTypeRulesClientPayload(ticketTypeId, statusId);
       // Ignore if a newer load has started or the component unmounted
       if (!isMounted() || version !== loadVersionRef.current) return;
+      console.log('getTicketTypeRulesClientPayload response:', rules);
       setRulesPayload(rules);
+      const sectionActions = rules?.sectionActions || {};
+      setResponse(prev => {
+        if (!prev) return prev;
+        const manipulated = applySectionReadOnlyFromRules(prev, rules);
+        console.log('getTicketFormDetails manipulated response:', manipulated);
+        return manipulated;
+      });
+      setTicketsData(prevRows =>
+        (prevRows || []).map((row: any) => {
+          const sectionAction = sectionActions?.[row?.sectionId];
+          const isReadOnlyFromRules = sectionAction === 'readonly';
+          return {
+            ...row,
+            isReadOnly: isReadOnlyFromRules ? true : !!row?.isReadOnly,
+          };
+        })
+      );
     } catch (error) {
       if (!isMounted() || version !== loadVersionRef.current) return;
       console.error('Error fetching ticket type rules:', error);
@@ -1237,6 +1386,7 @@ const Page = () => {
       const response = await ticketDetailsApi.getTicketFormDetails(ticketId);
       // Ignore if a newer load has started or the component unmounted
       if (!isMounted() || version !== loadVersionRef.current) return;
+      console.log('getTicketFormDetails response:', response);
 
       const rows = mapTicketFormDetailsToRows(response as GetTicketFormDetailsResponse);
       setResponse(response);
@@ -1272,6 +1422,7 @@ const Page = () => {
 
   const validateNumeric = (value: string) => !isNaN(Number(value));
 
+  // ── DataGrid style factory (theme-aware) ────────────────────────────────────
   const dataGridStylesListView = (theme: any) => ({
     '& .edited-cell': {
       backgroundColor: 'success.lightest',
@@ -1532,6 +1683,7 @@ const Page = () => {
   });
 
   // Filter tickets data based on search value
+  // ── Derived state: search filter & dirty-tracking memos ─────────────────────
   const filteredTicketsData = React.useMemo(() => {
     // Filter out deleted rows from display
     const visibleRows = ticketsData.filter((row: any) => !row.isDeleted);
@@ -1609,14 +1761,16 @@ const Page = () => {
   }, [formik.dirty, hasDeletedRows, setHasUnsavedChanges]);
 
   // Handler for saving form data (extracted for reuse)
+  // ── Save / discard handlers (registered with the unsaved-changes context) ───
   const handleSaveFormData = useCallback(async () => {
     // Bump load id so a stale refresh from a prior load won't clobber the post-save state
     const version = ++loadVersionRef.current;
+    const formikValues = formikRef.current.values as any;
     try {
       setIsSaving(true);
       // Merge current Formik values back into rows so we send latest edits
       const mergedRows = (ticketsData || []).map((r: any) => {
-        const fv = (formik.values as any)?.[r.id] || {};
+        const fv = formikValues?.[r.id] || {};
         return {
           ...r,
           value: fv.value !== undefined ? fv.value : r.value,
@@ -1627,7 +1781,26 @@ const Page = () => {
           originalMedia: r.originalMedia || r.media || [],
         };
       });
-      const req = buildUpdateRequestFromRows(mergedRows, params?.ticketId);
+
+      const dirtyRowIds = new Set<string>();
+      (mergedRows || []).forEach((row: any) => {
+        const rowId = String(row?.id ?? '');
+        if (!rowId) return;
+        const baseline = (baselineRef.current as any)?.[rowId] || {};
+        const current = formikValues?.[rowId] || {};
+
+        const mediaChanged = JSON.stringify(Array.isArray(current.media) ? current.media : []) !== JSON.stringify(Array.isArray(baseline.media) ? baseline.media : []);
+        const valueChanged = (current.value ?? null) !== (baseline.value ?? null);
+        const optionChoiceChanged = (current.optionChoice ?? null) !== (baseline.optionChoice ?? null);
+        const commentsChanged = (current.comments ?? null) !== (baseline.comments ?? null);
+        const deletedChanged = row?.isDeleted === true;
+
+        if (mediaChanged || valueChanged || optionChoiceChanged || commentsChanged || deletedChanged) {
+          dirtyRowIds.add(rowId);
+        }
+      });
+
+      const req = buildUpdateRequestFromRows(mergedRows, params?.ticketId, dirtyRowIds);
       const res = await ticketDetailsApi.updateTicketFormData(params?.ticketId, req);
       if (!isMounted() || version !== loadVersionRef.current) return;
       showSnackbar('success', res.message || 'Form data saved');
@@ -1642,33 +1815,49 @@ const Page = () => {
         baselineRef.current = freshBaseline;
         setTicketsData(rows);
         // Reset formik so form is pristine after save
-        formik.resetForm({ values: freshBaseline });
+        formikRef.current.resetForm({ values: freshBaseline });
       } else {
         // If no refresh, reset baseline from current formik values
-        baselineRef.current = formik.values as any;
-        formik.resetForm({ values: baselineRef.current });
+        baselineRef.current = formikRef.current.values as any;
+        formikRef.current.resetForm({ values: baselineRef.current });
       }
     } catch (e) {
       if (!isMounted() || version !== loadVersionRef.current) return;
       console.error(e);
-      showSnackbar('error', 'Failed to save form data');
+      const errorObj = e as any;
+      const statusCode = errorObj?.status ?? errorObj?.response?.status ?? errorObj?.statusCode;
+      const backendMessage =
+        errorObj?.error?.message ||
+        errorObj?.error?.error ||
+        errorObj?.response?.data?.message ||
+        errorObj?.response?.data?.error ||
+        errorObj?.data?.message ||
+        errorObj?.data?.error ||
+        errorObj?.message ||
+        (typeof errorObj === 'string' ? errorObj : null);
+
+      if (statusCode === 400 && backendMessage) {
+        showSnackbar('error', backendMessage);
+      } else {
+        showSnackbar('error', backendMessage || 'Failed to save form data');
+      }
       throw e; // Re-throw so saveAndNavigate knows it failed
     } finally {
       if (isMounted() && version === loadVersionRef.current) setIsSaving(false);
     }
-  }, [ticketsData, formik, params?.ticketId, showSnackbar, isMounted]);
+  }, [ticketsData, params?.ticketId, showSnackbar, isMounted]);
 
   // Handler for discarding changes
   const handleDiscardChanges = useCallback(() => {
     // Reset formik to baseline values
-    formik.resetForm({ values: baselineRef.current });
+    formikRef.current.resetForm({ values: baselineRef.current });
     // Reload data from last saved state by re-fetching
     if (params?.ticketId) {
       getTicketFormDetails(params.ticketId);
     }
     setShowDiscardDialog(false);
     showSnackbar('success', 'Changes discarded');
-  }, [formik, params?.ticketId, showSnackbar]);
+  }, [params?.ticketId, showSnackbar]);
 
   // Register handlers with the unsaved changes context
   useEffect(() => {
@@ -1676,6 +1865,7 @@ const Page = () => {
     registerDiscardHandler(handleDiscardChanges);
   }, [registerSaveHandler, registerDiscardHandler, handleSaveFormData, handleDiscardChanges]);
 
+  // ── Media drawer: file upload handlers ──────────────────────────────────────
   const handleFilesDrop = useCallback(async (newFiles: File[]): Promise<void> => {
     setFiles(prevFiles => [...prevFiles, ...newFiles]);
     setIsUploading(true);
@@ -1730,10 +1920,6 @@ const Page = () => {
     setOpenMediaDrawer(false);
     setAnchorEl(null);
     setAnchorProjectBtn(null);
-    const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach(row => {
-      row.classList.remove('Mui-hovered');
-    });
   };
 
   // light gallery
@@ -1741,6 +1927,7 @@ const Page = () => {
   const [dynamicEl, setDynamicEl] = useState([]);
 
   // Helper function to check if a file is an image
+  // ── Media classification, download, & LightGallery wiring ───────────────────
   const isImageFile = useCallback((item: any): boolean => {
     // Check contentType first if available
     if (item?.contentType) {
@@ -1848,14 +2035,15 @@ const Page = () => {
    * - Update formik WITHOUT validation (false) to prevent validation on every keystroke
    * - Skip setTicketsData as DataGrid API handles the display
    */
+  // ── Cell value change handlers (sync grid + Formik; never touch ticketsData) ──
   const handleValueChange = useCallback(
     (rowId: string, newValue: any, api: any) => {
       // Update the row data in DataGrid (immediate UI update)
       api.updateRows([{ id: rowId, value: newValue }]);
       // Update formik WITHOUT triggering validation (false = skip validation)
-      formik.setFieldValue(`${rowId}.value`, newValue, false);
+      formikRef.current.setFieldValue(`${rowId}.value`, newValue, false);
     },
-    [formik]
+    []
   );
 
   /**
@@ -1876,10 +2064,10 @@ const Page = () => {
       // Update the row data in DataGrid (immediate UI update)
       api.updateRows([{ id: rowId, value: newValue, time: timeString }]);
       // Update formik WITHOUT triggering validation
-      formik.setFieldValue(`${rowId}.value`, newValue, false);
-      formik.setFieldValue(`${rowId}.time`, timeString, false);
+      formikRef.current.setFieldValue(`${rowId}.value`, newValue, false);
+      formikRef.current.setFieldValue(`${rowId}.time`, timeString, false);
     },
-    [formik]
+    []
   );
 
   /**
@@ -1896,11 +2084,12 @@ const Page = () => {
    * Memoized renderEditCell function
    * Uses optimized cell components with local state for instant keystroke feedback
    */
+  // ── Cell renderers (renderEditCell mounts inputs only in edit mode; renderCell for display) ──
   const renderEditCell = useCallback(
     (params: any) => {
       // Only render input fields for leaf nodes (fields), not for section/instance grouping rows
       const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
-      if (!isLeaf) {
+      if (!isLeaf || params?.row?.isReadOnly === true) {
         return null; // Return null for section/instance rows
       }
 
@@ -2102,6 +2291,7 @@ const Page = () => {
   // Itinerary functionality
 
   // Add a new itinerary by cloning the first instance under the given section
+  // ── Itinerary management (add / clone / delete repeatable section instances) ──
   const addNewItinerary = useCallback(
     (sectionLabel: string) => {
       // Gather all rows for this section by label
@@ -2158,16 +2348,16 @@ const Page = () => {
 
       // Preserve existing unsaved changes and add empty entries for new rows
       try {
-        const currentValues: any = { ...(formik.values as any) };
+        const currentValues: any = { ...(formikRef.current.values as any) };
         clonedRows.forEach((cr: any) => {
           currentValues[cr.id] = { value: '', optionChoice: '-', comments: '', media: [] };
         });
-        formik.setValues(currentValues, false);
+        formikRef.current.setValues(currentValues, false);
       } catch (_) {}
 
       showSnackbar('success', `${newInstanceLabel} added successfully.`);
     },
-    [ticketsData, formik, showSnackbar]
+    [ticketsData, showSnackbar]
   );
 
   // Function to handle instance cloning
@@ -2178,10 +2368,12 @@ const Page = () => {
     if (instanceRows.length === 0) return;
     const sectionLabel = instanceRows[0].hierarchy[0];
 
-    // Find all existing copies to determine the next index
-    // Extract base name by removing " - Copy" or " - Copy N" suffix
+    // Find all existing copies to determine the next index.
+    // Strip any trailing " - Copy" or " - Copy N" so we can search siblings sharing the same base.
     const baseName = groupingKey.replace(/\s*-\s*Copy(\s+\d+)?$/, '');
+    // Escape regex metacharacters so user-supplied instance names can be matched literally.
     const escapedBaseName = baseName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // Matches "Base - Copy" (treated as index 1) or "Base - Copy N" (index N) — captured group 2 is N when present.
     const copyPattern = new RegExp(`^${escapedBaseName}\\s*-\\s*Copy(\\s+(\\d+))?$`);
 
     // Get all instance labels in the same section
@@ -2207,10 +2399,11 @@ const Page = () => {
 
     // Generate a brand new backend instanceId for this cloned instance
     const newInstanceId = uuidv7();
+    const formikValues = formikRef.current.values as any;
     // Produce clones with copied values
     const clonedRows = instanceRows.map((row: any) => {
       // Get the latest media from formik values if available, otherwise from row
-      const formikMedia = (formik.values as any)?.[row.id]?.media;
+      const formikMedia = formikValues?.[row.id]?.media;
       const currentMedia = Array.isArray(formikMedia) ? formikMedia : Array.isArray(row.media) ? row.media : [];
       const currentOriginalMedia = Array.isArray(row.originalMedia) ? row.originalMedia : currentMedia;
 
@@ -2221,9 +2414,9 @@ const Page = () => {
         instanceIdOriginal: newInstanceId,
         fieldResponseId: null, // Generate new fieldResponseId when saving
         // Copy values from source instance - get from formik if available, otherwise from row
-        value: (formik.values as any)?.[row.id]?.value ?? row.value ?? '',
-        optionChoice: (formik.values as any)?.[row.id]?.optionChoice ?? row.optionChoice ?? '-',
-        comments: (formik.values as any)?.[row.id]?.comments ?? row.comments ?? '',
+        value: formikValues?.[row.id]?.value ?? row.value ?? '',
+        optionChoice: formikValues?.[row.id]?.optionChoice ?? row.optionChoice ?? '-',
+        comments: formikValues?.[row.id]?.comments ?? row.comments ?? '',
         // Deep copy media objects and set mediaFileId to null for new cloned media
         media: currentMedia.map((m: any) => ({ ...m, mediaFileId: null })), // New media items get new mediaFileId on save
         imageCount: currentMedia.length,
@@ -2241,7 +2434,7 @@ const Page = () => {
 
     // Preserve existing unsaved changes and add entries for new rows with copied values
     try {
-      const currentValues: any = { ...(formik.values as any) };
+      const currentValues: any = { ...formikValues };
       clonedRows.forEach((clonedRow: any) => {
         // Copy values from the cloned row (media is already deep copied in clonedRows with mediaFileId: null)
         currentValues[clonedRow.id] = {
@@ -2251,11 +2444,11 @@ const Page = () => {
           media: clonedRow.media.map((m: any) => ({ ...m, mediaFileId: null })), // Deep copy media objects with mediaFileId: null
         };
       });
-      formik.setValues(currentValues, false);
+      formikRef.current.setValues(currentValues, false);
     } catch (_) {
       console.error('Error cloning itinerary', _);
     }
-  }, [ticketsData, formik]);
+  }, [ticketsData]);
 
   // Function to delete instance
   // Delete an existing itinerary (instance) by its instance label
@@ -2298,6 +2491,9 @@ const Page = () => {
   }, [itineraries]);
 
   // Unified grouping column definition — memoised so DataGrid doesn't rebuild columns on every render
+  // ── Memoised DataGrid column definitions ────────────────────────────────────
+  // Memoisation matters: a new columns array reference forces MUI X to rebuild its
+  // internal column model on every render, which is the most expensive grid op.
   const groupingColDefUnified = useMemo<DataGridPremiumProps['groupingColDef']>(
     () => ({
       headerName: 'Task',
@@ -2344,7 +2540,7 @@ const Page = () => {
           getFileExtension={getFileExtension}
           onSaveNote={(rowId: string, note: string) => {
             setTicketsData(prev => prev.map((r: any) => (String(r.id) === String(rowId) ? { ...r, comments: note } : r)));
-            formik.setFieldValue(`${rowId}.comments`, note, false);
+            formikRef.current.setFieldValue(`${rowId}.comments`, note, false);
           }}
         />
       ),
@@ -2365,7 +2561,6 @@ const Page = () => {
       isImageFile,
       getFileExtension,
       TaskDetailsDialog,
-      formik,
     ]
   );
 
@@ -2427,42 +2622,15 @@ const Page = () => {
               // Grid-internal row update (cheap, no React state churn) so display reflects the new value
               params.api.updateRows([{ id: params.id, optionChoice: newValue }]);
               // Formik is the source of truth for dirty-state and save payload
-              formik.setFieldValue(`${params.id}.optionChoice`, newValue, true);
+              formikRef.current.setFieldValue(`${params.id}.optionChoice`, newValue, true);
             }}
             fullWidth
             autoFocus
             onMouseDown={e => e.stopPropagation()}
             onClick={e => e.stopPropagation()}
             onClose={e => e.stopPropagation()}
-            sx={{
-              padding: '0 !important',
-              margin: '0 !important',
-              '&:hover': {
-                backgroundColor: 'transparent !important',
-              },
-              '& .MuiSelect-select:hover': {
-                backgroundColor: 'transparent !important',
-              },
-              '& .MuiSelect-select': {
-                padding: '0 !important',
-                margin: '0 !important',
-              },
-              '& .MuiInputBase-root': {
-                padding: '0 !important',
-                margin: '0 !important',
-              },
-            }}
-            MenuProps={{
-              PaperProps: {
-                sx: {
-                  '& .MuiMenuItem-root': {
-                    '&:hover': {
-                      backgroundColor: 'rgba(0, 0, 0, 0.04) !important',
-                    },
-                  },
-                },
-              },
-            }}
+            sx={selectSx}
+            MenuProps={selectMenuProps}
           >
             <MenuItem value=''>-</MenuItem>
             {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
@@ -2499,31 +2667,15 @@ const Page = () => {
                   // Grid-internal row update (cheap, no React state churn) so display reflects the new value
                   params.api.updateRows([{ id: params.id, optionChoice: newValue }]);
                   // Formik is the source of truth for dirty-state and save payload
-                  formik.setFieldValue(`${params.id}.optionChoice`, newValue, true);
+                  formikRef.current.setFieldValue(`${params.id}.optionChoice`, newValue, true);
                 }}
                 fullWidth
+                disabled={params?.row?.isReadOnly === true}
                 onMouseDown={e => e.stopPropagation()}
                 onClick={e => e.stopPropagation()}
                 onClose={e => e.stopPropagation()}
-                sx={{
-                  '&:hover': {
-                    backgroundColor: 'transparent !important',
-                  },
-                  '& .MuiSelect-select:hover': {
-                    backgroundColor: 'transparent !important',
-                  },
-                }}
-                MenuProps={{
-                  PaperProps: {
-                    sx: {
-                      '& .MuiMenuItem-root': {
-                        '&:hover': {
-                          backgroundColor: 'rgba(0, 0, 0, 0.04) !important',
-                        },
-                      },
-                    },
-                  },
-                }}
+                sx={optionChoiceDisplaySelectSx}
+                MenuProps={selectMenuProps}
               >
                 <MenuItem value=''>-</MenuItem>
                 {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
@@ -2568,7 +2720,7 @@ const Page = () => {
         const currentRow = params.api.getRow(params.id);
         const currentValue = currentRow?.[params.field] ?? params.value;
         const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
-        const isEditable = params?.row?.hasNotesConfig && isLeaf;
+        const isEditable = params?.row?.hasNotesConfig && isLeaf && params?.row?.isReadOnly !== true;
 
         const handleCellClick = (event: React.MouseEvent<HTMLElement>) => {
           if (isEditable) {
@@ -2648,7 +2800,7 @@ const Page = () => {
               // Grid-internal row update so display reflects the new value
               params.api.updateRows([{ id: params.id, comments: newValue }]);
               // Formik is the source of truth for dirty-state and save payload
-              formik.setFieldValue(`${params.id}.comments`, newValue, false);
+              formikRef.current.setFieldValue(`${params.id}.comments`, newValue, false);
             }}
             autoFocus
             fullWidth
@@ -2699,8 +2851,11 @@ const Page = () => {
         );
       },
     },
-  ], [loading, renderCell, renderEditCell, formik]);
+  ], [loading, renderCell, renderEditCell]);
 
+  // ── Top-nav breadcrumb setup + per-row avatar colour assignment ─────────────
+  // Pushes the breadcrumb / fav-icon block into the global UI context so it appears
+  // in the dashboard top bar (see useUI / setComponent).
   useEffect(() => {
     const initialColors = ticketsData.map((row: any, index: number) => ({
       id: row.id,
@@ -2739,6 +2894,7 @@ const Page = () => {
     }
   }, [isMounted, setComponent, isCommentSwitch, openMediaDrawer, setOpenMediaDrawer, response]);
 
+  // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <>
       <Stack>
@@ -2791,6 +2947,9 @@ const Page = () => {
                         isEditable = !!params?.row?.hasOptionChoice;
                       } else if (params.field === 'value') {
                         isEditable = !!params?.row?.hasValueConfig;
+                      }
+                      if (params?.row?.isReadOnly === true) {
+                        isEditable = false;
                       }
 
                       // Start edit mode on single click for editable cells
@@ -2909,15 +3068,7 @@ const Page = () => {
                           <Stack alignItems='center' direction='row' flexWrap='wrap' ml={1} key={0}>
                             <FormControlLabel
                               value='start'
-                              sx={{
-                                '&.MuiFormControlLabel-root': {
-                                  marginLeft: 0,
-                                  '& .MuiTypography-root': {
-                                    fontSize: '14px',
-                                    fontWeight: 600,
-                                  },
-                                },
-                              }}
+                              sx={notesSwitchFormControlLabelSx}
                               control={
                                 <Switch
                                   checked={isCommentSwitch}
@@ -2925,22 +3076,7 @@ const Page = () => {
                                     setCommentSwitch(!isCommentSwitch);
                                   }}
                                   size='medium'
-                                  sx={{
-                                    marginX: '4px',
-                                    '&.MuiSwitch-root': {
-                                      height: '40px !important',
-                                      width: '60px !important',
-                                    },
-                                    '& .MuiSwitch-track': {
-                                      borderRadius: '12px',
-                                    },
-                                    '& .MuiSwitch-thumb': {
-                                      marginLeft: '-4px',
-                                      marginBottom: '2px',
-                                      height: '20px',
-                                      width: '20px',
-                                    },
-                                  }}
+                                  sx={notesSwitchSx}
                                   color='primary'
                                 />
                               }
@@ -2969,6 +3105,7 @@ const Page = () => {
                     isCellEditable={(params: any) => {
                       const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
                       if (!isLeaf) return false;
+                      if (params?.row?.isReadOnly === true) return false;
                       if (params.field === 'optionChoice') {
                         return !!params?.row?.hasOptionChoice;
                       }
