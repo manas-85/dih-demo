@@ -504,8 +504,23 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
     });
   };
 
-  const handleToggleConditionDisabled = (conditionId: string) => {
-    setConditions(prev => prev.map(condition => (condition.id === conditionId ? { ...condition, isDisabled: !condition.isDisabled } : condition)));
+  const handleToggleConditionDisabled = async (conditionId: string) => {
+    const condition = conditions.find(c => c.id === conditionId);
+    if (!condition) return;
+
+    // Toggle the disabled state
+    const updatedCondition = { ...condition, isDisabled: !condition.isDisabled };
+
+    // Update local state first for immediate UI feedback
+    setConditions(prev => prev.map(c => (c.id === conditionId ? updatedCondition : c)));
+
+    // Persist to backend (isActive is the inverse of isDisabled)
+    try {
+      await saveCondition(updatedCondition);
+    } catch {
+      // Revert on error
+      setConditions(prev => prev.map(c => (c.id === conditionId ? condition : c)));
+    }
   };
 
   // ── Drag & Drop (reorder) ─────────────────────────────────
@@ -824,6 +839,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                     >
                                       <EditOutlinedIcon fontSize='small' />
                                     </IconButton>
+                                    {/* Clone functionality temporarily disabled
                                     <IconButton
                                       size='small'
                                       onClick={() => handleCloneCondition(condition.id)}
@@ -834,6 +850,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                     >
                                       <ContentCopyOutlinedIcon fontSize='small' />
                                     </IconButton>
+                                    */}
                                     <IconButton
                                       size='small'
                                       onClick={() => handleDeleteCondition(condition.id)}
@@ -1617,7 +1634,9 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
             </Menu>
 
             <Menu anchorEl={conditionActionsAnchorEl} open={Boolean(conditionActionsAnchorEl)} onClose={handleCloseConditionActionsMenu}>
+              {/* Rename functionality temporarily disabled
               <MenuItem onClick={handleRenameCondition}>Rename</MenuItem>
+              */}
               <MenuItem onClick={handleDeleteFromActionsMenu}>Delete</MenuItem>
               <MenuItem onClick={handleToggleDisabledFromActionsMenu}>
                 {conditions.find(condition => condition.id === conditionActionsId)?.isDisabled ? 'Enable' : 'Disable'}
