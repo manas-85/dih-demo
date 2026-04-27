@@ -1,12 +1,15 @@
-import { memo, type FC } from 'react';
+import { memo, useState, useMemo, type FC } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import XIcon from '@untitled-ui/icons-react/build/esm/X';
 import CheckIcon from '@untitled-ui/icons-react/build/esm/Check';
+import Settings04Icon from '@untitled-ui/icons-react/build/esm/Settings04';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
+import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
+import Link from '@mui/material/Link';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemAvatar from '@mui/material/ListItemAvatar';
@@ -14,15 +17,18 @@ import ListItemText from '@mui/material/ListItemText';
 import Popover from '@mui/material/Popover';
 import Stack from '@mui/material/Stack';
 import SvgIcon from '@mui/material/SvgIcon';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
-import Mail04Icon from '@untitled-ui/icons-react/build/esm/Mail04';
 
 import { useShallow } from 'zustand/shallow';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useNotificationStore } from '@/lib/stores/notification-store';
 import type { NotificationItem, NotificationCategory } from '@/types/notifications';
+
+type NotificationTab = 'all' | 'unread' | 'assigned';
 
 // Category icons mapping
 const categoryIcons: Record<NotificationCategory, string> = {
@@ -70,6 +76,8 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
     ...other
   } = props;
 
+  const [activeTab, setActiveTab] = useState<NotificationTab>('all');
+
   const { isLoading, hasMore, unreadCount } = useNotificationStore(
     useShallow((state) => ({
       isLoading: state.isLoading,
@@ -78,7 +86,37 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
     }))
   );
 
-  const isEmpty = notifications.length === 0;
+  // Compute counts and filtered notifications
+  const { allCount, assignedCount, filteredNotifications } = useMemo(() => {
+    const unread = notifications.filter((n) => !n.isRead);
+    // "Assigned" = Ticket category notifications containing "assigned" in title/message
+    const assigned = notifications.filter(
+      (n) =>
+        n.category === 'Ticket' &&
+        (n.title.toLowerCase().includes('assigned') ||
+          n.message.toLowerCase().includes('assigned'))
+    );
+
+    let filtered: NotificationItem[];
+    switch (activeTab) {
+      case 'unread':
+        filtered = unread;
+        break;
+      case 'assigned':
+        filtered = assigned;
+        break;
+      default:
+        filtered = notifications;
+    }
+
+    return {
+      allCount: notifications.length,
+      assignedCount: assigned.length,
+      filteredNotifications: filtered,
+    };
+  }, [notifications, activeTab]);
+
+  const isEmpty = filteredNotifications.length === 0;
 
   const handleNotificationClick = (notification: NotificationItem) => {
     // Mark as read on click
@@ -103,7 +141,7 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
       disableScrollLock
       onClose={onClose}
       open={open}
-      PaperProps={{ sx: { width: 380 } }}
+      PaperProps={{ sx: { width: 420 } }}
       {...other}
     >
       {/* Header */}
@@ -111,16 +149,30 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
         alignItems="center"
         direction="row"
         justifyContent="space-between"
-        spacing={2}
         sx={{
-          px: 3,
-          py: 2,
+          px: 2,
+          py: 1.5,
         }}
       >
         <Stack direction="row" alignItems="center" spacing={1}>
-          <Typography color="inherit" variant="h6">
+          <Typography color="inherit" variant="h6" fontWeight={600}>
             Notifications
           </Typography>
+          {unreadCount > 0 && (
+            <Box
+              sx={{
+                px: 1,
+                py: 0.25,
+                borderRadius: 1,
+                backgroundColor: 'primary.lighter',
+                color: 'primary.main',
+              }}
+            >
+              <Typography variant="caption" fontWeight={600}>
+                {unreadCount} new
+              </Typography>
+            </Box>
+          )}
           {/* Connection status indicator */}
           <Box
             sx={{
@@ -132,28 +184,144 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
             title={isConnected ? 'Connected' : 'Disconnected'}
           />
         </Stack>
-        {unreadCount > 0 && (
-          <Tooltip title="Mark all as read">
-            <IconButton onClick={onMarkAllAsRead} size="small" color="inherit">
-              <SvgIcon>
-                <Mail04Icon />
+        <Stack direction="row" alignItems="center" spacing={0.5}>
+          {unreadCount > 0 && (
+            <Link
+              component="button"
+              variant="body2"
+              onClick={onMarkAllAsRead}
+              sx={{ textDecoration: 'none', cursor: 'pointer' }}
+            >
+              Mark all read
+            </Link>
+          )}
+          <Tooltip title="Notification settings">
+            <IconButton size="small" color="inherit">
+              <SvgIcon fontSize="small">
+                <Settings04Icon />
               </SvgIcon>
             </IconButton>
           </Tooltip>
-        )}
+          <IconButton size="small" onClick={onClose} color="inherit">
+            <SvgIcon fontSize="small">
+              <XIcon />
+            </SvgIcon>
+          </IconButton>
+        </Stack>
       </Stack>
+
+      {/* Tabs */}
+      <Box sx={{ px: 2 }}>
+        <Tabs
+          value={activeTab}
+          onChange={(_, value) => setActiveTab(value)}
+          sx={{
+            minHeight: 40,
+            '& .MuiTabs-indicator': {
+              display: 'none',
+            },
+            '& .MuiTab-root': {
+              minHeight: 36,
+              minWidth: 'auto',
+              px: 1.5,
+              py: 0.5,
+              mr: 1,
+              borderRadius: 1,
+              textTransform: 'none',
+              fontWeight: 500,
+              color: 'text.secondary',
+              '&.Mui-selected': {
+                color: 'primary.main',
+                backgroundColor: 'primary.lighter',
+              },
+            },
+          }}
+        >
+          <Tab
+            value="all"
+            label={
+              <Stack direction="row" alignItems="center" spacing={0.5}>
+                <span>All</span>
+                <Box
+                  component="span"
+                  sx={{
+                    px: 0.75,
+                    py: 0.125,
+                    borderRadius: 0.5,
+                    backgroundColor:
+                      activeTab === 'all' ? 'primary.main' : 'grey.200',
+                    color: activeTab === 'all' ? 'white' : 'text.secondary',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  {allCount}
+                </Box>
+              </Stack>
+            }
+          />
+          <Tab
+            value="unread"
+            label={
+              <Stack direction="row" alignItems="center" spacing={0.5}>
+                <span>Unread</span>
+                <Box
+                  component="span"
+                  sx={{
+                    px: 0.75,
+                    py: 0.125,
+                    borderRadius: 0.5,
+                    backgroundColor:
+                      activeTab === 'unread' ? 'primary.main' : 'grey.200',
+                    color: activeTab === 'unread' ? 'white' : 'text.secondary',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  {unreadCount}
+                </Box>
+              </Stack>
+            }
+          />
+          <Tab
+            value="assigned"
+            label={
+              <Stack direction="row" alignItems="center" spacing={0.5}>
+                <span>Assigned</span>
+                <Box
+                  component="span"
+                  sx={{
+                    px: 0.75,
+                    py: 0.125,
+                    borderRadius: 0.5,
+                    backgroundColor:
+                      activeTab === 'assigned' ? 'primary.main' : 'grey.200',
+                    color: activeTab === 'assigned' ? 'white' : 'text.secondary',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  {assignedCount}
+                </Box>
+              </Stack>
+            }
+          />
+        </Tabs>
+      </Box>
+
+      <Divider />
 
       {/* Notification list */}
       {isEmpty && !isLoading ? (
-        <Box sx={{ p: 2, textAlign: 'center' }}>
+        <Box sx={{ p: 4, textAlign: 'center' }}>
           <Typography variant="subtitle2" color="text.secondary">
-            There are no notifications
+            No notifications
           </Typography>
         </Box>
       ) : (
-        <Scrollbar sx={{ maxHeight: 400 }}>
+        <Scrollbar sx={{ maxHeight: 320 }}>
           <List disablePadding>
-            {notifications.map((notification) => (
+            {filteredNotifications.map((notification) => (
               <NotificationListItem
                 key={notification.id}
                 notification={notification}
@@ -165,7 +333,7 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
           </List>
 
           {/* Load more button */}
-          {hasMore && (
+          {hasMore && activeTab === 'all' && (
             <Box sx={{ p: 2, textAlign: 'center' }}>
               <Button
                 variant="text"
@@ -179,13 +347,38 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
           )}
 
           {/* Loading indicator */}
-          {isLoading && notifications.length === 0 && (
+          {isLoading && filteredNotifications.length === 0 && (
             <Box sx={{ p: 4, textAlign: 'center' }}>
               <CircularProgress size={24} />
             </Box>
           )}
         </Scrollbar>
       )}
+
+      {/* Footer */}
+      <Divider />
+      <Stack
+        direction="row"
+        justifyContent="space-between"
+        sx={{ px: 2, py: 1.5 }}
+      >
+        <Link
+          href="/dashboard/notifications"
+          variant="body2"
+          color="primary"
+          sx={{ textDecoration: 'none' }}
+        >
+          View all notifications
+        </Link>
+        <Link
+          href="/dashboard/preferences"
+          variant="body2"
+          color="text.secondary"
+          sx={{ textDecoration: 'none' }}
+        >
+          Notification settings
+        </Link>
+      </Stack>
     </Popover>
   );
 };
