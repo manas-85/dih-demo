@@ -57,6 +57,8 @@ Run each of the following analysis passes against the code:
   - Blocking operations that should use streaming, pagination, or lazy loading.
   - **Dependency Reference Tracking:** Audit `useEffect`, `useMemo`, and `useCallback` dependencies. If a dependency is an object, array, or function created in the component body (without its own memoization), the hook will re-run on every render.
   - **Event Handling Audit:** Check handlers for high-frequency events (`onScroll`, `onResize`, `onMouseMove`). Verify they are **throttled** or **debounced** to prevent main-thread choking.
+  - **Loop Optimizations:** Combine multiple `.filter().map()` chains into a single loop or `flatMap()`. Hoist `RegExp` creation outside loops. Use a single loop for min/max instead of `.sort()`. Check array `.length` before expensive comparisons.
+  - **Micro-caching & Early Exits:** Cache object property access inside heavy loops and cache frequent `localStorage` reads. Ensure functions use early returns to reduce nesting and execution overhead.
 
 ### Pass 3: Rendering Performance & DOM Inefficiencies
 
@@ -71,16 +73,20 @@ Run each of the following analysis passes against the code:
   - Unnecessary `'use client'` directive when the component doesn't need client-side interactivity.
   - Missing `key` props or incorrect key usage in lists.
   - Layout thrashing from frequent DOM measurements.
+  - **Static JSX Hoisting:** Extract completely static JSX outside of component functions so it isn't recreated.
+  - **CSS & Event Rendering:** Suggest `content-visibility: auto` for long off-screen lists, batch CSS changes via classes instead of inline styles, and use `{ passive: true }` for scroll event listeners.
+  - **Transitions & Deferrals:** Suggest `startTransition` or `useTransition` for non-urgent state updates, and `useDeferredValue` for expensive renders to keep inputs responsive.
   - **Derived State vs. Syncing State:** Identify "State Syncing" anti-patterns where `useEffect` is used to update `stateB` when `stateA` changes. Suggest replacing these with **Derived State** (computation during render) to eliminate extra render cycles and "flicker."
 
 ### Pass 4: Next.js & React Architectural Best Practices
 
-- **Server vs. Client boundary:**
+- **Server vs. Client boundary & Performance:**
   - Find Client Components used where a Server Component would suffice.
   - Check for data fetching in Client Components that should happen on the server.
   - Verify correct use of the `'use client'` directive (should be as deep in the tree as possible).
-- **Data Fetching patterns:**
-  - Check for blocking/waterfall data fetching — suggest parallel fetching with `Promise.all`.
+  - **Server-Side Optimization:** Suggest `React.cache()` for per-request deduplication, hoisting static I/O (fonts, images) to module level, and avoiding duplicate serialization in RSC props. Use `after()` for non-blocking server operations.
+- **Data Fetching patterns & Waterfalls:**
+  - Check for blocking/waterfall data fetching — suggest parallel fetching with `Promise.all`. Check cheap sync conditions *before* awaiting flags or remote values.
   - Verify correct caching strategies (`cache: 'no-store'`, `revalidate`, ISR) for server-side fetches.
   - Check React Query / TanStack Query usage: correct query keys, stale times, enabled flags, error handling.
 - **Streaming & Concurrency:**
@@ -115,11 +121,13 @@ Run each of the following analysis passes against the code:
   - Flag: `import { Button } from '@mui/material'` → Suggest: `import Button from '@mui/material/Button'` (tree-shaking friendly).
   - Flag: `import { debounce } from 'lodash'` → Suggest: `import debounce from 'lodash/debounce'` or switch to `lodash-es`.
   - Flag: Full icon library imports → Suggest specific icon imports.
-- **Heavy dependency detection:** Flag imports of known heavy libraries and suggest lighter alternatives:
+- **Heavy dependency detection & Bundle Optimization:** Flag imports of known heavy libraries and suggest lighter alternatives:
   - `moment` → `dayjs` or `date-fns`
   - `lodash` (full) → `lodash-es` or individual imports
   - `axios` in client components where `fetch` suffices
   - Large charting libraries imported but only using one chart type
+  - **Dynamic Imports:** Flag heavy client components (like rich text editors or complex charts) that should be loaded via `next/dynamic`.
+  - **Third-Party Scripts:** Ensure analytics/logging or heavy non-critical scripts are deferred until after hydration.
 - **Circular dependency detection:** Trace the import chain and flag if file A imports from file B which imports from file A (directly or transitively through 1-2 hops). Check by reading the import statements of direct dependencies.
 - **Server/Client import boundary violations:**
   - Flag client-only packages (`window`, `document`, browser APIs) imported in Server Components.
