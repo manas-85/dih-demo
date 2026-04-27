@@ -1,5 +1,4 @@
 import type { FC, ReactElement } from 'react';
-import Monitor01Icon from '@untitled-ui/icons-react/build/esm/Monitor01';
 import Moon01Icon from '@untitled-ui/icons-react/build/esm/Moon01';
 import SunIcon from '@untitled-ui/icons-react/build/esm/Sun';
 import Chip from '@mui/material/Chip';
@@ -31,15 +30,6 @@ const options: Option[] = [
     icon: (
       <SvgIcon fontSize="small">
         <Moon01Icon />
-      </SvgIcon>
-    ),
-  },
-  {
-    label: 'System',
-    value: 'system',
-    icon: (
-      <SvgIcon fontSize="small">
-        <Monitor01Icon />
       </SvgIcon>
     ),
   },

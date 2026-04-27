@@ -1,7 +1,7 @@
 'use client';
 
 import type { FC, ReactNode } from 'react';
-import { useMemo, useEffect, useRef, useState } from 'react';
+import { useMemo, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { NextAppDirEmotionCacheProvider } from 'tss-react/next/appDir';
 import Cookies from 'js-cookie';
@@ -75,35 +75,12 @@ interface ThemeWrapperProps {
 }
 
 const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
-  // Track the OS-level color scheme so paletteMode === 'system' can follow it.
-  const [systemPaletteMode, setSystemPaletteMode] = useState<'light' | 'dark'>('light');
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
-    }
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    setSystemPaletteMode(mediaQuery.matches ? 'dark' : 'light');
-    const handleChange = (event: MediaQueryListEvent) => {
-      setSystemPaletteMode(event.matches ? 'dark' : 'light');
-    };
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, []);
-
-  const resolvedPaletteMode: 'light' | 'dark' =
-    settings.paletteMode === 'system'
-      ? systemPaletteMode
-      : settings.paletteMode === 'dark'
-        ? 'dark'
-        : 'light';
-
   const themeRef = useRef(
     createTheme({
       colorPreset: settings.colorPreset,
       contrast: settings.contrast,
       direction: settings.direction,
-      paletteMode: resolvedPaletteMode,
+      paletteMode: settings.paletteMode,
       responsiveFontSizes: settings.responsiveFontSizes,
     })
   );
@@ -113,12 +90,12 @@ const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
       colorPreset: settings.colorPreset,
       contrast: settings.contrast,
       direction: settings.direction,
-      paletteMode: resolvedPaletteMode,
+      paletteMode: settings.paletteMode,
       responsiveFontSizes: settings.responsiveFontSizes,
     });
     themeRef.current = newTheme;
     return newTheme;
-  }, [settings.colorPreset, settings.contrast, settings.direction, resolvedPaletteMode, settings.responsiveFontSizes]);
+  }, [settings.colorPreset, settings.contrast, settings.direction, settings.paletteMode, settings.responsiveFontSizes]);
 
   // Update CSS custom properties for immediate theme changes
   useEffect(() => {
@@ -184,7 +161,7 @@ const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
     body.style.color = theme.palette.text.primary;
 
     // Update data attribute for theme tracking
-    root.setAttribute('data-theme', `${resolvedPaletteMode}-${settings.colorPreset}-${settings.contrast}`);
+    root.setAttribute('data-theme', `${settings.paletteMode}-${settings.colorPreset}-${settings.contrast}`);
 
     // Update specific elements that might not be using theme context
     const elementsToUpdate = document.querySelectorAll('[data-theme-aware]');
@@ -199,14 +176,14 @@ const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
     // Dispatch a custom event to notify components of theme change
     const themeChangeEvent = new CustomEvent('themeChanged', {
       detail: {
-        paletteMode: resolvedPaletteMode,
+        paletteMode: settings.paletteMode,
         colorPreset: settings.colorPreset,
         contrast: settings.contrast,
         theme,
       },
     });
     window.dispatchEvent(themeChangeEvent);
-  }, [theme, resolvedPaletteMode, settings.colorPreset, settings.contrast]);
+  }, [theme, settings.paletteMode, settings.colorPreset, settings.contrast]);
 
   // Prevent guards from redirecting
   const showSlashScreen = !auth.isInitialized;
