@@ -28,6 +28,7 @@ import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
+import TablePagination from '@mui/material/TablePagination';
 import { alpha } from '@mui/material/styles';
 
 import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
@@ -75,11 +76,18 @@ const Page = () => {
   const [totalCount, setTotalCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
 
+  // Pagination state
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(25);
+
   // Fetch notifications
   const fetchNotifications = useCallback(async () => {
     setIsLoading(true);
     try {
-      const response = await notificationApi.getNotifications({ take: 100 });
+      const response = await notificationApi.getNotifications({
+        skip: page * rowsPerPage,
+        take: rowsPerPage,
+      });
       setNotifications(response.items);
       setTotalCount(response.totalCount);
       setUnreadCount(response.unreadCount);
@@ -89,11 +97,23 @@ const Page = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [showSnackbar]);
+  }, [showSnackbar, page, rowsPerPage]);
 
   useEffect(() => {
     fetchNotifications();
   }, [fetchNotifications]);
+
+  // Pagination handlers
+  const handlePageChange = (_: unknown, newPage: number) => {
+    setPage(newPage);
+    setSelectedIds(new Set()); // Clear selection on page change
+  };
+
+  const handleRowsPerPageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0); // Reset to first page
+    setSelectedIds(new Set());
+  };
 
   // Filtered notifications
   const filteredNotifications = useMemo(() => {
@@ -398,7 +418,7 @@ const Page = () => {
                 size="small"
               />
               <Typography variant="body2" color="text.secondary" sx={{ ml: 1 }}>
-                {filteredNotifications.length} notifications
+                Showing {filteredNotifications.length} of {totalCount} notifications
               </Typography>
             </Stack>
 
@@ -527,6 +547,25 @@ const Page = () => {
                 );
               })}
             </List>
+
+            {/* Pagination */}
+            <Divider />
+            <TablePagination
+              component="div"
+              count={totalCount}
+              page={page}
+              onPageChange={handlePageChange}
+              rowsPerPage={rowsPerPage}
+              onRowsPerPageChange={handleRowsPerPageChange}
+              rowsPerPageOptions={[10, 25, 50, 100]}
+              labelRowsPerPage="Per page:"
+              sx={{
+                borderTop: 'none',
+                '& .MuiTablePagination-toolbar': {
+                  px: 2,
+                },
+              }}
+            />
           </>
         )}
       </Card>
