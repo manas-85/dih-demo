@@ -97,10 +97,11 @@ Run each of the following analysis passes against the code:
 - **Code organization:** Proper separation of concerns, single responsibility principle.
 - **Naming conventions:** Consistent with project patterns (kebab-case files, PascalCase components, camelCase variables).
 - **Error handling:** Proper try/catch blocks, user-facing error messages, fallback UI.
-- **Security & Injection Audit:**
-  - Strict checking for `dangerouslySetInnerHTML`.
-  - Identify raw string-to-DOM injections (e.g., using `innerHTML` or `outerHTML` on refs).
+- **Advanced Security & Privacy Audit:**
+  - Strict checking for `dangerouslySetInnerHTML` and raw string-to-DOM injections (`innerHTML`/`outerHTML` on refs).
   - Verify that URL constructions (especially from user input) are sanitized to prevent open redirects or script injection.
+  - **Over-fetching & Data Leaks:** Flag Server Components that pass entire database objects (with sensitive fields like passwords, internal IDs, or PII) down to Client Components as props, instead of passing only the necessary fields (DTOs).
+  - **Server Actions Security:** If using Next.js Server Actions, verify that authorization and user-role checks are performed *inside* the action itself, not just hidden/disabled in the UI.
 - **Accessibility (A11y):**
   - Missing ARIA attributes, keyboard navigation issues, screen reader concerns.
   - **Focus Trap & Restoration:** For Modals, Drawers, and Dialogs, verify that focus is trapped within the component while open and restored to the previous active element upon closing.
@@ -201,6 +202,15 @@ Run each of the following analysis passes against the code:
   - Flag missing `loading` prop when data is being fetched.
   - Flag `onRowSelectionModelChange` handlers that aren't wrapped in `useCallback`.
 
+### Pass 9: Form Handling & Validation
+
+> Run this pass ONLY when the file contains forms or imports form libraries (e.g., `react-hook-form`, `formik`, `zod`, `yup`).
+
+- **Re-render Minimization:** Flag uncontrolled inputs that are accidentally being managed as controlled (causing full form re-renders on every keystroke). Prefer `react-hook-form` pattern of registering inputs.
+- **Validation Logic:** Ensure complex validation is offloaded to a schema (like Zod or Yup) rather than using complex inline validation logic or custom `validate` functions in JSX.
+- **Submit Handlers:** Verify that form submission handlers properly disable the submit button and handle loading states to prevent duplicate submissions.
+- **Error Feedback:** Check that validation errors are visually presented to the user with proper accessibility attributes (`aria-invalid`, `aria-describedby`).
+
 ## Step 3: Calculate Quality Score
 
 Score the file on a scale of **0–100** using the following weighted rubric.
@@ -211,13 +221,14 @@ Score the file on a scale of **0–100** using the following weighted rubric.
 | ------------------------------- | ------ | ------------------------------------------------------------------------------------------------- | ------------------------------------- |
 | Memory & Resource Safety        | 10%    | No leaks, proper cleanup, abort controllers, no stale closures                                    | Types/DTOs, pure utilities            |
 | Computational Efficiency        | 10%    | Proper memoization, no unnecessary re-computations, optimal algorithms                            | Types/DTOs                            |
-| Rendering Performance           | 15%    | No unnecessary re-renders, proper component splitting, virtualization where needed                 | Non-React files, API services         |
-| Architecture & Next.js Patterns | 15%    | Correct Server/Client boundary, proper data fetching, streaming, caching                          | Utilities, Types/DTOs                 |
+| Rendering Performance           | 10%    | No unnecessary re-renders, proper component splitting, virtualization where needed                 | Non-React files, API services         |
+| Architecture & Next.js Patterns | 10%    | Correct Server/Client boundary, proper data fetching, streaming, caching                          | Utilities, Types/DTOs                 |
 | TypeScript Safety               | 10%    | Strict types, no `any`, correct generics, proper type narrowing                                   | Never skip                            |
 | Code Quality & Maintainability  | 10%    | Clean structure, error handling, naming, accessibility, no dead code                               | Never skip                            |
 | Dependency & Import Health      | 10%    | Clean imports, no barrel bloat, no heavy deps, no circular deps, correct boundary                 | Never skip                            |
 | Zustand Store Quality           | 10%    | Flat state, proper selectors, middleware, no full-store subscriptions                              | Files not using Zustand               |
 | MUI Usage Correctness           | 10%    | Theme tokens, no inline sx bloat, deep imports, stable DataGrid props, no deprecated APIs         | Files not using MUI                   |
+| Form Handling & Validation      | 10%    | Correct controlled/uncontrolled usage, schema validation, duplicate submission prevention          | Files not containing forms            |
 
 **Scoring guide:**
 - **90–100:** Production-ready, exemplary code. Minor nitpicks only.
@@ -255,13 +266,14 @@ Organize findings into the following sections:
 ╠═══════════════════════════════════════════════════════════╣
 ║  Memory & Resource Safety      ██████████░░  XX/10        ║
 ║  Computational Efficiency      █████████░░░  XX/10        ║
-║  Rendering Performance         ████████████  XX/15        ║
-║  Architecture & Patterns       ██████████░░  XX/15        ║
+║  Rendering Performance         ████████████  XX/10        ║
+║  Architecture & Patterns       ██████████░░  XX/10        ║
 ║  TypeScript Safety             ████████████  XX/10        ║
 ║  Code Quality & Maintain.      ██████████░░  XX/10        ║
 ║  Dependency & Import Health    █████████░░░  XX/10        ║
 ║  Zustand Store Quality         ████████████  XX/10  [*]   ║
 ║  MUI Usage Correctness         ██████████░░  XX/10  [*]   ║
+║  Form Handling & Validation    ██████████░░  XX/10  [*]   ║
 ╠═══════════════════════════════════════════════════════════╣
 ║  [*] = adaptive — weight redistributed if not applicable  ║
 ╚═══════════════════════════════════════════════════════════╝
@@ -437,8 +449,10 @@ Do NOT modify `.gitignore` automatically — just suggest it.
   - **Stores (Zustand):** Run ALL passes including the dedicated Zustand pass (Pass 7). Focus especially on state shape, selector patterns, middleware, and unnecessary re-renders via subscriptions.
   - **MUI-heavy components:** Run ALL passes including the dedicated MUI pass (Pass 8). Focus especially on inline sx recreation, theme token usage, import efficiency, and DataGrid prop stability.
   - **Components consuming Zustand stores:** Run the Zustand consumer checks from Pass 7 even though the file isn't a store definition — check selector usage, over-subscription, and derived state memoization.
+  - **Form components:** Run the Form Handling pass (Pass 9) when `react-hook-form`, `formik`, `zod`, or similar libraries are used, focusing on controlled vs uncontrolled state and schema validation.
 - **Import analysis (Pass 6) runs on EVERY file type** — it's always applicable.
 - **Zustand pass (Pass 7) is conditional** — only run when the file imports from `zustand` or consumes a Zustand store hook (e.g., `useAppStore`, `useSomeStore`). If skipped, redistribute its weight.
 - **MUI pass (Pass 8) is conditional** — only run when the file imports from `@mui/*`. If skipped, redistribute its weight.
+- **Form Handling pass (Pass 9) is conditional** — only run when the file deals with forms. If skipped, redistribute its weight.
 - **Trend tracking** — never modify `.gitignore` automatically. Only save to `.claude/review-scores.json` when `--trend` is explicitly passed. Cap history at 20 entries per file.
 - **If the file is very large (500+ lines):** Note this as a code quality issue (suggests the file should be split) and review the most critical sections in detail rather than every line superficially.
