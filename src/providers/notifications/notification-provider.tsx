@@ -47,7 +47,7 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
   const isInitialized = useRef(false);
   const currentPage = useRef(0);
   const forceLogoutTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const pageSize = 100;
+  const pageSize = 30;
 
   // Get auth state - use useShallow to prevent infinite loops
   const { token, isAuthenticated } = useAuthStore(
