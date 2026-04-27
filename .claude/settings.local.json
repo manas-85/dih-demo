@@ -27,9 +27,11 @@
       "Bash(git status:*)",
       "mcp__claude_ai_Figma__use_figma",
       "Bash(pnpm update:*)",
-      "Bash(xargs grep:*)"
+      "Bash(xargs grep:*)",
+      "WebFetch(domain:raw.githubusercontent.com)"
     ],
     "deny": [],
     "ask": []
-  }
+  },
+  "model": "claude-opus-4-6"
 }
