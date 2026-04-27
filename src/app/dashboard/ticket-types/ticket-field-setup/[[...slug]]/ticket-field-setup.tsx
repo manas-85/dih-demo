@@ -24,7 +24,7 @@ import { TemplateFieldsMulti } from './tickets-tabs/templateFieldsMulti';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { formConfigurationsApi } from '@/app/api/ticket-types/forms';
 import { FormConfiguration } from '@/types/ticket-type-form-configurations';
-import { TicketFormJiraStyle } from './tickets-tabs/TicketFormJIRAStyle';
+import { FieldBankTabs } from './tickets-tabs/FieldBankTabs';
 import { TicketRulesTabs } from './tickets-tabs/TicketRulesTabs';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { faTimesCircle } from '@fortawesome/pro-light-svg-icons';
@@ -268,7 +268,7 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
           // form state independently.
           switch (currentTab) {
             case 'field-bank': // Field Bank
-              return <TicketFormJiraStyle key='field-bank' ticketTypeId={ticketTypeId} />;
+              return <FieldBankTabs key='field-bank' ticketTypeId={ticketTypeId} />;
             case 'forms':
               return (
                 // Forms
@@ -288,7 +288,7 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
             case 'rules': // Rules
               return <TicketRulesTabs key='rules' ticketTypeId={ticketTypeId} onDirtyChange={handleRulesDirtyChange} />;
             default:
-              return <TicketFormJiraStyle key='field-bank' ticketTypeId={ticketTypeId} />;
+              return <FieldBankTabs key='field-bank' ticketTypeId={ticketTypeId} />;
           }
         })()}
       </Stack>
