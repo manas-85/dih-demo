@@ -4,10 +4,8 @@ import { useState } from 'react';
 import Stack from '@mui/material/Stack';
 import Chip from '@mui/material/Chip';
 import Grid from '@mui/material/Unstable_Grid2';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import Typography from '@mui/material/Typography';
 import { TicketFormJiraStyle } from './TicketFormJIRAStyle';
+import { TicketRulesFieldsVisibilityWithFilters } from './TicketRulesFieldsWithFilters';
 
 const fieldBankSections = [
   { value: 'configuration', label: 'Configuration' },
@@ -58,20 +56,7 @@ export const FieldBankTabs = ({ ticketTypeId }: FieldBankTabsProps) => {
         </Stack>
 
         {selectedSection === 'configuration' && <TicketFormJiraStyle ticketTypeId={ticketTypeId} />}
-        {selectedSection === 'permission' && (
-          <Card sx={{ mt: 2, height: 'calc(100vh - 280px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <CardContent>
-              <Stack alignItems='center' spacing={1}>
-                <Typography variant='h6' color='text.primary' fontWeight={600}>
-                  Field Bank Permissions
-                </Typography>
-                <Typography variant='body2' color='text.secondary'>
-                  Permission settings for the field bank will be configured here.
-                </Typography>
-              </Stack>
-            </CardContent>
-          </Card>
-        )}
+        {selectedSection === 'permission' && <TicketRulesFieldsVisibilityWithFilters ticketTypeId={ticketTypeId} />}
       </Grid>
     </Grid>
   );
