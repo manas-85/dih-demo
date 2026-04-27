@@ -55,7 +55,7 @@ export const useConditionRules = ({
   formFieldsFromParent,
   onDirtyChange,
 }: UseConditionRulesProps): UseConditionRulesReturn => {
-  const componentAbortRef = useRef<AbortController>(new AbortController());
+  const abortControllerRef = useRef<AbortController | null>(null);
   const { showSnackbar } = useUI();
 
   // ── Core State ──────────────────────────────────────────────────────
@@ -76,8 +76,9 @@ export const useConditionRules = ({
 
   // ── Lifecycle ───────────────────────────────────────────────────────
   useEffect(() => {
-    const c = componentAbortRef.current;
-    return () => c.abort();
+    return () => {
+      abortControllerRef.current?.abort();
+    };
   }, []);
 
   useEffect(() => {
@@ -114,13 +115,21 @@ export const useConditionRules = ({
       return;
     }
 
+    // Abort any in-flight request before starting a new one
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setIsLoading(true);
     try {
-      const signal = componentAbortRef.current.signal;
-      console.log('🔄 Fetching condition rules for form:', selectedFormId);
+      const signal = controller.signal;
 
       // Fetch form rules (types 7, 8, 9) filtered by formId on server
       const formRulesRes = await accessControlApi.getFormRules(ticketTypeId, true, signal, selectedFormId).catch(() => []);
+
+      // Ignore result if this request was aborted (a newer one is in progress)
+      if (signal.aborted) return;
+
       const normalizedRules = normalizeConditionRulesResponse(formRulesRes);
 
       // Transform to UI state
@@ -142,12 +151,16 @@ export const useConditionRules = ({
       setRuleIdMap(idMap);
       setBaselineSnapshot(JSON.stringify(loadedConditions));
       setIsDirty(false);
-      console.log('✅ Loaded condition rules:', loadedConditions.length);
     } catch (err) {
-      console.error('❌ Failed to fetch condition rules:', err);
+      // Ignore abort errors (expected when switching forms rapidly)
+      if (controller.signal.aborted) return;
+      console.error('Failed to fetch condition rules:', err);
       setFetchError('Failed to load condition rules.');
     } finally {
-      setIsLoading(false);
+      // Only clear loading if this request wasn't aborted
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
   }, [ticketTypeId, selectedFormId]);
 
@@ -190,21 +203,18 @@ export const useConditionRules = ({
 
       if (existingRuleId) {
         // Update existing rule
-        console.log('🔄 Updating condition rule:', existingRuleId);
         const updateRequest = conditionItemToUpdateRequest(condition, !condition.isDisabled, formFields, selectedFormId);
         await accessControlApi.updateRule(ticketTypeId, existingRuleId, updateRequest);
-        console.log('✅ Condition rule updated');
         showSnackbar('success', 'Condition saved successfully.');
       } else {
         // Create new rule
-        console.log('🔄 Creating condition rule...');
         const createRequest = conditionItemToRequest(condition, formFields, selectedFormId);
         const response = await accessControlApi.createRule(ticketTypeId, createRequest);
 
-        // Store the new rule ID
-        const newRuleId = (response as unknown as { ruleId?: string; id?: string }).ruleId
-          || (response as unknown as { ruleId?: string; id?: string }).id
-          || '';
+        // Store the new rule ID (handle varying response shapes)
+        const responseObj = response as unknown as Record<string, unknown>;
+        const newRuleId = (typeof responseObj.ruleId === 'string' ? responseObj.ruleId : '')
+          || (typeof responseObj.id === 'string' ? responseObj.id : '');
 
         if (newRuleId) {
           setRuleIdMap(prev => ({
@@ -212,29 +222,37 @@ export const useConditionRules = ({
             [condition.id]: newRuleId,
           }));
 
-          // Update condition with backend ID
-          setConditions(prev =>
-            prev.map(c =>
+          // Update condition with backend ID and refresh baseline using functional update
+          setConditions(prev => {
+            const updated = prev.map(c =>
               c.id === condition.id ? { ...c, backendRuleId: newRuleId } : c
-            )
-          );
+            );
+            // Update baseline with the new state to fix stale closure issue
+            setBaselineSnapshot(JSON.stringify(updated));
+            return updated;
+          });
+          setIsDirty(false);
+          showSnackbar('success', 'Condition created successfully.');
+          return; // Early return since baseline is already updated
         }
 
-        console.log('✅ Condition rule created:', newRuleId);
         showSnackbar('success', 'Condition created successfully.');
       }
 
-      // Update baseline after successful save
-      setBaselineSnapshot(JSON.stringify(conditions));
+      // Update baseline after successful save (for updates, use functional update)
+      setConditions(currentConditions => {
+        setBaselineSnapshot(JSON.stringify(currentConditions));
+        return currentConditions;
+      });
       setIsDirty(false);
     } catch (err) {
-      console.error('❌ Failed to save condition:', err);
+      console.error('Failed to save condition:', err);
       showSnackbar('error', 'Failed to save condition.');
       throw err;
     } finally {
       setIsSaving(false);
     }
-  }, [ticketTypeId, ruleIdMap, conditions, formFields, showSnackbar]);
+  }, [ticketTypeId, ruleIdMap, formFields, selectedFormId, showSnackbar]);
 
   const deleteCondition = useCallback(async (conditionId: string) => {
     if (!ticketTypeId) return;
@@ -250,7 +268,6 @@ export const useConditionRules = ({
     setIsSaving(true);
     try {
       // No abort signal for delete - user-initiated actions should complete
-      console.log('🔄 Deleting condition rule:', ruleId);
       await accessControlApi.deleteRule(ticketTypeId, ruleId);
 
       setConditions(prev => prev.filter(c => c.id !== conditionId));
@@ -260,10 +277,9 @@ export const useConditionRules = ({
         return next;
       });
 
-      console.log('✅ Condition rule deleted');
       showSnackbar('success', 'Condition deleted successfully.');
     } catch (err) {
-      console.error('❌ Failed to delete condition:', err);
+      console.error('Failed to delete condition:', err);
       showSnackbar('error', 'Failed to delete condition.');
       throw err;
     } finally {
