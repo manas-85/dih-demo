@@ -212,21 +212,47 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
   const filteredSummaryConditions = useMemo(() => {
     const query = conditionSearchQuery.trim().toLowerCase();
     if (!query) return conditions;
+
+    // Helper to resolve field ID to display name and section name
+    const getFieldInfo = (fieldId: string | undefined) => {
+      if (!fieldId) return { fieldName: '', sectionName: '' };
+      const field = formFields.find(f => f.id === fieldId);
+      return {
+        fieldName: field?.displayName || field?.fieldName || '',
+        sectionName: field?.sectionName || '',
+      };
+    };
+
     return conditions.filter((condition, index) => {
+      // Collect all field IDs from IF rules and target fields
+      const allFieldIds = [
+        ...condition.ifRules.map(rule => rule.ifField),
+        ...condition.targetFields,
+        condition.fromField,
+        condition.toField,
+        condition.summaryField,
+      ].filter(Boolean);
+
+      // Resolve field IDs to names
+      const fieldInfos = allFieldIds.map(id => getFieldInfo(id));
+      const fieldNames = fieldInfos.map(info => info.fieldName);
+      const sectionNames = fieldInfos.map(info => info.sectionName);
+
       const searchableText = [
         `condition ${index + 1}`,
         condition.name,
         condition.type,
-        condition.ifRules[0]?.ifField,
-        condition.ifRules[0]?.stateField,
-        condition.ifRules[0]?.valueField,
+        ...condition.ifRules.map(rule => rule.stateField),
+        ...condition.ifRules.map(rule => rule.valueField),
         condition.doField,
+        ...fieldNames,
+        ...sectionNames,
       ]
         .join(' ')
         .toLowerCase();
       return searchableText.includes(query);
     });
-  }, [conditions, conditionSearchQuery]);
+  }, [conditions, conditionSearchQuery, formFields]);
   const isShowHideRule = activeCondition?.type === 'Show/Hide Field';
   const isUpdateCalculateRule = activeCondition?.type === 'Update/Calculate Field';
   const isErrorWarningRule = activeCondition?.type === 'Error/Warning Text';
