@@ -96,6 +96,7 @@ import { formConfigurationsApi } from '@/app/api/ticket-types/forms';
 import { uuidv7 } from 'uuidv7';
 import { boxShadow } from 'html2canvas/dist/types/css/property-descriptors/box-shadow';
 import { Conditions } from './Conditions';
+import { DropdownDependencies } from './DropdownDependencies';
 
 // Mapping from form dropdown values to DataTypeEnum
 const getDataTypeId = (dropdownSource: string): number => {
@@ -3156,7 +3157,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                   <Tabs value={activeTab} onChange={handleTabChange}>
                     <Tab label='Configuration' value='configuration' />
                     <Tab label='Conditions' value='conditions' />
-                    <Tab label='Dropdown Dependencies' value='dropdown-dependencies' />
+                    <Tab label='Dependencies' value='dropdown-dependencies' />
                   </Tabs>
                 </Stack>
                 {activeTab === 'configuration' && (
@@ -3620,13 +3621,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                   </Scrollbar>
                 )}
                 {activeTab === 'conditions' && <Conditions ticketTypeId={ticketTypeId} />}
-                {activeTab === 'dropdown-dependencies' && (
-                  <Card>
-                    <CardContent>
-                      <Typography variant='h2'>Dropdown Dependencies</Typography>
-                    </CardContent>
-                  </Card>
-                )}
+                {activeTab === 'dropdown-dependencies' && <DropdownDependencies ticketTypeId={ticketTypeId} />}
               </>
             )}
           </Grid>
