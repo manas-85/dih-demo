@@ -86,13 +86,15 @@ function extractTableData(children: React.ReactNode): {
 // Lightweight search toolbar for in-chat DataGrid
 // ---------------------------------------------------------------------------
 
-function SearchToolbar() {
+function SearchToolbar({ title }: { title?: string }) {
   const theme = useTheme();
   return (
     <GridToolbarContainer
       sx={{
-        px: 1.5,
-        py: 1,
+        p: 1.5,
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        gap: 1,
         borderBottom: `1px solid ${alpha(theme.palette.divider, 0.4)}`,
       }}
     >
@@ -100,11 +102,11 @@ function SearchToolbar() {
         debounceMs={200}
         variant="outlined"
         size="small"
-        placeholder="Search…"
+        placeholder={title ? `Search ${title}` : 'Search…'}
         sx={{
           width: '100%',
           '& .MuiInputBase-root': {
-            fontSize: 13,
+            fontSize: 14,
             borderRadius: 1.5,
           },
         }}
@@ -160,14 +162,10 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
   const gridColumns = useMemo<GridColDef[]>(
     () =>
       headers.map((header, idx) => {
-        const maxLen = Math.max(
-          header.length,
-          ...dataRows.map((r) => (r[idx] || '—').length),
-        );
         const col: GridColDef = {
           field: `col_${idx}`,
           headerName: header,
-          flex: Math.max(maxLen, 1),
+          flex: 1,
           minWidth: 80,
           sortable: false,
         };
@@ -212,25 +210,13 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
 
   return (
     <Box sx={{ width: '100%', mt: 1, mb: 1 }}>
-      {title && (
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: 600,
-            fontSize: 16,
-            color: theme.palette.text.primary,
-            mb: 1,
-          }}
-        >
-          {title}
-        </Typography>
-      )}
       <Box sx={{ height: 400 }}>
         <DataGridPremium
           rows={gridRows}
           columns={gridColumns}
           hideFooter
           slots={{ toolbar: SearchToolbar }}
+          slotProps={{ toolbar: { title } }}
           disableColumnMenu
           disableColumnFilter
           disableColumnSelector
@@ -257,7 +243,7 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
             '& .MuiDataGrid-row': {
               cursor: onSendQuery ? 'pointer' : 'default',
               '&:hover': {
-                background: alpha(theme.palette.primary.main, 0.04),
+                background: alpha(theme.palette.text.secondary, 0.1),
               },
             },
           }}
