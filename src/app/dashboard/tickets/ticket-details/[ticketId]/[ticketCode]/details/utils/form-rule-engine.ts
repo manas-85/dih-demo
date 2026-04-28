@@ -5,6 +5,7 @@
  * messages. Framework-agnostic — consumed via the sibling `../hooks/use-form-rule-engine`.
  *
  * Rule types handled:
+ *  - **ruleType 7 (fieldFormulas)**: compute derived field values from math expressions
  *  - **ruleType 8 (formConditions)**: hide, require, or grant edit access to fields
  *  - **ruleType 9 (formValidations)**: produce error/warning messages that can block save
  */
@@ -13,11 +14,14 @@ import type {
   ConditionStateMap,
   FieldValueMap,
   FormRule,
+  FormulaResultMap,
   GetFormRulesResponse,
   ParsedCondition,
+  ParsedFormulaCondition,
   ParsedScope,
   ValidationResultMap,
 } from '@/types/ticket-details';
+import { evaluateExpression } from './expression-evaluator';
 
 // Restrictiveness ranking — higher number = more restrictive (deny beats allow)
 const CONDITION_RESTRICTIVENESS: Record<string, number> = {
@@ -336,20 +340,81 @@ export function buildFieldValueMap(ticketsData: any[], formikValues: Record<stri
   return map;
 }
 
+// ── Field Formulas (ruleType 7) ─────────────────────────────
+
+/**
+ * Evaluates ruleType 7 (fieldFormulas) to compute derived field values.
+ * Resolves named variables from live field values, evaluates the math expression,
+ * and returns a numeric result for each target field. If multiple formulas target
+ * the same field, the highest-priority rule wins.
+ */
+export function evaluateFieldFormulas(rules: FormRule[], fieldValues: FieldValueMap, statusId: string | null): FormulaResultMap {
+  const result: FormulaResultMap = new Map();
+  if (!rules || rules.length === 0) return result;
+
+  const applicable = rules.filter(r => {
+    if (!r.isActive) return false;
+    if (r.ruleType !== 7) return false;
+    if (!r.targetEntityId) return false;
+    if (r.targetEntityType !== 'field') return false;
+    if (r.action !== 'calculate') return false;
+
+    const scopeStatusId = (r.parsedScope as ParsedScope | null)?.statusId;
+    if (scopeStatusId && statusId && scopeStatusId !== statusId) return false;
+
+    return true;
+  });
+
+  // Higher priority evaluates first; first formula per target wins
+  const sorted = [...applicable].sort((a, b) => b.priority - a.priority);
+
+  for (const rule of sorted) {
+    if (result.has(rule.targetEntityId)) continue;
+
+    const cond = rule.parsedCondition as ParsedFormulaCondition;
+    if (!cond?.expression) {
+      result.set(rule.targetEntityId, { value: null, error: 'Invalid formula definition', ruleId: rule.id });
+      continue;
+    }
+
+    const vars: Record<string, number | null> = {};
+    for (const v of cond.variables || []) {
+      const raw = fieldValues.get(v.fieldId);
+      if (raw === null || raw === undefined || raw === '' || raw === '-') {
+        vars[v.name] = null;
+      } else {
+        const num = Number(raw);
+        vars[v.name] = isNaN(num) ? null : num;
+      }
+    }
+
+    const evalResult = evaluateExpression(cond.expression, vars);
+
+    if (evalResult.ok === true) {
+      result.set(rule.targetEntityId, { value: evalResult.value, ruleId: rule.id });
+    } else {
+      const errMsg = (evalResult as { ok: false; error: { message: string } }).error.message;
+      result.set(rule.targetEntityId, { value: null, error: errMsg, ruleId: rule.id });
+    }
+  }
+
+  return result;
+}
+
 // ── Convenience: evaluate all rules in one call ──────────────
 
 /** Combined output of the rule engine — consumed by the sibling `../hooks/use-form-rule-engine` */
 export interface FormRuleEngineResult {
   conditionStates: ConditionStateMap;
   validationResults: ValidationResultMap;
+  formulaResults: FormulaResultMap;
   /** True when any field has at least one 'error'-level validation message */
   hasBlockingErrors: boolean;
 }
 
 /**
- * Main entry point — evaluates all form conditions and validations in a single pass.
- * Builds the field value map once, then delegates to `evaluateFormConditions` (ruleType 8)
- * and `evaluateFormValidations` (ruleType 9).
+ * Main entry point — evaluates formulas, conditions, and validations in a single pass.
+ * Formulas run first so their computed values feed into condition/validation evaluation.
  */
 export function evaluateAllFormRules(
   formRules: GetFormRulesResponse | null,
@@ -360,12 +425,23 @@ export function evaluateAllFormRules(
   const empty: FormRuleEngineResult = {
     conditionStates: new Map(),
     validationResults: new Map(),
+    formulaResults: new Map(),
     hasBlockingErrors: false,
   };
 
   if (!formRules) return empty;
 
   const fieldValues = buildFieldValueMap(ticketsData, formikValues);
+
+  // Evaluate formulas FIRST — their computed values feed into conditions & validations
+  const formulaResults = evaluateFieldFormulas((formRules.fieldFormulas || []) as FormRule[], fieldValues, statusId);
+
+  // Inject formula results into fieldValues so conditions/validations see computed values
+  for (const [fieldId, fr] of formulaResults) {
+    if (fr.value !== null) {
+      fieldValues.set(fieldId, String(fr.value));
+    }
+  }
 
   const conditionStates = evaluateFormConditions((formRules.formConditions || []) as FormRule[], fieldValues, statusId);
 
@@ -379,5 +455,5 @@ export function evaluateAllFormRules(
     }
   }
 
-  return { conditionStates, validationResults, hasBlockingErrors };
+  return { conditionStates, validationResults, formulaResults, hasBlockingErrors };
 }

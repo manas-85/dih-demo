@@ -281,6 +281,7 @@ export class GetFormRulesResponse {
 export interface UseFormRuleEngineResult {
   conditionStates: ConditionStateMap;
   validationResults: ValidationResultMap;
+  formulaResults: FormulaResultMap;
   hasBlockingErrors: boolean;
 }
 
@@ -321,3 +322,22 @@ export interface ValidationMessage {
 export type FieldValueMap = Map<string, any>;
 export type ConditionStateMap = Map<string, ConditionState>;
 export type ValidationResultMap = Map<string, ValidationMessage[]>;
+
+// ── Field Formula Types (ruleType 7) ─────────────────────────
+
+/** Pre-parsed shape of `FormRule.parsedCondition` for field formulas */
+export interface ParsedFormulaCondition {
+  expression: string;
+  variables: Array<{ name: string; fieldId: string }>;
+}
+
+/** Result of evaluating a single field formula */
+export interface FormulaResult {
+  /** Computed numeric value, or null if evaluation failed */
+  value: number | null;
+  error?: string;
+  ruleId: string;
+}
+
+/** Map from targetEntityId (formFieldId) to its computed formula result */
+export type FormulaResultMap = Map<string, FormulaResult>;

@@ -37,6 +37,7 @@ import {
   GridCellEditStopReasons,
   GridCellParams,
   MuiEvent,
+  useGridApiRef,
 } from '@mui/x-data-grid-premium';
 import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid } from 'src/custom-components/reusable-functions/functions';
 import { formatLastModifiedDate } from '@/lib/utils/helpers';
@@ -68,6 +69,7 @@ import type {
   InputConfig,
   ConditionStateMap,
   ValidationResultMap,
+  FormulaResultMap,
 } from 'src/types/ticket-details';
 import type { UpdateTicketFormDataRequest } from 'src/types/ticket-details';
 // import type { TicketSummaryResponse } from '@/types/tickets';
@@ -1362,16 +1364,52 @@ const Page = () => {
   const formikRef = useRef(formik);
   formikRef.current = formik;
 
-  // ── Form rule engine (conditions + validations) ────────────────────────────
-  // Evaluates formConditions (hide/show/require/edit) and formValidations (error/warning)
-  // against live Formik values on every render via useMemo inside the hook.
-  const { conditionStates, validationResults, hasBlockingErrors } = useFormRuleEngine(formRules, ticketsData, formik.values, response?.statusId || null);
+  // ── Form rule engine (formulas + conditions + validations) ──────────────────
+  // Evaluates fieldFormulas (computed values), formConditions (hide/show/require/edit),
+  // and formValidations (error/warning) against live Formik values via useMemo.
+  const { conditionStates, validationResults, formulaResults, hasBlockingErrors } = useFormRuleEngine(formRules, ticketsData, formik.values, response?.statusId || null);
   // Refs give callbacks (isCellEditable, renderCell, etc.) access to the latest rule
   // results without adding them as deps — which would force expensive column rebuilds.
   const conditionStatesRef = useRef<ConditionStateMap>(conditionStates);
   conditionStatesRef.current = conditionStates;
   const validationResultsRef = useRef<ValidationResultMap>(validationResults);
   validationResultsRef.current = validationResults;
+  const formulaResultsRef = useRef<FormulaResultMap>(formulaResults);
+  formulaResultsRef.current = formulaResults;
+  const prevFormulaValuesRef = useRef<Map<string, number>>(new Map());
+  const gridApiRef = useGridApiRef();
+
+  // Push formula-computed values into Formik and the DataGrid when they change.
+  // prevFormulaValuesRef avoids re-setting identical values (which would dirty the form).
+  useEffect(() => {
+    if (formulaResults.size === 0) return;
+    const prev = prevFormulaValuesRef.current;
+    const next = new Map<string, number>();
+    const updates: Array<{ rowId: string; value: string }> = [];
+
+    for (const [formFieldId, fr] of formulaResults) {
+      if (fr.value === null) continue;
+      next.set(formFieldId, fr.value);
+      if (prev.get(formFieldId) === fr.value) continue;
+
+      for (const row of ticketsData) {
+        if (row.formFieldId !== formFieldId) continue;
+        updates.push({ rowId: row.id, value: String(fr.value) });
+      }
+    }
+
+    prevFormulaValuesRef.current = next;
+    if (updates.length === 0) return;
+
+    for (const { rowId, value } of updates) {
+      formikRef.current.setFieldValue(`${rowId}.value`, value, false);
+    }
+    try {
+      gridApiRef.current?.updateRows(updates.map(u => ({ id: u.rowId, value: u.value })));
+    } catch {
+      // Grid not mounted yet — values will be picked up on next render
+    }
+  }, [formulaResults, ticketsData, gridApiRef]);
 
   // ── API loading & form lifecycle ────────────────────────────────────────────
 
@@ -1789,6 +1827,23 @@ const Page = () => {
 
   // ── Derived state: search filter & dirty-tracking memos ─────────────────────
   const filteredTicketsData = React.useMemo(() => {
+    // Merge current formik edits into rows so the grid never receives stale values
+    // when this memo recomputes (e.g. conditionStates changed after a rule fired).
+    // formikRef avoids adding formik.values as a dependency — structural triggers
+    // (ticketsData, searchValue, conditionStates) are the only recomputation drivers.
+    const currentFormikValues = formikRef.current.values;
+    const mergeFormikValues = (row: any) => {
+      const fv = currentFormikValues?.[row.id];
+      if (!fv) return row;
+      return {
+        ...row,
+        value: fv.value !== undefined ? fv.value : row.value,
+        optionChoice: fv.optionChoice !== undefined ? fv.optionChoice : row.optionChoice,
+        comments: fv.comments !== undefined ? fv.comments : row.comments,
+        media: fv.media !== undefined ? fv.media : row.media,
+      };
+    };
+
     // Filter out deleted rows and rows hidden by formCondition rules
     const visibleRows = ticketsData.filter((row: any) => {
       if (row.isDeleted) return false;
@@ -1797,7 +1852,7 @@ const Page = () => {
     });
 
     if (!searchValue.trim()) {
-      return visibleRows;
+      return visibleRows.map(mergeFormikValues);
     }
 
     const searchTerm = searchValue.toLowerCase().trim();
@@ -1828,17 +1883,19 @@ const Page = () => {
     // Priority: field matches > instance matches > section matches
     if (matchedRowIds.size > 0) {
       // Show only matched fields (narrowest filter)
-      return visibleRows.filter((row: any) => matchedRowIds.has(row.id));
+      return visibleRows.filter((row: any) => matchedRowIds.has(row.id)).map(mergeFormikValues);
     }
 
     if (matchedInstanceNames.size > 0) {
       // Show all fields within matched instances
-      return visibleRows.filter((row: any) => Array.isArray(row.hierarchy) && row.hierarchy.length === 3 && matchedInstanceNames.has(row.hierarchy[1]));
+      return visibleRows
+        .filter((row: any) => Array.isArray(row.hierarchy) && row.hierarchy.length === 3 && matchedInstanceNames.has(row.hierarchy[1]))
+        .map(mergeFormikValues);
     }
 
     if (matchedSectionNames.size > 0) {
       // Fallback: show all fields under matched sections
-      return visibleRows.filter((row: any) => Array.isArray(row.hierarchy) && matchedSectionNames.has(row.hierarchy[0]));
+      return visibleRows.filter((row: any) => Array.isArray(row.hierarchy) && matchedSectionNames.has(row.hierarchy[0])).map(mergeFormikValues);
     }
 
     // Nothing matched
@@ -2212,6 +2269,8 @@ const Page = () => {
       if (!isLeaf || params?.row?.isReadOnly === true) {
         return null; // Return null for section/instance rows
       }
+      // Formula-computed fields are not directly editable
+      if (formulaResultsRef.current.has(params.row.formFieldId)) return null;
 
       const dataTypeId = params?.row?.dataTypeId;
       if (loading) {
@@ -2404,6 +2463,16 @@ const Page = () => {
       if (hasValidationError) textColor = 'error.main';
       else if (hasValidationWarning) textColor = 'warning.main';
 
+      // Formula-computed fields: show error placeholder or auto-calculated indicator
+      const formulaResult = formulaResultsRef.current.get(params.row.formFieldId);
+      if (formulaResult?.error) {
+        return (
+          <Tooltip title={formulaResult.error} arrow>
+            <Typography variant='body2' color='text.disabled' sx={{ fontStyle: 'italic' }}>—</Typography>
+          </Tooltip>
+        );
+      }
+
       // Compute fontWeight
       let fontWeight = 500;
       if (isEmpty) fontWeight = isMilestoneView ? 600 : 300;
@@ -2419,6 +2488,14 @@ const Page = () => {
       if (validationMessage) {
         return (
           <Tooltip title={validationMessage} arrow>
+            {displayElement}
+          </Tooltip>
+        );
+      }
+
+      if (formulaResult) {
+        return (
+          <Tooltip title='Auto-calculated' arrow>
             {displayElement}
           </Tooltip>
         );
@@ -3052,6 +3129,7 @@ const Page = () => {
               <div style={{ height: 'calc(100vh - 186px)' }}>
                 {isMilestoneView && (
                   <StyledDataGrid
+                    apiRef={gridApiRef}
                     treeData
                     className='editableDrawerTables'
                     getTreeDataPath={getTreeDataPath}
@@ -3261,6 +3339,8 @@ const Page = () => {
                       const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
                       if (!isLeaf) return false;
                       if (params?.row?.isReadOnly === true) return false;
+                      // Formula-computed fields are not directly editable
+                      if (formulaResultsRef.current.has(params.row.formFieldId)) return false;
                       // Form condition rules: readOnly overrides editability
                       const condState = conditionStatesRef.current.get(params.row.formFieldId);
                       if (condState?.readOnly) return false;
