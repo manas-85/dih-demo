@@ -28,7 +28,10 @@
       "mcp__claude_ai_Figma__use_figma",
       "Bash(pnpm update:*)",
       "Bash(xargs grep:*)",
-      "WebFetch(domain:raw.githubusercontent.com)"
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "mcp__claude_ai_Linear__list_teams",
+      "mcp__claude_ai_Linear__save_issue",
+      "mcp__claude_ai_Linear__get_issue"
     ],
     "deny": [],
     "ask": []

@@ -484,6 +484,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   const [isSaveSuccessOpen, setIsSaveSuccessOpen] = useState(false);
   const [savedCount, setSavedCount] = useState({ added: 0, updated: 0 });
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [emptyStateType, setEmptyStateType] = useState<'no-roles' | null>(null);
   const [allRoles, setAllRoles] = useState<RoleOption[]>([]);
   const [allStatuses, setAllStatuses] = useState<StatusOption[]>([]);
   const [allFields, setAllFields] = useState<FieldOption[]>([]);
@@ -647,7 +648,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       setAllFields(fields);
       setAllStatuses(statuses);
 
-      if (!roles.length) setFetchError('No roles are configured in Access Control. Configure roles there first to manage field visibility.');
+      if (!roles.length) setEmptyStateType('no-roles');
       else if (!fields.length) setFetchError('Unable to load fields for this ticket type.');
       else if (!statuses.length) setFetchError('Unable to load statuses for this ticket type.');
     };
@@ -1488,38 +1489,54 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
   return (
     <LocalErrorBoundary>
-      <Card sx={{ mt: 2 }}>
-        <div style={wrapperStyle}>
-          <StyledDataGrid
-            rows={gridRows}
-            getRowId={(row: FieldGridRow) => row.id}
-            columns={columns}
-            density={density}
-            onDensityChange={(d: GridDensity) => setDensity(d)}
-            sx={dataGridSx}
-            pagination
-            disableRowSelectionOnClick
-            disableAggregation
-            disableRowGrouping
-            initialState={dataGridInitialState}
-            slots={dataGridSlots}
-            slotProps={dataGridSlotProps}
-          />
-        </div>
-      </Card>
-
-      <Grid container spacing={0} mt={2}>
-        <Grid item xl={12} md={12} sx={{ margin: '0 auto' }}>
-          <Stack display='flex' flexDirection='row' justifyContent='flex-end' gap={2}>
-            <Button variant='text' color='inherit' onClick={handleDiscard} disabled={!isDirty}>
-              Discard
-            </Button>
-            <Button variant='contained' color='primary' onClick={() => setIsSaveConfirmOpen(true)} disabled={isSaving || !isDirty}>
-              {isSaving ? 'Saving...' : 'Save'}
-            </Button>
+      {emptyStateType === 'no-roles' ? (
+        <Card sx={{ borderRadius: 2, mt: 2, height: 'calc(100vh - 240px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Stack justifyContent='center' alignItems='center' gap={1} sx={{ maxWidth: 480, textAlign: 'center' }}>
+            <LockOutlinedIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 1 }} />
+            <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: 600 }}>
+              No permissions available
+            </Typography>
+            <Typography variant='body2' sx={{ color: 'text.secondary' }}>
+              Field-level permissions require roles to be configured first. Add roles in Access Control to define visibility and edit access for fields.
+            </Typography>
           </Stack>
-        </Grid>
-      </Grid>
+        </Card>
+      ) : (
+        <>
+          <Card sx={{ mt: 2 }}>
+            <div style={wrapperStyle}>
+              <StyledDataGrid
+                rows={gridRows}
+                getRowId={(row: FieldGridRow) => row.id}
+                columns={columns}
+                density={density}
+                onDensityChange={(d: GridDensity) => setDensity(d)}
+                sx={dataGridSx}
+                pagination
+                disableRowSelectionOnClick
+                disableAggregation
+                disableRowGrouping
+                initialState={dataGridInitialState}
+                slots={dataGridSlots}
+                slotProps={dataGridSlotProps}
+              />
+            </div>
+          </Card>
+
+          <Grid container spacing={0} mt={2}>
+            <Grid item xl={12} md={12} sx={{ margin: '0 auto' }}>
+              <Stack display='flex' flexDirection='row' justifyContent='flex-end' gap={2}>
+                <Button variant='text' color='inherit' onClick={handleDiscard} disabled={!isDirty}>
+                  Discard
+                </Button>
+                <Button variant='contained' color='primary' onClick={() => setIsSaveConfirmOpen(true)} disabled={isSaving || !isDirty}>
+                  {isSaving ? 'Saving...' : 'Save'}
+                </Button>
+              </Stack>
+            </Grid>
+          </Grid>
+        </>
+      )}
 
       <Dialog open={isSaving} PaperProps={{ sx: PUBLISH_DIALOG_PAPER_SX }}>
         <DialogContent sx={PUBLISH_DIALOG_CONTENT_SX}>

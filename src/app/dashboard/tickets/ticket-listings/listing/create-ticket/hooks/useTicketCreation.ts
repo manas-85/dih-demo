@@ -609,8 +609,8 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
           });
         } else if (isDocument) {
           // Get currentFiles from dynamicFieldValues for custom Document fields
-          const customFiles = (formState.dynamicFieldValues[field.id] as File[]) || [];
-          if (customFiles.length > 0) {
+          const customFiles = formState.dynamicFieldValues[field.id];
+          if (Array.isArray(customFiles) && customFiles.length > 0) {
             console.error('❌ Custom Document field has files but was not included in response!', {
               fieldId: field.id,
               fieldName: field.fieldName,
@@ -896,7 +896,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
 
       // Only track custom Document fields (not Attachment, which uses formState.files)
       if (isDocument && !isAttachment) {
-        const customFiles = (formState.dynamicFieldValues[field.id] as File[]) || [];
+        const customFiles = formState.dynamicFieldValues[field.id];
         if (Array.isArray(customFiles) && customFiles.length > 0) {
           fileFields.push({
             fieldId: field.id,
@@ -910,22 +910,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
     return JSON.stringify(fileFields.sort((a, b) => a.fieldId.localeCompare(b.fieldId)));
   }, [
     formState.ticketTypeConfiguration?.configuredFields,
-    // Only track file field values, not all dynamicFieldValues
-    ...(formState.ticketTypeConfiguration?.configuredFields
-      ?.filter(field => {
-        const dataTypeId = field.dataTypeId;
-        const isDocument = dataTypeId === DataTypeEnum.Document || dataTypeId === DataTypeEnum.Image || dataTypeId === DataTypeEnum.Media;
-        const isAttachment = field.defaultFieldId === DefaultFieldIds.Attachment;
-        return isDocument && !isAttachment;
-      })
-      .map(field => {
-        const files = (formState.dynamicFieldValues[field.id] as File[]) || [];
-        // Create a stable key from file names
-        return files
-          .map(f => f.name)
-          .sort()
-          .join(',');
-      }) || []),
+    formState.dynamicFieldValues,
   ]);
 
   // Memoize attachment files snapshot
@@ -1411,7 +1396,8 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
 
         // Only process custom Document fields (not the system Attachment field)
         if (isDocument && !isAttachment) {
-          const customFiles = (formState.dynamicFieldValues[field.id] as File[]) || [];
+          const customFiles = formState.dynamicFieldValues[field.id];
+          if (!Array.isArray(customFiles)) return;
           const customFilesToUpload = customFiles.filter((file: any) => {
             const fileKey = `${field.id}:${file.name}`;
             currentProcessedFiles.add(fileKey);
@@ -1436,8 +1422,8 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
         } else {
           // Find which custom field this belongs to
           formState.ticketTypeConfiguration?.configuredFields?.forEach(field => {
-            const customFiles = (formState.dynamicFieldValues[field.id] as File[]) || [];
-            if (customFiles.some(f => f.name === file.name)) {
+            const customFiles = formState.dynamicFieldValues[field.id];
+            if (Array.isArray(customFiles) && customFiles.some(f => f.name === file.name)) {
               processedFilesRef.current.add(`${field.id}:${file.name}`);
             }
           });
