@@ -208,7 +208,7 @@ export interface OrchestratorChatProps {
 const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   initialMode = 'chat',
   lockMode = false,
-  initialExecutionMode = 'copilot',
+  initialExecutionMode = 'orchestrate',
   hideExecutionModeToggle = false,
   executionModeInToolbar = false,
   showToolbar = true,
