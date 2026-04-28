@@ -1,16 +1,16 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowRightLong, faChevronRight, faInfoCircle } from '@fortawesome/pro-light-svg-icons';
 import { faDiagramSubtask, faPlus, faTrashCan } from '@fortawesome/pro-regular-svg-icons';
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
 import Collapse from '@mui/material/Collapse';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
@@ -26,26 +26,32 @@ import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { Scrollbar } from '@/components/scrollbar';
 import BannerComponent from '@/components/bannercomponent/banner-component';
 import { useUI } from '@/hooks/use-ui';
+import {
+  useFieldDependencies,
+  useDropdownFields,
+  useCreateFieldDependency,
+  useUpdateFieldDependency,
+  useDeleteFieldDependency,
+  getAvailableDependentFields,
+} from '@/lib/hooks/use-field-dependencies';
+import type { FieldDependency, FieldDependencyMapping, PublishedFormField } from '@/types/ticket-types';
 
 interface DropdownDependenciesProps {
   ticketTypeId: string;
+  selectedFormId?: string;
 }
 
-interface DependencyRow {
+interface LocalDependencyRow {
   id: string;
-  source: string;
-  dependent: string;
+  backendId?: string;
+  parentFieldId: string;
+  childFieldId: string;
+  mappings: FieldDependencyMapping[];
+  isNew: boolean;
+  isDirty: boolean;
 }
 
-const dropdownOptions = ['Business Unit', 'Shipment Purpose', 'Location', 'Priority'];
 const STANDARD_DRAWER_WIDTH = 750;
-
-const fieldValueOptions: Record<string, string[]> = {
-  'Business Unit': ['New Deployment', 'Upgrade', 'Internal Transfer', 'Replacement'],
-  'Shipment Purpose': ['IT Infrastructure', 'Cloud Services', 'Procurement', 'Warehousing'],
-  Location: ['North Zone', 'South Zone', 'East Zone', 'West Zone'],
-  Priority: ['Low', 'Medium', 'High', 'Critical'],
-};
 
 const dependencyHelpContent = (
   <>
@@ -65,67 +71,144 @@ const dependencyHelpContent = (
   </>
 );
 
-export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps) => {
-  void ticketTypeId;
+export const DropdownDependencies = ({ ticketTypeId, selectedFormId }: DropdownDependenciesProps) => {
   const { showSnackbar } = useUI();
 
-  const [dependencies, setDependencies] = useState<DependencyRow[]>([]);
-  const [mappingByDependency, setMappingByDependency] = useState<Record<string, Record<string, string[]>>>({});
+  // ─────────────────────────────────────────────────────────────
+  // API Hooks
+  // ─────────────────────────────────────────────────────────────
+  const { data: dependenciesData, isLoading: isLoadingDependencies, error: dependenciesError } = useFieldDependencies(ticketTypeId, selectedFormId);
+  const { data: dropdownFields, isLoading: isLoadingFields } = useDropdownFields(ticketTypeId, selectedFormId);
+  const createMutation = useCreateFieldDependency();
+  const updateMutation = useUpdateFieldDependency();
+  const deleteMutation = useDeleteFieldDependency();
+
+  // ─────────────────────────────────────────────────────────────
+  // Local State
+  // ─────────────────────────────────────────────────────────────
+  const [localDependencies, setLocalDependencies] = useState<LocalDependencyRow[]>([]);
   const [activeMapRowId, setActiveMapRowId] = useState<string | null>(null);
   const [pendingDeleteRowId, setPendingDeleteRowId] = useState<string | null>(null);
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const [selectedSourceValue, setSelectedSourceValue] = useState<string>('');
 
-  const addDependency = () => {
-    setDependencies(prev => [
-      ...prev,
-      {
-        id: `dependency-${Date.now()}-${prev.length}`,
-        source: '',
-        dependent: '',
-      },
-    ]);
+  // Sync local state with API data
+  useEffect(() => {
+    if (dependenciesData?.dependencies) {
+      const apiDependencies: LocalDependencyRow[] = dependenciesData.dependencies.map((dep) => ({
+        id: dep.id,
+        backendId: dep.id,
+        parentFieldId: dep.parentFieldId,
+        childFieldId: dep.childFieldId,
+        // Transform API response format to local format
+        // API uses: { parentValue, allowedOptions }
+        // Local uses: { parentValueId, childValueIds }
+        mappings: (dep.mappings || []).map((m: any) => ({
+          parentValueId: m.parentValueId || m.parentValue || '',
+          childValueIds: m.childValueIds || m.allowedOptions || [],
+        })),
+        isNew: false,
+        isDirty: false,
+      }));
+      setLocalDependencies(apiDependencies);
+    }
+  }, [dependenciesData]);
+
+  // ─────────────────────────────────────────────────────────────
+  // Computed Values
+  // ─────────────────────────────────────────────────────────────
+  const isLoading = isLoadingDependencies || isLoadingFields;
+  const hasDependencies = localDependencies.length > 0;
+
+  const activeRow = useMemo(() => localDependencies.find((row) => row.id === activeMapRowId) || null, [activeMapRowId, localDependencies]);
+
+  const parentField = useMemo(() => dropdownFields.find((f) => f.id === activeRow?.parentFieldId), [activeRow?.parentFieldId, dropdownFields]);
+
+  const childField = useMemo(() => dropdownFields.find((f) => f.id === activeRow?.childFieldId), [activeRow?.childFieldId, dropdownFields]);
+
+  const sourceValues = useMemo(() => parentField?.dropdownGroup?.values || [], [parentField]);
+
+  const dependentValues = useMemo(() => childField?.dropdownGroup?.values || [], [childField]);
+
+  // Get existing backend dependencies for circular dependency check
+  const existingBackendDependencies = useMemo(() => {
+    return dependenciesData?.dependencies || [];
+  }, [dependenciesData]);
+
+  // Get available dependent fields for a given source field
+  const getAvailableDependents = useCallback(
+    (parentFieldId: string, currentRowId?: string) => {
+      const currentBackendId = localDependencies.find((d) => d.id === currentRowId)?.backendId;
+      return getAvailableDependentFields(dropdownFields, existingBackendDependencies, parentFieldId, currentBackendId);
+    },
+    [dropdownFields, existingBackendDependencies, localDependencies]
+  );
+
+  useEffect(() => {
+    if (!activeRow) return;
+    if (!sourceValues.length) {
+      setSelectedSourceValue('');
+      return;
+    }
+    if (!selectedSourceValue || !sourceValues.find((v) => v.id === selectedSourceValue)) {
+      setSelectedSourceValue(sourceValues[0]?.id || '');
+    }
+  }, [activeRow, selectedSourceValue, sourceValues]);
+
+  // ─────────────────────────────────────────────────────────────
+  // Helper Functions
+  // ─────────────────────────────────────────────────────────────
+  const getFieldDisplayName = (fieldId: string): string => {
+    const field = dropdownFields.find((f) => f.id === fieldId);
+    return field?.displayName || 'Select Field';
   };
 
-  const updateDependency = (id: string, key: 'source' | 'dependent', value: string) => {
-    setDependencies(prev =>
-      prev.map(row => {
+  const getValueDisplayText = (fieldId: string, valueId: string): string => {
+    const field = dropdownFields.find((f) => f.id === fieldId);
+    const value = field?.dropdownGroup?.values.find((v) => v.id === valueId);
+    return value?.displayText || valueId;
+  };
+
+  // ─────────────────────────────────────────────────────────────
+  // Event Handlers
+  // ─────────────────────────────────────────────────────────────
+  const addDependency = () => {
+    const newRow: LocalDependencyRow = {
+      id: `new-${Date.now()}-${localDependencies.length}`,
+      parentFieldId: '',
+      childFieldId: '',
+      mappings: [],
+      isNew: true,
+      isDirty: true,
+    };
+    setLocalDependencies((prev) => [...prev, newRow]);
+  };
+
+  const updateDependency = (id: string, key: 'parentFieldId' | 'childFieldId', value: string) => {
+    setLocalDependencies((prev) =>
+      prev.map((row) => {
         if (row.id !== id) return row;
 
-        if (key === 'source') {
+        if (key === 'parentFieldId') {
           return {
             ...row,
-            source: value,
-            dependent: row.dependent === value ? '' : row.dependent,
+            parentFieldId: value,
+            childFieldId: row.childFieldId === value ? '' : row.childFieldId,
+            mappings: [],
+            isDirty: true,
           };
         }
 
-        if (value === row.source) return row;
+        if (value === row.parentFieldId) return row;
 
         return {
           ...row,
-          dependent: value,
+          childFieldId: value,
+          mappings: [],
+          isDirty: true,
         };
       })
     );
-  };
-
-  const removeDependency = (id: string) => {
-    setDependencies(prev => prev.filter(row => row.id !== id));
-    setMappingByDependency(prev => {
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
-    setExpandedRows(prev => {
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
-    if (activeMapRowId === id) {
-      setActiveMapRowId(null);
-      setSelectedSourceValue('');
-    }
   };
 
   const requestDependencyDelete = (id: string) => {
@@ -136,28 +219,49 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
     setPendingDeleteRowId(null);
   };
 
-  const confirmDependencyDelete = () => {
-    if (!pendingDeleteRowId) return;
-    removeDependency(pendingDeleteRowId);
+  const confirmDependencyDelete = async () => {
+    if (!pendingDeleteRowId || !selectedFormId) return;
+
+    const rowToDelete = localDependencies.find((r) => r.id === pendingDeleteRowId);
+
+    if (rowToDelete?.backendId) {
+      try {
+        await deleteMutation.mutateAsync({
+          ticketTypeId,
+          formId: selectedFormId,
+          dependencyId: rowToDelete.backendId,
+        });
+        showSnackbar('success', 'Dependency deleted successfully.');
+      } catch (error) {
+        showSnackbar('error', 'Failed to delete dependency.');
+        setPendingDeleteRowId(null);
+        return;
+      }
+    } else {
+      setLocalDependencies((prev) => prev.filter((row) => row.id !== pendingDeleteRowId));
+      showSnackbar('success', 'Dependency removed.');
+    }
+
+    setExpandedRows((prev) => {
+      const next = { ...prev };
+      delete next[pendingDeleteRowId];
+      return next;
+    });
+
+    if (activeMapRowId === pendingDeleteRowId) {
+      setActiveMapRowId(null);
+      setSelectedSourceValue('');
+    }
+
     setPendingDeleteRowId(null);
-    showSnackbar('success', 'Mapping removed successfully.');
   };
 
-  const hasDependencies = dependencies.length > 0;
-  const activeRow = useMemo(() => dependencies.find(row => row.id === activeMapRowId) || null, [activeMapRowId, dependencies]);
-  const sourceValues = useMemo(() => (activeRow?.source ? fieldValueOptions[activeRow.source] || [] : []), [activeRow?.source]);
-  const dependentValues = useMemo(() => (activeRow?.dependent ? fieldValueOptions[activeRow.dependent] || [] : []), [activeRow?.dependent]);
-
-  useEffect(() => {
-    if (!activeRow) return;
-    if (!sourceValues.length) {
-      setSelectedSourceValue('');
-      return;
-    }
-    if (!selectedSourceValue || !sourceValues.includes(selectedSourceValue)) {
-      setSelectedSourceValue(sourceValues[0]);
-    }
-  }, [activeRow, selectedSourceValue, sourceValues]);
+  const toggleExpandedRow = (rowId: string) => {
+    setExpandedRows((prev) => ({
+      ...prev,
+      [rowId]: !prev[rowId],
+    }));
+  };
 
   const openMapDrawer = (rowId: string) => {
     setActiveMapRowId(rowId);
@@ -168,32 +272,148 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
     setSelectedSourceValue('');
   };
 
-  const toggleExpandedRow = (rowId: string) => {
-    setExpandedRows(prev => ({
-      ...prev,
-      [rowId]: !prev[rowId],
-    }));
-  };
-
-  const toggleDependentValue = (dependentValue: string) => {
+  const toggleDependentValue = (dependentValueId: string) => {
     if (!activeRow || !selectedSourceValue) return;
-    setMappingByDependency(prev => {
-      const rowMapping = prev[activeRow.id] || {};
-      const mappedValues = rowMapping[selectedSourceValue] || [];
-      const hasValue = mappedValues.includes(dependentValue);
-      const nextValues = hasValue ? mappedValues.filter(value => value !== dependentValue) : [...mappedValues, dependentValue];
-      return {
-        ...prev,
-        [activeRow.id]: {
-          ...rowMapping,
-          [selectedSourceValue]: nextValues,
-        },
-      };
-    });
+
+    setLocalDependencies((prev) =>
+      prev.map((row) => {
+        if (row.id !== activeRow.id) return row;
+
+        const existingMapping = row.mappings.find((m) => m.parentValueId === selectedSourceValue);
+        let newMappings: FieldDependencyMapping[];
+
+        if (existingMapping) {
+          const hasValue = existingMapping.childValueIds.includes(dependentValueId);
+          const updatedChildValues = hasValue
+            ? existingMapping.childValueIds.filter((id) => id !== dependentValueId)
+            : [...existingMapping.childValueIds, dependentValueId];
+
+          if (updatedChildValues.length === 0) {
+            newMappings = row.mappings.filter((m) => m.parentValueId !== selectedSourceValue);
+          } else {
+            newMappings = row.mappings.map((m) => (m.parentValueId === selectedSourceValue ? { ...m, childValueIds: updatedChildValues } : m));
+          }
+        } else {
+          newMappings = [...row.mappings, { parentValueId: selectedSourceValue, childValueIds: [dependentValueId] }];
+        }
+
+        return {
+          ...row,
+          mappings: newMappings,
+          isDirty: true,
+        };
+      })
+    );
   };
 
-  const selectedDependentValues = activeRow && selectedSourceValue ? mappingByDependency[activeRow.id]?.[selectedSourceValue] || [] : [];
+  const saveMapping = async () => {
+    if (!activeRow || !selectedFormId) return;
 
+    const isReady = Boolean(activeRow.parentFieldId) && Boolean(activeRow.childFieldId);
+    if (!isReady) {
+      showSnackbar('error', 'Please select both source and dependent fields.');
+      return;
+    }
+
+    // Transform mappings from local format to API format
+    const apiMappings = activeRow.mappings.map((m) => ({
+      parentValue: m.parentValueId,
+      allowedOptions: m.childValueIds,
+    }));
+
+    try {
+      if (activeRow.isNew) {
+        await createMutation.mutateAsync({
+          ticketTypeId,
+          formId: selectedFormId,
+          request: {
+            parentFieldId: activeRow.parentFieldId,
+            childFieldId: activeRow.childFieldId,
+            mappings: apiMappings,
+          },
+        });
+        showSnackbar('success', 'Dependency created successfully.');
+      } else if (activeRow.backendId) {
+        await updateMutation.mutateAsync({
+          ticketTypeId,
+          formId: selectedFormId,
+          dependencyId: activeRow.backendId,
+          request: {
+            mappings: apiMappings,
+          },
+        });
+        showSnackbar('success', 'Dependency updated successfully.');
+      }
+      closeMapDrawer();
+    } catch (error) {
+      showSnackbar('error', 'Failed to save dependency.');
+    }
+  };
+
+  const selectedDependentValues = useMemo(() => {
+    if (!activeRow || !selectedSourceValue) return [];
+    const mapping = activeRow.mappings.find((m) => m.parentValueId === selectedSourceValue);
+    return mapping?.childValueIds || [];
+  }, [activeRow, selectedSourceValue]);
+
+  // ─────────────────────────────────────────────────────────────
+  // Render: No Form Selected
+  // ─────────────────────────────────────────────────────────────
+  if (!selectedFormId) {
+    return (
+      <Card sx={{ height: 'calc(100vh - 244px)' }}>
+        <CardContent sx={{ p: '16px', height: '100%', '&:last-child': { pb: '16px' } }}>
+          <Stack justifyContent='center' alignItems='center' gap={2} width='100%' sx={{ flex: 1, height: '100%' }}>
+            <Typography variant='h6' sx={{ color: 'text.secondary' }}>
+              Please select a form to configure dependencies.
+            </Typography>
+          </Stack>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // Render: Loading State
+  // ─────────────────────────────────────────────────────────────
+  if (isLoading) {
+    return (
+      <Card sx={{ height: 'calc(100vh - 244px)' }}>
+        <CardContent sx={{ p: '16px', height: '100%', '&:last-child': { pb: '16px' } }}>
+          <Stack justifyContent='center' alignItems='center' gap={2} width='100%' sx={{ flex: 1, height: '100%' }}>
+            <CircularProgress />
+            <Typography variant='body1' sx={{ color: 'text.secondary' }}>
+              Loading dependencies...
+            </Typography>
+          </Stack>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // Render: Error State
+  // ─────────────────────────────────────────────────────────────
+  if (dependenciesError) {
+    return (
+      <Card sx={{ height: 'calc(100vh - 244px)' }}>
+        <CardContent sx={{ p: '16px', height: '100%', '&:last-child': { pb: '16px' } }}>
+          <Stack justifyContent='center' alignItems='center' gap={2} width='100%' sx={{ flex: 1, height: '100%' }}>
+            <Typography variant='h6' sx={{ color: 'error.main' }}>
+              Failed to load dependencies
+            </Typography>
+            <Typography variant='body2' sx={{ color: 'text.secondary' }}>
+              {dependenciesError.message}
+            </Typography>
+          </Stack>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // Render: Main Content
+  // ─────────────────────────────────────────────────────────────
   return (
     <>
       <Card sx={{ height: 'calc(100vh - 244px)' }}>
@@ -218,22 +438,26 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                     startIcon={<FontAwesomeIcon icon={faPlus} fontSize='small' />}
                     sx={{ borderRadius: '12px', fontWeight: 600, px: 2.5 }}
                     onClick={addDependency}
+                    disabled={dropdownFields.length < 2}
                   >
                     Add Dependency
                   </Button>
+                  {dropdownFields.length < 2 && (
+                    <Typography variant='caption' sx={{ color: 'text.secondary' }}>
+                      At least two dropdown fields are required to create dependencies.
+                    </Typography>
+                  )}
                 </Box>
               </Stack>
             ) : (
               <Stack spacing={1.5}>
                 <Stack direction='row' alignItems='center' justifyContent='space-between' gap={2}>
-                  {/* <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: 600 }}>
-                    Dependencies ({dependencies.length})
-                  </Typography> */}
                   <Button
                     variant='contained'
                     startIcon={<FontAwesomeIcon icon={faPlus} fontSize='small' />}
                     sx={{ borderRadius: '12px', fontWeight: 600, px: 2.5, flexShrink: 0 }}
                     onClick={addDependency}
+                    disabled={dropdownFields.length < 2}
                   >
                     Add Dependency
                   </Button>
@@ -242,23 +466,27 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                   <Stack spacing={1.5} sx={{ flex: 1, width: '100%' }}>
                     <Scrollbar sx={{ height: 'calc(100vh - 334px)' }}>
                       <Stack spacing={1.5} sx={{ flex: 1, width: '100%' }}>
-                        {dependencies.map(row => {
-                          const isReady = Boolean(row.source) && Boolean(row.dependent);
-                          const hasMappedDependents = Object.values(mappingByDependency[row.id] || {}).some(values => values.length > 0);
-                          const rowSourceValues = fieldValueOptions[row.source] || [];
-                          const rowMappings = mappingByDependency[row.id] || {};
-                          const rowPreviewMappings = rowSourceValues.map(sourceValue => ({
-                            sourceValue,
-                            dependentValues: rowMappings[sourceValue] || [],
-                          }));
+                        {localDependencies.map((row) => {
+                          const isReady = Boolean(row.parentFieldId) && Boolean(row.childFieldId);
+                          const hasMappedDependents = row.mappings.some((m) => m.childValueIds.length > 0);
+                          const rowParentField = dropdownFields.find((f) => f.id === row.parentFieldId);
+                          const rowSourceValues = rowParentField?.dropdownGroup?.values || [];
+                          const rowPreviewMappings = rowSourceValues.map((sourceValue) => {
+                            const mapping = row.mappings.find((m) => m.parentValueId === sourceValue.id);
+                            return {
+                              sourceValue: sourceValue.displayText,
+                              dependentValues: (mapping?.childValueIds || []).map((id) => getValueDisplayText(row.childFieldId, id)),
+                            };
+                          });
                           const isExpanded = Boolean(expandedRows[row.id]);
+                          const availableDependents = getAvailableDependents(row.parentFieldId, row.id);
 
                           return (
                             <Card
                               key={row.id}
                               variant='outlined'
                               sx={{
-                                borderColor: 'divider',
+                                borderColor: row.isDirty ? 'warning.main' : 'divider',
                                 borderRadius: 2,
                                 transition: 'all 0.3s ease-in-out',
                                 '&:hover': { borderColor: 'primary.main' },
@@ -285,8 +513,8 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                                     select
                                     size='small'
                                     label='Source'
-                                    value={row.source}
-                                    onChange={event => updateDependency(row.id, 'source', event.target.value)}
+                                    value={row.parentFieldId}
+                                    onChange={(event) => updateDependency(row.id, 'parentFieldId', event.target.value)}
                                     sx={{
                                       minWidth: 350,
                                       '& .MuiInputLabel-root': { transform: 'translate(12px, 14px) scale(1) !important' },
@@ -295,9 +523,9 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                                       },
                                     }}
                                   >
-                                    {dropdownOptions.map(option => (
-                                      <MenuItem key={option} value={option} disabled={option === row.dependent}>
-                                        {option}
+                                    {dropdownFields.map((field) => (
+                                      <MenuItem key={field.id} value={field.id} disabled={field.id === row.childFieldId}>
+                                        {field.displayName}
                                       </MenuItem>
                                     ))}
                                   </TextField>
@@ -310,8 +538,9 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                                     select
                                     size='small'
                                     label='Dependent'
-                                    value={row.dependent}
-                                    onChange={event => updateDependency(row.id, 'dependent', event.target.value)}
+                                    value={row.childFieldId}
+                                    onChange={(event) => updateDependency(row.id, 'childFieldId', event.target.value)}
+                                    disabled={!row.parentFieldId}
                                     sx={{
                                       minWidth: 350,
                                       '& .MuiInputLabel-root': { transform: 'translate(12px, 14px) scale(1) !important' },
@@ -320,9 +549,9 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                                       },
                                     }}
                                   >
-                                    {dropdownOptions.map(option => (
-                                      <MenuItem key={option} value={option} disabled={option === row.source}>
-                                        {option}
+                                    {availableDependents.map((field) => (
+                                      <MenuItem key={field.id} value={field.id}>
+                                        {field.displayName}
                                       </MenuItem>
                                     ))}
                                   </TextField>
@@ -333,7 +562,12 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                                     Map Value
                                   </Button>
 
-                                  <IconButton color='error' onClick={() => requestDependencyDelete(row.id)} size='small'>
+                                  <IconButton
+                                    color='error'
+                                    onClick={() => requestDependencyDelete(row.id)}
+                                    size='small'
+                                    disabled={deleteMutation.isPending}
+                                  >
                                     <FontAwesomeIcon icon={faTrashCan} fontSize='small' />
                                   </IconButton>
                                 </Stack>
@@ -341,7 +575,7 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                                 <Collapse in={isExpanded} timeout='auto' unmountOnExit>
                                   <Divider sx={{ my: 1.5 }} />
                                   <Stack spacing={1}>
-                                    {rowPreviewMappings.map(item => (
+                                    {rowPreviewMappings.map((item) => (
                                       <Card key={item.sourceValue} variant='outlined' sx={{ borderColor: 'divider', borderRadius: 2 }}>
                                         <CardContent sx={{ py: 1.25, px: 1.5, '&:last-child': { pb: 1.25 } }}>
                                           <Stack direction='row' alignItems='center' spacing={1.5}>
@@ -351,7 +585,7 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                                             <FontAwesomeIcon icon={faChevronRight} color='var(--mui-palette-text-secondary)' />
                                             {item.dependentValues.length > 0 ? (
                                               <Stack direction='row' spacing={0.75} useFlexGap flexWrap='wrap'>
-                                                {item.dependentValues.map(value => (
+                                                {item.dependentValues.map((value) => (
                                                   <Chip key={`${item.sourceValue}-${value}`} label={value} size='small' color='primary' variant='outlined' />
                                                 ))}
                                               </Stack>
@@ -377,7 +611,7 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                     sx={{
                       width: { xs: '100%', lg: 340 },
                       borderRadius: '12px',
-                      border: theme => `1px dashed ${theme.palette.divider}`,
+                      border: (theme) => `1px dashed ${theme.palette.divider}`,
                       p: 2,
                       flexShrink: 0,
                     }}
@@ -421,11 +655,11 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                       </Typography>
                     </Box>
                     <List disablePadding>
-                      {sourceValues.map(value => (
+                      {sourceValues.map((value) => (
                         <ListItemButton
-                          key={value}
-                          selected={selectedSourceValue === value}
-                          onClick={() => setSelectedSourceValue(value)}
+                          key={value.id}
+                          selected={selectedSourceValue === value.id}
+                          onClick={() => setSelectedSourceValue(value.id)}
                           sx={{
                             borderBottom: 1,
                             borderColor: 'divider',
@@ -433,10 +667,10 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                           }}
                         >
                           <ListItemText
-                            primary={value}
+                            primary={value.displayText}
                             primaryTypographyProps={{
-                              color: selectedSourceValue === value ? 'primary.main' : 'text.primary',
-                              fontWeight: selectedSourceValue === value ? 600 : 400,
+                              color: selectedSourceValue === value.id ? 'primary.main' : 'text.primary',
+                              fontWeight: selectedSourceValue === value.id ? 600 : 400,
                             }}
                           />
                         </ListItemButton>
@@ -451,12 +685,12 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                       </Typography>
                     </Box>
                     <List disablePadding>
-                      {dependentValues.map(value => {
-                        const checked = selectedDependentValues.includes(value);
+                      {dependentValues.map((value) => {
+                        const checked = selectedDependentValues.includes(value.id);
                         return (
                           <ListItemButton
-                            key={value}
-                            onClick={() => toggleDependentValue(value)}
+                            key={value.id}
+                            onClick={() => toggleDependentValue(value.id)}
                             sx={{
                               borderBottom: 1,
                               borderColor: 'divider',
@@ -465,7 +699,7 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                           >
                             <Checkbox checked={checked} size='small' sx={{ p: 0.5, mr: 1 }} />
                             <ListItemText
-                              primary={value}
+                              primary={value.displayText}
                               primaryTypographyProps={{ color: checked ? 'primary.main' : 'text.primary', fontWeight: checked ? 600 : 400 }}
                             />
                           </ListItemButton>
@@ -481,8 +715,13 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
               <Button variant='text' color='inherit' onClick={closeMapDrawer}>
                 Cancel
               </Button>
-              <Button variant='contained' color='primary' onClick={closeMapDrawer}>
-                Save
+              <Button
+                variant='contained'
+                color='primary'
+                onClick={saveMapping}
+                disabled={createMutation.isPending || updateMutation.isPending}
+              >
+                {createMutation.isPending || updateMutation.isPending ? 'Saving...' : 'Save'}
               </Button>
             </Stack>
           </Stack>
