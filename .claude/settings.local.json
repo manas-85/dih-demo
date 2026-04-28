@@ -28,7 +28,9 @@
       "mcp__claude_ai_Figma__use_figma",
       "Bash(pnpm update:*)",
       "Bash(xargs grep:*)",
-      "WebFetch(domain:raw.githubusercontent.com)"
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(grep -E \"\\\\.tsx$\")",
+      "Bash(grep -rn \"console\\\\\\\\.log\\\\|console\\\\\\\\.warn\\\\|console\\\\\\\\.error\" /c/SourceCode/Augment-UI/src --include=\"*.tsx\" --include=\"*.ts\")"
     ],
     "deny": [],
     "ask": []
