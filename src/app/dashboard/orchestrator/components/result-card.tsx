@@ -107,7 +107,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
                   sx={{
                     fontWeight: 700,
                     color: theme.palette.primary.main,
-                    fontSize: 12,
+                    fontSize: 14,
                     flexShrink: 0,
                   }}
                 >
@@ -152,7 +152,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
               sx={{
                 display: 'flex',
                 gap: 2.5,
-                fontSize: 12,
+                fontSize: 14,
                 color: theme.palette.text.secondary,
                 flexWrap: 'wrap',
               }}
@@ -193,7 +193,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
           variant="outlined"
           sx={{
             textTransform: 'none',
-            fontSize: 12,
+            fontSize: 14,
             borderRadius: 1,
             borderColor: theme.palette.divider,
             color: theme.palette.text.secondary,
@@ -209,7 +209,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
           variant="outlined"
           sx={{
             textTransform: 'none',
-            fontSize: 12,
+            fontSize: 14,
             borderRadius: 1,
             borderColor: theme.palette.divider,
             color: theme.palette.text.secondary,

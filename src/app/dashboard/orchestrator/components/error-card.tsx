@@ -86,7 +86,7 @@ const ErrorCard: React.FC<ErrorCardProps> = ({ error, theme, onRetry }) => {
           }}
         >
           {hasRetry && countdown > 0 && (
-            <Typography variant="caption" sx={{ fontSize: 12, color: 'text.secondary' }}>
+            <Typography variant="caption" sx={{ fontSize: 14, color: 'text.secondary' }}>
               Retry available in {countdown}s
             </Typography>
           )}
@@ -99,7 +99,7 @@ const ErrorCard: React.FC<ErrorCardProps> = ({ error, theme, onRetry }) => {
             sx={{
               borderRadius: 1.5,
               textTransform: 'none',
-              fontSize: 12,
+              fontSize: 14,
               fontWeight: 600,
               borderColor: theme.palette.error.main,
               color: theme.palette.error.main,

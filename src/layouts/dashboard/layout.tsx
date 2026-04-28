@@ -12,6 +12,9 @@ import {useUI} from 'src/lib/hooks/use-ui';
 import {Roles} from 'src/providers/auth/jwt/auth-context';
 import {useAuth} from 'src/lib/hooks/use-auth';
 import {useAuthStore} from "@/stores/auth-store";
+// OrchestratorFab is hidden globally for now. Re-enable by uncommenting the
+// import and the two <OrchestratorFab /> mounts below.
+// import {OrchestratorFab} from 'src/components/orchestrator-fab/orchestrator-fab';
 
 
 interface LayoutProps {

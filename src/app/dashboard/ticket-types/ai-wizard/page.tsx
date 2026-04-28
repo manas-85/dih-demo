@@ -53,7 +53,7 @@ export default function AIWizardPage() {
                     textTransform: 'none',
                   }}
                 >
-                  Admin Wizard
+                  Orchestrator
                 </Link>
               </Breadcrumbs>
             </Stack>
