@@ -79,7 +79,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
             WebkitTextFillColor: 'transparent',
           }}
         >
-          Hello {greetingName},
+          Hello, {greetingName}
         </Typography>
         <Typography
           variant="h5"
@@ -89,7 +89,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
             color: alpha(theme.palette.text.primary, 0.7),
           }}
         >
-          I can help you configure ticket types
+          What would you like to build?
         </Typography>
       </Box>
     ),
@@ -102,33 +102,28 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       {
         label: 'Create a new ticket type',
         icon: faPlus,
-        color: theme.palette.primary.main,
         query: 'Create a new ticket type',
         actionValue: 'create',
       },
       {
         label: 'Edit an existing ticket type',
         icon: faPenToSquare,
-        color: '#a855f7',
         query: 'Edit an existing ticket type',
         actionValue: 'edit',
       },
       {
         label: 'Add custom fields',
         icon: faRectangleList,
-        color: '#10b981',
         query: 'Add custom fields to a ticket type',
       },
       {
         label: 'Configure statuses & workflow',
         icon: faListCheck,
-        color: '#f97316',
         query: 'Configure statuses and workflow for a ticket type',
       },
       {
         label: 'Set notification rules',
         icon: faBell,
-        color: '#3b82f6',
         query: 'Set up notification rules for a ticket type',
       },
     ],
