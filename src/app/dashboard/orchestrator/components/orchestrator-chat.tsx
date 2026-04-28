@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useRef, useEffect, useCallback, useState, useImperativeHandle } from 'react';
-import { Box, Typography, Button, IconButton, alpha, useTheme, useMediaQuery } from '@mui/material';
+import React, { useRef, useEffect, useCallback, useState, useImperativeHandle, useMemo } from 'react';
+import { Box, Typography, Button, IconButton, alpha, useTheme, useMediaQuery, type Theme } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown } from '@fortawesome/pro-regular-svg-icons';
 import { useOrchestratorChat } from '../hooks/use-orchestrator-chat';
