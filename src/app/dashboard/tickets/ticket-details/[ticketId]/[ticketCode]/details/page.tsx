@@ -64,7 +64,15 @@ import { ticketDetailsApi } from '@/app/api/tickets/details';
 import { ticketTypesApi } from '@/app/api/ticket-types';
 // import { ticketsApi } from '@/app/api/tickets';
 import { storageApi } from '@/app/api/storage';
-import type { GetTicketFormDetailsResponse, GetFormRulesResponse, FormSection, FormSectionInstance, FormFieldResponse, InputConfig } from 'src/types/ticket-details';
+import type {
+  GetTicketFormDetailsResponse,
+  GetFormRulesResponse,
+  FormRule,
+  FormSection,
+  FormSectionInstance,
+  FormFieldResponse,
+  InputConfig,
+} from 'src/types/ticket-details';
 import type { UpdateTicketFormDataRequest } from 'src/types/ticket-details';
 // import type { TicketSummaryResponse } from '@/types/tickets';
 import type { TicketTypeRulesClientPayloadResponse } from 'src/types/ticket-types';
@@ -822,13 +830,7 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
   const makeId = (sectionId: string, instanceId: string | null, field: FormFieldResponse) =>
     field.fieldResponseId || `${sectionId}-${instanceId ?? 'i0'}-${field.formFieldId}-${autoId++}`;
 
-  const pushField = (
-    hierarchy: string[],
-    sectionId: string,
-    sectionInstanceId: string | null,
-    originalInstanceId: string | null,
-    field: FormFieldResponse
-  ) => {
+  const pushField = (hierarchy: string[], sectionId: string, sectionInstanceId: string | null, originalInstanceId: string | null, field: FormFieldResponse) => {
     const valueCfg = getValueConfig(field);
     const optionCfg = getOptionChoiceConfig(field);
     const dataTypeId = valueCfg?.dataTypeId ?? null;
@@ -1389,7 +1391,19 @@ const Page = () => {
       const rules = await ticketDetailsApi.getFormRules(typeId, formId, true, controller.signal);
       if (!isMounted() || version !== loadVersionRef.current) return;
       console.log('getFormRules response:', rules);
-      setFormRules(rules);
+
+      const parseRules = (items: FormRule[]) =>
+        (items || []).map(rule => ({
+          ...rule,
+          parsedScope: rule.scope ? JSON.parse(rule.scope) : null,
+          parsedCondition: rule.condition ? JSON.parse(rule.condition) : null,
+        }));
+
+      setFormRules({
+        fieldFormulas: parseRules(rules.fieldFormulas),
+        formConditions: parseRules(rules.formConditions as FormRule[]),
+        formValidations: parseRules(rules.formValidations as FormRule[]),
+      });
     } catch (error: any) {
       if (error?.name === 'AbortError' || error?.name === 'CanceledError') return;
       if (!isMounted() || version !== loadVersionRef.current) return;
@@ -1820,7 +1834,8 @@ const Page = () => {
         const baseline = (baselineRef.current as any)?.[rowId] || {};
         const current = formikValues?.[rowId] || {};
 
-        const mediaChanged = JSON.stringify(Array.isArray(current.media) ? current.media : []) !== JSON.stringify(Array.isArray(baseline.media) ? baseline.media : []);
+        const mediaChanged =
+          JSON.stringify(Array.isArray(current.media) ? current.media : []) !== JSON.stringify(Array.isArray(baseline.media) ? baseline.media : []);
         const valueChanged = (current.value ?? null) !== (baseline.value ?? null);
         const optionChoiceChanged = (current.optionChoice ?? null) !== (baseline.optionChoice ?? null);
         const commentsChanged = (current.comments ?? null) !== (baseline.comments ?? null);
@@ -2067,15 +2082,12 @@ const Page = () => {
    * - Skip setTicketsData as DataGrid API handles the display
    */
   // ── Cell value change handlers (sync grid + Formik; never touch ticketsData) ──
-  const handleValueChange = useCallback(
-    (rowId: string, newValue: any, api: any) => {
-      // Update the row data in DataGrid (immediate UI update)
-      api.updateRows([{ id: rowId, value: newValue }]);
-      // Update formik WITHOUT triggering validation (false = skip validation)
-      formikRef.current.setFieldValue(`${rowId}.value`, newValue, false);
-    },
-    []
-  );
+  const handleValueChange = useCallback((rowId: string, newValue: any, api: any) => {
+    // Update the row data in DataGrid (immediate UI update)
+    api.updateRows([{ id: rowId, value: newValue }]);
+    // Update formik WITHOUT triggering validation (false = skip validation)
+    formikRef.current.setFieldValue(`${rowId}.value`, newValue, false);
+  }, []);
 
   /**
    * Extracted onChange handler for datetime updates (includes time field)
@@ -2083,23 +2095,20 @@ const Page = () => {
    *
    * Performance optimization: Same as handleValueChange
    */
-  const handleDateTimeChange = useCallback(
-    (rowId: string, newValue: any, api: any) => {
-      if (!newValue) return;
-      // Extract and format the time
-      const timeString = newValue.toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-      });
-      // Update the row data in DataGrid (immediate UI update)
-      api.updateRows([{ id: rowId, value: newValue, time: timeString }]);
-      // Update formik WITHOUT triggering validation
-      formikRef.current.setFieldValue(`${rowId}.value`, newValue, false);
-      formikRef.current.setFieldValue(`${rowId}.time`, timeString, false);
-    },
-    []
-  );
+  const handleDateTimeChange = useCallback((rowId: string, newValue: any, api: any) => {
+    if (!newValue) return;
+    // Extract and format the time
+    const timeString = newValue.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+    // Update the row data in DataGrid (immediate UI update)
+    api.updateRows([{ id: rowId, value: newValue, time: timeString }]);
+    // Update formik WITHOUT triggering validation
+    formikRef.current.setFieldValue(`${rowId}.value`, newValue, false);
+    formikRef.current.setFieldValue(`${rowId}.time`, timeString, false);
+  }, []);
 
   /**
    * Helper to compute placeholder text
@@ -2393,93 +2402,98 @@ const Page = () => {
 
   // Function to handle instance cloning
   // Clone an existing itinerary (instance) identified by its instance label (groupingKey)
-  const cloneItinerary = useCallback((groupingKey: string) => {
-    // Find rows for this instance
-    const instanceRows = ticketsData.filter((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[1] === groupingKey);
-    if (instanceRows.length === 0) return;
-    const sectionLabel = instanceRows[0].hierarchy[0];
+  const cloneItinerary = useCallback(
+    (groupingKey: string) => {
+      // Find rows for this instance
+      const instanceRows = ticketsData.filter((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[1] === groupingKey);
+      if (instanceRows.length === 0) return;
+      const sectionLabel = instanceRows[0].hierarchy[0];
 
-    // Find all existing copies to determine the next index.
-    // Strip any trailing " - Copy" or " - Copy N" so we can search siblings sharing the same base.
-    const baseName = groupingKey.replace(/\s*-\s*Copy(\s+\d+)?$/, '');
-    // Escape regex metacharacters so user-supplied instance names can be matched literally.
-    const escapedBaseName = baseName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // Matches "Base - Copy" (treated as index 1) or "Base - Copy N" (index N) — captured group 2 is N when present.
-    const copyPattern = new RegExp(`^${escapedBaseName}\\s*-\\s*Copy(\\s+(\\d+))?$`);
+      // Find all existing copies to determine the next index.
+      // Strip any trailing " - Copy" or " - Copy N" so we can search siblings sharing the same base.
+      const baseName = groupingKey.replace(/\s*-\s*Copy(\s+\d+)?$/, '');
+      // Escape regex metacharacters so user-supplied instance names can be matched literally.
+      const escapedBaseName = baseName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      // Matches "Base - Copy" (treated as index 1) or "Base - Copy N" (index N) — captured group 2 is N when present.
+      const copyPattern = new RegExp(`^${escapedBaseName}\\s*-\\s*Copy(\\s+(\\d+))?$`);
 
-    // Get all instance labels in the same section
-    const allInstanceLabels = new Set(
-      ticketsData.filter((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === sectionLabel).map((r: any) => r.hierarchy[1])
-    );
+      // Get all instance labels in the same section
+      const allInstanceLabels = new Set(
+        ticketsData
+          .filter((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === sectionLabel)
+          .map((r: any) => r.hierarchy[1])
+      );
 
-    // Find the highest copy index
-    let maxIndex = 0;
-    allInstanceLabels.forEach((label: string) => {
-      const match = label.match(copyPattern);
-      if (match) {
-        // If it's "BaseName - Copy" (no number), it's index 1
-        // If it's "BaseName - Copy 2", it's index 2, etc.
-        const index = match[2] ? parseInt(match[2], 10) : 1;
-        maxIndex = Math.max(maxIndex, index);
-      }
-    });
+      // Find the highest copy index
+      let maxIndex = 0;
+      allInstanceLabels.forEach((label: string) => {
+        const match = label.match(copyPattern);
+        if (match) {
+          // If it's "BaseName - Copy" (no number), it's index 1
+          // If it's "BaseName - Copy 2", it's index 2, etc.
+          const index = match[2] ? parseInt(match[2], 10) : 1;
+          maxIndex = Math.max(maxIndex, index);
+        }
+      });
 
-    // Determine the new instance label
-    const nextIndex = maxIndex + 1;
-    const newInstanceLabel = nextIndex === 1 ? `${baseName} - Copy` : `${baseName} - Copy ${nextIndex}`;
+      // Determine the new instance label
+      const nextIndex = maxIndex + 1;
+      const newInstanceLabel = nextIndex === 1 ? `${baseName} - Copy` : `${baseName} - Copy ${nextIndex}`;
 
-    // Generate a brand new backend instanceId for this cloned instance
-    const newInstanceId = uuidv7();
-    const formikValues = formikRef.current.values as any;
-    // Produce clones with copied values
-    const clonedRows = instanceRows.map((row: any) => {
-      // Get the latest media from formik values if available, otherwise from row
-      const formikMedia = formikValues?.[row.id]?.media;
-      const currentMedia = Array.isArray(formikMedia) ? formikMedia : Array.isArray(row.media) ? row.media : [];
-      const currentOriginalMedia = Array.isArray(row.originalMedia) ? row.originalMedia : currentMedia;
+      // Generate a brand new backend instanceId for this cloned instance
+      const newInstanceId = uuidv7();
+      const formikValues = formikRef.current.values as any;
+      // Produce clones with copied values
+      const clonedRows = instanceRows.map((row: any) => {
+        // Get the latest media from formik values if available, otherwise from row
+        const formikMedia = formikValues?.[row.id]?.media;
+        const currentMedia = Array.isArray(formikMedia) ? formikMedia : Array.isArray(row.media) ? row.media : [];
+        const currentOriginalMedia = Array.isArray(row.originalMedia) ? row.originalMedia : currentMedia;
 
-      return {
-        ...row,
-        id: uuidv7(),
-        hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
-        instanceIdOriginal: newInstanceId,
-        fieldResponseId: null, // Generate new fieldResponseId when saving
-        // Copy values from source instance - get from formik if available, otherwise from row
-        value: formikValues?.[row.id]?.value ?? row.value ?? '',
-        optionChoice: formikValues?.[row.id]?.optionChoice ?? row.optionChoice ?? '-',
-        comments: formikValues?.[row.id]?.comments ?? row.comments ?? '',
-        // Deep copy media objects and set mediaFileId to null for new cloned media
-        media: currentMedia.map((m: any) => ({ ...m, mediaFileId: null })), // New media items get new mediaFileId on save
-        imageCount: currentMedia.length,
-        documentCount: row.documentCount || 0,
-        audioCount: row.audioCount || 0,
-        responseState: row.responseState || ResponseState.NotStarted,
-        // Copy originalMedia as well, also set mediaFileId to null
-        originalMedia: currentOriginalMedia.map((m: any) => ({ ...m, mediaFileId: null })), // New media items get new mediaFileId on save
-      };
-    });
-
-    // Append new cleared rows without resetting existing unsaved changes
-    setTicketsData(prev => [...prev, ...clonedRows]);
-    setItineraries(prev => [...prev, { id: uuidv7(), hierarchy: [newInstanceLabel], children: clonedRows }]);
-
-    // Preserve existing unsaved changes and add entries for new rows with copied values
-    try {
-      const currentValues: any = { ...formikValues };
-      clonedRows.forEach((clonedRow: any) => {
-        // Copy values from the cloned row (media is already deep copied in clonedRows with mediaFileId: null)
-        currentValues[clonedRow.id] = {
-          value: clonedRow.value || '',
-          optionChoice: clonedRow.optionChoice || '-',
-          comments: clonedRow.comments || '',
-          media: clonedRow.media.map((m: any) => ({ ...m, mediaFileId: null })), // Deep copy media objects with mediaFileId: null
+        return {
+          ...row,
+          id: uuidv7(),
+          hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
+          instanceIdOriginal: newInstanceId,
+          fieldResponseId: null, // Generate new fieldResponseId when saving
+          // Copy values from source instance - get from formik if available, otherwise from row
+          value: formikValues?.[row.id]?.value ?? row.value ?? '',
+          optionChoice: formikValues?.[row.id]?.optionChoice ?? row.optionChoice ?? '-',
+          comments: formikValues?.[row.id]?.comments ?? row.comments ?? '',
+          // Deep copy media objects and set mediaFileId to null for new cloned media
+          media: currentMedia.map((m: any) => ({ ...m, mediaFileId: null })), // New media items get new mediaFileId on save
+          imageCount: currentMedia.length,
+          documentCount: row.documentCount || 0,
+          audioCount: row.audioCount || 0,
+          responseState: row.responseState || ResponseState.NotStarted,
+          // Copy originalMedia as well, also set mediaFileId to null
+          originalMedia: currentOriginalMedia.map((m: any) => ({ ...m, mediaFileId: null })), // New media items get new mediaFileId on save
         };
       });
-      formikRef.current.setValues(currentValues, false);
-    } catch (_) {
-      console.error('Error cloning itinerary', _);
-    }
-  }, [ticketsData]);
+
+      // Append new cleared rows without resetting existing unsaved changes
+      setTicketsData(prev => [...prev, ...clonedRows]);
+      setItineraries(prev => [...prev, { id: uuidv7(), hierarchy: [newInstanceLabel], children: clonedRows }]);
+
+      // Preserve existing unsaved changes and add entries for new rows with copied values
+      try {
+        const currentValues: any = { ...formikValues };
+        clonedRows.forEach((clonedRow: any) => {
+          // Copy values from the cloned row (media is already deep copied in clonedRows with mediaFileId: null)
+          currentValues[clonedRow.id] = {
+            value: clonedRow.value || '',
+            optionChoice: clonedRow.optionChoice || '-',
+            comments: clonedRow.comments || '',
+            media: clonedRow.media.map((m: any) => ({ ...m, mediaFileId: null })), // Deep copy media objects with mediaFileId: null
+          };
+        });
+        formikRef.current.setValues(currentValues, false);
+      } catch (_) {
+        console.error('Error cloning itinerary', _);
+      }
+    },
+    [ticketsData]
+  );
 
   // Function to delete instance
   // Delete an existing itinerary (instance) by its instance label
@@ -2595,294 +2609,296 @@ const Page = () => {
     ]
   );
 
-
   // Unified bulk update columns — memoised so DataGrid doesn't rebuild columns on every render
-  const BulkUpdateColumns = useMemo<GridColDef[]>(() => [
-    {
-      field: 'value',
-      headerName: 'Value',
-      minWidth: 230,
-      flex: 0.2,
-      display: 'flex',
-      editable: true,
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                VALUE
-              </Typography>
-            )}
-          </>
-        );
-      },
+  const BulkUpdateColumns = useMemo<GridColDef[]>(
+    () => [
+      {
+        field: 'value',
+        headerName: 'Value',
+        minWidth: 230,
+        flex: 0.2,
+        display: 'flex',
+        editable: true,
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  VALUE
+                </Typography>
+              )}
+            </>
+          );
+        },
 
-      renderEditCell: renderEditCell,
-      renderCell: renderCell, // Display mode uses lightweight Typography; editor mounts only when cell enters edit mode
-    },
-    {
-      field: 'optionChoice',
-      headerName: 'Option Choice',
-      minWidth: 150,
-      flex: 0.2,
-      display: 'flex',
-      editable: true,
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                OPTION CHOICE
-              </Typography>
-            )}
-          </>
-        );
+        renderEditCell: renderEditCell,
+        renderCell: renderCell, // Display mode uses lightweight Typography; editor mounts only when cell enters edit mode
       },
-      renderEditCell: params => {
-        const currentRow = params.api.getRow(params.id);
-        const currentValue = currentRow?.[params.field] ?? params.value;
-        return (
-          <Select
-            value={currentValue}
-            onChange={e => {
-              const newValue = e.target.value;
-              // Grid-internal row update (cheap, no React state churn) so display reflects the new value
-              params.api.updateRows([{ id: params.id, optionChoice: newValue }]);
-              // Formik is the source of truth for dirty-state and save payload
-              formikRef.current.setFieldValue(`${params.id}.optionChoice`, newValue, true);
-            }}
-            fullWidth
-            autoFocus
-            onMouseDown={e => e.stopPropagation()}
-            onClick={e => e.stopPropagation()}
-            onClose={e => e.stopPropagation()}
-            sx={selectSx}
-            MenuProps={selectMenuProps}
-          >
-            <MenuItem value=''>-</MenuItem>
-            {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
-              const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
-              const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
-              return (
-                <MenuItem key={opt.id || optVal} value={optVal}>
-                  {optLabel}
-                </MenuItem>
-              );
-            })}
-          </Select>
-        );
+      {
+        field: 'optionChoice',
+        headerName: 'Option Choice',
+        minWidth: 150,
+        flex: 0.2,
+        display: 'flex',
+        editable: true,
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  OPTION CHOICE
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderEditCell: params => {
+          const currentRow = params.api.getRow(params.id);
+          const currentValue = currentRow?.[params.field] ?? params.value;
+          return (
+            <Select
+              value={currentValue}
+              onChange={e => {
+                const newValue = e.target.value;
+                // Grid-internal row update (cheap, no React state churn) so display reflects the new value
+                params.api.updateRows([{ id: params.id, optionChoice: newValue }]);
+                // Formik is the source of truth for dirty-state and save payload
+                formikRef.current.setFieldValue(`${params.id}.optionChoice`, newValue, true);
+              }}
+              fullWidth
+              autoFocus
+              onMouseDown={e => e.stopPropagation()}
+              onClick={e => e.stopPropagation()}
+              onClose={e => e.stopPropagation()}
+              sx={selectSx}
+              MenuProps={selectMenuProps}
+            >
+              <MenuItem value=''>-</MenuItem>
+              {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
+                const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+                const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
+                return (
+                  <MenuItem key={opt.id || optVal} value={optVal}>
+                    {optLabel}
+                  </MenuItem>
+                );
+              })}
+            </Select>
+          );
+        },
+        renderCell: params => {
+          const currentRow = params.api.getRow(params.id);
+          const currentValue = currentRow?.[params.field] ?? params.value;
+          return (
+            <>
+              {!params?.row?.hasOptionChoice ? (
+                Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
+                  <Tooltip title='Not configured'>
+                    <Typography variant='body2' color='text.secondary' className='not-configured-container' sx={{ fontStyle: 'italic' }}>
+                      {/* <span className='default-label'>-</span> */}
+                      <span className='hover-label'>Not configured</span>
+                    </Typography>
+                  </Tooltip>
+                ) : null
+              ) : (
+                <Select
+                  value={currentValue}
+                  onChange={e => {
+                    const newValue = e.target.value;
+                    // Grid-internal row update (cheap, no React state churn) so display reflects the new value
+                    params.api.updateRows([{ id: params.id, optionChoice: newValue }]);
+                    // Formik is the source of truth for dirty-state and save payload
+                    formikRef.current.setFieldValue(`${params.id}.optionChoice`, newValue, true);
+                  }}
+                  fullWidth
+                  disabled={params?.row?.isReadOnly === true}
+                  onMouseDown={e => e.stopPropagation()}
+                  onClick={e => e.stopPropagation()}
+                  onClose={e => e.stopPropagation()}
+                  sx={optionChoiceDisplaySelectSx}
+                  MenuProps={selectMenuProps}
+                >
+                  <MenuItem value=''>-</MenuItem>
+                  {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
+                    const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+                    const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
+                    return (
+                      <MenuItem key={opt.id || optVal} value={optVal}>
+                        {optLabel}
+                      </MenuItem>
+                    );
+                  })}
+                </Select>
+              )}
+            </>
+          );
+        },
       },
-      renderCell: params => {
-        const currentRow = params.api.getRow(params.id);
-        const currentValue = currentRow?.[params.field] ?? params.value;
-        return (
-          <>
-            {!params?.row?.hasOptionChoice ? (
-              Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
-                <Tooltip title='Not configured'>
-                  <Typography variant='body2' color='text.secondary' className='not-configured-container' sx={{ fontStyle: 'italic' }}>
-                    {/* <span className='default-label'>-</span> */}
-                    <span className='hover-label'>Not configured</span>
-                  </Typography>
-                </Tooltip>
-              ) : null
-            ) : (
-              <Select
-                value={currentValue}
-                onChange={e => {
-                  const newValue = e.target.value;
-                  // Grid-internal row update (cheap, no React state churn) so display reflects the new value
-                  params.api.updateRows([{ id: params.id, optionChoice: newValue }]);
-                  // Formik is the source of truth for dirty-state and save payload
-                  formikRef.current.setFieldValue(`${params.id}.optionChoice`, newValue, true);
-                }}
-                fullWidth
-                disabled={params?.row?.isReadOnly === true}
-                onMouseDown={e => e.stopPropagation()}
-                onClick={e => e.stopPropagation()}
-                onClose={e => e.stopPropagation()}
-                sx={optionChoiceDisplaySelectSx}
-                MenuProps={selectMenuProps}
-              >
-                <MenuItem value=''>-</MenuItem>
-                {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
-                  const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
-                  const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
-                  return (
-                    <MenuItem key={opt.id || optVal} value={optVal}>
-                      {optLabel}
-                    </MenuItem>
-                  );
-                })}
-              </Select>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'comments',
-      headerName: 'Notes',
-      minWidth: 300,
-      flex: 0.1,
-      display: 'flex',
-      editable: true,
-      pastedValueParser: (value, params) => {
-        return validateNumeric(value) ? Number(value) : params.value;
-      },
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                NOTES
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => {
-        const currentRow = params.api.getRow(params.id);
-        const currentValue = currentRow?.[params.field] ?? params.value;
-        const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
-        const isEditable = params?.row?.hasNotesConfig && isLeaf && params?.row?.isReadOnly !== true;
+      {
+        field: 'comments',
+        headerName: 'Notes',
+        minWidth: 300,
+        flex: 0.1,
+        display: 'flex',
+        editable: true,
+        pastedValueParser: (value, params) => {
+          return validateNumeric(value) ? Number(value) : params.value;
+        },
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  NOTES
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => {
+          const currentRow = params.api.getRow(params.id);
+          const currentValue = currentRow?.[params.field] ?? params.value;
+          const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
+          const isEditable = params?.row?.hasNotesConfig && isLeaf && params?.row?.isReadOnly !== true;
 
-        const handleCellClick = (event: React.MouseEvent<HTMLElement>) => {
-          if (isEditable) {
-            event.stopPropagation();
-            const notesMaxLength = typeof params?.row?.notesMaxLength === 'number' && params.row.notesMaxLength > 0 ? params.row.notesMaxLength : 1000;
-            setNotesPopoverAnchor(event.currentTarget);
-            setNotesPopoverRowId(params.id);
-            setNotesPopoverValue(currentValue || '');
-            setNotesPopoverMaxLength(notesMaxLength);
-          }
-        };
-
-        return (
-          <>
-            {!params?.row?.hasNotesConfig ? (
-              Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
-                <Tooltip title='Not configured'>
-                  <Typography variant='body2' color='text.secondary' className='not-configured-container' sx={{ fontStyle: 'italic' }}>
-                    <span className='hover-label'>Not configured</span>
-                  </Typography>
-                </Tooltip>
-              ) : null
-            ) : (
-              <Box
-                onClick={handleCellClick}
-                sx={{
-                  width: '100%',
-                  height: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  cursor: isEditable ? 'pointer' : 'default',
-                  padding: '8px 16px',
-                  margin: '-8px -16px',
-                  '&:hover': {
-                    backgroundColor: isEditable ? 'action.hover' : 'transparent',
-                  },
-                }}
-              >
-                <Tooltip title={currentValue || ''} arrow>
-                  <Typography
-                    variant='body2'
-                    sx={{
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                      lineHeight: '1.5',
-                      whiteSpace: 'normal',
-                      wordBreak: 'break-word',
-                      width: '100%',
-                      userSelect: 'none', // Prevent text selection
-                      WebkitUserSelect: 'none',
-                      MozUserSelect: 'none',
-                      msUserSelect: 'none',
-                    }}
-                  >
-                    {currentValue || ''}
-                  </Typography>
-                </Tooltip>
-              </Box>
-            )}
-          </>
-        );
-      },
-      renderEditCell: (params: any) => {
-        const currentRow = params.api.getRow(params.id);
-        const currentValue = currentRow?.[params.field] ?? params.value;
-        const notesMaxLength = typeof params?.row?.notesMaxLength === 'number' && params.row.notesMaxLength > 0 ? params.row.notesMaxLength : 1000;
-
-        return (
-          <TextField
-            value={currentValue}
-            onChange={e => {
-              const input = e.target.value ?? '';
-              const newValue = input.length > notesMaxLength ? input.slice(0, notesMaxLength) : input;
-              // Grid-internal row update so display reflects the new value
-              params.api.updateRows([{ id: params.id, comments: newValue }]);
-              // Formik is the source of truth for dirty-state and save payload
-              formikRef.current.setFieldValue(`${params.id}.comments`, newValue, false);
-            }}
-            autoFocus
-            fullWidth
-            multiline
-            minRows={1}
-            disabled={
-              !params?.row?.hasNotesConfig ||
-              !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
+          const handleCellClick = (event: React.MouseEvent<HTMLElement>) => {
+            if (isEditable) {
+              event.stopPropagation();
+              const notesMaxLength = typeof params?.row?.notesMaxLength === 'number' && params.row.notesMaxLength > 0 ? params.row.notesMaxLength : 1000;
+              setNotesPopoverAnchor(event.currentTarget);
+              setNotesPopoverRowId(params.id);
+              setNotesPopoverValue(currentValue || '');
+              setNotesPopoverMaxLength(notesMaxLength);
             }
-            variant='standard'
-            inputProps={{ maxLength: notesMaxLength }}
-            sx={{
-              padding: '0 !important',
-              margin: '0 !important',
-              '& .MuiInput-root': {
+          };
+
+          return (
+            <>
+              {!params?.row?.hasNotesConfig ? (
+                Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
+                  <Tooltip title='Not configured'>
+                    <Typography variant='body2' color='text.secondary' className='not-configured-container' sx={{ fontStyle: 'italic' }}>
+                      <span className='hover-label'>Not configured</span>
+                    </Typography>
+                  </Tooltip>
+                ) : null
+              ) : (
+                <Box
+                  onClick={handleCellClick}
+                  sx={{
+                    width: '100%',
+                    height: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    cursor: isEditable ? 'pointer' : 'default',
+                    padding: '8px 16px',
+                    margin: '-8px -16px',
+                    '&:hover': {
+                      backgroundColor: isEditable ? 'action.hover' : 'transparent',
+                    },
+                  }}
+                >
+                  <Tooltip title={currentValue || ''} arrow>
+                    <Typography
+                      variant='body2'
+                      sx={{
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        lineHeight: '1.5',
+                        whiteSpace: 'normal',
+                        wordBreak: 'break-word',
+                        width: '100%',
+                        userSelect: 'none', // Prevent text selection
+                        WebkitUserSelect: 'none',
+                        MozUserSelect: 'none',
+                        msUserSelect: 'none',
+                      }}
+                    >
+                      {currentValue || ''}
+                    </Typography>
+                  </Tooltip>
+                </Box>
+              )}
+            </>
+          );
+        },
+        renderEditCell: (params: any) => {
+          const currentRow = params.api.getRow(params.id);
+          const currentValue = currentRow?.[params.field] ?? params.value;
+          const notesMaxLength = typeof params?.row?.notesMaxLength === 'number' && params.row.notesMaxLength > 0 ? params.row.notesMaxLength : 1000;
+
+          return (
+            <TextField
+              value={currentValue}
+              onChange={e => {
+                const input = e.target.value ?? '';
+                const newValue = input.length > notesMaxLength ? input.slice(0, notesMaxLength) : input;
+                // Grid-internal row update so display reflects the new value
+                params.api.updateRows([{ id: params.id, comments: newValue }]);
+                // Formik is the source of truth for dirty-state and save payload
+                formikRef.current.setFieldValue(`${params.id}.comments`, newValue, false);
+              }}
+              autoFocus
+              fullWidth
+              multiline
+              minRows={1}
+              disabled={
+                !params?.row?.hasNotesConfig ||
+                !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
+              }
+              variant='standard'
+              inputProps={{ maxLength: notesMaxLength }}
+              sx={{
                 padding: '0 !important',
                 margin: '0 !important',
-              },
-              '& .MuiInputBase-root': {
-                padding: '0 !important',
-                margin: '0 !important',
-              },
-              '& .MuiInputBase-input': {
-                padding: '0 !important',
-                textAlign: 'left',
-                lineHeight: '1.5',
-              },
-              '& textarea.MuiInputBase-input': {
-                padding: '0 !important',
-                overflow: 'auto !important',
-                resize: 'none',
-              },
-              '& .MuiInput-underline:before': {
-                borderBottom: 'none !important',
-              },
-              '& .MuiInput-underline:hover:before': {
-                borderBottom: 'none !important',
-              },
-              '& .MuiInput-underline:after': {
-                borderBottom: 'none !important',
-              },
-              '& .MuiInput-underline.Mui-focused:after': {
-                borderBottom: 'none !important',
-                transform: 'none !important',
-              },
-            }}
-          />
-        );
+                '& .MuiInput-root': {
+                  padding: '0 !important',
+                  margin: '0 !important',
+                },
+                '& .MuiInputBase-root': {
+                  padding: '0 !important',
+                  margin: '0 !important',
+                },
+                '& .MuiInputBase-input': {
+                  padding: '0 !important',
+                  textAlign: 'left',
+                  lineHeight: '1.5',
+                },
+                '& textarea.MuiInputBase-input': {
+                  padding: '0 !important',
+                  overflow: 'auto !important',
+                  resize: 'none',
+                },
+                '& .MuiInput-underline:before': {
+                  borderBottom: 'none !important',
+                },
+                '& .MuiInput-underline:hover:before': {
+                  borderBottom: 'none !important',
+                },
+                '& .MuiInput-underline:after': {
+                  borderBottom: 'none !important',
+                },
+                '& .MuiInput-underline.Mui-focused:after': {
+                  borderBottom: 'none !important',
+                  transform: 'none !important',
+                },
+              }}
+            />
+          );
+        },
       },
-    },
-  ], [loading, renderCell, renderEditCell]);
+    ],
+    [loading, renderCell, renderEditCell]
+  );
 
   // ── Top-nav breadcrumb setup + per-row avatar colour assignment ─────────────
   // Pushes the breadcrumb / fav-icon block into the global UI context so it appears

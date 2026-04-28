@@ -182,7 +182,9 @@ export class FormRule {
   ticketTypeId: string;
   ruleType: number;
   scope: string;
+  parsedScope: any;
   condition: string;
+  parsedCondition: any;
   action: string;
   targetEntityType: string;
   targetEntityId: string;
