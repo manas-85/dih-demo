@@ -119,8 +119,8 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
       {/* Avatar — switches color (and icon) with the execution mode. */}
       <Box
         sx={{
-          width: 32,
-          height: 32,
+          width: 36,
+          height: 36,
           borderRadius: '50%',
           flexShrink: 0,
           mt: 0.5,
@@ -137,15 +137,15 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           },
           '& > svg': {
             display: 'block',
-            width: 16,
-            height: 16,
+            width: 24,
+            height: 24,
           },
         }}
       >
         <FontAwesomeIcon
           icon={(isOrchestrate ? faConnectdevelop : faRobot) as IconProp}
           style={{
-            fontSize: 16,
+            fontSize: 24,
             animation: isOrchestrate ? 'spin360 5s linear infinite' : undefined,
           }}
         />

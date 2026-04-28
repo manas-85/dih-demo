@@ -184,7 +184,7 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
                 <Typography
                   variant="caption"
                   sx={{
-                                        fontSize: 12,
+                                        fontSize: 14,
                     color: theme.palette.text.secondary,
                     mt: 0.25,
                     display: 'block',
@@ -229,7 +229,7 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
             sx={{
               color: theme.palette.text.disabled,
               fontStyle: 'italic',
-              fontSize: 12,
+              fontSize: 14,
             }}
           >
             Click to select &middot; Or type a more specific name to narrow
@@ -245,7 +245,7 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
                 ml: 2,
                 borderRadius: 1.5,
                 textTransform: 'none',
-                fontSize: 12,
+                fontSize: 14,
                 fontWeight: 600,
                 minWidth: 80,
               }}
@@ -275,7 +275,7 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
           />
           <Typography
             variant="caption"
-            sx={{ color: theme.palette.success.main, fontSize: 12 }}
+            sx={{ color: theme.palette.success.main, fontSize: 14 }}
           >
             Selected: {resolvedOption.name} ({resolvedOption.code})
           </Typography>
