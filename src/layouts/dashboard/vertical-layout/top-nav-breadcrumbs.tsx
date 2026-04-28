@@ -36,6 +36,7 @@ import {
   faBookmark,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
+import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import { useSettings } from 'src/lib/hooks/use-settings';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 import { useRouter } from 'src/lib/hooks/use-router';
@@ -153,6 +154,13 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
     }
   };
 
+  // Locks every top-bar IconButton to a uniform box so glyphs of varying widths
+  // don't make the row of buttons look unevenly sized or spaced.
+  const topBarIconButtonSx = {
+    width: { xs: 36, lg: 40 },
+    height: { xs: 36, lg: 40 },
+  } as const;
+
   return (
     <Box
       component='header'
@@ -217,7 +225,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
           </Stack>
         )}
         {lgUp && <Stack gap={2}>{navComponent}</Stack>}
-        <Stack alignItems='center' direction='row' spacing={{ xs: 1.5, lg: 2 }} flex={1} justifyContent='flex-end'>
+        <Stack alignItems='center' direction='row' spacing={1.5} flex={1} justifyContent='flex-end'>
           {(!isAipage || uiMode?.toLowerCase() === 'ai') && (
             <>
               {isAugmentAi && (
@@ -226,6 +234,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
                     onClick={() => {
                       useAugmentAiStore.getState().setBookmarkDialogOpen(true);
                     }}
+                    sx={topBarIconButtonSx}
                   >
                     <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
                       <FontAwesomeIcon icon={faBookmark} />
@@ -327,11 +336,42 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
                   />
                 </Tooltip>
               )}
+              {!(uiMode?.toLowerCase() === 'ai') && (
+                <Tooltip title='Configure ticket types with Orchestrator'>
+                  <IconButton
+                    onClick={() => router.push('/dashboard/ticket-types/ai-wizard')}
+                    sx={topBarIconButtonSx}
+                  >
+                    {/* Inline SVG so we can fill the glyph with a linear gradient — FontAwesome
+                        glyphs don't accept CSS gradients on `color`. */}
+                    <SvgIcon
+                      viewBox={`0 0 ${faConnectdevelop.icon[0]} ${faConnectdevelop.icon[1]}`}
+                      sx={{
+                        fontSize: { xs: 20, lg: 24 },
+                        animation: 'topbar-orchestrator-spin 6s linear infinite',
+                        '@keyframes topbar-orchestrator-spin': {
+                          from: { transform: 'rotate(0deg)' },
+                          to: { transform: 'rotate(360deg)' },
+                        },
+                      }}
+                    >
+                      <defs>
+                        <linearGradient id='topbar-orchestrator-grad' x1='0%' y1='0%' x2='100%' y2='100%'>
+                          <stop offset='0%' stopColor={theme.palette.primary.main} />
+                          <stop offset='50%' stopColor='#a855f7' />
+                          <stop offset='100%' stopColor='#ec4899' />
+                        </linearGradient>
+                      </defs>
+                      <path d={faConnectdevelop.icon[4] as string} fill='url(#topbar-orchestrator-grad)' />
+                    </SvgIcon>
+                  </IconButton>
+                </Tooltip>
+              )}
             </>
           )}
           {isAipage && (
             <Tooltip title='Home'>
-              <IconButton onClick={() => router.push('/dashboard')}>
+              <IconButton onClick={() => router.push('/dashboard')} sx={topBarIconButtonSx}>
                 <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
                   <FontAwesomeIcon icon={faHouse} />
                 </SvgIcon>
@@ -339,7 +379,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
             </Tooltip>
           )}
           <Tooltip title='Settings'>
-            <IconButton onClick={settings.handleDrawerOpen}>
+            <IconButton onClick={settings.handleDrawerOpen} sx={topBarIconButtonSx}>
               <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
                 <FontAwesomeIcon icon={faSlidersSimple} />
               </SvgIcon>
@@ -349,7 +389,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
           {!isAipage && (
             <>
               <Tooltip title='Information'>
-                <IconButton>
+                <IconButton sx={topBarIconButtonSx}>
                   <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
                     <FontAwesomeIcon icon={faCircleInfo} />
                   </SvgIcon>

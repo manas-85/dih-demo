@@ -1,7 +1,7 @@
 import { styled } from '@mui/material/styles';
 
 const MarkdownBody = styled('div')(({ theme }) => ({
-  fontSize: 14,
+  fontSize: 16,
   lineHeight: 1.7,
   color: 'inherit',
   wordBreak: 'break-word',
@@ -12,7 +12,7 @@ const MarkdownBody = styled('div')(({ theme }) => ({
   '& li': { marginBottom: 2 },
   '& code': {
     fontFamily: "Inconsolata, Monaco, Consolas, 'Courier New', Courier, monospace",
-    fontSize: 12,
+    fontSize: 16,
     background: theme.palette.action.hover,
     borderRadius: 3,
     padding: '1px 4px',
@@ -33,7 +33,7 @@ const MarkdownBody = styled('div')(({ theme }) => ({
     overflowX: 'auto',
     borderCollapse: 'collapse',
     marginBottom: 8,
-    fontSize: 13,
+    fontSize: 16,
   },
   '& th, & td': {
     border: `1px solid ${theme.palette.divider}`,

@@ -228,16 +228,16 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: `2px solid ${theme.palette.divider}`, py: 1 }}>
+                <TableCell sx={{ fontWeight: 700, fontSize: 14, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: `2px solid ${theme.palette.divider}`, py: 1 }}>
                   Field
                 </TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: `2px solid ${theme.palette.divider}`, py: 1 }}>
+                <TableCell sx={{ fontWeight: 700, fontSize: 14, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: `2px solid ${theme.palette.divider}`, py: 1 }}>
                   Type
                 </TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: `2px solid ${theme.palette.divider}`, py: 1 }}>
+                <TableCell sx={{ fontWeight: 700, fontSize: 14, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: `2px solid ${theme.palette.divider}`, py: 1 }}>
                   Required
                 </TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: `2px solid ${theme.palette.divider}`, py: 1 }}>
+                <TableCell sx={{ fontWeight: 700, fontSize: 14, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: `2px solid ${theme.palette.divider}`, py: 1 }}>
                   Options
                 </TableCell>
               </TableRow>
@@ -294,7 +294,7 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
       {/* Footer */}
       {!loading && !error && fields.length > 0 && (
         <Box sx={{ px: 2, py: 1, borderTop: `1px solid ${theme.palette.divider}` }}>
-          <Typography sx={{ fontSize: 12, color: 'text.disabled' }}>
+          <Typography sx={{ fontSize: 14, color: 'text.disabled' }}>
             {fields.length} fields — {fields.filter((f) => f.required).length} required
           </Typography>
         </Box>

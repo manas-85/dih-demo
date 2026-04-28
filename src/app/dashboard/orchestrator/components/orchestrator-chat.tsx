@@ -70,7 +70,7 @@ const InitialActionsBar = React.memo<InitialActionsBarProps>(
             disabled={disabled}
             onClick={() => onAction(action)}
             sx={{
-              fontSize: 12,
+              fontSize: 14,
               fontWeight: 600,
               textTransform: 'none',
               borderRadius: 1.5,
@@ -704,7 +704,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                     textAlign: 'center',
                   }}
                 >
-                  <Typography variant="caption" sx={{ fontSize: 12, color: 'error.main', fontWeight: 600 }}>
+                  <Typography variant="caption" sx={{ fontSize: 14, color: 'error.main', fontWeight: 600 }}>
                     Rate limit exceeded — retry in {rateLimitRetryAfter}s
                   </Typography>
                 </Box>
@@ -723,7 +723,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                     textAlign: 'center',
                   }}
                 >
-                  <Typography variant="caption" sx={{ fontSize: 12, color: 'warning.main', fontWeight: 600 }}>
+                  <Typography variant="caption" sx={{ fontSize: 14, color: 'warning.main', fontWeight: 600 }}>
                     This conversation is active in another session
                   </Typography>
                 </Box>

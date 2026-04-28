@@ -61,7 +61,7 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({
             color: allDone ? theme.palette.success.main : theme.palette.text.secondary,
           }}
         />
-        <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'text.secondary' }}>
+        <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.secondary' }}>
           {toolResults.length} tool result{toolResults.length !== 1 ? 's' : ''}
         </Typography>
       </Stack>
