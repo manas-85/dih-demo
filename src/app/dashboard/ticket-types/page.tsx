@@ -772,17 +772,16 @@ const Page = () => {
             sx={{
               mx: 2,
               mt: 2,
-              mb: -0.5,
               p: 1.5,
               borderRadius: '16px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.08)} 0%, ${alpha('#a855f7', 0.06)} 50%, ${alpha('#ec4899', 0.04)} 100%)`,
-              border: `1px solid ${alpha(theme.palette.primary.main, 0.15)}`,
+              background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.1)} 0%, ${alpha('#a855f7', 0.06)} 50%, ${alpha('#ec4899', 0.04)} 100%)`,
+              border: `1px solid ${alpha(theme.palette.primary.main, 0.5)}`,
               transition: 'all 0.3s ease',
               '&:hover': {
-                border: `1px solid ${alpha(theme.palette.primary.main, 0.3)}`,
+                border: `1px solid ${alpha(theme.palette.primary.main, 1)}`,
                 boxShadow: `0 4px 20px ${alpha(theme.palette.primary.main, 0.1)}`,
               },
             }}
@@ -790,8 +789,8 @@ const Page = () => {
             <Stack direction="row" alignItems="center" gap={1.5}>
               <Box
                 sx={{
-                  width: 36,
-                  height: 36,
+                  width: 44,
+                  height: 44,
                   borderRadius: '10px',
                   background: `linear-gradient(135deg, ${theme.palette.primary.main}, #a855f7)`,
                   display: 'flex',
@@ -803,7 +802,7 @@ const Page = () => {
                 <FontAwesomeIcon
                   icon={faConnectdevelop as IconProp}
                   spin
-                  style={{ fontSize: 22, color: '#fff', animationDuration: '4s' }}
+                  style={{ fontSize: 26, color: '#fff', animationDuration: '6s' }}
                 />
               </Box>
               <Box>
@@ -825,8 +824,8 @@ const Page = () => {
                     }}
                   /> */}
                 </Stack>
-                <Typography sx={{ fontSize: 14, color: 'text.secondary', lineHeight: 1.4 }}>
-                  Natural-language input. Production-ready output.
+                <Typography sx={{ fontSize: 15, color: 'text.secondary', lineHeight: 1.4 }}>
+                  Describe your process in plain language
                 </Typography>
               </Box>
             </Stack>
@@ -839,7 +838,7 @@ const Page = () => {
                   <FontAwesomeIcon
                     icon={faConnectdevelop as IconProp}
                     spin
-                    style={{ fontSize: 18, color: '#fff', animationDuration: '4s' }}
+                    style={{ fontSize: 20, color: '#fff', animationDuration: '6s' }}
                   />
                 }
                 onClick={() => router.push('/dashboard/ticket-types/ai-wizard')}
@@ -849,7 +848,7 @@ const Page = () => {
                   textTransform: 'none',
                   borderRadius: 2,
                   px: 2.5,
-                  py: 0.75,
+                  py: 1,
                   background: `linear-gradient(135deg, ${theme.palette.primary.main}, #a855f7)`,
                   whiteSpace: 'nowrap',
                   '&:hover': {
@@ -877,13 +876,13 @@ const Page = () => {
         <Card
           sx={{
             mt: 2,
-            minHeight: orchestratorBannerDismissed ? 'calc(100vh - 134px)' : 'calc(100vh - 214px)',
+            minHeight: orchestratorBannerDismissed ? 'calc(100vh - 134px)' : 'calc(100vh - 220px)',
             position: 'relative',
             marginLeft: 2,
             marginRight: 2,
           }}
         >
-          <div style={{ height: orchestratorBannerDismissed ? 'calc(100vh - 118px)' : 'calc(100vh - 198px)' }}>
+          <div style={{ height: orchestratorBannerDismissed ? 'calc(100vh - 118px)' : 'calc(100vh - 204px)' }}>
             <StyledDataGrid
               apiRef={apiRef}
               rows={rows}
@@ -945,12 +944,15 @@ const Page = () => {
                   setColumnsButtonEl,
                   setFilterActive,
                   loadingState: loading || isLoading,
-                  showCustomMenuButton: true,
-                  customMenuButtonProps: {
+                  showCustomGroupButton: true,
+                  customGroupButtonProps: {
                     buttonText: 'Create',
                     startIcon: faPlus,
-                    menuIconSizeLG: 20,
                     buttonVariant: 'contained',
+                    onButtonClick: () => {
+                      setTypeNameError('');
+                      setCreateDrawer(true);
+                    },
                     menuItems: [
                       {
                         icon: faPlus,
@@ -958,12 +960,16 @@ const Page = () => {
                         onClick: () => {
                           setTypeNameError('');
                           setCreateDrawer(true);
+                          handleClose();
                         },
                       },
                       {
                         icon: faConnectdevelop,
                         title: 'Create with Orchestrator',
-                        onClick: () => router.push('/dashboard/ticket-types/ai-wizard'),
+                        onClick: () => {
+                          router.push('/dashboard/ticket-types/ai-wizard');
+                          handleClose();
+                        },
                       },
                     ],
                   },

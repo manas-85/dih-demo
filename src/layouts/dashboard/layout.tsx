@@ -12,6 +12,7 @@ import {useUI} from 'src/lib/hooks/use-ui';
 import {Roles} from 'src/providers/auth/jwt/auth-context';
 import {useAuth} from 'src/lib/hooks/use-auth';
 import {useAuthStore} from "@/stores/auth-store";
+import {OrchestratorFab} from 'src/components/orchestrator-fab/orchestrator-fab';
 
 
 interface LayoutProps {
@@ -41,20 +42,26 @@ export const Layout: FC<LayoutProps> = withAuthGuard((props) => {
 
     if (settings.layout === 'horizontal') {
         return (
-            <HorizontalLayout
-                sections={sections}
-                navColor={settings.navColor}
-                {...props}
-            />
+            <>
+                <HorizontalLayout
+                    sections={sections}
+                    navColor={settings.navColor}
+                    {...props}
+                />
+                <OrchestratorFab />
+            </>
         );
     }
 
     return (
-        <VerticalLayout
-            userSystemAdmin={userSystemAdmin}
-            sections={(changeMenu) ? sectionsAdmin : isManager ? sectionsManager : sections}
-            navColor={settings.navColor}
-            {...props}
-        />
+        <>
+            <VerticalLayout
+                userSystemAdmin={userSystemAdmin}
+                sections={(changeMenu) ? sectionsAdmin : isManager ? sectionsManager : sections}
+                navColor={settings.navColor}
+                {...props}
+            />
+            <OrchestratorFab />
+        </>
     );
 });
