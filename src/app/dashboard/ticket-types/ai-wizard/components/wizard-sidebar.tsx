@@ -81,7 +81,7 @@ const WizardSidebar: React.FC<WizardSidebarProps> = ({
           px: 2.5,
           pt: 2.5,
           pb: 1,
-          fontSize: 11,
+          fontSize: 14,
           fontWeight: 600,
           color: 'text.secondary',
           letterSpacing: 0.8,
@@ -194,11 +194,11 @@ const WizardSidebar: React.FC<WizardSidebarProps> = ({
           justifyContent="space-between"
           alignItems="center"
         >
-          <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+          <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
             Progress
           </Typography>
           <Typography
-            sx={{ fontSize: 12, color: 'text.secondary', fontWeight: 600 }}
+            sx={{ fontSize: 14, color: 'text.secondary', fontWeight: 600 }}
           >
             {progressPct}%
           </Typography>
