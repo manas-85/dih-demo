@@ -19,11 +19,17 @@ import type { TableColumn } from '../types/orchestrator';
 interface DataTableCardProps {
   title: string;
   columns: TableColumn[];
-  rows: Record<string, string | number>[];
+  rows: Record<string, string | number | boolean | null | undefined>[];
   /** If set and greater than rows.length, shows a "Show all (N)" button when onShowAll is provided. */
   totalCount?: number | null;
   onShowAll?: () => void;
 }
+
+const formatCellValue = (value: unknown): string => {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  return String(value);
+};
 
 const DataTableCard: React.FC<DataTableCardProps> = ({
   title,
@@ -106,7 +112,7 @@ const DataTableCard: React.FC<DataTableCardProps> = ({
                       borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
                     }}
                   >
-                    {row[col.key] ?? '—'}
+                    {formatCellValue(row[col.key])}
                   </TableCell>
                 ))}
               </TableRow>
