@@ -12,7 +12,9 @@ import {useUI} from 'src/lib/hooks/use-ui';
 import {Roles} from 'src/providers/auth/jwt/auth-context';
 import {useAuth} from 'src/lib/hooks/use-auth';
 import {useAuthStore} from "@/stores/auth-store";
-import {OrchestratorFab} from 'src/components/orchestrator-fab/orchestrator-fab';
+// OrchestratorFab is hidden globally for now. Re-enable by uncommenting the
+// import and the two <OrchestratorFab /> mounts below.
+// import {OrchestratorFab} from 'src/components/orchestrator-fab/orchestrator-fab';
 
 
 interface LayoutProps {
@@ -42,26 +44,20 @@ export const Layout: FC<LayoutProps> = withAuthGuard((props) => {
 
     if (settings.layout === 'horizontal') {
         return (
-            <>
-                <HorizontalLayout
-                    sections={sections}
-                    navColor={settings.navColor}
-                    {...props}
-                />
-                <OrchestratorFab />
-            </>
+            <HorizontalLayout
+                sections={sections}
+                navColor={settings.navColor}
+                {...props}
+            />
         );
     }
 
     return (
-        <>
-            <VerticalLayout
-                userSystemAdmin={userSystemAdmin}
-                sections={(changeMenu) ? sectionsAdmin : isManager ? sectionsManager : sections}
-                navColor={settings.navColor}
-                {...props}
-            />
-            <OrchestratorFab />
-        </>
+        <VerticalLayout
+            userSystemAdmin={userSystemAdmin}
+            sections={(changeMenu) ? sectionsAdmin : isManager ? sectionsManager : sections}
+            navColor={settings.navColor}
+            {...props}
+        />
     );
 });
