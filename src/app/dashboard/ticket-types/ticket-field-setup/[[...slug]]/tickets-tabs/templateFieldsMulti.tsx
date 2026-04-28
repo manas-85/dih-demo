@@ -1288,14 +1288,17 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
     setIsConditionsDirty(dirty);
   }, []);
 
-  const handleTabSwitch = useCallback((newTab: 'configuration' | 'permission' | 'conditions' | 'dropdown-dependencies') => {
-    // If leaving Conditions tab, use ref to check dirty and show dialog
-    if (activeTab === 'conditions' && newTab !== 'conditions') {
-      const wasDirty = !conditionsRef.current?.confirmIfDirty(() => setActiveTab(newTab));
-      if (wasDirty) return;
-    }
-    setActiveTab(newTab);
-  }, [activeTab]);
+  const handleTabSwitch = useCallback(
+    (newTab: 'configuration' | 'permission' | 'conditions' | 'dropdown-dependencies') => {
+      // If leaving Conditions tab, use ref to check dirty and show dialog
+      if (activeTab === 'conditions' && newTab !== 'conditions') {
+        const wasDirty = !conditionsRef.current?.confirmIfDirty(() => setActiveTab(newTab));
+        if (wasDirty) return;
+      }
+      setActiveTab(newTab);
+    },
+    [activeTab]
+  );
 
   const handleConfirmDiscardConditions = useCallback(() => {
     setShowConditionsDiscardDialog(false);
@@ -3222,7 +3225,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                 >
                   <Tabs value={activeTab} onChange={handleTabChange}>
                     <Tab label='Configuration' value='configuration' />
-                    <Tab label='Permission' value='permission' />
+                    <Tab label='Permissions' value='permission' />
                     <Tab label='Conditions' value='conditions' />
                     <Tab label='Dependencies' value='dropdown-dependencies' />
                   </Tabs>
@@ -3688,7 +3691,15 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                   </Scrollbar>
                 )}
                 {activeTab === 'permission' && <TicketRulesSectionControl ticketTypeId={ticketTypeId} />}
-                {activeTab === 'conditions' && <Conditions ref={conditionsRef} ticketTypeId={ticketTypeId} selectedFormId={selectedFormConfiguration?.id} formFieldsFromParent={conditionsFormFields} onDirtyChange={handleConditionsDirtyChange} />}
+                {activeTab === 'conditions' && (
+                  <Conditions
+                    ref={conditionsRef}
+                    ticketTypeId={ticketTypeId}
+                    selectedFormId={selectedFormConfiguration?.id}
+                    formFieldsFromParent={conditionsFormFields}
+                    onDirtyChange={handleConditionsDirtyChange}
+                  />
+                )}
                 {activeTab === 'dropdown-dependencies' && <DropdownDependencies ticketTypeId={ticketTypeId} />}
               </>
             )}

@@ -22,6 +22,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
+import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { Scrollbar } from '@/components/scrollbar';
 import BannerComponent from '@/components/bannercomponent/banner-component';
@@ -50,17 +51,14 @@ const fieldValueOptions: Record<string, string[]> = {
 const dependencyHelpContent = (
   <>
     <Typography variant='h6' sx={{ mb: 1 }}>
-      How to configure a condition?
+      How to configure a dependency?
     </Typography>
     <Typography component='ul' variant='body2' color='text.secondary' sx={{ pl: 2.5, m: 0 }}>
-      <li>Click the '+' button to add conditions</li>
-      <li>
-        Begin by selecting the desired field where you wish to apply conditional logic. The show/hide functionality will be tied to the choices made for this
-        field
-      </li>
-      <li>Determine the state of the selected field that will govern the activation of the hide/show functionality</li>
-      <li>Define the specific value of the input to which this conditional functionality will be applied</li>
-      <li>After defining your selection criteria, the form will dynamically show or hide fields in response to the set input conditions</li>
+      <li>Click the '+ Add Dependency' button to start a new dependency</li>
+      <li>Choose the Source field — this is the dropdown the user will pick from first</li>
+      <li>Choose the Dependent field — this is the dropdown that will update based on the source</li>
+      <li>Click Map Value to define which dependent options should appear for each source value</li>
+      <li>Once saved, the dependent field will automatically show only the matching options when the user makes a selection in the source field</li>
     </Typography>
   </>
 );
@@ -272,13 +270,11 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
                                     size='small'
                                     sx={{
                                       color: hasMappedDependents ? 'primary.main' : 'text.disabled',
-                                      bgcolor: 'action.hover',
-                                      '&:hover': { bgcolor: 'action.selected' },
-                                      transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)',
+                                      transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
                                       transition: 'transform 0.2s ease',
                                     }}
                                   >
-                                    <FontAwesomeIcon icon={faChevronRight} fontSize='small' />
+                                    <ExpandMoreRoundedIcon />
                                   </IconButton>
 
                                   <TextField
@@ -407,11 +403,10 @@ export const DropdownDependencies = ({ ticketTypeId }: DropdownDependenciesProps
               customIcon={<FontAwesomeIcon icon={faInfoCircle} />}
               customIconColor='info.main'
               bannerBorderColor='info.main'
-              bannerText='Values from the source dropdown are listed in the left column and values from the dependent dropdown are listed in the right column. Select the
-              source value from the left column and the corresponding value(s) to map in the right column.'
+              bannerText='Define mappings by selecting a source value on the left and assigning the relevant dependent values on the right.'
             />
 
-            <Scrollbar sx={{ height: 'calc(100vh - 296px)' }}>
+            <Scrollbar sx={{ height: 'calc(100vh - 270px)' }}>
               <Card variant='outlined' sx={{ borderColor: 'divider' }}>
                 <Stack direction='row' divider={<Divider orientation='vertical' flexItem />}>
                   <Box sx={{ width: '50%', minWidth: 260 }}>
