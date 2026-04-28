@@ -77,7 +77,7 @@ const DataTableCard: React.FC<DataTableCardProps> = ({
                   key={col.key}
                   sx={{
                     fontWeight: 700,
-                    fontSize: 12,
+                    fontSize: 14,
                     color: theme.palette.text.secondary,
                     textTransform: 'uppercase',
                     letterSpacing: 0.5,

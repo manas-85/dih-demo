@@ -31,8 +31,8 @@ import type { ExecutionMode } from '../types/orchestrator';
 
 export interface Suggestion {
   label: string;
-  icon: IconDefinition;
-  color: string;
+  icon?: IconDefinition;
+  color?: string;
   query: string;
   /** Optional discriminator forwarded to onSubmit so the host can react
    *  differently to specific chips (e.g. wizard create/edit entry points). */
@@ -253,7 +253,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="How can i help you today?"
+          placeholder="Describe your workflow"
           multiline
           maxRows={6}
           sx={{
@@ -322,9 +322,8 @@ const LandingHero: React.FC<LandingHeroProps> = ({
                     ? alpha(modePalette.main, 0.15)
                     : 'transparent',
                   color: modePalette.main,
-                  border: `1px solid ${
-                    showModeLabel ? alpha(modePalette.main, 0.35) : 'transparent'
-                  }`,
+                  border: `1px solid ${showModeLabel ? alpha(modePalette.main, 0.35) : 'transparent'
+                    }`,
                   overflow: 'hidden',
                   transition:
                     'background 0.2s ease, border-color 0.2s ease, padding 0.25s ease, max-width 0.25s ease',
@@ -354,10 +353,10 @@ const LandingHero: React.FC<LandingHeroProps> = ({
                   '&:hover': executionModeLocked
                     ? undefined
                     : {
-                        background: showModeLabel
-                          ? alpha(modePalette.main, 0.22)
-                          : alpha(modePalette.main, 0.1),
-                      },
+                      background: showModeLabel
+                        ? alpha(modePalette.main, 0.22)
+                        : alpha(modePalette.main, 0.1),
+                    },
                 }}
               />
             </Tooltip>
@@ -412,18 +411,18 @@ const LandingHero: React.FC<LandingHeroProps> = ({
             sx={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 1,
-              px: 1.75,
-              py: 0.9,
-              borderRadius: 6,
+              gap: 0.25,
+              px: 1,
+              py: 1,
+              borderRadius: 2,
               border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
               background: theme.palette.background.paper,
               cursor: 'pointer',
               transition: 'all 0.15s ease',
               '&:hover': {
-                borderColor: s.color,
-                background: alpha(s.color, 0.06),
-                boxShadow: `0 2px 8px ${alpha(s.color, 0.10)}`,
+                // borderColor: s.color,
+                background: alpha(theme.palette.text.secondary, 0.2),
+                boxShadow: `0 2px 8px ${alpha(theme.palette.text.secondary, 0.10)}`,
               },
             }}
           >
@@ -432,18 +431,18 @@ const LandingHero: React.FC<LandingHeroProps> = ({
                 width: 24,
                 height: 24,
                 borderRadius: 1.5,
-                background: alpha(s.color, 0.12),
+                // background: alpha(s.color, 0.12),
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
               }}
             >
-              <FontAwesomeIcon icon={s.icon} style={{ fontSize: 12, color: s.color }} />
+              <FontAwesomeIcon icon={s.icon} style={{ fontSize: 14, color: theme.palette.text.secondary }} />
             </Box>
             <Typography
               variant="body2"
-              sx={{ fontSize: 13, fontWeight: 500, color: theme.palette.text.primary, whiteSpace: 'nowrap' }}
+              sx={{ fontSize: 14, fontWeight: 500, color: theme.palette.text.secondary, whiteSpace: 'nowrap' }}
             >
               {s.label}
             </Typography>

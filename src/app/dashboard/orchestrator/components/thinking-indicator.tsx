@@ -28,6 +28,8 @@ interface ThinkingIndicatorProps {
   isLive?: boolean;
   /** Drives the spinner color — pink for orchestrate, blue for copilot. */
   executionMode?: ExecutionMode;
+  /** Extra content rendered inside the collapsible area, after the thinking text. */
+  children?: React.ReactNode;
 }
 
 const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
@@ -35,6 +37,7 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
   theme,
   isLive,
   executionMode,
+  children,
 }) => {
   const [expanded, setExpanded] = useState(false);
   const isKnownStatus = KNOWN_STATUSES.includes(content);
@@ -137,12 +140,13 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
               overflow: 'auto',
               background: alpha(theme.palette.text.primary, 0.04),
             },
-            '& code': { fontSize: 13 },
+            '& code': { fontSize: 14 },
             '& ul, & ol': { m: 0, pl: 2.5 },
           }}
         >
           <Markdown>{content}</Markdown>
         </Box>
+        {children}
       </Collapse>
     </Box>
   );
