@@ -95,8 +95,10 @@ import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { formConfigurationsApi } from '@/app/api/ticket-types/forms';
 import { uuidv7 } from 'uuidv7';
 import { boxShadow } from 'html2canvas/dist/types/css/property-descriptors/box-shadow';
-import { Conditions } from './Conditions';
+import { Conditions, type ConditionsRef } from './Conditions';
 import { DropdownDependencies } from './DropdownDependencies';
+import { TicketRulesSectionControl } from './TicketRulesSectionControl';
+import type { RuleFormField } from '@/app/api/ticket-types/access-control';
 
 // Mapping from form dropdown values to DataTypeEnum
 const getDataTypeId = (dropdownSource: string): number => {
@@ -1272,7 +1274,43 @@ interface TemplateFieldsMultiProps {
 export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, ticketTypeId, onSaveSuccess }: TemplateFieldsMultiProps) => {
   const theme = useTheme();
   const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
-  const [activeTab, setActiveTab] = useState<'configuration' | 'conditions' | 'dropdown-dependencies'>('configuration');
+  const [activeTab, setActiveTab] = useState<'configuration' | 'permission' | 'conditions' | 'dropdown-dependencies'>('configuration');
+
+  // Ref for Conditions component to check dirty state from parent
+  const conditionsRef = useRef<ConditionsRef>(null);
+
+  // Track dirty state for Conditions tab
+  const [isConditionsDirty, setIsConditionsDirty] = useState(false);
+  const [showConditionsDiscardDialog, setShowConditionsDiscardDialog] = useState(false);
+  const [pendingTabSwitch, setPendingTabSwitch] = useState<'configuration' | 'permission' | 'conditions' | 'dropdown-dependencies' | null>(null);
+
+  const handleConditionsDirtyChange = useCallback((dirty: boolean) => {
+    setIsConditionsDirty(dirty);
+  }, []);
+
+  const handleTabSwitch = useCallback((newTab: 'configuration' | 'permission' | 'conditions' | 'dropdown-dependencies') => {
+    // If leaving Conditions tab, use ref to check dirty and show dialog
+    if (activeTab === 'conditions' && newTab !== 'conditions') {
+      const wasDirty = !conditionsRef.current?.confirmIfDirty(() => setActiveTab(newTab));
+      if (wasDirty) return;
+    }
+    setActiveTab(newTab);
+  }, [activeTab]);
+
+  const handleConfirmDiscardConditions = useCallback(() => {
+    setShowConditionsDiscardDialog(false);
+    setIsConditionsDirty(false);
+    conditionsRef.current?.discardChanges();
+    if (pendingTabSwitch) {
+      setActiveTab(pendingTabSwitch);
+      setPendingTabSwitch(null);
+    }
+  }, [pendingTabSwitch]);
+
+  const handleCancelDiscardConditions = useCallback(() => {
+    setShowConditionsDiscardDialog(false);
+    setPendingTabSwitch(null);
+  }, []);
 
   // Local state to track all form configurations (prop + newly created ones)
   const [allFormConfigurations, setAllFormConfigurations] = useState<FormConfiguration[]>(formConfigurations || []);
@@ -1407,8 +1445,36 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
   const [isUnsavedChangesDialogOpen, setIsUnsavedChangesDialogOpen] = useState<boolean>(false);
   const [pendingChipChange, setPendingChipChange] = useState<ChipView | null>(null);
 
-  const handleTabChange = (_event: React.SyntheticEvent, newValue: 'configuration' | 'conditions' | 'dropdown-dependencies') => {
-    setActiveTab(newValue);
+  // Transform selectedFormConfiguration fields to RuleFormField format for Conditions tab
+  const conditionsFormFields = useMemo<RuleFormField[]>(() => {
+    if (!selectedFormConfiguration) return [];
+    const fields: RuleFormField[] = [];
+    for (const section of selectedFormConfiguration.sections || []) {
+      if (section.isDeleted) continue;
+      for (const field of section.fields || []) {
+        if (field.isDeleted) continue;
+        const inputConfig = field.inputConfigs?.[0];
+        fields.push({
+          id: field.id,
+          formId: selectedFormConfiguration.id,
+          formName: selectedFormConfiguration.formName,
+          sectionId: section.id,
+          sectionName: section.displayName || section.sectionName,
+          fieldName: field.fieldName,
+          displayName: field.displayName || field.fieldName,
+          inputTypeGroup: inputConfig?.inputTypeGroup || 'VALUE',
+          dataTypeId: inputConfig?.dataTypeId ?? null,
+          dataTypeName: inputConfig?.dataType?.typeName ?? null,
+          requirementLevel: inputConfig?.requirementLevel || 'OPTIONAL',
+          sortOrder: field.sortOrder,
+        });
+      }
+    }
+    return fields;
+  }, [selectedFormConfiguration]);
+
+  const handleTabChange = (_event: React.SyntheticEvent, newValue: 'configuration' | 'permission' | 'conditions' | 'dropdown-dependencies') => {
+    handleTabSwitch(newValue);
   };
 
   // Check sections length on mount and when sections change
@@ -3156,6 +3222,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                 >
                   <Tabs value={activeTab} onChange={handleTabChange}>
                     <Tab label='Configuration' value='configuration' />
+                    <Tab label='Permission' value='permission' />
                     <Tab label='Conditions' value='conditions' />
                     <Tab label='Dependencies' value='dropdown-dependencies' />
                   </Tabs>
@@ -3620,7 +3687,8 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                     </Card>
                   </Scrollbar>
                 )}
-                {activeTab === 'conditions' && <Conditions ticketTypeId={ticketTypeId} />}
+                {activeTab === 'permission' && <TicketRulesSectionControl ticketTypeId={ticketTypeId} />}
+                {activeTab === 'conditions' && <Conditions ref={conditionsRef} ticketTypeId={ticketTypeId} selectedFormId={selectedFormConfiguration?.id} formFieldsFromParent={conditionsFormFields} onDirtyChange={handleConditionsDirtyChange} />}
                 {activeTab === 'dropdown-dependencies' && <DropdownDependencies ticketTypeId={ticketTypeId} />}
               </>
             )}
@@ -3880,6 +3948,29 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
           handleSaveAndSwitch();
         }}
       />
+
+      {/* Conditions Tab Unsaved Changes Dialog */}
+      <Dialog
+        open={showConditionsDiscardDialog}
+        onClose={handleCancelDiscardConditions}
+        aria-labelledby='conditions-discard-dialog-title'
+        aria-describedby='conditions-discard-dialog-description'
+      >
+        <DialogTitle id='conditions-discard-dialog-title'>Unsaved Changes</DialogTitle>
+        <DialogContent>
+          <DialogContentText id='conditions-discard-dialog-description'>
+            You have unsaved changes in Conditions. Are you sure you want to leave? Your changes will be lost.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCancelDiscardConditions} color='primary'>
+            Cancel
+          </Button>
+          <Button onClick={handleConfirmDiscardConditions} color='error' variant='contained'>
+            Discard
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 };
