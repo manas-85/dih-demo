@@ -120,7 +120,7 @@ const ThinkingIndicator: React.FC<{
           <Typography
             variant="body2"
             sx={{
-              fontSize: 12,
+              fontSize: 14,
               color: 'text.secondary',
               whiteSpace: 'pre-wrap',
               lineHeight: 1.6,
@@ -237,7 +237,7 @@ const FieldChipsAccordion: React.FC<{
           {availableFields.length > 0 && (
             <>
               <Typography
-                sx={{ mt: 1.5, fontSize: 12, color: 'text.secondary', fontWeight: 500 }}
+                sx={{ mt: 1.5, fontSize: 14, color: 'text.secondary', fontWeight: 500 }}
               >
                 Available but not selected:
               </Typography>
@@ -305,7 +305,7 @@ const ToolCallRow: React.FC<{
         color: theme.palette.primary.main,
       }}
     />
-    <Typography sx={{ fontSize: 13, color: 'text.secondary', fontStyle: 'italic', flex: 1 }}>
+    <Typography sx={{ fontSize: 14, color: 'text.secondary', fontStyle: 'italic', flex: 1 }}>
       {text}
     </Typography>
   </Box>
@@ -346,7 +346,7 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme, onAct
                 disabled={msg.actionsDisabled}
                 onClick={() => onActionChoice?.(action.value, action.label)}
                 sx={{
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: 600,
                   textTransform: 'none',
                   borderRadius: 1.5,
@@ -471,7 +471,7 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme, onAct
                       disabled={msg.actionsDisabled}
                       onClick={() => onActionChoice?.(action.value, action.label)}
                       sx={{
-                        fontSize: 12,
+                        fontSize: 14,
                         fontWeight: 600,
                         textTransform: 'none',
                         borderRadius: 1.5,
@@ -608,7 +608,7 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme, onAct
                   disabled={msg.actionsDisabled}
                   onClick={() => onActionChoice?.(action.value, action.label)}
                   sx={{
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: 600,
                     textTransform: 'none',
                     borderRadius: 1.5,
@@ -625,10 +625,10 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme, onAct
             </Box>
           ) : !msg.confirmed ? (
             <Box sx={{ px: 2, pb: 1.25, display: 'flex', gap: 1 }}>
-              <Button size="small" variant="contained" disableElevation sx={{ fontSize: 12, fontWeight: 600, textTransform: 'none', borderRadius: 1.5, px: 2 }}>
+              <Button size="small" variant="contained" disableElevation sx={{ fontSize: 14, fontWeight: 600, textTransform: 'none', borderRadius: 1.5, px: 2 }}>
                 Confirm
               </Button>
-              <Button size="small" variant="outlined" sx={{ fontSize: 12, fontWeight: 600, textTransform: 'none', borderRadius: 1.5, px: 2, borderColor: theme.palette.divider, color: theme.palette.text.secondary }}>
+              <Button size="small" variant="outlined" sx={{ fontSize: 14, fontWeight: 600, textTransform: 'none', borderRadius: 1.5, px: 2, borderColor: theme.palette.divider, color: theme.palette.text.secondary }}>
                 Decline
               </Button>
             </Box>

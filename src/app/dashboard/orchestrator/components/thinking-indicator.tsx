@@ -137,7 +137,7 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
               overflow: 'auto',
               background: alpha(theme.palette.text.primary, 0.04),
             },
-            '& code': { fontSize: 13 },
+            '& code': { fontSize: 14 },
             '& ul, & ol': { m: 0, pl: 2.5 },
           }}
         >

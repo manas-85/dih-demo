@@ -279,8 +279,8 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
               >
                 <Typography
                   sx={{
-                    fontSize: 14,
-                    fontWeight: isActive ? 600 : isDone ? 500 : 400,
+                    fontSize: 16,
+                    fontWeight: isActive ? 600 : isDone ? 600 : 500,
                     lineHeight: '14px',
                     transition: 'color 0.3s ease',
                     ...(isSkipped
@@ -414,7 +414,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                       <Box sx={{ flex: 1, minWidth: 0, py: 0.4 }}>
                         <Typography
                           sx={{
-                            fontSize: 12,
+                            fontSize: 16,
                             lineHeight: 1.4,
                             fontWeight: itemFailed || itemActive ? 500 : 400,
                             color: itemFailed
@@ -589,7 +589,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                         <Box sx={{ py: 0.25, pt: '14px', flex: 1, minWidth: 0 }}>
                           <Typography
                             sx={{
-                              fontSize: 13,
+                              fontSize: 16,
                               lineHeight: '22px',
                               fontWeight: subActive ? 600 : subDone ? 500 : 400,
                               transition: 'color 0.3s ease',
@@ -681,7 +681,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                                 <Box sx={{ flex: 1, minWidth: 0, py: 0.3 }}>
                                   <Typography
                                     sx={{
-                                      fontSize: 11,
+                                      fontSize: 16,
                                       lineHeight: 1.4,
                                       fontWeight: itemFailed || itemActive ? 500 : 400,
                                       color: itemFailed

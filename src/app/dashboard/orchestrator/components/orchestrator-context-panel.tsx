@@ -340,8 +340,8 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
             <Typography
               variant="overline"
               sx={{
-                fontSize: 12,
-                fontWeight: 700,
+                fontSize: 16,
+                fontWeight: 600,
                 color: 'text.secondary',
                 letterSpacing: 1,
                 display: 'block',

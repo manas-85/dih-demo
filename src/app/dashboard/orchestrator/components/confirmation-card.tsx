@@ -197,7 +197,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
                   width: 110,
                   flexShrink: 0,
                   textAlign: 'right',
-                  fontSize: 12,
+                  fontSize: 14,
                   color: theme.palette.text.secondary,
                 }}
               >
@@ -217,7 +217,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
                 <Typography
                   variant="caption"
                   sx={{
-                    fontSize: 12,
+                    fontSize: 14,
                     color: theme.palette.success.main,
                   }}
                 >
@@ -228,7 +228,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
                 <Typography
                   variant="caption"
                   sx={{
-                    fontSize: 12,
+                    fontSize: 14,
                     color: theme.palette.text.disabled,
                   }}
                 >
@@ -355,7 +355,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
             background: alpha(theme.palette.error.main, 0.04),
           }}
         >
-          <Typography variant="body2" sx={{ fontSize: 12, color: 'error.main', fontWeight: 500 }}>
+          <Typography variant="body2" sx={{ fontSize: 14, color: 'error.main', fontWeight: 500 }}>
             This action has expired. Please start a new request.
           </Typography>
         </Box>

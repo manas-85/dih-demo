@@ -10,12 +10,12 @@ import ConfirmationCard from './confirmation-card';
 import DisambiguationCard from './disambiguation-card';
 import ProgressCard from './progress-card';
 import ResultCard from './result-card';
-import DataTableCard from './data-table-card';
 import FormCard from './form-card';
 import ErrorCard from './error-card';
 import FieldInfoCard from './field-info-card';
 import ToolCallCard from './tool-call-card';
 import StatusIndicator from './status-indicator';
+import DynamicComponentRenderer from './dynamic/dynamic-component-renderer';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import { faRobot } from '@fortawesome/pro-regular-svg-icons';
@@ -92,6 +92,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
     ? theme.palette.primary
     : theme.palette.info;
   const hasContent = message.content.length > 0;
+  const hasBlocks = !!message.blocks && message.blocks.length > 0;
   const hasThinking = !!message.thinking;
   // Thinking is "live" only while streaming AND no text content has arrived yet
   const isThinkingLive = message.isStreaming && hasThinking && !hasContent;
@@ -99,12 +100,13 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   const hasDisambiguation = !!message.disambiguation;
   const hasProgress = !!message.progress;
   const hasResultCard = !!message.resultCard;
-  const hasTableData = !!message.tableData && message.tableData.length > 0;
   const hasFormData = !!message.formData;
   const hasFieldInfo = !!message.fieldInfo;
   const hasError = !!message.error;
   const hasToolCalls = !!message.toolCalls && message.toolCalls.length > 0;
   const hasStatus = message.isStreaming && !!message.status;
+  const lastBlockIsMarkdown =
+    hasBlocks && message.blocks![message.blocks!.length - 1]!.type === 'markdown';
 
   // Tool-call cards are an internal debug surface — only visible for the
   // explicit allowlist of dev/internal emails.
@@ -117,8 +119,8 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
       {/* Avatar — switches color (and icon) with the execution mode. */}
       <Box
         sx={{
-          width: 32,
-          height: 32,
+          width: 36,
+          height: 36,
           borderRadius: '50%',
           flexShrink: 0,
           mt: 0.5,
@@ -135,15 +137,15 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           },
           '& > svg': {
             display: 'block',
-            width: 16,
-            height: 16,
+            width: 24,
+            height: 24,
           },
         }}
       >
         <FontAwesomeIcon
           icon={(isOrchestrate ? faConnectdevelop : faRobot) as IconProp}
           style={{
-            fontSize: 16,
+            fontSize: 24,
             animation: isOrchestrate ? 'spin360 5s linear infinite' : undefined,
           }}
         />
@@ -160,7 +162,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
         )}
 
         {/* Response bubble — thinking + text + tool calls all inside */}
-        {(hasContent || hasToolCalls || hasThinking) && (
+        {(hasContent || hasBlocks || hasToolCalls || hasThinking) && (
           <Box
             sx={{
               mt: hasProgress ? 1.5 : 0,
@@ -170,8 +172,30 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
               overflow: 'hidden',
             }}
           >
-            {/* Text content */}
-            {hasContent && (
+            {/* Text + dynamic component blocks (interleaved) — primary
+                rendering path while a stream is active. Falls back to flat
+                content for legacy messages without blocks. */}
+            {hasBlocks ? (
+              <Box sx={{ px: 2, py: 1.25, color: theme.palette.text.primary }}>
+                {message.blocks!.map((b) =>
+                  b.type === 'markdown' ? (
+                    <MarkdownBody key={b.id}>
+                      <Markdown remarkPlugins={[remarkGfm]}>{b.text}</Markdown>
+                    </MarkdownBody>
+                  ) : (
+                    <DynamicComponentRenderer
+                      key={b.id}
+                      name={b.name}
+                      props={b.props}
+                      blockId={b.id}
+                    />
+                  ),
+                )}
+                {message.isStreaming && !hasThinking && lastBlockIsMarkdown && (
+                  <StreamingCursor color={theme.palette.primary.main} />
+                )}
+              </Box>
+            ) : hasContent ? (
               <Box sx={{ px: 2, py: 1.25, color: theme.palette.text.primary }}>
                 <MarkdownBody>
                   <Markdown remarkPlugins={[remarkGfm]}>{message.content}</Markdown>
@@ -180,7 +204,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                   <StreamingCursor color={theme.palette.primary.main} />
                 )}
               </Box>
-            )}
+            ) : null}
 
             {/* Inline extra (e.g. action buttons injected by parent) */}
             {inlineExtra}
@@ -208,18 +232,6 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             )}
           </Box>
         )}
-
-        {/* Data tables */}
-        {hasTableData &&
-          message.tableData!.map((td, i) => (
-            <DataTableCard
-              key={i}
-              tableData={td}
-              theme={theme}
-              totalCount={td.totalCount}
-              onShowAll={td.totalCount ? () => onFormSubmit('show full list') : undefined}
-            />
-          ))}
 
         {/* Field info table (API-driven) */}
         {hasFieldInfo && (

@@ -12,20 +12,27 @@ import {
   TableHead,
   TableRow,
   alpha,
-  type Theme,
+  useTheme,
 } from '@mui/material';
-import type { TableEventData } from '../types/orchestrator';
+import type { TableColumn } from '../types/orchestrator';
 
 interface DataTableCardProps {
-  tableData: TableEventData;
-  theme: Theme;
-  /** If provided, shows a "Show all (N)" button at the bottom. */
-  totalCount?: number;
+  title: string;
+  columns: TableColumn[];
+  rows: Record<string, string | number>[];
+  /** If set and greater than rows.length, shows a "Show all (N)" button when onShowAll is provided. */
+  totalCount?: number | null;
   onShowAll?: () => void;
 }
 
-const DataTableCard: React.FC<DataTableCardProps> = ({ tableData, theme, totalCount, onShowAll }) => {
-  const { title, columns, rows } = tableData;
+const DataTableCard: React.FC<DataTableCardProps> = ({
+  title,
+  columns,
+  rows,
+  totalCount,
+  onShowAll,
+}) => {
+  const theme = useTheme();
   const hasMore = totalCount != null && totalCount > rows.length && !!onShowAll;
 
   return (
@@ -38,7 +45,6 @@ const DataTableCard: React.FC<DataTableCardProps> = ({ tableData, theme, totalCo
         background: theme.palette.background.paper,
       }}
     >
-      {/* Title */}
       {title && (
         <Box
           sx={{
@@ -56,7 +62,6 @@ const DataTableCard: React.FC<DataTableCardProps> = ({ tableData, theme, totalCo
         </Box>
       )}
 
-      {/* Table */}
       <TableContainer>
         <Table size="small">
           <TableHead>
@@ -66,7 +71,7 @@ const DataTableCard: React.FC<DataTableCardProps> = ({ tableData, theme, totalCo
                   key={col.key}
                   sx={{
                     fontWeight: 700,
-                    fontSize: 12,
+                    fontSize: 14,
                     color: theme.palette.text.secondary,
                     textTransform: 'uppercase',
                     letterSpacing: 0.5,
@@ -110,7 +115,6 @@ const DataTableCard: React.FC<DataTableCardProps> = ({ tableData, theme, totalCo
         </Table>
       </TableContainer>
 
-      {/* Show all button */}
       {hasMore && (
         <Box
           sx={{

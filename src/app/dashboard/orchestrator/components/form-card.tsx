@@ -477,7 +477,7 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
               justifyContent: 'center',
               py: 2,
               color: 'text.disabled',
-              fontSize: 13,
+              fontSize: 14,
               cursor: 'default',
             }}
           >
@@ -728,7 +728,7 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
                         <Typography
                           variant="caption"
                           sx={{
-                            fontSize: 12,
+                            fontSize: 14,
                             fontWeight: 600,
                             color: 'text.secondary',
                             mb: 0.75,
@@ -754,7 +754,7 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
                     <Box>
                       <Typography
                         sx={{
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: 700,
                           textTransform: 'uppercase',
                           letterSpacing: 0.8,
@@ -773,7 +773,7 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
                     <Box>
                       <Typography
                         sx={{
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: 700,
                           textTransform: 'uppercase',
                           letterSpacing: 0.8,
@@ -807,7 +807,7 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
                 borderTop: `1px solid ${theme.palette.divider}`,
               }}
             >
-              <Typography variant="caption" sx={{ fontSize: 12, color: 'text.disabled', fontStyle: 'italic' }}>
+              <Typography variant="caption" sx={{ fontSize: 14, color: 'text.disabled', fontStyle: 'italic' }}>
                 {allRequiredFilled ? 'Ready to submit' : 'Fill required fields to submit'}
               </Typography>
               <Button
