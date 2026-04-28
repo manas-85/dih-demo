@@ -1,8 +1,8 @@
-import { createAPIString, getHeaders } from '@/lib/utils/api-url-create';
+import { createAPIString, createMultiOptionAPIString, getHeaders } from '@/lib/utils/api-url-create';
 import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
-import { GetTicketFormDetailsResponse, UpdateTicketFormDataRequest, UpdateTicketFormDataResponse } from '@/types/ticket-details';
+import { GetFormRulesResponse, GetTicketFormDetailsResponse, UpdateTicketFormDataRequest, UpdateTicketFormDataResponse } from '@/types/ticket-details';
 
 /**
  * Ticket Details API Service
@@ -65,6 +65,45 @@ class TicketDetailsApi {
         resolve(data);
       } catch (error) {
         reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Get form rules by type ID and form ID
+   * @param typeId
+   * @param formId
+   * @param isActive
+   * @returns
+   */
+  async getFormRules(typeId: string, formId: string, isActive: boolean = true, signal?: AbortSignal): Promise<GetFormRulesResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'tickets', `types/${typeId}/rules/form-rules`, apiVersion, 'GET', [
+          { Key: 'isActive', Value: isActive },
+          { Key: 'formId', Value: formId },
+        ]);
+
+        const data = await handleApiCall<GetFormRulesResponse>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+            signal,
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(
+          handleApiError(error, {
+            401: 'Invalid or missing JWT token',
+            429: 'Too many requests. Please try again later.',
+          })
+        );
       }
     });
   }

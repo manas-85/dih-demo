@@ -176,3 +176,30 @@ export interface UpdateTicketFormDataResponse {
   message: string;
   updatedAt: string;
 }
+
+export class FormRule {
+  id: string;
+  ticketTypeId: string;
+  ruleType: number;
+  scope: string;
+  condition: string;
+  action: string;
+  targetEntityType: string;
+  targetEntityId: string;
+  metadata: string;
+  priority: number;
+  isActive: boolean;
+  configurationVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export class GetFormRulesResponse {
+  fieldFormulas?: FormRule[];
+  formConditions?: FormRule[] | any[];
+  formValidations?: FormRule[] | any[];
+
+  constructor(init?: Partial<GetFormRulesResponse>) {
+    Object.assign(this, init);
+  }
+}

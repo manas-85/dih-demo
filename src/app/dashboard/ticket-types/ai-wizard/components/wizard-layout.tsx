@@ -1,7 +1,14 @@
 'use client';
 
 import React, { useRef, useCallback, useState, useReducer, useMemo } from 'react';
-import type { Theme } from '@mui/material';
+import { Box, Typography, alpha, type Theme } from '@mui/material';
+import {
+  faPlus,
+  faPenToSquare,
+  faRectangleList,
+  faListCheck,
+  faBell,
+} from '@fortawesome/pro-regular-svg-icons';
 import { WIZARD_STEPS } from '../utils/wizard-data';
 import {
   deriveStageStatuses,
@@ -10,7 +17,9 @@ import {
 } from '../utils/workflow-stages';
 import WizardStepsTracker from './wizard-steps-tracker';
 import OrchestratorChat, { type OrchestratorChatHandle } from '../../../orchestrator/components/orchestrator-chat';
+import type { Suggestion as LandingSuggestion } from '../../../orchestrator/components/landing-hero';
 import type { ExecutionMode, TodoItem } from '../../../orchestrator/types/orchestrator';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 
 // ---------------------------------------------------------------------------
 // Reusable wizard layout
@@ -50,6 +59,81 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
   // Defaults to 'orchestrate' since the wizard is launched from the
   // "Create with orchestrator" CTA on the ticket-types page.
   const [executionMode, setExecutionModeState] = useState<ExecutionMode>('orchestrate');
+
+  // ---- Personalized greeting --------------------------------------------
+  const authUser = useAuthStore((state) => state.user);
+  const greetingName =
+    authUser?.firstName?.trim() || authUser?.name?.trim().split(/\s+/)[0] || 'there';
+
+  const landingHeadline = useMemo(
+    () => (
+      <Box>
+        <Typography
+          variant="h3"
+          sx={{
+            fontWeight: 400,
+            lineHeight: 1.25,
+            background: `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`,
+            backgroundClip: 'text',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+          }}
+        >
+          Hello {greetingName},
+        </Typography>
+        <Typography
+          variant="h5"
+          sx={{
+            mt: 1,
+            fontWeight: 400,
+            color: alpha(theme.palette.text.primary, 0.7),
+          }}
+        >
+          I can help you configure ticket types
+        </Typography>
+      </Box>
+    ),
+    [greetingName, theme],
+  );
+
+  // ---- Ticket-type-focused suggestion chips ------------------------------
+  const landingSuggestions = useMemo<LandingSuggestion[]>(
+    () => [
+      {
+        label: 'Create a new ticket type',
+        icon: faPlus,
+        color: theme.palette.primary.main,
+        query: 'Create a new ticket type',
+        actionValue: 'create',
+      },
+      {
+        label: 'Edit an existing ticket type',
+        icon: faPenToSquare,
+        color: '#a855f7',
+        query: 'Edit an existing ticket type',
+        actionValue: 'edit',
+      },
+      {
+        label: 'Add custom fields',
+        icon: faRectangleList,
+        color: '#10b981',
+        query: 'Add custom fields to a ticket type',
+      },
+      {
+        label: 'Configure statuses & workflow',
+        icon: faListCheck,
+        color: '#f97316',
+        query: 'Configure statuses and workflow for a ticket type',
+      },
+      {
+        label: 'Set notification rules',
+        icon: faBell,
+        color: '#3b82f6',
+        query: 'Set up notification rules for a ticket type',
+      },
+    ],
+    [theme.palette.primary.main],
+  );
 
   // Running plan history fed by orchestrator SSE `todo_update` events.
   // Drives the step tracker.
@@ -98,8 +182,8 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       key={chatResetKey}
       initialMode="wizard"
       lockMode
-          initialExecutionMode={executionMode}
-          onExecutionModeChange={setExecutionModeState}
+      initialExecutionMode={executionMode}
+      onExecutionModeChange={setExecutionModeState}
       showToolbar
       hideNewConversation
       hideQuota
@@ -107,7 +191,9 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       onReset={handleReset}
       resetTooltip="Reset wizard"
       showHistory={false}
-      showLandingHero={false}
+      showLandingHero
+      landingHeadline={landingHeadline}
+      landingSuggestions={landingSuggestions}
       onClose={onClose}
       background={background}
       contextPanelOpen={!isMobile && panelOpen}
@@ -126,17 +212,13 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
           showAllStages={showFullStepper}
         />
       }
-      initialAssistantMessage="Do you want to create a new ticket type or edit an existing one?"
-      initialActions={[
-        { label: 'Create new ticket type', value: 'create' },
-        { label: 'Edit existing ticket type', value: 'edit' },
-      ]}
       chatRef={chatRef}
       onUserInteract={(actionValue) => {
-        // Any send (button click or free-form prompt) opens the drawer.
+        // Any send (chip click or free-form prompt) opens the drawer.
         if (!isMobile) setPanelOpen(true);
-        // Only the predefined wizard entry points show the full 7-stage
-        // stepper. Free-form queries leave it deviated-only.
+        // Only the predefined wizard entry chips show the full 7-stage
+        // stepper. Free-form queries and other suggestion chips leave it
+        // in deviated/touched-stages-only mode.
         if (actionValue === 'create' || actionValue === 'edit') {
           setShowFullStepper(true);
         }
