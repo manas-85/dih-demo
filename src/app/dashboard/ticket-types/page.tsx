@@ -772,7 +772,7 @@ const Page = () => {
             sx={{
               mx: 2,
               mt: 2,
-              p: 1.5,
+              p: 2.25,
               borderRadius: '16px',
               display: 'flex',
               alignItems: 'center',
@@ -786,7 +786,7 @@ const Page = () => {
               },
             }}
           >
-            <Stack direction="row" alignItems="center" gap={1.5}>
+            <Stack direction="row" alignItems="center" gap={2}>
               <Box
                 sx={{
                   width: 44,
@@ -797,6 +797,7 @@ const Page = () => {
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0,
+
                 }}
               >
                 <FontAwesomeIcon
@@ -807,25 +808,26 @@ const Page = () => {
               </Box>
               <Box>
                 <Stack direction="row" alignItems="center" gap={1}>
-                  <Typography sx={{ fontSize: 16, fontWeight: 600, color: 'text.primary', lineHeight: 1.5 }}>
-                    Configure ticket types with Artificial Intellegence
-                  </Typography>
-                  {/* <Chip
-                    label="ENTERPRISE"
+                  <Chip
+                    label="NEW"
                     size="small"
                     sx={{
                       height: 18,
                       fontSize: 12,
-                      fontWeight: 500,
-                      letterSpacing:1.5,
-                      color: '#fff',
-                      background: `linear-gradient(135deg, ${theme.palette.primary.main}, #a855f7)`,
+                      fontWeight: 400,
+                      letterSpacing: 0.75,
+                      color: theme.palette.primary.main,
+                      border: `1px solid ${theme.palette.primary.main}`,
+                      backgroundColor: 'transparent',
                       '& .MuiChip-label': { px: 1 },
                     }}
-                  /> */}
+                  />
+                  <Typography sx={{ fontSize: 16, fontWeight: 600, color: 'text.primary', lineHeight: 1.5 }}>
+                    Build ticket types in minutes with the AI Orchestrator
+                  </Typography>
                 </Stack>
-                <Typography sx={{ fontSize: 15, color: 'text.secondary', lineHeight: 1.4 }}>
-                  Describe your process in plain language
+                <Typography sx={{ fontSize: 14, color: 'text.secondary', lineHeight: 1.4 }}>
+                  Describe your process in plain language — the orchestrator will configure fields, forms, workflows, and permissions for you.
                 </Typography>
               </Box>
             </Stack>
