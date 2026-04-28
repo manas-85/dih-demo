@@ -823,7 +823,7 @@ const Page = () => {
 
       // Only update error state if this request wasn't cancelled
       if (!currentController.signal.aborted) {
-        console.error('Error fetching tickets:', error);
+        console.error('Error fetching tickets:', error?.message || error?.error || error);
         // setTicketsError('Failed to fetch tickets data');
         // showSnackbar('error', 'Failed to load tickets data');
         setIsLoadingTickets(false);

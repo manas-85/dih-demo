@@ -1383,15 +1383,38 @@ const Page = () => {
     }
   };
 
+  /**
+   * Fetches form rules (field formulas, conditions, validations) for the current ticket type
+   * and form configuration. Aborts any in-flight request before starting a new one.
+   * Stale responses are discarded via `loadVersionRef` to prevent race conditions when
+   * the user navigates between tickets faster than the API responds.
+   *
+   * Parses raw JSON `scope` and `condition` strings on each rule into objects
+   * (`parsedScope`, `parsedCondition`) for direct consumption by the rule engine.
+   *
+   * @param typeId - Ticket type ID used to fetch type-specific rules
+   * @param formId - Form configuration ID to filter rules by
+   * @param version - Monotonic load version from `loadVersionRef` to gate stale responses
+   */
   const getFormRulesData = async (typeId: string, formId: string, version: number) => {
     formRulesAbortRef.current?.abort();
     const controller = new AbortController();
     formRulesAbortRef.current = controller;
     try {
+      /**
+       * API call to fetch form rules for the given ticket type and form configuration.
+       * The `true` parameter indicates that we want the rules to be returned in a client-friendly format.
+       * The `controller.signal` allows us to abort this request if the user navigates away before it completes.
+       */
       const rules = await ticketDetailsApi.getFormRules(typeId, formId, true, controller.signal);
       if (!isMounted() || version !== loadVersionRef.current) return;
       console.log('getFormRules response:', rules);
 
+      /**
+       *
+       * @param items
+       * @returns
+       */
       const parseRules = (items: FormRule[]) =>
         (items || []).map(rule => ({
           ...rule,
@@ -1415,6 +1438,11 @@ const Page = () => {
     }
   };
 
+  /**
+   *
+   * @param ticketId
+   * @returns
+   */
   const getTicketFormDetails = async (ticketId: string) => {
     const version = ++loadVersionRef.current;
     setLoading(true);
@@ -3220,6 +3248,7 @@ const Page = () => {
         onOpenUploadDrawer={() => {
           if (selectedFieldRow?.id) {
             setMediaEditRowId(selectedFieldRow.id);
+            fform;
             setOpenMediaDrawer(true);
           }
         }}
