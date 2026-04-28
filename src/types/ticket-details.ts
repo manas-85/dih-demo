@@ -253,7 +253,7 @@ export class FormRule {
   targetEntityId: string;
   /** JSON string with additional rule-specific configuration */
   metadata: string;
-  /** Lower values are evaluated first */
+  /** Higher values evaluate first; on equal priority, deny beats allow */
   priority: number;
   isActive: boolean;
   configurationVersion: number;
@@ -277,3 +277,47 @@ export class GetFormRulesResponse {
     Object.assign(this, init);
   }
 }
+
+export interface UseFormRuleEngineResult {
+  conditionStates: ConditionStateMap;
+  validationResults: ValidationResultMap;
+  hasBlockingErrors: boolean;
+}
+
+// ── Types ────────────────────────────────────────────────────
+
+/** Pre-parsed shape of `FormRule.parsedCondition` — describes when a rule fires */
+export interface ParsedCondition {
+  sourceFieldId: string;
+  operator: string;
+  value?: any;
+  /** When set, the rule compares two field values instead of a field vs. a static value */
+  compareToFieldId?: string;
+}
+
+/** Pre-parsed shape of `FormRule.parsedScope` — limits a rule to a specific status/form */
+export interface ParsedScope {
+  formConfigurationId?: string;
+  /** When present, rule only applies when the ticket is in this status */
+  statusId?: string;
+}
+
+/** Per-field UI state produced by evaluating ruleType 8 (formConditions) */
+export interface ConditionState {
+  hidden: boolean;
+  readOnly: boolean;
+  required: boolean;
+}
+
+/** A single validation result produced by evaluating ruleType 9 (formValidations) */
+export interface ValidationMessage {
+  /** 'error' blocks save; 'warning' is informational only */
+  type: 'error' | 'warning';
+  /** User-facing message extracted from `FormRule.metadata.message` */
+  message: string;
+  ruleId: string;
+}
+
+export type FieldValueMap = Map<string, any>;
+export type ConditionStateMap = Map<string, ConditionState>;
+export type ValidationResultMap = Map<string, ValidationMessage[]>;
