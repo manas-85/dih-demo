@@ -1,17 +1,29 @@
+/**
+ * Module: TicketDetails Types
+ * DTOs and domain types for the ticket form system — form structure (sections, fields,
+ * input configs), field responses (values, dropdowns, media, tags), and form rules
+ * (formulas, conditions, validations).
+ *
+ * Consumed by `@/app/api/tickets/details` and ticket detail UI sections.
+ */
+
+import { DropdownGroup } from './ticket-type-form-configurations';
+
+// ── Enums ─────────────────────────────────────────────────
+
+/** Tracks completion progress of a form field response */
 export enum ResponseState {
   NotStarted = 0,
   InProgress = 1,
   Completed = 2,
 }
 
-/**
- * Ticket form and details-specific types
- */
+// ── Form Configuration Types ──────────────────────────────
 
-import { DropdownGroup } from './ticket-type-form-configurations';
-
+/** Defines how a form field captures input — its data type, constraints, and linked option/dropdown groups */
 export interface InputConfig {
   inputConfigId: string;
+  /** Determines the input category: free-text value, selectable option, rich-text notes, or file upload */
   inputTypeGroup: 'VALUE' | 'OPTION_CHOICE' | 'NOTES' | 'MEDIA';
   dataTypeId: number | null;
   dataTypeName: string | null;
@@ -25,10 +37,12 @@ export interface InputConfig {
   maxFiles: number | null;
   maxDropdownSelections: number | null;
   decimalPrecision: number | null;
+  /** Raw JSON string with additional input-specific configuration */
   configurationJson: string | null;
   sortOrder: number;
 }
 
+/** A single selected value within a dropdown field response */
 export interface FormDropdownSelection {
   valueId: string;
   value: string;
@@ -36,16 +50,19 @@ export interface FormDropdownSelection {
   selectionOrder: number;
 }
 
+/** A tag applied to a field response for categorization/filtering */
 export interface ResponseTag {
   responseTagValueId: string;
   tagValue: string;
   selectionOrder: number;
 }
 
+/** A file attachment on a media-type field response */
 export interface FormMediaFile {
   mediaFileId: string;
   fileName: string;
   fileUrl: string;
+  /** Storage object key (e.g. S3/blob path) */
   objectName: string;
   contentType: string;
   fileSizeBytes: number;
@@ -53,6 +70,9 @@ export interface FormMediaFile {
   createdAt: string;
 }
 
+// ── Form Response Types ───────────────────────────────────
+
+/** A single field's captured response — holds the value, selections, media, and completion state */
 export interface FormFieldResponse {
   fieldResponseId: string;
   formFieldId: string;
@@ -67,12 +87,14 @@ export interface FormFieldResponse {
   dropdownSelections: FormDropdownSelection[];
   mediaFiles: FormMediaFile[];
   responseTags: ResponseTag[];
+  /** Union with number to handle raw backend values before enum mapping */
   responseState: ResponseState | number;
   isCompleted: boolean;
   completedAt: string | null;
   completedBy: string | null;
 }
 
+/** A single instance within a form section — repeatable sections can have multiple instances */
 export interface FormSectionInstance {
   instanceId: string;
   sectionInstanceId: string;
@@ -81,35 +103,49 @@ export interface FormSectionInstance {
   fields: FormFieldResponse[];
 }
 
+/** A top-level section of a ticket form, containing one or more field instances */
 export interface FormSection {
   sectionId: string;
   sectionName: string;
   displayName: string;
+  /** When true, users can add multiple instances of this section (e.g. repeating checklists) */
   isRepeatable: boolean;
   sortOrder: number;
   instances: FormSectionInstance[];
   isReadOnly: boolean;
   isHidden: boolean;
+  /** System-defined sections are managed by the platform and cannot be deleted by users */
   isSystemDefined: boolean;
   isRequired: boolean;
+  /** Marked N/A by the user — section is present but intentionally left unfilled */
   isNotApplicable: boolean;
   isCustom: boolean;
   isOptional: boolean;
+  /** Action identifier for section-level operations (e.g. "approve", "reject") */
   sectionAction?: null | string;
 }
 
+// ── API Response DTOs ─────────────────────────────────────
+
+/**
+ * Response from GET /tickets/{ticketId}/form-details.
+ * Contains the full form structure (sections/fields) plus ticket metadata.
+ */
 export interface GetTicketFormDetailsResponse {
   sections?: FormSection[];
 
   ticketId?: string;
+  /** Human-readable ticket ID (e.g. "TKT-001") */
   ticketDisplayId?: string;
   ticketTypeId?: string;
   ticketTypeName?: string;
   formConfigurationId?: string;
   formConfigurationName?: string;
+  /** Version of the form configuration this ticket was created with */
   configurationVersion?: number;
   statusId?: string;
   status?: string;
+  /** Reserved for future use — snapshot of the form config at ticket creation time */
   formConfigurationSnapshot?: null;
   createdAt?: Date;
   createdBy?: string;
@@ -117,21 +153,29 @@ export interface GetTicketFormDetailsResponse {
   updatedBy?: string;
 }
 
+// ── Update/Mutation DTOs ──────────────────────────────────
+
+/** Upsert payload for a dropdown selection within a field update */
 export interface UpdateDropdownSelection {
+  /** Null for new selections, existing ID for updates */
   dropdownResponseId: string | null;
   dropdownGroupValueId: string;
   selectionOrder: number;
   isDeleted: boolean;
 }
 
+/** Upsert payload for a tag on a field response */
 export interface UpdateResponseTag {
+  /** Null for new tags, existing ID for updates */
   responseTagId: string | null;
   responseTagValueId: string;
   selectionOrder: number;
   isDeleted: boolean;
 }
 
+/** Upsert payload for a media file attachment */
 export interface UpdateMediaFile {
+  /** Null for new uploads, existing ID for updates */
   mediaFileId: string | null;
   fileName: string;
   fileUrl: string;
@@ -139,11 +183,14 @@ export interface UpdateMediaFile {
   contentType: string;
   fileSizeBytes: number;
   description: string;
+  /** Base64-encoded file content for new uploads; null for existing files */
   fileData: string | null;
   isDeleted: boolean;
 }
 
+/** Upsert payload for a single form field's response data */
 export interface UpdateFormField {
+  /** Null when creating a new response, existing ID when updating */
   fieldResponseId: string | null;
   formFieldId: string;
   valueData: string | null;
@@ -156,7 +203,9 @@ export interface UpdateFormField {
   isDeleted: boolean;
 }
 
+/** Upsert payload for a section instance within a form update */
 export interface UpdateSectionInstance {
+  /** Null when creating a new instance (repeatable sections), existing ID for updates */
   sectionInstanceId: string | null;
   formSectionId: string;
   instanceId: string;
@@ -166,29 +215,45 @@ export interface UpdateSectionInstance {
   fields: UpdateFormField[];
 }
 
+/** Request payload for PUT /tickets/{ticketId}/form-data */
 export interface UpdateTicketFormDataRequest {
   ticketId: string;
   sections: UpdateSectionInstance[];
 }
 
+/** Response from PUT /tickets/{ticketId}/form-data */
 export interface UpdateTicketFormDataResponse {
   ticketId: string;
   message: string;
   updatedAt: string;
 }
 
+// ── Form Rules ────────────────────────────────────────────
+
+/**
+ * A rule that governs form behavior — can be a field formula,
+ * a conditional show/hide rule, or a validation constraint.
+ */
 export class FormRule {
   id: string;
   ticketTypeId: string;
+  /** Numeric rule category — maps to formula, condition, or validation */
   ruleType: number;
+  /** Raw scope expression defining which fields/sections this rule applies to */
   scope: string;
+  /** Pre-parsed scope object for direct consumption by the rule engine */
   parsedScope: any;
+  /** Raw condition expression that determines when this rule fires */
   condition: string;
+  /** Pre-parsed condition object for direct consumption by the rule engine */
   parsedCondition: any;
+  /** The action to perform when the condition is met (e.g. "show", "hide", "calculate") */
   action: string;
   targetEntityType: string;
   targetEntityId: string;
+  /** JSON string with additional rule-specific configuration */
   metadata: string;
+  /** Lower values are evaluated first */
   priority: number;
   isActive: boolean;
   configurationVersion: number;
@@ -196,9 +261,16 @@ export class FormRule {
   updatedAt: string;
 }
 
+/**
+ * Response from GET /tickets/types/{typeId}/rules/form-rules.
+ * Rules are categorized into three groups that the form engine evaluates independently.
+ */
 export class GetFormRulesResponse {
+  /** Calculated field rules (e.g. sum, concatenation) */
   fieldFormulas?: FormRule[];
+  /** Show/hide and enable/disable rules based on field values */
   formConditions?: FormRule[] | any[];
+  /** Validation constraints enforced on form submission */
   formValidations?: FormRule[] | any[];
 
   constructor(init?: Partial<GetFormRulesResponse>) {
