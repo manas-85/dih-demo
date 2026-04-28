@@ -17,15 +17,15 @@ import { z, type ZodType } from 'zod';
  *   3. Add the entry below: name → { Component: lazy(...), schema: zod }.
  */
 
-// ---- DataTableCard ----
+// ---- Shared column / table schema ----
 
 const TableColumnSchema = z.object({
   key: z.string(),
   label: z.string(),
 });
 
-const DataTableCardPropsSchema = z.object({
-  title: z.string(),
+const TablePropsSchema = z.object({
+  title: z.string().optional(),
   columns: z.array(TableColumnSchema),
   rows: z.array(z.record(z.string(), z.any())),
   totalCount: z.number().int().nullable().optional(),
@@ -33,17 +33,23 @@ const DataTableCardPropsSchema = z.object({
 
 // ---- Registry ----
 
-export type DynamicComponentName = 'DataTableCard';
+export type DynamicComponentName = 'DataTableCard' | 'MarkdownDataGrid';
 
 export interface DynamicComponentEntry {
   Component: React.LazyExoticComponent<React.ComponentType<any>>;
   schema: ZodType;
 }
 
+const LazyMarkdownDataGrid = lazy(() => import('../markdown-data-grid'));
+
 export const DYNAMIC_COMPONENTS: Record<DynamicComponentName, DynamicComponentEntry> = {
   DataTableCard: {
-    Component: lazy(() => import('../data-table-card')),
-    schema: DataTableCardPropsSchema,
+    Component: LazyMarkdownDataGrid,
+    schema: TablePropsSchema,
+  },
+  MarkdownDataGrid: {
+    Component: LazyMarkdownDataGrid,
+    schema: TablePropsSchema,
   },
 };
 
