@@ -11,7 +11,7 @@ import { paths } from 'src/paths';
 import { useAuthStore } from 'src/lib/stores/auth-store';
 import { safeGetItem, safeSetItem } from 'src/lib/utils/safe-storage';
 
-const FAB_SIZE = 50;
+const FAB_SIZE = 56;
 const VIEWPORT_MARGIN = 8;
 const DRAG_THRESHOLD_PX = 5;
 
@@ -172,6 +172,8 @@ export const OrchestratorFab: FC = () => {
       <Fab
         ref={fabRef}
         aria-label='Open AI Orchestrator'
+        disableRipple
+        disableFocusRipple
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={finishDrag}
@@ -184,23 +186,28 @@ export const OrchestratorFab: FC = () => {
           zIndex: theme => theme.zIndex.tooltip + 1,
           width: FAB_SIZE,
           height: FAB_SIZE,
-          // Solid surface: theme paper + 1px divider border + soft brand-tinted
-          // shadow. Icon's gradient carries all the visual interest.
-          backgroundColor: 'background.paper',
-          border: `1px solid ${theme.palette.divider}`,
-          boxShadow: `0 6px 20px ${alpha(theme.palette.primary.main, 0.2)}`,
+          // No surface — just the spinning icon floats. All Fab default states
+          // (idle / hover / active / focus) are forced transparent so the
+          // circular chrome never peeks through.
+          backgroundColor: 'transparent',
+          border: 'none',
+          boxShadow: 'none',
           touchAction: 'none', // let pointer events drive the drag on touch devices
           userSelect: 'none',
-          transition: isDragging
-            ? 'none'
-            : 'transform 200ms ease, box-shadow 200ms ease',
+          transition: isDragging ? 'none' : 'transform 200ms ease',
           '&:hover': {
-            backgroundColor: 'background.paper',
+            backgroundColor: 'transparent',
+            boxShadow: 'none',
             transform: isDragging ? 'none' : 'translateY(-2px)',
-            boxShadow: `0 10px 28px ${alpha(theme.palette.primary.main, 0.3)}`,
           },
           '&:active': {
+            backgroundColor: 'transparent',
+            boxShadow: 'none',
             transform: 'none',
+          },
+          '&:focus-visible': {
+            backgroundColor: 'transparent',
+            boxShadow: 'none',
           },
         }}
       >
@@ -209,7 +216,7 @@ export const OrchestratorFab: FC = () => {
         <SvgIcon
           viewBox={`0 0 ${faConnectdevelop.icon[0]} ${faConnectdevelop.icon[1]}`}
           sx={{
-            fontSize: 48,
+            fontSize: 52,
             pointerEvents: 'none', // glyph never intercepts pointer events from the Fab
             animation: 'orchestrator-fab-spin 6s linear infinite',
             '@keyframes orchestrator-fab-spin': {
