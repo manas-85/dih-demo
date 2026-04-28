@@ -129,6 +129,22 @@ export interface FormEventData {
   submitLabel: string;
 }
 
+// ---- Dynamic component event ----
+
+export interface ComponentEventData {
+  /** Component name registered in components/dynamic/registry.ts. */
+  name: string;
+  /** Props validated against the matching Zod schema in the registry. */
+  props: Record<string, unknown>;
+  /** Server-generated stable id used as React key and for history dedup. */
+  block_id: string;
+}
+
+/** A single ordered piece of an assistant message — markdown text or a registered component. */
+export type ChatBlock =
+  | { type: 'markdown'; id: string; text: string }
+  | { type: 'component'; id: string; name: string; props: Record<string, unknown> };
+
 // ---- New contract events (tool_call, tool_result, status, metadata) ----
 
 export interface ToolCallEventData {
@@ -196,7 +212,6 @@ export interface ChatMessage {
   disambiguation?: DisambiguationEventData | null;
   progress?: ProgressEventData | null;
   resultCard?: ResultCardEventData | null;
-  tableData?: TableEventData[] | null;
   formData?: FormEventData | null;
   fieldInfo?: FieldInfoEventData | null;
   error?: ErrorEventData | null;
@@ -204,6 +219,12 @@ export interface ChatMessage {
   toolResults?: ToolResultEventData[] | null;
   status?: StatusEventData | null;
   metadata?: MetadataEventData | null;
+  /**
+   * Ordered text + component blocks built from `token` and `component` SSE
+   * events. When present, the bubble renders this instead of `content`.
+   * Unset on legacy messages (loaded history) — bubble falls back to `content`.
+   */
+  blocks?: ChatBlock[] | null;
   /** Timestamp when a confirmation will expire (5-min window). */
   confirmationExpiresAt?: number | null;
   isStreaming?: boolean;
@@ -217,12 +238,12 @@ export type SSEEventType =
   | 'thinking'
   | 'tool_call'
   | 'tool_result'
+  | 'component'
   | 'status'
   | 'confirmation'
   | 'disambiguation'
   | 'progress'
   | 'result_card'
-  | 'table_data'
   | 'form_data'
   | 'field_info'
   | 'error'
@@ -236,12 +257,12 @@ export type SSEEvent =
   | { event: 'thinking'; data: ThinkingEventData }
   | { event: 'tool_call'; data: ToolCallEventData }
   | { event: 'tool_result'; data: ToolResultEventData }
+  | { event: 'component'; data: ComponentEventData }
   | { event: 'status'; data: StatusEventData }
   | { event: 'confirmation'; data: ConfirmationEventData }
   | { event: 'disambiguation'; data: DisambiguationEventData }
   | { event: 'progress'; data: ProgressEventData }
   | { event: 'result_card'; data: ResultCardEventData }
-  | { event: 'table_data'; data: TableEventData }
   | { event: 'form_data'; data: FormEventData }
   | { event: 'field_info'; data: FieldInfoEventData }
   | { event: 'error'; data: ErrorEventData }
