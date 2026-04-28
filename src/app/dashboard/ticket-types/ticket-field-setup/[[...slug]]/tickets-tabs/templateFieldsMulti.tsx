@@ -98,7 +98,6 @@ import { boxShadow } from 'html2canvas/dist/types/css/property-descriptors/box-s
 import { Conditions, type ConditionsRef } from './Conditions';
 import { DropdownDependencies } from './DropdownDependencies';
 import { TicketRulesSectionControl } from './TicketRulesSectionControl';
-import type { RuleFormField } from '@/app/api/ticket-types/access-control';
 
 // Mapping from form dropdown values to DataTypeEnum
 const getDataTypeId = (dropdownSource: string): number => {
@@ -1447,34 +1446,6 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
   // Unsaved changes dialog state
   const [isUnsavedChangesDialogOpen, setIsUnsavedChangesDialogOpen] = useState<boolean>(false);
   const [pendingChipChange, setPendingChipChange] = useState<ChipView | null>(null);
-
-  // Transform selectedFormConfiguration fields to RuleFormField format for Conditions tab
-  const conditionsFormFields = useMemo<RuleFormField[]>(() => {
-    if (!selectedFormConfiguration) return [];
-    const fields: RuleFormField[] = [];
-    for (const section of selectedFormConfiguration.sections || []) {
-      if (section.isDeleted) continue;
-      for (const field of section.fields || []) {
-        if (field.isDeleted) continue;
-        const inputConfig = field.inputConfigs?.[0];
-        fields.push({
-          id: field.id,
-          formId: selectedFormConfiguration.id,
-          formName: selectedFormConfiguration.formName,
-          sectionId: section.id,
-          sectionName: section.displayName || section.sectionName,
-          fieldName: field.fieldName,
-          displayName: field.displayName || field.fieldName,
-          inputTypeGroup: inputConfig?.inputTypeGroup || 'VALUE',
-          dataTypeId: inputConfig?.dataTypeId ?? null,
-          dataTypeName: inputConfig?.dataType?.typeName ?? null,
-          requirementLevel: inputConfig?.requirementLevel || 'OPTIONAL',
-          sortOrder: field.sortOrder,
-        });
-      }
-    }
-    return fields;
-  }, [selectedFormConfiguration]);
 
   const handleTabChange = (_event: React.SyntheticEvent, newValue: 'configuration' | 'permission' | 'conditions' | 'dropdown-dependencies') => {
     handleTabSwitch(newValue);
@@ -3696,11 +3667,10 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                     ref={conditionsRef}
                     ticketTypeId={ticketTypeId}
                     selectedFormId={selectedFormConfiguration?.id}
-                    formFieldsFromParent={conditionsFormFields}
                     onDirtyChange={handleConditionsDirtyChange}
                   />
                 )}
-                {activeTab === 'dropdown-dependencies' && <DropdownDependencies ticketTypeId={ticketTypeId} />}
+                {activeTab === 'dropdown-dependencies' && <DropdownDependencies ticketTypeId={ticketTypeId} selectedFormId={selectedFormConfiguration?.id} />}
               </>
             )}
           </Grid>

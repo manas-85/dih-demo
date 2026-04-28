@@ -364,6 +364,7 @@ export interface RuleFormField {
   sortOrder: number;
   dropdownGroupId?: string;
   dropdownGroup?: DropdownGroup | null;
+  isRepeatable?: boolean;
 }
 
 export const accessControlApi = new AccessControlApi();
