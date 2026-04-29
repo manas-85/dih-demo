@@ -116,6 +116,24 @@ function SearchToolbar({ title }: { title?: string }) {
 }
 
 // ---------------------------------------------------------------------------
+// Content-aware column width estimation
+// ---------------------------------------------------------------------------
+
+const CHAR_PX = 8;
+const HEADER_CHAR_PX = 7.5;
+const CELL_PADDING = 40;
+const MIN_COL_WIDTH = 100;
+
+function estimateColumnWidth(header: string, values: string[]): number {
+  const headerW = header.length * HEADER_CHAR_PX + CELL_PADDING;
+  const maxValueW = values.reduce(
+    (max, v) => Math.max(max, v.length * CHAR_PX + CELL_PADDING),
+    0,
+  );
+  return Math.max(Math.ceil(Math.max(headerW, maxValueW)), MIN_COL_WIDTH);
+}
+
+// ---------------------------------------------------------------------------
 // Component — dual-mode: accepts React children OR structured props
 // ---------------------------------------------------------------------------
 
@@ -130,7 +148,6 @@ export interface MarkdownDataGridProps {
   rows?: Record<string, unknown>[];
   totalCount?: number | null;
   children?: React.ReactNode;
-  onSendQuery?: (query: string) => void;
 }
 
 const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
@@ -138,11 +155,10 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
   columns: propColumns,
   rows: propRows,
   children,
-  onSendQuery: onSendQueryProp,
 }) => {
   const theme = useTheme();
   const chatAction = useChatAction();
-  const onSendQuery = onSendQueryProp ?? chatAction?.sendQuery;
+  const onSetInputValue = chatAction?.setInputValue;
 
   const hasStructuredData = !!propColumns && propColumns.length > 0;
 
@@ -159,23 +175,33 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
     return { headers: extracted.headers, dataRows: extracted.rows };
   }, [hasStructuredData, propColumns, propRows, children]);
 
+  const colWidths = useMemo(
+    () =>
+      headers.map((header, idx) => {
+        const values = dataRows.map((row) => row[idx] || '');
+        return estimateColumnWidth(header, values);
+      }),
+    [headers, dataRows],
+  );
+
   const gridColumns = useMemo<GridColDef[]>(
     () =>
       headers.map((header, idx) => {
+        const w = colWidths[idx];
         const col: GridColDef = {
           field: `col_${idx}`,
           headerName: header,
+          minWidth: w,
           flex: 1,
-          minWidth: 80,
-          sortable: false,
+          sortable: true,
         };
-        if (idx === 0 && onSendQuery) {
+        if (onSetInputValue) {
           col.renderCell = (params) => (
             <Box
               component="span"
               onClick={(e: React.MouseEvent) => {
                 e.stopPropagation();
-                onSendQuery(String(params.value));
+                onSetInputValue(String(params.value));
               }}
               sx={{
                 color: theme.palette.text.primary,
@@ -191,7 +217,7 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
         }
         return col;
       }),
-    [headers, dataRows, onSendQuery, theme.palette.text.primary],
+    [headers, colWidths, onSetInputValue, theme.palette.text.primary],
   );
 
   const gridRows = useMemo(
@@ -206,11 +232,21 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
     [dataRows, headers],
   );
 
+  const ROW_HEIGHT = 52;
+  const TOOLBAR_HEIGHT = 56;
+  const HEADER_HEIGHT = 56;
+  const MAX_GRID_HEIGHT = 400;
+
+  const gridHeight = Math.min(
+    TOOLBAR_HEIGHT + HEADER_HEIGHT + gridRows.length * ROW_HEIGHT + 2,
+    MAX_GRID_HEIGHT,
+  );
+
   if (headers.length === 0 || gridRows.length === 0) return null;
 
   return (
     <Box sx={{ width: '100%', mt: 1, mb: 1 }}>
-      <Box sx={{ height: 400 }}>
+      <Box sx={{ height: gridHeight }}>
         <DataGridPremium
           rows={gridRows}
           columns={gridColumns}
@@ -241,17 +277,17 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
               borderBottom: `1px solid ${alpha(theme.palette.divider, 0.4)}`,
             },
             '& .MuiDataGrid-row': {
-              cursor: onSendQuery ? 'pointer' : 'default',
+              cursor: onSetInputValue ? 'pointer' : 'default',
               '&:hover': {
                 background: alpha(theme.palette.text.secondary, 0.1),
               },
             },
           }}
           onRowClick={
-            onSendQuery
+            onSetInputValue
               ? (params) => {
                   const name = String(params.row.col_0 ?? '');
-                  if (name && name !== '—') onSendQuery(name);
+                  if (name && name !== '—') onSetInputValue(name);
                 }
               : undefined
           }
