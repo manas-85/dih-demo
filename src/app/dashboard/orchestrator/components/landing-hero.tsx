@@ -169,7 +169,9 @@ const LandingHero: React.FC<LandingHeroProps> = ({
             sx={{
               fontWeight: 400,
               lineHeight: 1.25,
-              background: `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`,
+              background: isOrchestrate
+                ? `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`
+                : `linear-gradient(90deg, #3b82f6, #06b6d4)`,
               backgroundClip: 'text',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
@@ -207,7 +209,9 @@ const LandingHero: React.FC<LandingHeroProps> = ({
                     sx={{
                       fontWeight: 400,
                       lineHeight: 1.25,
-                      background: `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`,
+                      background: isOrchestrate
+                ? `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`
+                : `linear-gradient(90deg, #3b82f6, #06b6d4)`,
                       backgroundClip: 'text',
                       WebkitBackgroundClip: 'text',
                       WebkitTextFillColor: 'transparent',

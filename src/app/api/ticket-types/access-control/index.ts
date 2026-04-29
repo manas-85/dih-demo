@@ -61,22 +61,17 @@ class AccessControlApi {
   /**
    * Get all form rules (types 7, 8, 9) for a ticket type in a single call
    * @param {string} ticketTypeId
-   * @param {boolean} isActive
    * @param {string} formId - Optional form configuration ID to filter rules
    * @returns {Promise<TicketTypeRuleWithVersions[]>}
    */
-  async getFormRules(ticketTypeId: string, isActive: boolean = true, signal?: AbortSignal, formId?: string): Promise<TicketTypeRuleWithVersions[]> {
+  async getFormRules(ticketTypeId: string, signal?: AbortSignal, formId?: string): Promise<TicketTypeRuleWithVersions[]> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting form rules (types 7, 8, 9)...');
-
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
 
-        const queryParams: { Key: string; Value: string | number | boolean | null }[] = [
-          { Key: 'isActive', Value: isActive },
-        ];
+        const queryParams: { Key: string; Value: string | number | boolean | null }[] = [];
         if (formId) {
           queryParams.push({ Key: 'formId', Value: formId });
         }
@@ -364,6 +359,7 @@ export interface RuleFormField {
   sortOrder: number;
   dropdownGroupId?: string;
   dropdownGroup?: DropdownGroup | null;
+  isRepeatable?: boolean;
 }
 
 export const accessControlApi = new AccessControlApi();
