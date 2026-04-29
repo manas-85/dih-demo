@@ -383,6 +383,15 @@ const Page = () => {
     return createTypeFilterIdsKey(selectedTicketTypeIds);
   }, [selectedTicketTypeIds]);
 
+  // Treat "all selected" as no backend filter to avoid sending large OR lists.
+  const isAllTicketTypesSelected = useMemo(() => {
+    return isAllTypesSelected(ticketTypes, selectedTicketTypeIds);
+  }, [ticketTypes, selectedTicketTypeIds]);
+
+  const apiTypeFilterSelection = useMemo(() => {
+    return isAllTicketTypesSelected ? [] : typeFilterSelection;
+  }, [isAllTicketTypesSelected, typeFilterSelection]);
+
   // Helper function to get API value from grid filter options
   const getApiValue = useCallback(
     (columnField: string, itemValue: any): any => {
@@ -456,7 +465,7 @@ const Page = () => {
   // Debounced filter change handler - triggers API call when filters are actually applied
   const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
     // Create separated filter models: column filters (AND) and global filters (OR)
-    const { filterModel, globalFilterModel } = createSeparatedFilterModels(newFilterModel, typeFilterSelection, getApiFieldName, getApiValue);
+    const { filterModel, globalFilterModel } = createSeparatedFilterModels(newFilterModel, apiTypeFilterSelection, getApiFieldName, getApiValue);
 
     await fetchTicketsData({
       page: 1, // Reset to first page when filters change
@@ -542,7 +551,7 @@ const Page = () => {
         setTicketsToDelete([]);
 
         // Refetch the grid data with separated filter models
-        const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, typeFilterSelection, getApiFieldName, getApiValue);
+        const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, apiTypeFilterSelection, getApiFieldName, getApiValue);
         await fetchTicketsData({
           page: currentPage,
           pageSize: pageSize,
@@ -600,7 +609,7 @@ const Page = () => {
         // Prepare separated filter models (column filters + global filters)
         const { filterModel: baseFilterModel, globalFilterModel } = createSeparatedFilterModels(
           gridFilterModel,
-          typeFilterSelection,
+          apiTypeFilterSelection,
           getApiFieldName,
           getApiValue
         );
@@ -1572,7 +1581,7 @@ const Page = () => {
 
     try {
       // Create separated filter models: column filters (AND) and global filters (OR)
-      const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, typeFilterSelection, getApiFieldName, getApiValue);
+      const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, apiTypeFilterSelection, getApiFieldName, getApiValue);
 
       await fetchTicketsData({
         page: currentPage,
@@ -1644,11 +1653,6 @@ const Page = () => {
 
   // AUG-363: Ticket Type multi-select quick filter helpers
   const ALL_TICKET_TYPES_VALUE = 'All';
-
-  // Helper to determine if all ticket types are selected (for "All" checkbox visual state)
-  const isAllTicketTypesSelected = useMemo(() => {
-    return isAllTypesSelected(ticketTypes, selectedTicketTypeIds);
-  }, [ticketTypes, selectedTicketTypeIds]);
 
   const handleTicketTypeFilter = createTypeFilterHandler({
     setTypeFilterSelection,
@@ -1785,7 +1789,7 @@ const Page = () => {
                 handleTicketTypeFilter(ALL_TICKET_TYPES_VALUE);
               },
             },
-            ...ticketTypes.map(type => ({
+            ...(ticketTypes || []).map(type => ({
               title: type.name || type.typeName,
               value: type.id,
               onClick: () => handleTicketTypeFilter(type.id),
@@ -2195,7 +2199,7 @@ const Page = () => {
           onSuccess={() => {
             setCreateDrawer(false);
             // Refresh the tickets data with separated filter models
-            const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, typeFilterSelection, getApiFieldName, getApiValue);
+            const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, apiTypeFilterSelection, getApiFieldName, getApiValue);
             fetchTicketsData({
               page: paginationModel.page + 1,
               pageSize: paginationModel.pageSize,
@@ -2445,7 +2449,7 @@ const Page = () => {
           }}
           onSuccess={() => {
             // Refresh tickets data after successful update with separated filter models
-            const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, typeFilterSelection, getApiFieldName, getApiValue);
+            const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, apiTypeFilterSelection, getApiFieldName, getApiValue);
             const request = {
               page: currentPage,
               pageSize: pageSize,
