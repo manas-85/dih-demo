@@ -408,6 +408,20 @@ const Page = () => {
     [getApiFieldName, getApiValue]
   );
 
+  // Always prefer latest sort from grid API, then persisted state, then default.
+  const getEffectiveSortModel = useCallback(() => {
+    const gridSortModel = apiRef.current?.getSortModel?.() || [];
+    if (gridSortModel.length > 0) {
+      return [...gridSortModel];
+    }
+
+    if (sortModel.length > 0) {
+      return [...sortModel];
+    }
+
+    return [{ field: 'createdAt', sort: 'desc' as const }];
+  }, [apiRef, sortModel]);
+
   // Fetch tickets data from API
   const fetchTicketsData = async (request: any) => {
     // Cancel any pending request
@@ -471,7 +485,7 @@ const Page = () => {
       page: 1, // Reset to first page when filters change
       pageSize: pageSize,
       globalSearch: searchQuery,
-      sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+      sortModel: getEffectiveSortModel(),
       filterModel,
       globalFilterModel,
     });
@@ -555,7 +569,7 @@ const Page = () => {
         await fetchTicketsData({
           page: currentPage,
           pageSize: pageSize,
-          sortModel: sortModel,
+          sortModel: getEffectiveSortModel(),
           filterModel,
           globalFilterModel,
           globalSearch: searchQuery,
@@ -1587,7 +1601,7 @@ const Page = () => {
         page: currentPage,
         pageSize: pageSize,
         globalSearch: searchQuery,
-        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+        sortModel: getEffectiveSortModel(),
         filterModel,
         globalFilterModel,
       });
@@ -2203,7 +2217,7 @@ const Page = () => {
             fetchTicketsData({
               page: paginationModel.page + 1,
               pageSize: paginationModel.pageSize,
-              sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+              sortModel: getEffectiveSortModel(),
               filterModel,
               globalFilterModel,
               globalSearch: searchQuery,
@@ -2455,7 +2469,7 @@ const Page = () => {
               pageSize: pageSize,
               filterModel,
               globalFilterModel,
-              sortModel: sortModel,
+              sortModel: getEffectiveSortModel(),
               globalSearch: searchQuery,
             };
             fetchTicketsData(request);
