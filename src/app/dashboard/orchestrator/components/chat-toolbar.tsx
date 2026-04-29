@@ -84,19 +84,19 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
   onExecutionModeChange,
   executionModeLocked,
 }) => {
-  const iconButtonSx = {
-    color: 'text.secondary',
-    '&:hover': {
-      color: 'primary.main',
-      background: alpha(theme.palette.primary.main, 0.08),
-    },
-  };
   const isWizard = mode === 'wizard';
   const isOrchestrate = executionMode === 'orchestrate';
   const showExecutionToggle = !!executionMode && !!onExecutionModeChange;
   const execPalette = isOrchestrate
     ? theme.palette.primary
     : theme.palette.info;
+  const iconButtonSx = {
+    color: 'text.secondary',
+    '&:hover': {
+      color: execPalette.main,
+      background: alpha(execPalette.main, 0.08),
+    },
+  };
 
   return (
     <Box
@@ -202,11 +202,12 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
-                background: alpha(theme.palette.primary.main, isWizard ? 0.15 : 0.08),
-                color: theme.palette.primary.main,
-                border: `1px solid ${alpha(theme.palette.primary.main, isWizard ? 0.3 : 0.15)}`,
-                '& .MuiChip-icon': { color: theme.palette.primary.main },
-                '&:hover': { background: alpha(theme.palette.primary.main, 0.2) },
+                background: alpha(execPalette.main, isWizard ? 0.15 : 0.08),
+                color: execPalette.main,
+                border: `1px solid ${alpha(execPalette.main, isWizard ? 0.3 : 0.15)}`,
+                transition: 'all 0.2s ease',
+                '& .MuiChip-icon': { color: execPalette.main },
+                '&:hover': { background: alpha(execPalette.main, 0.2) },
               }}
             />
           </Tooltip>
