@@ -1,3 +1,13 @@
+/**
+ * Module: Dashboard/TicketTypes/WorkflowTransition
+ *
+ * Manages the configuration of status-to-status transition rules for a ticket type.
+ * Each transition defines which source status can move to which destination status,
+ * which roles are allowed to perform that transition, and whether mandatory form
+ * fields are enforced. Rules are persisted via the access-control rules API and
+ * reconciled with a three-phase save (update existing, create new, delete removed).
+ */
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Formik, Form } from 'formik';
 import Button from '@mui/material/Button';
@@ -43,6 +53,9 @@ import { TicketStatusesByTypeResponse } from '@/types/ticket-types';
 import type { RoleDTO } from '@/types/role';
 import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
 
+// ── Types ─────────────────────────────────────────────────
+
+/** Local drawer form state for creating or editing a single transition. */
 interface TransitionFormData {
   fromStatus: string;
   toStatuses: string[];
@@ -66,6 +79,7 @@ interface EditingTransition {
   toStatusId: string;
 }
 
+/** Extracted fields from a serialized TicketTypeRule (scope/condition/metadata are JSON strings). */
 interface ParsedTransitionRule {
   rule: TicketTypeRule;
   fromStatusId: string;
@@ -74,8 +88,11 @@ interface ParsedTransitionRule {
   requireMandatoryFormFields: boolean;
 }
 
+// ── Constants & Helpers ───────────────────────────────────
+
 const FALLBACK_STATUS_COLOR = '#9E9E9E';
 
+/** Backend returns inconsistent key casing across scope/condition JSON; this normalizes lookups. */
 const readCaseInsensitive = (obj: unknown, key: string): string | undefined => {
   if (!obj || typeof obj !== 'object') return undefined;
   const entry = Object.entries(obj as Record<string, unknown>).find(([k]) => k.toLowerCase() === key.toLowerCase());
@@ -118,6 +135,11 @@ const transitionCardBaseSx = {
   },
 } as const;
 
+/**
+ * Normalizes the rules API response into a flat array of TicketTypeRule.
+ * The backend may return a plain array, a `{ rules: [...] }` wrapper, or a
+ * `{ data: [...] }` envelope — and each item may be bare or wrapped in `{ rule: ... }`.
+ */
 const normalizeRulesResponse = (response: unknown): TicketTypeRule[] => {
   if (Array.isArray(response)) {
     return response
@@ -144,7 +166,18 @@ const normalizeRulesResponse = (response: unknown): TicketTypeRule[] => {
   return [];
 };
 
+// ── Component ─────────────────────────────────────────────
+
+/**
+ * Renders the workflow-transition configuration UI for a given ticket type.
+ * Users define which statuses can transition to which, assign role-based
+ * permissions, and optionally require mandatory form fields per transition.
+ * All edits are staged locally in Formik and flushed to the backend on Save.
+ *
+ * @param props.ticketTypeId - The ticket type whose transition rules are managed.
+ */
 export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) => {
+  // ── State & Refs ──────────────────────────────────────
   const [drawerOpen, setDrawerOpen] = useState(false);
   const toStatusesFieldRef = useRef<HTMLDivElement | null>(null);
   const rolesFieldRef = useRef<HTMLDivElement | null>(null);
@@ -161,8 +194,10 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   const [creatingTransition, setCreatingTransition] = useState<boolean>(false);
   const [editingTransition, setEditingTransition] = useState<EditingTransition | null>(null);
   const [hasRoleChanges, setHasRoleChanges] = useState<boolean>(false);
+  // Keyed by "fromStatusId-toStatusId" — tracks role assignments per transition
   const [transitionRolesMap, setTransitionRolesMap] = useState<Record<string, string[]>>({});
   const [transitionMandatoryFieldsMap, setTransitionMandatoryFieldsMap] = useState<Record<string, boolean>>({});
+  // Soft-deleted transitions — kept in memory until Save sends DELETE requests
   const [deletedTransitions, setDeletedTransitions] = useState<Map<string, { fromStatusId: string; toStatusId: string }>>(new Map());
   const [initialFormValues, setInitialFormValues] = useState<WorkflowTransitionFormValues>({
     transitions: [],
@@ -172,11 +207,18 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
 
   const getTransitionKey = (fromStatusId: string, toStatusId: string) => `${fromStatusId}-${toStatusId}`;
 
+  /**
+   * Deserializes a TicketTypeRule's JSON scope/condition/metadata into a typed
+   * object. Falls back through multiple field names and locations because the
+   * backend has evolved its schema over time (scope vs condition, camelCase
+   * vs PascalCase, roleId in scope vs allowedRoleIds in metadata).
+   */
   const parseTransitionRule = (rule: TicketTypeRule): ParsedTransitionRule | null => {
     try {
       const scope = rule.scope ? JSON.parse(rule.scope) : {};
       const condition = rule.condition ? JSON.parse(rule.condition) : {};
 
+      // Fallback chain: scope → condition, with multiple key name variants
       const fromStatusId =
         readCaseInsensitive(scope, 'fromStatusId') || readCaseInsensitive(condition, 'fromStatusId') || readCaseInsensitive(condition, 'fromStatus');
       const toStatusId =
@@ -204,8 +246,12 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     }
   };
 
+  // ── Derived Data ─────────────────────────────────────
+
   const allStatuses = useMemo(() => statusesData?.categories.flatMap(category => category.statuses || []) || [], [statusesData]);
   const rolesMap = useMemo(() => new Map(roles.map(r => [r.id, r])), [roles]);
+
+  // ── Data Fetching ───────────────────────────────────
 
   const fetchWorkflowTransitions = async (signal?: AbortSignal) => {
     try {
@@ -286,6 +332,8 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     return () => controller.abort();
   }, [ticketTypeId]);
 
+  // ── Event Handlers ───────────────────────────────────
+
   const handleOpenDrawer = () => {
     setDrawerOpen(true);
     setEditingTransition(null);
@@ -323,6 +371,15 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     });
   };
 
+  /**
+   * Reconciles local Formik state with the backend using a three-phase approach:
+   * 1. PUT existing transitions that changed (roles, mandatory-fields flag)
+   * 2. POST new transitions not yet on the server
+   * 3. DELETE transitions the user removed or that are duplicates
+   *
+   * Re-fetches the latest rules first to avoid conflicts with concurrent edits.
+   * Conflict/not-found errors during create/delete are treated as already-synced.
+   */
   const handleSave = async (values: WorkflowTransitionFormValues) => {
     const getApiErrorMessage = (error: unknown): string => {
       const err = error as { response?: { data?: { message?: string } }; error?: { message?: string }; message?: string };
@@ -332,6 +389,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     try {
       setSaving(true);
 
+      // Re-fetch latest rules to diff against, preventing blind overwrites
       const latestRulesResponse = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Transition.toString() });
       const latestNormalizedRules = normalizeRulesResponse(latestRulesResponse);
       const latestParsedRules = latestNormalizedRules.map(rule => parseTransitionRule(rule)).filter(Boolean) as ParsedTransitionRule[];
@@ -345,6 +403,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
         });
       });
 
+      // Index existing rules by transition key; track duplicates for cleanup
       const existingByTransition = new Map<
         string,
         {
@@ -637,6 +696,8 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     }
   };
 
+  // ── Computed Helpers ─────────────────────────────────
+
   // Get available statuses that can be transitioned to from the selected fromStatus
   const getAvailableToStatuses = (formValues: WorkflowTransitionFormValues) => {
     if (!statusesData || !transitionForm.fromStatus) return [];
@@ -708,7 +769,8 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     });
   };
 
-  // Show loading state
+  // ── Render ───────────────────────────────────────────
+
   if (loading) {
     return (
       <Box sx={loadingContainerSx}>
@@ -720,6 +782,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     );
   }
 
+  // enableReinitialize syncs Formik when initialFormValues changes after fetch/save
   return (
     <Formik initialValues={initialFormValues} enableReinitialize={true} onSubmit={handleSave}>
       {({ values, setFieldValue, isSubmitting, dirty }) => {
@@ -1010,6 +1073,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                 </Grid>
               </Grid>
             </Scrollbar>
+            {/* Show Save bar when there are transitions to persist, pending deletes, or unsaved role/form changes */}
             {(values.transitions.length > 0 || deletedTransitions.size > 0 || dirty || hasRoleChanges) && (
               <Grid container spacing={0} mt={2}>
                 <Grid
