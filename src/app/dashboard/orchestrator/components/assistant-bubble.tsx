@@ -1,10 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Box, Typography, alpha, type Theme } from '@mui/material';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import MarkdownBody from './markdown-body';
+import MarkdownDataGrid from './markdown-data-grid';
+import { ChatActionProvider } from './chat-action-context';
 import ThinkingIndicator from './thinking-indicator';
 import ConfirmationCard from './confirmation-card';
 import DisambiguationCard from './disambiguation-card';
@@ -114,44 +116,59 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   const canSeeToolDetails =
     !!userEmail && TOOL_DETAILS_ALLOWLIST.has(userEmail.toLowerCase());
 
-  return (
-    <Box sx={{ display: 'flex', mb: 2.5, gap: 1.25 }}>
-      {/* Avatar — switches color (and icon) with the execution mode. */}
-      <Box
-        sx={{
-          width: 36,
-          height: 36,
-          borderRadius: '50%',
-          flexShrink: 0,
-          mt: 0.5,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          lineHeight: 0,
-          background: alpha(avatarPalette.main, 0.2),
-          color: theme.palette.mode === 'dark' ? '#fff' : avatarPalette.main,
-          transition: 'background 0.2s ease, color 0.2s ease',
-          '@keyframes spin360': {
-            '0%': { transform: 'rotate(0deg)' },
-            '100%': { transform: 'rotate(360deg)' },
-          },
-          '& > svg': {
-            display: 'block',
-            width: 24,
-            height: 24,
-          },
-        }}
-      >
-        <FontAwesomeIcon
-          icon={(isOrchestrate ? faConnectdevelop : faRobot) as IconProp}
-          style={{
-            fontSize: 24,
-            animation: isOrchestrate ? 'spin360 5s linear infinite' : undefined,
-          }}
-        />
-      </Box>
+  const markdownComponents = useMemo(
+    () => ({
+      table: (props: React.HTMLAttributes<HTMLTableElement>) => (
+        <MarkdownDataGrid {...props} onSendQuery={onFormSubmit} />
+      ),
+    }),
+    [onFormSubmit],
+  );
 
-      <Box sx={{ maxWidth: '85%', minWidth: 0, flex: 1 }}>
+  const chatActionValue = useMemo(
+    () => ({ sendQuery: onFormSubmit }),
+    [onFormSubmit],
+  );
+
+  return (
+    <ChatActionProvider value={chatActionValue}>
+      <Box sx={{ display: 'flex', mb: 2.5, gap: 1.25 }}>
+        {/* Avatar — switches color (and icon) with the execution mode. */}
+        <Box
+          sx={{
+            width: 36,
+            height: 36,
+            borderRadius: '50%',
+            flexShrink: 0,
+            mt: 0.5,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            lineHeight: 0,
+            // background: alpha(avatarPalette.main, 0.2),
+            color: theme.palette.mode === 'dark' ? '#fff' : avatarPalette.main,
+            transition: 'background 0.2s ease, color 0.2s ease',
+            '@keyframes spin360': {
+              '0%': { transform: 'rotate(0deg)' },
+              '100%': { transform: 'rotate(360deg)' },
+            },
+            '& > svg': {
+              display: 'block',
+              width: 24,
+              height: 24,
+            },
+          }}
+        >
+          <FontAwesomeIcon
+            icon={(isOrchestrate ? faConnectdevelop : faRobot) as IconProp}
+            style={{
+              fontSize: 24,
+              animation: isOrchestrate ? 'spin360 5s linear infinite' : undefined,
+            }}
+          />
+        </Box>
+
+        <Box sx={{ maxWidth: '85%', minWidth: 0, flex: 1 }}>
         {/* Progress card first */}
         {hasProgress && (
           <ProgressCard
@@ -180,7 +197,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                 {message.blocks!.map((b) =>
                   b.type === 'markdown' ? (
                     <MarkdownBody key={b.id}>
-                      <Markdown remarkPlugins={[remarkGfm]}>{b.text}</Markdown>
+                      <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents}>{b.text}</Markdown>
                     </MarkdownBody>
                   ) : (
                     <DynamicComponentRenderer
@@ -198,7 +215,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             ) : hasContent ? (
               <Box sx={{ px: 2, py: 1.25, color: theme.palette.text.primary }}>
                 <MarkdownBody>
-                  <Markdown remarkPlugins={[remarkGfm]}>{message.content}</Markdown>
+                  <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents}>{message.content}</Markdown>
                 </MarkdownBody>
                 {message.isStreaming && !hasThinking && (
                   <StreamingCursor color={theme.palette.primary.main} />
@@ -209,20 +226,27 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             {/* Inline extra (e.g. action buttons injected by parent) */}
             {inlineExtra}
 
-            {/* Thinking (collapsible, under text, above tool calls) */}
+            {/* Thinking (collapsible, under text) — tool results nested inside */}
             {hasThinking && (
               <ThinkingIndicator
                 content={message.thinking!}
                 theme={theme}
                 isLive={isThinkingLive}
                 executionMode={executionMode}
-              />
+              >
+                {hasToolCalls && !isThinkingLive && canSeeToolDetails && (
+                  <ToolCallCard
+                    toolCalls={message.toolCalls!}
+                    toolResults={message.toolResults || []}
+                    theme={theme}
+                    executionMode={executionMode}
+                  />
+                )}
+              </ThinkingIndicator>
             )}
 
-            {/* Tool calls (collapsible, under thinking — hidden while thinking is live).
-                Restricted to the internal allowlist; regular users get an
-                answer-only view without the tool-result debug card. */}
-            {hasToolCalls && !isThinkingLive && canSeeToolDetails && (
+            {/* Tool calls without thinking — standalone fallback */}
+            {hasToolCalls && !hasThinking && !isThinkingLive && canSeeToolDetails && (
               <ToolCallCard
                 toolCalls={message.toolCalls!}
                 toolResults={message.toolResults || []}
@@ -315,7 +339,8 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           </Typography>
         )} */}
       </Box>
-    </Box>
+      </Box>
+    </ChatActionProvider>
   );
 };
 

@@ -8,6 +8,7 @@ import {
   faRectangleList,
   faListCheck,
   faBell,
+  faShieldCheck,
 } from '@fortawesome/pro-regular-svg-icons';
 import { WIZARD_STEPS } from '../utils/wizard-data';
 import {
@@ -79,7 +80,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
             WebkitTextFillColor: 'transparent',
           }}
         >
-          Hello {greetingName},
+          Hello, {greetingName}
         </Typography>
         <Typography
           variant="h5"
@@ -89,7 +90,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
             color: alpha(theme.palette.text.primary, 0.7),
           }}
         >
-          I can help you configure ticket types
+          What would you like to build?
         </Typography>
       </Box>
     ),
@@ -99,37 +100,69 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
   // ---- Ticket-type-focused suggestion chips ------------------------------
   const landingSuggestions = useMemo<LandingSuggestion[]>(
     () => [
+
       {
-        label: 'Create a new ticket type',
+
+        label: 'Create ticket type',
+
         icon: faPlus,
-        color: theme.palette.primary.main,
-        query: 'Create a new ticket type',
+
+        query: 'Create a new ticket type with fields, statuses, and role permissions',
+
         actionValue: 'create',
+
       },
+
       {
-        label: 'Edit an existing ticket type',
+
+        label: 'Edit ticket type',
+
         icon: faPenToSquare,
-        color: '#a855f7',
-        query: 'Edit an existing ticket type',
+
+        query: 'I need to make some changes to a ticket type I already have',
+
         actionValue: 'edit',
+
       },
+
       {
-        label: 'Add custom fields',
+
+        label: 'Build forms',
+
         icon: faRectangleList,
-        color: '#10b981',
-        query: 'Add custom fields to a ticket type',
+
+        query: 'Create a form by defining its sections, fields, and validations',
+
       },
+
       {
-        label: 'Configure statuses & workflow',
+
+        label: 'Configure statuses',
+
         icon: faListCheck,
-        color: '#f97316',
-        query: 'Configure statuses and workflow for a ticket type',
+
+        query: 'Configure statuses and their transitions for a ticket type',
+
       },
+
       {
-        label: 'Set notification rules',
+
+        label: 'Manage notifications',
+
         icon: faBell,
-        color: '#3b82f6',
-        query: 'Set up notification rules for a ticket type',
+
+        query: 'Configure notification rules by defining triggers, recipients, and channels',
+
+      },
+
+      {
+
+        label: 'Manage permissions',
+
+        icon: faShieldCheck,
+
+        query: 'Configure permissions by assigning role-based access at the field, section, and status level',
+
       },
     ],
     [theme.palette.primary.main],
@@ -203,14 +236,29 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       contextPanelConfirmLabel="Execute"
       contextPanelCancelLabel="Cancel"
       contextPanelExtra={
-        <WizardStepsTracker
-          theme={theme}
-          steps={WIZARD_STEPS}
-          currentStep={currentStep}
-          planHistory={planHistory}
-          executionMode={executionMode}
-          showAllStages={showFullStepper}
-        />
+        planHistory.length === 0 && !showFullStepper ? (
+          <Box sx={{ py: 1 }}>
+            <Typography
+              sx={{
+                fontSize: 14,
+                fontWeight: 500,
+                color: alpha(theme.palette.text.secondary, 0.7),
+                lineHeight: 1.6,
+              }}
+            >
+              Each step will appear here as the orchestrator works through your request.
+            </Typography>
+          </Box>
+        ) : (
+          <WizardStepsTracker
+            theme={theme}
+            steps={WIZARD_STEPS}
+            currentStep={currentStep}
+            planHistory={planHistory}
+            executionMode={executionMode}
+            showAllStages={showFullStepper}
+          />
+        )
       }
       chatRef={chatRef}
       onUserInteract={(actionValue) => {
