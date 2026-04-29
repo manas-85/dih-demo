@@ -33,7 +33,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileExclamation } from '@fortawesome/pro-light-svg-icons';
 import { Scrollbar } from '@/components/scrollbar';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
-import type { RuleFormField } from '@/app/api/ticket-types/access-control';
 import { useConditionRules } from './helpers/ConditionRulesHooks';
 import type { ConditionItem, ConditionType, ConditionItemWithRuleId } from './helpers/ConditionRulesUtils';
 import { ConditionSidebar } from './ConditionSidebar';
@@ -89,8 +88,6 @@ interface ConditionsProps {
   ticketTypeId: string;
   /** Active form configuration — rules are scoped per form */
   selectedFormId?: string;
-  /** Form fields passed from parent to avoid re-fetching */
-  formFieldsFromParent?: RuleFormField[];
   /** Callback fired whenever the local dirty state changes */
   onDirtyChange?: (dirty: boolean) => void;
 }
@@ -111,7 +108,7 @@ export interface ConditionsRef {
  * predicates, optionally build a formula, and choose the "do" action
  * and its targets. Persists rules to backend via useConditionRules hook.
  */
-export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTypeId, selectedFormId, formFieldsFromParent, onDirtyChange }, ref) => {
+export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTypeId, selectedFormId, onDirtyChange }, ref) => {
   // ── State ─────────────────────────────────────────────────
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [activeConditionId, setActiveConditionId] = useState<string | null>(null);
@@ -129,7 +126,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
     deleteCondition: deleteConditionFromBackend,
     discardChanges,
     refetch,
-  } = useConditionRules({ ticketTypeId, selectedFormId, formFieldsFromParent, onDirtyChange });
+  } = useConditionRules({ ticketTypeId, selectedFormId, onDirtyChange });
 
   // Track if user is trying to navigate away with unsaved changes
   const [showDiscardDialog, setShowDiscardDialog] = useState(false);

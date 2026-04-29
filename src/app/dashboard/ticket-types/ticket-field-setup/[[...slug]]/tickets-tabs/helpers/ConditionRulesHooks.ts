@@ -20,8 +20,6 @@ import {
 interface UseConditionRulesProps {
   ticketTypeId: string;
   selectedFormId?: string;
-  /** Form fields passed from parent to avoid re-fetching */
-  formFieldsFromParent?: RuleFormField[];
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -52,7 +50,6 @@ export interface UseConditionRulesReturn {
 export const useConditionRules = ({
   ticketTypeId,
   selectedFormId,
-  formFieldsFromParent,
   onDirtyChange,
 }: UseConditionRulesProps): UseConditionRulesReturn => {
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -103,10 +100,6 @@ export const useConditionRules = ({
     setIsLoading(true);
   }, [selectedFormId]);
 
-  // Sync form fields from parent - no API call needed since parent provides the data
-  useEffect(() => {
-    setFormFields(formFieldsFromParent ?? []);
-  }, [formFieldsFromParent]);
 
   // Load existing rules on mount or when ticketTypeId/selectedFormId changes
   const fetchConditionRules = useCallback(async () => {
@@ -124,11 +117,19 @@ export const useConditionRules = ({
     try {
       const signal = controller.signal;
 
-      // Fetch form rules (types 7, 8, 9) filtered by formId on server
-      const formRulesRes = await accessControlApi.getFormRules(ticketTypeId, signal, selectedFormId).catch(() => []);
+      // Fetch published form fields for conditions
+      const [publishedFields, formRulesRes] = await Promise.all([
+        accessControlApi.getPublishedFormFields(ticketTypeId, selectedFormId, signal).catch(() => []),
+        // Fetch form rules (types 7, 8, 9) filtered by formId on server
+        accessControlApi.getFormRules(ticketTypeId, signal, selectedFormId).catch(() => []),
+      ]);
 
       // Ignore result if this request was aborted (a newer one is in progress)
       if (signal.aborted) return;
+
+      // Filter out repeatable fields - they are not supported in conditions
+      const nonRepeatableFields = publishedFields.filter((field) => !field.isRepeatable);
+      setFormFields(nonRepeatableFields);
 
       const normalizedRules = normalizeConditionRulesResponse(formRulesRes);
 
