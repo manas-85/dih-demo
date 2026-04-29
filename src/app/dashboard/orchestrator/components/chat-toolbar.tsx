@@ -125,7 +125,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
               icon={
                 <FontAwesomeIcon
                   icon={(isOrchestrate ? faConnectdevelop : faRobot) as IconProp}
-                  style={{ fontSize: 12 }}
+                  style={{ fontSize: 16 }}
                 />
               }
               label={isOrchestrate ? 'Orchestrate' : 'Copilot'}

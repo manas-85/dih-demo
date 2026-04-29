@@ -654,6 +654,11 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     isOptionEqualToValue={(option, value) => option.id === value.id}
                     filterSelectedOptions
                     noOptionsText={(formState.assigneeInputValue?.length || 0) < 2 ? 'Type at least 2 characters to search' : (formState.assigneesLoading ? 'Loading...' : 'No assignees found')}
+                    renderOption={(props, option) => (
+                      <li {...props} key={option.id}>
+                        {option.name}
+                      </li>
+                    )}
                     renderInput={params => (
                       <TextField
                         {...params}

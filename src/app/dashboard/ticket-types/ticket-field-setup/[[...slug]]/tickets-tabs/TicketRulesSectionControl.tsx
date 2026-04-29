@@ -364,6 +364,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
   const [isSaveSuccessOpen, setIsSaveSuccessOpen] = useState(false);
   const [savedCount, setSavedCount] = useState({ added: 0, updated: 0 });
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [emptyStateType, setEmptyStateType] = useState<'no-roles' | 'no-forms' | null>(null);
   const [allRoles, setAllRoles] = useState<RoleOption[]>([]);
   const [allStatuses, setAllStatuses] = useState<StatusOption[]>([]);
   const [allSections, setAllSections] = useState<SectionOption[]>([]);
@@ -454,7 +455,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
         }
 
         if (!roles.length) setFetchError('No roles are configured in Access Control. Configure roles there first to manage section control.');
-        else if (!forms.length || !firstFormWithSections) setFetchError('No form sections found for this ticket type. Please configure forms first.');
+        else if (!forms.length || !firstFormWithSections) setEmptyStateType('no-forms');
         else if (!statuses.length) setFetchError('Unable to load statuses for this ticket type.');
       } catch (err) {
         if (!controller.signal.aborted) setFetchError('Failed to load data.');
@@ -1098,49 +1099,52 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
 
   return (
     <LocalErrorBoundary>
-      {/* <Grid container spacing={2} mt={0}>
-        <Grid item xs={12} md={4} lg={4} xl={4}>
-          <CustomWidgetCard widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'} showTitleAndValue showAmount title='Edit' amount={String(summary.edit)} avatarIcon={faPencil} showAvatarLeft cardHeight='88px' avatarColor={WIDGET_AVATAR_COLOR} avatarIconHeight={30} avatarIconWidth={30} iconColor='primary.main' showCardContent={false} />
-        </Grid>
-        <Grid item xs={12} md={4} lg={4} xl={4}>
-          <CustomWidgetCard widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'} showAvatarLeft avatarColor={WIDGET_AVATAR_COLOR} avatarIcon={faLockKeyhole} avatarIconHeight={30} avatarIconWidth={30} iconColor='primary.main' showTitleAndValue showCardContent={false} title='Read-Only' showAmount amount={String(summary.readOnly)} cardHeight='88px' />
-        </Grid>
-        <Grid item xs={12} md={4} lg={4} xl={4}>
-          <CustomWidgetCard widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'} showAvatarLeft avatarColor={WIDGET_AVATAR_COLOR} avatarIcon={faEyeSlash} avatarIconHeight={30} avatarIconWidth={30} iconColor='primary.main' showTitleAndValue showCardContent={false} title='Hidden' showAmount amount={String(summary.hidden)} cardHeight='88px' />
-        </Grid>
-      </Grid> */}
-
-      <Card sx={{ mt: 2 }}>
-        <div style={wrapperStyle}>
-          <StyledDataGrid
-            rows={gridRows}
-            getRowId={(row: SectionGridRow) => row.id}
-            columns={columns}
-            density={density}
-            onDensityChange={(d: GridDensity) => setDensity(d)}
-            sx={dataGridSx}
-            pagination
-            disableRowSelectionOnClick
-            disableAggregation
-            disableRowGrouping
-            // disableColumnFilter
-            initialState={dataGridInitialState}
-            slots={dataGridSlots}
-            slotProps={dataGridSlotProps}
-          />
-        </div>
-      </Card>
-
-      <Grid container spacing={0} mt={2}>
-        <Grid item xl={12} md={12} sx={{ margin: '0 auto' }}>
-          <Stack display='flex' flexDirection='row' justifyContent='flex-end' gap={2}>
-            <Button variant='text' color='inherit' onClick={handleDiscard} disabled={!isDirty}>Discard</Button>
-            <Button variant='contained' color='primary' onClick={() => setIsSaveConfirmOpen(true)} disabled={isSaving || !isDirty}>
-              {isSaving ? 'Saving...' : 'Save'}
-            </Button>
+      {emptyStateType === 'no-forms' ? (
+        <Card sx={{ borderRadius: 2, mt: 2, height: 'calc(100vh - 240px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Stack justifyContent='center' alignItems='center' gap={1} sx={{ maxWidth: 480, textAlign: 'center' }}>
+            <LockOutlinedIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 1 }} />
+            <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: 600 }}>
+              No form structure available
+            </Typography>
+            <Typography variant='body2' sx={{ color: 'text.secondary' }}>
+              Section and field permissions can be set after creating the form. Build your form by adding sections and fields first.
+            </Typography>
           </Stack>
-        </Grid>
-      </Grid>
+        </Card>
+      ) : (
+        <>
+          <Card sx={{ mt: 2 }}>
+            <div style={wrapperStyle}>
+              <StyledDataGrid
+                rows={gridRows}
+                getRowId={(row: SectionGridRow) => row.id}
+                columns={columns}
+                density={density}
+                onDensityChange={(d: GridDensity) => setDensity(d)}
+                sx={dataGridSx}
+                pagination
+                disableRowSelectionOnClick
+                disableAggregation
+                disableRowGrouping
+                initialState={dataGridInitialState}
+                slots={dataGridSlots}
+                slotProps={dataGridSlotProps}
+              />
+            </div>
+          </Card>
+
+          <Grid container spacing={0} mt={2}>
+            <Grid item xl={12} md={12} sx={{ margin: '0 auto' }}>
+              <Stack display='flex' flexDirection='row' justifyContent='flex-end' gap={2}>
+                <Button variant='text' color='inherit' onClick={handleDiscard} disabled={!isDirty}>Discard</Button>
+                <Button variant='contained' color='primary' onClick={() => setIsSaveConfirmOpen(true)} disabled={isSaving || !isDirty}>
+                  {isSaving ? 'Saving...' : 'Save'}
+                </Button>
+              </Stack>
+            </Grid>
+          </Grid>
+        </>
+      )}
 
       <Dialog open={isSaving} PaperProps={{ sx: PUBLISH_DIALOG_PAPER_SX }}>
         <DialogContent sx={PUBLISH_DIALOG_CONTENT_SX}>

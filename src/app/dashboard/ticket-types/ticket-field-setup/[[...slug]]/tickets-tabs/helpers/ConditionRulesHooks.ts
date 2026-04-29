@@ -121,7 +121,7 @@ export const useConditionRules = ({
       const [publishedFields, formRulesRes] = await Promise.all([
         accessControlApi.getPublishedFormFields(ticketTypeId, selectedFormId, signal).catch(() => []),
         // Fetch form rules (types 7, 8, 9) filtered by formId on server
-        accessControlApi.getFormRules(ticketTypeId, true, signal, selectedFormId).catch(() => []),
+        accessControlApi.getFormRules(ticketTypeId, signal, selectedFormId).catch(() => []),
       ]);
 
       // Ignore result if this request was aborted (a newer one is in progress)

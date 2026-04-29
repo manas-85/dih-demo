@@ -106,7 +106,7 @@ const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme, executionM
             display: 'block',
             textAlign: 'right',
             mt: 0.5,
-            fontSize: 12,
+            fontSize: 14,
                         color: theme.palette.text.secondary,
           }}
         >
@@ -195,7 +195,7 @@ const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme, executionM
                   <Typography
                     component="span"
                     sx={{
-                      fontSize: 12,
+                      fontSize: 14,
                                             color: theme.palette.text.secondary,
                       ml: 1,
                     }}

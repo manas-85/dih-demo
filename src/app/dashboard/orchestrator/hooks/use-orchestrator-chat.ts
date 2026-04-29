@@ -6,8 +6,10 @@ import { useAuthStore } from '@/lib/stores/auth-store';
 import { orchestratorApi, OrchestratorHttpError } from '@/app/api/orchestrator';
 import type { OrchestratorSSEEvent } from '@/app/api/orchestrator';
 import type {
+  ChatBlock,
   ChatMessage,
   ChatMode,
+  ComponentEventData,
   ConfirmationEventData,
   DisambiguationEventData,
   DisambiguationOption,
@@ -21,7 +23,6 @@ import type {
   ProgressEventData,
   ResultCardEventData,
   StatusEventData,
-  TableEventData,
   TodoItem,
   TodoUpdateEventData,
   ToolCallEventData,
@@ -49,13 +50,39 @@ const CONFIRMATION_TTL_MS = 5 * 60 * 1000;
  */
 function toSSEEvent(raw: OrchestratorSSEEvent): SSEEvent | null {
   const knownEvents = [
-    'token', 'thinking', 'tool_call', 'tool_result', 'status',
+    'token', 'thinking', 'tool_call', 'tool_result', 'component', 'status',
     'confirmation', 'disambiguation', 'progress', 'result_card',
-    'table_data', 'form_data', 'field_info', 'error', 'token_refresh',
+    'form_data', 'field_info', 'error', 'token_refresh',
     'metadata', 'todo_update', 'done',
   ];
   if (!knownEvents.includes(raw.event)) return null;
   return raw as unknown as SSEEvent;
+}
+
+/**
+ * Append text to the current markdown block in `blocks`, opening a new
+ * markdown block if `blocks` is empty or the last block is a component.
+ */
+function appendTokenToBlocks(blocks: ChatBlock[] | null | undefined, text: string): ChatBlock[] {
+  const current = blocks ?? [];
+  const last = current[current.length - 1];
+  if (last && last.type === 'markdown') {
+    const updated: ChatBlock = { ...last, text: last.text + text };
+    return [...current.slice(0, -1), updated];
+  }
+  return [...current, { type: 'markdown', id: generateId(), text }];
+}
+
+/** Append a component block keyed by the server-generated `block_id`. */
+function appendComponentToBlocks(
+  blocks: ChatBlock[] | null | undefined,
+  data: ComponentEventData,
+): ChatBlock[] {
+  const current = blocks ?? [];
+  return [
+    ...current,
+    { type: 'component', id: data.block_id, name: data.name, props: data.props },
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -151,7 +178,20 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         case 'token': {
           fullReplyRef.current += evt.data.content;
           const snapshot = fullReplyRef.current;
-          updateAssistant((msg) => ({ ...msg, content: snapshot }));
+          const chunk = evt.data.content;
+          updateAssistant((msg) => ({
+            ...msg,
+            content: snapshot,
+            blocks: appendTokenToBlocks(msg.blocks, chunk),
+          }));
+          break;
+        }
+        case 'component': {
+          const data = evt.data as ComponentEventData;
+          updateAssistant((msg) => ({
+            ...msg,
+            blocks: appendComponentToBlocks(msg.blocks, data),
+          }));
           break;
         }
         case 'thinking': {
@@ -173,48 +213,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             toolResults: [...(msg.toolResults || []), tr],
           }));
           onToolResultRef.current?.(tr.name, tr.content);
-          // Detect result shape by tool name and populate the matching rich component.
-          // No extra SSE events needed — the raw tool_result content IS the data.
-          try {
-            const parsed = JSON.parse(tr.content);
-            if (parsed && typeof parsed === 'object') {
-              if (Array.isArray(parsed.tickets) && parsed.total_count != null) {
-                // Ticket list result → ResultCard (uses raw API field names)
-                updateAssistant((msg) => ({
-                  ...msg,
-                  resultCard: {
-                    label: tr.name,
-                    total: parsed.total_count,
-                    tickets: parsed.tickets,
-                  },
-                }));
-              } else if (Array.isArray(parsed.assets) && parsed.total_count != null) {
-                const cols = parsed.assets.length
-                  ? Object.keys(parsed.assets[0]).map((k) => ({ key: k, label: k.replace(/_/g, ' ') }))
-                  : [];
-                updateAssistant((msg) => ({
-                  ...msg,
-                  tableData: [
-                    ...(msg.tableData || []),
-                    { title: tr.name, columns: cols, rows: parsed.assets, totalCount: parsed.total_count },
-                  ],
-                }));
-              } else if (Array.isArray(parsed.locations) && parsed.total_count != null) {
-                const cols = parsed.locations.length
-                  ? Object.keys(parsed.locations[0]).map((k) => ({ key: k, label: k.replace(/_/g, ' ') }))
-                  : [];
-                updateAssistant((msg) => ({
-                  ...msg,
-                  tableData: [
-                    ...(msg.tableData || []),
-                    { title: tr.name, columns: cols, rows: parsed.locations, totalCount: parsed.total_count },
-                  ],
-                }));
-              }
-            }
-          } catch {
-            // content is not JSON — no rich component to render
-          }
+          // No shape-sniffing — every list/query result that should render as a
+          // table reaches the UI via the AI's render_component call, which
+          // arrives as a 'component' SSE event handled below.
           break;
         }
         case 'status': {
@@ -243,14 +244,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         }
         case 'result_card': {
           updateAssistant((msg) => ({ ...msg, resultCard: evt.data as ResultCardEventData }));
-          break;
-        }
-        case 'table_data': {
-          const table = evt.data as TableEventData;
-          updateAssistant((msg) => ({
-            ...msg,
-            tableData: [...(msg.tableData || []), table],
-          }));
           break;
         }
         case 'form_data': {
