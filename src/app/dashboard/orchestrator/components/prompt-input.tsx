@@ -148,7 +148,7 @@ const PromptInput: React.FC<PromptInputProps> = ({
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="Ask anything..."
+        placeholder="Describe your workflow"
         multiline
         maxRows={10}
         disabled={isStreaming}
