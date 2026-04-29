@@ -1,11 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Formik, Form } from 'formik';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import IconButton from '@mui/material/IconButton';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Scrollbar } from 'src/components/scrollbar';
+import { Scrollbar } from '@/components/scrollbar';
 import Grid from '@mui/material/Unstable_Grid2';
 import CardHeader from '@mui/material/CardHeader';
 import Divider from '@mui/material/Divider';
@@ -16,26 +16,24 @@ import {
   faArrowRight,
   faPenToSquare,
 } from '@fortawesome/pro-regular-svg-icons';
-import {
-  SvgIcon,
-  CardContent,
-  Typography,
-  Box,
-  CircularProgress,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  FormControlLabel,
-  Checkbox,
-  ListItemText,
-  OutlinedInput,
-  Chip,
-  FormHelperText,
-  Tooltip,
-} from '@mui/material';
+import SvgIcon from '@mui/material/SvgIcon';
+import CardContent from '@mui/material/CardContent';
+import Typography from '@mui/material/Typography';
+import Box from '@mui/material/Box';
+import CircularProgress from '@mui/material/CircularProgress';
+import FormControl from '@mui/material/FormControl';
+import InputLabel from '@mui/material/InputLabel';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Checkbox from '@mui/material/Checkbox';
+import ListItemText from '@mui/material/ListItemText';
+import OutlinedInput from '@mui/material/OutlinedInput';
+import Chip from '@mui/material/Chip';
+import FormHelperText from '@mui/material/FormHelperText';
+import Tooltip from '@mui/material/Tooltip';
 import { useRouter } from 'next/navigation';
-import { paths } from 'src/paths';
+import { paths } from '@/paths';
 import { useUI } from '@/hooks/use-ui';
 import { accessControlApi } from '@/app/api/ticket-types/access-control';
 import { RuleType, CreateTicketTypeRuleRequest, UpdateTicketTypeRuleRequest, TicketTypeRule } from '@/types/ticket-type-rules';
@@ -76,6 +74,8 @@ interface ParsedTransitionRule {
   requireMandatoryFormFields: boolean;
 }
 
+const FALLBACK_STATUS_COLOR = '#9E9E9E';
+
 const normalizeRulesResponse = (response: unknown): TicketTypeRule[] => {
   if (Array.isArray(response)) {
     return response
@@ -103,7 +103,6 @@ const normalizeRulesResponse = (response: unknown): TicketTypeRule[] => {
 };
 
 export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) => {
-  const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const toStatusesFieldRef = useRef<HTMLDivElement | null>(null);
   const rolesFieldRef = useRef<HTMLDivElement | null>(null);
@@ -128,7 +127,6 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   });
   const { showSnackbar } = useUI();
   const router = useRouter();
-  const [pageViews] = React.useState('table');
 
   const getTransitionKey = (fromStatusId: string, toStatusId: string) => `${fromStatusId}-${toStatusId}`;
 
@@ -136,9 +134,9 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     try {
       const scope = rule.scope ? JSON.parse(rule.scope) : {};
       const condition = rule.condition ? JSON.parse(rule.condition) : {};
-      const readCaseInsensitive = (obj: any, key: string) => {
+      const readCaseInsensitive = (obj: unknown, key: string): string | undefined => {
         if (!obj || typeof obj !== 'object') return undefined;
-        const entry = Object.entries(obj).find(([k]) => k.toLowerCase() === key.toLowerCase());
+        const entry = Object.entries(obj as Record<string, unknown>).find(([k]) => k.toLowerCase() === key.toLowerCase());
         const value = entry?.[1];
         return typeof value === 'string' ? value : undefined;
       };
@@ -170,10 +168,13 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     }
   };
 
-  const fetchWorkflowTransitions = async () => {
+  const allStatuses = useMemo(() => statusesData?.categories.flatMap(category => category.statuses || []) || [], [statusesData]);
+
+  const fetchWorkflowTransitions = async (signal?: AbortSignal) => {
     try {
       setLoading(true);
-      const response = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Transition.toString() });
+      const response = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Transition.toString() }, signal);
+      if (signal?.aborted) return;
       const normalizedRules = normalizeRulesResponse(response);
       const parsedRules = normalizedRules.map(rule => parseTransitionRule(rule)).filter(Boolean) as ParsedTransitionRule[];
       const transitionGroups = new Map<string, Set<string>>();
@@ -205,38 +206,47 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
       setTransitionRolesMap(transitionRoleMap);
       setTransitionMandatoryFieldsMap(transitionMandatoryMap);
     } catch (error) {
+      if (signal?.aborted) return;
       console.error('Error fetching workflow transitions:', error);
       showSnackbar('error', 'Error fetching workflow transitions');
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   };
 
-  const fetchStatuses = async () => {
+  const fetchStatuses = async (signal?: AbortSignal) => {
     try {
       const data = await ticketStatusesApi.getTicketStatusesByType(ticketTypeId);
+      if (signal?.aborted) return;
       setStatusesData(data);
     } catch (error) {
+      if (signal?.aborted) return;
       console.error('Error fetching statuses:', error);
       showSnackbar('error', 'Error fetching statuses');
     }
   };
 
-  const fetchRoles = async () => {
+  const fetchRoles = async (signal?: AbortSignal) => {
     try {
-      const data = await rolesApi.getRoles();
+      const data = await rolesApi.getRoles(signal);
+      if (signal?.aborted) return;
       setRoles(data);
     } catch (error) {
+      if (signal?.aborted) return;
       console.error('Error fetching roles:', error);
       showSnackbar('error', 'Error fetching roles');
     }
   };
 
   useEffect(() => {
+    const controller = new AbortController();
     const loadData = async () => {
-      await Promise.all([fetchWorkflowTransitions(), fetchStatuses(), fetchRoles()]);
+      await Promise.all([fetchWorkflowTransitions(controller.signal), fetchStatuses(controller.signal), fetchRoles(controller.signal)]);
     };
     loadData();
+    return () => controller.abort();
   }, [ticketTypeId]);
 
   const handleOpenDrawer = () => {
@@ -256,7 +266,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     setEditingTransition(null);
   };
 
-  const handleFormChange = (field: keyof TransitionFormData, value: any) => {
+  const handleFormChange = <K extends keyof TransitionFormData>(field: K, value: TransitionFormData[K]) => {
     if (field === 'allowedRoles' || field === 'requireMandatoryFormFields') {
       setHasRoleChanges(true);
     }
@@ -277,8 +287,11 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   };
 
   const handleSave = async (values: WorkflowTransitionFormValues) => {
-    const getApiErrorMessage = (error: any): string =>
-      error?.response?.data?.message || error?.error?.message || error?.message || 'Failed to save transitions. Please try again.';
+    const getApiErrorMessage = (error: unknown): string =>
+      (error as { response?: { data?: { message?: string } }; error?: { message?: string }; message?: string })?.response?.data?.message ||
+      (error as { response?: { data?: { message?: string } }; error?: { message?: string }; message?: string })?.error?.message ||
+      (error as { response?: { data?: { message?: string } }; error?: { message?: string }; message?: string })?.message ||
+      'Failed to save transitions. Please try again.';
 
     try {
       setSaving(true);
@@ -393,7 +406,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
         createRequests.map(async request => {
           try {
             await accessControlApi.createRule(ticketTypeId, request);
-          } catch (error: any) {
+          } catch (error: unknown) {
             // Treat duplicate/conflict creates as already-synced state.
             const combinedMessage = getApiErrorMessage(error).toLowerCase();
             if (combinedMessage.includes('conflicting rule already exists') || combinedMessage.includes('conflict')) {
@@ -409,7 +422,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
         Array.from(new Set(deleteRuleIds)).map(async ruleId => {
           try {
             await accessControlApi.deleteRule(ticketTypeId, ruleId);
-          } catch (error: any) {
+          } catch (error: unknown) {
             const combinedMessage = getApiErrorMessage(error);
             // If already deleted or missing, treat as synced.
             if (combinedMessage.includes('not found') || combinedMessage.includes('does not exist') || combinedMessage.includes('already deleted')) {
@@ -445,7 +458,10 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     });
   };
 
-  const handleAddTransitions = (setFieldValue: any, values: WorkflowTransitionFormValues) => {
+  const handleAddTransitions = (
+    setFieldValue: (field: string, value: WorkflowTransitionFormValues['transitions']) => void,
+    values: WorkflowTransitionFormValues
+  ) => {
     if (!transitionForm.fromStatus || transitionForm.toStatuses.length === 0) {
       showSnackbar('error', 'Please select a from status and at least one to status.');
       return;
@@ -590,8 +606,6 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     if (!statusesData || !transitionForm.fromStatus) return [];
 
     // Get all statuses from the statuses data
-    const allStatuses = statusesData.categories.flatMap(category => category.statuses || []);
-
     // Find existing transitions for the selected fromStatus from current persisted form data
     const savedTransition = initialFormValues.transitions.find(t => t.fromStatusId === transitionForm.fromStatus);
     const savedToStatuses = savedTransition?.toStatusIds || [];
@@ -675,7 +689,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
       {({ values, setFieldValue, isSubmitting, dirty }) => (
         <>
           <Form>
-            <Scrollbar sx={{ height: 'calc(100vh - 240px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
+            <Scrollbar sx={{ height: 'calc(100vh - 240px)', mt: 0, overflowX: 'hidden' }} autoHide={true}>
               <Grid container spacing={2} rowSpacing={2}>
                 <Grid
                   xl={8}
@@ -699,19 +713,6 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                           },
                         },
                       }}
-                      /* action={
-                        <IconButton
-                          sx={{ color: 'text.secondary' }}
-                          size="small"
-                          onClick={() => setIsCustomFieldsExpanded(!isCustomFieldsExpanded)}
-                        >
-                          <SvgIcon sx={{ fontSize: '16px' }}>
-                            <FontAwesomeIcon
-                              icon={isCustomFieldsExpanded ? faChevronUp : faChevronDown}
-                            />
-                          </SvgIcon>
-                        </IconButton>
-                      } */
                       title='Define Valid Status Transitions'
                       subheader='Configure allowed transitions between statuses, set role permissions, define conditions, and add automation actions.'
                       titleTypographyProps={{
@@ -725,57 +726,14 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                         variant: 'h6',
                       }}
                     ></CardHeader>
-                    {isCustomFieldsExpanded && <Divider />}
-
-                    {isCustomFieldsExpanded && (
-                      <CardContent sx={{ padding: '24px !important' }}>
-                        {/* <Box
-                          sx={{
-                            mb: 2,
-                            p: 2,
-                            borderRadius: 1,
-                            border: '1px solid',
-                            borderColor: 'divider',
-                            backgroundColor: 'grey.50',
-                            overflowX: 'auto',
-                          }}
-                        >
-                          <Typography variant='subtitle2' sx={{ mb: 1 }}>
-                            Roles JSON
-                          </Typography>
-                          <Box component='pre' sx={{ m: 0, fontSize: '12px', whiteSpace: 'pre-wrap' }}>
-                            {JSON.stringify(roles, null, 2)}
-                          </Box>
-                        </Box> */}
+                    <Divider />
+                    <CardContent sx={{ p: 3 }}>
                         {values.transitions.length > 0 ? (
                           <Stack
                             direction='row'
                             justifyContent='flex-end'
-                            // justifyContent="space-between"
                             alignItems='center'
                           >
-                            {/* <ToggleButtonGroup
-                      color="primary"
-                      size="medium"
-                      value={pageViews}
-                      exclusive
-                      onChange={handleChange}
-                      aria-label="Platform"
-                    >
-                      <ToggleButton value="table">
-                        <SvgIcon sx={{ fontSize: '16px', marginRight: '6px' }}>
-                          <FontAwesomeIcon icon={faTableRows} />
-                        </SvgIcon>
-                        Table
-                      </ToggleButton>
-                      <ToggleButton value="graph">
-                        <SvgIcon sx={{ fontSize: '16px', marginRight: '6px' }}>
-                          <FontAwesomeIcon icon={faDiagramProject} />
-                        </SvgIcon>
-                        Graph
-                      </ToggleButton>
-                    </ToggleButtonGroup> */}
-
                             <Button variant='contained' color='primary' onClick={handleOpenDrawer}>
                               Add Transition
                             </Button>
@@ -829,20 +787,17 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                         {values.transitions.length > 0 && (
                           <Stack sx={{ mt: 2 }}>
                             <Card>
-                              <CardContent sx={{ padding: '24px !important' }}>
-                                {pageViews === 'table' && (
+                              <CardContent sx={{ p: 3 }}>
                                   <Stack spacing={2}>
                                     {values.transitions.map((transition, index) => {
                                       // Get status info from statusesData
-                                      const fromStatus = statusesData?.categories
-                                        .flatMap(category => category.statuses || [])
-                                        .find(s => s.id === transition.fromStatusId);
+                                      const fromStatus = allStatuses.find(s => s.id === transition.fromStatusId);
                                       const toStatuses = transition.toStatusIds
-                                        .map(toStatusId => statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === toStatusId))
+                                        .map(toStatusId => allStatuses.find(s => s.id === toStatusId))
                                         .filter(Boolean);
 
                                       return (
-                                        <Box key={transition.fromStatusId} sx={{ mt: index === 0 ? 0 : '32px !important' }}>
+                                        <Box key={transition.fromStatusId} sx={{ mt: index === 0 ? 0 : 4 }}>
                                           {/* Group Header */}
                                           <Box
                                             sx={{
@@ -857,7 +812,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                                 width: 8,
                                                 height: 8,
                                                 borderRadius: '50%',
-                                                backgroundColor: fromStatus?.color || '#9E9E9E',
+                                                backgroundColor: fromStatus?.color || FALLBACK_STATUS_COLOR,
                                               }}
                                             />
                                             <Typography
@@ -915,7 +870,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                                           width: 8,
                                                           height: 8,
                                                           borderRadius: '50%',
-                                                          backgroundColor: fromStatus?.color || '#9E9E9E',
+                                                          backgroundColor: fromStatus?.color || FALLBACK_STATUS_COLOR,
                                                         }}
                                                       />
                                                       <Typography
@@ -923,7 +878,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                                         sx={{
                                                           fontWeight: 500,
                                                           fontSize: '1rem',
-                                                          marginLeft: '8px !important',
+                                                          ml: 1,
                                                         }}
                                                       >
                                                         {fromStatus?.statusName}
@@ -941,7 +896,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                                           width: 8,
                                                           height: 8,
                                                           borderRadius: '50%',
-                                                          backgroundColor: toStatus?.color || '#9E9E9E',
+                                                          backgroundColor: toStatus?.color || FALLBACK_STATUS_COLOR,
                                                         }}
                                                       />
                                                       <Typography
@@ -949,13 +904,13 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                                         sx={{
                                                           fontWeight: 500,
                                                           fontSize: '1rem',
-                                                          marginLeft: '8px !important',
+                                                          ml: 1,
                                                         }}
                                                       >
                                                         {toStatus?.statusName}
                                                       </Typography>
                                                       {assignedRoleNames.length > 0 && (
-                                                        <Stack direction='row' alignItems='center' spacing={1} sx={{ ml: '32px !important' }}>
+                                                        <Stack direction='row' alignItems='center' spacing={1} sx={{ ml: 4 }}>
                                                           {visibleRoleNames.map(roleName => (
                                                             <Chip
                                                               key={`${transitionKey}-${roleName}`}
@@ -1025,27 +980,17 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                       );
                                     })}
                                   </Stack>
-                                )}
-
-                                {pageViews === 'graph' && (
-                                  <Stack direction='column' alignItems='center' justifyContent='center' spacing={2}>
-                                    <Typography variant='h6' color='text.secondary'>
-                                      Graph View - Coming Soon
-                                    </Typography>
-                                  </Stack>
-                                )}
                               </CardContent>
                             </Card>
                           </Stack>
                         )}
                       </CardContent>
-                    )}
                   </Card>
                 </Grid>
               </Grid>
             </Scrollbar>
             {(values.transitions.length > 0 || deletedTransitions.size > 0 || dirty || hasRoleChanges) && (
-              <Grid container spacing={0} mt={'16px !important'}>
+              <Grid container spacing={0} mt={2}>
                 <Grid
                   xl={12}
                   md={12}
@@ -1108,9 +1053,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                         label='From Status'
                         disabled={Boolean(editingTransition)}
                       >
-                        {statusesData?.categories
-                          .flatMap(category => category.statuses || [])
-                          .map(status => (
+                        {allStatuses.map(status => (
                             <MenuItem key={status.id} value={status.id}>
                               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 <Box
@@ -1118,7 +1061,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                     width: 12,
                                     height: 12,
                                     borderRadius: '50%',
-                                    backgroundColor: status.color || '#9E9E9E',
+                                    backgroundColor: status.color || FALLBACK_STATUS_COLOR,
                                   }}
                                 />
                                 {status.statusName}
@@ -1148,7 +1091,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                       >
                         <Typography variant='body2'>
                           All possible transitions from "
-                          {statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === transitionForm.fromStatus)?.statusName}"
+                          {allStatuses.find(s => s.id === transitionForm.fromStatus)?.statusName}"
                           have already been added.
                         </Typography>
                       </Box>
@@ -1169,7 +1112,6 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                             },
                           }}
                           renderValue={selected => {
-                            const allStatuses = statusesData?.categories.flatMap(category => category.statuses || []) || [];
                             const status = allStatuses.find(s => s.id === selected);
                             return (
                               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
@@ -1201,7 +1143,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                     width: 12,
                                     height: 12,
                                     borderRadius: '50%',
-                                    backgroundColor: status.color || '#9E9E9E',
+                                    backgroundColor: status.color || FALLBACK_STATUS_COLOR,
                                   }}
                                 />
                                 <ListItemText primary={status.statusName} />
@@ -1232,7 +1174,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                       <Select
                         multiple
                         value={transitionForm.allowedRoles}
-                        onChange={e => handleFormChange('allowedRoles', e.target.value)}
+                        onChange={e => handleFormChange('allowedRoles', e.target.value as string[])}
                         input={<OutlinedInput label='Roles (select multiple)' />}
                         MenuProps={{
                           PaperProps: {
