@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Formik, Form, Field } from 'formik';
+import { Formik, Form } from 'formik';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
@@ -10,26 +10,15 @@ import Grid from '@mui/material/Unstable_Grid2';
 import CardHeader from '@mui/material/CardHeader';
 import Divider from '@mui/material/Divider';
 import {
-  faChevronDown,
-  faChevronUp,
   faTableRows,
-  faDiagramProject,
-  faProjectDiagram,
-  faGrid3,
-  faPlus,
-  faArrowsRotate,
-  faX,
   faCheck,
   faTrash,
   faArrowRight,
-  faTh,
   faPenToSquare,
 } from '@fortawesome/pro-regular-svg-icons';
 import {
   SvgIcon,
   CardContent,
-  ToggleButtonGroup,
-  ToggleButton,
   Typography,
   Box,
   CircularProgress,
@@ -43,10 +32,6 @@ import {
   OutlinedInput,
   Chip,
   FormHelperText,
-  List,
-  ListItem,
-  ListItemIcon,
-  ListItemButton,
   Tooltip,
 } from '@mui/material';
 import { useRouter } from 'next/navigation';
@@ -59,12 +44,6 @@ import { rolesApi } from '@/app/api/roles';
 import { TicketStatusesByTypeResponse } from '@/types/ticket-types';
 import type { RoleDTO } from '@/types/role';
 import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
-
-interface Status {
-  id: string;
-  name: string;
-  color?: string;
-}
 
 interface TransitionFormData {
   fromStatus: string;
@@ -134,7 +113,6 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     allowedRoles: [],
     requireMandatoryFormFields: false,
   });
-  const [workflowTransitionRules, setWorkflowTransitionRules] = useState<ParsedTransitionRule[]>([]);
   const [statusesData, setStatusesData] = useState<TicketStatusesByTypeResponse | null>(null);
   const [roles, setRoles] = useState<RoleDTO[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -150,7 +128,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   });
   const { showSnackbar } = useUI();
   const router = useRouter();
-  const [pageViews, setpageViews] = React.useState('table');
+  const [pageViews] = React.useState('table');
 
   const getTransitionKey = (fromStatusId: string, toStatusId: string) => `${fromStatusId}-${toStatusId}`;
 
@@ -198,8 +176,6 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
       const response = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Transition.toString() });
       const normalizedRules = normalizeRulesResponse(response);
       const parsedRules = normalizedRules.map(rule => parseTransitionRule(rule)).filter(Boolean) as ParsedTransitionRule[];
-      setWorkflowTransitionRules(parsedRules);
-
       const transitionGroups = new Map<string, Set<string>>();
       const transitionRoleMap: Record<string, string[]> = {};
       const transitionMandatoryMap: Record<string, boolean> = {};
@@ -262,10 +238,6 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     };
     loadData();
   }, [ticketTypeId]);
-
-  const handleChange = (event: React.MouseEvent<HTMLElement>, newAlignment: string) => {
-    setpageViews(newAlignment);
-  };
 
   const handleOpenDrawer = () => {
     setDrawerOpen(true);
@@ -459,10 +431,6 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     } finally {
       setSaving(false);
     }
-  };
-
-  const handleCloseContextMenu = () => {
-    // This function is called when closing context menus
   };
 
   const handleEditTransition = (fromStatusId: string, toStatusId: string) => {
