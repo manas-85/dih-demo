@@ -125,7 +125,7 @@ export const useConditionRules = ({
       const signal = controller.signal;
 
       // Fetch form rules (types 7, 8, 9) filtered by formId on server
-      const formRulesRes = await accessControlApi.getFormRules(ticketTypeId, true, signal, selectedFormId).catch(() => []);
+      const formRulesRes = await accessControlApi.getFormRules(ticketTypeId, signal, selectedFormId).catch(() => []);
 
       // Ignore result if this request was aborted (a newer one is in progress)
       if (signal.aborted) return;
