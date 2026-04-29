@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Formik, Form } from 'formik';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -75,12 +75,48 @@ interface ParsedTransitionRule {
 }
 
 const FALLBACK_STATUS_COLOR = '#9E9E9E';
+
 const readCaseInsensitive = (obj: unknown, key: string): string | undefined => {
   if (!obj || typeof obj !== 'object') return undefined;
   const entry = Object.entries(obj as Record<string, unknown>).find(([k]) => k.toLowerCase() === key.toLowerCase());
   const value = entry?.[1];
   return typeof value === 'string' ? value : undefined;
 };
+
+const loadingContainerSx = {
+  display: 'flex',
+  flexDirection: 'column',
+  justifyContent: 'center',
+  alignItems: 'center',
+  height: '200px',
+  gap: 2,
+} as const;
+
+const cardHeaderSx = {
+  padding: 3,
+  '& .MuiCardHeader-action': {
+    margin: 0,
+    alignSelf: 'center',
+  },
+  '& .MuiCardHeader-content': {
+    '& .MuiCardHeader-title': {
+      marginBottom: '8px',
+    },
+  },
+} as const;
+
+const transitionCardBaseSx = {
+  p: 2,
+  '& .actions-container': {
+    opacity: 0,
+    transition: 'opacity 0.2s ease-in-out',
+  },
+  '&:hover': {
+    '& .actions-container': {
+      opacity: 1,
+    },
+  },
+} as const;
 
 const normalizeRulesResponse = (response: unknown): TicketTypeRule[] => {
   if (Array.isArray(response)) {
@@ -169,6 +205,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   };
 
   const allStatuses = useMemo(() => statusesData?.categories.flatMap(category => category.statuses || []) || [], [statusesData]);
+  const rolesMap = useMemo(() => new Map(roles.map(r => [r.id, r])), [roles]);
 
   const fetchWorkflowTransitions = async (signal?: AbortSignal) => {
     try {
@@ -218,7 +255,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
 
   const fetchStatuses = async (signal?: AbortSignal) => {
     try {
-      const data = await ticketStatusesApi.getTicketStatusesByType(ticketTypeId);
+      const data = await ticketStatusesApi.getTicketStatusesByType(ticketTypeId, signal);
       if (signal?.aborted) return;
       setStatusesData(data);
     } catch (error) {
@@ -287,11 +324,10 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   };
 
   const handleSave = async (values: WorkflowTransitionFormValues) => {
-    const getApiErrorMessage = (error: unknown): string =>
-      (error as { response?: { data?: { message?: string } }; error?: { message?: string }; message?: string })?.response?.data?.message ||
-      (error as { response?: { data?: { message?: string } }; error?: { message?: string }; message?: string })?.error?.message ||
-      (error as { response?: { data?: { message?: string } }; error?: { message?: string }; message?: string })?.message ||
-      'Failed to save transitions. Please try again.';
+    const getApiErrorMessage = (error: unknown): string => {
+      const err = error as { response?: { data?: { message?: string } }; error?: { message?: string }; message?: string };
+      return err?.response?.data?.message || err?.error?.message || err?.message || 'Failed to save transitions. Please try again.';
+    };
 
     try {
       setSaving(true);
@@ -622,7 +658,9 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     );
 
     // Combine saved and unsaved transitions, but exclude deleted ones
-    const allExistingToStatuses = Array.from(new Set([...savedToStatuses, ...unsavedToStatuses])).filter(statusId => !deletedToStatuses.has(statusId));
+    const existingToStatusSet = new Set(
+      [...savedToStatuses, ...unsavedToStatuses].filter(statusId => !deletedToStatuses.has(statusId))
+    );
 
     // Return statuses that don't already have transitions from the selected fromStatus.
     // In edit mode, keep the currently edited destination available.
@@ -631,7 +669,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
       if (editingTransition && editingTransition.fromStatusId === transitionForm.fromStatus && status.id === editingTransition.toStatusId) {
         return true;
       }
-      return !allExistingToStatuses.includes(status.id);
+      return !existingToStatusSet.has(status.id);
     });
   };
 
@@ -658,7 +696,6 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
       delete next[transitionKey];
       return next;
     });
-    // showSnackbar('success', 'Transition marked for deletion. Click Save to apply changes.');
   };
 
   const handleUndoDelete = (fromStatusId: string, toStatusId: string) => {
@@ -669,13 +706,12 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
       newMap.delete(transitionKey);
       return newMap;
     });
-    // showSnackbar('success', 'Transition deletion undone.');
   };
 
   // Show loading state
   if (loading) {
     return (
-      <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '200px', gap: 2 }}>
+      <Box sx={loadingContainerSx}>
         <CircularProgress size={40} />
         <Typography variant='h6' color='text.secondary'>
           Loading workflow transitions...
@@ -686,7 +722,10 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
 
   return (
     <Formik initialValues={initialFormValues} enableReinitialize={true} onSubmit={handleSave}>
-      {({ values, setFieldValue, isSubmitting, dirty }) => (
+      {({ values, setFieldValue, isSubmitting, dirty }) => {
+        const drawerAvailableToStatuses = getAvailableToStatuses(values);
+        const allTransitionsAdded = transitionForm.fromStatus ? drawerAvailableToStatuses.length === 0 : false;
+        return (
         <>
           <Form>
             <Scrollbar sx={{ height: 'calc(100vh - 240px)', mt: 0, overflowX: 'hidden' }} autoHide={true}>
@@ -701,18 +740,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                 >
                   <Card>
                     <CardHeader
-                      sx={{
-                        padding: 3,
-                        '& .MuiCardHeader-action': {
-                          margin: 0,
-                          alignSelf: 'center',
-                        },
-                        '& .MuiCardHeader-content': {
-                          '& .MuiCardHeader-title': {
-                            marginBottom: '8px',
-                          },
-                        },
-                      }}
+                      sx={cardHeaderSx}
                       title='Define Valid Status Transitions'
                       subheader='Configure allowed transitions between statuses, set role permissions, define conditions, and add automation actions.'
                       titleTypographyProps={{
@@ -838,7 +866,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                               const isDeleted = deletedTransitions.has(transitionKey);
                                               const assignedRoleIds = transitionRolesMap[transitionKey] || [];
                                               const assignedRoleNames = assignedRoleIds
-                                                .map(roleId => roles.find(role => role.id === roleId)?.name || roleId)
+                                                .map(roleId => rolesMap.get(roleId)?.name || roleId)
                                                 .filter(Boolean);
                                               const visibleRoleNames = assignedRoleNames.slice(0, 2);
                                               const hiddenRoleNames = assignedRoleNames.slice(2);
@@ -848,19 +876,10 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                                   key={`${transition.fromStatusId}-${toStatus.id}`}
                                                   variant='outlined'
                                                   sx={{
-                                                    p: 2,
+                                                    ...transitionCardBaseSx,
                                                     opacity: isDeleted ? 0.5 : 1,
                                                     backgroundColor: isDeleted ? 'grey.100' : 'transparent',
                                                     borderColor: isDeleted ? 'grey.300' : 'divider',
-                                                    '& .actions-container': {
-                                                      opacity: 0,
-                                                      transition: 'opacity 0.2s ease-in-out',
-                                                    },
-                                                    '&:hover': {
-                                                      '& .actions-container': {
-                                                        opacity: 1,
-                                                      },
-                                                    },
                                                   }}
                                                 >
                                                   <Stack direction='row' alignItems='center' justifyContent='space-between'>
@@ -1075,7 +1094,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                     </FormControl>
 
                     {/* Can Transition To */}
-                    {areAllTransitionsAdded(values) ? (
+                    {allTransitionsAdded ? (
                       <Box
                         sx={{
                           border: '1px solid',
@@ -1137,7 +1156,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                             );
                           }}
                         >
-                          {getAvailableToStatuses(values).map(status => (
+                          {drawerAvailableToStatuses.map(status => (
                             <MenuItem key={status.id} value={status.id}>
                               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
                                 <Box
@@ -1162,7 +1181,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                         <FormHelperText>
                           {!transitionForm.fromStatus
                             ? 'Please select a "From Status" first'
-                            : areAllTransitionsAdded(values)
+                            : allTransitionsAdded
                               ? 'Select a destination status'
                               : transitionForm.toStatuses.length === 1
                                 ? '1 status selected'
@@ -1189,7 +1208,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                         renderValue={selected => (
                           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                             {selected.map(value => {
-                              const role = roles.find(item => item.id === value);
+                              const role = rolesMap.get(value);
                               return <Chip key={value} label={role?.name ?? value} size='small' />;
                             })}
                           </Box>
@@ -1235,7 +1254,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                     disabled={
                       !transitionForm.fromStatus ||
                       transitionForm.toStatuses.length === 0 ||
-                      (!editingTransition && areAllTransitionsAdded(values)) ||
+                      (!editingTransition && allTransitionsAdded) ||
                       creatingTransition
                     }
                   >
@@ -1246,7 +1265,8 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
             }
           />
         </>
-      )}
+        );
+      }}
     </Formik>
   );
 };
