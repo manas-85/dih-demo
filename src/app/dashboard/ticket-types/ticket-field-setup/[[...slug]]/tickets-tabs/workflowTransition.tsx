@@ -96,14 +96,13 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [creatingTransition, setCreatingTransition] = useState<boolean>(false);
-  const [deletedTransitions, setDeletedTransitions] = useState<Map<string, { fromStatusId: string, toStatusId: string }>>(new Map());
+  const [deletedTransitions, setDeletedTransitions] = useState<Map<string, { fromStatusId: string; toStatusId: string }>>(new Map());
   const [initialFormValues, setInitialFormValues] = useState<WorkflowTransitionFormValues>({
-    transitions: []
+    transitions: [],
   });
   const { showSnackbar } = useUI();
   const router = useRouter();
   const [pageViews, setpageViews] = React.useState('table');
-
 
   const fetchWorkflowTransitions = async () => {
     try {
@@ -115,8 +114,8 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
       const formValues: WorkflowTransitionFormValues = {
         transitions: data.transitionGroups.map(group => ({
           fromStatusId: group.fromStatus.statusId,
-          toStatusIds: group.toStatuses.map(status => status.statusId)
-        }))
+          toStatusIds: group.toStatuses.map(status => status.statusId),
+        })),
       };
       setInitialFormValues(formValues);
     } catch (error) {
@@ -149,11 +148,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
 
   useEffect(() => {
     const loadData = async () => {
-      await Promise.all([
-        fetchWorkflowTransitions(),
-        fetchStatuses(),
-        fetchRoles(),
-      ]);
+      await Promise.all([fetchWorkflowTransitions(), fetchStatuses(), fetchRoles()]);
     };
     loadData();
   }, [ticketTypeId]);
@@ -192,7 +187,6 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     });
   };
 
-
   const handleSave = async (values: WorkflowTransitionFormValues) => {
     try {
       setSaving(true);
@@ -221,7 +215,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
               fromStatusId,
               toStatusId,
               action: 'delete',
-              isDeleted: true
+              isDeleted: true,
             });
           }
         });
@@ -233,7 +227,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
           fromStatusId: transition.fromStatusId,
           toStatusId: transition.toStatusId,
           action: 'delete',
-          isDeleted: true
+          isDeleted: true,
         });
       });
 
@@ -245,7 +239,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
             changes.push({
               fromStatusId,
               toStatusId,
-              action: 'create'
+              action: 'create',
             });
           }
         });
@@ -273,7 +267,6 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     }
   };
 
-
   const handleCloseContextMenu = () => {
     // This function is called when closing context menus
   };
@@ -294,9 +287,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
       };
 
       // Check if this fromStatus already exists in the form
-      const existingTransitionIndex = values.transitions.findIndex(
-        t => t.fromStatusId === transitionForm.fromStatus
-      );
+      const existingTransitionIndex = values.transitions.findIndex(t => t.fromStatusId === transitionForm.fromStatus);
 
       let updatedTransitions;
       if (existingTransitionIndex >= 0) {
@@ -320,9 +311,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
       // undo those deletions since the user re-added them.
       setDeletedTransitions(prev => {
         const next = new Map(prev);
-        const toIds = existingTransitionIndex >= 0
-          ? (updatedTransitions[existingTransitionIndex]?.toStatusIds || [])
-          : transitionForm.toStatuses;
+        const toIds = existingTransitionIndex >= 0 ? updatedTransitions[existingTransitionIndex]?.toStatusIds || [] : transitionForm.toStatuses;
         toIds.forEach(toId => {
           const key = `${transitionForm.fromStatus}-${toId}`;
           if (next.has(key)) {
@@ -366,16 +355,11 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     );
 
     // Combine saved and unsaved transitions, but exclude deleted ones
-    const allExistingToStatuses = Array.from(
-      new Set([...savedToStatuses, ...unsavedToStatuses])
-    ).filter(statusId => !deletedToStatuses.has(statusId));
+    const allExistingToStatuses = Array.from(new Set([...savedToStatuses, ...unsavedToStatuses])).filter(statusId => !deletedToStatuses.has(statusId));
 
     // Return statuses that don't already have transitions from the selected fromStatus
     // Deleted transitions are automatically excluded from allExistingToStatuses above
-    return allStatuses.filter(status =>
-      status.id !== transitionForm.fromStatus &&
-      !allExistingToStatuses.includes(status.id)
-    );
+    return allStatuses.filter(status => status.id !== transitionForm.fromStatus && !allExistingToStatuses.includes(status.id));
   };
 
   // Check if all possible transitions have been added for the selected fromStatus
@@ -385,7 +369,6 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     const availableToStatuses = getAvailableToStatuses(formValues);
     return availableToStatuses.length === 0;
   };
-
 
   const handleDeleteTransition = (fromStatusId: string, toStatusId: string) => {
     // Mark transition for deletion
@@ -411,7 +394,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '200px', gap: 2 }}>
         <CircularProgress size={40} />
-        <Typography variant="h6" color="text.secondary">
+        <Typography variant='h6' color='text.secondary'>
           Loading workflow transitions...
         </Typography>
       </Box>
@@ -419,11 +402,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   }
 
   return (
-    <Formik
-      initialValues={initialFormValues}
-      enableReinitialize={true}
-      onSubmit={handleSave}
-    >
+    <Formik initialValues={initialFormValues} enableReinitialize={true} onSubmit={handleSave}>
       {({ values, setFieldValue, isSubmitting, dirty }) => (
         <>
           <Form>
@@ -444,6 +423,11 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                         '& .MuiCardHeader-action': {
                           margin: 0,
                           alignSelf: 'center',
+                        },
+                        '& .MuiCardHeader-content': {
+                          '& .MuiCardHeader-title': {
+                            marginBottom: '8px',
+                          },
                         },
                       }}
                       /* action={
@@ -563,10 +547,12 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                   <Stack spacing={2}>
                                     {values.transitions.map((transition, index) => {
                                       // Get status info from statusesData
-                                      const fromStatus = statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === transition.fromStatusId);
-                                      const toStatuses = transition.toStatusIds.map(toStatusId =>
-                                        statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === toStatusId)
-                                      ).filter(Boolean);
+                                      const fromStatus = statusesData?.categories
+                                        .flatMap(category => category.statuses || [])
+                                        .find(s => s.id === transition.fromStatusId);
+                                      const toStatuses = transition.toStatusIds
+                                        .map(toStatusId => statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === toStatusId))
+                                        .filter(Boolean);
 
                                       return (
                                         <Box key={transition.fromStatusId} sx={{ mt: index === 0 ? 0 : '32px !important' }}>
@@ -751,12 +737,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                     >
                       Cancel
                     </Button>
-                    <Button
-                      variant='contained'
-                      color='primary'
-                      type='submit'
-                      disabled={(!dirty && deletedTransitions.size === 0) || isSubmitting || saving}
-                    >
+                    <Button variant='contained' color='primary' type='submit' disabled={(!dirty && deletedTransitions.size === 0) || isSubmitting || saving}>
                       {saving ? 'Saving...' : 'Save'}
                     </Button>
                   </Stack>
@@ -791,21 +772,23 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                     <FormControl fullWidth>
                       <InputLabel>From Status</InputLabel>
                       <Select value={transitionForm.fromStatus} onChange={e => handleFormChange('fromStatus', e.target.value)} label='From Status'>
-                        {statusesData?.categories.flatMap(category => category.statuses || []).map(status => (
-                          <MenuItem key={status.id} value={status.id}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <Box
-                                sx={{
-                                  width: 12,
-                                  height: 12,
-                                  borderRadius: '50%',
-                                  backgroundColor: status.color || '#9E9E9E',
-                                }}
-                              />
-                              {status.statusName}
-                            </Box>
-                          </MenuItem>
-                        ))}
+                        {statusesData?.categories
+                          .flatMap(category => category.statuses || [])
+                          .map(status => (
+                            <MenuItem key={status.id} value={status.id}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <Box
+                                  sx={{
+                                    width: 12,
+                                    height: 12,
+                                    borderRadius: '50%',
+                                    backgroundColor: status.color || '#9E9E9E',
+                                  }}
+                                />
+                                {status.statusName}
+                              </Box>
+                            </MenuItem>
+                          ))}
                       </Select>
                       <FormHelperText>Choose the starting status for the transition</FormHelperText>
                     </FormControl>
@@ -828,7 +811,9 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                         }}
                       >
                         <Typography variant='body2'>
-                          All possible transitions from "{statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === transitionForm.fromStatus)?.statusName}" have already been added.
+                          All possible transitions from "
+                          {statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === transitionForm.fromStatus)?.statusName}"
+                          have already been added.
                         </Typography>
                       </Box>
                     ) : (

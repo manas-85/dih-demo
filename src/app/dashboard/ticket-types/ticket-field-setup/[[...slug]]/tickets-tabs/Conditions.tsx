@@ -33,7 +33,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileExclamation } from '@fortawesome/pro-light-svg-icons';
 import { Scrollbar } from '@/components/scrollbar';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
-import type { RuleFormField } from '@/app/api/ticket-types/access-control';
 import { useConditionRules } from './helpers/ConditionRulesHooks';
 import type { ConditionItem, ConditionType, ConditionItemWithRuleId } from './helpers/ConditionRulesUtils';
 import { ConditionSidebar } from './ConditionSidebar';
@@ -89,8 +88,6 @@ interface ConditionsProps {
   ticketTypeId: string;
   /** Active form configuration — rules are scoped per form */
   selectedFormId?: string;
-  /** Form fields passed from parent to avoid re-fetching */
-  formFieldsFromParent?: RuleFormField[];
   /** Callback fired whenever the local dirty state changes */
   onDirtyChange?: (dirty: boolean) => void;
 }
@@ -111,7 +108,7 @@ export interface ConditionsRef {
  * predicates, optionally build a formula, and choose the "do" action
  * and its targets. Persists rules to backend via useConditionRules hook.
  */
-export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTypeId, selectedFormId, formFieldsFromParent, onDirtyChange }, ref) => {
+export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTypeId, selectedFormId, onDirtyChange }, ref) => {
   // ── State ─────────────────────────────────────────────────
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [activeConditionId, setActiveConditionId] = useState<string | null>(null);
@@ -129,7 +126,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
     deleteCondition: deleteConditionFromBackend,
     discardChanges,
     refetch,
-  } = useConditionRules({ ticketTypeId, selectedFormId, formFieldsFromParent, onDirtyChange });
+  } = useConditionRules({ ticketTypeId, selectedFormId, onDirtyChange });
 
   // Track if user is trying to navigate away with unsaved changes
   const [showDiscardDialog, setShowDiscardDialog] = useState(false);
@@ -212,21 +209,47 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
   const filteredSummaryConditions = useMemo(() => {
     const query = conditionSearchQuery.trim().toLowerCase();
     if (!query) return conditions;
+
+    // Helper to resolve field ID to display name and section name
+    const getFieldInfo = (fieldId: string | undefined) => {
+      if (!fieldId) return { fieldName: '', sectionName: '' };
+      const field = formFields.find(f => f.id === fieldId);
+      return {
+        fieldName: field?.displayName || field?.fieldName || '',
+        sectionName: field?.sectionName || '',
+      };
+    };
+
     return conditions.filter((condition, index) => {
+      // Collect all field IDs from IF rules and target fields
+      const allFieldIds = [
+        ...condition.ifRules.map(rule => rule.ifField),
+        ...condition.targetFields,
+        condition.fromField,
+        condition.toField,
+        condition.summaryField,
+      ].filter(Boolean);
+
+      // Resolve field IDs to names
+      const fieldInfos = allFieldIds.map(id => getFieldInfo(id));
+      const fieldNames = fieldInfos.map(info => info.fieldName);
+      const sectionNames = fieldInfos.map(info => info.sectionName);
+
       const searchableText = [
         `condition ${index + 1}`,
         condition.name,
         condition.type,
-        condition.ifRules[0]?.ifField,
-        condition.ifRules[0]?.stateField,
-        condition.ifRules[0]?.valueField,
+        ...condition.ifRules.map(rule => rule.stateField),
+        ...condition.ifRules.map(rule => rule.valueField),
         condition.doField,
+        ...fieldNames,
+        ...sectionNames,
       ]
         .join(' ')
         .toLowerCase();
       return searchableText.includes(query);
     });
-  }, [conditions, conditionSearchQuery]);
+  }, [conditions, conditionSearchQuery, formFields]);
   const isShowHideRule = activeCondition?.type === 'Show/Hide Field';
   const isUpdateCalculateRule = activeCondition?.type === 'Update/Calculate Field';
   const isErrorWarningRule = activeCondition?.type === 'Error/Warning Text';
@@ -491,8 +514,23 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
     });
   };
 
-  const handleToggleConditionDisabled = (conditionId: string) => {
-    setConditions(prev => prev.map(condition => (condition.id === conditionId ? { ...condition, isDisabled: !condition.isDisabled } : condition)));
+  const handleToggleConditionDisabled = async (conditionId: string) => {
+    const condition = conditions.find(c => c.id === conditionId);
+    if (!condition) return;
+
+    // Toggle the disabled state
+    const updatedCondition = { ...condition, isDisabled: !condition.isDisabled };
+
+    // Update local state first for immediate UI feedback
+    setConditions(prev => prev.map(c => (c.id === conditionId ? updatedCondition : c)));
+
+    // Persist to backend (isActive is the inverse of isDisabled)
+    try {
+      await saveCondition(updatedCondition);
+    } catch {
+      // Revert on error
+      setConditions(prev => prev.map(c => (c.id === conditionId ? condition : c)));
+    }
   };
 
   // ── Drag & Drop (reorder) ─────────────────────────────────
@@ -1355,7 +1393,9 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
             </Menu>
 
             <Menu anchorEl={conditionActionsAnchorEl} open={Boolean(conditionActionsAnchorEl)} onClose={handleCloseConditionActionsMenu}>
+              {/* Rename functionality temporarily disabled
               <MenuItem onClick={handleRenameCondition}>Rename</MenuItem>
+              */}
               <MenuItem onClick={handleDeleteFromActionsMenu}>Delete</MenuItem>
               <MenuItem onClick={handleToggleDisabledFromActionsMenu}>
                 {conditions.find(condition => condition.id === conditionActionsId)?.isDisabled ? 'Enable' : 'Disable'}

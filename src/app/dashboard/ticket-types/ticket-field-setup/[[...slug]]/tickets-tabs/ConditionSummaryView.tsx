@@ -106,6 +106,7 @@ export const ConditionSummaryView = ({
                     >
                       <EditOutlinedIcon fontSize='small' />
                     </IconButton>
+                    {/* Clone functionality temporarily disabled
                     <IconButton
                       size='small'
                       onClick={() => onCloneCondition(condition.id)}
@@ -116,6 +117,7 @@ export const ConditionSummaryView = ({
                     >
                       <ContentCopyOutlinedIcon fontSize='small' />
                     </IconButton>
+                    */}
                     <IconButton
                       size='small'
                       onClick={() => onDeleteCondition(condition.id)}
