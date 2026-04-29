@@ -75,6 +75,12 @@ interface ParsedTransitionRule {
 }
 
 const FALLBACK_STATUS_COLOR = '#9E9E9E';
+const readCaseInsensitive = (obj: unknown, key: string): string | undefined => {
+  if (!obj || typeof obj !== 'object') return undefined;
+  const entry = Object.entries(obj as Record<string, unknown>).find(([k]) => k.toLowerCase() === key.toLowerCase());
+  const value = entry?.[1];
+  return typeof value === 'string' ? value : undefined;
+};
 
 const normalizeRulesResponse = (response: unknown): TicketTypeRule[] => {
   if (Array.isArray(response)) {
@@ -134,12 +140,6 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     try {
       const scope = rule.scope ? JSON.parse(rule.scope) : {};
       const condition = rule.condition ? JSON.parse(rule.condition) : {};
-      const readCaseInsensitive = (obj: unknown, key: string): string | undefined => {
-        if (!obj || typeof obj !== 'object') return undefined;
-        const entry = Object.entries(obj as Record<string, unknown>).find(([k]) => k.toLowerCase() === key.toLowerCase());
-        const value = entry?.[1];
-        return typeof value === 'string' ? value : undefined;
-      };
 
       const fromStatusId =
         readCaseInsensitive(scope, 'fromStatusId') || readCaseInsensitive(condition, 'fromStatusId') || readCaseInsensitive(condition, 'fromStatus');
@@ -945,6 +945,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                                           <IconButton
                                                             size='small'
                                                             className='actions-container'
+                                                            aria-label='Edit transition'
                                                             onClick={() => handleEditTransition(transition.fromStatusId, toStatus.id)}
                                                             sx={{
                                                               color: 'text.secondary',
@@ -958,6 +959,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                                           <IconButton
                                                             size='small'
                                                             className='actions-container'
+                                                            aria-label='Delete transition'
                                                             onClick={() => handleDeleteTransition(transition.fromStatusId, toStatus.id)}
                                                             sx={{
                                                               color: 'text.secondary',
