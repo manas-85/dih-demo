@@ -73,7 +73,7 @@ import type {
 } from 'src/types/ticket-details';
 import type { UpdateTicketFormDataRequest } from 'src/types/ticket-details';
 // import type { TicketSummaryResponse } from '@/types/tickets';
-import type { TicketTypeRulesClientPayloadResponse } from 'src/types/ticket-types';
+import type { FieldDependenciesResponse, TicketTypeRulesClientPayloadResponse } from 'src/types/ticket-types';
 import { uuidv7 } from 'uuidv7';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
@@ -1239,6 +1239,7 @@ const Page = () => {
   const [response, setResponse] = useState<GetTicketFormDetailsResponse>(null);
   // const [ticketSummary, setTicketSummary] = useState<TicketSummaryResponse | null>(null);
   const [rulesPayload, setRulesPayload] = useState<TicketTypeRulesClientPayloadResponse | null>(null);
+  const [fieldDependencies, setFieldDependencies] = useState<FieldDependenciesResponse | null>(null);
   const [formRules, setFormRules] = useState<GetFormRulesResponse | null>(null);
   // state management
 
@@ -1367,7 +1368,12 @@ const Page = () => {
   // ── Form rule engine (formulas + conditions + validations) ──────────────────
   // Evaluates fieldFormulas (computed values), formConditions (hide/show/require/edit),
   // and formValidations (error/warning) against live Formik values via useMemo.
-  const { conditionStates, validationResults, formulaResults, hasBlockingErrors } = useFormRuleEngine(formRules, ticketsData, formik.values, response?.statusId || null);
+  const { conditionStates, validationResults, formulaResults, hasBlockingErrors } = useFormRuleEngine(
+    formRules,
+    ticketsData,
+    formik.values,
+    response?.statusId || null
+  );
   // Refs give callbacks (isCellEditable, renderCell, etc.) access to the latest rule
   // results without adding them as deps — which would force expensive column rebuilds.
   const conditionStatesRef = useRef<ConditionStateMap>(conditionStates);
@@ -1414,16 +1420,23 @@ const Page = () => {
   // ── API loading & form lifecycle ────────────────────────────────────────────
 
   /**
-   * Fetches ticket-type rules (section readOnly overrides) and applies them to both
-   * the response state and ticketsData rows. Stale responses are discarded via `loadVersionRef`.
+   * Fetches ticket-type rules (section readOnly overrides) and dropdown field dependencies,
+   * then applies the rule effects to response state and ticketsData rows.
+   * Stale responses are discarded via `loadVersionRef`.
    */
-  const getTicketTypeRules = async (ticketTypeId: string, statusId: string, version: number) => {
+  const getTicketTypeRules = async (ticketTypeId: string, statusId: string, formId: string, version: number) => {
     try {
-      const rules = await ticketTypesApi.getTicketTypeRulesClientPayload(ticketTypeId, statusId);
+      const [rules, fieldDependencies] = await Promise.all([
+        ticketTypesApi.getTicketTypeRulesClientPayload(ticketTypeId, statusId),
+        ticketTypesApi.getFieldDependencies(ticketTypeId, formId),
+      ]);
       // Ignore if a newer load has started or the component unmounted
       if (!isMounted() || version !== loadVersionRef.current) return;
       console.log('getTicketTypeRulesClientPayload response:', rules);
+      console.log('getFieldDependencies response:', fieldDependencies);
+
       setRulesPayload(rules);
+      setFieldDependencies(fieldDependencies);
       const sectionActions = rules?.sectionActions || {};
       setResponse(prev => {
         if (!prev) return prev;
@@ -1517,9 +1530,9 @@ const Page = () => {
       setResponse(response);
       setTicketsData(rows);
 
-      // Fetch rules using ticketTypeId + statusId from the form details response itself
-      if (response.ticketTypeId && response.statusId) {
-        getTicketTypeRules(response.ticketTypeId, response.statusId, version);
+      // Fetch rules + dropdown field dependencies using IDs from form details response
+      if (response.ticketTypeId && response.statusId && response.formConfigurationId) {
+        getTicketTypeRules(response.ticketTypeId, response.statusId, response.formConfigurationId, version);
       }
 
       // Fetch form rules (field formulas, conditions, validations)
@@ -1825,12 +1838,12 @@ const Page = () => {
     },
   });
 
-  // ── Derived state: search filter & dirty-tracking memos ─────────────────────
-  const filteredTicketsData = React.useMemo(() => {
+  // ── Derived state: dependency-adjusted rows, search filter & dirty-tracking ─
+  const dependencyAdjustedRows = React.useMemo(() => {
     // Merge current formik edits into rows so the grid never receives stale values
     // when this memo recomputes (e.g. conditionStates changed after a rule fired).
-    // formikRef avoids adding formik.values as a dependency — structural triggers
-    // (ticketsData, searchValue, conditionStates) are the only recomputation drivers.
+    // Formik values are intentionally included because dropdown dependency impact
+    // must react immediately when a parent dropdown value changes.
     const currentFormikValues = formikRef.current.values;
     const mergeFormikValues = (row: any) => {
       const fv = currentFormikValues?.[row.id];
@@ -1851,8 +1864,69 @@ const Page = () => {
       return true;
     });
 
+    const mergedRows = visibleRows.map(mergeFormikValues);
+    const dependencies = fieldDependencies?.dependencies || [];
+    if (!dependencies.length) return mergedRows;
+
+    const adjustedRows = mergedRows.map((row: any) => ({ ...row }));
+
+    // Scope dependencies within the same section instance so repeatable sections are handled safely.
+    const scopeKey = (row: any) => `${row?.sectionId || ''}::${row?.sectionInstanceId || ''}`;
+    const groupedRows = new Map<string, any[]>();
+    adjustedRows.forEach((row: any) => {
+      const key = scopeKey(row);
+      const group = groupedRows.get(key) || [];
+      group.push(row);
+      groupedRows.set(key, group);
+    });
+
+    groupedRows.forEach(group => {
+      const byFormField = new Map<string, any>();
+      group.forEach((row: any) => {
+        if (row?.formFieldId) byFormField.set(String(row.formFieldId), row);
+      });
+
+      dependencies.forEach((dep: any) => {
+        const parentRow = byFormField.get(String(dep?.parentFieldId));
+        const childRow = byFormField.get(String(dep?.childFieldId));
+        if (!parentRow || !childRow || !Array.isArray(childRow?.valueDropdownOptions)) return;
+
+        const parentValue = parentRow?.value;
+        const hasParentSelection = !(parentValue === null || parentValue === undefined || parentValue === '' || parentValue === '-');
+        if (!hasParentSelection) return;
+
+        const parentOption = (Array.isArray(parentRow?.valueDropdownOptions) ? parentRow.valueDropdownOptions : []).find((opt: any) => {
+          const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+          return String(optVal) === String(parentValue);
+        });
+        const parentOptionId = parentOption?.id ? String(parentOption.id) : null;
+        if (!parentOptionId) {
+          childRow.valueDropdownOptions = [];
+          return;
+        }
+
+        const mapping = (Array.isArray(dep?.mappings) ? dep.mappings : []).find((m: any) => {
+          const mappingParent = m?.parentValue ?? m?.parentValueId;
+          return String(mappingParent) === parentOptionId;
+        });
+        const allowedOptionIds = Array.isArray(mapping?.allowedOptions)
+          ? mapping.allowedOptions
+          : Array.isArray(mapping?.childValueIds)
+            ? mapping.childValueIds
+            : [];
+        const allowedSet = new Set(allowedOptionIds.map((id: any) => String(id)));
+        childRow.valueDropdownOptions = childRow.valueDropdownOptions.filter((opt: any) => allowedSet.has(String(opt?.id)));
+      });
+    });
+
+    return adjustedRows;
+  }, [ticketsData, conditionStates, fieldDependencies, formik.values]);
+
+  const filteredTicketsData = React.useMemo(() => {
+    const visibleRows = dependencyAdjustedRows;
+
     if (!searchValue.trim()) {
-      return visibleRows.map(mergeFormikValues);
+      return visibleRows;
     }
 
     const searchTerm = searchValue.toLowerCase().trim();
@@ -1883,24 +1957,52 @@ const Page = () => {
     // Priority: field matches > instance matches > section matches
     if (matchedRowIds.size > 0) {
       // Show only matched fields (narrowest filter)
-      return visibleRows.filter((row: any) => matchedRowIds.has(row.id)).map(mergeFormikValues);
+      return visibleRows.filter((row: any) => matchedRowIds.has(row.id)).map((row: any) => row);
     }
 
     if (matchedInstanceNames.size > 0) {
       // Show all fields within matched instances
       return visibleRows
         .filter((row: any) => Array.isArray(row.hierarchy) && row.hierarchy.length === 3 && matchedInstanceNames.has(row.hierarchy[1]))
-        .map(mergeFormikValues);
+        .map((row: any) => row);
     }
 
     if (matchedSectionNames.size > 0) {
       // Fallback: show all fields under matched sections
-      return visibleRows.filter((row: any) => Array.isArray(row.hierarchy) && matchedSectionNames.has(row.hierarchy[0])).map(mergeFormikValues);
+      return visibleRows.filter((row: any) => Array.isArray(row.hierarchy) && matchedSectionNames.has(row.hierarchy[0])).map((row: any) => row);
     }
 
     // Nothing matched
     return [] as any[];
-  }, [ticketsData, searchValue, conditionStates]);
+  }, [dependencyAdjustedRows, searchValue]);
+
+  useEffect(() => {
+    if (!fieldDependencies?.dependencies?.length) return;
+    const updates: Array<{ id: string; value: string }> = [];
+
+    dependencyAdjustedRows.forEach((row: any) => {
+      const currentValue = formikRef.current.values?.[row.id]?.value;
+      const hasValue = !(currentValue === null || currentValue === undefined || currentValue === '' || currentValue === '-');
+      if (!hasValue || !Array.isArray(row?.valueDropdownOptions) || row.valueDropdownOptions.length === 0) return;
+
+      const isStillAllowed = row.valueDropdownOptions.some((opt: any) => {
+        const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+        return String(optVal) === String(currentValue);
+      });
+
+      if (!isStillAllowed) {
+        updates.push({ id: row.id, value: '' });
+      }
+    });
+
+    if (updates.length === 0) return;
+    updates.forEach(u => formikRef.current.setFieldValue(`${u.id}.value`, '', false));
+    try {
+      gridApiRef.current?.updateRows(updates);
+    } catch {
+      // Grid may not be mounted yet; Formik remains source of truth.
+    }
+  }, [dependencyAdjustedRows, fieldDependencies]);
 
   // Calculate completed child counts based on filtered data
   const completedTicketsCount = React.useMemo(() => {
@@ -2468,7 +2570,9 @@ const Page = () => {
       if (formulaResult?.error) {
         return (
           <Tooltip title={formulaResult.error} arrow>
-            <Typography variant='body2' color='text.disabled' sx={{ fontStyle: 'italic' }}>—</Typography>
+            <Typography variant='body2' color='text.disabled' sx={{ fontStyle: 'italic' }}>
+              —
+            </Typography>
           </Tooltip>
         );
       }
