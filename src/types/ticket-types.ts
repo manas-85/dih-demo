@@ -341,3 +341,77 @@ export interface TicketTypeRulesClientPayloadResponse {
   fieldFormulas: TicketRulesFieldFormula[];
   dropdownDependencies: TicketRulesDropdownDependency[];
 }
+
+// ─────────────────────────────────────────────────────────────
+// Field Dependencies Types (Dropdown Dependency Configuration)
+// ─────────────────────────────────────────────────────────────
+
+export interface FieldDependencyMapping {
+  parentValueId: string;
+  childValueIds: string[];
+}
+
+// Request format for API (different field names)
+export interface FieldDependencyMappingRequest {
+  parentValue: string;
+  allowedOptions: string[];
+}
+
+export interface FieldDependency {
+  id: string;
+  ticketTypeId: string;
+  parentFieldId: string;
+  childFieldId: string;
+  mappings: FieldDependencyMapping[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FieldDependenciesResponse {
+  dependencies: FieldDependency[];
+}
+
+export interface CreateFieldDependencyRequest {
+  parentFieldId: string;
+  childFieldId: string;
+  mappings: FieldDependencyMappingRequest[];
+}
+
+export interface UpdateFieldDependencyRequest {
+  mappings: FieldDependencyMappingRequest[];
+}
+
+// Published Form Fields Types
+export interface PublishedFormFieldDropdownValue {
+  id: string;
+  value: string;
+  displayText: string;
+  sortOrder: number;
+}
+
+export interface PublishedFormFieldDropdownGroup {
+  id: string;
+  groupName: string;
+  values: PublishedFormFieldDropdownValue[];
+}
+
+export interface PublishedFormField {
+  id: string;
+  formId: string;
+  formName: string;
+  sectionId: string;
+  sectionName: string;
+  fieldName: string;
+  displayName: string;
+  inputTypeGroup: string;
+  dataTypeId: number;
+  dataTypeName: string;
+  requirementLevel: string;
+  sortOrder: number;
+  dropdownGroup: PublishedFormFieldDropdownGroup | null;
+  isRepeatable: boolean;
+}
+
+export interface PublishedFormFieldsResponse {
+  fields: PublishedFormField[];
+}
