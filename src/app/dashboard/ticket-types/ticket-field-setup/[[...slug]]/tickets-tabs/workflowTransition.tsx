@@ -23,6 +23,7 @@ import {
   faTrash,
   faArrowRight,
   faTh,
+  faPenToSquare,
 } from '@fortawesome/pro-regular-svg-icons';
 import {
   SvgIcon,
@@ -46,14 +47,16 @@ import {
   ListItem,
   ListItemIcon,
   ListItemButton,
+  Tooltip,
 } from '@mui/material';
 import { useRouter } from 'next/navigation';
 import { paths } from 'src/paths';
 import { useUI } from '@/hooks/use-ui';
-import { workflowTransitionsApi } from '@/app/api/ticket-types/workflow-transitions';
+import { accessControlApi } from '@/app/api/ticket-types/access-control';
+import { RuleType, CreateTicketTypeRuleRequest, UpdateTicketTypeRuleRequest, TicketTypeRule } from '@/types/ticket-type-rules';
 import { ticketStatusesApi } from '@/app/api/ticket-types/statuses';
 import { rolesApi } from '@/app/api/roles';
-import { WorkflowTransitionsResponse, TicketStatusesByTypeResponse, BulkUpdateTransitionsRequest, TransitionChange } from '@/types/ticket-types';
+import { TicketStatusesByTypeResponse } from '@/types/ticket-types';
 import type { RoleDTO } from '@/types/role';
 import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
 
@@ -67,6 +70,7 @@ interface TransitionFormData {
   fromStatus: string;
   toStatuses: string[];
   allowedRoles: string[];
+  requireMandatoryFormFields: boolean;
 }
 
 interface WorkflowTransitionFormValues {
@@ -80,6 +84,45 @@ interface WorkflowTransitionProps {
   ticketTypeId: string;
 }
 
+interface EditingTransition {
+  fromStatusId: string;
+  toStatusId: string;
+}
+
+interface ParsedTransitionRule {
+  rule: TicketTypeRule;
+  fromStatusId: string;
+  toStatusId: string;
+  allowedRoleIds: string[];
+  requireMandatoryFormFields: boolean;
+}
+
+const normalizeRulesResponse = (response: unknown): TicketTypeRule[] => {
+  if (Array.isArray(response)) {
+    return response
+      .map(item => {
+        if (!item || typeof item !== 'object') return null;
+        const maybeWrapped = (item as { rule?: TicketTypeRule }).rule;
+        return maybeWrapped ?? (item as TicketTypeRule);
+      })
+      .filter(Boolean) as TicketTypeRule[];
+  }
+
+  if (response && typeof response === 'object') {
+    const obj = response as Record<string, unknown>;
+    const list = (Array.isArray(obj.rules) ? obj.rules : Array.isArray(obj.data) ? obj.data : []) as unknown[];
+    return list
+      .map(item => {
+        if (!item || typeof item !== 'object') return null;
+        const maybeWrapped = (item as { rule?: TicketTypeRule }).rule;
+        return maybeWrapped ?? (item as TicketTypeRule);
+      })
+      .filter(Boolean) as TicketTypeRule[];
+  }
+
+  return [];
+};
+
 export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) => {
   const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -89,13 +132,18 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     fromStatus: '',
     toStatuses: [],
     allowedRoles: [],
+    requireMandatoryFormFields: false,
   });
-  const [workflowTransitionsData, setWorkflowTransitionsData] = useState<WorkflowTransitionsResponse | null>(null);
+  const [workflowTransitionRules, setWorkflowTransitionRules] = useState<ParsedTransitionRule[]>([]);
   const [statusesData, setStatusesData] = useState<TicketStatusesByTypeResponse | null>(null);
   const [roles, setRoles] = useState<RoleDTO[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [creatingTransition, setCreatingTransition] = useState<boolean>(false);
+  const [editingTransition, setEditingTransition] = useState<EditingTransition | null>(null);
+  const [hasRoleChanges, setHasRoleChanges] = useState<boolean>(false);
+  const [transitionRolesMap, setTransitionRolesMap] = useState<Record<string, string[]>>({});
+  const [transitionMandatoryFieldsMap, setTransitionMandatoryFieldsMap] = useState<Record<string, boolean>>({});
   const [deletedTransitions, setDeletedTransitions] = useState<Map<string, { fromStatusId: string; toStatusId: string }>>(new Map());
   const [initialFormValues, setInitialFormValues] = useState<WorkflowTransitionFormValues>({
     transitions: [],
@@ -104,20 +152,82 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   const router = useRouter();
   const [pageViews, setpageViews] = React.useState('table');
 
+  const getTransitionKey = (fromStatusId: string, toStatusId: string) => `${fromStatusId}-${toStatusId}`;
+
+  const parseTransitionRule = (rule: TicketTypeRule): ParsedTransitionRule | null => {
+    try {
+      const scope = rule.scope ? JSON.parse(rule.scope) : {};
+      const condition = rule.condition ? JSON.parse(rule.condition) : {};
+      const readCaseInsensitive = (obj: any, key: string) => {
+        if (!obj || typeof obj !== 'object') return undefined;
+        const entry = Object.entries(obj).find(([k]) => k.toLowerCase() === key.toLowerCase());
+        const value = entry?.[1];
+        return typeof value === 'string' ? value : undefined;
+      };
+
+      const fromStatusId =
+        readCaseInsensitive(scope, 'fromStatusId') || readCaseInsensitive(condition, 'fromStatusId') || readCaseInsensitive(condition, 'fromStatus');
+      const toStatusId =
+        readCaseInsensitive(scope, 'toStatusId') ||
+        readCaseInsensitive(condition, 'toStatusId') ||
+        readCaseInsensitive(condition, 'toStatus') ||
+        rule.targetEntityId;
+      const roleId = readCaseInsensitive(scope, 'roleId');
+      const metadata = rule.metadata ? JSON.parse(rule.metadata) : {};
+      const metadataAllowedRoleIds = Array.isArray(metadata?.allowedRoleIds) ? metadata.allowedRoleIds.filter((id: unknown) => typeof id === 'string') : [];
+      const allowedRoleIds = metadataAllowedRoleIds.length > 0 ? metadataAllowedRoleIds : roleId ? [roleId] : [];
+      const requireMandatoryFormFields = Boolean(metadata?.requireMandatoryFormFields);
+
+      if (allowedRoleIds.length === 0 || !fromStatusId || !toStatusId) return null;
+
+      return {
+        rule,
+        fromStatusId,
+        toStatusId,
+        allowedRoleIds,
+        requireMandatoryFormFields,
+      };
+    } catch {
+      return null;
+    }
+  };
+
   const fetchWorkflowTransitions = async () => {
     try {
       setLoading(true);
-      const data = await workflowTransitionsApi.getWorkflowTransitions(ticketTypeId);
-      setWorkflowTransitionsData(data);
+      const response = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Transition.toString() });
+      const normalizedRules = normalizeRulesResponse(response);
+      const parsedRules = normalizedRules.map(rule => parseTransitionRule(rule)).filter(Boolean) as ParsedTransitionRule[];
+      setWorkflowTransitionRules(parsedRules);
+
+      const transitionGroups = new Map<string, Set<string>>();
+      const transitionRoleMap: Record<string, string[]> = {};
+      const transitionMandatoryMap: Record<string, boolean> = {};
+
+      parsedRules.forEach(({ fromStatusId, toStatusId, allowedRoleIds, requireMandatoryFormFields }) => {
+        if (!transitionGroups.has(fromStatusId)) {
+          transitionGroups.set(fromStatusId, new Set());
+        }
+        transitionGroups.get(fromStatusId)?.add(toStatusId);
+
+        const transitionKey = getTransitionKey(fromStatusId, toStatusId);
+        if (!transitionRoleMap[transitionKey]) {
+          transitionRoleMap[transitionKey] = [];
+        }
+        transitionRoleMap[transitionKey] = Array.from(new Set([...transitionRoleMap[transitionKey], ...allowedRoleIds]));
+        transitionMandatoryMap[transitionKey] = requireMandatoryFormFields;
+      });
 
       // Transform API data to Formik form values
       const formValues: WorkflowTransitionFormValues = {
-        transitions: data.transitionGroups.map(group => ({
-          fromStatusId: group.fromStatus.statusId,
-          toStatusIds: group.toStatuses.map(status => status.statusId),
+        transitions: Array.from(transitionGroups.entries()).map(([fromStatusId, toStatusIds]) => ({
+          fromStatusId,
+          toStatusIds: Array.from(toStatusIds),
         })),
       };
       setInitialFormValues(formValues);
+      setTransitionRolesMap(transitionRoleMap);
+      setTransitionMandatoryFieldsMap(transitionMandatoryMap);
     } catch (error) {
       console.error('Error fetching workflow transitions:', error);
       showSnackbar('error', 'Error fetching workflow transitions');
@@ -159,19 +269,26 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
 
   const handleOpenDrawer = () => {
     setDrawerOpen(true);
-    // Reset form when opening
+    setEditingTransition(null);
+    // Reset form when opening for create mode
     setTransitionForm({
       fromStatus: '',
       toStatuses: [],
       allowedRoles: [],
+      requireMandatoryFormFields: false,
     });
   };
 
   const handleCloseDrawer = () => {
     setDrawerOpen(false);
+    setEditingTransition(null);
   };
 
   const handleFormChange = (field: keyof TransitionFormData, value: any) => {
+    if (field === 'allowedRoles' || field === 'requireMandatoryFormFields') {
+      setHasRoleChanges(true);
+    }
+
     setTransitionForm(prev => {
       const newForm = {
         ...prev,
@@ -188,80 +305,157 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   };
 
   const handleSave = async (values: WorkflowTransitionFormValues) => {
+    const getApiErrorMessage = (error: any): string =>
+      error?.response?.data?.message || error?.error?.message || error?.message || 'Failed to save transitions. Please try again.';
+
     try {
       setSaving(true);
 
-      // Calculate changes by comparing current form values with initial values
-      const changes: TransitionChange[] = [];
+      const latestRulesResponse = await accessControlApi.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Transition.toString() });
+      const latestNormalizedRules = normalizeRulesResponse(latestRulesResponse);
+      const latestParsedRules = latestNormalizedRules.map(rule => parseTransitionRule(rule)).filter(Boolean) as ParsedTransitionRule[];
 
-      // Get all current transitions from form
-      const currentTransitions = new Map<string, Set<string>>();
+      const desiredByTransition = new Map<string, Set<string>>();
       values.transitions.forEach(transition => {
-        currentTransitions.set(transition.fromStatusId, new Set(transition.toStatusIds));
-      });
-
-      // Get all initial transitions
-      const initialTransitions = new Map<string, Set<string>>();
-      initialFormValues.transitions.forEach(transition => {
-        initialTransitions.set(transition.fromStatusId, new Set(transition.toStatusIds));
-      });
-
-      // Find transitions to delete (in initial but not in current)
-      initialTransitions.forEach((toStatusIds, fromStatusId) => {
-        const currentToStatusIds = currentTransitions.get(fromStatusId) || new Set();
-        toStatusIds.forEach(toStatusId => {
-          if (!currentToStatusIds.has(toStatusId)) {
-            changes.push({
-              fromStatusId,
-              toStatusId,
-              action: 'delete',
-              isDeleted: true,
-            });
-          }
+        transition.toStatusIds.forEach(toStatusId => {
+          const transitionKey = getTransitionKey(transition.fromStatusId, toStatusId);
+          if (deletedTransitions.has(transitionKey)) return;
+          desiredByTransition.set(transitionKey, new Set(transitionRolesMap[transitionKey] || []));
         });
       });
 
-      // Add transitions marked for deletion
-      deletedTransitions.forEach(transition => {
-        changes.push({
-          fromStatusId: transition.fromStatusId,
-          toStatusId: transition.toStatusId,
-          action: 'delete',
-          isDeleted: true,
-        });
+      const existingByTransition = new Map<
+        string,
+        {
+          primaryRule: ParsedTransitionRule;
+          duplicateRuleIds: string[];
+        }
+      >();
+      latestParsedRules.forEach(parsed => {
+        const transitionKey = getTransitionKey(parsed.fromStatusId, parsed.toStatusId);
+        const existing = existingByTransition.get(transitionKey);
+        if (!existing) {
+          existingByTransition.set(transitionKey, { primaryRule: parsed, duplicateRuleIds: [] });
+          return;
+        }
+        existing.duplicateRuleIds.push(parsed.rule.id);
       });
 
-      // Find transitions to create (in current but not in initial)
-      currentTransitions.forEach((toStatusIds, fromStatusId) => {
-        const initialToStatusIds = initialTransitions.get(fromStatusId) || new Set();
-        toStatusIds.forEach(toStatusId => {
-          if (!initialToStatusIds.has(toStatusId)) {
-            changes.push({
-              fromStatusId,
-              toStatusId,
-              action: 'create',
-            });
-          }
+      const createRequests: CreateTicketTypeRuleRequest[] = [];
+      const updateRequests: Array<{ ruleId: string; request: UpdateTicketTypeRuleRequest }> = [];
+      const deleteRuleIds: string[] = [];
+
+      // Existing transitions are updated via PUT; new transitions are created via POST.
+      desiredByTransition.forEach((desiredRoleSet, transitionKey) => {
+        let fromStatusId = '';
+        let toStatusId = '';
+        values.transitions.some(transition => {
+          return transition.toStatusIds.some(toId => {
+            const key = getTransitionKey(transition.fromStatusId, toId);
+            if (key !== transitionKey) return false;
+            fromStatusId = transition.fromStatusId;
+            toStatusId = toId;
+            return true;
+          });
         });
+        if (!fromStatusId || !toStatusId) return;
+        const allowedRoleIds = Array.from(desiredRoleSet);
+        const existingEntry = existingByTransition.get(transitionKey);
+
+        if (existingEntry) {
+          updateRequests.push({
+            ruleId: existingEntry.primaryRule.rule.id,
+            request: {
+              ruleType: RuleType.Transition,
+              scope: JSON.stringify({ fromStatusId, toStatusId }),
+              condition: null,
+              action: existingEntry.primaryRule.rule.action || 'allow',
+              targetEntityType: existingEntry.primaryRule.rule.targetEntityType || 'transition',
+              targetEntityId: existingEntry.primaryRule.rule.targetEntityId || toStatusId,
+              metadata: JSON.stringify({
+                allowedRoleIds,
+                requireMandatoryFormFields: transitionMandatoryFieldsMap[transitionKey] || false,
+              }),
+              priority: existingEntry.primaryRule.rule.priority || 1,
+              isActive: true,
+            },
+          });
+          deleteRuleIds.push(...existingEntry.duplicateRuleIds);
+        } else {
+          createRequests.push({
+            ruleType: RuleType.Transition,
+            scope: JSON.stringify({ fromStatusId, toStatusId }),
+            condition: null,
+            action: 'allow',
+            targetEntityType: 'transition',
+            targetEntityId: toStatusId,
+            metadata: JSON.stringify({
+              allowedRoleIds,
+              requireMandatoryFormFields: transitionMandatoryFieldsMap[transitionKey] || false,
+            }),
+            priority: 1,
+          });
+        }
       });
 
-      if (changes.length > 0) {
-        const request: BulkUpdateTransitionsRequest = { changes };
-        const response = await workflowTransitionsApi.bulkUpdateWorkflowTransitions(ticketTypeId, request);
+      // Any transitions removed entirely should delete all existing rules for that transition.
+      existingByTransition.forEach((existingEntry, transitionKey) => {
+        if (desiredByTransition.has(transitionKey)) return;
+        deleteRuleIds.push(existingEntry.primaryRule.rule.id);
+        deleteRuleIds.push(...existingEntry.duplicateRuleIds);
+      });
 
-        showSnackbar('success', `Configuration saved successfully.`);
-
-        // Clear deleted transitions after successful save
-        setDeletedTransitions(new Map());
-
-        // Re-fetch transitions to update the UI
-        await fetchWorkflowTransitions();
-      } else {
+      if (createRequests.length === 0 && updateRequests.length === 0 && deleteRuleIds.length === 0) {
         showSnackbar('success', 'No changes to save.');
+        setHasRoleChanges(false);
+        return;
       }
+
+      await Promise.all(
+        updateRequests.map(async ({ ruleId, request }) => {
+          await accessControlApi.updateRule(ticketTypeId, ruleId, request);
+        })
+      );
+
+      await Promise.all(
+        createRequests.map(async request => {
+          try {
+            await accessControlApi.createRule(ticketTypeId, request);
+          } catch (error: any) {
+            // Treat duplicate/conflict creates as already-synced state.
+            const combinedMessage = getApiErrorMessage(error).toLowerCase();
+            if (combinedMessage.includes('conflicting rule already exists') || combinedMessage.includes('conflict')) {
+              return;
+            }
+
+            throw error;
+          }
+        })
+      );
+
+      await Promise.all(
+        Array.from(new Set(deleteRuleIds)).map(async ruleId => {
+          try {
+            await accessControlApi.deleteRule(ticketTypeId, ruleId);
+          } catch (error: any) {
+            const combinedMessage = getApiErrorMessage(error);
+            // If already deleted or missing, treat as synced.
+            if (combinedMessage.includes('not found') || combinedMessage.includes('does not exist') || combinedMessage.includes('already deleted')) {
+              return;
+            }
+            throw error;
+          }
+        })
+      );
+
+      showSnackbar('success', 'Configuration saved successfully.');
+      setDeletedTransitions(new Map());
+      setHasRoleChanges(false);
+      await fetchWorkflowTransitions();
     } catch (error) {
       console.error('Error saving transitions:', error);
-      showSnackbar('error', 'Failed to save transitions. Please try again.');
+      const message = getApiErrorMessage(error);
+      showSnackbar('error', message);
     } finally {
       setSaving(false);
     }
@@ -271,48 +465,135 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     // This function is called when closing context menus
   };
 
+  const handleEditTransition = (fromStatusId: string, toStatusId: string) => {
+    const transitionKey = getTransitionKey(fromStatusId, toStatusId);
+    setEditingTransition({ fromStatusId, toStatusId });
+    setDrawerOpen(true);
+    setTransitionForm({
+      fromStatus: fromStatusId,
+      toStatuses: [toStatusId],
+      allowedRoles: transitionRolesMap[transitionKey] || [],
+      requireMandatoryFormFields: transitionMandatoryFieldsMap[transitionKey] || false,
+    });
+  };
+
   const handleAddTransitions = (setFieldValue: any, values: WorkflowTransitionFormValues) => {
     if (!transitionForm.fromStatus || transitionForm.toStatuses.length === 0) {
       showSnackbar('error', 'Please select a from status and at least one to status.');
+      return;
+    }
+    if (transitionForm.allowedRoles.length === 0) {
+      showSnackbar('error', 'Please select at least one role.');
       return;
     }
 
     try {
       setCreatingTransition(true);
 
-      // Add the new transition to the Formik form values
-      const newTransition = {
-        fromStatusId: transitionForm.fromStatus,
-        toStatusIds: transitionForm.toStatuses,
-      };
+      let updatedTransitions = [...values.transitions];
+      let toIdsForUndo = [...transitionForm.toStatuses];
 
-      // Check if this fromStatus already exists in the form
-      const existingTransitionIndex = values.transitions.findIndex(t => t.fromStatusId === transitionForm.fromStatus);
+      if (editingTransition) {
+        const editingIndex = updatedTransitions.findIndex(t => t.fromStatusId === editingTransition.fromStatusId);
 
-      let updatedTransitions;
-      if (existingTransitionIndex >= 0) {
-        // Merge with existing toStatusIds instead of replacing
-        const existing = values.transitions[existingTransitionIndex];
-        const mergedToStatusIds = Array.from(new Set([...(existing.toStatusIds || []), ...transitionForm.toStatuses]));
+        if (editingIndex >= 0) {
+          const existing = updatedTransitions[editingIndex];
+          const existingWithoutEdited = (existing.toStatusIds || []).filter(id => id !== editingTransition.toStatusId);
+          const mergedToStatusIds = Array.from(new Set([...existingWithoutEdited, ...transitionForm.toStatuses]));
 
-        updatedTransitions = [...values.transitions];
-        updatedTransitions[existingTransitionIndex] = {
-          fromStatusId: transitionForm.fromStatus,
-          toStatusIds: mergedToStatusIds,
-        };
+          if (mergedToStatusIds.length > 0) {
+            updatedTransitions[editingIndex] = {
+              fromStatusId: editingTransition.fromStatusId,
+              toStatusIds: mergedToStatusIds,
+            };
+          } else {
+            updatedTransitions.splice(editingIndex, 1);
+          }
+        } else {
+          updatedTransitions.push({
+            fromStatusId: editingTransition.fromStatusId,
+            toStatusIds: transitionForm.toStatuses,
+          });
+        }
+
+        toIdsForUndo = [editingTransition.toStatusId, ...transitionForm.toStatuses];
       } else {
-        // Add new transition
-        updatedTransitions = [...values.transitions, newTransition];
+        // Add the new transition to the Formik form values
+        const newTransition = {
+          fromStatusId: transitionForm.fromStatus,
+          toStatusIds: transitionForm.toStatuses,
+        };
+
+        // Check if this fromStatus already exists in the form
+        const existingTransitionIndex = updatedTransitions.findIndex(t => t.fromStatusId === transitionForm.fromStatus);
+
+        if (existingTransitionIndex >= 0) {
+          // Merge with existing toStatusIds instead of replacing
+          const existing = updatedTransitions[existingTransitionIndex];
+          const mergedToStatusIds = Array.from(new Set([...(existing.toStatusIds || []), ...transitionForm.toStatuses]));
+
+          updatedTransitions[existingTransitionIndex] = {
+            fromStatusId: transitionForm.fromStatus,
+            toStatusIds: mergedToStatusIds,
+          };
+          toIdsForUndo = mergedToStatusIds;
+        } else {
+          // Add new transition
+          updatedTransitions = [...updatedTransitions, newTransition];
+        }
       }
 
       setFieldValue('transitions', updatedTransitions);
+
+      const activeFromStatusId = editingTransition ? editingTransition.fromStatusId : transitionForm.fromStatus;
+      const activeToStatusIds = [...transitionForm.toStatuses];
+      const previousRoleSet = editingTransition ? transitionRolesMap[getTransitionKey(editingTransition.fromStatusId, editingTransition.toStatusId)] || [] : [];
+      const nextRoleSet = [...transitionForm.allowedRoles];
+      const didRolesChange = previousRoleSet.length !== nextRoleSet.length || previousRoleSet.some(roleId => !nextRoleSet.includes(roleId));
+
+      setTransitionRolesMap(prev => {
+        const next = { ...prev };
+
+        // If edit changed destination, remove the old key
+        if (editingTransition) {
+          const oldKey = getTransitionKey(editingTransition.fromStatusId, editingTransition.toStatusId);
+          if (!activeToStatusIds.includes(editingTransition.toStatusId)) {
+            delete next[oldKey];
+          }
+        }
+
+        activeToStatusIds.forEach(toId => {
+          next[getTransitionKey(activeFromStatusId, toId)] = [...transitionForm.allowedRoles];
+        });
+
+        return next;
+      });
+      setTransitionMandatoryFieldsMap(prev => {
+        const next = { ...prev };
+
+        if (editingTransition) {
+          const oldKey = getTransitionKey(editingTransition.fromStatusId, editingTransition.toStatusId);
+          if (!activeToStatusIds.includes(editingTransition.toStatusId)) {
+            delete next[oldKey];
+          }
+        }
+
+        activeToStatusIds.forEach(toId => {
+          next[getTransitionKey(activeFromStatusId, toId)] = transitionForm.requireMandatoryFormFields;
+        });
+
+        return next;
+      });
+
+      if (editingTransition && didRolesChange) {
+        setHasRoleChanges(true);
+      }
 
       // If any of the (from -> to) pairs were previously marked for deletion,
       // undo those deletions since the user re-added them.
       setDeletedTransitions(prev => {
         const next = new Map(prev);
-        const toIds = existingTransitionIndex >= 0 ? updatedTransitions[existingTransitionIndex]?.toStatusIds || [] : transitionForm.toStatuses;
-        toIds.forEach(toId => {
+        toIdsForUndo.forEach(toId => {
           const key = `${transitionForm.fromStatus}-${toId}`;
           if (next.has(key)) {
             next.delete(key);
@@ -321,7 +602,11 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
         return next;
       });
 
-      showSnackbar('success', `Added ${transitionForm.toStatuses.length} transition(s) to form. Click Save to apply changes.`);
+      if (editingTransition) {
+        showSnackbar('success', 'Transition updated in form. Click Save to apply changes.');
+      } else {
+        showSnackbar('success', `Added ${transitionForm.toStatuses.length} transition(s) to form. Click Save to apply changes.`);
+      }
 
       handleCloseDrawer();
     } catch (error) {
@@ -339,9 +624,9 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     // Get all statuses from the statuses data
     const allStatuses = statusesData.categories.flatMap(category => category.statuses || []);
 
-    // Find existing transitions for the selected fromStatus from saved data (API)
-    const existingTransitions = workflowTransitionsData?.transitionGroups.find(group => group.fromStatus.statusId === transitionForm.fromStatus);
-    const savedToStatuses = existingTransitions?.toStatuses.map(status => status.statusId) || [];
+    // Find existing transitions for the selected fromStatus from current persisted form data
+    const savedTransition = initialFormValues.transitions.find(t => t.fromStatusId === transitionForm.fromStatus);
+    const savedToStatuses = savedTransition?.toStatusIds || [];
 
     // Find transitions added to form but not yet saved
     const formTransition = formValues.transitions.find(t => t.fromStatusId === transitionForm.fromStatus);
@@ -357,9 +642,15 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     // Combine saved and unsaved transitions, but exclude deleted ones
     const allExistingToStatuses = Array.from(new Set([...savedToStatuses, ...unsavedToStatuses])).filter(statusId => !deletedToStatuses.has(statusId));
 
-    // Return statuses that don't already have transitions from the selected fromStatus
-    // Deleted transitions are automatically excluded from allExistingToStatuses above
-    return allStatuses.filter(status => status.id !== transitionForm.fromStatus && !allExistingToStatuses.includes(status.id));
+    // Return statuses that don't already have transitions from the selected fromStatus.
+    // In edit mode, keep the currently edited destination available.
+    return allStatuses.filter(status => {
+      if (status.id === transitionForm.fromStatus) return false;
+      if (editingTransition && editingTransition.fromStatusId === transitionForm.fromStatus && status.id === editingTransition.toStatusId) {
+        return true;
+      }
+      return !allExistingToStatuses.includes(status.id);
+    });
   };
 
   // Check if all possible transitions have been added for the selected fromStatus
@@ -372,9 +663,19 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
 
   const handleDeleteTransition = (fromStatusId: string, toStatusId: string) => {
     // Mark transition for deletion
-    const transitionKey = `${fromStatusId}-${toStatusId}`;
+    const transitionKey = getTransitionKey(fromStatusId, toStatusId);
     const transition = { fromStatusId, toStatusId };
     setDeletedTransitions(prev => new Map([...prev, [transitionKey, transition]]));
+    setTransitionRolesMap(prev => {
+      const next = { ...prev };
+      delete next[transitionKey];
+      return next;
+    });
+    setTransitionMandatoryFieldsMap(prev => {
+      const next = { ...prev };
+      delete next[transitionKey];
+      return next;
+    });
     // showSnackbar('success', 'Transition marked for deletion. Click Save to apply changes.');
   };
 
@@ -460,6 +761,24 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
 
                     {isCustomFieldsExpanded && (
                       <CardContent sx={{ padding: '24px !important' }}>
+                        {/* <Box
+                          sx={{
+                            mb: 2,
+                            p: 2,
+                            borderRadius: 1,
+                            border: '1px solid',
+                            borderColor: 'divider',
+                            backgroundColor: 'grey.50',
+                            overflowX: 'auto',
+                          }}
+                        >
+                          <Typography variant='subtitle2' sx={{ mb: 1 }}>
+                            Roles JSON
+                          </Typography>
+                          <Box component='pre' sx={{ m: 0, fontSize: '12px', whiteSpace: 'pre-wrap' }}>
+                            {JSON.stringify(roles, null, 2)}
+                          </Box>
+                        </Box> */}
                         {values.transitions.length > 0 ? (
                           <Stack
                             direction='row'
@@ -594,6 +913,12 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                             {toStatuses.map(toStatus => {
                                               const transitionKey = `${transition.fromStatusId}-${toStatus.id}`;
                                               const isDeleted = deletedTransitions.has(transitionKey);
+                                              const assignedRoleIds = transitionRolesMap[transitionKey] || [];
+                                              const assignedRoleNames = assignedRoleIds
+                                                .map(roleId => roles.find(role => role.id === roleId)?.name || roleId)
+                                                .filter(Boolean);
+                                              const visibleRoleNames = assignedRoleNames.slice(0, 2);
+                                              const hiddenRoleNames = assignedRoleNames.slice(2);
 
                                               return (
                                                 <Card
@@ -616,7 +941,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                                   }}
                                                 >
                                                   <Stack direction='row' alignItems='center' justifyContent='space-between'>
-                                                    <Stack direction='row' alignItems='center' spacing={2}>
+                                                    <Stack direction='row' alignItems='center' spacing={2} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
                                                       <Box
                                                         sx={{
                                                           width: 8,
@@ -661,6 +986,24 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                                       >
                                                         {toStatus?.statusName}
                                                       </Typography>
+                                                      {assignedRoleNames.length > 0 && (
+                                                        <Stack direction='row' alignItems='center' spacing={1} sx={{ ml: '32px !important' }}>
+                                                          {visibleRoleNames.map(roleName => (
+                                                            <Chip
+                                                              key={`${transitionKey}-${roleName}`}
+                                                              label={roleName}
+                                                              color='primary'
+                                                              size='small'
+                                                              variant='outlined'
+                                                            />
+                                                          ))}
+                                                          {hiddenRoleNames.length > 0 && (
+                                                            <Tooltip title={hiddenRoleNames.join(', ')}>
+                                                              <Chip label={`+${hiddenRoleNames.length}`} color='primary' size='small' />
+                                                            </Tooltip>
+                                                          )}
+                                                        </Stack>
+                                                      )}
                                                     </Stack>
 
                                                     <Stack direction='row' alignItems='center' spacing={1}>
@@ -675,19 +1018,34 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                                           Undo
                                                         </Button>
                                                       ) : (
-                                                        <IconButton
-                                                          size='small'
-                                                          className='actions-container'
-                                                          onClick={() => handleDeleteTransition(transition.fromStatusId, toStatus.id)}
-                                                          sx={{
-                                                            color: 'text.secondary',
-                                                            '&:hover': { color: 'error.main' },
-                                                          }}
-                                                        >
-                                                          <SvgIcon sx={{ fontSize: '16px' }}>
-                                                            <FontAwesomeIcon icon={faTrash} />
-                                                          </SvgIcon>
-                                                        </IconButton>
+                                                        <>
+                                                          <IconButton
+                                                            size='small'
+                                                            className='actions-container'
+                                                            onClick={() => handleEditTransition(transition.fromStatusId, toStatus.id)}
+                                                            sx={{
+                                                              color: 'text.secondary',
+                                                              '&:hover': { color: 'primary.main' },
+                                                            }}
+                                                          >
+                                                            <SvgIcon sx={{ fontSize: '16px' }}>
+                                                              <FontAwesomeIcon icon={faPenToSquare} />
+                                                            </SvgIcon>
+                                                          </IconButton>
+                                                          <IconButton
+                                                            size='small'
+                                                            className='actions-container'
+                                                            onClick={() => handleDeleteTransition(transition.fromStatusId, toStatus.id)}
+                                                            sx={{
+                                                              color: 'text.secondary',
+                                                              '&:hover': { color: 'error.main' },
+                                                            }}
+                                                          >
+                                                            <SvgIcon sx={{ fontSize: '16px' }}>
+                                                              <FontAwesomeIcon icon={faTrash} />
+                                                            </SvgIcon>
+                                                          </IconButton>
+                                                        </>
                                                       )}
                                                     </Stack>
                                                   </Stack>
@@ -718,7 +1076,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                 </Grid>
               </Grid>
             </Scrollbar>
-            {(values.transitions.length > 0 || deletedTransitions.size > 0 || dirty) && (
+            {(values.transitions.length > 0 || deletedTransitions.size > 0 || dirty || hasRoleChanges) && (
               <Grid container spacing={0} mt={'16px !important'}>
                 <Grid
                   xl={12}
@@ -737,7 +1095,12 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                     >
                       Cancel
                     </Button>
-                    <Button variant='contained' color='primary' type='submit' disabled={(!dirty && deletedTransitions.size === 0) || isSubmitting || saving}>
+                    <Button
+                      variant='contained'
+                      color='primary'
+                      type='submit'
+                      disabled={(!dirty && deletedTransitions.size === 0 && !hasRoleChanges) || isSubmitting || saving}
+                    >
                       {saving ? 'Saving...' : 'Save'}
                     </Button>
                   </Stack>
@@ -749,7 +1112,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
           <CustomDrawer
             isOpen={drawerOpen}
             onClose={handleCloseDrawer}
-            title='Add Status Transitions'
+            title={editingTransition ? 'Edit Status Transition' : 'Add Status Transitions'}
             subTitle='Add Field'
             titleColor='text.primary'
             subTitleVariant='subtitle1'
@@ -771,7 +1134,12 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                     {/* From Status */}
                     <FormControl fullWidth>
                       <InputLabel>From Status</InputLabel>
-                      <Select value={transitionForm.fromStatus} onChange={e => handleFormChange('fromStatus', e.target.value)} label='From Status'>
+                      <Select
+                        value={transitionForm.fromStatus}
+                        onChange={e => handleFormChange('fromStatus', e.target.value)}
+                        label='From Status'
+                        disabled={Boolean(editingTransition)}
+                      >
                         {statusesData?.categories
                           .flatMap(category => category.statuses || [])
                           .map(status => (
@@ -818,12 +1186,11 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                       </Box>
                     ) : (
                       <FormControl fullWidth ref={toStatusesFieldRef}>
-                        <InputLabel>Can Transition To (select multiple)</InputLabel>
+                        <InputLabel>Can Transition To</InputLabel>
                         <Select
-                          multiple
-                          value={transitionForm.toStatuses}
-                          onChange={e => handleFormChange('toStatuses', e.target.value)}
-                          input={<OutlinedInput label='Can Transition To (select multiple)' />}
+                          value={transitionForm.toStatuses[0] || ''}
+                          onChange={e => handleFormChange('toStatuses', e.target.value ? [e.target.value] : [])}
+                          input={<OutlinedInput label='Can Transition To' />}
                           disabled={!transitionForm.fromStatus}
                           MenuProps={{
                             PaperProps: {
@@ -833,31 +1200,30 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                               },
                             },
                           }}
-                          renderValue={selected => (
-                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                              {selected.map(value => {
-                                // Find the status from all available statuses in the API response
-                                const allStatuses = statusesData?.categories.flatMap(category => category.statuses || []) || [];
-                                const status = allStatuses.find(s => s.id === value);
-                                return (
+                          renderValue={selected => {
+                            const allStatuses = statusesData?.categories.flatMap(category => category.statuses || []) || [];
+                            const status = allStatuses.find(s => s.id === selected);
+                            return (
+                              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                                {status ? (
                                   <Chip
-                                    key={value}
-                                    label={status?.statusName}
+                                    key={status.id}
+                                    label={status.statusName}
                                     size='small'
                                     sx={{
                                       backgroundColor: 'white',
                                       border: '1px solid transparent',
-                                      borderColor: status?.color || 'grey.300',
-                                      color: status?.color || 'grey.300',
+                                      borderColor: status.color || 'grey.300',
+                                      color: status.color || 'grey.300',
                                       '& .MuiChip-label': {
-                                        color: status?.color || 'grey.300',
+                                        color: status.color || 'grey.300',
                                       },
                                     }}
                                   />
-                                );
-                              })}
-                            </Box>
-                          )}
+                                ) : null}
+                              </Box>
+                            );
+                          }}
                         >
                           {getAvailableToStatuses(values).map(status => (
                             <MenuItem key={status.id} value={status.id}>
@@ -885,8 +1251,10 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                           {!transitionForm.fromStatus
                             ? 'Please select a "From Status" first'
                             : areAllTransitionsAdded(values)
-                              ? 'Select one or more destination statuses'
-                              : `${transitionForm.toStatuses.length} status${transitionForm.toStatuses.length !== 1 ? 'es' : ''} selected`}
+                              ? 'Select a destination status'
+                              : transitionForm.toStatuses.length === 1
+                                ? '1 status selected'
+                                : 'Select a destination status'}
                         </FormHelperText>
                       </FormControl>
                     )}
@@ -934,6 +1302,15 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                           : 'Choose which roles can perform this transition'}
                       </FormHelperText>
                     </FormControl>
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          checked={transitionForm.requireMandatoryFormFields}
+                          onChange={e => handleFormChange('requireMandatoryFormFields', e.target.checked)}
+                        />
+                      }
+                      label='Mandatory fields Check'
+                    />
                   </Stack>
                 </Scrollbar>
                 <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
@@ -943,9 +1320,14 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                   <Button
                     variant='contained'
                     onClick={() => handleAddTransitions(setFieldValue, values)}
-                    disabled={!transitionForm.fromStatus || transitionForm.toStatuses.length === 0 || areAllTransitionsAdded(values) || creatingTransition}
+                    disabled={
+                      !transitionForm.fromStatus ||
+                      transitionForm.toStatuses.length === 0 ||
+                      (!editingTransition && areAllTransitionsAdded(values)) ||
+                      creatingTransition
+                    }
                   >
-                    {creatingTransition ? 'Adding...' : 'Add'}
+                    {creatingTransition ? (editingTransition ? 'Updating...' : 'Adding...') : editingTransition ? 'Update' : 'Add'}
                   </Button>
                 </Stack>
               </Stack>
