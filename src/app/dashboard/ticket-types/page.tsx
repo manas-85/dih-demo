@@ -878,13 +878,13 @@ const Page = () => {
         <Card
           sx={{
             mt: 2,
-            minHeight: orchestratorBannerDismissed ? 'calc(100vh - 134px)' : 'calc(100vh - 220px)',
+            minHeight: orchestratorBannerDismissed ? 'calc(100vh - 134px)' : 'calc(100vh - 232px)',
             position: 'relative',
             marginLeft: 2,
             marginRight: 2,
           }}
         >
-          <div style={{ height: orchestratorBannerDismissed ? 'calc(100vh - 118px)' : 'calc(100vh - 204px)' }}>
+          <div style={{ height: orchestratorBannerDismissed ? 'calc(100vh - 118px)' : 'calc(100vh - 216px)' }}>
             <StyledDataGrid
               apiRef={apiRef}
               rows={rows}
