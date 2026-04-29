@@ -537,49 +537,57 @@ const DATA_GRID_STYLES_LIST_VIEW: SxProps<Theme> = {
  */
 const calculateCompletedCounts = (data: any[]): CompletedCount[] => {
   const result: CompletedCount[] = [];
+  const sectionStats = new Map<string, { total: number; completed: number }>();
+  const instanceStats = new Map<string, { total: number; completed: number }>();
 
-  // Create a set to store unique parents
-  const parentNodes = new Set();
-  // Loop through each node and identify the parents
-  data.forEach(node => {
-    const parentHierarchy = node.hierarchy[0];
-    const subChildParentHierarchy = node.hierarchy[1]?.trim() || ''; // Second-level hierarchy, with default value
+  // Pass 1 (O(n)): build aggregate counters once.
+  for (let i = 0; i < data.length; i++) {
+    const row = data[i];
+    if (!Array.isArray(row?.hierarchy) || row.hierarchy.length < 2) continue;
 
-    if ((parentHierarchy && !parentNodes.has(parentHierarchy)) || !parentNodes.has(subChildParentHierarchy)) {
-      // Filter the immediate children of the parent (fields in the section)
-      // For sections: count fields where hierarchy[0] matches and hierarchy.length === 2 (non-repeatable) or hierarchy.length === 3 (repeatable)
-      const childNodes = data.filter(child => child.hierarchy[0] === parentHierarchy && (child.hierarchy.length === 2 || child.hierarchy.length === 3));
+    const parentHierarchy = String(row.hierarchy[0] || '');
+    const subChildParentHierarchy = row.hierarchy.length > 2 ? String(row.hierarchy[1] || '').trim() : '';
+    const isCompleted = row.responseState === ResponseState.Completed;
 
-      // Calculate completed count for immediate children (fields)
-      const completedCount = childNodes.filter(child => child.responseState === ResponseState.Completed).length;
-      // Calculate total count of fields in the section
-      const totalCount = childNodes.length;
-
-      // Filter the immediate children of the parent
-      const immediateChildNodes: any = data.filter(child => child.hierarchy[1]?.trim() === subChildParentHierarchy && child.hierarchy.length > 2);
-
-      // Calculate completed count for immediate children
-      const subChildCompletedCount = immediateChildNodes.filter((child: any) => child.responseState === ResponseState.Completed).length;
-
-      // Calculate total count for sub-child (instance-level)
-      const subChildTotalCount = immediateChildNodes.length;
-
-      result.push({
-        parentHierarchy: parentHierarchy || '', // Ensure valid string value
-        subChildParentHierarchy,
-        completedCount,
-        subChildCompletedCount,
-        totalCount,
-        subChildTotalCount,
-      });
-
-      // Mark this parent as processed
-      parentNodes.add(parentHierarchy);
-      if (subChildParentHierarchy) {
-        parentNodes.add(subChildParentHierarchy);
-      }
+    if (parentHierarchy) {
+      const section = sectionStats.get(parentHierarchy) || { total: 0, completed: 0 };
+      section.total += 1;
+      if (isCompleted) section.completed += 1;
+      sectionStats.set(parentHierarchy, section);
     }
-  });
+
+    if (subChildParentHierarchy) {
+      const instance = instanceStats.get(subChildParentHierarchy) || { total: 0, completed: 0 };
+      instance.total += 1;
+      if (isCompleted) instance.completed += 1;
+      instanceStats.set(subChildParentHierarchy, instance);
+    }
+  }
+
+  // Pass 2 (O(n)): emit one record per unique section/instance path.
+  const emitted = new Set<string>();
+  for (let i = 0; i < data.length; i++) {
+    const row = data[i];
+    if (!Array.isArray(row?.hierarchy) || row.hierarchy.length < 2) continue;
+
+    const parentHierarchy = String(row.hierarchy[0] || '');
+    const subChildParentHierarchy = row.hierarchy.length > 2 ? String(row.hierarchy[1] || '').trim() : '';
+    const key = `${parentHierarchy}::${subChildParentHierarchy}`;
+    if (emitted.has(key)) continue;
+    emitted.add(key);
+
+    const section = sectionStats.get(parentHierarchy) || { total: 0, completed: 0 };
+    const instance = subChildParentHierarchy ? instanceStats.get(subChildParentHierarchy) || { total: 0, completed: 0 } : { total: 0, completed: 0 };
+
+    result.push({
+      parentHierarchy,
+      subChildParentHierarchy,
+      completedCount: section.completed,
+      subChildCompletedCount: instance.completed,
+      totalCount: section.total,
+      subChildTotalCount: instance.total,
+    });
+  }
 
   return result;
 };
@@ -1239,15 +1247,19 @@ const Page = () => {
   const [response, setResponse] = useState<GetTicketFormDetailsResponse>(null);
   // const [ticketSummary, setTicketSummary] = useState<TicketSummaryResponse | null>(null);
   const [rulesPayload, setRulesPayload] = useState<TicketTypeRulesClientPayloadResponse | null>(null);
+  // Dependency payload is intentionally stored separately from rulesPayload.
+  // Product can evolve dropdown dependency behavior independently from rule engine rules.
   const [fieldDependencies, setFieldDependencies] = useState<FieldDependenciesResponse | null>(null);
   const [formRules, setFormRules] = useState<GetFormRulesResponse | null>(null);
   // state management
 
+  // Mutually exclusive view modes: milestone (tree grid) vs responses (bulk update)
   const [isMilestoneView, setMilestoneView] = React.useState<boolean>(true);
   const [isResponsesView, setResponsesView] = React.useState<boolean>(false);
 
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
   const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
+  // isNotesSwitch: inline notes column visibility; isCommentSwitch: notes panel in grouping cell
   const [isNotesSwitch, setNotesSwitch] = React.useState<boolean>(true);
   const [isCommentSwitch, setCommentSwitch] = React.useState<boolean>(false);
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
@@ -1256,6 +1268,7 @@ const Page = () => {
 
   const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
 
+  // uploadFileStatus: gates the "Add" button (true once upload succeeds); isUploading: spinner state during the upload call
   const [uploadFileStatus, setUploadFileStatus] = React.useState<boolean>(false);
   const [isUploading, setIsUploading] = React.useState<boolean>(false);
 
@@ -1278,10 +1291,13 @@ const Page = () => {
     lastUpdated: false,
     comments: true,
   });
+  // ── Notes popover state (click-to-edit popover for the notes column) ────────
   const [notesPopoverAnchor, setNotesPopoverAnchor] = React.useState<HTMLElement | null>(null);
   const [notesPopoverRowId, setNotesPopoverRowId] = React.useState<string | null>(null);
   const [notesPopoverValue, setNotesPopoverValue] = React.useState<string>('');
   const [notesPopoverMaxLength, setNotesPopoverMaxLength] = React.useState<number>(1000);
+  // Lightweight trigger for dropdown dependency recomputation only when VALUE dropdowns change.
+  const [dependencyVersion, setDependencyVersion] = React.useState<number>(0);
   const params = useParams<{ ticketId: string }>();
 
   // ── Derived labels for the media drawer header ──────────────────────────────
@@ -1552,6 +1568,7 @@ const Page = () => {
     }
   };
 
+  // Re-fetch form data when ticketId route param changes; abort any in-flight form-rules request on unmount
   useEffect(() => {
     if (params?.ticketId) {
       getTicketFormDetails(params?.ticketId);
@@ -1570,6 +1587,9 @@ const Page = () => {
   const validateNumeric = (value: string) => !isNaN(Number(value));
 
   // ── DataGrid style factory (theme-aware) ────────────────────────────────────
+  // Returns dynamic sx overrides that depend on `theme.palette` (light/dark zebra striping,
+  // divider colours, validation error/warning cell indicators). Static overrides live in
+  // the module-level `DATA_GRID_STYLES_LIST_VIEW` constant to avoid re-creation per render.
   const dataGridStylesListView = (theme: any) => ({
     '& .edited-cell': {
       backgroundColor: 'success.lightest',
@@ -1839,6 +1859,7 @@ const Page = () => {
   });
 
   // ── Derived state: dependency-adjusted rows, search filter & dirty-tracking ─
+  // Two-layer memo pipeline: dependencyAdjustedRows (visibility + dependencies) → filteredTicketsData (search)
   const dependencyAdjustedRows = React.useMemo(() => {
     // Merge current formik edits into rows so the grid never receives stale values
     // when this memo recomputes (e.g. conditionStates changed after a rule fired).
@@ -1868,6 +1889,7 @@ const Page = () => {
     const dependencies = fieldDependencies?.dependencies || [];
     if (!dependencies.length) return mergedRows;
 
+    // Clone rows before mutation so dependency filtering stays pure relative to source rows.
     const adjustedRows = mergedRows.map((row: any) => ({ ...row }));
 
     // Scope dependencies within the same section instance so repeatable sections are handled safely.
@@ -1915,13 +1937,17 @@ const Page = () => {
             ? mapping.childValueIds
             : [];
         const allowedSet = new Set(allowedOptionIds.map((id: any) => String(id)));
+        // Keep option filtering ID-based; display labels are not guaranteed unique/stable.
         childRow.valueDropdownOptions = childRow.valueDropdownOptions.filter((opt: any) => allowedSet.has(String(opt?.id)));
       });
     });
 
     return adjustedRows;
-  }, [ticketsData, conditionStates, fieldDependencies, formik.values]);
+  }, [ticketsData, conditionStates, fieldDependencies, dependencyVersion]);
 
+  // Second layer: apply toolbar search filter on top of dependency-adjusted rows.
+  // Search uses a narrowing priority — field name match > instance match > section match —
+  // so typing a specific field name filters tightly, while a section name shows everything in it.
   const filteredTicketsData = React.useMemo(() => {
     const visibleRows = dependencyAdjustedRows;
 
@@ -1991,6 +2017,7 @@ const Page = () => {
       });
 
       if (!isStillAllowed) {
+        // Force invalid child selections out of Formik + grid state to keep save payload consistent.
         updates.push({ id: row.id, value: '' });
       }
     });
@@ -2324,6 +2351,10 @@ const Page = () => {
   const handleValueChange = useCallback((rowId: string, newValue: any, api: any) => {
     // Update the row data in DataGrid (immediate UI update)
     api.updateRows([{ id: rowId, value: newValue }]);
+    const row = api.getRow(rowId);
+    if (row?.dataTypeId === DataTypeEnum.Dropdown) {
+      setDependencyVersion(v => v + 1);
+    }
     // Update formik WITHOUT triggering validation (false = skip validation)
     formikRef.current.setFieldValue(`${rowId}.value`, newValue, false);
   }, []);
@@ -3304,12 +3335,12 @@ const Page = () => {
                         }
                       }
                     }}
+                    // Keep cells in edit mode until the user explicitly navigates away — prevents
+                    // accidental data loss from stray Enter presses or tab focus changes.
                     onCellEditStop={(params: GridCellEditStopParams, event: MuiEvent) => {
-                      // Prevent cell from closing on Enter key press
                       if (params.reason === GridCellEditStopReasons.enterKeyDown) {
                         event.defaultMuiPrevented = true;
                       }
-                      // Prevent cell from closing on focus out
                       if (params.reason === GridCellEditStopReasons.cellFocusOut) {
                         event.defaultMuiPrevented = true;
                       }
@@ -3323,6 +3354,7 @@ const Page = () => {
                       }
                       return false;
                     }}
+                    // Virtualisation disabled because MUI X tree data loses expanded state when rows are virtualised out of view
                     disableVirtualization
                     disableColumnFilter
                     disableColumnSelector
@@ -3439,6 +3471,7 @@ const Page = () => {
                         newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                       }
                     }}
+                    // Editability priority: leaf-only → section readOnly → formula → rule-engine readOnly → per-column config
                     isCellEditable={(params: any) => {
                       const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
                       if (!isLeaf) return false;
