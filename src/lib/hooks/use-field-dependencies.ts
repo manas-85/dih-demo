@@ -64,6 +64,8 @@ export function usePublishedFormFields(ticketTypeId: string, formId: string | un
   });
 }
 
+const EMPTY_FIELDS: PublishedFormField[] = [];
+
 /**
  * Hook for getting dropdown fields with their values
  */
@@ -72,7 +74,7 @@ export function useDropdownFields(ticketTypeId: string, formId: string | undefin
 
   return {
     ...rest,
-    data: data?.fields ?? [],
+    data: data?.fields ?? EMPTY_FIELDS,
   };
 }
 

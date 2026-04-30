@@ -238,7 +238,7 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
   const MAX_GRID_HEIGHT = 400;
 
   const gridHeight = Math.min(
-    TOOLBAR_HEIGHT + HEADER_HEIGHT + gridRows.length * ROW_HEIGHT + 2,
+    TOOLBAR_HEIGHT + HEADER_HEIGHT + gridRows.length * ROW_HEIGHT + 16,
     MAX_GRID_HEIGHT,
   );
 

@@ -30,6 +30,17 @@ import type {
 import { useAuthStore } from 'src/lib/stores/auth-store';
 
 /**
+ * Module: AssistantBubble
+ *
+ * Renders a single assistant chat message in the orchestrator conversation.
+ * Composes multiple card types (progress, thinking, confirmation, form, error,
+ * disambiguation, tool-call debug) with interleaved markdown + dynamic
+ * component blocks streamed via SSE. Wraps everything in a `ChatActionProvider`
+ * so nested dynamic components (DataGrids, TreeDataGrids) can send values back
+ * to the chat input and read the current execution mode for theming.
+ */
+
+/**
  * Emails allowed to see internal debug surfaces (tool-call cards) inside chat
  * responses. Everyone else gets a clean answer-only view.
  */
@@ -60,16 +71,27 @@ const StreamingCursor = ({ color }: { color: string }) => (
   />
 );
 
+/** Props for the AssistantBubble component. */
 interface AssistantBubbleProps {
+  /** The chat message object containing content, blocks, metadata, and card payloads. */
   message: ChatMessage;
+  /** MUI theme instance — passed explicitly to avoid repeated `useTheme()` in children. */
   theme: Theme;
+  /** Called when the user accepts a confirmation card. */
   onConfirm: () => void;
+  /** Called when the user declines a confirmation card. */
   onDecline: () => void;
+  /** Called when the user picks a disambiguation option. */
   onDisambiguationSelect: (option: DisambiguationOption) => void;
+  /** Called when the user submits a form card or inline form. */
   onFormSubmit: (text: string) => void;
+  /** Sets the chat input value (used by DataGrid cell clicks). */
   onSetInputValue?: (text: string) => void;
+  /** Retry callback shown on error cards. */
   onRetry?: () => void;
+  /** Whether the confirmation card is still interactive (not yet answered). */
   isConfirmationActive: boolean;
+  /** Whether the disambiguation card is still interactive. */
   isDisambiguationActive: boolean;
   /** Optional content rendered inside the response bubble card, after text and before thinking. */
   inlineExtra?: React.ReactNode;
@@ -77,6 +99,11 @@ interface AssistantBubbleProps {
   executionMode?: ExecutionMode;
 }
 
+/**
+ * Renders a full assistant message bubble: avatar, response card (markdown +
+ * dynamic component blocks), thinking indicator, tool-call debug cards, and
+ * interactive cards (confirmation, form, disambiguation, error, result).
+ */
 const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   message,
   theme,
@@ -128,8 +155,8 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   );
 
   const chatActionValue = useMemo(
-    () => ({ sendQuery: onFormSubmit, setInputValue: onSetInputValue }),
-    [onFormSubmit, onSetInputValue],
+    () => ({ sendQuery: onFormSubmit, setInputValue: onSetInputValue, executionMode }),
+    [onFormSubmit, onSetInputValue, executionMode],
   );
 
   return (
