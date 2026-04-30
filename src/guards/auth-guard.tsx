@@ -1,7 +1,7 @@
 import type {FC, ReactNode} from 'react';
-import {useCallback, useEffect, useState} from 'react';
+import {useEffect, useState} from 'react';
 
-import {useAuth} from 'src/lib/stores/auth-store';
+import {useAuth, useAuthStore} from 'src/lib/stores/auth-store';
 import {useRouter} from 'src/lib/hooks/use-router';
 import {paths} from 'src/paths';
 import {Issuer} from 'src/lib/utils/auth';
@@ -18,9 +18,20 @@ export const AuthGuard: FC<AuthGuardProps> = (props) => {
     const {children} = props;
     const router = useRouter();
     const {isAuthenticated} = useAuth();
+    const [hasHydrated, setHasHydrated] = useState(useAuthStore.persist.hasHydrated());
     const [checked, setChecked] = useState<boolean>(false);
 
-    const check = useCallback(() => {
+    useEffect(() => {
+        if (hasHydrated) return;
+        const unsub = useAuthStore.persist.onFinishHydration(() => {
+            setHasHydrated(true);
+        });
+        return unsub;
+    }, [hasHydrated]);
+
+    useEffect(() => {
+        if (!hasHydrated) return;
+
         if (!isAuthenticated) {
             const searchParams = new URLSearchParams({returnTo: window.location.pathname}).toString();
             const href = paths.auth.login + `?${searchParams}`;
@@ -28,23 +39,11 @@ export const AuthGuard: FC<AuthGuardProps> = (props) => {
         } else {
             setChecked(true);
         }
-    }, [isAuthenticated, router]);
-
-    // Only check on mount, this allows us to redirect the user manually when auth state changes
-    useEffect(
-        () => {
-            check();
-        },
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        []
-    );
+    }, [hasHydrated, isAuthenticated, router]);
 
     if (!checked) {
         return null;
     }
-
-    // If got here, it means that the redirect did not occur, and that tells us that the user is
-    // authenticated / authorized.
 
     return <>{children}</>;
 };
