@@ -41,7 +41,7 @@ interface AppNotification {
 export const useAppStore = create<AppStore>()(
   devtools(
     persist(
-      (set, get) => ({
+      (set): AppStore => ({
         // Initial state
         theme: 'light',
         sidebarCollapsed: false,
