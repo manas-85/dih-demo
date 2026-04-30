@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/stores/auth-store';
+import { tenantKey } from '@/lib/utils/query-keys';
 import {
   orchestratorApi,
   type ChatHistoryDetail,
@@ -10,7 +11,7 @@ import {
   type ChatHistorySessionSummary,
 } from '@/app/api/orchestrator';
 
-const LIST_KEY = ['orchestrator', 'chat', 'history'] as const;
+function listKey() { return [tenantKey(), 'orchestrator', 'chat', 'history'] as const; }
 
 async function getAuth(): Promise<{ token: string; refreshToken: string | null }> {
   const { token, getRefreshToken } = useAuthStore.getState();
@@ -21,7 +22,7 @@ async function getAuth(): Promise<{ token: string; refreshToken: string | null }
 
 export function useChatHistoryList(enabled = true, limit = 50) {
   return useQuery<ChatHistoryListResponse>({
-    queryKey: [...LIST_KEY, { limit }],
+    queryKey: [...listKey(), { limit }],
     enabled,
     staleTime: 10_000,
     queryFn: async () => {
@@ -50,7 +51,7 @@ export function useRenameChat() {
       return orchestratorApi.renameChat(threadId, title, token, refreshToken);
     },
     onSuccess: (updated) => {
-      qc.setQueriesData<ChatHistoryListResponse>({ queryKey: LIST_KEY }, (prev) => {
+      qc.setQueriesData<ChatHistoryListResponse>({ queryKey: listKey() }, (prev) => {
         if (!prev) return prev;
         return {
           ...prev,
@@ -72,7 +73,7 @@ export function useDeleteChat() {
       await orchestratorApi.deleteChat(threadId, token, refreshToken);
     },
     onSuccess: (_void, threadId) => {
-      qc.setQueriesData<ChatHistoryListResponse>({ queryKey: LIST_KEY }, (prev) => {
+      qc.setQueriesData<ChatHistoryListResponse>({ queryKey: listKey() }, (prev) => {
         if (!prev) return prev;
         return { ...prev, sessions: prev.sessions.filter((s) => s.thread_id !== threadId) };
       });
@@ -82,5 +83,5 @@ export function useDeleteChat() {
 
 export function useInvalidateChatHistory() {
   const qc = useQueryClient();
-  return useCallback(() => qc.invalidateQueries({ queryKey: LIST_KEY }), [qc]);
+  return useCallback(() => qc.invalidateQueries({ queryKey: listKey() }), [qc]);
 }

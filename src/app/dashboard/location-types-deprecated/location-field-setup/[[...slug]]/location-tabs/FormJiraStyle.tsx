@@ -124,7 +124,7 @@ const initialFields = [
         showInSummary: false,
         type: 'Dropdown',
         isSystemField: true,
-        sectionId: null,
+        sectionId: null as any,
     },
     {
         id: 1,
@@ -1686,7 +1686,7 @@ export const FormJiraStyle = () => {
                                 isSelected: false,
                                 isRepeatable: false,
                                 showInSummary: false,
-                                fields: [],
+                                fields: [] as any[],
                             };
                             setSections((prev) => [...prev, defaultSection]);
                             targetSectionId = newSectionId;
@@ -2462,7 +2462,7 @@ export const FormJiraStyle = () => {
                                                         }}
                                                         {...(section.id !== 1 && {
                                                             draggable: true,
-                                                            onDragStart: (e) => handleCrossDragStart(e, 'section', section.id),
+                                                            onDragStart: (e: any) => handleCrossDragStart(e, 'section', section.id),
                                                         })}
                                                         sx={{
                                                             px: 2,

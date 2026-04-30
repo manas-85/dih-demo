@@ -23,7 +23,7 @@ interface LayoutProps {
 }
 
 // Custom Next Arrow
-const NextArrow = ({ onClick }) => {
+const NextArrow = ({ onClick }: any) => {
   return (
     <div
       onClick={onClick}
@@ -35,7 +35,7 @@ const NextArrow = ({ onClick }) => {
 };
 
 // Custom Prev Arrow
-const PrevArrow = ({ onClick }) => {
+const PrevArrow = ({ onClick }: any) => {
   return (
     <div
       onClick={onClick}

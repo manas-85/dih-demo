@@ -1240,7 +1240,7 @@ const Page = () => {
             rows={rows}
             columns={columns}
             density={density}
-            onDensityChange={(newDensity) => setDensity(newDensity)}
+            onDensityChange={(newDensity: any) => setDensity(newDensity)}
             disableVirtualization
             sx={{
               ...dataGridStylesListView,
@@ -1257,7 +1257,7 @@ const Page = () => {
               //   right: ['Actions'],
               // },
             }}
-            getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+            getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
             pageSizeOptions={[25, 50, 100]}
             checkboxSelection
             disableRowSelectionOnClick
@@ -1325,7 +1325,7 @@ const Page = () => {
                 },
               },
             }}
-            onRowSelectionModelChange={(newRowSelectionModel) => {
+            onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
                 newRowSelectionModel.length > 0
                   ? setRowSelectionModel(true)
@@ -1736,7 +1736,7 @@ const Page = () => {
                 sx={dataGridStylesListView}
                 columns={assignLocationColumns}
                 density={density}
-                onDensityChange={(newDensity) => setDensity(newDensity)}
+                onDensityChange={(newDensity: any) => setDensity(newDensity)}
                 pagination={showPaginationLocationAssign}
                 cellSelection
                 getCellClassName={getCellClassName}

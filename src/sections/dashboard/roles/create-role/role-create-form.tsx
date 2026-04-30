@@ -16,6 +16,7 @@ import Chip from '@mui/material/Chip';
 import { rolesApi } from '@/app/api/roles';
 import toast from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
+import { tenantKey } from '@/lib/utils/query-keys';
 
 const WORKSPACE_OPTIONS = [
   { id: 1, label: 'Projects' },
@@ -76,7 +77,7 @@ const wideSkeletonSx = { maxWidth: '930px' } as const;
 export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>(({ onFormSubmit, isSubmitting = false, isEditMode = false, editValues }, ref) => {
   // ── Data fetching ────────────────────────────────────────────────
   const { data: permissions = [], isLoading: loading, error: permissionsError } = useQuery<string[]>({
-    queryKey: ['roles', 'permissions'],
+    queryKey: [tenantKey(), 'roles', 'permissions'],
     queryFn: async () => {
       const response = await rolesApi.getPermissions();
       return response.flatMap((module) => module.permissions);

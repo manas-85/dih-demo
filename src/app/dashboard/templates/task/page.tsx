@@ -424,7 +424,7 @@ const Page = () => {
             disableAggregation
             disableRowGrouping
             disableVirtualization
-            onRowSelectionModelChange={(newRowSelectionModel) => {
+            onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
                 newRowSelectionModel.length > 0
                   ? setRowSelectionModel(true)

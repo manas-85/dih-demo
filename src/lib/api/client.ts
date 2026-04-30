@@ -195,5 +195,5 @@ export const api = {
         rateLimit: options?.rateLimit,
         rateLimiter: options?.rateLimiter,
       })
-      .then(() => undefined),
+      .then((): undefined => undefined),
 };

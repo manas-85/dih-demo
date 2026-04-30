@@ -13,7 +13,7 @@ import { usePathname } from 'src/lib/hooks/use-pathname';
 import { NavColor } from 'src/types/settings';
 import { useSettings } from 'src/lib/hooks/use-settings';
 
-const items = [
+const items: any[] = [
   // All project detail routes are commented out as they require dynamic [projectId] route structure which doesn't exist
   // {
   //   title: 'Dashboard',

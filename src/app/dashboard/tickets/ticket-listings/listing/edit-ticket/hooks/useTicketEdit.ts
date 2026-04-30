@@ -286,7 +286,7 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
     const assignees: AssigneeOption[] = assigneeInitialOptions.map(opt => ({
       id: opt.value,
       name: opt.label || opt.value,
-      email: undefined,
+      email: undefined as any,
     }));
 
     // Extract initial locations from initialOptions
@@ -940,7 +940,7 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
               (uploadResponse: UploadFileResponse) => uploadResponse?.objectPath && uploadResponse?.fileName && attachmentFileNames.has(uploadResponse.fileName)
             )
             .map((uploadResponse: UploadFileResponse) => ({
-              id: null,
+              id: null as any,
               fileName: uploadResponse.fileName || '',
               fileUrl: uploadResponse.objectPath,
               objectName: uploadResponse.objectName || '',
@@ -977,7 +977,7 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
               (uploadResponse: UploadFileResponse) => uploadResponse?.objectPath && uploadResponse?.fileName && customFileNames.has(uploadResponse.fileName)
             )
             .map((uploadResponse: UploadFileResponse) => ({
-              id: null,
+              id: null as any,
               fileName: uploadResponse.fileName || '',
               fileUrl: uploadResponse.objectPath,
               objectName: uploadResponse.objectName || '',

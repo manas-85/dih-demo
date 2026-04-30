@@ -37,14 +37,9 @@ import {
   GridCellEditStopReasons,
   GridCellParams,
   MuiEvent,
+  useGridApiRef,
 } from '@mui/x-data-grid-premium';
-import {
-  CustomNoResultOverlay,
-  CustomNoRowsOverlay,
-  StyledDataGrid,
-  formatCustomCompleteDate,
-  formatCustomTime,
-} from 'src/custom-components/reusable-functions/functions';
+import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid } from 'src/custom-components/reusable-functions/functions';
 import { formatLastModifiedDate } from '@/lib/utils/helpers';
 import { TaskDetailsDrawer } from 'src/sections/dashboard/tickets/task-details-drawer';
 import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
@@ -72,10 +67,13 @@ import type {
   FormSectionInstance,
   FormFieldResponse,
   InputConfig,
+  ConditionStateMap,
+  ValidationResultMap,
+  FormulaResultMap,
 } from 'src/types/ticket-details';
 import type { UpdateTicketFormDataRequest } from 'src/types/ticket-details';
 // import type { TicketSummaryResponse } from '@/types/tickets';
-import type { TicketTypeRulesClientPayloadResponse } from 'src/types/ticket-types';
+import type { FieldDependenciesResponse, TicketTypeRulesClientPayloadResponse } from 'src/types/ticket-types';
 import { uuidv7 } from 'uuidv7';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
@@ -86,6 +84,7 @@ import { useUnsavedChanges } from 'src/lib/hooks/use-unsaved-changes';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { faTriangleExclamation } from '@fortawesome/pro-regular-svg-icons';
 import { useDateTimeFormats } from '@/custom-hooks';
+import { useFormRuleEngine } from './hooks/use-form-rule-engine';
 
 /**
  * Module: Ticket Form Details Page
@@ -538,49 +537,57 @@ const DATA_GRID_STYLES_LIST_VIEW: SxProps<Theme> = {
  */
 const calculateCompletedCounts = (data: any[]): CompletedCount[] => {
   const result: CompletedCount[] = [];
+  const sectionStats = new Map<string, { total: number; completed: number }>();
+  const instanceStats = new Map<string, { total: number; completed: number }>();
 
-  // Create a set to store unique parents
-  const parentNodes = new Set();
-  // Loop through each node and identify the parents
-  data.forEach(node => {
-    const parentHierarchy = node.hierarchy[0];
-    const subChildParentHierarchy = node.hierarchy[1]?.trim() || ''; // Second-level hierarchy, with default value
+  // Pass 1 (O(n)): build aggregate counters once.
+  for (let i = 0; i < data.length; i++) {
+    const row = data[i];
+    if (!Array.isArray(row?.hierarchy) || row.hierarchy.length < 2) continue;
 
-    if ((parentHierarchy && !parentNodes.has(parentHierarchy)) || !parentNodes.has(subChildParentHierarchy)) {
-      // Filter the immediate children of the parent (fields in the section)
-      // For sections: count fields where hierarchy[0] matches and hierarchy.length === 2 (non-repeatable) or hierarchy.length === 3 (repeatable)
-      const childNodes = data.filter(child => child.hierarchy[0] === parentHierarchy && (child.hierarchy.length === 2 || child.hierarchy.length === 3));
+    const parentHierarchy = String(row.hierarchy[0] || '');
+    const subChildParentHierarchy = row.hierarchy.length > 2 ? String(row.hierarchy[1] || '').trim() : '';
+    const isCompleted = row.responseState === ResponseState.Completed;
 
-      // Calculate completed count for immediate children (fields)
-      const completedCount = childNodes.filter(child => child.responseState === ResponseState.Completed).length;
-      // Calculate total count of fields in the section
-      const totalCount = childNodes.length;
-
-      // Filter the immediate children of the parent
-      const immediateChildNodes: any = data.filter(child => child.hierarchy[1]?.trim() === subChildParentHierarchy && child.hierarchy.length > 2);
-
-      // Calculate completed count for immediate children
-      const subChildCompletedCount = immediateChildNodes.filter((child: any) => child.responseState === ResponseState.Completed).length;
-
-      // Calculate total count for sub-child (instance-level)
-      const subChildTotalCount = immediateChildNodes.length;
-
-      result.push({
-        parentHierarchy: parentHierarchy || '', // Ensure valid string value
-        subChildParentHierarchy,
-        completedCount,
-        subChildCompletedCount,
-        totalCount,
-        subChildTotalCount,
-      });
-
-      // Mark this parent as processed
-      parentNodes.add(parentHierarchy);
-      if (subChildParentHierarchy) {
-        parentNodes.add(subChildParentHierarchy);
-      }
+    if (parentHierarchy) {
+      const section = sectionStats.get(parentHierarchy) || { total: 0, completed: 0 };
+      section.total += 1;
+      if (isCompleted) section.completed += 1;
+      sectionStats.set(parentHierarchy, section);
     }
-  });
+
+    if (subChildParentHierarchy) {
+      const instance = instanceStats.get(subChildParentHierarchy) || { total: 0, completed: 0 };
+      instance.total += 1;
+      if (isCompleted) instance.completed += 1;
+      instanceStats.set(subChildParentHierarchy, instance);
+    }
+  }
+
+  // Pass 2 (O(n)): emit one record per unique section/instance path.
+  const emitted = new Set<string>();
+  for (let i = 0; i < data.length; i++) {
+    const row = data[i];
+    if (!Array.isArray(row?.hierarchy) || row.hierarchy.length < 2) continue;
+
+    const parentHierarchy = String(row.hierarchy[0] || '');
+    const subChildParentHierarchy = row.hierarchy.length > 2 ? String(row.hierarchy[1] || '').trim() : '';
+    const key = `${parentHierarchy}::${subChildParentHierarchy}`;
+    if (emitted.has(key)) continue;
+    emitted.add(key);
+
+    const section = sectionStats.get(parentHierarchy) || { total: 0, completed: 0 };
+    const instance = subChildParentHierarchy ? instanceStats.get(subChildParentHierarchy) || { total: 0, completed: 0 } : { total: 0, completed: 0 };
+
+    result.push({
+      parentHierarchy,
+      subChildParentHierarchy,
+      completedCount: section.completed,
+      subChildCompletedCount: instance.completed,
+      totalCount: section.total,
+      subChildTotalCount: instance.total,
+    });
+  }
 
   return result;
 };
@@ -959,6 +966,11 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
   return rows;
 };
 
+/**
+ * Applies section-level readOnly overrides from ticket-type rules onto form details.
+ * Sections whose `sectionId` maps to `'readonly'` in `rules.sectionActions` become
+ * fully readOnly (section + all nested instances and fields).
+ */
 const applySectionReadOnlyFromRules = (
   formDetails: GetTicketFormDetailsResponse,
   rules: TicketTypeRulesClientPayloadResponse
@@ -1235,14 +1247,19 @@ const Page = () => {
   const [response, setResponse] = useState<GetTicketFormDetailsResponse>(null);
   // const [ticketSummary, setTicketSummary] = useState<TicketSummaryResponse | null>(null);
   const [rulesPayload, setRulesPayload] = useState<TicketTypeRulesClientPayloadResponse | null>(null);
+  // Dependency payload is intentionally stored separately from rulesPayload.
+  // Product can evolve dropdown dependency behavior independently from rule engine rules.
+  const [fieldDependencies, setFieldDependencies] = useState<FieldDependenciesResponse | null>(null);
   const [formRules, setFormRules] = useState<GetFormRulesResponse | null>(null);
   // state management
 
+  // Mutually exclusive view modes: milestone (tree grid) vs responses (bulk update)
   const [isMilestoneView, setMilestoneView] = React.useState<boolean>(true);
   const [isResponsesView, setResponsesView] = React.useState<boolean>(false);
 
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
   const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
+  // isNotesSwitch: inline notes column visibility; isCommentSwitch: notes panel in grouping cell
   const [isNotesSwitch, setNotesSwitch] = React.useState<boolean>(true);
   const [isCommentSwitch, setCommentSwitch] = React.useState<boolean>(false);
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
@@ -1251,6 +1268,7 @@ const Page = () => {
 
   const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
 
+  // uploadFileStatus: gates the "Add" button (true once upload succeeds); isUploading: spinner state during the upload call
   const [uploadFileStatus, setUploadFileStatus] = React.useState<boolean>(false);
   const [isUploading, setIsUploading] = React.useState<boolean>(false);
 
@@ -1273,10 +1291,13 @@ const Page = () => {
     lastUpdated: false,
     comments: true,
   });
+  // ── Notes popover state (click-to-edit popover for the notes column) ────────
   const [notesPopoverAnchor, setNotesPopoverAnchor] = React.useState<HTMLElement | null>(null);
   const [notesPopoverRowId, setNotesPopoverRowId] = React.useState<string | null>(null);
   const [notesPopoverValue, setNotesPopoverValue] = React.useState<string>('');
   const [notesPopoverMaxLength, setNotesPopoverMaxLength] = React.useState<number>(1000);
+  // Lightweight trigger for dropdown dependency recomputation only when VALUE dropdowns change.
+  const [dependencyVersion, setDependencyVersion] = React.useState<number>(0);
   const params = useParams<{ ticketId: string }>();
 
   // ── Derived labels for the media drawer header ──────────────────────────────
@@ -1304,6 +1325,7 @@ const Page = () => {
   const loadVersionRef = useRef(0);
   const formRulesAbortRef = useRef<AbortController | null>(null);
 
+  /** Converts flat DataGrid rows into a Formik-shaped values object keyed by row id */
   const buildFormValuesFromRows = (rows: any[]) => {
     const values: any = {};
     (rows || []).forEach((r: any) => {
@@ -1318,16 +1340,23 @@ const Page = () => {
     return values;
   };
 
+  // Formik manages per-row field values. Validation respects rule engine state:
+  // hidden fields are skipped, dynamically-required fields are enforced.
   const formik = useFormik<{ [rowId: string]: { value: any; optionChoice: any; comments: any; media: any[] } }>({
     initialValues: baselineRef.current,
     enableReinitialize: false,
     validate: values => {
       const errors: any = {};
+      const currentConditions = conditionStatesRef.current;
       (ticketsData || []).forEach((row: any) => {
         const key = row.id;
+        // Skip hidden fields — they should not trigger required errors
+        const condState = currentConditions?.get(row.formFieldId);
+        if (condState?.hidden) return;
         const v = values?.[key]?.value;
         const oc = values?.[key]?.optionChoice;
-        if (row.valueMandatory) {
+        const isDynamicallyRequired = condState?.required === true;
+        if (row.valueMandatory || isDynamicallyRequired) {
           const invalid = v === undefined || v === null || v === '' || v === '-' || v === 'N/A';
           if (invalid) {
             errors[key] = { ...(errors[key] || {}), value: 'Required' };
@@ -1352,14 +1381,78 @@ const Page = () => {
   const formikRef = useRef(formik);
   formikRef.current = formik;
 
-  // ── API loading & form lifecycle ────────────────────────────────────────────
-  const getTicketTypeRules = async (ticketTypeId: string, statusId: string, version: number) => {
+  // ── Form rule engine (formulas + conditions + validations) ──────────────────
+  // Evaluates fieldFormulas (computed values), formConditions (hide/show/require/edit),
+  // and formValidations (error/warning) against live Formik values via useMemo.
+  const { conditionStates, validationResults, formulaResults, hasBlockingErrors } = useFormRuleEngine(
+    formRules,
+    ticketsData,
+    formik.values,
+    response?.statusId || null
+  );
+  // Refs give callbacks (isCellEditable, renderCell, etc.) access to the latest rule
+  // results without adding them as deps — which would force expensive column rebuilds.
+  const conditionStatesRef = useRef<ConditionStateMap>(conditionStates);
+  conditionStatesRef.current = conditionStates;
+  const validationResultsRef = useRef<ValidationResultMap>(validationResults);
+  validationResultsRef.current = validationResults;
+  const formulaResultsRef = useRef<FormulaResultMap>(formulaResults);
+  formulaResultsRef.current = formulaResults;
+  const prevFormulaValuesRef = useRef<Map<string, number>>(new Map());
+  const gridApiRef = useGridApiRef();
+
+  // Push formula-computed values into Formik and the DataGrid when they change.
+  // prevFormulaValuesRef avoids re-setting identical values (which would dirty the form).
+  useEffect(() => {
+    if (formulaResults.size === 0) return;
+    const prev = prevFormulaValuesRef.current;
+    const next = new Map<string, number>();
+    const updates: Array<{ rowId: string; value: string }> = [];
+
+    for (const [formFieldId, fr] of formulaResults) {
+      if (fr.value === null) continue;
+      next.set(formFieldId, fr.value);
+      if (prev.get(formFieldId) === fr.value) continue;
+
+      for (const row of ticketsData) {
+        if (row.formFieldId !== formFieldId) continue;
+        updates.push({ rowId: row.id, value: String(fr.value) });
+      }
+    }
+
+    prevFormulaValuesRef.current = next;
+    if (updates.length === 0) return;
+
+    for (const { rowId, value } of updates) {
+      formikRef.current.setFieldValue(`${rowId}.value`, value, false);
+    }
     try {
-      const rules = await ticketTypesApi.getTicketTypeRulesClientPayload(ticketTypeId, statusId);
+      gridApiRef.current?.updateRows(updates.map(u => ({ id: u.rowId, value: u.value })));
+    } catch {
+      // Grid not mounted yet — values will be picked up on next render
+    }
+  }, [formulaResults, ticketsData, gridApiRef]);
+
+  // ── API loading & form lifecycle ────────────────────────────────────────────
+
+  /**
+   * Fetches ticket-type rules (section readOnly overrides) and dropdown field dependencies,
+   * then applies the rule effects to response state and ticketsData rows.
+   * Stale responses are discarded via `loadVersionRef`.
+   */
+  const getTicketTypeRules = async (ticketTypeId: string, statusId: string, formId: string, version: number) => {
+    try {
+      const [rules, fieldDependencies] = await Promise.all([
+        ticketTypesApi.getTicketTypeRulesClientPayload(ticketTypeId, statusId),
+        ticketTypesApi.getFieldDependencies(ticketTypeId, formId),
+      ]);
       // Ignore if a newer load has started or the component unmounted
       if (!isMounted() || version !== loadVersionRef.current) return;
       console.log('getTicketTypeRulesClientPayload response:', rules);
+      console.log('getFieldDependencies response:', fieldDependencies);
+
       setRulesPayload(rules);
+      setFieldDependencies(fieldDependencies);
       const sectionActions = rules?.sectionActions || {};
       setResponse(prev => {
         if (!prev) return prev;
@@ -1383,15 +1476,34 @@ const Page = () => {
     }
   };
 
+  /**
+   * Fetches form rules (field formulas, conditions, validations) for the current ticket type
+   * and form configuration. Aborts any in-flight request before starting a new one.
+   * Stale responses are discarded via `loadVersionRef` to prevent race conditions when
+   * the user navigates between tickets faster than the API responds.
+   *
+   * Parses raw JSON `scope` and `condition` strings on each rule into objects
+   * (`parsedScope`, `parsedCondition`) for direct consumption by the rule engine.
+   *
+   * @param typeId - Ticket type ID used to fetch type-specific rules
+   * @param formId - Form configuration ID to filter rules by
+   * @param version - Monotonic load version from `loadVersionRef` to gate stale responses
+   */
   const getFormRulesData = async (typeId: string, formId: string, version: number) => {
     formRulesAbortRef.current?.abort();
     const controller = new AbortController();
     formRulesAbortRef.current = controller;
     try {
+      /**
+       * API call to fetch form rules for the given ticket type and form configuration.
+       * The `true` parameter indicates that we want the rules to be returned in a client-friendly format.
+       * The `controller.signal` allows us to abort this request if the user navigates away before it completes.
+       */
       const rules = await ticketDetailsApi.getFormRules(typeId, formId, true, controller.signal);
       if (!isMounted() || version !== loadVersionRef.current) return;
       console.log('getFormRules response:', rules);
 
+      // Pre-parse JSON strings (scope/condition) into objects so the rule engine can evaluate them directly
       const parseRules = (items: FormRule[]) =>
         (items || []).map(rule => ({
           ...rule,
@@ -1415,6 +1527,12 @@ const Page = () => {
     }
   };
 
+  /**
+   * Primary data-loading function. Fetches the full form structure for a ticket,
+   * flattens it into DataGrid rows, then kicks off parallel rule fetches
+   * (`getTicketTypeRules` + `getFormRulesData`). Resets Formik baseline so the
+   * form is clean after load.
+   */
   const getTicketFormDetails = async (ticketId: string) => {
     const version = ++loadVersionRef.current;
     setLoading(true);
@@ -1428,9 +1546,9 @@ const Page = () => {
       setResponse(response);
       setTicketsData(rows);
 
-      // Fetch rules using ticketTypeId + statusId from the form details response itself
-      if (response.ticketTypeId && response.statusId) {
-        getTicketTypeRules(response.ticketTypeId, response.statusId, version);
+      // Fetch rules + dropdown field dependencies using IDs from form details response
+      if (response.ticketTypeId && response.statusId && response.formConfigurationId) {
+        getTicketTypeRules(response.ticketTypeId, response.statusId, response.formConfigurationId, version);
       }
 
       // Fetch form rules (field formulas, conditions, validations)
@@ -1450,6 +1568,7 @@ const Page = () => {
     }
   };
 
+  // Re-fetch form data when ticketId route param changes; abort any in-flight form-rules request on unmount
   useEffect(() => {
     if (params?.ticketId) {
       getTicketFormDetails(params?.ticketId);
@@ -1468,6 +1587,9 @@ const Page = () => {
   const validateNumeric = (value: string) => !isNaN(Number(value));
 
   // ── DataGrid style factory (theme-aware) ────────────────────────────────────
+  // Returns dynamic sx overrides that depend on `theme.palette` (light/dark zebra striping,
+  // divider colours, validation error/warning cell indicators). Static overrides live in
+  // the module-level `DATA_GRID_STYLES_LIST_VIEW` constant to avoid re-creation per render.
   const dataGridStylesListView = (theme: any) => ({
     '& .edited-cell': {
       backgroundColor: 'success.lightest',
@@ -1725,13 +1847,109 @@ const Page = () => {
       borderBottom: 'none !important',
       border: 'none !important',
     },
+    // Form validation error/warning cell indicators
+    '& .validation-error-cell': {
+      backgroundColor: theme?.palette?.mode === 'dark' ? 'rgba(211, 47, 47, 0.08)' : '#fff5f5',
+      borderLeft: `3px solid ${theme?.palette?.error?.main || '#d32f2f'} !important`,
+    },
+    '& .validation-warning-cell': {
+      backgroundColor: theme?.palette?.mode === 'dark' ? 'rgba(237, 108, 2, 0.08)' : '#fff8e1',
+      borderLeft: `3px solid ${theme?.palette?.warning?.main || '#ed6c02'} !important`,
+    },
   });
 
-  // Filter tickets data based on search value
-  // ── Derived state: search filter & dirty-tracking memos ─────────────────────
+  // ── Derived state: dependency-adjusted rows, search filter & dirty-tracking ─
+  // Two-layer memo pipeline: dependencyAdjustedRows (visibility + dependencies) → filteredTicketsData (search)
+  const dependencyAdjustedRows = React.useMemo(() => {
+    // Merge current formik edits into rows so the grid never receives stale values
+    // when this memo recomputes (e.g. conditionStates changed after a rule fired).
+    // Formik values are intentionally included because dropdown dependency impact
+    // must react immediately when a parent dropdown value changes.
+    const currentFormikValues = formikRef.current.values;
+    const mergeFormikValues = (row: any) => {
+      const fv = currentFormikValues?.[row.id];
+      if (!fv) return row;
+      return {
+        ...row,
+        value: fv.value !== undefined ? fv.value : row.value,
+        optionChoice: fv.optionChoice !== undefined ? fv.optionChoice : row.optionChoice,
+        comments: fv.comments !== undefined ? fv.comments : row.comments,
+        media: fv.media !== undefined ? fv.media : row.media,
+      };
+    };
+
+    // Filter out deleted rows and rows hidden by formCondition rules
+    const visibleRows = ticketsData.filter((row: any) => {
+      if (row.isDeleted) return false;
+      if (row.formFieldId && conditionStates.get(row.formFieldId)?.hidden) return false;
+      return true;
+    });
+
+    const mergedRows = visibleRows.map(mergeFormikValues);
+    const dependencies = fieldDependencies?.dependencies || [];
+    if (!dependencies.length) return mergedRows;
+
+    // Clone rows before mutation so dependency filtering stays pure relative to source rows.
+    const adjustedRows = mergedRows.map((row: any) => ({ ...row }));
+
+    // Scope dependencies within the same section instance so repeatable sections are handled safely.
+    const scopeKey = (row: any) => `${row?.sectionId || ''}::${row?.sectionInstanceId || ''}`;
+    const groupedRows = new Map<string, any[]>();
+    adjustedRows.forEach((row: any) => {
+      const key = scopeKey(row);
+      const group = groupedRows.get(key) || [];
+      group.push(row);
+      groupedRows.set(key, group);
+    });
+
+    groupedRows.forEach(group => {
+      const byFormField = new Map<string, any>();
+      group.forEach((row: any) => {
+        if (row?.formFieldId) byFormField.set(String(row.formFieldId), row);
+      });
+
+      dependencies.forEach((dep: any) => {
+        const parentRow = byFormField.get(String(dep?.parentFieldId));
+        const childRow = byFormField.get(String(dep?.childFieldId));
+        if (!parentRow || !childRow || !Array.isArray(childRow?.valueDropdownOptions)) return;
+
+        const parentValue = parentRow?.value;
+        const hasParentSelection = !(parentValue === null || parentValue === undefined || parentValue === '' || parentValue === '-');
+        if (!hasParentSelection) return;
+
+        const parentOption = (Array.isArray(parentRow?.valueDropdownOptions) ? parentRow.valueDropdownOptions : []).find((opt: any) => {
+          const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+          return String(optVal) === String(parentValue);
+        });
+        const parentOptionId = parentOption?.id ? String(parentOption.id) : null;
+        if (!parentOptionId) {
+          childRow.valueDropdownOptions = [];
+          return;
+        }
+
+        const mapping = (Array.isArray(dep?.mappings) ? dep.mappings : []).find((m: any) => {
+          const mappingParent = m?.parentValue ?? m?.parentValueId;
+          return String(mappingParent) === parentOptionId;
+        });
+        const allowedOptionIds = Array.isArray(mapping?.allowedOptions)
+          ? mapping.allowedOptions
+          : Array.isArray(mapping?.childValueIds)
+            ? mapping.childValueIds
+            : [];
+        const allowedSet = new Set(allowedOptionIds.map((id: any) => String(id)));
+        // Keep option filtering ID-based; display labels are not guaranteed unique/stable.
+        childRow.valueDropdownOptions = childRow.valueDropdownOptions.filter((opt: any) => allowedSet.has(String(opt?.id)));
+      });
+    });
+
+    return adjustedRows;
+  }, [ticketsData, conditionStates, fieldDependencies, dependencyVersion]);
+
+  // Second layer: apply toolbar search filter on top of dependency-adjusted rows.
+  // Search uses a narrowing priority — field name match > instance match > section match —
+  // so typing a specific field name filters tightly, while a section name shows everything in it.
   const filteredTicketsData = React.useMemo(() => {
-    // Filter out deleted rows from display
-    const visibleRows = ticketsData.filter((row: any) => !row.isDeleted);
+    const visibleRows = dependencyAdjustedRows;
 
     if (!searchValue.trim()) {
       return visibleRows;
@@ -1765,22 +1983,53 @@ const Page = () => {
     // Priority: field matches > instance matches > section matches
     if (matchedRowIds.size > 0) {
       // Show only matched fields (narrowest filter)
-      return visibleRows.filter((row: any) => matchedRowIds.has(row.id));
+      return visibleRows.filter((row: any) => matchedRowIds.has(row.id)).map((row: any) => row);
     }
 
     if (matchedInstanceNames.size > 0) {
       // Show all fields within matched instances
-      return visibleRows.filter((row: any) => Array.isArray(row.hierarchy) && row.hierarchy.length === 3 && matchedInstanceNames.has(row.hierarchy[1]));
+      return visibleRows
+        .filter((row: any) => Array.isArray(row.hierarchy) && row.hierarchy.length === 3 && matchedInstanceNames.has(row.hierarchy[1]))
+        .map((row: any) => row);
     }
 
     if (matchedSectionNames.size > 0) {
       // Fallback: show all fields under matched sections
-      return visibleRows.filter((row: any) => Array.isArray(row.hierarchy) && matchedSectionNames.has(row.hierarchy[0]));
+      return visibleRows.filter((row: any) => Array.isArray(row.hierarchy) && matchedSectionNames.has(row.hierarchy[0])).map((row: any) => row);
     }
 
     // Nothing matched
     return [] as any[];
-  }, [ticketsData, searchValue]);
+  }, [dependencyAdjustedRows, searchValue]);
+
+  useEffect(() => {
+    if (!fieldDependencies?.dependencies?.length) return;
+    const updates: Array<{ id: string; value: string }> = [];
+
+    dependencyAdjustedRows.forEach((row: any) => {
+      const currentValue = formikRef.current.values?.[row.id]?.value;
+      const hasValue = !(currentValue === null || currentValue === undefined || currentValue === '' || currentValue === '-');
+      if (!hasValue || !Array.isArray(row?.valueDropdownOptions) || row.valueDropdownOptions.length === 0) return;
+
+      const isStillAllowed = row.valueDropdownOptions.some((opt: any) => {
+        const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+        return String(optVal) === String(currentValue);
+      });
+
+      if (!isStillAllowed) {
+        // Force invalid child selections out of Formik + grid state to keep save payload consistent.
+        updates.push({ id: row.id, value: '' });
+      }
+    });
+
+    if (updates.length === 0) return;
+    updates.forEach(u => formikRef.current.setFieldValue(`${u.id}.value`, '', false));
+    try {
+      gridApiRef.current?.updateRows(updates);
+    } catch {
+      // Grid may not be mounted yet; Formik remains source of truth.
+    }
+  }, [dependencyAdjustedRows, fieldDependencies]);
 
   // Calculate completed child counts based on filtered data
   const completedTicketsCount = React.useMemo(() => {
@@ -1805,9 +2054,26 @@ const Page = () => {
     }
   }, [formik.dirty, hasDeletedRows, setHasUnsavedChanges]);
 
-  // Handler for saving form data (extracted for reuse)
   // ── Save / discard handlers (registered with the unsaved-changes context) ───
+
+  /**
+   * Persists all dirty field changes via PUT /tickets/{ticketId}/form-data.
+   * Guards: blocks if any validation rule fired an 'error'. After a successful save,
+   * re-fetches the full form to pick up server-side computed fields and resets Formik baseline.
+   */
   const handleSaveFormData = useCallback(async () => {
+    // Block save if form validations have errors
+    const currentValidations = validationResultsRef.current;
+    for (const messages of currentValidations.values()) {
+      if (messages.some(m => m.type === 'error')) {
+        const allErrors = [...currentValidations.values()]
+          .flat()
+          .filter(m => m.type === 'error')
+          .map(m => m.message);
+        showSnackbar('error', allErrors.join('; ') || 'Please fix validation errors before saving');
+        return;
+      }
+    }
     // Bump load id so a stale refresh from a prior load won't clobber the post-save state
     const version = ++loadVersionRef.current;
     const formikValues = formikRef.current.values as any;
@@ -1893,7 +2159,7 @@ const Page = () => {
     }
   }, [ticketsData, params?.ticketId, showSnackbar, isMounted]);
 
-  // Handler for discarding changes
+  /** Resets Formik to last-saved baseline and re-fetches form data from the server */
   const handleDiscardChanges = useCallback(() => {
     // Reset formik to baseline values
     formikRef.current.resetForm({ values: baselineRef.current });
@@ -2085,6 +2351,10 @@ const Page = () => {
   const handleValueChange = useCallback((rowId: string, newValue: any, api: any) => {
     // Update the row data in DataGrid (immediate UI update)
     api.updateRows([{ id: rowId, value: newValue }]);
+    const row = api.getRow(rowId);
+    if (row?.dataTypeId === DataTypeEnum.Dropdown) {
+      setDependencyVersion(v => v + 1);
+    }
     // Update formik WITHOUT triggering validation (false = skip validation)
     formikRef.current.setFieldValue(`${rowId}.value`, newValue, false);
   }, []);
@@ -2132,6 +2402,8 @@ const Page = () => {
       if (!isLeaf || params?.row?.isReadOnly === true) {
         return null; // Return null for section/instance rows
       }
+      // Formula-computed fields are not directly editable
+      if (formulaResultsRef.current.has(params.row.formFieldId)) return null;
 
       const dataTypeId = params?.row?.dataTypeId;
       if (loading) {
@@ -2141,7 +2413,8 @@ const Page = () => {
       // Get the current row to ensure we have the latest value
       const currentRow = params.api.getRow(params.id);
       const currentValue = currentRow?.[params.field] ?? params.value;
-      const isMandatory = params.row.valueMandatory === true;
+      const condState = conditionStatesRef.current.get(params.row.formFieldId);
+      const isMandatory = params.row.valueMandatory === true || condState?.required === true;
 
       switch (dataTypeId) {
         case DataTypeEnum.Text: {
@@ -2308,22 +2581,62 @@ const Page = () => {
       }
 
       const isEmpty = params.value === '-' || params.value === '' || params.value === null || params.value === undefined;
-      const isMandatory = params.row.valueMandatory === true;
+      const condState = conditionStatesRef.current.get(params.row.formFieldId);
+      const isMandatory = params.row.valueMandatory === true || condState?.required === true;
 
       // Compute color
       let textColor = 'text.primary';
       if (isEmpty && !isMandatory) textColor = 'text.secondary';
       else if (isEmpty && isMandatory && isMilestoneView) textColor = 'error.main';
 
+      // Validation overrides: error → red, warning → amber
+      const fieldValidations = validationResultsRef.current.get(params.row.formFieldId);
+      const hasValidationError = fieldValidations?.some(v => v.type === 'error');
+      const hasValidationWarning = !hasValidationError && fieldValidations?.some(v => v.type === 'warning');
+      if (hasValidationError) textColor = 'error.main';
+      else if (hasValidationWarning) textColor = 'warning.main';
+
+      // Formula-computed fields: show error placeholder or auto-calculated indicator
+      const formulaResult = formulaResultsRef.current.get(params.row.formFieldId);
+      if (formulaResult?.error) {
+        return (
+          <Tooltip title={formulaResult.error} arrow>
+            <Typography variant='body2' color='text.disabled' sx={{ fontStyle: 'italic' }}>
+              —
+            </Typography>
+          </Tooltip>
+        );
+      }
+
       // Compute fontWeight
       let fontWeight = 500;
       if (isEmpty) fontWeight = isMilestoneView ? 600 : 300;
 
-      return (
+      const displayElement = (
         <Typography variant='body2' color={textColor} sx={{ fontWeight }}>
           {getDisplayValue(params.value, params.row)}
         </Typography>
       );
+
+      // Wrap with validation tooltip when messages exist
+      const validationMessage = fieldValidations?.map(v => v.message).join(', ');
+      if (validationMessage) {
+        return (
+          <Tooltip title={validationMessage} arrow>
+            {displayElement}
+          </Tooltip>
+        );
+      }
+
+      if (formulaResult) {
+        return (
+          <Tooltip title='Auto-calculated' arrow>
+            {displayElement}
+          </Tooltip>
+        );
+      }
+
+      return displayElement;
     },
     [loading, isMilestoneView, avatarBackgroundColors, getDisplayValue]
   );
@@ -2511,7 +2824,7 @@ const Page = () => {
     setDynamicItineraries(prev => prev.filter(k => k !== groupingKey));
   }, []);
 
-  // Function to handle save callback
+  /** Applies itinerary edits (from CustomGridTreeDataGroupingCell) back into ticketsData rows */
   const handleSaveCallback = useCallback((updatedItineraries: any[]) => {
     setTicketsData(prevData =>
       prevData.map(itinerary => {
@@ -2715,7 +3028,7 @@ const Page = () => {
                     formikRef.current.setFieldValue(`${params.id}.optionChoice`, newValue, true);
                   }}
                   fullWidth
-                  disabled={params?.row?.isReadOnly === true}
+                  disabled={params?.row?.isReadOnly === true || !!conditionStatesRef.current.get(params.row.formFieldId)?.readOnly}
                   onMouseDown={e => e.stopPropagation()}
                   onClick={e => e.stopPropagation()}
                   onClose={e => e.stopPropagation()}
@@ -2951,6 +3264,7 @@ const Page = () => {
               <div style={{ height: 'calc(100vh - 186px)' }}>
                 {isMilestoneView && (
                   <StyledDataGrid
+                    apiRef={gridApiRef}
                     treeData
                     className='editableDrawerTables'
                     getTreeDataPath={getTreeDataPath}
@@ -2960,12 +3274,19 @@ const Page = () => {
                     groupingColDef={groupingColDefUnified}
                     getRowId={(row: any) => row.id}
                     density={density}
-                    onDensityChange={newDensity => setDensity(newDensity)}
+                    onDensityChange={(newDensity: any) => setDensity(newDensity)}
                     sx={dataGridStylesListView}
+                    // Apply validation-driven CSS classes (red/amber left-border + tinted bg) to value cells
+                    getCellClassName={(params: any) => {
+                      if (params.field !== 'value' || !params.row?.formFieldId) return '';
+                      const msgs = validationResultsRef.current.get(params.row.formFieldId);
+                      if (!msgs || msgs.length === 0) return '';
+                      return msgs.some(m => m.type === 'error') ? 'validation-error-cell' : 'validation-warning-cell';
+                    }}
                     pagination
                     hideFooter={true}
                     columnVisibilityModel={columnVisibilityModel}
-                    onColumnVisibilityModelChange={newModel => setColumnVisibilityModel(newModel)}
+                    onColumnVisibilityModelChange={(newModel: any) => setColumnVisibilityModel(newModel)}
                     initialState={{
                       pagination: {
                         paginationModel: {
@@ -3014,12 +3335,12 @@ const Page = () => {
                         }
                       }
                     }}
+                    // Keep cells in edit mode until the user explicitly navigates away — prevents
+                    // accidental data loss from stray Enter presses or tab focus changes.
                     onCellEditStop={(params: GridCellEditStopParams, event: MuiEvent) => {
-                      // Prevent cell from closing on Enter key press
                       if (params.reason === GridCellEditStopReasons.enterKeyDown) {
                         event.defaultMuiPrevented = true;
                       }
-                      // Prevent cell from closing on focus out
                       if (params.reason === GridCellEditStopReasons.cellFocusOut) {
                         event.defaultMuiPrevented = true;
                       }
@@ -3033,6 +3354,7 @@ const Page = () => {
                       }
                       return false;
                     }}
+                    // Virtualisation disabled because MUI X tree data loses expanded state when rows are virtualised out of view
                     disableVirtualization
                     disableColumnFilter
                     disableColumnSelector
@@ -3144,15 +3466,21 @@ const Page = () => {
                         },
                       },
                     }}
-                    onRowSelectionModelChange={newRowSelectionModel => {
+                    onRowSelectionModelChange={(newRowSelectionModel: any) => {
                       {
                         newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                       }
                     }}
+                    // Editability priority: leaf-only → section readOnly → formula → rule-engine readOnly → per-column config
                     isCellEditable={(params: any) => {
                       const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
                       if (!isLeaf) return false;
                       if (params?.row?.isReadOnly === true) return false;
+                      // Formula-computed fields are not directly editable
+                      if (formulaResultsRef.current.has(params.row.formFieldId)) return false;
+                      // Form condition rules: readOnly overrides editability
+                      const condState = conditionStatesRef.current.get(params.row.formFieldId);
+                      if (condState?.readOnly) return false;
                       if (params.field === 'optionChoice') {
                         return !!params?.row?.hasOptionChoice;
                       }
@@ -3191,8 +3519,8 @@ const Page = () => {
               <Button
                 type='button'
                 variant='contained'
-                color='primary'
-                disabled={(!formik.dirty && !hasDeletedRows) || loading || isSaving}
+                color={hasBlockingErrors ? 'error' : 'primary'}
+                disabled={(!formik.dirty && !hasDeletedRows) || loading || isSaving || hasBlockingErrors}
                 onClick={handleSaveFormData}
               >
                 {isSaving ? (
@@ -3200,6 +3528,8 @@ const Page = () => {
                     <CircularProgress size={18} color='inherit' />
                     <span>Saving...</span>
                   </Stack>
+                ) : hasBlockingErrors ? (
+                  'Validation Errors'
                 ) : (
                   'Save'
                 )}
@@ -3339,7 +3669,7 @@ const Page = () => {
 
                   // Update selectedFieldRow if it's currently open to refresh the media slider
                   if (selectedFieldRow && String(selectedFieldRow.id) === String(mediaEditRowId)) {
-                    setSelectedFieldRow(prev => {
+                    setSelectedFieldRow((prev: any) => {
                       if (!prev) return prev;
                       const updatedMedia = [...(Array.isArray(prev.media) ? prev.media : []), ...newMediaItems];
                       return {

@@ -616,7 +616,7 @@ const Page = () => {
             columns={columns}
             loading={isLoadingData}
             density={density}
-            onDensityChange={newDensity => setDensity(newDensity)}
+            onDensityChange={(newDensity: any) => setDensity(newDensity)}
             sx={dataGridStylesMediaView}
             pagination={showPagination}
             initialState={{

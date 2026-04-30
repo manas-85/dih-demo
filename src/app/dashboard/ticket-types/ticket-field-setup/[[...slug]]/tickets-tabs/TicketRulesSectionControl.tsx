@@ -364,6 +364,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
   const [isSaveSuccessOpen, setIsSaveSuccessOpen] = useState(false);
   const [savedCount, setSavedCount] = useState({ added: 0, updated: 0 });
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [emptyStateType, setEmptyStateType] = useState<'no-roles' | 'no-forms' | null>(null);
   const [allRoles, setAllRoles] = useState<RoleOption[]>([]);
   const [allStatuses, setAllStatuses] = useState<StatusOption[]>([]);
   const [allSections, setAllSections] = useState<SectionOption[]>([]);
@@ -398,9 +399,9 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
         // rules for that role remain in the backend untouched, so re-adding
         // the role in AC restores the saved config verbatim.
         const [rolesData, statusesData, formsList] = await Promise.all([
-          accessControlApi.getRbacRoles(ticketTypeId, controller.signal).catch(() => []),
-          ticketStatusesApi.getTicketStatusesByType(ticketTypeId, controller.signal).catch(() => ({ categories: [] })),
-          formConfigurationsApi.getFormConfigurations(ticketTypeId).catch(() => []),
+          accessControlApi.getRbacRoles(ticketTypeId, controller.signal).catch((): any[] => []),
+          ticketStatusesApi.getTicketStatusesByType(ticketTypeId, controller.signal).catch(() => ({ categories: [] as any[] })),
+          formConfigurationsApi.getFormConfigurations(ticketTypeId).catch((): any[] => []),
         ]);
         if (controller.signal.aborted) return;
 
@@ -418,8 +419,8 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
         if (hasPopulatedSections) {
           for (const form of formsList) {
             const secs = (form.sections ?? [])
-              .filter(sec => sec.id && !sec.isDeleted)
-              .map(sec => ({ id: sec.id, name: sec.displayName || sec.sectionName }));
+              .filter((sec: any) => sec.id && !sec.isDeleted)
+              .map((sec: any) => ({ id: sec.id, name: sec.displayName || sec.sectionName }));
             if (secs.length > 0) {
               forms.push({ id: form.id, name: form.formName, sections: secs });
             }
@@ -427,14 +428,14 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
         } else if (formsList.length > 0) {
           // Fetch each form individually to get sections
           const formDetails = await Promise.all(
-            formsList.map(f => formConfigurationsApi.getFormConfiguration(f.id).catch(() => null))
+            formsList.map(f => formConfigurationsApi.getFormConfiguration(f.id).catch((): any => null))
           );
           if (controller.signal.aborted) return;
 
           formDetails.forEach((form, i) => {
             const secs = (form?.sections ?? [])
-              .filter(sec => sec.id && !sec.isDeleted)
-              .map(sec => ({ id: sec.id, name: sec.displayName || sec.sectionName }));
+              .filter((sec: any) => sec.id && !sec.isDeleted)
+              .map((sec: any) => ({ id: sec.id, name: sec.displayName || sec.sectionName }));
             forms.push({ id: formsList[i].id, name: formsList[i].formName, sections: secs });
           });
         }
@@ -454,7 +455,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
         }
 
         if (!roles.length) setFetchError('No roles are configured in Access Control. Configure roles there first to manage section control.');
-        else if (!forms.length || !firstFormWithSections) setFetchError('No form sections found for this ticket type. Please configure forms first.');
+        else if (!forms.length || !firstFormWithSections) setEmptyStateType('no-forms');
         else if (!statuses.length) setFetchError('Unable to load statuses for this ticket type.');
       } catch (err) {
         if (!controller.signal.aborted) setFetchError('Failed to load data.');
@@ -1030,7 +1031,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
           const action = toSectionEditAction(t.value);
           const scope = JSON.stringify({ roleId: t.roleId, statusId });
           // Access level rides on `action`; metadata is retired for new writes.
-          const metadata = null;
+          const metadata: any = null;
           const compositeKey = makeRuleCompositeKey(t.roleId, t.statusKey, t.sectionId);
           const existingId = latestIdMap[compositeKey] ?? ruleIdsByComposite[compositeKey];
           const priority = existingId ? maxPriority : ++maxPriority;
@@ -1098,49 +1099,52 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
 
   return (
     <LocalErrorBoundary>
-      {/* <Grid container spacing={2} mt={0}>
-        <Grid item xs={12} md={4} lg={4} xl={4}>
-          <CustomWidgetCard widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'} showTitleAndValue showAmount title='Edit' amount={String(summary.edit)} avatarIcon={faPencil} showAvatarLeft cardHeight='88px' avatarColor={WIDGET_AVATAR_COLOR} avatarIconHeight={30} avatarIconWidth={30} iconColor='primary.main' showCardContent={false} />
-        </Grid>
-        <Grid item xs={12} md={4} lg={4} xl={4}>
-          <CustomWidgetCard widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'} showAvatarLeft avatarColor={WIDGET_AVATAR_COLOR} avatarIcon={faLockKeyhole} avatarIconHeight={30} avatarIconWidth={30} iconColor='primary.main' showTitleAndValue showCardContent={false} title='Read-Only' showAmount amount={String(summary.readOnly)} cardHeight='88px' />
-        </Grid>
-        <Grid item xs={12} md={4} lg={4} xl={4}>
-          <CustomWidgetCard widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'} showAvatarLeft avatarColor={WIDGET_AVATAR_COLOR} avatarIcon={faEyeSlash} avatarIconHeight={30} avatarIconWidth={30} iconColor='primary.main' showTitleAndValue showCardContent={false} title='Hidden' showAmount amount={String(summary.hidden)} cardHeight='88px' />
-        </Grid>
-      </Grid> */}
-
-      <Card sx={{ mt: 2 }}>
-        <div style={wrapperStyle}>
-          <StyledDataGrid
-            rows={gridRows}
-            getRowId={(row: SectionGridRow) => row.id}
-            columns={columns}
-            density={density}
-            onDensityChange={(d: GridDensity) => setDensity(d)}
-            sx={dataGridSx}
-            pagination
-            disableRowSelectionOnClick
-            disableAggregation
-            disableRowGrouping
-            // disableColumnFilter
-            initialState={dataGridInitialState}
-            slots={dataGridSlots}
-            slotProps={dataGridSlotProps}
-          />
-        </div>
-      </Card>
-
-      <Grid container spacing={0} mt={2}>
-        <Grid item xl={12} md={12} sx={{ margin: '0 auto' }}>
-          <Stack display='flex' flexDirection='row' justifyContent='flex-end' gap={2}>
-            <Button variant='text' color='inherit' onClick={handleDiscard} disabled={!isDirty}>Discard</Button>
-            <Button variant='contained' color='primary' onClick={() => setIsSaveConfirmOpen(true)} disabled={isSaving || !isDirty}>
-              {isSaving ? 'Saving...' : 'Save'}
-            </Button>
+      {emptyStateType === 'no-forms' ? (
+        <Card sx={{ borderRadius: 2, mt: 2, height: 'calc(100vh - 240px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Stack justifyContent='center' alignItems='center' gap={1} sx={{ maxWidth: 480, textAlign: 'center' }}>
+            <LockOutlinedIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 1 }} />
+            <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: 600 }}>
+              No form structure available
+            </Typography>
+            <Typography variant='body2' sx={{ color: 'text.secondary' }}>
+              Section and field permissions can be set after creating the form. Build your form by adding sections and fields first.
+            </Typography>
           </Stack>
-        </Grid>
-      </Grid>
+        </Card>
+      ) : (
+        <>
+          <Card sx={{ mt: 2 }}>
+            <div style={wrapperStyle}>
+              <StyledDataGrid
+                rows={gridRows}
+                getRowId={(row: SectionGridRow) => row.id}
+                columns={columns}
+                density={density}
+                onDensityChange={(d: GridDensity) => setDensity(d)}
+                sx={dataGridSx}
+                pagination
+                disableRowSelectionOnClick
+                disableAggregation
+                disableRowGrouping
+                initialState={dataGridInitialState}
+                slots={dataGridSlots}
+                slotProps={dataGridSlotProps}
+              />
+            </div>
+          </Card>
+
+          <Grid container spacing={0} mt={2}>
+            <Grid item xl={12} md={12} sx={{ margin: '0 auto' }}>
+              <Stack display='flex' flexDirection='row' justifyContent='flex-end' gap={2}>
+                <Button variant='text' color='inherit' onClick={handleDiscard} disabled={!isDirty}>Discard</Button>
+                <Button variant='contained' color='primary' onClick={() => setIsSaveConfirmOpen(true)} disabled={isSaving || !isDirty}>
+                  {isSaving ? 'Saving...' : 'Save'}
+                </Button>
+              </Stack>
+            </Grid>
+          </Grid>
+        </>
+      )}
 
       <Dialog open={isSaving} PaperProps={{ sx: PUBLISH_DIALOG_PAPER_SX }}>
         <DialogContent sx={PUBLISH_DIALOG_CONTENT_SX}>

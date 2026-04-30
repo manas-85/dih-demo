@@ -98,6 +98,9 @@ const securityHeaders = getSecurityHeaders();
 
 const nextConfig = {
   reactStrictMode: false,
+  compiler: {
+    removeConsole: process.env.NODE_ENV === 'production',
+  },
   transpilePackages: ['ui'],
   output: 'standalone',
   // Exclude fstream from server external packages to suppress rimraf warning

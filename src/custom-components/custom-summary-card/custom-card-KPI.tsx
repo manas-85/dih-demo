@@ -223,7 +223,7 @@ const CustomCard: React.FC<CustomCardProps> = ({
                     density="standard"
                     pagination={false}
                     disableVirtualization
-                    getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                    getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                     checkboxSelection={tabsContent[selectedTab]?.gridData?.CheckBoxes}
                     hideFooterRowCount
                     hideFooter

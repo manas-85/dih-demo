@@ -250,7 +250,7 @@ export const UserCreateForm: FC<UserCreateFormProps> = (props) => {
       try {
         toast.success('Product created');
         router.push(paths.dashboard.products.index);
-      } catch (err) {
+      } catch (err: any) {
         console.error(err);
         toast.error('Something went wrong!');
         helpers.setStatus({ success: false });

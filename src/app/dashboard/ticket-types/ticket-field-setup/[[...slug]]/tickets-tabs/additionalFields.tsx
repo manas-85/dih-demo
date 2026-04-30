@@ -482,7 +482,7 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
           
           // Refetch data after successful update
           await fetchFieldBankData();
-        } catch (error) {
+        } catch (error: any) {
           showSnackbar('error', error?.error?.message || 'Failed to save configuration. Please try again.');
         } finally {
           setSubmitting(false);
@@ -810,7 +810,7 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
                     formikProps={{
                       values,
                       setFieldValue,
-                      getFieldProps: (name: string) => ({ name, value: values[name] }),
+                      getFieldProps: (name: string) => ({ name, value: (values as Record<string, unknown>)[name] }),
                       setFieldTouched,
                       setFieldError
                     }}

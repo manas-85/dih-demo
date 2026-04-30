@@ -1,11 +1,12 @@
 'use client';
 
+import type React from 'react';
 import { useEffect } from 'react';
 import { useAuthActions, useAuth } from 'src/lib/stores/auth-store';
 import { tokenRefreshService } from 'src/lib/services/token-refresh-service';
 import { webSocketService } from 'src/lib/services/websocket-service';
 
-export const AuthInitializer = () => {
+export const AuthInitializer = (): React.ReactElement | null => {
     const { initialize } = useAuthActions();
     const { isAuthenticated, token } = useAuth();
 

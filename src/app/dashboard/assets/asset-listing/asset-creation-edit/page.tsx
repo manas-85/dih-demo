@@ -598,10 +598,10 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       defaultFieldId: field.defaultFieldId,
       dataTypeName: field.dataTypeName,
       fieldTemplateId: field.id, // Map id to fieldTemplateId (required)
-      value: null, // Initialize empty, will be populated by user input
+      value: null as any, // Initialize empty, will be populated by user input
       initialOptions: field.initialOptions || null,
-      dropdownSelections: [], // Initialize empty array for dropdown values
-      mediaFiles: [], // Initialize empty array for file uploads
+      dropdownSelections: [] as any[], // Initialize empty array for dropdown values
+      mediaFiles: [] as any[], // Initialize empty array for file uploads
       sectionId: field.sectionId || null,
       sectionName: field.sectionName || null,
     }));
@@ -2909,7 +2909,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
         // Determine accept type based on dataTypeId
         const acceptType =
           field.dataTypeId === DataTypeEnum.Image
-            ? { 'image/*': [] }
+            ? { 'image/*': [] as any[] }
             : field.dataTypeId === DataTypeEnum.Document
               ? {
                   'application/pdf': ['.pdf'],
@@ -2917,7 +2917,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   'application/vnd.ms-excel': ['.xls', '.xlsx'],
                   'text/csv': ['.csv'],
                 }
-              : { 'image/*': [], 'video/*': [], 'audio/*': [] };
+              : { 'image/*': [] as any[], 'video/*': [] as any[], 'audio/*': [] as any[] };
 
         const caption =
           field.dataTypeId === DataTypeEnum.Image

@@ -1,6 +1,6 @@
 'use client';
 
-import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 // MUI components
@@ -98,7 +98,7 @@ const permissionColumns: Array<{ field: PermissionField; headerName: string; min
 const isPermissionField = (field: string): field is PermissionField => permissionColumns.some(column => column.field === field);
 
 interface BulkPermissionColumnMenuItemProps extends GridColumnMenuItemProps {
-  icon: typeof faCheckCircle | typeof faTimesCircle;
+  icon: ReactNode;
   label: string;
   onApply: (field: PermissionField) => void;
 }
@@ -115,7 +115,31 @@ const BulkPermissionColumnMenuItem = ({ colDef, icon, label, onApply, onClick }:
       }}
     >
       <Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, mr: 1.5 }}>
-        <FontAwesomeIcon icon={icon} fontSize='16px' />
+        {icon}
+      </Box>
+      {label}
+    </MenuItem>
+  );
+};
+
+interface BulkDataScopeColumnMenuItemProps extends GridColumnMenuItemProps {
+  icon: ReactNode;
+  label: string;
+  onApply: () => void;
+}
+
+const BulkDataScopeColumnMenuItem = ({ colDef, icon, label, onApply, onClick }: BulkDataScopeColumnMenuItemProps) => {
+  if (colDef.field !== 'dataScope') return null;
+
+  return (
+    <MenuItem
+      onClick={event => {
+        onApply();
+        onClick(event);
+      }}
+    >
+      <Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, mr: 1.5 }}>
+        {icon}
       </Box>
       {label}
     </MenuItem>
@@ -125,29 +149,45 @@ const BulkPermissionColumnMenuItem = ({ colDef, icon, label, onApply, onClick }:
 interface PermissionColumnMenuProps extends GridColumnMenuProps {
   onSetAllAllowed: (field: PermissionField) => void;
   onSetAllDenied: (field: PermissionField) => void;
+  onSetAllDataScopeAll: () => void;
+  onSetAllDataScopeOwn: () => void;
 }
 
-const PermissionColumnMenu = ({ onSetAllAllowed, onSetAllDenied, slots, slotProps, ...props }: PermissionColumnMenuProps) => (
+const PermissionColumnMenu = ({ onSetAllAllowed, onSetAllDenied, onSetAllDataScopeAll, onSetAllDataScopeOwn, slots, slotProps, ...props }: PermissionColumnMenuProps) => (
   <GridColumnMenu
     {...props}
     slots={{
       ...slots,
       columnMenuSetAllAllowedItem: BulkPermissionColumnMenuItem,
       columnMenuSetAllDeniedItem: BulkPermissionColumnMenuItem,
+      columnMenuSetAllViewAllItem: BulkDataScopeColumnMenuItem,
+      columnMenuSetAllViewOwnItem: BulkDataScopeColumnMenuItem,
     }}
     slotProps={{
       ...slotProps,
       columnMenuSetAllAllowedItem: {
         displayOrder: 1,
         label: 'Set all Allowed',
-        icon: faCheckCircle,
+        icon: <FontAwesomeIcon icon={faCheckCircle} fontSize='16px' />,
         onApply: onSetAllAllowed,
       },
       columnMenuSetAllDeniedItem: {
         displayOrder: 2,
         label: 'Set all Denied',
-        icon: faTimesCircle,
+        icon: <FontAwesomeIcon icon={faTimesCircle} fontSize='16px' />,
         onApply: onSetAllDenied,
+      },
+      columnMenuSetAllViewAllItem: {
+        displayOrder: 3,
+        label: 'Set all All',
+        icon: <Groups2RoundedIcon sx={{ fontSize: 16 }} />,
+        onApply: () => onSetAllDataScopeAll(),
+      },
+      columnMenuSetAllViewOwnItem: {
+        displayOrder: 4,
+        label: 'Set all Own',
+        icon: <PersonRoundedIcon sx={{ fontSize: 16 }} />,
+        onApply: () => onSetAllDataScopeOwn(),
       },
     }}
   />
@@ -174,13 +214,13 @@ const ACCESS_PILL_SX = {
   allow: {
     width: 28,
     height: 28,
-    '& svg path': { fill: theme => theme.palette.success.main },
+    '& svg path': { fill: (theme: any) => theme.palette.success.main },
     '&:hover': { backgroundColor: 'action.hover' },
   },
   deny: {
     width: 28,
     height: 28,
-    '& svg path': { fill: theme => theme.palette.error.main },
+    '& svg path': { fill: (theme: any) => theme.palette.error.main },
     '&:hover': { backgroundColor: 'action.hover' },
   },
 } as const;
@@ -213,7 +253,7 @@ const DATA_SCOPE_CHIP_SX = {
     color: 'common.white',
     '& .MuiChip-icon': { color: 'common.white' },
     backgroundColor: 'primary.main',
-    border: theme => `1px solid ${theme.palette.primary.main}`,
+    border: (theme: any) => `1px solid ${theme.palette.primary.main}`,
     '&:hover': { backgroundColor: 'primary.dark' },
   },
   own: {
@@ -224,7 +264,7 @@ const DATA_SCOPE_CHIP_SX = {
     color: 'text.primary',
     '& .MuiChip-icon': { color: 'text.primary' },
     backgroundColor: 'transparent',
-    border: theme => `1px solid ${theme.palette.grey[300]}`,
+    border: (theme: any) => `1px solid ${theme.palette.grey[300]}`,
     '&:hover': { backgroundColor: 'action.hover' },
   },
 } as const;
@@ -263,7 +303,7 @@ const DRAWER_SCOPE_CHIP_SX = {
     color: 'common.white',
     '& .MuiChip-icon': { color: 'common.white' },
     backgroundColor: 'primary.main',
-    border: theme => `1px solid ${theme.palette.primary.main}`,
+    border: (theme: any) => `1px solid ${theme.palette.primary.main}`,
     '&:hover': { backgroundColor: 'primary.dark' },
   },
   inactive: {
@@ -273,7 +313,7 @@ const DRAWER_SCOPE_CHIP_SX = {
     color: 'text.primary',
     '& .MuiChip-icon': { color: 'text.primary' },
     backgroundColor: 'transparent',
-    border: theme => `1px solid ${theme.palette.grey[300]}`,
+    border: (theme: any) => `1px solid ${theme.palette.grey[300]}`,
     '&:hover': { backgroundColor: 'action.hover' },
   },
 } as const;
@@ -1058,7 +1098,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         minWidth,
         sortable: false,
         filterable: false,
-        renderCell: params => {
+        renderCell: (params: any) => {
           if (params.row.roleId === '__set_all__') {
             const value = params.row[field] as AccessValue;
             const config = getValueChipStyles(value);
@@ -1175,7 +1215,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                 <div style={wrapperStyle}>
                   <StyledDataGrid
                     rows={gridRows}
-                    getRowId={row => row.roleId}
+                    getRowId={(row: any) => row.roleId}
                     columns={ruleColumns}
                     density={density}
                     loading={isLoadingRules || isLoadingRoles}
@@ -1187,7 +1227,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                     disableRowSelectionOnClick
                     disableAggregation
                     disableRowGrouping
-                    onRowSelectionModelChange={(model) => setSelectedRowIds(model as string[])}
+                    onRowSelectionModelChange={(model: any) => setSelectedRowIds(model as string[])}
                     initialState={DATAGRID_INITIAL_STATE}
                     slots={{
                       toolbar: CustomToolbar,
@@ -1199,6 +1239,8 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                       columnMenu: {
                         onSetAllAllowed: (field: PermissionField) => handleSetAllColumn(field, 'allow'),
                         onSetAllDenied: (field: PermissionField) => handleSetAllColumn(field, 'deny'),
+                        onSetAllDataScopeAll: () => handleSetAllDataScope('All'),
+                        onSetAllDataScopeOwn: () => handleSetAllDataScope('Own'),
                       },
                       panel: {
                         anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,

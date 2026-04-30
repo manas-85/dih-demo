@@ -1954,7 +1954,7 @@ const Page = () => {
               rows={customFilteredRows}
               columns={columns}
               density={density}
-              onDensityChange={newDensity => {
+              onDensityChange={(newDensity: any) => {
                 handleDensityChange(newDensity as GridDensity);
               }}
               // sx={dataGridStylesListView}
@@ -1969,7 +1969,7 @@ const Page = () => {
               }}
               pagination={showPagination}
               paginationMode='server'
-              getRowClassName={params => `super-app-theme--${params.row.status}`}
+              getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
               checkboxSelection
               checkboxSelectionVisibleOnly={showPagination ? checkboxSelectionVisibleOnly : false}
               paginationModel={paginationModel}
@@ -2002,7 +2002,7 @@ const Page = () => {
                 },
               }}
               columnVisibilityModel={columnVisibilityModel}
-              onColumnVisibilityModelChange={(newModel) => {
+              onColumnVisibilityModelChange={(newModel: any) => {
                 // Ensure Location ID and Type are always visible
                 const updatedModel = {
                   ...newModel,
@@ -2163,12 +2163,12 @@ const Page = () => {
                 filterPanelInputLabel: 'Value',
                 filterPanelInputPlaceholder: 'Filter value',
                 MuiTablePagination: {
-                  labelDisplayedRows: ({ from, to, count }) =>
+                  labelDisplayedRows: ({ from, to, count }: any) =>
                     `${from.toLocaleString()}–${to.toLocaleString()} of ${count !== -1 ? count.toLocaleString() : `more than ${to.toLocaleString()}`}`,
                 },
               }}
               rowSelectionModel={selectedRows}
-              onRowSelectionModelChange={newRowSelectionModel => {
+              onRowSelectionModelChange={(newRowSelectionModel: any) => {
                 if (newRowSelectionModel.length === 0) {
                   setCheckboxSelectionVisibleOnly(true);
                   setRowSelectionModel(false); // Ensure this state is updated

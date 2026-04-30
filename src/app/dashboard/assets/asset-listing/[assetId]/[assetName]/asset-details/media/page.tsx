@@ -673,7 +673,7 @@ const Page = () => {
             video: {
               source: [{ src: mediaUrl, type: 'video/mp4' }],
               attributes: { preload: 'none', controls: true } as unknown as HTMLVideoElement,
-              tracks: [],
+              tracks: [] as any[],
             },
           };
         }
@@ -1483,7 +1483,7 @@ const Page = () => {
               rows={filteredData}
               columns={columns}
               density={density}
-              onDensityChange={newDensity => setDensity(newDensity)}
+              onDensityChange={(newDensity: any) => setDensity(newDensity)}
               sx={dataGridStylesMediaView}
               paginationMode='server'
               sortingMode='server'
@@ -1590,7 +1590,7 @@ const Page = () => {
                   },
                 },
               }}
-              onRowSelectionModelChange={newRowSelectionModel => {
+              onRowSelectionModelChange={(newRowSelectionModel: any) => {
                 setRowSelectionModel(newRowSelectionModel as any[]);
               }}
             />

@@ -42,7 +42,7 @@ If an item is already well-covered, explicitly mark it as "already sufficient" i
 
 ## Step 1: Read and Understand the File
 
-1. **Read the target file** in full using the Read tool.
+1. **Read the target file** using the Read tool. If the file is >1000 lines or `--scope` is used, perform a targeted search or read specific chunks rather than the entire file to preserve the context window.
 2. **Identify the file's role** in the architecture:
    - Is it a **Server Component** or **Client Component** (`'use client'`)?
    - Is it a **Page** (`page.tsx`), **Layout** (`layout.tsx`), **Section/Component**, **Hook**, **API service**, **Store**, **Utility**, or **Type definition**?
@@ -66,7 +66,7 @@ For major module files (pages, layouts, feature entry components, API services, 
 Format:
 ```typescript
 /**
- * Module: <ModuleName>
+ * Module: <Path/From/Src> (e.g., Dashboard/Tickets/TicketDetails)
  * <Brief description of the file's responsibility>
  */
 ```
@@ -100,6 +100,7 @@ export function ProjectTaskGrid({ projectId, onRowClick }: ProjectTaskGridProps)
 - Use `@example` for hooks and utility functions that benefit from usage examples.
 - For React components: mention key integrations (data source, state management, UI library).
 - For hooks: document what the hook provides and when to use it.
+- For MUI components: document the intent behind custom `slots` or `slotProps` overrides.
 - For API services: include the HTTP method and endpoint path.
 - Default posture: if an exported symbol has no useful doc and isn't trivially obvious, add concise JSDoc.
 
@@ -127,6 +128,8 @@ controller.abort();
 - Magic numbers or non-obvious constants
 - Conditional logic that handles edge cases
 - Intentional fallthrough in switch statements
+- Accessibility (A11y) rationale: explain non-obvious focus traps, custom `aria-label` generators, or keyboard navigation overrides.
+- Side effects: document Zustand actions or `useEffect` blocks that trigger hidden effects like localStorage syncing or event bus emissions.
 - Query lifecycle behavior (trigger conditions, invalidation rationale, key composition trade-offs)
 - Debounce/throttle behavior (why delay value was chosen, race-condition prevention, UX impact)
 - Selection flows (single vs bulk semantics, persisted selection rules, cross-page selection caveats)
@@ -200,6 +203,7 @@ Only add these if you identify genuine issues in the code. Do not fabricate TODO
 1. Apply all comments using the Edit tool.
 2. Make **only comment additions** — do not modify any functional code, formatting, or imports.
 3. Preserve exact indentation and whitespace of existing code.
+4. **Run `ReadLints`** on the modified file to ensure no JSDoc syntax errors or lint warnings were introduced.
 
 ### If `--dry-run` IS set:
 
@@ -260,6 +264,13 @@ Changes are limited to comments only — no functional code was modified.
 ## Codebase-Specific Conventions
 
 When commenting files in the Augment-UI codebase, respect these patterns:
+
+### Advanced Context: Augment-UI Patterns
+
+1. **Query Dependency Rationale**: Always explain why specific variables are included/excluded from `queryKey` if it's not a direct 1:1 mapping to API params.
+2. **MUI Customization**: Document the intent behind complex `sx` logic, especially if it relies on nested theme tokens or media queries.
+3. **Zustand Persistence**: In stores, note which state slices are excluded from `persist` (if any) and why (e.g., "sensitive data" or "session-only").
+4. **DataGrid Selection**: Document "bulk vs single" selection logic transitions, as these are critical for the platform's CRUD operations.
 
 ### React Components
 - Note whether a component is a Client Component (`'use client'`) or Server Component.

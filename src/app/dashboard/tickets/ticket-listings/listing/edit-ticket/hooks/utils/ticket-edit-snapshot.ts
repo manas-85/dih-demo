@@ -312,7 +312,7 @@ export function computeFieldResponseDiffs(
               })
               .map((uploadResponse: UploadFileResponse) => {
                 return {
-                  id: null,
+                  id: null as any,
                   fileName: uploadResponse.fileName || '',
                   fileUrl: uploadResponse.objectPath, // Use objectPath from storage API
                   objectName: uploadResponse.objectName || '', // Include objectName from storage API
@@ -381,7 +381,7 @@ export function computeFieldResponseDiffs(
       })
       .map((uploadResponse: UploadFileResponse) => {
         return {
-          id: null,
+          id: null as any,
           fileName: uploadResponse.fileName || '',
           fileUrl: uploadResponse.objectPath, // Use objectPath from storage API
           objectName: uploadResponse.objectName || '', // Include objectName from storage API
@@ -416,7 +416,7 @@ export function rebuildFileAdditionsAfterUpload(attachField: ConfiguredField, up
       }
 
       return {
-        id: null,
+        id: null as any,
         fileName: uploadResponse.fileName || '',
         fileUrl: uploadResponse.objectPath,
         objectName: uploadResponse.objectName || '',

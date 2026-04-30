@@ -879,11 +879,11 @@ const Page = () => {
               disableAggregation
               disableRowGrouping
               disableVirtualization
-              onRowSelectionModelChange={newRowSelectionModel => {
+              onRowSelectionModelChange={(newRowSelectionModel: any) => {
                 setSelectedRows(newRowSelectionModel as string[]);
                 setRowSelectionModel(newRowSelectionModel.length > 0);
               }}
-              getRowId={row => row.id}
+              getRowId={(row: any) => row.id}
             />
           </div>
         </Card>

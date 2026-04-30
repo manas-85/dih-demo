@@ -69,7 +69,7 @@ export const ColumnCard: FC<ColumnCardProps> = props => {
                 pt: 1,
               }}
             >
-              {column?.taskIds.map((taskId, index) => (
+              {column?.taskIds.map((taskId: any, index: any) => (
                 <Draggable key={taskId} draggableId={taskId} index={index}>
                   {(draggableProvided, snapshot): JSX.Element => (
                     <Box

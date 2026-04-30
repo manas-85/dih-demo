@@ -72,7 +72,8 @@ const Page = () => {
 
         if (isMounted()) {
           helpers.setStatus({ success: false });
-          helpers.setErrors({ submit: err.message });
+          const errorMessage = err instanceof Error ? err.message : 'Registration failed. Please try again.';
+          helpers.setErrors({ submit: errorMessage });
           helpers.setSubmitting(false);
         }
       }

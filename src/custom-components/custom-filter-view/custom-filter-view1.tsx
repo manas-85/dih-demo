@@ -680,14 +680,14 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
       setSelectedLocation([]);
       setSelectedDate(null);
       const filters = {
-        ticketType: [],
-        status: [],
-        project: [],
-        assignee: [],
-        workflow: [],
-        priority: [],
-        location: [],
-        date: null, // Add the selected date to filters
+        ticketType: [] as any[],
+        status: [] as any[],
+        project: [] as any[],
+        assignee: [] as any[],
+        workflow: [] as any[],
+        priority: [] as any[],
+        location: [] as any[],
+        date: null as any, // Add the selected date to filters
       };
       onApplyFilters(filters);
       // Check if the "completed" quick filter is selected
@@ -1927,14 +1927,14 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
       setSelectedDate(null);
       setSelectedQuickFilter('');
       const filters = {
-        ticketType: [],
-        status: [],
-        project: [],
-        assignee: [],
-        workflow: [],
-        priority: [],
-        location: [],
-        date: null, // Add the selected date to filters
+        ticketType: [] as any[],
+        status: [] as any[],
+        project: [] as any[],
+        assignee: [] as any[],
+        workflow: [] as any[],
+        priority: [] as any[],
+        location: [] as any[],
+        date: null as any, // Add the selected date to filters
       };
       onApplyFilters(filters);
     };

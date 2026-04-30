@@ -1434,7 +1434,7 @@ const Page = () => {
               rows={filteredData}
               columns={columns}
               density={density}
-              onDensityChange={newDensity => setDensity(newDensity)}
+              onDensityChange={(newDensity: any) => setDensity(newDensity)}
               sx={dataGridStylesMediaView}
               pagination={showPagination}
               paginationMode='server'
@@ -1455,7 +1455,7 @@ const Page = () => {
                 },
                 sorting: { sortModel: [{ field: 'createdAt', sort: 'desc' }] },
               }}
-              getRowClassName={params => `row--${params.row.type}`}
+              getRowClassName={(params: any) => `row--${params.row.type}`}
               pageSizeOptions={[100, 250, 500]}
               checkboxSelection
               disableRowSelectionOnClick
@@ -1597,7 +1597,7 @@ const Page = () => {
                   },
                 },
               }}
-              onRowSelectionModelChange={newRowSelectionModel => {
+              onRowSelectionModelChange={(newRowSelectionModel: any) => {
                 setRowSelectionModel(newRowSelectionModel);
               }}
               rowSelectionModel={rowSelectionModel}

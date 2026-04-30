@@ -464,14 +464,14 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                 rows={filteredRows}
                 columns={columns}
                 density={density}
-                onDensityChange={newDensity => setDensity(newDensity)}
+                onDensityChange={(newDensity: any) => setDensity(newDensity)}
                 sx={dataGridStylesListView}
                 pagination={showPagination}
                 initialState={{
                   pagination: { paginationModel: { pageSize: 100 } },
                   sorting: { sortModel: [{ field: 'field_0', sort: 'asc' }] },
                 }}
-                getRowClassName={params => `super-app-theme--${params.row.instanceNumber}`}
+                getRowClassName={(params: any) => `super-app-theme--${params.row.instanceNumber}`}
                 pageSizeOptions={[25, 50, 100]}
                 checkboxSelection={false}
                 disableRowSelectionOnClick

@@ -1128,7 +1128,7 @@ const Page = () => {
               locationCode: loc.label || loc.locationCode || '',
             }));
           }
-        } catch (error) {
+        } catch (error: any) {
           console.error('Error parsing locations:', error);
           parsedLocations = [];
         }
@@ -1170,7 +1170,7 @@ const Page = () => {
       setTicketTimeline(updatedTimeline);
       trigggerStatusMenuItemsCreation(updatedSummary.availableTransitions);
       triggerLocationDetailsDetection(updatedSummary.assignedLocations);
-    } catch (error) {
+    } catch (error: any) {
       const errorMessage = extractErrorMessage(error);
       const errorStatus = error?.status || error?.response?.status;
       console.error('Error changing ticket status:', {
@@ -1386,7 +1386,7 @@ const Page = () => {
       try {
         const updatedLinkedTickets = await ticketsApi.getLinkedTickets(currentTicketId);
         setLinkedTickets(updatedLinkedTickets);
-      } catch (refreshError) {
+      } catch (refreshError: any) {
         console.info(refreshError);
         const statusCode = refreshError?.status;
         const errorMessage = extractErrorMessage(refreshError);
@@ -1462,7 +1462,7 @@ const Page = () => {
       try {
         const updatedLinkedTickets = await ticketsApi.getLinkedTickets(currentTicketId);
         setLinkedTickets(updatedLinkedTickets);
-      } catch (refreshError) {
+      } catch (refreshError: any) {
         console.info(refreshError);
         const statusCode = refreshError?.status;
         const errorMessage = extractErrorMessage(refreshError);
@@ -4828,7 +4828,7 @@ const Page = () => {
                 rows={linkDrawerRows}
                 sx={dataGridStylesListView}
                 density={density}
-                onDensityChange={newDensity => setDensity(newDensity)}
+                onDensityChange={(newDensity: any) => setDensity(newDensity)}
                 pagination={true}
                 paginationMode='server'
                 rowCount={drawerTotalCount}

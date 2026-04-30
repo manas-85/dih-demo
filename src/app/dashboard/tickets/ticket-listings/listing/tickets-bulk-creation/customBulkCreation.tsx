@@ -1658,7 +1658,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'id', 'location'],
                     },
                   }}
-                  getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                  getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                   pageSizeOptions={[25, 50, 100]}
                   checkboxSelection={false}
                   disableRowSelectionOnClick
@@ -1995,7 +1995,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'id', 'employee'],
                     },
                   }}
-                  getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                  getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                   pageSizeOptions={[25, 50, 100]}
                   checkboxSelection={false}
                   disableRowSelectionOnClick
@@ -4339,7 +4339,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                             left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'id', 'location'],
                           },
                         }}
-                        getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                        getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                         pageSizeOptions={[25, 50, 100]}
                         checkboxSelection={false}
                         disableRowSelectionOnClick
@@ -4935,7 +4935,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                   //   }
                                   //   return `super-app-theme--${params.row.status}`;
                                   // }}
-                                  getRowClassName={(params) =>
+                                  getRowClassName={(params: any) =>
                                     `super-app-theme--${params.row.status}`
                                   }
                                   pageSizeOptions={[25, 50, 100]}
@@ -4996,7 +4996,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       },
                                     },
                                   }}
-                                  onRowSelectionModelChange={(newRowSelectionModel) => {
+                                  onRowSelectionModelChange={(newRowSelectionModel: any) => {
                                     {
                                       newRowSelectionModel.length > 0
                                         ? setRowSelectionModel(true)
@@ -5046,7 +5046,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                   //   }
                                   //   return `super-app-theme--${params.row.status}`;
                                   // }}
-                                  getRowClassName={(params) =>
+                                  getRowClassName={(params: any) =>
                                     `super-app-theme--${params.row.status}`
                                   }
                                   pageSizeOptions={[25, 50, 100]}
@@ -5107,7 +5107,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       },
                                     },
                                   }}
-                                  onRowSelectionModelChange={(newRowSelectionModel) => {
+                                  onRowSelectionModelChange={(newRowSelectionModel: any) => {
                                     {
                                       newRowSelectionModel.length > 0
                                         ? setRowSelectionModel(true)
