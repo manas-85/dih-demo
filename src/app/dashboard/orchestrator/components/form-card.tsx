@@ -249,7 +249,7 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
           case 'assets': {
             const [config, locations] = await Promise.all([
               assetsCreationAPI.getAssetTypeFormConfiguration(typeId),
-              locationsApi.FetchLocationBySearch().catch(() => []),
+              locationsApi.FetchLocationBySearch().catch((): any[] => []),
             ]);
             const locationOpts = (locations as any[]).map((l: any) => ({
               id: l.id || l.locationId || '',

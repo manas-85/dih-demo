@@ -12,6 +12,7 @@ import { faNetworkWired, faServer, faCloud, faPlugCircleBolt, faArrowDown } from
 import { ChatInterface } from 'src/components/chat/ChatInterface';
 import { SuggestedQuestions } from 'src/components/chat/SuggestedQuestions';
 import { getJwtToken, generateUUID, getUserDataFromCookie } from 'src/lib/utils/api-helpers';
+import { SafeHtml } from '@/components/safe-html';
 
 // Suggested questions for Hub mode
 const HUB_QUESTIONS = [
@@ -329,13 +330,13 @@ const Page = () => {
                     maxWidth: '80%',
                   }}
                 >
-                  <div dangerouslySetInnerHTML={{ __html: msg.content }} />
+                  <SafeHtml html={msg.content} />
                 </Paper>
               ))}
 
               {currentAnswer && (
                 <Paper sx={{ p: 2, maxWidth: '80%' }}>
-                  <div dangerouslySetInnerHTML={{ __html: currentAnswer }} />
+                  <SafeHtml html={currentAnswer} />
                 </Paper>
               )}
 

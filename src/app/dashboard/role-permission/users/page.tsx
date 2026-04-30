@@ -31,6 +31,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { AdminPermissionGuard } from 'src/components/guards/admin-permission-guard';
 import { useQuery } from '@tanstack/react-query';
+import { tenantKey } from '@/lib/utils/query-keys';
 import { rolesApi } from '@/app/api/roles';
 import { RoleUserDTO, RoleUserSearchDTO } from '@/types/role';
 import { useSearchParams } from 'next/navigation';
@@ -76,7 +77,7 @@ const PageContent = () => {
   // ── Data fetching ────────────────────────────────────────────────
   // Role metadata is needed for contextual title/subtitle and assignment endpoint targeting.
   const { data: role, isLoading: isLoadingRole } = useQuery({
-    queryKey: ['roles', roleId],
+    queryKey: [tenantKey(), 'roles', roleId],
     queryFn: () => rolesApi.getRoleById(roleId!),
     enabled: !!roleId,
   });
@@ -91,7 +92,7 @@ const PageContent = () => {
 
   // Prefetch a broad user list to keep most autocomplete interactions local and fast.
   const { data: allUsers = [], isLoading: isFetchingUsers } = useQuery({
-    queryKey: ['roles', roleId, 'users', 'search'],
+    queryKey: [tenantKey(), 'roles', roleId, 'users', 'search'],
     queryFn: async () => {
       const results = await rolesApi.searchRoleUsers(roleId!, { take: 100, skip: 0, excludeAssigned: true });
       return results.map(
@@ -127,7 +128,7 @@ const PageContent = () => {
   }, [debouncedInput, allUsers]);
 
   const { data: searchResults = [], isFetching: isSearching } = useQuery({
-    queryKey: ['roles', roleId, 'users', 'search', debouncedInput],
+    queryKey: [tenantKey(), 'roles', roleId, 'users', 'search', debouncedInput],
     queryFn: async () => {
       const results = await rolesApi.searchRoleUsers(roleId!, {
         search: debouncedInput,
@@ -157,7 +158,7 @@ const PageContent = () => {
 
   // Fetch users already assigned to this role
   const { data: rawRoleUsers = [], isLoading: isFetchingRoleUsers } = useQuery({
-    queryKey: ['roles', roleId, 'users'],
+    queryKey: [tenantKey(), 'roles', roleId, 'users'],
     queryFn: () => rolesApi.getRoleUsers(roleId!),
     enabled: !!roleId,
   });

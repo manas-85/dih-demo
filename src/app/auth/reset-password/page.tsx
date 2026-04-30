@@ -202,7 +202,8 @@ const Page = () => {
 
         if (isMounted()) {
           helpers.setStatus({ success: false });
-          helpers.setErrors({ submit: err.message });
+          const errorMessage = err instanceof Error ? err.message : 'Password reset failed. Please try again.';
+          helpers.setErrors({ submit: errorMessage });
           helpers.setSubmitting(false);
         }
       }

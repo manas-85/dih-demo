@@ -27,7 +27,7 @@ interface TabLayoutProps {
   children: ReactNode;
 }
 
-const tabs = [
+const tabs: any[] = [
   // { label: 'Summary', value: 'summary', href: paths.dashboard.myprojects.summary.index }, // Route not implemented
   // { label: 'Tasks', value: 'tasks', href: paths.dashboard.myprojects.tasks.index }, // Route not implemented
   // { label: 'Tracker', value: 'projects', href: paths.dashboard.myprojects.projectplan.index }, // Route not implemented

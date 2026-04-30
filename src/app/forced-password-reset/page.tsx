@@ -176,7 +176,7 @@ const ForcedPasswordResetPage = () => {
 
       // Redirect to dashboard after successful password change
       router.push(paths.dashboard.index);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating password:', error);
       showSnackbar('error', error?.error?.error || 'Failed to update password');
     } finally {

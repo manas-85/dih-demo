@@ -97,7 +97,7 @@ import {
 import { GridDensity } from '@mui/x-data-grid-premium';
 import { SeverityPill } from 'src/components/severity-pill';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import { GridColDef, GridRowSelectionModel } from '@mui/x-data-grid-pro';
+import { GridColDef, GridRowClassNameParams, GridRowSelectionModel } from '@mui/x-data-grid-pro';
 interface Field {
   id: number;
   label: string;
@@ -429,7 +429,7 @@ export const TemplateFieldsMulti = () => {
       ),
     [chipViews, searchValueFroms]
   );
-  const [selectedRows, setSelectedRows] = useState<(string | number)[]>([]);
+  const [selectedRows, setSelectedRows] = useState<GridRowSelectionModel>([]);
 
   // Horizontal scroll for chip views
   const chipScrollRef = useRef<HTMLDivElement | null>(null);
@@ -4383,12 +4383,12 @@ export const TemplateFieldsMulti = () => {
                   onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                   sx={dataGridStylesDrawerListView}
                   pagination={showPaginationProject}
-                  getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                  getRowClassName={(params: GridRowClassNameParams) => `super-app-theme--${params.row.status}`}
                   pageSizeOptions={[25, 50, 100]}
                   checkboxSelection
                   disableMultipleRowSelection
                   rowSelectionModel={selectedRows}
-                  onRowSelectionModelChange={(newSelection) => setSelectedRows(newSelection)}
+                  onRowSelectionModelChange={(newSelection: GridRowSelectionModel) => setSelectedRows(newSelection)}
                   initialState={{
                     pagination: {
                       paginationModel: {

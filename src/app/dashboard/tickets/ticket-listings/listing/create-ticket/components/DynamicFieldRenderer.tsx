@@ -155,7 +155,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       return fieldInitialOptions.map(opt => ({
         id: opt.value,
         name: opt.label || opt.value,
-        email: undefined,
+        email: undefined as any,
       }));
     }
     return [];

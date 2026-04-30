@@ -5,7 +5,7 @@ import NProgress from 'nprogress';
 
 type PushStateInput = [data: unknown, unused: string, url?: string | URL | null | undefined];
 
-function CustomNProgress() {
+function CustomNProgress(): React.ReactElement | null {
   React.useEffect(() => {
     NProgress.configure({ showSpinner: false });
 

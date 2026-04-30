@@ -21,6 +21,7 @@ import { getEChartOption } from './dynamic-graphs';
 import DynamicGraphs from './dynamic-graphs';
 import AssistantStepsSection from './assistant-steps-section';
 import { augmentAiApi } from 'src/app/api/augment-ai';
+import { SafeHtml } from '@/components/safe-html';
 import { generateUUID } from 'src/lib/utils/api-helpers';
 import type { ChartItem, VisualData } from '../types/augment-ai';
 import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
@@ -211,7 +212,7 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
         messages: conversationContextRef.current.map((item, idx) => ({
           question: idx % 2 === 0 ? item.content : null,
           response: idx % 2 === 1 ? item.content : null,
-          visuals: null,
+          visuals: null as any,
           timestamp: new Date().toISOString(),
         })).filter(msg => msg.question || msg.response),
       } : null;
@@ -799,8 +800,9 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                             },
                           },
                         }}
-                        dangerouslySetInnerHTML={{ __html: msg.content }}
-                      />
+                      >
+                        <SafeHtml html={msg.content} />
+                      </Box>
                     )}
                     {msg.role === 'assistant' && msg.visuals && (
                       <Box sx={{ mt: 3, width: '100%' }}>
@@ -870,8 +872,9 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                         borderRadius: '12px',
                       },
                     }}
-                    dangerouslySetInnerHTML={{ __html: currentResponse }}
-                  />
+                  >
+                    <SafeHtml html={currentResponse} />
+                  </Box>
                 )}
 
                 {/* Render visual data during streaming */}

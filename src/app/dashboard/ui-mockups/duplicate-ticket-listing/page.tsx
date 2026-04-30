@@ -3810,7 +3810,7 @@ const Page = () => {
                 right: ['Actions'],
               },
             }}
-            getRowClassName={params => `super-app-theme--${params.row.status}`}
+            getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
             pageSizeOptions={[100, 250, 500]}
             checkboxSelection
             disableRowSelectionOnClick
@@ -3988,7 +3988,7 @@ const Page = () => {
                 },
               },
             }}
-            onRowSelectionModelChange={newRowSelectionModel => {
+            onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
                 newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
               }

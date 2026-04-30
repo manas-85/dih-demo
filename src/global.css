@@ -1,18 +1,3 @@
-/* Remove if fonts are not used */
-@import '@fontsource/inter/100.css';
-@import '@fontsource/inter/200.css';
-@import '@fontsource/inter/300.css';
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/inter/700.css';
-@import '@fontsource/inter/800.css';
-@import '@fontsource/inter/900.css';
-@import '@fontsource/roboto-mono/300.css';
-@import '@fontsource/roboto-mono/400.css';
-@import '@fontsource/plus-jakarta-sans/600.css';
-@import '@fontsource/plus-jakarta-sans/700.css';
-
 /* Remove if simplebar is not used */
 @import 'simplebar-react/dist/simplebar.min.css';
 
@@ -28,6 +13,12 @@
 
 /* Remove if mapbox is not used */
 @import 'mapbox-gl/dist/mapbox-gl.css';
+
+body {
+  font-family:
+    var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji';
+}
 
 .lightGallery-Wrapper .lg-backdrop {
   z-index: 1300;

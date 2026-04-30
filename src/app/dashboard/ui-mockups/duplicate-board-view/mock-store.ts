@@ -74,9 +74,9 @@ export const useMockKanbanStore = create<MockKanbanStore>()(
   devtools(
     immer((set) => ({
       isLoaded: false,
-      columns: { byId: {}, allIds: [] },
-      tasks: { byId: {}, allIds: [] },
-      members: { byId: {}, allIds: [] },
+      columns: { byId: {}, allIds: [] as string[] },
+      tasks: { byId: {}, allIds: [] as string[] },
+      members: { byId: {}, allIds: [] as string[] },
 
       getBoard: async () => {
         const board = JSON.parse(JSON.stringify(mockBoard)) as Board;

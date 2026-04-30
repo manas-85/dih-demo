@@ -2037,7 +2037,7 @@ const Page = () => {
               filterModel={gridFilterModel}
               onFilterModelChange={onFilterChange}
               columnVisibilityModel={Object.keys(columnVisibilityModel).length ? columnVisibilityModel : undefined}
-              onColumnVisibilityModelChange={newModel => {
+              onColumnVisibilityModelChange={(newModel: any) => {
                 // Ensure Ticket ID is always visible
                 const updatedModel = {
                   ...newModel,
@@ -2069,7 +2069,7 @@ const Page = () => {
                   right: ['Actions'],
                 },
               }}
-              getRowClassName={params =>
+              getRowClassName={(params: any) =>
                 `super-app-theme--${params.row.status}${String(params.row.id) === selectedRowId ? ' Mui-hovered' : ''}`
               }
               pageSizeOptions={[100, 250, 500]}
@@ -2089,11 +2089,11 @@ const Page = () => {
                 filterPanelInputLabel: 'Value',
                 filterPanelInputPlaceholder: 'Filter value',
                 MuiTablePagination: {
-                  labelDisplayedRows: ({ from, to, count }) =>
+                  labelDisplayedRows: ({ from, to, count }: any) =>
                     `${from.toLocaleString()}–${to.toLocaleString()} of ${count !== -1 ? count.toLocaleString() : `more than ${to.toLocaleString()}`}`,
                 },
               }}
-              onRowSelectionModelChange={newRowSelectionModel => {
+              onRowSelectionModelChange={(newRowSelectionModel: any) => {
                 setSelectedRows(newRowSelectionModel);
                 newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
               }}

@@ -1139,7 +1139,7 @@ const Page = () => {
               assistantStepsExpanded: false,
               questionExpanded: false,
               showQuestionMore: false,
-              thinkingContent: undefined,
+              thinkingContent: undefined as any,
               visualData: visualData,
             };
           });
@@ -3840,7 +3840,7 @@ const Page = () => {
                           firstResponseRef.current = el as HTMLDivElement | null;
                         }}
                       >
-                        {(() => {
+                        {((): null => {
                           return null;
                         })()}
                         {/* Heading */}
@@ -3896,12 +3896,12 @@ const Page = () => {
                             ) : (
                               <>
                                 {/* For Safety/Asset/Lease: Show response directly when file is uploaded */}
-                                {(() => {
+                                {((): null => {
                                   return null;
                                 })()}
                                 {toggleOption === 'Safety' || toggleOption === 'Asset' || toggleOption === 'Lease' ? (
                                   <>
-                                    {(() => {
+                                    {((): null => {
                                       return null;
                                     })()}
                                     {toggleOption === 'Safety' && (

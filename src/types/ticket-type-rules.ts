@@ -35,10 +35,10 @@ export interface TicketTypeRule {
 export interface CreateTicketTypeRuleRequest {
   ruleType?: string | number;
   scope: string;
-  condition: string;
+  condition: string | null;
   action: string;
   targetEntityType: string;
-  targetEntityId: string;
+  targetEntityId: string | null;
   metadata: string | null;
   priority: number;
 }

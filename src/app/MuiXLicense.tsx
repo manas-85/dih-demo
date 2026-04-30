@@ -1,5 +1,6 @@
 'use client';
 
+import type React from 'react';
 import {LicenseInfo} from '@mui/x-data-grid-premium';
 
 // LicenseInfo.setLicenseKey(
@@ -9,6 +10,6 @@ LicenseInfo.setLicenseKey(
     '40152e4bab9720808dcad0a84ff3a116Tz0xMTkzMjEsRT0xNzg5OTQ4Nzk5MDAwLFM9cHJlbWl1bSxMTT1zdWJzY3JpcHRpb24sUFY9aW5pdGlhbCxLVj0y'
 );
 
-export default function MuiXLicense() {
+export default function MuiXLicense(): React.ReactElement | null {
     return null;
 }

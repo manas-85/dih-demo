@@ -926,7 +926,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                   density={density}
                   onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                   sx={dataGridStylesDrawerMediaView}
-                  getRowClassName={params => `super-app-theme--${params.row.status}`}
+                  getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                   disableRowSelectionOnClick
                   disableVirtualization
                   hideFooter
@@ -971,7 +971,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                       },
                     },
                   }}
-                  onRowSelectionModelChange={newRowSelectionModel => {
+                  onRowSelectionModelChange={(newRowSelectionModel: any) => {
                     {
                       newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                     }
@@ -1178,7 +1178,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                   density={density}
                   onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                   sx={dataGridStylesDrawerMediaView}
-                  getRowClassName={params => `super-app-theme--${params.row.status}`}
+                  getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                   disableRowSelectionOnClick
                   disableVirtualization
                   hideFooter
@@ -1223,7 +1223,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                       },
                     },
                   }}
-                  onRowSelectionModelChange={newRowSelectionModel => {
+                  onRowSelectionModelChange={(newRowSelectionModel: any) => {
                     {
                       newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                     }

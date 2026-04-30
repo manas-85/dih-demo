@@ -399,9 +399,9 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
         // rules for that role remain in the backend untouched, so re-adding
         // the role in AC restores the saved config verbatim.
         const [rolesData, statusesData, formsList] = await Promise.all([
-          accessControlApi.getRbacRoles(ticketTypeId, controller.signal).catch(() => []),
-          ticketStatusesApi.getTicketStatusesByType(ticketTypeId, controller.signal).catch(() => ({ categories: [] })),
-          formConfigurationsApi.getFormConfigurations(ticketTypeId).catch(() => []),
+          accessControlApi.getRbacRoles(ticketTypeId, controller.signal).catch((): any[] => []),
+          ticketStatusesApi.getTicketStatusesByType(ticketTypeId, controller.signal).catch(() => ({ categories: [] as any[] })),
+          formConfigurationsApi.getFormConfigurations(ticketTypeId).catch((): any[] => []),
         ]);
         if (controller.signal.aborted) return;
 
@@ -419,8 +419,8 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
         if (hasPopulatedSections) {
           for (const form of formsList) {
             const secs = (form.sections ?? [])
-              .filter(sec => sec.id && !sec.isDeleted)
-              .map(sec => ({ id: sec.id, name: sec.displayName || sec.sectionName }));
+              .filter((sec: any) => sec.id && !sec.isDeleted)
+              .map((sec: any) => ({ id: sec.id, name: sec.displayName || sec.sectionName }));
             if (secs.length > 0) {
               forms.push({ id: form.id, name: form.formName, sections: secs });
             }
@@ -428,14 +428,14 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
         } else if (formsList.length > 0) {
           // Fetch each form individually to get sections
           const formDetails = await Promise.all(
-            formsList.map(f => formConfigurationsApi.getFormConfiguration(f.id).catch(() => null))
+            formsList.map(f => formConfigurationsApi.getFormConfiguration(f.id).catch((): any => null))
           );
           if (controller.signal.aborted) return;
 
           formDetails.forEach((form, i) => {
             const secs = (form?.sections ?? [])
-              .filter(sec => sec.id && !sec.isDeleted)
-              .map(sec => ({ id: sec.id, name: sec.displayName || sec.sectionName }));
+              .filter((sec: any) => sec.id && !sec.isDeleted)
+              .map((sec: any) => ({ id: sec.id, name: sec.displayName || sec.sectionName }));
             forms.push({ id: formsList[i].id, name: formsList[i].formName, sections: secs });
           });
         }
@@ -1031,7 +1031,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
           const action = toSectionEditAction(t.value);
           const scope = JSON.stringify({ roleId: t.roleId, statusId });
           // Access level rides on `action`; metadata is retired for new writes.
-          const metadata = null;
+          const metadata: any = null;
           const compositeKey = makeRuleCompositeKey(t.roleId, t.statusKey, t.sectionId);
           const existingId = latestIdMap[compositeKey] ?? ruleIdsByComposite[compositeKey];
           const priority = existingId ? maxPriority : ++maxPriority;

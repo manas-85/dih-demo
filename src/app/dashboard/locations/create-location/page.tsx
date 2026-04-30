@@ -77,8 +77,8 @@ import { ApiSearchOption, CustomApiSearchDropdown } from '@/custom-components/cu
 // Initial values for the system defined fields
 const systemDefinedInitialValues = {
   locationID: '',
-  latitude: null,
-  longitude: null,
+  latitude: null as any,
+  longitude: null as any,
   state: {},
   city: {},
   address: {},
@@ -109,7 +109,7 @@ const userDefinedInitialValues = {
   NdUtilityPhone: '',
   CoZoningJurisdiction: '',
   CoZoningNotes: '',
-  submit: null,
+  submit: null as any,
 };
 
 type FieldRefs = {
@@ -701,7 +701,7 @@ const Page = () => {
        */
       setIsFormSaved(true); // Mark form as saved to permanently lock fields
       setDialogOpen(true);
-    } catch (error) {
+    } catch (error: any) {
       const statusCode = error?.status;
       const errorMessage = extractErrorMessage(error);
 

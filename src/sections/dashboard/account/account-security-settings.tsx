@@ -149,7 +149,7 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props =
       setConfirmPassword('');
       setErrors({});
       setPasswordTooltipOpen(false);
-    } catch (err) {
+    } catch (err: any) {
       setError(err ? err?.error?.error : 'Failed to update password');
     } finally {
       setIsLoading(false);

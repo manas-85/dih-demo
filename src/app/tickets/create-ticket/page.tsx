@@ -761,8 +761,8 @@ const FireHazard = [
 // Initial values for the system defined fields
 const systemDefinedInitialValues = {
   locationID: '',
-  latitude: null,
-  longitude: null,
+  latitude: null as any,
+  longitude: null as any,
   state: '',
   city: '',
   address: '',
@@ -793,7 +793,7 @@ const userDefinedInitialValues = {
   NdUtilityPhone: '',
   CoZoningJurisdiction: '',
   CoZoningNotes: '',
-  submit: null,
+  submit: null as any,
 };
 
 type FieldRefs = {

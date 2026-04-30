@@ -1168,7 +1168,7 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
                     density={density}
                     onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                     sx={dataGridStylesDrawerMediaView}
-                    getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                    getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                     disableRowSelectionOnClick
                     disableVirtualization
                     checkboxSelection
@@ -1249,7 +1249,7 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
                     //     },
                     //   },
                     // }}
-                    onRowSelectionModelChange={(newRowSelectionModel) => {
+                    onRowSelectionModelChange={(newRowSelectionModel: any) => {
                       {
                         newRowSelectionModel.length > 0
                           ? setRowSelectionModel(true)
@@ -1557,7 +1557,7 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
                   density={density}
                   onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                   sx={dataGridStylesDrawerListView}
-                  getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                  getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                   disableRowSelectionOnClick
                   disableVirtualization
                   slots={{

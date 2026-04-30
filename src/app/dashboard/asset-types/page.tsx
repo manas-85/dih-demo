@@ -153,7 +153,7 @@ const Page = () => {
         lighterColor: getLighterColorByIndex(index),
       }));
       setAvatarBackgroundColors(initialColors);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching asset types:', error);
       showSnackbar('error', error?.error || 'Failed to fetch asset types. Please try again.');
     } finally {
@@ -231,7 +231,7 @@ const Page = () => {
       
       // Route to the created type configuration
       router.push(`/dashboard/asset-types/${createResponse.id}/${createResponse.typeName}/asset-field-cols`);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating asset type:', error);
       showSnackbar('error', error?.error || 'Failed to create asset type. Please try again.');
     } finally {
@@ -277,7 +277,7 @@ const Page = () => {
       setEditDrawer(false);
       resetForm();
       await fetchAssetTypes();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating asset type:', error);
       showSnackbar('error', error?.error || 'Failed to update asset type. Please try again.');
     } finally {
@@ -292,7 +292,7 @@ const Page = () => {
       setDialogOpen(false);
       setDeleteDialogData(null);
       await fetchAssetTypes();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting asset type:', error);
       showSnackbar('error', error?.error || 'Failed to delete asset type. Please try again.');
     }
@@ -310,7 +310,7 @@ const Page = () => {
       setDialogOpen(false);
       setDeleteDialogData(null);
       await fetchAssetTypes();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting asset types:', error);
       showSnackbar('error', error?.error || 'Failed to delete asset types. Please try again.');
     }
@@ -881,11 +881,11 @@ const Page = () => {
               disableAggregation
               disableRowGrouping
               disableVirtualization
-              onRowSelectionModelChange={newRowSelectionModel => {
+              onRowSelectionModelChange={(newRowSelectionModel: any) => {
                 setSelectedRows(newRowSelectionModel as string[]);
                 setRowSelectionModel(newRowSelectionModel.length > 0);
               }}
-              getRowId={row => row.id}
+              getRowId={(row: any) => row.id}
             />
           </div>
         </Card>

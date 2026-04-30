@@ -766,7 +766,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                   return curr.value ? curr.value : null;
                 } else if (curr.fieldType === 'dateRange') {
                   // Ensure that date ranges are saved as an array of ISO strings
-                  const validRange = Array.isArray(curr.value) ? curr.value : [null, null];
+                  const validRange: (any[] | [Date, Date]) = Array.isArray(curr.value) ? curr.value : [null, null];
                   return validRange.map((date) => (date ? date : null));
                 } else if (curr.fieldType === 'dateTime') {
                   // Handle date-time fields similarly to single dates
@@ -818,7 +818,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                   return curr.value ? curr.value : null;
                 } else if (curr.fieldType === 'dateRange') {
                   // Ensure that date ranges are saved as an array of ISO strings
-                  const validRange = Array.isArray(curr.value) ? curr.value : [null, null];
+                  const validRange: (any[] | [Date, Date]) = Array.isArray(curr.value) ? curr.value : [null, null];
                   return validRange.map((date) => (date ? date : null));
                 } else if (curr.fieldType === 'dateTime') {
                   // Handle date-time fields similarly to single dates
@@ -864,7 +864,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                       return curr.value ? curr.value : null;
                     } else if (curr.fieldType === 'dateRange') {
                       // Ensure that date ranges are saved as an array of ISO strings
-                      const validRange = Array.isArray(curr.value) ? curr.value : [null, null];
+                      const validRange: (any[] | [Date, Date]) = Array.isArray(curr.value) ? curr.value : [null, null];
                       return validRange.map((date) => (date ? date : null));
                     } else if (curr.fieldType === 'dateTime') {
                       // Handle date-time fields similarly to single dates

@@ -19,7 +19,7 @@ interface TabLayoutProps {
   children: ReactNode;
 }
 
-const tabs = [
+const tabs: any[] = [
   // All event-logs routes are commented out as they don't exist
   // {
   //   label: 'Summary',

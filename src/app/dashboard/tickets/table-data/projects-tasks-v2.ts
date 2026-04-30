@@ -792,7 +792,7 @@ export const rowsDate = [
     RAD_Start_F: new Date('5/22/2024'),
     RAD_Complete_F: new Date('5/23/2024'),
     RAD_Start_A: new Date('5/25/2024'),
-    RAD_Complete_A: null,
+    RAD_Complete_A: null as any,
     RFDS_Start_F: new Date('6/8/2024'),
     RFDS_Complete_F: new Date('6/11/2024'),
     RFDS_Start_A: new Date('6/10/2024'),

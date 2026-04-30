@@ -949,7 +949,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
         await clearAllTracks();
         await FetchCategoryConfigurationData();
       }
-    } catch (error) {
+    } catch (error: any) {
       let errorData = error?.error || error?.message;
 
       if (error.status == HttpStatusCode.BadRequest) {
