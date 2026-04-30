@@ -336,8 +336,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       conversationId: convId,
       chatMode,
       execMode,
-      confirmPlan,
-      cancelPlan,
       signal,
       onEvent,
     }: {
@@ -345,8 +343,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       conversationId: string | null;
       chatMode: ChatMode;
       execMode: ExecutionMode;
-      confirmPlan?: boolean;
-      cancelPlan?: boolean;
       signal: AbortSignal;
       onEvent: (evt: SSEEvent) => void;
     }) => {
@@ -362,8 +358,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           refreshToken,
           mode: chatMode,
           executionMode: execMode,
-          confirmPlan,
-          cancelPlan,
         },
         (raw) => {
           const typed = toSSEEvent(raw);
@@ -405,10 +399,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   // ---- Send message -------------------------------------------------------
 
   const sendMessage = useCallback(
-    (
-      text: string,
-      opts?: { confirmPlan?: boolean; cancelPlan?: boolean },
-    ) => {
+    (text: string) => {
       if (rateLimitRetryAfter > 0) return;
 
       const userMsg: ChatMessage = {
@@ -467,8 +458,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         conversationId: conversationIdRef.current,
         chatMode: mode,
         execMode: executionModeRef.current,
-        confirmPlan: opts?.confirmPlan,
-        cancelPlan: opts?.cancelPlan,
         signal: abortController.signal,
         onEvent: (evt) => handleEvent(evt, fullReplyRef, updateAssistant),
       });
@@ -518,15 +507,79 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
   // ---- Orchestrate plan helpers ------------------------------------------
 
-  /** Confirm & run a queued orchestrate plan (button fast-path). */
-  const confirmPlan = useCallback(() => {
-    sendMessage('Confirm plan', { confirmPlan: true });
-  }, [sendMessage]);
+  /**
+   * Fire a plan action (confirm / cancel) without injecting a user message.
+   * Creates an assistant bubble for the streaming response and routes all SSE
+   * events through `handleEvent`.
+   */
+  const firePlanAction = useCallback(
+    async (flags: { confirmPlan?: boolean; cancelPlan?: boolean }) => {
+      const convId = conversationIdRef.current;
+      if (!convId || isStreaming) return;
 
-  /** Discard a queued orchestrate plan before execution (button fast-path). */
+      const assistantId = generateId();
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: assistantId,
+          role: 'assistant' as const,
+          content: '',
+          timestamp: new Date(),
+          isStreaming: true,
+        },
+      ]);
+      setIsStreaming(true);
+      setRequiresConfirmation(false);
+      requiresConfirmationRef.current = false;
+
+      const fullReplyRef = { current: '' };
+      const updateAssistant: AssistantUpdater = (updater) => {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === assistantId ? updater(m) : m)),
+        );
+      };
+
+      const controller = new AbortController();
+      cancelRef.current = controller;
+
+      try {
+        const { token, getRefreshToken } = useAuthStore.getState();
+        if (!token) return;
+        const refreshToken = await getRefreshToken();
+
+        await orchestratorApi.streamChat(
+          {
+            message: 'x',
+            conversationId: convId,
+            accessToken: token,
+            refreshToken,
+            mode,
+            executionMode: executionModeRef.current,
+            ...flags,
+          },
+          (raw) => {
+            const typed = toSSEEvent(raw);
+            if (typed) handleEvent(typed, fullReplyRef, updateAssistant);
+          },
+          controller.signal,
+        );
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Connection failed';
+        updateAssistant((msg) => ({ ...msg, isStreaming: false, error: { message } }));
+      } finally {
+        setIsStreaming(false);
+      }
+    },
+    [isStreaming, mode, handleEvent],
+  );
+
+  const confirmPlan = useCallback(() => {
+    firePlanAction({ confirmPlan: true });
+  }, [firePlanAction]);
+
   const cancelPlan = useCallback(() => {
-    sendMessage('Cancel plan', { cancelPlan: true });
-  }, [sendMessage]);
+    firePlanAction({ cancelPlan: true });
+  }, [firePlanAction]);
 
   // ---- Clear failed steps -------------------------------------------------
 
