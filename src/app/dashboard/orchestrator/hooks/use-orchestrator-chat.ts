@@ -128,6 +128,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   /** Canonical orchestrate todo list — backend replaces wholesale on each todo_update. */
   const [todos, setTodos] = useState<TodoItem[]>([]);
 
+  /** Whether a clear-failed-steps request is in flight. */
+  const [isClearingFailed, setIsClearingFailed] = useState(false);
+
   /** Rate limit — seconds until retry is allowed. 0 = not limited. */
   const [rateLimitRetryAfter, setRateLimitRetryAfter] = useState(0);
 
@@ -525,6 +528,52 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     sendMessage('Cancel plan', { cancelPlan: true });
   }, [sendMessage]);
 
+  // ---- Clear failed steps -------------------------------------------------
+
+  const clearFailedSteps = useCallback(async () => {
+    const convId = conversationIdRef.current;
+    if (!convId) return;
+    if (isClearingFailed) return;
+
+    setIsClearingFailed(true);
+    try {
+      const { token, getRefreshToken } = useAuthStore.getState();
+      if (!token) return;
+      const refreshToken = await getRefreshToken();
+
+      const controller = new AbortController();
+      await orchestratorApi.streamChat(
+        {
+          message: 'Clear failed steps',
+          conversationId: convId,
+          accessToken: token,
+          refreshToken,
+          mode,
+          executionMode: 'orchestrate',
+          removeFailedSteps: true,
+        },
+        (raw) => {
+          const typed = toSSEEvent(raw);
+          if (!typed) return;
+          if (typed.event === 'todo_update') {
+            const update = typed.data as TodoUpdateEventData;
+            setTodos(update.todos ?? []);
+          }
+          if (typed.event === 'done') {
+            const done = typed.data as DoneEventData;
+            conversationIdRef.current = done.conversation_id;
+            setConversationId(done.conversation_id);
+          }
+        },
+        controller.signal,
+      );
+    } catch (err) {
+      console.warn('[orchestrator] clear failed steps request failed:', err);
+    } finally {
+      setIsClearingFailed(false);
+    }
+  }, [isClearingFailed, mode]);
+
   // ---- Confirmation helpers -----------------------------------------------
 
   const confirmAction = useCallback(() => {
@@ -604,6 +653,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     declineAction,
     confirmPlan,
     cancelPlan,
+    clearFailedSteps,
+    isClearingFailed,
     selectDisambiguation,
     resetConversation,
     loadChat,
