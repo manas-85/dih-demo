@@ -97,8 +97,8 @@ export const useTicketRules = ({ ticketTypeId, onDirtyChange }: UseTicketRulesPr
       try {
         const [rolesData, statusesData, formsList] = await Promise.all([
           rolesApi.getRoles(controller.signal).catch(() => [] as RoleDTO[]),
-          ticketStatusesApi.getTicketStatusesByType(ticketTypeId, controller.signal).catch(() => ({ categories: [] })),
-          formConfigurationsApi.getFormConfigurations(ticketTypeId).catch(() => []),
+          ticketStatusesApi.getTicketStatusesByType(ticketTypeId, controller.signal).catch(() => ({ categories: [] as any[] })),
+          formConfigurationsApi.getFormConfigurations(ticketTypeId).catch((): any[] => []),
         ]);
         if (controller.signal.aborted) return;
 
@@ -113,8 +113,8 @@ export const useTicketRules = ({ ticketTypeId, onDirtyChange }: UseTicketRulesPr
         if (hasPopulatedSections) {
           for (const form of formsList) {
             const secs = (form.sections ?? [])
-              .filter(sec => sec.id && !sec.isDeleted)
-              .map(sec => ({ id: sec.id, name: sec.displayName || sec.sectionName }));
+              .filter((sec: any) => sec.id && !sec.isDeleted)
+              .map((sec: any) => ({ id: sec.id, name: sec.displayName || sec.sectionName }));
             if (secs.length > 0) {
               forms.push({ id: form.id, name: form.formName, sections: secs });
             }
@@ -122,14 +122,14 @@ export const useTicketRules = ({ ticketTypeId, onDirtyChange }: UseTicketRulesPr
         } else if (formsList.length > 0) {
           // Some list endpoints return shallow form payloads; hydrate details lazily only when needed.
           const formDetails = await Promise.all(
-            formsList.map(f => formConfigurationsApi.getFormConfiguration(f.id).catch(() => null))
+            formsList.map(f => formConfigurationsApi.getFormConfiguration(f.id).catch((): any => null))
           );
           if (controller.signal.aborted) return;
 
           formDetails.forEach((form, i) => {
             const secs = (form?.sections ?? [])
-              .filter(sec => sec.id && !sec.isDeleted)
-              .map(sec => ({ id: sec.id, name: sec.displayName || sec.sectionName }));
+              .filter((sec: any) => sec.id && !sec.isDeleted)
+              .map((sec: any) => ({ id: sec.id, name: sec.displayName || sec.sectionName }));
             forms.push({ id: formsList[i].id, name: formsList[i].formName, sections: secs });
           });
         }

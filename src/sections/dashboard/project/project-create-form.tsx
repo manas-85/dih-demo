@@ -136,7 +136,7 @@ export const ProjectCreateForm: FC<ProjectCreateForm> = (props) => {
         // NOTE: Make API request
         toast.success('Product created');
         router.push(paths.dashboard.products.index);
-      } catch (err) {
+      } catch (err: any) {
         console.error(err);
         toast.error('Something went wrong!');
         helpers.setStatus({ success: false });

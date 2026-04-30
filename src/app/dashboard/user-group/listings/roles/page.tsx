@@ -485,8 +485,8 @@ const Page = () => {
             apiRef={apiRef}
             rows={roles}
             columns={columns}
-            getRowId={row => row.id}
-            getRowClassName={params => (params.id === selectedRoleId && openRoleMenu ? 'Mui-hovered' : '')}
+            getRowId={(row: any) => row.id}
+            getRowClassName={(params: any) => (params.id === selectedRoleId && openRoleMenu ? 'Mui-hovered' : '')}
             loading={isLoading}
             density={density}
             onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}

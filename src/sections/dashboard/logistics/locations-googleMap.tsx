@@ -605,7 +605,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
         setApiClusters([]);
         console.log('⚠️ No locations found in API response');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error fetching coordinates for viewport:', error);
       setCoordinatesError(error instanceof Error ? error.message : 'Failed to fetch coordinates');
 

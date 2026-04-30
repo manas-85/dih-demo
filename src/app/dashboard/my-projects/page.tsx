@@ -1387,7 +1387,7 @@ const Page = () => {
                 left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'project'],
               },
             }}
-            getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+            getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
             pageSizeOptions={[25, 50, 100]}
             checkboxSelection
             disableRowSelectionOnClick
@@ -1541,7 +1541,7 @@ const Page = () => {
                 },
               },
             }}
-            onRowSelectionModelChange={(newRowSelectionModel) => {
+            onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
                 newRowSelectionModel.length > 0
                   ? setRowSelectionModel(true)

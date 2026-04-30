@@ -545,7 +545,7 @@ const AdvancedFiltersPanel2 = forwardRef<AdvancedFiltersPanelRef2, AdvancedFilte
           clearedFilters[normalizedKey] = [null, null];
 
           // Return the updated category with a null value
-          return { ...category, value: [null, null] }; // Reflect the date range as an array
+          return { ...category, value: [null, null] as any[] }; // Reflect the date range as an array
         }
         return category; // Return category unmodified if no changes are needed
       });

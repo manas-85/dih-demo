@@ -66,7 +66,7 @@ const generateEmptyRows = (): UsersRowType[] => {
     roleId: '',
     systemAdmin: '',
     isSystemAdmin: false,
-    workspaces: [],
+    workspaces: [] as any[],
     touchedFields: {},
   }));
 };
@@ -319,7 +319,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       }
 
       // Determine the next row to focus after deletion
-      let nextFocusRowId;
+      let nextFocusRowId: any;
       if (rowIndex < prevRows.length - 1) {
         // If not the last row, focus the next row
         nextFocusRowId = prevRows[rowIndex + 1].id;
@@ -1591,7 +1591,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         roleId: '',
         systemAdmin: '',
         isSystemAdmin: false,
-        workspaces: [],
+        workspaces: [] as any[],
         touchedFields: {},
       }));
 
@@ -2214,8 +2214,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                           ...row,
                           systemAdmin: newValue,
                           isSystemAdmin: newValue === 'Yes',
-                          validationErrors: row.validationErrors ? { ...row.validationErrors, systemAdmin: undefined } : undefined,
-                          saveError: undefined, // Clear save error when user makes changes
+                          validationErrors: row.validationErrors ? { ...row.validationErrors, systemAdmin: undefined as any } : undefined,
+                          saveError: undefined as any, // Clear save error when user makes changes
                           saveStatus: row.saveStatus === 'error' ? 'pending' as const : row.saveStatus,
                         }
                       : row
@@ -2630,8 +2630,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     row.id === params.id
                       ? {
                           ...row,
-                          validationErrors: row.validationErrors ? { ...row.validationErrors, workspace: undefined } : undefined,
-                          saveError: undefined, // Clear save error when user makes changes
+                          validationErrors: row.validationErrors ? { ...row.validationErrors, workspace: undefined as any } : undefined,
+                          saveError: undefined as any, // Clear save error when user makes changes
                           saveStatus: row.saveStatus === 'error' ? 'pending' as const : row.saveStatus,
                         }
                       : row
@@ -3409,7 +3409,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                     rowModesModel={rowModesModel}
                     onRowModesModelChange={setRowModesModel}
-                    onCellEditStop={(params, event) => {
+                    onCellEditStop={(params: any, event: any) => {
                       // Only mark field as touched when cell edit stops
                       // Let processRowUpdate handle validation with the new value
                       if (EDITABLE_FIELDS.includes(params.field)) {
@@ -3428,7 +3428,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                         );
                       }
                     }}
-                    onCellClick={params => {
+                    onCellClick={(params: any) => {
                       if (EDITABLE_FIELDS.includes(params.field)) {
                         // If we're clicking on a different cell, we need to commit the previous cell first
                         if (focusedCell && (focusedCell.rowId !== params.id || focusedCell.field !== params.field)) {
@@ -3612,7 +3612,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       },
                     }}
                     pagination={false}
-                    getRowClassName={params => {
+                    getRowClassName={(params: any) => {
                       if (params.row.saveStatus === 'saved') {
                         return 'success-no-action';
                       }
@@ -3645,7 +3645,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                         ...(currentRowInState || {}),
                         ...validatedRow,
                         // Clear save error when user makes changes (validation will show new errors if any)
-                        saveError: undefined,
+                        saveError: undefined as any,
                         // Reset save status if row was previously saved or had an error
                         saveStatus: currentRowInState?.saveStatus === 'saved' || currentRowInState?.saveStatus === 'error' 
                           ? 'pending' as const 
@@ -3670,7 +3670,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
                       return fullyMergedRow;
                     }}
-                    onProcessRowUpdateError={error => {
+                    onProcessRowUpdateError={(error: any) => {
                       console.error('Error updating row:', error);
                     }}
                     slots={{

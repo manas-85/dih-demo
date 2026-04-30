@@ -1889,7 +1889,7 @@ const Page = () => {
                               },
                             }}
                             density={density}
-                            onDensityChange={newDensity => setDensity(newDensity)}
+                            onDensityChange={(newDensity: any) => setDensity(newDensity)}
                             pagination={true}
                             paginationMode='server'
                             rowCount={linkedTicketsPagination.totalCount}
@@ -1898,7 +1898,7 @@ const Page = () => {
                               page: linkedTicketsPagination.page - 1,
                               pageSize: linkedTicketsPagination.pageSize,
                             }}
-                            onPaginationModelChange={model => {
+                            onPaginationModelChange={(model: any) => {
                               fetchLinkedTickets(model.page + 1, model.pageSize);
                             }}
                             checkboxSelection
@@ -1906,7 +1906,7 @@ const Page = () => {
                             disableAggregation
                             disableRowGrouping
                             disableVirtualization
-                            getRowId={row => row.linkId}
+                            getRowId={(row: any) => row.linkId}
                             onRowSelectionModelChange={(newRowSelectionModel: any) => {
                               if (newRowSelectionModel.length > 0) {
                                 setRowTicketSelectionModel(true);
@@ -2445,7 +2445,7 @@ const Page = () => {
                 rows={showAllRows ? ticketsDrawerData : ticketsDrawerData.filter(row => selectedDrawerRows.includes(String(row.id)))}
                 sx={dataGridStylesListView}
                 density={density}
-                onDensityChange={newDensity => setDensity(newDensity)}
+                onDensityChange={(newDensity: any) => setDensity(newDensity)}
                 pagination={true}
                 paginationMode='server'
                 rowCount={ticketsDrawerTotalCount}
@@ -2465,7 +2465,7 @@ const Page = () => {
                 disableAggregation
                 disableRowGrouping
                 disableVirtualization
-                getRowId={row => String(row.id)}
+                getRowId={(row: any) => String(row.id)}
                 slots={{
                   toolbar: CustomToolbar,
                   noRowsOverlay: CustomNoRowsOverlay,

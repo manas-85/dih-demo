@@ -43,7 +43,7 @@ export async function simultaneousRequestsDuringRefresh() {
     const results = await Promise.all(promises);
     console.log('✅ All simultaneous requests completed:', results);
     return results;
-  } catch (error) {
+  } catch (error: any) {
     console.error('❌ Some requests failed:', error);
     throw error;
   }
@@ -85,7 +85,7 @@ export async function customRequestOptions() {
     });
 
     return { publicData, criticalData, bulkData };
-  } catch (error) {
+  } catch (error: any) {
     console.error('Custom requests failed:', error);
     throw error;
   }
@@ -97,7 +97,7 @@ export async function errorHandlingExample() {
     // This will trigger token refresh if token is expired
     const data = await enhancedApi.get('/api/protected/data');
     return data;
-  } catch (error) {
+  } catch (error: any) {
     if (error.response?.status === 401) {
       console.log('🔐 Authentication failed - user needs to login again');
       // Handle authentication failure

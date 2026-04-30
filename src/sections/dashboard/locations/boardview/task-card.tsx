@@ -118,7 +118,7 @@ export const TaskCard = forwardRef<HTMLDivElement, TaskCardProps>(function TaskC
         </Stack>
         {hasAssignees && (
           <AvatarGroup max={3}>
-            {assignees.map(assignee => (
+            {assignees.map((assignee: any) => (
               <Avatar key={assignee.id} src={assignee.avatar || undefined} />
             ))}
           </AvatarGroup>

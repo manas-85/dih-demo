@@ -358,7 +358,7 @@ export function useWizardStream() {
     setIsStepComplete(true);
     setRenderedMsgs((prev) =>
       prev.map((msg) => ({
-        ...msg, isStreaming: false, isThinkingLive: false, statusLabel: null,
+        ...msg, isStreaming: false, isThinkingLive: false, statusLabel: null as any,
         toolCalls: msg.toolCalls?.map((tc) => ({ ...tc, isDone: true })),
       })),
     );

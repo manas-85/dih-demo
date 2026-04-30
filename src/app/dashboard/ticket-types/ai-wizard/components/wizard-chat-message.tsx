@@ -24,6 +24,7 @@ import {
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { RenderedMsg } from '../hooks/use-wizard-stream';
+import { SafeHtml } from '@/components/safe-html';
 
 // ---------------------------------------------------------------------------
 // StreamingCursor — identical to Orchestrator's assistant-bubble.tsx
@@ -594,8 +595,9 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme, onAct
                 lineHeight: 1.6,
                 '& b': { color: theme.palette.text.primary, fontWeight: 600 },
               }}
-              dangerouslySetInnerHTML={{ __html: msg.detail ?? '' }}
-            />
+            >
+              <SafeHtml html={msg.detail ?? ''} />
+            </Typography>
           </Box>
           {!msg.confirmed && msg.actions && msg.actions.length > 0 ? (
             <Box sx={{ px: 2, pb: 1.25, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -696,8 +698,9 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme, onAct
                 lineHeight: 1.6,
                 '& b': { color: theme.palette.text.primary, fontWeight: 600 },
               }}
-              dangerouslySetInnerHTML={{ __html: msg.detail ?? '' }}
-            />
+            >
+              <SafeHtml html={msg.detail ?? ''} />
+            </Typography>
           </Box>
         </Box>
       </Box>
@@ -748,8 +751,9 @@ const WizardChatMessage: React.FC<WizardChatMessageProps> = ({ msg, theme, onAct
                 lineHeight: 1.6,
                 '& b': { color: theme.palette.text.primary, fontWeight: 600 },
               }}
-              dangerouslySetInnerHTML={{ __html: msg.detail ?? '' }}
-            />
+            >
+              <SafeHtml html={msg.detail ?? ''} />
+            </Typography>
           </Box>
         </Box>
       </Box>

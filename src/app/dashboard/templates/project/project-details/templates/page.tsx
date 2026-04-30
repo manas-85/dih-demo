@@ -86,7 +86,7 @@ const projectsList = [
 //   serialId: string;
 //   hierarchy: string[];
 // }
-const getTreeDataPath: any['getTreeDataPath'] = (row) => row.hierarchy;
+const getTreeDataPath: any['getTreeDataPath'] = (row: any) => row.hierarchy;
 // Convert template data to grid rows
 // const convertToGridRows = (data: TemplateType[]): GridRow[] => {
 //   return data.map((item) => ({
@@ -894,7 +894,7 @@ const Page = () => {
             disableAggregation
             disableRowGrouping
             disableVirtualization
-            onRowSelectionModelChange={(newRowSelectionModel) => {
+            onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
                 newRowSelectionModel.length > 0
                   ? setRowSelectionModel(true)

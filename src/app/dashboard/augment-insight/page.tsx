@@ -11,6 +11,7 @@ import { SuggestedQuestions } from 'src/components/chat/SuggestedQuestions';
 import { getJwtToken, generateUUID } from 'src/lib/utils/api-helpers';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown } from '@fortawesome/pro-light-svg-icons';
+import { SafeHtml } from '@/components/safe-html';
 
 // Suggested questions for Insight mode
 const INSIGHT_QUESTIONS = [
@@ -297,7 +298,7 @@ const Page = () => {
                       maxWidth: '80%',
                     }}
                   >
-                    <div dangerouslySetInnerHTML={{ __html: msg.content }} />
+                    <SafeHtml html={msg.content} />
                   </Paper>
 
                   {/* Display visuals if available */}
@@ -318,7 +319,7 @@ const Page = () => {
               {/* Current streaming answer */}
               {currentAnswer && (
                 <Paper sx={{ p: 2, maxWidth: '80%' }}>
-                  <div dangerouslySetInnerHTML={{ __html: currentAnswer }} />
+                  <SafeHtml html={currentAnswer} />
                 </Paper>
               )}
 

@@ -213,7 +213,7 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword, h
       }
 
       showSnackbar('success', result?.message);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating password:', error);
       showSnackbar('error', error?.error?.error);
     } finally {

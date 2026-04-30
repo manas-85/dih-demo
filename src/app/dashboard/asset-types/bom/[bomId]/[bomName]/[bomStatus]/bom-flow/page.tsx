@@ -628,7 +628,7 @@ const Page = () => {
       setFilteredBomMaterials(materials);
       setShowPagination(materials.length >= 100);
       return materials;
-    } catch (error) {
+    } catch (error: any) {
       showSnackbar('error', error?.error?.message || 'Failed to get BOM materials');
       console.error('Error getting BOM materials:', error);
       return [];
@@ -1496,7 +1496,7 @@ const Page = () => {
             disableAggregation
             disableRowGrouping
             disableVirtualization
-            onRowSelectionModelChange={(newRowSelectionModel) => {
+            onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
                 newRowSelectionModel.length > 0
                   ? setRowSelectionModel(true)

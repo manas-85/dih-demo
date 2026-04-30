@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { tenantKey } from '@/lib/utils/query-keys';
 import { userApi } from '@/app/api/Users';
 import { UserGridResponseDTO, UserStatsWidgetDTO, UserGridDTO } from '@/types/user';
 import { FilterResponseDTO } from '@/types/fiter-shared';
@@ -26,7 +27,7 @@ export interface UserGridParams {
  * Provides consistent, hierarchical keys for cache management
  */
 export const userGridKeys = {
-  all: ['user-grid'] as const,
+  get all() { return [tenantKey(), 'user-grid'] as const; },
   list: (params: UserGridParams) => [...userGridKeys.all, 'list', params] as const,
   count: () => [...userGridKeys.all, 'count'] as const,
   filterOptions: () => [...userGridKeys.all, 'filter-options'] as const,

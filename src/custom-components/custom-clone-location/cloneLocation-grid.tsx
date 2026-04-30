@@ -274,7 +274,7 @@ export const CloneLocationGrid: React.FC<CloneLocationGridProps> = ({
               onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
               sx={dataGridStylesDrawerListView}
               pagination={showPaginationProject}
-              getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+              getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
               pageSizeOptions={[25, 50, 100]}
               checkboxSelection
               disableMultipleRowSelection

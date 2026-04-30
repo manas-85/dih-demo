@@ -11,6 +11,7 @@ import { authApi } from 'src/app/api/auth';
 import { useAuthActions } from 'src/lib/stores/auth-store';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAsterisk } from '@fortawesome/pro-light-svg-icons';
+import axios from 'axios';
 
 const Page = () => {
   const router = useRouter();
@@ -85,7 +86,9 @@ const Page = () => {
 
       await router.push(redirectUrl);
     } catch (err) {
-      const errorMessage = err.response?.data?.message || 'Invalid verification token. Please check your link and try again.';
+      const errorMessage = axios.isAxiosError(err)
+        ? err.response?.data?.message || 'Invalid verification token. Please check your link and try again.'
+        : 'Invalid verification token. Please check your link and try again.';
       setError(errorMessage);
       hasVerified.current = false; // Reset on error to allow retry
     } finally {

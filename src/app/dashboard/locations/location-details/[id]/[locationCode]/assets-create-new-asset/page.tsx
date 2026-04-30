@@ -719,7 +719,7 @@ const Page = () => {
     try {
       toast.success('Location Successfully Created');
       router.push(paths.dashboard.locations.index);
-    } catch (err) {
+    } catch (err: any) {
       toast.error('Something went wrong!');
       helpers.setStatus({ success: false });
       helpers.setErrors({ submit: err.message });

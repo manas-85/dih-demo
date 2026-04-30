@@ -194,7 +194,7 @@ class AuthApi {
     email: string;
     password: string;
     tenantId: string;
-    submit: null;
+    submit: string | null;
     recaptchaToken?: string;
   }) {
     return new Promise(async (resolve, reject) => {

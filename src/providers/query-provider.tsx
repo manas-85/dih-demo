@@ -1,37 +1,47 @@
 'use client';
 
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { useAuthStore } from '@/lib/stores/auth-store';
 
 interface QueryProviderProps {
   children: ReactNode;
 }
 
-export function QueryProvider({ children }: QueryProviderProps) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 60 * 1000, // 1 minute
-            gcTime: 5 * 60 * 1000, // 5 minutes
-            retry: 3,
-            refetchOnWindowFocus: false,
-            refetchOnMount: true,
-            refetchOnReconnect: true,
-          },
-          mutations: {
-            retry: 1,
-            onError: error => {
-              console.error('Mutation error:', error);
-              // You can add global error handling here
-              // e.g., toast notifications, logging, etc.
-            },
-          },
+function createQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 60 * 1000, // 1 minute
+        gcTime: 5 * 60 * 1000, // 5 minutes
+        retry: 3,
+        refetchOnWindowFocus: false,
+        refetchOnMount: true,
+        refetchOnReconnect: true,
+      },
+      mutations: {
+        retry: 1,
+        onError: error => {
+          console.error('Mutation error:', error);
         },
-      })
-  );
+      },
+    },
+  });
+}
+
+export function QueryProvider({ children }: QueryProviderProps) {
+  const tenantId = useAuthStore(state => state.user?.tenantId ?? '');
+  const [queryClient, setQueryClient] = useState(createQueryClient);
+  const prevTenantRef = useRef(tenantId);
+
+  useEffect(() => {
+    if (prevTenantRef.current !== tenantId && prevTenantRef.current !== '') {
+      queryClient.clear();
+      setQueryClient(createQueryClient());
+    }
+    prevTenantRef.current = tenantId;
+  }, [tenantId, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

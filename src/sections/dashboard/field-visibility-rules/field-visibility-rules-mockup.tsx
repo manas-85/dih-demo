@@ -1427,13 +1427,13 @@ export function FieldVisibilityRulesMockup() {
                   <StyledDataGrid
                     rows={visibleRows}
                     columns={columns}
-                    getRowId={row => row.id}
+                    getRowId={(row: any) => row.id}
                     checkboxSelection
                     disableRowSelectionOnClick
-                    isRowSelectable={params => params.row.rowType === 'field'}
+                    isRowSelectable={(params: any) => params.row.rowType === 'field'}
                     rowSelectionModel={rowSelectionModel}
                     onRowSelectionModelChange={setRowSelectionModel}
-                    getRowClassName={params =>
+                    getRowClassName={(params: any) =>
                       params.row.rowType === 'summary' ? 'super-app-theme--Inactive' : ''
                     }
                     slots={{
@@ -1470,7 +1470,7 @@ export function FieldVisibilityRulesMockup() {
                     }}
                     initialState={{ sorting: { sortModel: [] } }}
                     sx={{
-                      border: theme => `1px solid ${theme.palette.divider}`,
+                      border: (theme: any) => `1px solid ${theme.palette.divider}`,
                       borderRadius: '20px',
                       '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeaderTitle': {
                         fontSize: '0.75rem',
@@ -1498,7 +1498,7 @@ export function FieldVisibilityRulesMockup() {
                         maxHeight: '64px !important',
                         minHeight: '64px !important',
                         alignItems: 'center',
-                        transition: theme => theme.transitions.create('background-color', { duration: 180 }),
+                        transition: (theme: any) => theme.transitions.create('background-color', { duration: 180 }),
                       },
                       '& .MuiDataGrid-cell': {
                         display: 'flex',

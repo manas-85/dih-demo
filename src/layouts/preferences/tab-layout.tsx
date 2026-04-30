@@ -22,7 +22,7 @@ interface TabLayoutProps {
   children: ReactNode;
 }
 
-const tabs = [
+const tabs: any[] = [
   // All role-permission routes are commented out as they don't exist
   // { label: 'General', value: 'general', href: paths.dashboard.rolePermission.createRole.index }, // Route not implemented
   // {
