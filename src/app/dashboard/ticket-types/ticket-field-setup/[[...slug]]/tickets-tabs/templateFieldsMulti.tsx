@@ -3661,7 +3661,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                     </Card>
                   </Scrollbar>
                 )}
-                {activeTab === 'permission' && <TicketRulesSectionControl ticketTypeId={ticketTypeId} />}
+                {activeTab === 'permission' && <TicketRulesSectionControl ticketTypeId={ticketTypeId} selectedFormId={selectedFormConfiguration?.id} />}
                 {activeTab === 'conditions' && (
                   <Conditions
                     ref={conditionsRef}

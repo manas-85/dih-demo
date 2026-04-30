@@ -119,6 +119,11 @@ import {
 } from '@/lib/utils/grid-state-persistence-helpers';
 import { createAsyncSearchFilterOperators } from '@/lib/utils/async-filter-operators';
 
+// Elasticsearch is eventually consistent — after a mutation (create/update/delete),
+// the index may not reflect the change for a short window. This delay gives ES
+// enough time to index before we re-query the grid.
+const ES_REINDEX_DELAY = 1500;
+
 // Custom debounced callback hook
 const useDebouncedCallback = (callback: Function, delay: number) => {
   const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
@@ -223,6 +228,8 @@ const Page = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const abortControllerRef = useRef<AbortController | null>(null);
   const exportPollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const gridRefreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const initializeDataRef = useRef<(() => Promise<void>) | undefined>(undefined);
 
   const getDrawerOpenWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
@@ -558,22 +565,22 @@ const Page = () => {
       if (response) {
         showSnackbar('success', `Ticket${isPlural ? 's' : ''} deleted successfully.`);
 
+        // Capture IDs before clearing state
+        const deletedIds = new Set(ticketsToDelete.map(String));
+
         // Clear selection and close dialog
         setSelectedRows([]);
         setRowSelectionModel(false);
         setDeleteDialogOpen(false);
         setTicketsToDelete([]);
 
-        // Refetch the grid data with separated filter models
-        const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, apiTypeFilterSelection, getApiFieldName, getApiValue);
-        await fetchTicketsData({
-          page: currentPage,
-          pageSize: pageSize,
-          sortModel: getEffectiveSortModel(),
-          filterModel,
-          globalFilterModel,
-          globalSearch: searchQuery,
-        });
+        // Optimistic removal: update local state immediately so the UI
+        // reflects the deletion without waiting for ES to re-index.
+        setTicketsData(prev => prev.filter(t => !deletedIds.has(String(t.id))));
+        setTotalCount(prev => Math.max(0, prev - deletedIds.size));
+
+        // Reconcile with ES after it has had time to index the deletion
+        scheduleGridRefresh();
       } else {
         showSnackbar('error', `Failed to delete ticket${isPlural ? 's' : ''}`);
       }
@@ -1611,6 +1618,23 @@ const Page = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, pageSize, searchQuery, sortModel, isStateLoaded, selectedTicketTypeIdsKey]); // Include selectedTicketTypeIdsKey to re-fetch when type filter changes
 
+  // Keep ref in sync so scheduled callbacks always call the latest version
+  useEffect(() => {
+    initializeDataRef.current = initializeData;
+  }, [initializeData]);
+
+  // Schedules a grid re-fetch after a delay to account for ES eventual consistency.
+  // Uses the ref so the timeout always invokes the latest initializeData (no stale closures).
+  const scheduleGridRefresh = useCallback((delayMs: number = ES_REINDEX_DELAY) => {
+    if (gridRefreshTimeoutRef.current) {
+      clearTimeout(gridRefreshTimeoutRef.current);
+    }
+    gridRefreshTimeoutRef.current = setTimeout(() => {
+      gridRefreshTimeoutRef.current = null;
+      initializeDataRef.current?.();
+    }, delayMs);
+  }, []);
+
   // Fetch tickets data when page, pageSize, sortModel, or filterModel changes
   // Only fetch data after persistent state is loaded
   useEffect(() => {
@@ -1631,6 +1655,9 @@ const Page = () => {
     return () => {
       if (exportPollTimeoutRef.current) {
         clearTimeout(exportPollTimeoutRef.current);
+      }
+      if (gridRefreshTimeoutRef.current) {
+        clearTimeout(gridRefreshTimeoutRef.current);
       }
     };
   }, []);
@@ -2212,16 +2239,8 @@ const Page = () => {
           onCloseByMistake={createDrawerCloseByMistake}
           onSuccess={() => {
             setCreateDrawer(false);
-            // Refresh the tickets data with separated filter models
-            const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, apiTypeFilterSelection, getApiFieldName, getApiValue);
-            fetchTicketsData({
-              page: paginationModel.page + 1,
-              pageSize: paginationModel.pageSize,
-              sortModel: getEffectiveSortModel(),
-              filterModel,
-              globalFilterModel,
-              globalSearch: searchQuery,
-            });
+            // Delay the re-fetch so ES has time to index the new ticket
+            scheduleGridRefresh();
           }}
           showSnackbar={showSnackbar}
           onResetFormRef={resetFn => {
@@ -2462,17 +2481,8 @@ const Page = () => {
             setEditingTicketNumber(null);
           }}
           onSuccess={() => {
-            // Refresh tickets data after successful update with separated filter models
-            const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, apiTypeFilterSelection, getApiFieldName, getApiValue);
-            const request = {
-              page: currentPage,
-              pageSize: pageSize,
-              filterModel,
-              globalFilterModel,
-              sortModel: getEffectiveSortModel(),
-              globalSearch: searchQuery,
-            };
-            fetchTicketsData(request);
+            // Delay the re-fetch so ES has time to index the update
+            scheduleGridRefresh();
           }}
           ticketId={editingTicketId}
           ticketNumber={editingTicketNumber || undefined}
