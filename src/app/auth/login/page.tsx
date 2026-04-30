@@ -45,7 +45,16 @@ import { storageApi } from '@/app/api/storage';
 import CountdownTimer from 'src/components/countdown-timer';
 import { RecaptchaEnterprise, type RecaptchaEnterpriseRef } from 'src/components/recaptcha-enterprise';
 
-const initialValues = {
+type LoginFormValues = {
+  rememberMe: boolean;
+  email: string;
+  password: string;
+  tenantId: string;
+  recaptchaToken: string;
+  submit: string | null;
+};
+
+const initialValues: LoginFormValues = {
   rememberMe: true,
   email: '',
   password: '',
@@ -127,7 +136,7 @@ const Page = () => {
   const recaptchaEnabled = recaptchaEnvEnabled;
   const recaptchaRef = useRef<RecaptchaEnterpriseRef>(null);
 
-  const formik = useFormik({
+  const formik = useFormik<LoginFormValues>({
     initialValues,
     onSubmit: async (values, helpers) => {
       setButtonLoading(true);
