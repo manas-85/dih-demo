@@ -1,7 +1,9 @@
 import type { TypographyOptions } from '@mui/material/styles/createTypography';
-import { boolean } from 'yup';
 
 export const createTypography = (fontSize: string): TypographyOptions => {
+  const interFontFamily =
+    'var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"';
+
   // Initialize base font sizes
   const baseFontSizeBody1 = 1; // Standard font size for body1
   const baseFontSizeBody2 = 1; // Standard font size for body2
@@ -18,8 +20,7 @@ export const createTypography = (fontSize: string): TypographyOptions => {
     fontSizeAdjustment = 0.125; // Increase font size for Large
   }
   return {
-    fontFamily:
-      '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
+    fontFamily: interFontFamily,
     body1: {
       fontSize: `${baseFontSizeBody1 + fontSizeAdjustment}rem`,
       fontWeight: 400,
@@ -57,48 +58,42 @@ export const createTypography = (fontSize: string): TypographyOptions => {
     },
     h1: {
       /* fontFamily: "'Plus Jakarta Sans', sans-serif", */
-      fontFamily:
-        '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
+      fontFamily: interFontFamily,
       fontWeight: 700,
       fontSize: '3.5rem',
       lineHeight: 1.2,
     },
     h2: {
       /* fontFamily: "'Plus Jakarta Sans', sans-serif", */
-      fontFamily:
-        '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
+      fontFamily: interFontFamily,
       fontWeight: 500,
       fontSize: '3rem',
       lineHeight: 1.2,
     },
     h3: {
       /* fontFamily: "'Plus Jakarta Sans', sans-serif", */
-      fontFamily:
-        '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
+      fontFamily: interFontFamily,
       fontWeight: 700,
       fontSize: '2.25rem',
       lineHeight: 1.2,
     },
     h4: {
       /* fontFamily: "'Plus Jakarta Sans', sans-serif", */
-      fontFamily:
-        '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
+      fontFamily: interFontFamily,
       fontWeight: 700,
       fontSize: '2rem',
       lineHeight: 1.2,
     },
     h5: {
       /* fontFamily: "'Plus Jakarta Sans', sans-serif", */
-      fontFamily:
-        '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
+      fontFamily: interFontFamily,
       fontWeight: 700,
       fontSize: '1.5rem',
       lineHeight: 1.2,
     },
     h6: {
       /* fontFamily: "'Plus Jakarta Sans', sans-serif", */
-      fontFamily:
-        '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
+      fontFamily: interFontFamily,
       fontWeight: 500,
       fontSize: '1rem',
       lineHeight: 1.2,
