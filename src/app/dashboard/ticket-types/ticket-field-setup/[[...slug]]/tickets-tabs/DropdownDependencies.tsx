@@ -313,11 +313,14 @@ export const DropdownDependencies = ({ ticketTypeId, selectedFormId }: DropdownD
       return;
     }
 
-    // Transform mappings from local format to API format
-    const apiMappings = activeRow.mappings.map((m) => ({
-      parentValue: m.parentValueId,
-      allowedOptions: m.childValueIds,
-    }));
+    // Transform mappings from local format to API format, filtering out stale option IDs
+    const validChildIds = new Set(dependentValues.map((v) => v.id));
+    const apiMappings = activeRow.mappings
+      .map((m) => ({
+        parentValue: m.parentValueId,
+        allowedOptions: validChildIds.size > 0 ? m.childValueIds.filter((id) => validChildIds.has(id)) : m.childValueIds,
+      }))
+      .filter((m) => m.allowedOptions.length > 0);
 
     try {
       if (activeRow.isNew) {
