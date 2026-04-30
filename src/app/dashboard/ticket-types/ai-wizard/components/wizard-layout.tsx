@@ -177,7 +177,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
   }, []);
 
   const handleClearFailed = useCallback(() => {
-    setPlanHistory((prev) => prev.filter((item) => item.status !== 'failed'));
+    setPlanHistory((prev) => prev.filter((t) => t.status !== 'failed'));
   }, []);
 
   // Auto-open the panel when the first deviated step arrives
@@ -205,11 +205,6 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     if (firstActive >= 0) return firstActive;
     return totalSteps - 1;
   }, [planHistory, totalSteps]);
-
-  const hasFailedItems = useMemo(
-    () => planHistory.some((item) => item.status === 'failed'),
-    [planHistory],
-  );
 
   /** Incrementing key forces OrchestratorChat to remount and reset all internal state. */
   const [chatResetKey, bumpChatResetKey] = useReducer((c: number) => c + 1, 0);
@@ -251,7 +246,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       hideContextPanelTodos
       contextPanelConfirmLabel="Execute"
       contextPanelCancelLabel="Cancel"
-      onClearFailed={hasFailedItems ? handleClearFailed : undefined}
+      onClearFailed={handleClearFailed}
       contextPanelExtra={
         planHistory.length === 0 && !showFullStepper ? (
           <Box sx={{ py: 1 }}>

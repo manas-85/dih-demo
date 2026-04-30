@@ -60,6 +60,8 @@ export interface OrchestratorContextPanelProps {
   executionMode?: import('../types/orchestrator').ExecutionMode;
   /** Callback to clear all failed steps. Button shown when provided. */
   onClearFailed?: () => void;
+  /** Whether a clear-failed request is in flight — disables the button. */
+  isClearingFailed?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -250,6 +252,7 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
   hideTodoSection = false,
   executionMode,
   onClearFailed,
+  isClearingFailed,
 }) => {
   const isDark = theme.palette.mode === 'dark';
   const accentPalette =
@@ -517,8 +520,12 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
               size="small"
               variant="outlined"
               disableElevation
+              disabled={isClearingFailed}
               onClick={onClearFailed}
-              startIcon={<FontAwesomeIcon icon={faXmark} style={{ fontSize: 12 }} />}
+              startIcon={isClearingFailed
+                ? <CircularProgress size={12} />
+                : <FontAwesomeIcon icon={faXmark} style={{ fontSize: 12 }} />
+              }
               sx={{
                 fontSize: 12,
                 fontWeight: 600,

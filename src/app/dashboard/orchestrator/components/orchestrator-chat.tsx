@@ -272,6 +272,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     declineAction,
     confirmPlan,
     cancelPlan,
+    clearFailedSteps,
+    isClearingFailed,
     selectDisambiguation,
     resetConversation,
     loadChat,
@@ -299,6 +301,17 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   useEffect(() => {
     onExecutionModeChange?.(executionMode);
   }, [executionMode, onExecutionModeChange]);
+
+  // ---- Clear failed steps — combines API call with parent callback --------
+  const hasFailed = useMemo(
+    () => executionMode === 'orchestrate' && todos.some((t) => t.status === 'failed'),
+    [executionMode, todos],
+  );
+
+  const handleClearFailed = useCallback(() => {
+    clearFailedSteps();
+    onClearFailed?.();
+  }, [clearFailedSteps, onClearFailed]);
 
   // ---- Esc-to-cancel ------------------------------------------------------
   // While the chat is streaming, pressing Escape calls `stopStreaming` —
@@ -775,7 +788,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           extraContentTitle={contextPanelExtraTitle}
           hideTodoSection={hideContextPanelTodos}
           executionMode={executionMode}
-          onClearFailed={onClearFailed}
+          onClearFailed={hasFailed ? handleClearFailed : undefined}
+          isClearingFailed={isClearingFailed}
         />
       )}
 

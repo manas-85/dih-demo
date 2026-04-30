@@ -22,6 +22,7 @@ export interface StreamChatParams {
   executionMode?: ExecutionMode;
   confirmPlan?: boolean;
   cancelPlan?: boolean;
+  removeFailedSteps?: boolean;
 }
 
 // ---- Chat History types -----------------------------------------------------
@@ -108,6 +109,7 @@ class OrchestratorApi {
       executionMode,
       confirmPlan,
       cancelPlan,
+      removeFailedSteps,
     } = params;
 
     const headers: Record<string, string> = {
@@ -145,6 +147,7 @@ class OrchestratorApi {
           execution_mode: executionMode ?? 'copilot',
           confirm_plan: confirmPlan ?? false,
           cancel_plan: cancelPlan ?? false,
+          ...(removeFailedSteps ? { remove_failed_steps: true } : {}),
         }),
         signal: connectController.signal,
         openWhenHidden: true,

@@ -109,7 +109,7 @@ export interface TableColumn {
 export interface TableEventData {
   title: string;
   columns: TableColumn[];
-  rows: Record<string, string | number>[];
+  rows: Record<string, string | number | boolean | null | undefined>[];
   /** Total count when showing a partial list — enables "Show all" button. */
   totalCount?: number;
 }
