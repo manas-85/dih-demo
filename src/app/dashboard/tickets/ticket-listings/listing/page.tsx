@@ -19,8 +19,7 @@ import SvgIcon from '@mui/material/SvgIcon';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
-import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { apiClient } from 'src/lib/api/client';
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -29,16 +28,12 @@ import {
   GridColDef,
   useGridApiRef,
   GridRowSelectionModel,
-  GridDensity,
   GridFilterModel,
-  GridSortModel,
-  GridLogicOperator,
   GRID_CHECKBOX_SELECTION_COL_DEF,
   GridPaginationModel,
 } from '@mui/x-data-grid';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Grid from '@mui/material/Unstable_Grid2';
 import LinearProgress from '@mui/material/LinearProgress';
 import {
   faCircleInfo,
@@ -52,40 +47,32 @@ import {
   faFileCircleQuestion,
   faCircleCheck,
   faTriangleExclamation,
-  faListCheck,
-  faClock,
   faDownload,
   faArrowsRotate,
 } from '@fortawesome/pro-light-svg-icons';
 
 import { SeverityPill } from 'src/components/severity-pill';
 import { paths } from 'src/paths';
-import { RouterLink } from 'src/components/router-link';
 import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import {
   CustomNoResultOverlay,
   CustomNoRowsOverlay,
   StyledDataGrid,
   convertHexToRGBA,
-  formatCustomCompleteDate,
-  formatCustomTime,
   stringAvatar,
 } from 'src/custom-components/reusable-functions/functions';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { ticketRows, defaultTicketRows } from 'src/app/dashboard/tickets/table-data/ticket-table';
+import { ticketRows } from 'src/app/dashboard/tickets/table-data/ticket-table';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { useLoadingDelay, useDateTimeFormats, useFilterPanel } from '@/custom-hooks';
+import { useLoadingDelay } from '@/custom-hooks';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import NextLink from 'next/link';
 import { Scrollbar } from 'src/components/scrollbar';
-import { faFlag, faFlagPennant } from '@fortawesome/pro-solid-svg-icons';
+import { faFlagPennant } from '@fortawesome/pro-solid-svg-icons';
 
-import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
-import { useMemo } from 'react';
-import LoadingButton from '@mui/lab/LoadingButton';
 import { BulkCreationDrawer } from './tickets-bulk-creation/customBulkCreation';
 import { SelectMultipleLocationDrawer } from 'src/app/dashboard/tickets/tickets-select-multi-location-drawer/selectMultiLocationsDrawer';
 import { TaskRow } from './tickets-bulk-creation/customBulkCreation';
@@ -93,11 +80,9 @@ import { TicketCreationDrawer } from './create-ticket/components/TicketCreationD
 import { TicketEditDrawer } from './edit-ticket/components/TicketEditDrawer';
 import { ticketsApi } from 'src/app/api/tickets';
 import { GetGridFilterOptionsResponse } from '@/types/tickets';
-import { ticketTypesApi, ticketTypesApi as ticketTypesAPIInstance } from 'src/app/api/ticket-types';
+import { ticketTypesApi as ticketTypesAPIInstance } from 'src/app/api/ticket-types';
 import { TicketTypeDto } from '@/types/ticket-types';
-import { FilterModel } from '@/types/mui-grid-types';
 import dayjs from 'dayjs';
-import { useAuth } from 'src/lib/stores/auth-store';
 import { formatExportTimestamp } from 'src/custom-components/reusable-functions/functions';
 import { downloadFileFromBase64, downloadFileFromBlob, createDownloadProgressTracker, createPreparingProgressTracker } from '@/lib/utils/helpers';
 import { DataGridId } from '@/types/dataGridState';
@@ -107,7 +92,6 @@ import {
   getGridFieldName as getGridFieldNameUtil,
   getApiValue as getApiValueUtil,
   getFilterOptions as getFilterOptionsUtil,
-  convertGridFilterToApiFilter as convertGridFilterToApiFilterUtil,
   createSeparatedFilterModels,
   createFilterChangeHandler,
   extractTypeFilterIds,
@@ -174,25 +158,18 @@ const Page = () => {
   const { setComponent } = useUI<UiContextType>();
   const router = useRouter();
   const { showSnackbar } = useUI();
-  const { user } = useAuth();
   const theme = useTheme();
   const apiRef = useGridApiRef();
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
-  const macSizeDown = useMediaQuery(theme.breakpoints.down(1601));
-  const mobileSize = useMediaQuery(theme.breakpoints.down(431));
-  const chartResponsive = useMediaQuery(theme.breakpoints.down(1740));
   const [isFeatureEnabled] = useState(() => localStorage.getItem('openDrawer') === 'true');
   const loading = useLoadingDelay(1000);
   const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
-  const [isDialogOpen, setDialogOpen] = useState(false);
   const [isBulkSuccessDialogOpen, setBulkSuccessDialogOpen] = useState(false);
   const [isBulkDiscardDialogOpen, setBulkDiscardDialogOpen] = useState(false);
-  const [isUnarchiveOpen, setUnarchiveOpen] = useState(false);
   const [isUnarchiveSingleOpen, setUnarchiveSingleOpen] = useState(false);
-  const [isArchiveSingleOpen, setArchiveSingleOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [ticketsToDelete, setTicketsToDelete] = useState<string[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -200,7 +177,6 @@ const Page = () => {
   const [isMenuButtonText, setMenuButtonText] = useState<string>('All');
   const openProjectBtn = Boolean(anchorProjectBtn);
   const [bulkFormReset, setBulkFormReset] = useState<boolean>(false);
-  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
 
   // Density is now managed by usePersistentDataGridState hook
 
@@ -210,10 +186,6 @@ const Page = () => {
   const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
   const [exportAnchorEl, setExportAnchorEl] = useState<null | HTMLElement>(null);
   const openExportMenu = Boolean(exportAnchorEl);
-  const showPagination = ticketRows.length >= 100; // Determine if pagination should be shown
-
-  const [isDescriptionValue, setDescriptionValue] = useState<string>('');
-  const [isMaxLength, setMaxLength] = useState<number>(500);
 
   const [editDrawerOpen, setEditDrawerOpen] = useState<boolean>(false);
   const [editingTicketId, setEditingTicketId] = useState<string | null>(null);
@@ -221,7 +193,6 @@ const Page = () => {
   const [isSuccessDialogOpen, setSuccessDialogOpen] = useState<boolean>(false);
   const [isCancelDialogOpen, setCancelDialogOpen] = useState<boolean>(false);
 
-  const [buttonLoading, setButtonLoading] = React.useState(false);
   const [gridFilterOptions, setGridFilterOptions] = useState<GetGridFilterOptionsResponse | null>(null);
   const [ticketTypes, setTicketTypes] = useState<TicketTypeDto[]>(null);
   const [isLoadingTicketTypes, setIsLoadingTicketTypes] = useState<boolean>(true);
@@ -239,7 +210,6 @@ const Page = () => {
   const abortControllerRef = useRef<AbortController | null>(null);
   const exportPollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const gridRefreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const loadingButtonTimerRef = useRef<NodeJS.Timeout | null>(null);
   const initializeDataRef = useRef<(() => Promise<void>) | undefined>(undefined);
 
   const getDrawerOpenWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
@@ -418,14 +388,6 @@ const Page = () => {
     [gridFilterOptions]
   );
 
-  // Convert MUI Grid filter to API filter format
-  const convertGridFilterToApiFilter = useCallback(
-    (gridFilter: GridFilterModel): FilterModel => {
-      return convertGridFilterToApiFilterUtil(gridFilter, getApiFieldName, getApiValue);
-    },
-    [getApiFieldName, getApiValue]
-  );
-
   // Always prefer latest sort from grid API, then persisted state, then default.
   const getEffectiveSortModel = useCallback(() => {
     const gridSortModel = apiRef.current?.getSortModel?.() || [];
@@ -482,7 +444,7 @@ const Page = () => {
     } catch (error: any) {
       // Don't show error or update loading state if request was cancelled
       if (error?.isCancelled || error?.status === 0 || error?.message === 'Request was cancelled') {
-        console.log('Request cancelled - newer request initiated');
+        // Request cancelled — newer request initiated
         return;
       }
 
@@ -531,10 +493,7 @@ const Page = () => {
   }, [isMenuButtonText]);
 
   const handleDialogClose = () => {
-    setDialogOpen(false);
-    setUnarchiveOpen(false);
     setUnarchiveSingleOpen(false);
-    setArchiveSingleOpen(false);
     setDeleteDialogOpen(false);
   };
 
@@ -684,8 +643,7 @@ const Page = () => {
 
         if (exportResponse.jobId) {
           // Handle async export with job polling
-          const response = await pollExportJobStatus(exportResponse.jobId, fileName);
-          console.log('🔄 Export response:', response);
+          await pollExportJobStatus(exportResponse.jobId, fileName);
         } else {
           // Handle sync export (direct file download)
           if (exportResponse.fileContents) {
@@ -1309,104 +1267,24 @@ const Page = () => {
     setCancelDialogOpen(true);
   }, []);
 
-  // Create Drawer Items Start
-
-  const [locationsOptions, setLocationsOptions] = useState<string[]>([]);
-  const [locationsLoading, setLocationsLoading] = useState<boolean>(false);
-
-  const [assigneesOptions, setAssigneesOptions] = useState<{ id: string; name: string }[]>([]);
-  const [assigneesLoading, setAssigneesLoading] = useState<boolean>(false);
-
-
-  const [selectedTicketType, setSelectedTicketType] = useState<string[]>([]);
-  const [selectedTicketForm, setSelectedTicketForm] = useState<string[]>([]);
   const [selectedTravelFrom, setSelectedTravelFrom] = useState<string[]>([]);
-  const [isStartDate, setStartDate] = useState<any>(null);
-  const [isEndDate, setEndDate] = useState<any>(null);
   const [selectedTravelTo, setSelectedTravelTo] = useState<string[]>([]);
-  const [selectedVehicle, setSelectedVehicle] = useState<string[]>([]);
-  const [selectedDriver, setSelectedDriver] = useState<string[]>([]);
   const [singleLocationSelected, setSingleLocationSelected] = useState(false);
   const [locationInputValue, setLocationInputValue] = useState('');
-  const [assigneeCount, setAssigneeCount] = useState<any | null>([]);
-  const [employeeCount, setEmployeeCount] = useState<any | null>([]);
-  const [files, setFiles] = useState<File[]>([]);
-
+  const [assigneeCount, setAssigneeCount] = useState<unknown[]>([]);
+  const [employeeCount, setEmployeeCount] = useState<unknown[]>([]);
   const [priority, setPriority] = useState('');
-  const [priorities, setPriorities] = useState<string[]>([]);
-  const [prioritiesLoading, setPrioritiesLoading] = useState<boolean>(false);
-
-  const handlePriority = (event: React.MouseEvent<HTMLElement>, newPriority: string) => {
-    setPriority(newPriority);
-  };
-
-  const [ticketTypesApi, setTicketTypesApi] = useState<string[]>([]);
-  const [ticketTypesLoading, setTicketTypesLoading] = useState<boolean>(false);
-  const [workflowOptions, setWorkflowOptions] = useState<string[]>([]);
-  const [workflowLoading, setWorkflowLoading] = useState<boolean>(false);
-  const [ticketTypeConfiguration, setTicketTypeConfiguration] = useState<any>(null);
-  const [configurationLoading, setConfigurationLoading] = useState<boolean>(false);
-
-  // Function to generate avatar initials
-  const generateAvatarInitials = (name: any): string => {
-    if (Array.isArray(name)) {
-      // Handle array of names
-      return name
-        .map((item: any) => {
-          if (Array.isArray(item)) {
-            // Handle nested arrays
-            return generateAvatarInitials(item); // Recursively call generateAvatarInitials
-          } else if (typeof item === 'string') {
-            const nameParts = item.split(' ');
-            return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
-          }
-          return '';
-        })
-        .join('');
-    } else if (typeof name === 'string') {
-      // Handle single string name
-      const nameParts = name?.split(' ');
-      return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
-    } else {
-      return '';
-    }
-  };
-
-  const renderOption = ({ key, ...props }: any, option: any) => (
-    <li key={key} {...props}>
-      <Stack direction='row' alignItems='center' spacing={1}>
-        <Avatar
-          sx={{
-            width: 24,
-            height: 24,
-            backgroundColor: avatarColorMap.get(option.id) || theme.palette.background.paper,
-          }}
-        >
-          {generateAvatarInitials(option.name)}
-        </Avatar>
-        <Typography variant='body2'>{option.name}</Typography>
-      </Stack>
-    </li>
-  );
-
 
   const resetTheForm = () => {
-    // Reset local page state
     setPriority('');
     setAssigneeCount([]);
     setEmployeeCount([]);
     setLocationInputValue('');
-    setSelectedTicketForm(['']);
-    setSelectedTicketType(['']);
     setSingleLocationSelected(false);
     setSelectedLocations(false);
-    setLocationInputValue('');
     setSelectedLocationRows([]);
     clearSelectionClose();
     setBulkFormReset(true);
-    setSelectedVehicle([]);
-    setStartDate(null);
-    setEndDate(null);
     setSelectedTravelFrom([]);
     setSelectedTravelTo([]);
     handleStepperUpdate('', '');
@@ -1416,18 +1294,6 @@ const Page = () => {
     if (resetTicketCreationFormRef.current) {
       resetTicketCreationFormRef.current();
     }
-  };
-
-  const loadingButtonTimer = () => {
-    setButtonLoading(true);
-    if (loadingButtonTimerRef.current) {
-      clearTimeout(loadingButtonTimerRef.current);
-    }
-    loadingButtonTimerRef.current = setTimeout(() => {
-      loadingButtonTimerRef.current = null;
-      setButtonLoading(false);
-      resetTheForm();
-    }, 2000);
   };
 
   // Create Drawer Items End
@@ -1474,16 +1340,10 @@ const Page = () => {
   const [isTrimmedType, setTrimmedType] = useState('');
 
   const handleStepperUpdate = (type: string, workflow: string) => {
-    console.log('Type:', type);
-    console.log('Workflow:', workflow);
-
-    // Trim strings to avoid issues with extra spaces
     const trimmedType = type.trim();
     const trimmedWorkflow = workflow.trim();
 
-    // Add 'Select Location(s)' step only when Asset and Asset Decommissioning are selected
     if (trimmedType === 'Assets' && trimmedWorkflow === 'Asset Decommissioning') {
-      console.log('Helloo Stepper');
       setSteps1(['Select Method', 'Select Workflow', 'Select Location(s)', 'Create Bulk Tickets']);
     } else if (trimmedType === 'Bulk Upload' && trimmedWorkflow === 'CSV') {
       setSteps1(['Select Method', 'Create Template', 'Validate Data']);
@@ -1549,9 +1409,7 @@ const Page = () => {
 
     // Set the new active step and reset bulkFormReset
     setActiveStep(newActiveStep);
-    setBulkFormReset(false); // Ensure you reset bulkFormReset after setting the active step
-
-    console.log('bulkFormReset', bulkFormReset);
+    setBulkFormReset(false);
   };
 
   const [openBulkCreationDrawer, setOpenBulkCreationDrawer] = React.useState(false);
@@ -1665,9 +1523,6 @@ const Page = () => {
       }
       if (gridRefreshTimeoutRef.current) {
         clearTimeout(gridRefreshTimeoutRef.current);
-      }
-      if (loadingButtonTimerRef.current) {
-        clearTimeout(loadingButtonTimerRef.current);
       }
     };
   }, []);
@@ -1875,12 +1730,8 @@ const Page = () => {
         },
         showEllipsisMenuButton: false,
         showEllipsisButton: false,
-        onCustomButtonClick: () => {
-          setDialogOpen(true);
-        },
-        onCustomButtonClick1: () => {
-          setUnarchiveOpen(true);
-        },
+        onCustomButtonClick: () => {},
+        onCustomButtonClick1: () => {},
         menuItems: [
           {
             text: 'Delete',
@@ -2152,10 +2003,6 @@ const Page = () => {
         <MenuItem
           onClick={() => {
             if (selectedRowId) {
-              console.log('🔍 Edit clicked - selectedRowId:', selectedRowId);
-              console.log('📊 Current ticketsData:', ticketsData);
-
-              // Find the ticket in ticketsData
               const selectedTicket = ticketsData.find(
                 (ticket: any) =>
                   String(ticket.id) === selectedRowId ||
@@ -2164,29 +2011,17 @@ const Page = () => {
                   String(ticket.ticketId) === selectedRowId
               );
 
-              console.log('🎫 Found ticket:', selectedTicket);
-
               if (selectedTicket) {
-                // Get the database ID (could be id, ulid, or guid)
                 const ticketDbId = selectedTicket.id || selectedTicket.ulid || selectedTicket.guid || selectedRowId;
-                // Get the display ticket number (could be ticketId, ticketNumber, number, etc.)
                 const ticketNumber = selectedTicket.ticketId || selectedTicket.ticketNumber || selectedTicket.number || ticketDbId;
-
-                console.log('💾 Setting edit drawer with ID:', ticketDbId, 'Number:', ticketNumber);
-
-                // Set state and open drawer
                 setEditingTicketId(String(ticketDbId));
                 setEditingTicketNumber(String(ticketNumber));
                 setEditDrawerOpen(true);
               } else {
-                console.warn('⚠️ Ticket not found in ticketsData, using selectedRowId as fallback');
-                // Fallback: use selectedRowId directly
                 setEditingTicketId(selectedRowId);
                 setEditingTicketNumber(selectedRowId);
                 setEditDrawerOpen(true);
               }
-            } else {
-              console.error('❌ No selectedRowId available');
             }
             handleClose();
           }}
@@ -2288,11 +2123,9 @@ const Page = () => {
         Button1={() => {
           resetTheForm();
           showSnackbar('success', 'The ticket has been created successfully.');
-          setDialogOpen(false);
           localStorage.setItem('createTicket', 'false');
         }}
         Button2={() => {
-          setDialogOpen(false);
           handleSuccessDialogClose();
           setCreateDrawer(false);
           resetTheForm();
@@ -2441,7 +2274,6 @@ const Page = () => {
         Button1={() => {
           setActiveStep(0);
           showSnackbar('success', 'Batch created successfully');
-          setDialogOpen(false);
           resetTheForm();
         }}
         Button2={() => {
