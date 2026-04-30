@@ -119,6 +119,16 @@ import {
 } from '@/lib/utils/grid-state-persistence-helpers';
 import { createAsyncSearchFilterOperators } from '@/lib/utils/async-filter-operators';
 
+function parseJsonSafe<T>(value: unknown, fallback: T): T {
+  if (value == null || value === '') return fallback;
+  try {
+    const parsed = JSON.parse(String(value));
+    return parsed as T;
+  } catch {
+    return fallback;
+  }
+}
+
 // Elasticsearch is eventually consistent — after a mutation (create/update/delete),
 // the index may not reflect the change for a short window. This delay gives ES
 // enough time to index before we re-query the grid.
@@ -229,6 +239,7 @@ const Page = () => {
   const abortControllerRef = useRef<AbortController | null>(null);
   const exportPollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const gridRefreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const loadingButtonTimerRef = useRef<NodeJS.Timeout | null>(null);
   const initializeDataRef = useRef<(() => Promise<void>) | undefined>(undefined);
 
   const getDrawerOpenWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
@@ -945,8 +956,7 @@ const Page = () => {
         },
 
         renderCell: (params: any) => {
-          const parsed = JSON.parse(params?.value);
-          const items = Array.isArray(parsed) ? parsed : [];
+          const items = parseJsonSafe<Array<{ label?: string; value?: string }>>(params?.value, []);
           if (loading) {
             return <Skeleton animation='wave' variant='rounded' width={150} />;
           }
@@ -1110,14 +1120,7 @@ const Page = () => {
         filterOperators: getFilterOperators('assignees'),
         display: 'flex',
         renderCell: (params: any) => {
-          const items = (() => {
-            try {
-              const parsed = JSON.parse(params?.value);
-              return Array.isArray(parsed) ? parsed : [];
-            } catch {
-              return Array.isArray(params?.value) ? params.value : [];
-            }
-          })();
+          const items = parseJsonSafe<unknown[]>(params?.value, Array.isArray(params?.value) ? params.value : []);
           if (loading) {
             return <Skeleton animation='wave' variant='rounded' width={130} />;
           }
@@ -1417,7 +1420,11 @@ const Page = () => {
 
   const loadingButtonTimer = () => {
     setButtonLoading(true);
-    setTimeout(() => {
+    if (loadingButtonTimerRef.current) {
+      clearTimeout(loadingButtonTimerRef.current);
+    }
+    loadingButtonTimerRef.current = setTimeout(() => {
+      loadingButtonTimerRef.current = null;
       setButtonLoading(false);
       resetTheForm();
     }, 2000);
@@ -1658,6 +1665,9 @@ const Page = () => {
       }
       if (gridRefreshTimeoutRef.current) {
         clearTimeout(gridRefreshTimeoutRef.current);
+      }
+      if (loadingButtonTimerRef.current) {
+        clearTimeout(loadingButtonTimerRef.current);
       }
     };
   }, []);
