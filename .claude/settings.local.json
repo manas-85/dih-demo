@@ -32,7 +32,8 @@
       "mcp__claude_ai_Linear__list_teams",
       "mcp__claude_ai_Linear__save_issue",
       "mcp__claude_ai_Linear__get_issue",
-      "Bash(awk -F'[:\\(]' '{print $1}')"
+      "Bash(awk -F'[:\\(]' '{print $1}')",
+      "Bash(echo \"EXIT CODE: $?\")"
     ],
     "deny": [],
     "ask": []
