@@ -45,12 +45,12 @@ export const useAppStore = create<AppStore>()(
         // Initial state
         theme: 'light',
         sidebarCollapsed: false,
-        tenant: null,
+        tenant: null as TenantInfo | null,
         isOnline: true,
         notifications: [],
 
         // Actions
-        setTheme: theme => {
+        setTheme: (theme: 'light' | 'dark') => {
           set({ theme }, false, 'setTheme');
           // Update document class for CSS theming
           if (typeof document !== 'undefined') {
@@ -68,19 +68,19 @@ export const useAppStore = create<AppStore>()(
           );
         },
 
-        setSidebarCollapsed: collapsed => {
+        setSidebarCollapsed: (collapsed: boolean) => {
           set({ sidebarCollapsed: collapsed }, false, 'setSidebarCollapsed');
         },
 
-        setTenant: tenant => {
+        setTenant: (tenant: TenantInfo | null) => {
           set({ tenant }, false, 'setTenant');
         },
 
-        setOnlineStatus: isOnline => {
+        setOnlineStatus: (isOnline: boolean) => {
           set({ isOnline }, false, 'setOnlineStatus');
         },
 
-        addNotification: notification => {
+        addNotification: (notification: Omit<AppNotification, 'id'>) => {
           const id = crypto.randomUUID();
           const newNotification: AppNotification = {
             ...notification,
@@ -98,7 +98,7 @@ export const useAppStore = create<AppStore>()(
           );
         },
 
-        removeNotification: id => {
+        removeNotification: (id: string) => {
           set(
             state => ({
               notifications: state.notifications.filter(n => n.id !== id),
