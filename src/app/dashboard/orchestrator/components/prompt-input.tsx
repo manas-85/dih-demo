@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import {
   Box,
   IconButton,
@@ -20,6 +20,11 @@ import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { ExecutionMode } from '../types/orchestrator';
 
+export interface PromptInputHandle {
+  setValue: (text: string) => void;
+  focus: () => void;
+}
+
 interface PromptInputProps {
   onSubmit: (text: string) => void;
   onStop: () => void;
@@ -34,7 +39,7 @@ interface PromptInputProps {
   executionModeLocked?: boolean;
 }
 
-const PromptInput: React.FC<PromptInputProps> = ({
+const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
   onSubmit,
   onStop,
   isStreaming,
@@ -43,10 +48,15 @@ const PromptInput: React.FC<PromptInputProps> = ({
   executionMode,
   onExecutionModeChange,
   executionModeLocked,
-}) => {
+}, ref) => {
   const [value, setValue] = useState('');
   const [isMultiLine, setIsMultiLine] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useImperativeHandle(ref, () => ({
+    setValue: (text: string) => setValue(text),
+    focus: () => textareaRef.current?.focus(),
+  }));
 
   // Expand only when the textarea content actually wraps to a 2nd line —
   // focus alone never expands. Hysteresis: once we enter multi-line mode we
@@ -323,6 +333,8 @@ const PromptInput: React.FC<PromptInputProps> = ({
     </Box>
     </Box >
   );
-};
+});
+
+PromptInput.displayName = 'PromptInput';
 
 export default React.memo(PromptInput);
