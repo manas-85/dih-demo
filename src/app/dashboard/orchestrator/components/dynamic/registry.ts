@@ -10,6 +10,12 @@ import { z, type ZodType } from 'zod';
  * here are a defensive runtime check before mounting a component — they catch
  * any drift between backend and frontend during development. Keep them in sync.
  *
+ * Component → React mapping:
+ *   - DataTableCard         → SmartDataTable (flat rows; degrades to MarkdownDataGrid)
+ *   - NestedDataTableCard   → TreeDataGrid   (grouped rows via `hierarchy[]`)
+ *   - MarkdownDataGrid / TreeDataGrid are kept as direct aliases for callers that
+ *     need to bypass auto-detection.
+ *
  * To add a component:
  *   1. Add its Pydantic props model to backend `COMPONENT_CATALOG` and the
  *      Literal union on `RenderComponentParams.name`.
@@ -31,25 +37,51 @@ const TablePropsSchema = z.object({
   totalCount: z.number().int().nullable().optional(),
 });
 
+const TreeTablePropsSchema = z.object({
+  title: z.string().optional(),
+  columns: z.array(TableColumnSchema),
+  rows: z.array(
+    z.object({
+      id: z.union([z.string(), z.number()]),
+      hierarchy: z.array(z.string()),
+    }).passthrough(),
+  ),
+  defaultExpandedDepth: z.number().int().optional(),
+});
+
 // ---- Registry ----
 
-export type DynamicComponentName = 'DataTableCard' | 'MarkdownDataGrid';
+export type DynamicComponentName =
+  | 'DataTableCard'
+  | 'NestedDataTableCard'
+  | 'MarkdownDataGrid'
+  | 'TreeDataGrid';
 
 export interface DynamicComponentEntry {
   Component: React.LazyExoticComponent<React.ComponentType<any>>;
   schema: ZodType;
 }
 
+const LazySmartDataTable = lazy(() => import('../smart-data-table'));
 const LazyMarkdownDataGrid = lazy(() => import('../markdown-data-grid'));
+const LazyTreeDataGrid = lazy(() => import('../tree-data-grid'));
 
 export const DYNAMIC_COMPONENTS: Record<DynamicComponentName, DynamicComponentEntry> = {
   DataTableCard: {
-    Component: LazyMarkdownDataGrid,
+    Component: LazySmartDataTable,
     schema: TablePropsSchema,
+  },
+  NestedDataTableCard: {
+    Component: LazyTreeDataGrid,
+    schema: TreeTablePropsSchema,
   },
   MarkdownDataGrid: {
     Component: LazyMarkdownDataGrid,
     schema: TablePropsSchema,
+  },
+  TreeDataGrid: {
+    Component: LazyTreeDataGrid,
+    schema: TreeTablePropsSchema,
   },
 };
 

@@ -128,8 +128,8 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   );
 
   const chatActionValue = useMemo(
-    () => ({ sendQuery: onFormSubmit, setInputValue: onSetInputValue }),
-    [onFormSubmit, onSetInputValue],
+    () => ({ sendQuery: onFormSubmit, setInputValue: onSetInputValue, executionMode }),
+    [onFormSubmit, onSetInputValue, executionMode],
   );
 
   return (
