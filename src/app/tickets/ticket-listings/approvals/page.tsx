@@ -1523,7 +1523,7 @@ const Page = () => {
                 right: ['Actions'],
               },
             }}
-            getRowClassName={params => `super-app-theme--${params.row.status}`}
+            getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
             pageSizeOptions={[25, 50, 100]}
             checkboxSelection
             disableRowSelectionOnClick
@@ -1664,7 +1664,7 @@ const Page = () => {
                 },
               },
             }}
-            onRowSelectionModelChange={newRowSelectionModel => {
+            onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
                 newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
               }
@@ -2288,7 +2288,7 @@ const Page = () => {
                           density={density}
                           onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                           sx={dataGridStylesDrawerMediaView}
-                          getRowClassName={params => `super-app-theme--${params.row.status}`}
+                          getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                           disableRowSelectionOnClick
                           disableVirtualization
                           checkboxSelection
@@ -2339,7 +2339,7 @@ const Page = () => {
                               },
                             },
                           }}
-                          onRowSelectionModelChange={newRowSelectionModel => {
+                          onRowSelectionModelChange={(newRowSelectionModel: any) => {
                             {
                               newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                             }
@@ -2492,7 +2492,7 @@ const Page = () => {
                         density={density}
                         onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                         sx={dataGridStylesDrawerListView}
-                        getRowClassName={params => `super-app-theme--${params.row.status}`}
+                        getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                         disableRowSelectionOnClick
                         disableVirtualization
                         slots={{
@@ -2535,7 +2535,7 @@ const Page = () => {
                       density={density}
                       onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                       sx={dataGridStylesDrawerListView}
-                      getRowClassName={params => `super-app-theme--${params.row.status}`}
+                      getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                       disableRowSelectionOnClick
                       disableVirtualization
                       checkboxSelection
@@ -3055,7 +3055,7 @@ const Page = () => {
                         density={density}
                         onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                         sx={dataGridStylesDrawerMediaView}
-                        getRowClassName={params => `super-app-theme--${params.row.status}`}
+                        getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                         disableRowSelectionOnClick
                         disableVirtualization
                         checkboxSelection
@@ -3100,7 +3100,7 @@ const Page = () => {
                             },
                           },
                         }}
-                        onRowSelectionModelChange={newRowSelectionModel => {
+                        onRowSelectionModelChange={(newRowSelectionModel: any) => {
                           {
                             newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                           }
@@ -3253,7 +3253,7 @@ const Page = () => {
                       density={density}
                       onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                       sx={dataGridStylesDrawerListView}
-                      getRowClassName={params => `super-app-theme--${params.row.status}`}
+                      getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                       disableRowSelectionOnClick
                       disableVirtualization
                       slots={{

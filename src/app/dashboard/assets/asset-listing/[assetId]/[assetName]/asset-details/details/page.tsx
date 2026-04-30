@@ -892,7 +892,7 @@ const Page = () => {
         documentCount: 0,
         audioCount: 0,
         status: 'completed',
-        media: [],
+        media: [] as any[],
         progress: '100',
         fieldType: 'Alphanumeric',
       },
@@ -2578,7 +2578,7 @@ const Page = () => {
                     columns={DefaultTreeColumns()}
                     groupingColDef={DefaultGroupingColDef()}
                     density={density}
-                    onDensityChange={(newDensity) => setDensity(newDensity)}
+                    onDensityChange={(newDensity: any) => setDensity(newDensity)}
                     sx={dataGridStylesListView}
                     pagination
                     hideFooter={true}
@@ -2772,7 +2772,7 @@ const Page = () => {
                         },
                       },
                     }}
-                    onRowSelectionModelChange={(newRowSelectionModel) => {
+                    onRowSelectionModelChange={(newRowSelectionModel: any) => {
                       {
                         newRowSelectionModel.length > 0
                           ? setRowSelectionModel(true)
@@ -2789,7 +2789,7 @@ const Page = () => {
                     rows={BulkTreeRows()}
                     columns={BulkTreeColumns()}
                     density={density}
-                    onDensityChange={(newDensity) => setDensity(newDensity)}
+                    onDensityChange={(newDensity: any) => setDensity(newDensity)}
                     className="editableDrawerTables multiple-headers"
                     sx={dataGridStylesListView}
                     pagination
@@ -2939,7 +2939,7 @@ const Page = () => {
                         },
                       },
                     }}
-                    onRowSelectionModelChange={(newRowSelectionModel) => {
+                    onRowSelectionModelChange={(newRowSelectionModel: any) => {
                       {
                         newRowSelectionModel.length > 0
                           ? setRowSelectionModel(true)

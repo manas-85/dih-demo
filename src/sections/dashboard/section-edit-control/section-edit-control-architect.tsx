@@ -707,7 +707,7 @@ function SectionCard({
               slots={{ noRowsOverlay: () => <CustomNoRowsOverlay text="No roles available" /> }}
               sx={{
                 ...dataGridStylesListView,
-                border: (t) => `1px solid ${t.palette.divider}`,
+                border: (t: any) => `1px solid ${t.palette.divider}`,
                 borderRadius: '12px',
                 '& .MuiDataGrid-columnHeaderTitleContainer': {
                   justifyContent: 'center',

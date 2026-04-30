@@ -1349,7 +1349,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         const action = toFieldVisibilityAction(t.value);
         const scope = JSON.stringify({ roleId: t.roleId, statusId });
         // Access level now rides on `action`; metadata is retired for new writes.
-        const metadata = null;
+        const metadata: any = null;
         const compositeKey = makeRuleCompositeKey(t.roleId, t.statusKey, t.fieldId);
         const existingId = latestRuleIdByComposite[compositeKey] ?? ruleIdsByComposite[compositeKey];
         const priority = existingId ? maxPriority : ++maxPriority;

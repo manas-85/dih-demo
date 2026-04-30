@@ -164,7 +164,7 @@ const LeafletMap = ({ data }: { data: any }) => {
         url='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       />
-      {markers.map(marker => (
+      {markers.map((marker: any) => (
         <Marker
           key={marker.id}
           position={[marker.latitude, marker.longitude]}
@@ -485,7 +485,7 @@ const DrilldownModal = ({
                     columns={buildColumns(columns)}
                     sx={dataGridStylesSummaryView}
                     density={density}
-                    onDensityChange={(newDensity) => setDensity(newDensity as GridDensity)}
+                    onDensityChange={(newDensity: any) => setDensity(newDensity as GridDensity)}
                     loading={loading[idx] || false}
                     pagination
                     paginationMode={hasServerPagination && (df.total_pages || 1) > 1 ? 'server' : 'client'}
@@ -3283,7 +3283,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
           return {
             name: label,
             value: safeValue,
-            children: [],
+            children: [] as any[],
             _index: i,
             _parent: chart.data.parents?.[i] || null,
           };

@@ -214,13 +214,13 @@ const ACCESS_PILL_SX = {
   allow: {
     width: 28,
     height: 28,
-    '& svg path': { fill: theme => theme.palette.success.main },
+    '& svg path': { fill: (theme: any) => theme.palette.success.main },
     '&:hover': { backgroundColor: 'action.hover' },
   },
   deny: {
     width: 28,
     height: 28,
-    '& svg path': { fill: theme => theme.palette.error.main },
+    '& svg path': { fill: (theme: any) => theme.palette.error.main },
     '&:hover': { backgroundColor: 'action.hover' },
   },
 } as const;
@@ -253,7 +253,7 @@ const DATA_SCOPE_CHIP_SX = {
     color: 'common.white',
     '& .MuiChip-icon': { color: 'common.white' },
     backgroundColor: 'primary.main',
-    border: theme => `1px solid ${theme.palette.primary.main}`,
+    border: (theme: any) => `1px solid ${theme.palette.primary.main}`,
     '&:hover': { backgroundColor: 'primary.dark' },
   },
   own: {
@@ -264,7 +264,7 @@ const DATA_SCOPE_CHIP_SX = {
     color: 'text.primary',
     '& .MuiChip-icon': { color: 'text.primary' },
     backgroundColor: 'transparent',
-    border: theme => `1px solid ${theme.palette.grey[300]}`,
+    border: (theme: any) => `1px solid ${theme.palette.grey[300]}`,
     '&:hover': { backgroundColor: 'action.hover' },
   },
 } as const;
@@ -303,7 +303,7 @@ const DRAWER_SCOPE_CHIP_SX = {
     color: 'common.white',
     '& .MuiChip-icon': { color: 'common.white' },
     backgroundColor: 'primary.main',
-    border: theme => `1px solid ${theme.palette.primary.main}`,
+    border: (theme: any) => `1px solid ${theme.palette.primary.main}`,
     '&:hover': { backgroundColor: 'primary.dark' },
   },
   inactive: {
@@ -313,7 +313,7 @@ const DRAWER_SCOPE_CHIP_SX = {
     color: 'text.primary',
     '& .MuiChip-icon': { color: 'text.primary' },
     backgroundColor: 'transparent',
-    border: theme => `1px solid ${theme.palette.grey[300]}`,
+    border: (theme: any) => `1px solid ${theme.palette.grey[300]}`,
     '&:hover': { backgroundColor: 'action.hover' },
   },
 } as const;
@@ -1098,7 +1098,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         minWidth,
         sortable: false,
         filterable: false,
-        renderCell: params => {
+        renderCell: (params: any) => {
           if (params.row.roleId === '__set_all__') {
             const value = params.row[field] as AccessValue;
             const config = getValueChipStyles(value);
@@ -1215,7 +1215,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                 <div style={wrapperStyle}>
                   <StyledDataGrid
                     rows={gridRows}
-                    getRowId={row => row.roleId}
+                    getRowId={(row: any) => row.roleId}
                     columns={ruleColumns}
                     density={density}
                     loading={isLoadingRules || isLoadingRoles}
@@ -1227,7 +1227,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                     disableRowSelectionOnClick
                     disableAggregation
                     disableRowGrouping
-                    onRowSelectionModelChange={(model) => setSelectedRowIds(model as string[])}
+                    onRowSelectionModelChange={(model: any) => setSelectedRowIds(model as string[])}
                     initialState={DATAGRID_INITIAL_STATE}
                     slots={{
                       toolbar: CustomToolbar,

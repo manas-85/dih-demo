@@ -136,9 +136,9 @@ const AssetsAssignDrawer: FC<AssetsAssignDrawerProps> = props => {
                       rows={rows}
                       columns={columns}
                       density={density}
-                      onDensityChange={newDensity => setDensity(newDensity)}
+                      onDensityChange={(newDensity: any) => setDensity(newDensity)}
                       sx={dataGridStylesDrawerListView}
-                      getRowClassName={params => `super-app-theme--${params.row.status}`}
+                      getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                       disableRowSelectionOnClick
                       disableAggregation
                       disableRowGrouping

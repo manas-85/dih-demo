@@ -153,7 +153,7 @@ const WorkspaceEditCell = (props: GridRenderEditCellParams & { workspaces: Works
         if (!value) return [];
         if (Array.isArray(value)) return value;
         // If it's a string, split by comma and trim
-        return value.split(',').map(w => w.trim()).filter(w => w);
+        return value.split(',').map((w: any) => w.trim()).filter((w: any) => w);
     }, [value]);
 
     const handleChange = (event: any) => {
@@ -982,7 +982,7 @@ export default function CreateUserBulkPage() {
                             },
                         },
                     }}
-                    getRowClassName={(params) => {
+                    getRowClassName={(params: any) => {
                         return params.row.saveStatus === 'saved' ? 'saved-row' : '';
                     }}
                 />

@@ -1139,7 +1139,7 @@ const Page = () => {
               assistantStepsExpanded: false,
               questionExpanded: false,
               showQuestionMore: false,
-              thinkingContent: undefined,
+              thinkingContent: undefined as any,
               visualData: visualData,
             };
           });

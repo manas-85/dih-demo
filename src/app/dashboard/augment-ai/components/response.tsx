@@ -686,7 +686,7 @@ const Response: React.FC<ResponseProps> = ({
         messages: conversationContext.map((item, idx) => ({
           question: idx % 2 === 0 ? item.content : null,
           response: idx % 2 === 1 ? item.content : null,
-          visuals: null,
+          visuals: null as any,
           timestamp: new Date().toISOString(),
         })).filter(msg => msg.question || msg.response),
       } : null;

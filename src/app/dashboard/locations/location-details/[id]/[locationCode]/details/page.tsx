@@ -574,13 +574,13 @@ const Page = () => {
       latitude: 0,
       longitude: 0,
       address: '',
-      regionId: null,
-      cityId: null,
-      stateId: null,
-      ownerId: null,
-      managerId: null,
-      attachment: null,
-      statusId: null,
+      regionId: null as any,
+      cityId: null as any,
+      stateId: null as any,
+      ownerId: null as any,
+      managerId: null as any,
+      attachment: null as any,
+      statusId: null as any,
     };
   };
 

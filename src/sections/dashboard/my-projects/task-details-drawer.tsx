@@ -1153,9 +1153,9 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                     rows={filteredData}
                     columns={docColumns}
                     density={density}
-                    onDensityChange={(newDensity) => setDensity(newDensity)}
+                    onDensityChange={(newDensity: any) => setDensity(newDensity)}
                     sx={dataGridStylesDrawerMediaView}
-                    getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                    getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                     disableRowSelectionOnClick
                     disableVirtualization
                     checkboxSelection
@@ -1233,7 +1233,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                     //     },
                     //   },
                     // }}
-                    onRowSelectionModelChange={(newRowSelectionModel) => {
+                    onRowSelectionModelChange={(newRowSelectionModel: any) => {
                       {
                         newRowSelectionModel.length > 0
                           ? setRowSelectionModel(true)
@@ -1542,9 +1542,9 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                   rows={ActivitySummaryRowsData}
                   columns={columns}
                   density={density}
-                  onDensityChange={(newDensity) => setDensity(newDensity)}
+                  onDensityChange={(newDensity: any) => setDensity(newDensity)}
                   sx={dataGridStylesDrawerListView}
-                  getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                  getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                   disableRowSelectionOnClick
                   disableVirtualization
                   slots={{

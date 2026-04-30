@@ -55,7 +55,7 @@ export const CustomerEditForm: FC<CustomerEditFormProps> = (props) => {
         helpers.setStatus({ success: true });
         helpers.setSubmitting(false);
         toast.success('Customer updated');
-      } catch (err) {
+      } catch (err: any) {
         console.error(err);
         toast.error('Something went wrong!');
         helpers.setStatus({ success: false });

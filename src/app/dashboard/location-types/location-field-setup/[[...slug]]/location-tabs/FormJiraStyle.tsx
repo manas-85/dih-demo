@@ -143,9 +143,9 @@ const getSectionName = (section: any): string => {
   return section.displayName || section.sectionName || section.name || '';
 };
 
-const initialCoreFields = [];
+const initialCoreFields: any[] = [];
 
-const initialFields = [];
+const initialFields: any[] = [];
 
 const initialSections: Section[] = [];
 
@@ -1699,7 +1699,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         dropdownGroupIsGlobal: false, // New fields default to non-global dropdown groups
         isSystemField: false,
         isPreviewField: false,
-        sectionId: null, // Newly created fields are standalone (not in any section initially)
+        sectionId: null as any, // Newly created fields are standalone (not in any section initially)
         isStandalone: true, // Mark newly created fields as standalone
         order: fields.length, // Use counter for order/sortOrder
       };
@@ -2083,7 +2083,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       const clonedFields = fieldsToClone.map(field => {
         // Deep clone dropdown options if they exist, with new ULIDs for each option
         const clonedDropdownOptions = field.dropdownOptions
-          ? field.dropdownOptions.map(option => ({
+          ? field.dropdownOptions.map((option: any) => ({
               ...option,
               id: uuidv7(), // Generate new ULID for each cloned dropdown option
               // Keep value, displayText, sortOrder, and isActive as they are
@@ -2360,7 +2360,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       const newFieldId = uuidv7();
       // Deep clone dropdown options if they exist, with new ULIDs for each option
       const clonedDropdownOptions = selectedField.dropdownOptions
-        ? selectedField.dropdownOptions.map(option => ({
+        ? selectedField.dropdownOptions.map((option: any) => ({
             ...option,
             id: uuidv7(), // Generate new ULID for each cloned dropdown option
             // Keep value, displayText, sortOrder, and isActive as they are
@@ -2703,7 +2703,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 isSelected: false,
                 isRepeatable: false,
                 showInSummary: false,
-                fields: [],
+                fields: [] as any[],
               };
               setSections(prev => [...prev, defaultSection]);
               targetSectionId = newSectionId;
@@ -3526,7 +3526,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                   }}
                                   {...(section.isSystemDefined !== true && {
                                     draggable: true,
-                                    onDragStart: e => handleCrossDragStart(e, 'section', section.id),
+                                    onDragStart: (e: any) => handleCrossDragStart(e, 'section', section.id),
                                   })}
                                   sx={{
                                     px: 2,

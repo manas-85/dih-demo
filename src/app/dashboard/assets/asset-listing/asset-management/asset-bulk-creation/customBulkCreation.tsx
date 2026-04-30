@@ -2106,7 +2106,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                   rows={locationTaskAssign}
                                   columns={ticketsColumns}
                                   density={density}
-                                  onDensityChange={(newDensity) => setDensity(newDensity)}
+                                  onDensityChange={(newDensity: any) => setDensity(newDensity)}
                                   disableVirtualization
                                   sx={dataGridStylesListView}
                                   pagination={showPagination}
@@ -2132,7 +2132,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                   //   }
                                   //   return `super-app-theme--${params.row.status}`;
                                   // }}
-                                  getRowClassName={(params) =>
+                                  getRowClassName={(params: any) =>
                                     `super-app-theme--${params.row.status}`
                                   }
                                   pageSizeOptions={[25, 50, 100]}
@@ -2193,7 +2193,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       },
                                     },
                                   }}
-                                  onRowSelectionModelChange={(newRowSelectionModel) => {
+                                  onRowSelectionModelChange={(newRowSelectionModel: any) => {
                                     {
                                       newRowSelectionModel.length > 0
                                         ? setRowSelectionModel(true)
@@ -2217,7 +2217,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                   rows={locationTaskAssign}
                                   columns={ticketsColumns}
                                   density={density}
-                                  onDensityChange={(newDensity) => setDensity(newDensity)}
+                                  onDensityChange={(newDensity: any) => setDensity(newDensity)}
                                   disableVirtualization
                                   sx={dataGridStylesListView}
                                   pagination={showPagination}
@@ -2236,7 +2236,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'ticket'],
                                     },
                                   }}
-                                  getRowClassName={(params) =>
+                                  getRowClassName={(params: any) =>
                                     `super-app-theme--${params.row.status}`
                                   }
                                   pageSizeOptions={[25, 50, 100]}
@@ -2297,7 +2297,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       },
                                     },
                                   }}
-                                  onRowSelectionModelChange={(newRowSelectionModel) => {
+                                  onRowSelectionModelChange={(newRowSelectionModel: any) => {
                                     {
                                       newRowSelectionModel.length > 0
                                         ? setRowSelectionModel(true)

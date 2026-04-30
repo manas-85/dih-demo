@@ -1376,7 +1376,7 @@ const AICharts = () => {
                       density="standard"
                       pagination={false}
                       disableVirtualization
-                      getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                      getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                       checkboxSelection
                       hideFooterRowCount
                       hideFooter
@@ -1399,7 +1399,7 @@ const AICharts = () => {
                           },
                         },
                       }}
-                      onRowSelectionModelChange={(newRowSelectionModel) => {
+                      onRowSelectionModelChange={(newRowSelectionModel: any) => {
                         {
                           newRowSelectionModel.length > 0
                             ? setRowSelectionModelUpcomingList(true)
@@ -1466,7 +1466,7 @@ const AICharts = () => {
                       density="standard"
                       pagination={false}
                       disableVirtualization
-                      getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                      getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                       checkboxSelection
                       hideFooterRowCount
                       hideFooter
@@ -1489,7 +1489,7 @@ const AICharts = () => {
                           },
                         },
                       }}
-                      onRowSelectionModelChange={(newRowSelectionModel) => {
+                      onRowSelectionModelChange={(newRowSelectionModel: any) => {
                         {
                           newRowSelectionModel.length > 0
                             ? setRowSelectionModelTodo(true)

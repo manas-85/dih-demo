@@ -684,9 +684,9 @@ export const AssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                   rows={filteredData}
                   columns={docColumns}
                   density={density}
-                  onDensityChange={newDensity => setDensity(newDensity)}
+                  onDensityChange={(newDensity: any) => setDensity(newDensity)}
                   sx={dataGridStylesMediaView}
-                  getRowClassName={params => `super-app-theme--${params.row.status}`}
+                  getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                   disableRowSelectionOnClick
                   disableAggregation
                   disableRowGrouping
@@ -732,7 +732,7 @@ export const AssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                   //   noRowsOverlay: CustomNoRowsOverlay,
                   //   noResultsOverlay: CustomNoResultOverlay,
                   // }}
-                  onRowSelectionModelChange={newRowSelectionModel => {
+                  onRowSelectionModelChange={(newRowSelectionModel: any) => {
                     {
                       newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                     }
@@ -746,9 +746,9 @@ export const AssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                   rows={rows}
                   columns={columns}
                   density={density}
-                  onDensityChange={newDensity => setDensity(newDensity)}
+                  onDensityChange={(newDensity: any) => setDensity(newDensity)}
                   sx={dataGridStylesDrawerListView}
-                  getRowClassName={params => `super-app-theme--${params.row.status}`}
+                  getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                   disableRowSelectionOnClick
                   disableAggregation
                   disableRowGrouping

@@ -222,7 +222,7 @@ export const normalizeConditionRulesResponse = (input: unknown): TicketTypeRuleW
         ...(grouped.formConditions || []),
         ...(grouped.formValidations || []),
       ];
-      return allRules.map(rule => ({ rule, versions: [] }));
+      return allRules.map(rule => ({ rule, versions: [] as any[] }));
     }
   }
 

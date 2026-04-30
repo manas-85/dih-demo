@@ -494,8 +494,8 @@ const Page = () => {
     setSelectedActionFilter('');
     const updatedFilters = {
       ...filters,
-      startDate: undefined,
-      endDate: undefined,
+      startDate: undefined as any,
+      endDate: undefined as any,
       pageNumber: 1, // Reset to first page
     };
     setFilters(updatedFilters);

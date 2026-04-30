@@ -137,7 +137,7 @@ export const CalendarEventDialog: FC<CalendarEventDialogProps> = (props) => {
         } else {
           onAddComplete?.();
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error(err);
         toast.error('Something went wrong!');
         helpers.setStatus({ success: false });

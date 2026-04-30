@@ -3766,7 +3766,7 @@ const Page = () => {
                   rows={customFilteredRows}
                   columns={columns}
                   density={density}
-                  onDensityChange={newDensity => setDensity(newDensity)}
+                  onDensityChange={(newDensity: any) => setDensity(newDensity)}
                   sx={dataGridStylesListView}
                   pagination={showPagination}
                   initialState={{
@@ -3777,7 +3777,7 @@ const Page = () => {
                     },
                     sorting: { sortModel: [{ field: 'date', sort: 'desc' }] },
                   }}
-                  getRowClassName={params => `super-app-theme--${params.row.status}`}
+                  getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                   pageSizeOptions={[25, 50, 100]}
                   checkboxSelection={false}
                   disableRowSelectionOnClick
@@ -4005,7 +4005,7 @@ const Page = () => {
                   //     },
                   //   },
                   // }}
-                  onRowSelectionModelChange={newRowSelectionModel => {
+                  onRowSelectionModelChange={(newRowSelectionModel: any) => {
                     {
                       newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                     }

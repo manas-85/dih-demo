@@ -826,7 +826,7 @@ const Page = () => {
             rows={rows}
             columns={columns}
             density={density}
-            onDensityChange={(newDensity) => setDensity(newDensity)}
+            onDensityChange={(newDensity: any) => setDensity(newDensity)}
             disableVirtualization
             sx={{
               ...dataGridStylesListView,
@@ -874,14 +874,14 @@ const Page = () => {
               //   right: ['Actions'],
               // },
             }}
-            getRowClassName={(params) => {
+            getRowClassName={(params: any) => {
               const statusClass = `super-app-theme--${params.row.status}`;
               const inTransitClass = params.row.inTransit !== 'N/A' ? 'row-in-transit' : ''; // Apply 'light-orange' class if inTransit is not 'N/A'
               return `${statusClass} ${inTransitClass}`.trim(); // Combine both classes
             }}
             pageSizeOptions={[25, 50, 100]}
             checkboxSelection
-            isRowSelectable={(params) => params.row.inTransit === 'N/A'}
+            isRowSelectable={(params: any) => params.row.inTransit === 'N/A'}
             disableRowSelectionOnClick
             disableAggregation
             disableRowGrouping
@@ -949,7 +949,7 @@ const Page = () => {
                 },
               },
             }}
-            onRowSelectionModelChange={(newRowSelectionModel) => {
+            onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
                 newRowSelectionModel.length > 0
                   ? setRowSelectionModel(true)

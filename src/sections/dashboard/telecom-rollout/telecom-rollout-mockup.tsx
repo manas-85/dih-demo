@@ -649,7 +649,7 @@ export function TelecomRolloutMockup() {
             onRowSelectionModelChange={setRowSelectionModel}
             checkboxSelection
             disableRowSelectionOnClick
-            onRowDoubleClick={params => openDetails(String(params.id))}
+            onRowDoubleClick={(params: any) => openDetails(String(params.id))}
             autoHeight={false}
             columnHeaderHeight={56}
             density={density}

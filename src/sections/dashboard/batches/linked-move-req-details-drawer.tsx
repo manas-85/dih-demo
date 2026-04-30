@@ -539,7 +539,7 @@ export const LinkedMoveRequestDetailsDrawer: FC<TaskDetailsDrawerProps> = (props
                   density={density}
                   onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                   sx={dataGridStylesDrawerListView}
-                  getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                  getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                   disableRowSelectionOnClick
                   disableVirtualization
                   slots={{

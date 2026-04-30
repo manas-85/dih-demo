@@ -434,7 +434,7 @@ const Page = () => {
       setBomList(bomList);
       setFilteredBomList(bomList);
       setShowPagination(bomList.length >= 100); // Determine if pagination should be shown
-    } catch (error) {
+    } catch (error: any) {
       showSnackbar('error', error?.error?.message || 'Failed to load BOM list');
       console.error('Error loading BOM list:', error);
     } finally {
@@ -518,7 +518,7 @@ const Page = () => {
     try {
       const bomTypes = await bomApi.getBOMTypes();
       setBomTypes(bomTypes);
-    } catch (error) {
+    } catch (error: any) {
       showSnackbar('error', error?.error?.message || 'Failed to load BOM types');
       console.error('Error loading BOM types:', error);
     }
@@ -529,7 +529,7 @@ const Page = () => {
       const bomType = await bomApi.createBOMType({ name: newTypeValue });
       setBomTypes(prev => [...prev, bomType]);
       return bomType;
-    } catch (error) {
+    } catch (error: any) {
       showSnackbar('error', error?.error?.message || 'Failed to add BOM type');
       console.error('Error adding BOM type:', error);
       return null;
@@ -581,7 +581,7 @@ const Page = () => {
       const response = await bomApi.createBOM({ name: bomName, assetBOMTypeId: bomTypeId, description: description });
       showSnackbar('success', 'BOM created successfully.');
       return response;
-    } catch (error) {
+    } catch (error: any) {
       showSnackbar('error', error?.error?.message || 'Unable to create the BOM. Please try again.');
       console.error('Error creating BOM:', error);
     }
@@ -797,7 +797,7 @@ const Page = () => {
             disableAggregation
             disableRowGrouping
             disableVirtualization
-            onRowSelectionModelChange={newRowSelectionModel => {
+            onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
                 newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                 setMainGridSelectedRows(newRowSelectionModel);

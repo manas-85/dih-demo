@@ -380,7 +380,7 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
                 setCustomLocations([]);
                 console.log('⚠️ No custom locations found in API response');
             }
-        } catch (error) {
+        } catch (error: any) {
             console.error('❌ Error fetching custom locations:', error);
             setCustomLocations([]);
 

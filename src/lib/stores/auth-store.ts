@@ -63,17 +63,17 @@ export const useAuthStore = create<AuthStore>()(
     persist(
       (set, get) => ({
         // Initial state
-        user: null,
-        token: null,
-        refreshToken: null,
+        user: null as any,
+        token: null as any,
+        refreshToken: null as any,
         isAuthenticated: false,
         isLoading: false,
-        sessionExpiry: null,
-        expiresAt: null,
-        verificationData: null,
+        sessionExpiry: null as any,
+        expiresAt: null as any,
+        verificationData: null as any,
         passwordExpiringSoon: false,
-        daysUntilPasswordExpiry: null,
-        workspaces: [],
+        daysUntilPasswordExpiry: null as any,
+        workspaces: [] as any[],
 
         // Actions
         setAuth: async session => {

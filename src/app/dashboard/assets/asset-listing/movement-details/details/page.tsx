@@ -524,7 +524,7 @@ const Page = () => {
                   rows={rows}
                   columns={columns}
                   density={density}
-                  onDensityChange={(newDensity) => setDensity(newDensity)}
+                  onDensityChange={(newDensity: any) => setDensity(newDensity)}
                   className="editableDrawerTables multiple-headers"
                   sx={dataGridStylesListView}
                   pagination
@@ -648,7 +648,7 @@ const Page = () => {
                       },
                     },
                   }}
-                  onRowSelectionModelChange={(newRowSelectionModel) => {
+                  onRowSelectionModelChange={(newRowSelectionModel: any) => {
                     {
                       newRowSelectionModel.length > 0
                         ? setRowSelectionModel(true)
