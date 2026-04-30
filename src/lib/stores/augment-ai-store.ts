@@ -97,20 +97,20 @@ export const useAugmentAiStore = create<AugmentAiStore>()(
       toggleOption: 'Insight',
       sidebarExpanded: true,
       newChatSignal: 0,
-      activeChatId: null,
-      refreshChatHistorySignal: null,
+      activeChatId: null as string | null,
+      refreshChatHistorySignal: null as RefreshChatHistorySignal | null,
       searchDialogOpen: false,
       bookmarkDialogOpen: false,
       showDashboardSignal: 0,
-      loadDashboardSignal: null,
-      filterCategorySignal: null,
-      saveDashboardSignal: null,
+      loadDashboardSignal: null as LoadDashboardSignal | null,
+      filterCategorySignal: null as FilterCategorySignal | null,
+      saveDashboardSignal: null as SaveDashboardSignal | null,
       clearSelectedDashboardSignal: 0,
-      apiCallStartedSignal: null,
-      loadChatDetailsSignal: null,
+      apiCallStartedSignal: null as ApiCallStartedSignal | null,
+      loadChatDetailsSignal: null as LoadChatDetailsSignal | null,
 
       // Actions
-      setToggleOption: (option) => {
+      setToggleOption: (option: string) => {
         set(
           (state) => {
             state.toggleOption = option;
@@ -120,7 +120,7 @@ export const useAugmentAiStore = create<AugmentAiStore>()(
         );
       },
 
-      setSidebarExpanded: (expanded) => {
+      setSidebarExpanded: (expanded: boolean) => {
         set(
           (state) => {
             state.sidebarExpanded = expanded;
@@ -140,7 +140,7 @@ export const useAugmentAiStore = create<AugmentAiStore>()(
         );
       },
 
-      setActiveChatId: (id) => {
+      setActiveChatId: (id: string | null) => {
         set(
           (state) => {
             state.activeChatId = id;
@@ -150,7 +150,7 @@ export const useAugmentAiStore = create<AugmentAiStore>()(
         );
       },
 
-      triggerRefreshChatHistory: (model) => {
+      triggerRefreshChatHistory: (model: string) => {
         set(
           (state) => {
             state.refreshChatHistorySignal = { model, timestamp: Date.now() };
@@ -160,7 +160,7 @@ export const useAugmentAiStore = create<AugmentAiStore>()(
         );
       },
 
-      setSearchDialogOpen: (open) => {
+      setSearchDialogOpen: (open: boolean) => {
         set(
           (state) => {
             state.searchDialogOpen = open;
@@ -170,7 +170,7 @@ export const useAugmentAiStore = create<AugmentAiStore>()(
         );
       },
 
-      setBookmarkDialogOpen: (open) => {
+      setBookmarkDialogOpen: (open: boolean) => {
         set(
           (state) => {
             state.bookmarkDialogOpen = open;
@@ -190,7 +190,7 @@ export const useAugmentAiStore = create<AugmentAiStore>()(
         );
       },
 
-      triggerLoadDashboard: (dashboard_id, dashboard_name) => {
+      triggerLoadDashboard: (dashboard_id: string, dashboard_name: string) => {
         set(
           (state) => {
             state.loadDashboardSignal = {
@@ -204,7 +204,7 @@ export const useAugmentAiStore = create<AugmentAiStore>()(
         );
       },
 
-      triggerFilterCategory: (category) => {
+      triggerFilterCategory: (category: string | null) => {
         set(
           (state) => {
             state.filterCategorySignal = { category, timestamp: Date.now() };
@@ -214,7 +214,7 @@ export const useAugmentAiStore = create<AugmentAiStore>()(
         );
       },
 
-      triggerSaveDashboard: (category) => {
+      triggerSaveDashboard: (category: string | null) => {
         set(
           (state) => {
             state.saveDashboardSignal = { category, timestamp: Date.now() };
@@ -244,7 +244,7 @@ export const useAugmentAiStore = create<AugmentAiStore>()(
         );
       },
 
-      triggerLoadChatDetails: (chat_id, model, title) => {
+      triggerLoadChatDetails: (chat_id: string, model: string, title: string) => {
         set(
           (state) => {
             state.loadChatDetailsSignal = {
