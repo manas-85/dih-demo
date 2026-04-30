@@ -51,14 +51,18 @@ const TreeTablePropsSchema = z.object({
 
 // ---- Registry ----
 
+/** Backend component name literals recognised by the dynamic renderer. */
 export type DynamicComponentName =
   | 'DataTableCard'
   | 'NestedDataTableCard'
   | 'MarkdownDataGrid'
   | 'TreeDataGrid';
 
+/** A registry entry pairing a lazy-loaded React component with its Zod validation schema. */
 export interface DynamicComponentEntry {
+  /** Lazy-loaded React component mounted by `DynamicComponentRenderer`. */
   Component: React.LazyExoticComponent<React.ComponentType<any>>;
+  /** Zod schema used for runtime prop validation before mounting. */
   schema: ZodType;
 }
 
@@ -85,6 +89,7 @@ export const DYNAMIC_COMPONENTS: Record<DynamicComponentName, DynamicComponentEn
   },
 };
 
+/** Looks up a component entry by backend name. Returns `null` for unknown names. */
 export function getDynamicComponent(name: string): DynamicComponentEntry | null {
   return (DYNAMIC_COMPONENTS as Record<string, DynamicComponentEntry>)[name] ?? null;
 }

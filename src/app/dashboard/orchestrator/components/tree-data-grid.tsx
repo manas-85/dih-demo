@@ -16,25 +16,48 @@ import {
 import { useGridRootProps } from '@mui/x-data-grid-pro/hooks/utils/useGridRootProps';
 import { useChatAction } from './chat-action-context';
 
+/**
+ * Module: TreeDataGrid
+ *
+ * Hierarchical data grid for the orchestrator chat, built on MUI X DataGrid
+ * Premium `treeData` mode. Renders grouped/nested rows with collapsible sections,
+ * mode-aware theming (orchestrate vs copilot), and ref-stabilised data to
+ * preserve expand/collapse state during chat scroll.
+ *
+ * Consumed by `SmartDataTable` (auto-detected grouping) and `DynamicComponentRenderer`
+ * (explicit `NestedDataTableCard` / `TreeDataGrid` backend component names).
+ */
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
 interface TreeTableColumn {
+  /** Column field key matching a property on each row object. */
   key: string;
+  /** Human-readable header label rendered in the grid. */
   label: string;
 }
 
+/** Props accepted by the TreeDataGrid component. */
 export interface TreeDataGridProps {
+  /** Optional title shown in the search toolbar placeholder. */
   title?: string;
+  /** Column definitions — `key` maps to row fields, `label` is the header text. */
   columns: TreeTableColumn[];
+  /** Row data — each row must include `id` and `hierarchy` (path segments). */
   rows: TreeRow[];
+  /** MUI X expansion depth on first render. `-1` = expand all, `0` = collapse all. */
   defaultExpandedDepth?: number;
 }
 
+/** A single row in the tree grid. `hierarchy` defines its position in the tree. */
 interface TreeRow {
+  /** Unique row identifier. */
   id: string | number;
+  /** Ordered path segments defining the row's position, e.g. `["Category", "Item"]`. */
   hierarchy: string[];
+  /** Arbitrary data columns — keys must match `TreeTableColumn.key`. */
   [key: string]: unknown;
 }
 
@@ -149,6 +172,11 @@ function buildParentPathSet(
 // Custom grouping cell — count hidden by default, visible on row hover
 // ---------------------------------------------------------------------------
 
+/**
+ * Replaces the default MUI grouping cell to show: native expand/collapse caret,
+ * uppercase group label, and a hover-only descendant count ("TITLE — count").
+ * Uses `useGridRootProps` to access MUI's slot icons so the caret stays native.
+ */
 function GroupingCell(params: GridRenderCellParams) {
   const { id, field, rowNode } = params;
   const apiRef = useGridApiContext();
@@ -156,6 +184,8 @@ function GroupingCell(params: GridRenderCellParams) {
 
   if (rowNode.type !== 'group') return null;
 
+  // Cast required — MUI's public GridRowNode union doesn't expose `childrenExpanded`
+  // or `groupingKey` directly; only the internal GridGroupNode has them.
   const node = rowNode as any;
   const lookup = useGridSelector(apiRef, gridFilteredDescendantCountLookupSelector);
   const count = lookup[id] ?? 0;
@@ -213,6 +243,11 @@ function GroupingCell(params: GridRenderCellParams) {
 // data as "new" and resetting internal state (e.g. group expansion).
 // ---------------------------------------------------------------------------
 
+/**
+ * Returns the previous array reference when row IDs haven't changed.
+ * Prevents DataGrid from treating identical data as "new" and resetting
+ * internal state (expand/collapse) on every parent re-render.
+ */
 function useStableRows(rows: TreeRow[]): TreeRow[] {
   const ref = useRef(rows);
   const prev = ref.current;
@@ -226,6 +261,7 @@ function useStableRows(rows: TreeRow[]): TreeRow[] {
   return rows;
 }
 
+/** Same stabilisation as `useStableRows`, keyed on column `key` fields. */
 function useStableColumns(columns: TreeTableColumn[]): TreeTableColumn[] {
   const ref = useRef(columns);
   const prev = ref.current;
@@ -243,9 +279,20 @@ function useStableColumns(columns: TreeTableColumn[]): TreeTableColumn[] {
 // Component
 // ---------------------------------------------------------------------------
 
-const MIN_GRID_HEIGHT = 200;
 const MAX_GRID_HEIGHT = 500;
 
+/**
+ * Hierarchical data grid rendered inside orchestrator chat bubbles.
+ *
+ * Uses MUI X DataGrid Premium `treeData` mode with a custom grouping cell
+ * (uppercase labels, hover-only counts, native expand/collapse icons).
+ * Group row colour adapts to execution mode — `primary.main` for orchestrate,
+ * `info.dark`/`info.main` for copilot depending on light/dark theme.
+ *
+ * @param props.columns - Column definitions mapping to row data fields.
+ * @param props.rows - Hierarchical row data; each row needs `id` and `hierarchy`.
+ * @param props.defaultExpandedDepth - `-1` expands all, `0` collapses all.
+ */
 const TreeDataGrid: React.FC<TreeDataGridProps> = ({
   title,
   columns: rawColumns,
@@ -258,6 +305,8 @@ const TreeDataGrid: React.FC<TreeDataGridProps> = ({
   const isOrchestrate = chatAction?.executionMode !== 'copilot';
   const isDark = theme.palette.mode === 'dark';
 
+  // Mode-aware group label colour: orchestrate = brand pink, copilot = info blue.
+  // Copilot uses info.dark on light themes for contrast, info.main on dark themes.
   const groupRowColor = isOrchestrate
     ? theme.palette.primary.main
     : isDark
