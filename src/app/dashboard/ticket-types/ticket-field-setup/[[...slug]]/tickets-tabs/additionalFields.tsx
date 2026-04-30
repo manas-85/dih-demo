@@ -810,7 +810,7 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
                     formikProps={{
                       values,
                       setFieldValue,
-                      getFieldProps: (name: string) => ({ name, value: values[name] }),
+                      getFieldProps: (name: string) => ({ name, value: (values as Record<string, unknown>)[name] }),
                       setFieldTouched,
                       setFieldError
                     }}

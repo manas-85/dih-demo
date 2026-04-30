@@ -399,9 +399,9 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
         // rules for that role remain in the backend untouched, so re-adding
         // the role in AC restores the saved config verbatim.
         const [rolesData, statusesData, formsList] = await Promise.all([
-          accessControlApi.getRbacRoles(ticketTypeId, controller.signal).catch(() => []),
+          accessControlApi.getRbacRoles(ticketTypeId, controller.signal).catch((): any[] => []),
           ticketStatusesApi.getTicketStatusesByType(ticketTypeId, controller.signal).catch(() => ({ categories: [] as any[] })),
-          formConfigurationsApi.getFormConfigurations(ticketTypeId).catch(() => []),
+          formConfigurationsApi.getFormConfigurations(ticketTypeId).catch((): any[] => []),
         ]);
         if (controller.signal.aborted) return;
 
@@ -428,7 +428,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, onDirtyChange }: Ticke
         } else if (formsList.length > 0) {
           // Fetch each form individually to get sections
           const formDetails = await Promise.all(
-            formsList.map(f => formConfigurationsApi.getFormConfiguration(f.id).catch(() => null))
+            formsList.map(f => formConfigurationsApi.getFormConfiguration(f.id).catch((): any => null))
           );
           if (controller.signal.aborted) return;
 

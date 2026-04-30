@@ -269,7 +269,7 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = props => 
             <MuiPhoneNumber
               defaultCountry={'us'} // Set a default country, e.g., 'us' for United States
               value={phoneNo || ''}
-              onChange={value => onFormChange?.('phoneNo', value || '')}
+              onChange={value => onFormChange?.('phoneNo', (typeof value === 'string' ? value : '') || '')}
               disableAreaCodes={true}
               dropdownClass='phone-dropdown'
               label='Phone Number' // Label for the input field
