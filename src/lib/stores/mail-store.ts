@@ -22,15 +22,18 @@ interface MailActions {
 
 type MailStore = MailState & MailActions;
 
+const initialState: MailState = {
+  emails: {
+    byId: {},
+    allIds: [],
+  },
+  labels: [],
+};
+
 export const useMailStore = create<MailStore>()(
   devtools(
     immer((set) => ({
-      // Initial state
-      emails: {
-        byId: {},
-        allIds: [],
-      },
-      labels: [],
+      ...initialState,
 
       // Actions
       getLabels: async () => {
