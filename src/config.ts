@@ -28,11 +28,11 @@ export const gtmConfig = {
 };
 
 export const mapboxConfig = {
- apiKey:  'pk.eyJ1IjoibWFoYW0xMjMiLCJhIjoiY2x1Z2pzaWpzMjkzMzJqbmlwYmo2c2t0NyJ9.GTEpcaXe9w3_yuaJw-wJvA',
+  apiKey: process.env.NEXT_PUBLIC_MAPBOX_API_KEY ?? '',
 };
 
 export const googleMapConfig = {
-  apiKey: 'AIzaSyCZqkSL9ka97LrHC4mX_BvWAHvOx53bLLk'
- };
- 
+  apiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? '',
+};
+
 export const version = '6.4.2';
