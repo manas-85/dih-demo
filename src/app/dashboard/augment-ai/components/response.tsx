@@ -13,6 +13,7 @@ import DynamicGraphs from './dynamic-graphs';
 import { LiThumbsUp, LiThumbsDown, LiShare } from 'src/icons/li-icons';
 import { yellow } from '@mui/material/colors';
 import './styles/data-table.css';
+import { SafeHtml } from '@/components/safe-html';
 import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
 import './styles/copied-graph2.css';
 import dynamic from 'next/dynamic';
@@ -1502,8 +1503,9 @@ const Response: React.FC<ResponseProps> = ({
               },
             },
           }}
-          dangerouslySetInnerHTML={{ __html: displayContent }}
-        />
+        >
+          <SafeHtml html={displayContent} />
+        </Box>
       )}
 
       {/* Sources - Commented out for now */}
