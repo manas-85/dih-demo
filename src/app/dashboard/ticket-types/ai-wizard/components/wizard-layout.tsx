@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useCallback, useState, useReducer, useMemo } from 'react';
+import React, { useRef, useCallback, useState, useEffect, useReducer, useMemo } from 'react';
 import { Box, Typography, alpha, type Theme } from '@mui/material';
 import {
   faPlus,
@@ -176,6 +176,17 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     setPlanHistory((prev) => mergePlanHistory(todos, prev));
   }, []);
 
+  const handleClearFailed = useCallback(() => {
+    setPlanHistory((prev) => prev.filter((item) => item.status !== 'failed'));
+  }, []);
+
+  // Auto-open the panel when the first deviated step arrives
+  useEffect(() => {
+    if (!isMobile && planHistory.length > 0 && !panelOpen) {
+      setPanelOpen(true);
+    }
+  }, [planHistory.length, isMobile]);
+
   // ---- Derived ------------------------------------------------------------
 
   const totalSteps = WIZARD_STEPS.length;
@@ -194,6 +205,11 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     if (firstActive >= 0) return firstActive;
     return totalSteps - 1;
   }, [planHistory, totalSteps]);
+
+  const hasFailedItems = useMemo(
+    () => planHistory.some((item) => item.status === 'failed'),
+    [planHistory],
+  );
 
   /** Incrementing key forces OrchestratorChat to remount and reset all internal state. */
   const [chatResetKey, bumpChatResetKey] = useReducer((c: number) => c + 1, 0);
@@ -235,6 +251,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       hideContextPanelTodos
       contextPanelConfirmLabel="Execute"
       contextPanelCancelLabel="Cancel"
+      onClearFailed={hasFailedItems ? handleClearFailed : undefined}
       contextPanelExtra={
         planHistory.length === 0 && !showFullStepper ? (
           <Box sx={{ py: 1 }}>
@@ -262,13 +279,9 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       }
       chatRef={chatRef}
       onUserInteract={(actionValue) => {
-        // Any send (chip click or free-form prompt) opens the drawer.
-        if (!isMobile) setPanelOpen(true);
-        // Only the predefined wizard entry chips show the full 7-stage
-        // stepper. Free-form queries and other suggestion chips leave it
-        // in deviated/touched-stages-only mode.
         if (actionValue === 'create' || actionValue === 'edit') {
           setShowFullStepper(true);
+          if (!isMobile) setPanelOpen(true);
         }
       }}
       onTodosChange={handleTodosChange}

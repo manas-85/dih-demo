@@ -67,6 +67,7 @@ interface AssistantBubbleProps {
   onDecline: () => void;
   onDisambiguationSelect: (option: DisambiguationOption) => void;
   onFormSubmit: (text: string) => void;
+  onSetInputValue?: (text: string) => void;
   onRetry?: () => void;
   isConfirmationActive: boolean;
   isDisambiguationActive: boolean;
@@ -83,6 +84,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   onDecline,
   onDisambiguationSelect,
   onFormSubmit,
+  onSetInputValue,
   onRetry,
   isConfirmationActive,
   isDisambiguationActive,
@@ -119,15 +121,15 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   const markdownComponents = useMemo(
     () => ({
       table: (props: React.HTMLAttributes<HTMLTableElement>) => (
-        <MarkdownDataGrid {...props} onSendQuery={onFormSubmit} />
+        <MarkdownDataGrid {...props} />
       ),
     }),
-    [onFormSubmit],
+    [],
   );
 
   const chatActionValue = useMemo(
-    () => ({ sendQuery: onFormSubmit }),
-    [onFormSubmit],
+    () => ({ sendQuery: onFormSubmit, setInputValue: onSetInputValue }),
+    [onFormSubmit, onSetInputValue],
   );
 
   return (

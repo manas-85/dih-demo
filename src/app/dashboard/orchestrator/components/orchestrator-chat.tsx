@@ -14,7 +14,7 @@ import {
 } from '../hooks/use-chat-history';
 import type { ChatMessage, ChatMode, ExecutionMode, TodoItem } from '../types/orchestrator';
 import type { ChatHistoryMessage } from '@/app/api/orchestrator';
-import PromptInput from './prompt-input';
+import PromptInput, { type PromptInputHandle } from './prompt-input';
 import LandingHero, { type Suggestion as LandingSuggestion } from './landing-hero';
 import UserBubble from './user-bubble';
 import AssistantBubble from './assistant-bubble';
@@ -166,6 +166,8 @@ export interface OrchestratorChatProps {
   contextPanelConfirmLabel?: string;
   /** Label for the Cancel button in the context panel footer. */
   contextPanelCancelLabel?: string;
+  /** Callback to clear all failed steps from the context panel. */
+  onClearFailed?: () => void;
   /** Controlled open state for the context panel. If omitted, managed internally. */
   contextPanelOpen?: boolean;
   /** Called when the panel open state should change (toggle button click). */
@@ -228,6 +230,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   hideContextPanelTodos = false,
   contextPanelConfirmLabel,
   contextPanelCancelLabel,
+  onClearFailed,
   contextPanelOpen,
   onContextPanelOpenChange,
   defaultContextPanelOpen = false,
@@ -412,6 +415,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const promptInputRef = useRef<PromptInputHandle>(null);
   const userScrolledRef = useRef(false);
   const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showScrollDownButton, setShowScrollDownButton] = useState(false);
@@ -453,6 +457,11 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   );
 
   const handleRetry = useCallback(() => handleSubmit('retry'), [handleSubmit]);
+
+  const setInputValue = useCallback((text: string) => {
+    promptInputRef.current?.setValue(text);
+    promptInputRef.current?.focus();
+  }, []);
 
   // ---- Derived ------------------------------------------------------------
 
@@ -615,6 +624,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                       onDecline={declineAction}
                       onDisambiguationSelect={selectDisambiguation}
                       onFormSubmit={handleSubmit}
+                      onSetInputValue={setInputValue}
                       onRetry={handleRetry}
                       isConfirmationActive={msg.id === activeConfirmationId}
                       isDisambiguationActive={msg.id === activeDisambiguationId}
@@ -730,6 +740,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
               )}
 
               <PromptInput
+                ref={promptInputRef}
                 onSubmit={handleSubmit}
                 onStop={stopStreaming}
                 isStreaming={isStreaming}
@@ -764,6 +775,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           extraContentTitle={contextPanelExtraTitle}
           hideTodoSection={hideContextPanelTodos}
           executionMode={executionMode}
+          onClearFailed={onClearFailed}
         />
       )}
 

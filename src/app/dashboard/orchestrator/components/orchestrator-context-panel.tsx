@@ -58,6 +58,8 @@ export interface OrchestratorContextPanelProps {
   hideTodoSection?: boolean;
   /** Drives accent color of action buttons — pink for orchestrate, blue for copilot. */
   executionMode?: import('../types/orchestrator').ExecutionMode;
+  /** Callback to clear all failed steps. Button shown when provided. */
+  onClearFailed?: () => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -247,6 +249,7 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
   extraContentTitle,
   hideTodoSection = false,
   executionMode,
+  onClearFailed,
 }) => {
   const isDark = theme.palette.mode === 'dark';
   const accentPalette =
@@ -443,7 +446,7 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
             backend has queued a plan awaiting confirmation, regardless of
             whether the live todo list is hidden (e.g. the wizard hides it but
             still needs the buttons visible in its stepper drawer). */}
-        {canConfirmOrCancel && (onConfirmPlan || onCancelPlan) && (
+        {canConfirmOrCancel && (onConfirmPlan || onCancelPlan) ? (
           <Box
             sx={{
               px: 2,
@@ -498,7 +501,41 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
               </Button>
             )}
           </Box>
-        )}
+        ) : onClearFailed ? (
+          <Box
+            sx={{
+              px: 2,
+              py: 1.5,
+              borderTop: `1px solid ${theme.palette.divider}`,
+              flexShrink: 0,
+              display: 'flex',
+              gap: 1,
+            }}
+          >
+            <Button
+              fullWidth
+              size="small"
+              variant="outlined"
+              disableElevation
+              onClick={onClearFailed}
+              startIcon={<FontAwesomeIcon icon={faXmark} style={{ fontSize: 12 }} />}
+              sx={{
+                fontSize: 12,
+                fontWeight: 600,
+                textTransform: 'none',
+                borderRadius: 1.5,
+                borderColor: alpha(theme.palette.error.main, 0.4),
+                color: theme.palette.error.main,
+                '&:hover': {
+                  borderColor: theme.palette.error.main,
+                  background: alpha(theme.palette.error.main, 0.06),
+                },
+              }}
+            >
+              Clear failed steps
+            </Button>
+          </Box>
+        ) : null}
       </Box>
     </Box>
   );
