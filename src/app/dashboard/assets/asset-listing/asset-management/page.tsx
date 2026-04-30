@@ -3601,14 +3601,14 @@ const Page = () => {
                 right: ['Actions'],
               },
             }}
-            getRowClassName={params => {
+            getRowClassName={(params: any) => {
               const statusClass = `super-app-theme--${params.row.status}`;
               const inTransitClass = params.row.inTransit !== 'No' ? 'row-in-transit' : ''; // Apply 'light-orange' class if inTransit is not 'No'
               return `${statusClass} ${inTransitClass}`.trim(); // Combine both classes
             }}
             pageSizeOptions={[25, 50, 100]}
             checkboxSelection
-            isRowSelectable={params => params.row.inTransit === 'No'}
+            isRowSelectable={(params: any) => params.row.inTransit === 'No'}
             disableRowSelectionOnClick
             disableAggregation
             disableRowGrouping
@@ -3767,7 +3767,7 @@ const Page = () => {
               filterPanelInputLabel: 'Value',
               filterPanelInputPlaceholder: 'Filter value',
               MuiTablePagination: {
-                labelDisplayedRows: ({ from, to, count }) =>
+                labelDisplayedRows: ({ from, to, count }: any) =>
                   `${from.toLocaleString()}–${to.toLocaleString()} of ${count !== -1 ? count.toLocaleString() : `more than ${to.toLocaleString()}`}`,
               },
             }}
@@ -3786,7 +3786,7 @@ const Page = () => {
             sortingMode='server'
             filterMode='server'
             rowCount={totalCount}
-            onRowSelectionModelChange={newRowSelectionModel => {
+            onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
                 newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                 setMainGridSelectedRows(newRowSelectionModel);

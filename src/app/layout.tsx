@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
+import { Inter } from 'next/font/google';
 
 import 'src/global.css';
 
@@ -36,6 +37,11 @@ export const viewport = {
 };
 
 const SETTINGS_STORAGE_KEY = 'app.settings';
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-inter',
+});
 
 const restoreSettings = async (): Promise<Settings | undefined> => {
   const cookieList = await cookies();
@@ -70,15 +76,7 @@ const Layout = async (props: LayoutProps) => {
 
   return (
     <html suppressHydrationWarning>
-      <head suppressHydrationWarning>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body>
+      <body className={inter.variable}>
         <RootLayout settings={settings}>
           {children}
           <MuiXLicense />

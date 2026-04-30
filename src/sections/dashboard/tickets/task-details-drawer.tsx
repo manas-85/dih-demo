@@ -994,7 +994,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                       density={'comfortable'}
                       onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                       sx={dataGridStylesDrawerMediaView}
-                      getRowClassName={params => `super-app-theme--${params.row.status}`}
+                      getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
                       disableRowSelectionOnClick
                       disableVirtualization
                       hideFooter
@@ -1048,7 +1048,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                           },
                         },
                       }}
-                      onRowSelectionModelChange={newRowSelectionModel => {
+                      onRowSelectionModelChange={(newRowSelectionModel: any) => {
                         const selectedIds = newRowSelectionModel as (string | number)[];
                         setSelectedRowIds(selectedIds);
                         setRowSelectionModel(selectedIds.length > 0);

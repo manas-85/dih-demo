@@ -168,7 +168,8 @@ const Page = () => {
         console.error('Password creation error:', err);
         setButtonLoading(false);
         helpers.setStatus({ success: false });
-        helpers.setErrors({ submit: err.message || 'Password creation failed. Please try again.' });
+        const errorMessage = err instanceof Error ? err.message : 'Password creation failed. Please try again.';
+        helpers.setErrors({ submit: errorMessage });
         helpers.setSubmitting(false);
       }
     },

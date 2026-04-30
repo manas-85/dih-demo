@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { tenantKey } from '@/lib/utils/query-keys';
 import { locationsApi } from '@/app/api/locations';
 import { LocationGridResponse, GridFilterOptionsResponse } from '@/types/location-types';
 
@@ -31,7 +32,7 @@ export interface LocationsGridParams {
  * Provides consistent, hierarchical keys for cache management
  */
 export const locationsGridKeys = {
-  all: ['locations-grid'] as const,
+  get all() { return [tenantKey(), 'locations-grid'] as const; },
   list: (params: LocationsGridParams) => [...locationsGridKeys.all, 'list', params] as const,
   filterOptions: () => [...locationsGridKeys.all, 'filter-options'] as const,
 };

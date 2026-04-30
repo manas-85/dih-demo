@@ -190,7 +190,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
       .map((section) => ({
         ...section,
         id: section.id, // Keep UUID as-is
-        fields: [], // Remove fields array for section comparison
+        fields: [] as any[], // Remove fields array for section comparison
       }))
       .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
 
@@ -395,7 +395,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
       // Add unassigned custom fields (handle both camelCase and PascalCase)
       // TypeScript type uses UnassignedCustomFields, but API may return unassignedCustomFields
       const unassignedFields = (response as any)?.UnassignedCustomFields || (response as any)?.unassignedCustomFields || [];
-      unassignedFields.forEach((field) => {
+      unassignedFields.forEach((field: any) => {
         // Unassigned fields should have empty sectionId
         allFields.push({
           ...field,
@@ -532,7 +532,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
         showInSummary: field.showInSummary,
         maxDropdownSelections: field.maxDropdownSelections || null,
         defaultFieldId: field.defaultFieldId || null,
-        sectionId: null, // Unassigned fields should have null sectionId
+        sectionId: null as any, // Unassigned fields should have null sectionId
         isDeleted: field.isDeleted || false,
       }));
 
@@ -817,7 +817,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
             groupName: `${newField.label} Options`,
             allowMultiSelect: false,
             values: newField.dropdownOptions.map((opt, idx) => ({
-              id: null,
+              id: null as any,
               value: opt,
               displayText: opt,
               sortOrder: idx,
@@ -1746,7 +1746,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
       required: !!field?.isRequired,
       showInSummary: !!field?.showInSummary,
       dropdownOptions:
-        field?.dropdownGroup?.values?.map((v) => v.displayText || v.value) || [],
+        field?.dropdownGroup?.values?.map((v: any) => v.displayText || v.value) || [],
     });
     setEditingFieldIdForDrawer(field?.id ?? null);
     setEditFieldNameError(''); // Clear error when opening edit drawer
@@ -2185,7 +2185,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                             }}
                             {...(!section.isDefault && {
                               draggable: true,
-                              onDragStart: (e) => handleCrossDragStart(e, 'section', section.id),
+                              onDragStart: (e: any) => handleCrossDragStart(e, 'section', section.id),
                             })}
                             sx={{
                               px: 2,

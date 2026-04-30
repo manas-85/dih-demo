@@ -1721,7 +1721,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                 isSelected: false,
                 isRepeatable: false,
                 showInSummary: false,
-                fields: [],
+                fields: [] as any[],
               };
               setSections(prev => [...prev, defaultSection]);
               targetSectionId = newSectionId;

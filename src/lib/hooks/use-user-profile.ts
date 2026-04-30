@@ -1,11 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { tenantKey } from '@/lib/utils/query-keys';
 import { userApi } from '@/app/api/Users';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import type { GetUserDetailsResponse, UpdateUserRequest, UpdateUserResponse } from '@/types/user';
 
 // Query keys for cache management
 export const userProfileKeys = {
-  all: ['user-profile'] as const,
+  get all() { return [tenantKey(), 'user-profile'] as const; },
   detail: (userId: string) => [...userProfileKeys.all, userId] as const,
 };
 

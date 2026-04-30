@@ -326,10 +326,10 @@ export function AiTicketWizardJourneyMockup() {
 
   const cardSx = {
     borderRadius: 4,
-    border: theme => `1px solid ${alpha(theme.palette.divider, 0.75)}`,
-    backgroundColor: theme => alpha(theme.palette.background.paper, theme.palette.mode === 'dark' ? 0.72 : 0.88),
+    border: (theme: any) => `1px solid ${alpha(theme.palette.divider, 0.75)}`,
+    backgroundColor: (theme: any) => alpha(theme.palette.background.paper, theme.palette.mode === 'dark' ? 0.72 : 0.88),
     backdropFilter: 'blur(8px)',
-    boxShadow: theme =>
+    boxShadow: (theme: any) =>
       theme.palette.mode === 'dark' ? '0 18px 42px rgba(0,0,0,0.42)' : '0 20px 45px rgba(15,23,42,0.1)',
   };
 

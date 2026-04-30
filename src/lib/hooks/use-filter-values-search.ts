@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { tenantKey } from '@/lib/utils/query-keys';
 import { locationsApi } from '@/app/api/locations';
 import { FilterValuesResponse } from '@/types/common';
 
@@ -6,7 +7,7 @@ import { FilterValuesResponse } from '@/types/common';
  * Query key factory for filter values search
  */
 export const filterValuesKeys = {
-  all: ['filter-values'] as const,
+  get all() { return [tenantKey(), 'filter-values'] as const; },
   search: (entity: string, field: string, search: string) =>
     [...filterValuesKeys.all, entity, field, search] as const,
 };

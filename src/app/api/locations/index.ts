@@ -1171,7 +1171,7 @@ class LocationsApi {
    * @param locationId
    * @returns
    */
-  async getMediaGridFilterOptions({ locationId }: { locationId }): Promise<GridFilterOptionsResponse> {
+  async getMediaGridFilterOptions({ locationId }: { locationId: string }): Promise<GridFilterOptionsResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         // {locationId}/media/grid/filter-options

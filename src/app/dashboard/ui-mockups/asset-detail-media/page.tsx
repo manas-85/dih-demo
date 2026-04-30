@@ -173,7 +173,7 @@ const Page = () => {
               ? {
                   source: [{ src: item.downloadUrl, type: 'video/mp4' }],
                   attributes: { preload: 'none', controls: true } as unknown as HTMLVideoElement,
-                  tracks: [],
+                  tracks: [] as any[],
                 }
               : undefined,
         })),
@@ -389,7 +389,7 @@ const Page = () => {
               rows={filteredData}
               columns={columns}
               density={density}
-              onDensityChange={newDensity => setDensity(newDensity)}
+              onDensityChange={(newDensity: any) => setDensity(newDensity)}
               sx={dataGridStylesMediaView}
               checkboxSelection
               disableRowSelectionOnClick
@@ -456,7 +456,7 @@ const Page = () => {
                   ),
                 },
               }}
-              onRowSelectionModelChange={newRowSelectionModel => {
+              onRowSelectionModelChange={(newRowSelectionModel: any) => {
                 setRowSelectionModel(newRowSelectionModel as number[]);
               }}
             />

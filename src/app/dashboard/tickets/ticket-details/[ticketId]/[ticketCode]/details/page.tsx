@@ -3274,7 +3274,7 @@ const Page = () => {
                     groupingColDef={groupingColDefUnified}
                     getRowId={(row: any) => row.id}
                     density={density}
-                    onDensityChange={newDensity => setDensity(newDensity)}
+                    onDensityChange={(newDensity: any) => setDensity(newDensity)}
                     sx={dataGridStylesListView}
                     // Apply validation-driven CSS classes (red/amber left-border + tinted bg) to value cells
                     getCellClassName={(params: any) => {
@@ -3286,7 +3286,7 @@ const Page = () => {
                     pagination
                     hideFooter={true}
                     columnVisibilityModel={columnVisibilityModel}
-                    onColumnVisibilityModelChange={newModel => setColumnVisibilityModel(newModel)}
+                    onColumnVisibilityModelChange={(newModel: any) => setColumnVisibilityModel(newModel)}
                     initialState={{
                       pagination: {
                         paginationModel: {
@@ -3466,7 +3466,7 @@ const Page = () => {
                         },
                       },
                     }}
-                    onRowSelectionModelChange={newRowSelectionModel => {
+                    onRowSelectionModelChange={(newRowSelectionModel: any) => {
                       {
                         newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                       }
@@ -3669,7 +3669,7 @@ const Page = () => {
 
                   // Update selectedFieldRow if it's currently open to refresh the media slider
                   if (selectedFieldRow && String(selectedFieldRow.id) === String(mediaEditRowId)) {
-                    setSelectedFieldRow(prev => {
+                    setSelectedFieldRow((prev: any) => {
                       if (!prev) return prev;
                       const updatedMedia = [...(Array.isArray(prev.media) ? prev.media : []), ...newMediaItems];
                       return {

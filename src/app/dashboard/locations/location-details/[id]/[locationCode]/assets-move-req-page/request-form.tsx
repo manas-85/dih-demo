@@ -382,7 +382,7 @@ const AssetRequestForm = () => {
       try {
         toast.success('Product created');
         router.push(paths.dashboard.products.index);
-      } catch (err) {
+      } catch (err: any) {
         toast.error('Something went wrong!');
         helpers.setStatus({ success: false });
         helpers.setErrors({ submit: err.message });

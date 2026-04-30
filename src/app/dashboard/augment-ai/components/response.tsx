@@ -13,6 +13,7 @@ import DynamicGraphs from './dynamic-graphs';
 import { LiThumbsUp, LiThumbsDown, LiShare } from 'src/icons/li-icons';
 import { yellow } from '@mui/material/colors';
 import './styles/data-table.css';
+import { SafeHtml } from '@/components/safe-html';
 import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
 import './styles/copied-graph2.css';
 import dynamic from 'next/dynamic';
@@ -686,7 +687,7 @@ const Response: React.FC<ResponseProps> = ({
         messages: conversationContext.map((item, idx) => ({
           question: idx % 2 === 0 ? item.content : null,
           response: idx % 2 === 1 ? item.content : null,
-          visuals: null,
+          visuals: null as any,
           timestamp: new Date().toISOString(),
         })).filter(msg => msg.question || msg.response),
       } : null;
@@ -1502,8 +1503,9 @@ const Response: React.FC<ResponseProps> = ({
               },
             },
           }}
-          dangerouslySetInnerHTML={{ __html: displayContent }}
-        />
+        >
+          <SafeHtml html={displayContent} />
+        </Box>
       )}
 
       {/* Sources - Commented out for now */}

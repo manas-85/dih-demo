@@ -396,7 +396,7 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
         })
         .map((uploadResponse: UploadFileResponse) => {
           return {
-            id: null,
+            id: null as any,
             fileName: uploadResponse.fileName || '',
             fileUrl: uploadResponse.objectPath, // Use objectPath from storage API
             objectName: uploadResponse.objectName || '', // Include objectName from storage API
@@ -481,7 +481,7 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
         })
         .map((uploadResponse: UploadFileResponse) => {
           return {
-            id: null,
+            id: null as any,
             fileName: uploadResponse.fileName || '',
             fileUrl: uploadResponse.objectPath,
             objectName: uploadResponse.objectName || '',
@@ -531,7 +531,7 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
           })
           .map((uploadResponse: UploadFileResponse) => {
             return {
-              id: null,
+              id: null as any,
               fileName: uploadResponse.fileName || '',
               fileUrl: uploadResponse.objectPath,
               objectName: uploadResponse.objectName || '',
@@ -638,7 +638,7 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
       })
       .map((uploadResponse: UploadFileResponse) => {
         return {
-          id: null,
+          id: null as any,
           fileName: uploadResponse.fileName || '',
           fileUrl: uploadResponse.objectPath,
           objectName: uploadResponse.objectName || '',
@@ -1097,7 +1097,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
         const initialAssignees: AssigneeOption[] = assigneeInitialOptions.map(opt => ({
           id: opt.value,
           name: opt.label || opt.value,
-          email: undefined,
+          email: undefined as any,
         }));
 
         // Extract initial locations from initialOptions (API provides 10 initial values)

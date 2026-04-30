@@ -2080,7 +2080,7 @@ const Page = () => {
                   sx={dataGridStylesListView}
                   columns={assignLocationColumns}
                   density={density}
-                  onDensityChange={(newDensity) => setDensity(newDensity)}
+                  onDensityChange={(newDensity: any) => setDensity(newDensity)}
                   pagination={showPaginationLocationAssign}
                   cellSelection
                   className="editableDrawerTables"

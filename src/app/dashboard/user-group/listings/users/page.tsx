@@ -583,7 +583,7 @@ const Page = () => {
             onFilterModelChange={handleFilterChange}
             loading={isDataLoading}
             rowCount={rowCount}
-            getRowClassName={params => `super-app-theme--${params.row.status}`}
+            getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
             pageSizeOptions={[100, 250, 500]}
             checkboxSelection
             disableRowSelectionOnClick

@@ -78,7 +78,7 @@ const Page = () => {
         // Show success dialog
         setDialogOpen(true);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to create user:', error);
       showSnackbar('error', error?.error?.errors[0]);
     } finally {
