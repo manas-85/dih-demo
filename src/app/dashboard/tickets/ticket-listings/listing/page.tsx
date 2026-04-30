@@ -84,7 +84,7 @@ import { ticketTypesApi as ticketTypesAPIInstance } from 'src/app/api/ticket-typ
 import { TicketTypeDto } from '@/types/ticket-types';
 import dayjs from 'dayjs';
 import { formatExportTimestamp } from 'src/custom-components/reusable-functions/functions';
-import { downloadFileFromBase64, downloadFileFromBlob, createDownloadProgressTracker, createPreparingProgressTracker } from '@/lib/utils/helpers';
+import { useTicketExport } from './useTicketExport';
 import { DataGridId } from '@/types/dataGridState';
 import { usePersistentDataGridState } from '@/lib/hooks/use-persistent-data-grid-state';
 import {
@@ -208,7 +208,6 @@ const Page = () => {
   const [totalPages, setTotalPages] = useState(0);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const abortControllerRef = useRef<AbortController | null>(null);
-  const exportPollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const gridRefreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const initializeDataRef = useRef<(() => Promise<void>) | undefined>(undefined);
 
@@ -569,159 +568,6 @@ const Page = () => {
     setAnchorProjectBtn(null);
     setSelectedRowId(null);
   }, []);
-
-  // Export functionality
-  const handleExport = async (format: 'Export' | 'Print' = 'Export') => {
-    try {
-      // Generate filename with timestamp
-      const timestamp = formatExportTimestamp();
-      const fileName = `Tickets List Export - ${timestamp}`;
-
-      // Export based on selected format
-      if (format === 'Export') {
-        // Check if there are no tickets to export
-        if (totalCount === 0) {
-          showSnackbar('info', 'No tickets available to export.');
-          return;
-        }
-
-        // Get visible columns in display order
-        const visibleColumns = (apiRef.current?.getVisibleColumns() || [])
-          .filter(col => {
-            // Filter out internal columns (checkbox, actions, icons, etc.)
-            if (col.field === '__check__' || col.field === 'Actions' || col.field === 'icons') {
-              return false;
-            }
-            return true;
-          })
-          .map(col => col.field)
-          .filter(Boolean); // Remove any undefined/null fields
-
-        // Prepare separated filter models (column filters + global filters)
-        const { filterModel: baseFilterModel, globalFilterModel } = createSeparatedFilterModels(
-          gridFilterModel,
-          apiTypeFilterSelection,
-          getApiFieldName,
-          getApiValue
-        );
-        let finalFilterModel: any = {
-          items: [...(baseFilterModel.items || [])],
-          linkOperator: baseFilterModel.linkOperator || 'And',
-        };
-
-        // Add selected row IDs filter if any rows are selected
-        if (selectedRows && selectedRows.length > 0) {
-          const selectedRowFilter = {
-            field: 'Id',
-            operator: 'isAnyOf',
-            value: selectedRows as string[],
-          };
-          finalFilterModel.items.push(selectedRowFilter);
-        }
-
-        // Prepare export request with current grid state
-        const exportRequest = {
-          gridRequest: {
-            sortModel:
-              sortModel.length > 0
-                ? sortModel.map(sort => ({
-                    field: sort.field,
-                    sort: sort.sort,
-                  }))
-                : [{ field: 'createdAt', sort: 'desc' }],
-            filterModel: finalFilterModel,
-            globalFilterModel: globalFilterModel,
-            globalSearch: searchQuery || undefined, // Add global search query from search bar
-          },
-          options: {
-            selectedColumns: visibleColumns.length > 0 ? visibleColumns : undefined, // Send visible columns in display order, or undefined for all
-          },
-        };
-
-        // Start the export job
-        const exportResponse = await ticketsApi.exportTicketsGrid(exportRequest);
-
-        if (exportResponse.jobId) {
-          // Handle async export with job polling
-          await pollExportJobStatus(exportResponse.jobId, fileName);
-        } else {
-          // Handle sync export (direct file download)
-          if (exportResponse.fileContents) {
-            try {
-              downloadFileFromBase64(exportResponse.fileContents, exportResponse.fileName || fileName, exportResponse.contentType);
-              showSnackbar('success', 'Your export is ready and has been downloaded.');
-            } catch (error) {
-              console.error('Error downloading file:', error);
-              showSnackbar('error', "We couldn't complete the export. Please try again.");
-            }
-          }
-        }
-      } else if (format === 'Print') {
-        apiRef.current.exportDataAsPrint({
-          fileName: fileName,
-          allColumns: false,
-        });
-        showSnackbar('success', 'Print preview opened successfully');
-      }
-    } catch (error) {
-      console.error(`Error exporting ${format} file:`, error);
-      showSnackbar('error', "We couldn't complete the export. Please try again.");
-    }
-  };
-
-  // Poll export job status and download when complete
-  const pollExportJobStatus = async (jobId: string, fileName: string) => {
-    const maxAttempts = 60;
-    let attempts = 0;
-
-    const preparingTracker = createPreparingProgressTracker(showSnackbar);
-    preparingTracker.start();
-
-    const poll = async () => {
-      try {
-        attempts++;
-        const statusResponse = await ticketsApi.pollExportStatus(jobId);
-
-        if (statusResponse.status === 'completed') {
-          preparingTracker.stop();
-
-          const progressTracker = createDownloadProgressTracker(showSnackbar);
-          progressTracker.start();
-
-          try {
-            const fileBlob = await ticketsApi.downloadExportFile(jobId);
-            progressTracker.stop();
-
-            try {
-              downloadFileFromBlob(fileBlob, fileName);
-              showSnackbar('success', 'Your export is ready and has been downloaded.');
-            } catch (error) {
-              console.error('Error downloading file:', error);
-              showSnackbar('error', "We couldn't complete the export. Please try again.");
-            }
-          } catch (error) {
-            progressTracker.stop();
-            console.error('Error downloading file:', error);
-            showSnackbar('error', "We couldn't complete the export. Please try again.");
-          }
-        } else if (statusResponse.status === 'failed') {
-          preparingTracker.stop();
-          showSnackbar('error', "We couldn't complete the export. Please try again.");
-        } else if ((statusResponse.status === 'queued' || statusResponse.status === 'processing') && attempts < maxAttempts) {
-          exportPollTimeoutRef.current = setTimeout(poll, 2000);
-        } else if (attempts >= maxAttempts) {
-          preparingTracker.stop();
-          showSnackbar('error', "We couldn't complete the export. Please try again.");
-        }
-      } catch (error) {
-        preparingTracker.stop();
-        console.error('Error polling export status:', error);
-        showSnackbar('error', "We couldn't complete the export. Please try again.");
-      }
-    };
-
-    poll();
-  };
 
   const handleExportButtonClick = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
     setExportAnchorEl(event.currentTarget);
@@ -1301,6 +1147,20 @@ const Page = () => {
   // Location Drawer Start
 
   const [selectedRows, setSelectedRows] = React.useState<GridRowSelectionModel>([]);
+
+  const { exportTickets, cleanupExportPolling } = useTicketExport({
+    showSnackbar,
+    apiRef,
+    gridFilterModel,
+    apiTypeFilterSelection,
+    getApiFieldName,
+    getApiValue,
+    selectedRows,
+    sortModel,
+    searchQuery,
+    totalCount,
+  });
+
   const [selectedLocationRows, setSelectedLocationRows] = React.useState<any>([]);
   const [rowDrawerSelectionModel, setRowDrawerSelectionModel] = React.useState<boolean>(false);
   const [allRowDrawerSelection, setAllRowDrawerSelection] = React.useState<boolean>(false);
@@ -1518,14 +1378,12 @@ const Page = () => {
 
   useEffect(() => {
     return () => {
-      if (exportPollTimeoutRef.current) {
-        clearTimeout(exportPollTimeoutRef.current);
-      }
+      cleanupExportPolling();
       if (gridRefreshTimeoutRef.current) {
         clearTimeout(gridRefreshTimeoutRef.current);
       }
     };
-  }, []);
+  }, [cleanupExportPolling]);
 
   // Re-apply field name conversion when gridFilterOptions loads
   // This ensures filters loaded from persisted state are converted to grid field names
@@ -1605,7 +1463,7 @@ const Page = () => {
             label: 'Export',
             icon: faDownload,
             onClick: () => {
-              handleExport('Export');
+              exportTickets('Export');
               handleExportMenuClose();
             },
           },
@@ -1613,7 +1471,7 @@ const Page = () => {
             label: 'Print',
             icon: faArrowsRotate,
             onClick: () => {
-              handleExport('Print');
+              exportTickets('Print');
               handleExportMenuClose();
             },
           },
@@ -1766,7 +1624,7 @@ const Page = () => {
       clearFilters,
       handleBulkDelete,
       handleExportButtonClick,
-      handleExport,
+      exportTickets,
       handleExportMenuClose,
       handleSearchSubmitDebounced,
       createDrawerOpen,
@@ -2344,7 +2202,7 @@ const Page = () => {
       >
         <MenuItem
           onClick={() => {
-            handleExport('Export');
+            exportTickets('Export');
             handleExportMenuClose();
           }}
         >
@@ -2353,7 +2211,7 @@ const Page = () => {
         </MenuItem>
         <MenuItem
           onClick={() => {
-            handleExport('Print');
+            exportTickets('Print');
             handleExportMenuClose();
           }}
         >
