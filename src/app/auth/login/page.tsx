@@ -113,7 +113,8 @@ const Page = () => {
   const isMounted = useMounted();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const returnTo = searchParams.get('returnTo');
+  const rawReturnTo = searchParams.get('returnTo');
+  const returnTo = rawReturnTo && /^\/[^/]/.test(rawReturnTo) ? rawReturnTo : null;
   const { setAuth, setPasswordExpiry, setWorkspaces, setUser } = useAuthActions();
   const [showWelcomeScreen, setShowWelcomeScreen] = useState(false);
   const [allClientList, setAllClientList] = useState([] as ClientInfoList[]);
