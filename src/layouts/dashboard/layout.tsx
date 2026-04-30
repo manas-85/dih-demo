@@ -36,15 +36,17 @@ export const Layout: FC<LayoutProps> = withAuthGuard((props) => {
         console.log('🚪 User not authenticated, skipping token refresh service start');
         return;
     }
-    
+
     const userRole = authStore.user.role;
-    
+
     const userSystemAdmin = authStore.user.isSystemAdmin;
 
+    const tenantId = authStore.user?.tenantId ?? '';
 
     if (settings.layout === 'horizontal') {
         return (
             <HorizontalLayout
+                key={tenantId}
                 sections={sections}
                 navColor={settings.navColor}
                 {...props}
@@ -54,6 +56,7 @@ export const Layout: FC<LayoutProps> = withAuthGuard((props) => {
 
     return (
         <VerticalLayout
+            key={tenantId}
             userSystemAdmin={userSystemAdmin}
             sections={(changeMenu) ? sectionsAdmin : isManager ? sectionsManager : sections}
             navColor={settings.navColor}

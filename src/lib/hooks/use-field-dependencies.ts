@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { tenantKey } from '@/lib/utils/query-keys';
 import { ticketTypesApi } from '@/app/api/ticket-types';
 import type {
   FieldDependenciesResponse,
@@ -14,9 +15,9 @@ import type {
 // ─────────────────────────────────────────────────────────────
 
 export const fieldDependencyKeys = {
-  all: ['field-dependencies'] as const,
+  get all() { return [tenantKey(), 'field-dependencies'] as const; },
   list: (ticketTypeId: string, formId: string) => [...fieldDependencyKeys.all, ticketTypeId, formId] as const,
-  publishedFields: (ticketTypeId: string, formId: string) => ['published-form-fields', ticketTypeId, formId] as const,
+  publishedFields: (ticketTypeId: string, formId: string) => [tenantKey(), 'published-form-fields', ticketTypeId, formId] as const,
 };
 
 // ─────────────────────────────────────────────────────────────

@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import { tenantKey } from '@/lib/utils/query-keys';
 import { WorkspacesApiInstance } from '@/app/api/workspaces';
 import type { Workspace } from '@/types/user';
 
 // Query keys for cache management
 export const workspacesKeys = {
-  all: ['workspaces'] as const,
+  get all() { return [tenantKey(), 'workspaces'] as const; },
   list: () => [...workspacesKeys.all, 'list'] as const,
 };
 
