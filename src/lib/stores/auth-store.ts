@@ -3,7 +3,6 @@ import { devtools, persist } from 'zustand/middleware';
 import { useShallow } from 'zustand/shallow';
 import { unifiedTokenRefreshManager } from 'src/lib/services/unified-token-refresh-manager';
 import { refreshTokenCookieService } from 'src/lib/services/refresh-token-cookie-service';
-import { safeGetItem, safeSetItem, safeRemoveItem } from 'src/lib/utils/safe-storage';
 import { AuthUser } from '@/types/user';
 
 // Re-export for backward compatibility
@@ -57,6 +56,37 @@ interface AuthStore {
   isTokenExpired: () => boolean;
   shouldRefreshToken: () => boolean;
 }
+
+const safeSessionGetItem = (key: string): string | null => {
+  if (typeof window === 'undefined') return null;
+
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch (error) {
+    console.error(`Failed to read sessionStorage key "${key}":`, error);
+    return null;
+  }
+};
+
+const safeSessionSetItem = (key: string, value: string): void => {
+  if (typeof window === 'undefined') return;
+
+  try {
+    window.sessionStorage.setItem(key, value);
+  } catch (error) {
+    console.error(`Failed to write sessionStorage key "${key}":`, error);
+  }
+};
+
+const safeSessionRemoveItem = (key: string): void => {
+  if (typeof window === 'undefined') return;
+
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch (error) {
+    console.error(`Failed to remove sessionStorage key "${key}":`, error);
+  }
+};
 
 export const useAuthStore = create<AuthStore>()(
   devtools(
@@ -196,7 +226,7 @@ export const useAuthStore = create<AuthStore>()(
         },
 
         initialize: async () => {
-          // With persist middleware, state is automatically restored from localStorage
+          // With persist middleware, state is automatically restored from sessionStorage
           // We just need to start the token refresh service if we have valid auth data
           const { token, user, isAuthenticated } = get();
 
@@ -251,7 +281,15 @@ export const useAuthStore = create<AuthStore>()(
         // Custom storage to handle Date objects properly
         storage: {
           getItem: name => {
-            const str = safeGetItem(name);
+            let str = safeSessionGetItem(name);
+            // One-time fallback: migrate legacy auth state from localStorage.
+            if (!str && typeof window !== 'undefined') {
+              str = window.localStorage.getItem(name);
+              if (str) {
+                safeSessionSetItem(name, str);
+                window.localStorage.removeItem(name);
+              }
+            }
             if (!str) return null;
             try {
               const parsed = JSON.parse(str);
@@ -271,10 +309,13 @@ export const useAuthStore = create<AuthStore>()(
             }
           },
           setItem: (name, value) => {
-            safeSetItem(name, JSON.stringify(value));
+            safeSessionSetItem(name, JSON.stringify(value));
           },
           removeItem: name => {
-            safeRemoveItem(name);
+            safeSessionRemoveItem(name);
+            if (typeof window !== 'undefined') {
+              window.localStorage.removeItem(name);
+            }
           },
         },
         // Handle hydration errors gracefully
@@ -282,7 +323,10 @@ export const useAuthStore = create<AuthStore>()(
           if (error) {
             console.error('Failed to rehydrate auth store:', error);
             // Clear potentially corrupted data
-            safeRemoveItem('auth-store');
+            safeSessionRemoveItem('auth-store');
+            if (typeof window !== 'undefined') {
+              window.localStorage.removeItem('auth-store');
+            }
           } else if (state) {
             // Initialize auth state after successful rehydration
             // Use setTimeout to ensure store is fully initialized

@@ -9,5 +9,9 @@ interface SafeHtmlProps extends Omit<ComponentPropsWithoutRef<'div'>, 'dangerous
 }
 
 export function SafeHtml({ html, as: Tag = 'div', ...rest }: SafeHtmlProps) {
-  return <Tag dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html) }} {...(rest as any)} />;
+  const sanitizedHtml = DOMPurify.sanitize(html, {
+    USE_PROFILES: { html: true },
+  });
+
+  return <Tag dangerouslySetInnerHTML={{ __html: sanitizedHtml }} {...(rest as any)} />;
 }
