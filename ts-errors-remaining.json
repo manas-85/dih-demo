@@ -1,0 +1,149 @@
+[
+  {
+    "file": "src/app/dashboard/augment-ai/page.tsx",
+    "line": 3904,
+    "col": 39,
+    "code": "TS7011",
+    "message": "Function expression, which lacks return-type annotation, implicitly has an 'any' return type."
+  },
+  {
+    "file": "src/app/dashboard/augment-ai/page.tsx",
+    "line": 3899,
+    "col": 35,
+    "code": "TS7011",
+    "message": "Function expression, which lacks return-type annotation, implicitly has an 'any' return type."
+  },
+  {
+    "file": "src/app/dashboard/augment-ai/page.tsx",
+    "line": 3843,
+    "col": 27,
+    "code": "TS7011",
+    "message": "Function expression, which lacks return-type annotation, implicitly has an 'any' return type."
+  },
+  {
+    "file": "src/app/dashboard/orchestrator/components/form-card.tsx",
+    "line": 252,
+    "col": 58,
+    "code": "TS7011",
+    "message": "Function expression, which lacks return-type annotation, implicitly has an 'any[]' return type."
+  },
+  {
+    "file": "src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/additionalFields.tsx",
+    "line": 813,
+    "col": 72,
+    "code": "TS7053",
+    "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ optionalFields: TicketField[]; customFields: TicketField[]; }'."
+  },
+  {
+    "file": "src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/helpers/ConditionRulesHooks.ts",
+    "line": 124,
+    "col": 83,
+    "code": "TS7011",
+    "message": "Function expression, which lacks return-type annotation, implicitly has an 'any[]' return type."
+  },
+  {
+    "file": "src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/helpers/ConditionRulesHooks.ts",
+    "line": 122,
+    "col": 93,
+    "code": "TS7011",
+    "message": "Function expression, which lacks return-type annotation, implicitly has an 'any[]' return type."
+  },
+  {
+    "file": "src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/helpers/TicketRulesSectionControlHooks.ts",
+    "line": 125,
+    "col": 87,
+    "code": "TS7011",
+    "message": "Function expression, which lacks return-type annotation, implicitly has an 'any' return type."
+  },
+  {
+    "file": "src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/helpers/TicketRulesSectionControlHooks.ts",
+    "line": 101,
+    "col": 75,
+    "code": "TS7011",
+    "message": "Function expression, which lacks return-type annotation, implicitly has an 'any[]' return type."
+  },
+  {
+    "file": "src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/TicketRulesSectionControl.tsx",
+    "line": 431,
+    "col": 87,
+    "code": "TS7011",
+    "message": "Function expression, which lacks return-type annotation, implicitly has an 'any' return type."
+  },
+  {
+    "file": "src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/TicketRulesSectionControl.tsx",
+    "line": 404,
+    "col": 75,
+    "code": "TS7011",
+    "message": "Function expression, which lacks return-type annotation, implicitly has an 'any[]' return type."
+  },
+  {
+    "file": "src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/TicketRulesSectionControl.tsx",
+    "line": 402,
+    "col": 80,
+    "code": "TS7011",
+    "message": "Function expression, which lacks return-type annotation, implicitly has an 'any[]' return type."
+  },
+  {
+    "file": "src/app/MuiXLicense.tsx",
+    "line": 12,
+    "col": 25,
+    "code": "TS7010",
+    "message": "'MuiXLicense', which lacks return-type annotation, implicitly has an 'any' return type."
+  },
+  {
+    "file": "src/components/auth-initializer.tsx",
+    "line": 8,
+    "col": 32,
+    "code": "TS7011",
+    "message": "Function expression, which lacks return-type annotation, implicitly has an 'any' return type."
+  },
+  {
+    "file": "src/components/cookie-initializer.tsx",
+    "line": 11,
+    "col": 34,
+    "code": "TS7011",
+    "message": "Function expression, which lacks return-type annotation, implicitly has an 'any' return type."
+  },
+  {
+    "file": "src/components/nprogress.tsx",
+    "line": 8,
+    "col": 10,
+    "code": "TS7010",
+    "message": "'CustomNProgress', which lacks return-type annotation, implicitly has an 'any' return type."
+  },
+  {
+    "file": "src/lib/api/client.ts",
+    "line": 198,
+    "col": 13,
+    "code": "TS7011",
+    "message": "Function expression, which lacks return-type annotation, implicitly has an 'any' return type."
+  },
+  {
+    "file": "src/lib/api/rateLimitedClient.ts",
+    "line": 242,
+    "col": 19,
+    "code": "TS7011",
+    "message": "Function expression, which lacks return-type annotation, implicitly has an 'any' return type."
+  },
+  {
+    "file": "src/lib/config/mui-license.tsx",
+    "line": 5,
+    "col": 25,
+    "code": "TS7010",
+    "message": "'MuiXLicense', which lacks return-type annotation, implicitly has an 'any' return type."
+  },
+  {
+    "file": "src/sections/dashboard/account/account-general-settings.tsx",
+    "line": 272,
+    "col": 60,
+    "code": "TS2345",
+    "message": "Argument of type 'string | ChangeEvent<HTMLInputElement | HTMLTextAreaElement>' is not assignable to parameter of type 'string | boolean'."
+  },
+  {
+    "file": "src/sections/dashboard/account/user-general-settings.tsx",
+    "line": 290,
+    "col": 62,
+    "code": "TS2345",
+    "message": "Argument of type 'string | ChangeEvent<HTMLInputElement | HTMLTextAreaElement>' is not assignable to parameter of type 'string | boolean'."
+  }
+]
