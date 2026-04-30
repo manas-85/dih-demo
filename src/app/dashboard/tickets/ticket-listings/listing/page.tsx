@@ -1177,10 +1177,10 @@ const Page = () => {
       setCreateDrawer(false);
     }
   }, [locationInputValue, assigneeCount, priority, employeeCount, selectedTravelFrom, selectedTravelTo, selectedLocations]);
-  const [paginationModel, setPaginationModel] = React.useState<GridPaginationModel>({
-    page: 0,
-    pageSize: 100,
-  });
+  const paginationModel = useMemo<GridPaginationModel>(
+    () => ({ page: currentPage - 1, pageSize }),
+    [currentPage, pageSize]
+  );
   const clearSelectionClose = () => {
     setSelectedRows([]);
     setSelectedLocationRows([]);
@@ -1395,16 +1395,6 @@ const Page = () => {
     setPageSize(newModel.pageSize);
   };
 
-  // Update pagination model when currentPage or pageSize changes (for MUI DataGrid)
-  useEffect(() => {
-    setPaginationModel({
-      page: currentPage - 1,
-      pageSize: pageSize,
-    });
-  }, [currentPage, pageSize]);
-
-
-
   /**
    * Clear all filters
    */
@@ -1412,7 +1402,7 @@ const Page = () => {
     setTypeFilterSelection,
     typeFilterFieldName: 'TicketTypeId',
     handleFilterModelChange,
-    setPaginationModel,
+    setPaginationModel: () => setCurrentPage(1),
   });
 
   // AUG-363: Ticket Type multi-select quick filter helpers
