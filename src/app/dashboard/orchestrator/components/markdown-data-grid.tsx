@@ -235,7 +235,7 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
   const ROW_HEIGHT = 52;
   const TOOLBAR_HEIGHT = 56;
   const HEADER_HEIGHT = 56;
-  const MAX_GRID_HEIGHT = 400;
+  const MAX_GRID_HEIGHT = 500;
 
   const gridHeight = Math.min(
     TOOLBAR_HEIGHT + HEADER_HEIGHT + gridRows.length * ROW_HEIGHT + 16,
@@ -246,6 +246,11 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
 
   return (
     <Box sx={{ width: '100%', mt: 1, mb: 1 }}>
+      {title && (
+        <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 16, mb: 1 }}>
+          {title}
+        </Typography>
+      )}
       <Box sx={{ height: gridHeight }}>
         <DataGridPremium
           rows={gridRows}
@@ -266,14 +271,14 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
               borderBottom: `1px solid ${theme.palette.divider}`,
             },
             '& .MuiDataGrid-columnHeaderTitle': {
-              fontSize: 13,
+              fontSize: 16,
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: 0.5,
               color: theme.palette.text.secondary,
             },
             '& .MuiDataGrid-cell': {
-              fontSize: 14,
+              fontSize: 16,
               borderBottom: `1px solid ${alpha(theme.palette.divider, 0.4)}`,
             },
             '& .MuiDataGrid-row': {
