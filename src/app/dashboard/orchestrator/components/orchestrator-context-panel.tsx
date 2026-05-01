@@ -32,16 +32,6 @@ export interface OrchestratorContextPanelProps {
   theme: Theme;
   /** Full list of todos from the latest `todo_update` SSE event. */
   todos: TodoItem[];
-  /** Whether a chat stream is currently running. */
-  isStreaming?: boolean;
-  /** Confirm & run the queued plan (orchestrate Phase A). */
-  onConfirmPlan?: () => void;
-  /** Discard the queued plan before execution. */
-  onCancelPlan?: () => void;
-  /** Label for the confirm button. Default: "Confirm & Run". */
-  confirmLabel?: string;
-  /** Label for the cancel button. Default: "Cancel Plan". */
-  cancelLabel?: string;
   /** Header title. Default: "Plan". */
   title?: string;
   /** Optional width override. Default: 22% (min 280, max 400). */
@@ -56,8 +46,6 @@ export interface OrchestratorContextPanelProps {
   extraContentTitle?: string;
   /** Hide the "Plan" (todo list) section entirely. */
   hideTodoSection?: boolean;
-  /** Drives accent color of action buttons — pink for orchestrate, blue for copilot. */
-  executionMode?: import('../types/orchestrator').ExecutionMode;
   /** Callback to clear all failed steps. Button shown when provided. */
   onClearFailed?: () => void;
   /** Whether a clear-failed request is in flight — disables the button. */
@@ -240,51 +228,30 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
   open,
   theme,
   todos,
-  isStreaming,
-  onConfirmPlan,
-  onCancelPlan,
-  confirmLabel = 'Confirm & Run',
-  cancelLabel = 'Cancel Plan',
   title = 'Context',
   width,
   extraContent,
   extraContentTitle,
   hideTodoSection = false,
-  executionMode,
   onClearFailed,
   isClearingFailed,
 }) => {
   const isDark = theme.palette.mode === 'dark';
-  const accentPalette =
-    executionMode === 'copilot' ? theme.palette.info : theme.palette.primary;
 
   // Split active (plan + currently running) from historical (terminal states).
-  const { activeTodos, historyTodos, hasPending, hasInProgress } = useMemo(() => {
+  const { activeTodos, historyTodos } = useMemo(() => {
     const active: TodoItem[] = [];
     const history: TodoItem[] = [];
-    let hasPendingFlag = false;
-    let hasInProgressFlag = false;
 
     for (const t of todos) {
       if (t.status === 'pending' || t.status === 'in_progress') {
         active.push(t);
-        if (t.status === 'pending') hasPendingFlag = true;
-        if (t.status === 'in_progress') hasInProgressFlag = true;
       } else {
         history.push(t);
       }
     }
-    return {
-      activeTodos: active,
-      historyTodos: history,
-      hasPending: hasPendingFlag,
-      hasInProgress: hasInProgressFlag,
-    };
+    return { activeTodos: active, historyTodos: history };
   }, [todos]);
-
-  // Confirm/Cancel buttons are available only while in Phase A — at least one
-  // pending item exists AND no item is currently running.
-  const canConfirmOrCancel = hasPending && !hasInProgress;
 
   const resolvedWidth = width ?? '22%';
   const minWidth = typeof width === 'number' ? width : 280;
@@ -445,66 +412,11 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
           )}
         </Box>
 
-        {/* Action footer — Confirm & Run / Cancel Plan. Shown whenever the
-            backend has queued a plan awaiting confirmation, regardless of
-            whether the live todo list is hidden (e.g. the wizard hides it but
-            still needs the buttons visible in its stepper drawer). */}
-        {canConfirmOrCancel && (onConfirmPlan || onCancelPlan) ? (
-          <Box
-            sx={{
-              px: 2,
-              py: 1.5,
-              borderTop: `1px solid ${theme.palette.divider}`,
-              flexShrink: 0,
-              display: 'flex',
-              gap: 1,
-            }}
-          >
-            {onCancelPlan && (
-              <Button
-                fullWidth
-                size="small"
-                variant="outlined"
-                disableElevation
-                disabled={isStreaming}
-                onClick={onCancelPlan}
-                startIcon={<FontAwesomeIcon icon={faXmark} style={{ fontSize: 12 }} />}
-                sx={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  borderRadius: 1.5,
-                  borderColor: theme.palette.divider,
-                  color: theme.palette.text.secondary,
-                }}
-              >
-                {cancelLabel}
-              </Button>
-            )}
-            {onConfirmPlan && (
-              <Button
-                fullWidth
-                size="small"
-                variant="contained"
-                disableElevation
-                disabled={isStreaming}
-                onClick={onConfirmPlan}
-                startIcon={<FontAwesomeIcon icon={faPlay} style={{ fontSize: 12 }} />}
-                sx={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  borderRadius: 1.5,
-                  background: accentPalette.main,
-                  color: accentPalette.contrastText,
-                  '&:hover': { background: accentPalette.dark },
-                }}
-              >
-                {confirmLabel}
-              </Button>
-            )}
-          </Box>
-        ) : onClearFailed ? (
+        {/* Action footer — only shows the "clear failed" recovery button. The
+            plan Execute / Cancel buttons live in an inline action bar above
+            the prompt input (see OrchestratorChat) so plan confirmation
+            feels native to the conversation rather than a side-panel concern. */}
+        {onClearFailed ? (
           <Box
             sx={{
               px: 2,

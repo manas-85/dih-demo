@@ -262,7 +262,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
           maxRows={6}
           sx={{
             width: '100%',
-            fontSize: 14,
+            fontSize: 16,
             lineHeight: 1.6,
             '& .MuiInputBase-input': {
               p: '4px 8px',

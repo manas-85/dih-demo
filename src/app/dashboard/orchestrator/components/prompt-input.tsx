@@ -164,7 +164,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
         disabled={isStreaming}
         sx={{
           width: '100%',
-          fontSize: 14,
+          fontSize: 16,
           lineHeight: 1.6,
           '& .MuiInputBase-input': {
             p: '4px 8px',
@@ -312,25 +312,25 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
                 background: theme.palette.mode === 'dark'
                   ? (modePalette as any).dark
                   : modePalette.light,
-              color:
-                theme.palette.mode === 'dark'
-                  ? modePalette.light
-                  : modePalette.main,
-              opacity: 0.85,
-            },
-              '&:hover': {
-          background: value.trim() ? modePalette.dark : idleBorder,
+                color:
+                  theme.palette.mode === 'dark'
+                    ? modePalette.light
+                    : modePalette.main,
+                opacity: 0.85,
               },
-        transition: 'all 0.2s ease',
+              '&:hover': {
+                background: value.trim() ? modePalette.dark : idleBorder,
+              },
+              transition: 'all 0.2s ease',
             }}
           >
-        <FontAwesomeIcon
-          icon={faArrowUp}
-          style={{ fontSize: 18, lineHeight: 1, display: 'block' }}
-        />
-      </IconButton>
+            <FontAwesomeIcon
+              icon={faArrowUp}
+              style={{ fontSize: 18, lineHeight: 1, display: 'block' }}
+            />
+          </IconButton>
         )}
-    </Box>
+      </Box>
     </Box >
   );
 });

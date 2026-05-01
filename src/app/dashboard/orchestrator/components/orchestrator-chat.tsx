@@ -3,7 +3,7 @@
 import React, { useRef, useEffect, useCallback, useState, useImperativeHandle, useMemo } from 'react';
 import { Box, Typography, Button, IconButton, alpha, useTheme, useMediaQuery, type Theme } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowDown } from '@fortawesome/pro-regular-svg-icons';
+import { faArrowDown, faPlay, faXmark } from '@fortawesome/pro-regular-svg-icons';
 import { useOrchestratorChat } from '../hooks/use-orchestrator-chat';
 import {
   useChatHistoryList,
@@ -296,6 +296,20 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   useEffect(() => {
     onTodosChange?.(todos);
   }, [todos, onTodosChange]);
+
+  // ---- Plan-action visibility (orchestrate mode) --------------------------
+  // The plan is awaiting confirmation when at least one todo is `pending`
+  // and none is `in_progress`. Mirrors the rule used by
+  // `OrchestratorContextPanel` (`canConfirmOrCancel`) so the inline action
+  // bar above the input box and the panel's footer flip together.
+  const canConfirmPlan = useMemo(() => {
+    let hasPending = false;
+    for (const t of todos) {
+      if (t.status === 'in_progress') return false;
+      if (t.status === 'pending') hasPending = true;
+    }
+    return hasPending;
+  }, [todos]);
 
   // ---- Mirror execution mode to parent so it can survive a remount --------
   useEffect(() => {
@@ -656,6 +670,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                     />
                   );
                 })}
+
                 <div ref={messagesEndRef} />
               </Box>
             </Box>
@@ -752,6 +767,77 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 </Box>
               )}
 
+              {/* Plan-action bar — orchestrate mode only. Sits directly above
+                  the prompt input, replacing the side-panel Execute/Cancel
+                  pair. Shown when the backend has queued a plan (≥1 pending
+                  todo, none in-progress). Mirrors the rule used by
+                  `OrchestratorContextPanel`. */}
+              {executionMode === 'orchestrate' && canConfirmPlan && (
+                <Box
+                  sx={{
+                    mb: 1,
+                    px: 1.5,
+                    py: 1,
+                    maxWidth: '85%',
+                    mx: 'auto',
+                    borderRadius: 2,
+                    border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 1.5,
+                  }}
+                >
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: theme.palette.text.secondary,
+                    }}
+                  >
+                    {(() => {
+                      const n = todos.filter((t) => t.status === 'pending').length;
+                      return `${n} step${n === 1 ? '' : 's'} ready — review and execute`;
+                    })()}
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 1 }}>
+                    <Button
+                      variant="text"
+                      disableElevation
+                      disabled={isStreaming}
+                      onClick={cancelPlan}
+                      startIcon={<FontAwesomeIcon icon={faXmark} style={{ fontSize: 14 }} />}
+                      sx={{
+                        fontSize: 14,
+                        fontWeight: 600,
+                        textTransform: 'none',
+                        borderRadius: 1.5,
+                        // borderColor:theme.palette.text.secondary,
+                        color: theme.palette.error.main,
+                      }}
+                    >
+                      {contextPanelCancelLabel ?? 'Cancel'}
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      disableElevation
+                      disabled={isStreaming}
+                      onClick={confirmPlan}
+                      startIcon={<FontAwesomeIcon icon={faPlay} style={{ fontSize: 14 }} />}
+                      sx={{
+                        fontSize: 14,
+                        fontWeight: 600,
+                        textTransform: 'none',
+                        borderRadius: 1.5,
+                      }}
+                    >
+                      {contextPanelConfirmLabel ?? 'Execute'}
+                    </Button>
+                  </Box>
+                </Box>
+              )}
+
               <PromptInput
                 ref={promptInputRef}
                 onSubmit={handleSubmit}
@@ -778,16 +864,10 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           open={panelOpen}
           theme={theme}
           todos={todos}
-          isStreaming={isStreaming}
-          onConfirmPlan={confirmPlan}
-          onCancelPlan={cancelPlan}
-          confirmLabel={contextPanelConfirmLabel}
-          cancelLabel={contextPanelCancelLabel}
           title={contextPanelTitle}
           extraContent={contextPanelExtra}
           extraContentTitle={contextPanelExtraTitle}
           hideTodoSection={hideContextPanelTodos}
-          executionMode={executionMode}
           onClearFailed={hasFailed ? handleClearFailed : undefined}
           isClearingFailed={isClearingFailed}
         />
