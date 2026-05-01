@@ -37,7 +37,7 @@ export const useCalendarStore = create<CalendarStore>()(
   devtools(
     immer((set) => ({
       // Initial state
-      events: [],
+      events: [] as CalendarEvent[],
 
       // Actions
       getEvents: async () => {

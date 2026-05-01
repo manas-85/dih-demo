@@ -128,6 +128,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   /** Canonical orchestrate todo list — backend replaces wholesale on each todo_update. */
   const [todos, setTodos] = useState<TodoItem[]>([]);
 
+  /** Whether a clear-failed-steps request is in flight. */
+  const [isClearingFailed, setIsClearingFailed] = useState(false);
+
   /** Rate limit — seconds until retry is allowed. 0 = not limited. */
   const [rateLimitRetryAfter, setRateLimitRetryAfter] = useState(0);
 
@@ -333,8 +336,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       conversationId: convId,
       chatMode,
       execMode,
-      confirmPlan,
-      cancelPlan,
       signal,
       onEvent,
     }: {
@@ -342,8 +343,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       conversationId: string | null;
       chatMode: ChatMode;
       execMode: ExecutionMode;
-      confirmPlan?: boolean;
-      cancelPlan?: boolean;
       signal: AbortSignal;
       onEvent: (evt: SSEEvent) => void;
     }) => {
@@ -359,8 +358,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           refreshToken,
           mode: chatMode,
           executionMode: execMode,
-          confirmPlan,
-          cancelPlan,
         },
         (raw) => {
           const typed = toSSEEvent(raw);
@@ -402,10 +399,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   // ---- Send message -------------------------------------------------------
 
   const sendMessage = useCallback(
-    (
-      text: string,
-      opts?: { confirmPlan?: boolean; cancelPlan?: boolean },
-    ) => {
+    (text: string) => {
       if (rateLimitRetryAfter > 0) return;
 
       const userMsg: ChatMessage = {
@@ -464,8 +458,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         conversationId: conversationIdRef.current,
         chatMode: mode,
         execMode: executionModeRef.current,
-        confirmPlan: opts?.confirmPlan,
-        cancelPlan: opts?.cancelPlan,
         signal: abortController.signal,
         onEvent: (evt) => handleEvent(evt, fullReplyRef, updateAssistant),
       });
@@ -515,15 +507,125 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
   // ---- Orchestrate plan helpers ------------------------------------------
 
-  /** Confirm & run a queued orchestrate plan (button fast-path). */
-  const confirmPlan = useCallback(() => {
-    sendMessage('Confirm plan', { confirmPlan: true });
-  }, [sendMessage]);
+  /**
+   * Fire a plan action (confirm / cancel) without injecting a user message.
+   * Creates an assistant bubble for the streaming response and routes all SSE
+   * events through `handleEvent`.
+   */
+  const firePlanAction = useCallback(
+    async (flags: { confirmPlan?: boolean; cancelPlan?: boolean }) => {
+      const convId = conversationIdRef.current;
+      if (!convId || isStreaming) return;
 
-  /** Discard a queued orchestrate plan before execution (button fast-path). */
+      const assistantId = generateId();
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: assistantId,
+          role: 'assistant' as const,
+          content: '',
+          timestamp: new Date(),
+          isStreaming: true,
+        },
+      ]);
+      setIsStreaming(true);
+      setRequiresConfirmation(false);
+      requiresConfirmationRef.current = false;
+
+      const fullReplyRef = { current: '' };
+      const updateAssistant: AssistantUpdater = (updater) => {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === assistantId ? updater(m) : m)),
+        );
+      };
+
+      const controller = new AbortController();
+      cancelRef.current = controller;
+
+      try {
+        const { token, getRefreshToken } = useAuthStore.getState();
+        if (!token) return;
+        const refreshToken = await getRefreshToken();
+
+        await orchestratorApi.streamChat(
+          {
+            message: 'x',
+            conversationId: convId,
+            accessToken: token,
+            refreshToken,
+            mode,
+            executionMode: executionModeRef.current,
+            ...flags,
+          },
+          (raw) => {
+            const typed = toSSEEvent(raw);
+            if (typed) handleEvent(typed, fullReplyRef, updateAssistant);
+          },
+          controller.signal,
+        );
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Connection failed';
+        updateAssistant((msg) => ({ ...msg, isStreaming: false, error: { message } }));
+      } finally {
+        setIsStreaming(false);
+      }
+    },
+    [isStreaming, mode, handleEvent],
+  );
+
+  const confirmPlan = useCallback(() => {
+    firePlanAction({ confirmPlan: true });
+  }, [firePlanAction]);
+
   const cancelPlan = useCallback(() => {
-    sendMessage('Cancel plan', { cancelPlan: true });
-  }, [sendMessage]);
+    firePlanAction({ cancelPlan: true });
+  }, [firePlanAction]);
+
+  // ---- Clear failed steps -------------------------------------------------
+
+  const clearFailedSteps = useCallback(async () => {
+    const convId = conversationIdRef.current;
+    if (!convId) return;
+    if (isClearingFailed) return;
+
+    setIsClearingFailed(true);
+    try {
+      const { token, getRefreshToken } = useAuthStore.getState();
+      if (!token) return;
+      const refreshToken = await getRefreshToken();
+
+      const controller = new AbortController();
+      await orchestratorApi.streamChat(
+        {
+          message: 'Clear failed steps',
+          conversationId: convId,
+          accessToken: token,
+          refreshToken,
+          mode,
+          executionMode: 'orchestrate',
+          removeFailedSteps: true,
+        },
+        (raw) => {
+          const typed = toSSEEvent(raw);
+          if (!typed) return;
+          if (typed.event === 'todo_update') {
+            const update = typed.data as TodoUpdateEventData;
+            setTodos(update.todos ?? []);
+          }
+          if (typed.event === 'done') {
+            const done = typed.data as DoneEventData;
+            conversationIdRef.current = done.conversation_id;
+            setConversationId(done.conversation_id);
+          }
+        },
+        controller.signal,
+      );
+    } catch (err) {
+      console.warn('[orchestrator] clear failed steps request failed:', err);
+    } finally {
+      setIsClearingFailed(false);
+    }
+  }, [isClearingFailed, mode]);
 
   // ---- Confirmation helpers -----------------------------------------------
 
@@ -604,6 +706,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     declineAction,
     confirmPlan,
     cancelPlan,
+    clearFailedSteps,
+    isClearingFailed,
     selectDisambiguation,
     resetConversation,
     loadChat,

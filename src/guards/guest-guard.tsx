@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useAuthStore } from 'src/lib/stores/auth-store';
 import { useRouter } from 'src/lib/hooks/use-router';
@@ -15,40 +15,37 @@ export const GuestGuard: FC<GuestGuardProps> = props => {
   const { isAuthenticated, user } = useAuthStore();
   const router = useRouter();
   const pathname = usePathname();
+  const [hasHydrated, setHasHydrated] = useState(useAuthStore.persist.hasHydrated());
   const [checked, setChecked] = useState<boolean>(false);
 
-  const check = useCallback(() => {
+  useEffect(() => {
+    if (hasHydrated) return;
+    const unsub = useAuthStore.persist.onFinishHydration(() => {
+      setHasHydrated(true);
+    });
+    return unsub;
+  }, [hasHydrated]);
+
+  useEffect(() => {
+    if (!hasHydrated) return;
+
     // Allow /auth/verify even if authenticated (for account verification)
     if (isAuthenticated && !pathname.startsWith('/auth/verify')) {
-      // Determine redirect path based on uiMode
-      let redirectPath = paths.dashboard.index; // Default to dashboard
-      
-      // If uiMode is 'AI', redirect to augment-ai page
+      let redirectPath = paths.dashboard.index;
+
       if (user?.uiMode && user.uiMode.toLowerCase() === 'ai') {
         redirectPath = paths.dashboard.augmentAi.index;
       }
-      
+
       router.replace(redirectPath);
     } else {
       setChecked(true);
     }
-  }, [isAuthenticated, router, pathname, user]);
-
-  // Only check on mount, this allows us to redirect the user manually when auth state changes
-  useEffect(
-    () => {
-      check();
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  );
+  }, [hasHydrated, isAuthenticated, router, pathname, user]);
 
   if (!checked) {
     return null;
   }
-
-  // If got here, it means that the redirect did not occur, and that tells us that the user is
-  // not authenticated / authorized.
 
   return <>{children}</>;
 };

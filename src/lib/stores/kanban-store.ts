@@ -43,23 +43,26 @@ interface KanbanActions {
 
 type KanbanStore = KanbanState & KanbanActions;
 
+const initialState: KanbanState = {
+  isLoaded: false,
+  columns: {
+    byId: {},
+    allIds: [],
+  },
+  tasks: {
+    byId: {},
+    allIds: [],
+  },
+  members: {
+    byId: {},
+    allIds: [],
+  },
+};
+
 export const useKanbanStore = create<KanbanStore>()(
   devtools(
     immer(set => ({
-      // Initial state
-      isLoaded: false,
-      columns: {
-        byId: {},
-        allIds: [],
-      },
-      tasks: {
-        byId: {},
-        allIds: [],
-      },
-      members: {
-        byId: {},
-        allIds: [],
-      },
+      ...initialState,
 
       // Actions
       getBoard: async () => {

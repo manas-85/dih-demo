@@ -33,19 +33,22 @@ interface ChatActions {
 
 type ChatStore = ChatState & ChatActions;
 
+const initialState: ChatState = {
+  contacts: {
+    byId: {},
+    allIds: [],
+  },
+  currentThreadId: undefined,
+  threads: {
+    byId: {},
+    allIds: [],
+  },
+};
+
 export const useChatStore = create<ChatStore>()(
   devtools(
     immer((set) => ({
-      // Initial state
-      contacts: {
-        byId: {},
-        allIds: [],
-      },
-      currentThreadId: undefined,
-      threads: {
-        byId: {},
-        allIds: [],
-      },
+      ...initialState,
 
       // Actions
       getContacts: async () => {

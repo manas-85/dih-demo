@@ -57,34 +57,34 @@ interface AuthStore {
   shouldRefreshToken: () => boolean;
 }
 
-const safeSessionGetItem = (key: string): string | null => {
+const safeLocalGetItem = (key: string): string | null => {
   if (typeof window === 'undefined') return null;
 
   try {
-    return window.sessionStorage.getItem(key);
+    return window.localStorage.getItem(key);
   } catch (error) {
-    console.error(`Failed to read sessionStorage key "${key}":`, error);
+    console.error(`Failed to read localStorage key "${key}":`, error);
     return null;
   }
 };
 
-const safeSessionSetItem = (key: string, value: string): void => {
+const safeLocalSetItem = (key: string, value: string): void => {
   if (typeof window === 'undefined') return;
 
   try {
-    window.sessionStorage.setItem(key, value);
+    window.localStorage.setItem(key, value);
   } catch (error) {
-    console.error(`Failed to write sessionStorage key "${key}":`, error);
+    console.error(`Failed to write localStorage key "${key}":`, error);
   }
 };
 
-const safeSessionRemoveItem = (key: string): void => {
+const safeLocalRemoveItem = (key: string): void => {
   if (typeof window === 'undefined') return;
 
   try {
-    window.sessionStorage.removeItem(key);
+    window.localStorage.removeItem(key);
   } catch (error) {
-    console.error(`Failed to remove sessionStorage key "${key}":`, error);
+    console.error(`Failed to remove localStorage key "${key}":`, error);
   }
 };
 
@@ -281,19 +281,20 @@ export const useAuthStore = create<AuthStore>()(
         // Custom storage to handle Date objects properly
         storage: {
           getItem: name => {
-            let str = safeSessionGetItem(name);
-            // One-time fallback: migrate legacy auth state from localStorage.
+            let str = safeLocalGetItem(name);
+            // One-time fallback: migrate legacy auth state from sessionStorage.
             if (!str && typeof window !== 'undefined') {
-              str = window.localStorage.getItem(name);
-              if (str) {
-                safeSessionSetItem(name, str);
-                window.localStorage.removeItem(name);
-              }
+              try {
+                str = window.sessionStorage.getItem(name);
+                if (str) {
+                  safeLocalSetItem(name, str);
+                  window.sessionStorage.removeItem(name);
+                }
+              } catch {}
             }
             if (!str) return null;
             try {
               const parsed = JSON.parse(str);
-              // Convert date strings back to Date objects
               if (parsed.state) {
                 if (parsed.state.sessionExpiry) {
                   parsed.state.sessionExpiry = new Date(parsed.state.sessionExpiry);
@@ -309,30 +310,19 @@ export const useAuthStore = create<AuthStore>()(
             }
           },
           setItem: (name, value) => {
-            safeSessionSetItem(name, JSON.stringify(value));
+            safeLocalSetItem(name, JSON.stringify(value));
           },
           removeItem: name => {
-            safeSessionRemoveItem(name);
-            if (typeof window !== 'undefined') {
-              window.localStorage.removeItem(name);
-            }
+            safeLocalRemoveItem(name);
           },
         },
         // Handle hydration errors gracefully
         onRehydrateStorage: () => (state, error) => {
           if (error) {
             console.error('Failed to rehydrate auth store:', error);
-            // Clear potentially corrupted data
-            safeSessionRemoveItem('auth-store');
-            if (typeof window !== 'undefined') {
-              window.localStorage.removeItem('auth-store');
-            }
+            safeLocalRemoveItem('auth-store');
           } else if (state) {
-            // Initialize auth state after successful rehydration
-            // Use setTimeout to ensure store is fully initialized
-            setTimeout(async () => {
-              await state.initialize();
-            }, 100);
+            void state.initialize();
           }
         },
       }

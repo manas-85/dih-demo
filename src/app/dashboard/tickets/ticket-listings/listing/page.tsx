@@ -19,8 +19,7 @@ import SvgIcon from '@mui/material/SvgIcon';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
-import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { apiClient } from 'src/lib/api/client';
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -29,16 +28,12 @@ import {
   GridColDef,
   useGridApiRef,
   GridRowSelectionModel,
-  GridDensity,
   GridFilterModel,
-  GridSortModel,
-  GridLogicOperator,
   GRID_CHECKBOX_SELECTION_COL_DEF,
   GridPaginationModel,
 } from '@mui/x-data-grid';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Grid from '@mui/material/Unstable_Grid2';
 import LinearProgress from '@mui/material/LinearProgress';
 import {
   faCircleInfo,
@@ -52,40 +47,32 @@ import {
   faFileCircleQuestion,
   faCircleCheck,
   faTriangleExclamation,
-  faListCheck,
-  faClock,
   faDownload,
   faArrowsRotate,
 } from '@fortawesome/pro-light-svg-icons';
 
 import { SeverityPill } from 'src/components/severity-pill';
 import { paths } from 'src/paths';
-import { RouterLink } from 'src/components/router-link';
 import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import {
   CustomNoResultOverlay,
   CustomNoRowsOverlay,
   StyledDataGrid,
   convertHexToRGBA,
-  formatCustomCompleteDate,
-  formatCustomTime,
   stringAvatar,
 } from 'src/custom-components/reusable-functions/functions';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { ticketRows, defaultTicketRows } from 'src/app/dashboard/tickets/table-data/ticket-table';
+import { ticketRows } from 'src/app/dashboard/tickets/table-data/ticket-table';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { useLoadingDelay, useDateTimeFormats, useFilterPanel } from '@/custom-hooks';
+import { useLoadingDelay } from '@/custom-hooks';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import NextLink from 'next/link';
 import { Scrollbar } from 'src/components/scrollbar';
-import { faFlag, faFlagPennant } from '@fortawesome/pro-solid-svg-icons';
+import { faFlagPennant } from '@fortawesome/pro-solid-svg-icons';
 
-import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
-import { useMemo } from 'react';
-import LoadingButton from '@mui/lab/LoadingButton';
 import { BulkCreationDrawer } from './tickets-bulk-creation/customBulkCreation';
 import { SelectMultipleLocationDrawer } from 'src/app/dashboard/tickets/tickets-select-multi-location-drawer/selectMultiLocationsDrawer';
 import { TaskRow } from './tickets-bulk-creation/customBulkCreation';
@@ -93,13 +80,11 @@ import { TicketCreationDrawer } from './create-ticket/components/TicketCreationD
 import { TicketEditDrawer } from './edit-ticket/components/TicketEditDrawer';
 import { ticketsApi } from 'src/app/api/tickets';
 import { GetGridFilterOptionsResponse } from '@/types/tickets';
-import { ticketTypesApi, ticketTypesApi as ticketTypesAPIInstance } from 'src/app/api/ticket-types';
+import { ticketTypesApi as ticketTypesAPIInstance } from 'src/app/api/ticket-types';
 import { TicketTypeDto } from '@/types/ticket-types';
-import { FilterModel } from '@/types/mui-grid-types';
 import dayjs from 'dayjs';
-import { useAuth } from 'src/lib/stores/auth-store';
 import { formatExportTimestamp } from 'src/custom-components/reusable-functions/functions';
-import { downloadFileFromBase64, downloadFileFromBlob, createDownloadProgressTracker, createPreparingProgressTracker } from '@/lib/utils/helpers';
+import { useTicketExport } from './useTicketExport';
 import { DataGridId } from '@/types/dataGridState';
 import { usePersistentDataGridState } from '@/lib/hooks/use-persistent-data-grid-state';
 import {
@@ -107,7 +92,6 @@ import {
   getGridFieldName as getGridFieldNameUtil,
   getApiValue as getApiValueUtil,
   getFilterOptions as getFilterOptionsUtil,
-  convertGridFilterToApiFilter as convertGridFilterToApiFilterUtil,
   createSeparatedFilterModels,
   createFilterChangeHandler,
   extractTypeFilterIds,
@@ -118,6 +102,21 @@ import {
   createClearFiltersHandler,
 } from '@/lib/utils/grid-state-persistence-helpers';
 import { createAsyncSearchFilterOperators } from '@/lib/utils/async-filter-operators';
+
+function parseJsonSafe<T>(value: unknown, fallback: T): T {
+  if (value == null || value === '') return fallback;
+  try {
+    const parsed = JSON.parse(String(value));
+    return parsed as T;
+  } catch {
+    return fallback;
+  }
+}
+
+// Elasticsearch is eventually consistent — after a mutation (create/update/delete),
+// the index may not reflect the change for a short window. This delay gives ES
+// enough time to index before we re-query the grid.
+const ES_REINDEX_DELAY = 1500;
 
 // Custom debounced callback hook
 const useDebouncedCallback = (callback: Function, delay: number) => {
@@ -159,25 +158,18 @@ const Page = () => {
   const { setComponent } = useUI<UiContextType>();
   const router = useRouter();
   const { showSnackbar } = useUI();
-  const { user } = useAuth();
   const theme = useTheme();
   const apiRef = useGridApiRef();
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
-  const macSizeDown = useMediaQuery(theme.breakpoints.down(1601));
-  const mobileSize = useMediaQuery(theme.breakpoints.down(431));
-  const chartResponsive = useMediaQuery(theme.breakpoints.down(1740));
   const [isFeatureEnabled] = useState(() => localStorage.getItem('openDrawer') === 'true');
   const loading = useLoadingDelay(1000);
   const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
-  const [isDialogOpen, setDialogOpen] = useState(false);
   const [isBulkSuccessDialogOpen, setBulkSuccessDialogOpen] = useState(false);
   const [isBulkDiscardDialogOpen, setBulkDiscardDialogOpen] = useState(false);
-  const [isUnarchiveOpen, setUnarchiveOpen] = useState(false);
   const [isUnarchiveSingleOpen, setUnarchiveSingleOpen] = useState(false);
-  const [isArchiveSingleOpen, setArchiveSingleOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [ticketsToDelete, setTicketsToDelete] = useState<string[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -185,7 +177,6 @@ const Page = () => {
   const [isMenuButtonText, setMenuButtonText] = useState<string>('All');
   const openProjectBtn = Boolean(anchorProjectBtn);
   const [bulkFormReset, setBulkFormReset] = useState<boolean>(false);
-  const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
 
   // Density is now managed by usePersistentDataGridState hook
 
@@ -195,10 +186,6 @@ const Page = () => {
   const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
   const [exportAnchorEl, setExportAnchorEl] = useState<null | HTMLElement>(null);
   const openExportMenu = Boolean(exportAnchorEl);
-  const showPagination = ticketRows.length >= 100; // Determine if pagination should be shown
-
-  const [isDescriptionValue, setDescriptionValue] = useState<string>('');
-  const [isMaxLength, setMaxLength] = useState<number>(500);
 
   const [editDrawerOpen, setEditDrawerOpen] = useState<boolean>(false);
   const [editingTicketId, setEditingTicketId] = useState<string | null>(null);
@@ -206,7 +193,6 @@ const Page = () => {
   const [isSuccessDialogOpen, setSuccessDialogOpen] = useState<boolean>(false);
   const [isCancelDialogOpen, setCancelDialogOpen] = useState<boolean>(false);
 
-  const [buttonLoading, setButtonLoading] = React.useState(false);
   const [gridFilterOptions, setGridFilterOptions] = useState<GetGridFilterOptionsResponse | null>(null);
   const [ticketTypes, setTicketTypes] = useState<TicketTypeDto[]>(null);
   const [isLoadingTicketTypes, setIsLoadingTicketTypes] = useState<boolean>(true);
@@ -222,7 +208,8 @@ const Page = () => {
   const [totalPages, setTotalPages] = useState(0);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const abortControllerRef = useRef<AbortController | null>(null);
-  const exportPollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const gridRefreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const initializeDataRef = useRef<(() => Promise<void>) | undefined>(undefined);
 
   const getDrawerOpenWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
@@ -400,14 +387,6 @@ const Page = () => {
     [gridFilterOptions]
   );
 
-  // Convert MUI Grid filter to API filter format
-  const convertGridFilterToApiFilter = useCallback(
-    (gridFilter: GridFilterModel): FilterModel => {
-      return convertGridFilterToApiFilterUtil(gridFilter, getApiFieldName, getApiValue);
-    },
-    [getApiFieldName, getApiValue]
-  );
-
   // Always prefer latest sort from grid API, then persisted state, then default.
   const getEffectiveSortModel = useCallback(() => {
     const gridSortModel = apiRef.current?.getSortModel?.() || [];
@@ -464,7 +443,7 @@ const Page = () => {
     } catch (error: any) {
       // Don't show error or update loading state if request was cancelled
       if (error?.isCancelled || error?.status === 0 || error?.message === 'Request was cancelled') {
-        console.log('Request cancelled - newer request initiated');
+        // Request cancelled — newer request initiated
         return;
       }
 
@@ -513,10 +492,7 @@ const Page = () => {
   }, [isMenuButtonText]);
 
   const handleDialogClose = () => {
-    setDialogOpen(false);
-    setUnarchiveOpen(false);
     setUnarchiveSingleOpen(false);
-    setArchiveSingleOpen(false);
     setDeleteDialogOpen(false);
   };
 
@@ -558,22 +534,22 @@ const Page = () => {
       if (response) {
         showSnackbar('success', `Ticket${isPlural ? 's' : ''} deleted successfully.`);
 
+        // Capture IDs before clearing state
+        const deletedIds = new Set(ticketsToDelete.map(String));
+
         // Clear selection and close dialog
         setSelectedRows([]);
         setRowSelectionModel(false);
         setDeleteDialogOpen(false);
         setTicketsToDelete([]);
 
-        // Refetch the grid data with separated filter models
-        const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, apiTypeFilterSelection, getApiFieldName, getApiValue);
-        await fetchTicketsData({
-          page: currentPage,
-          pageSize: pageSize,
-          sortModel: getEffectiveSortModel(),
-          filterModel,
-          globalFilterModel,
-          globalSearch: searchQuery,
-        });
+        // Optimistic removal: update local state immediately so the UI
+        // reflects the deletion without waiting for ES to re-index.
+        setTicketsData(prev => prev.filter(t => !deletedIds.has(String(t.id))));
+        setTotalCount(prev => Math.max(0, prev - deletedIds.size));
+
+        // Reconcile with ES after it has had time to index the deletion
+        scheduleGridRefresh();
       } else {
         showSnackbar('error', `Failed to delete ticket${isPlural ? 's' : ''}`);
       }
@@ -592,160 +568,6 @@ const Page = () => {
     setAnchorProjectBtn(null);
     setSelectedRowId(null);
   }, []);
-
-  // Export functionality
-  const handleExport = async (format: 'Export' | 'Print' = 'Export') => {
-    try {
-      // Generate filename with timestamp
-      const timestamp = formatExportTimestamp();
-      const fileName = `Tickets List Export - ${timestamp}`;
-
-      // Export based on selected format
-      if (format === 'Export') {
-        // Check if there are no tickets to export
-        if (totalCount === 0) {
-          showSnackbar('info', 'No tickets available to export.');
-          return;
-        }
-
-        // Get visible columns in display order
-        const visibleColumns = (apiRef.current?.getVisibleColumns() || [])
-          .filter(col => {
-            // Filter out internal columns (checkbox, actions, icons, etc.)
-            if (col.field === '__check__' || col.field === 'Actions' || col.field === 'icons') {
-              return false;
-            }
-            return true;
-          })
-          .map(col => col.field)
-          .filter(Boolean); // Remove any undefined/null fields
-
-        // Prepare separated filter models (column filters + global filters)
-        const { filterModel: baseFilterModel, globalFilterModel } = createSeparatedFilterModels(
-          gridFilterModel,
-          apiTypeFilterSelection,
-          getApiFieldName,
-          getApiValue
-        );
-        let finalFilterModel: any = {
-          items: [...(baseFilterModel.items || [])],
-          linkOperator: baseFilterModel.linkOperator || 'And',
-        };
-
-        // Add selected row IDs filter if any rows are selected
-        if (selectedRows && selectedRows.length > 0) {
-          const selectedRowFilter = {
-            field: 'Id',
-            operator: 'isAnyOf',
-            value: selectedRows as string[],
-          };
-          finalFilterModel.items.push(selectedRowFilter);
-        }
-
-        // Prepare export request with current grid state
-        const exportRequest = {
-          gridRequest: {
-            sortModel:
-              sortModel.length > 0
-                ? sortModel.map(sort => ({
-                    field: sort.field,
-                    sort: sort.sort,
-                  }))
-                : [{ field: 'createdAt', sort: 'desc' }],
-            filterModel: finalFilterModel,
-            globalFilterModel: globalFilterModel,
-            globalSearch: searchQuery || undefined, // Add global search query from search bar
-          },
-          options: {
-            selectedColumns: visibleColumns.length > 0 ? visibleColumns : undefined, // Send visible columns in display order, or undefined for all
-          },
-        };
-
-        // Start the export job
-        const exportResponse = await ticketsApi.exportTicketsGrid(exportRequest);
-
-        if (exportResponse.jobId) {
-          // Handle async export with job polling
-          const response = await pollExportJobStatus(exportResponse.jobId, fileName);
-          console.log('🔄 Export response:', response);
-        } else {
-          // Handle sync export (direct file download)
-          if (exportResponse.fileContents) {
-            try {
-              downloadFileFromBase64(exportResponse.fileContents, exportResponse.fileName || fileName, exportResponse.contentType);
-              showSnackbar('success', 'Your export is ready and has been downloaded.');
-            } catch (error) {
-              console.error('Error downloading file:', error);
-              showSnackbar('error', "We couldn't complete the export. Please try again.");
-            }
-          }
-        }
-      } else if (format === 'Print') {
-        apiRef.current.exportDataAsPrint({
-          fileName: fileName,
-          allColumns: false,
-        });
-        showSnackbar('success', 'Print preview opened successfully');
-      }
-    } catch (error) {
-      console.error(`Error exporting ${format} file:`, error);
-      showSnackbar('error', "We couldn't complete the export. Please try again.");
-    }
-  };
-
-  // Poll export job status and download when complete
-  const pollExportJobStatus = async (jobId: string, fileName: string) => {
-    const maxAttempts = 60;
-    let attempts = 0;
-
-    const preparingTracker = createPreparingProgressTracker(showSnackbar);
-    preparingTracker.start();
-
-    const poll = async () => {
-      try {
-        attempts++;
-        const statusResponse = await ticketsApi.pollExportStatus(jobId);
-
-        if (statusResponse.status === 'completed') {
-          preparingTracker.stop();
-
-          const progressTracker = createDownloadProgressTracker(showSnackbar);
-          progressTracker.start();
-
-          try {
-            const fileBlob = await ticketsApi.downloadExportFile(jobId);
-            progressTracker.stop();
-
-            try {
-              downloadFileFromBlob(fileBlob, fileName);
-              showSnackbar('success', 'Your export is ready and has been downloaded.');
-            } catch (error) {
-              console.error('Error downloading file:', error);
-              showSnackbar('error', "We couldn't complete the export. Please try again.");
-            }
-          } catch (error) {
-            progressTracker.stop();
-            console.error('Error downloading file:', error);
-            showSnackbar('error', "We couldn't complete the export. Please try again.");
-          }
-        } else if (statusResponse.status === 'failed') {
-          preparingTracker.stop();
-          showSnackbar('error', "We couldn't complete the export. Please try again.");
-        } else if ((statusResponse.status === 'queued' || statusResponse.status === 'processing') && attempts < maxAttempts) {
-          exportPollTimeoutRef.current = setTimeout(poll, 2000);
-        } else if (attempts >= maxAttempts) {
-          preparingTracker.stop();
-          showSnackbar('error', "We couldn't complete the export. Please try again.");
-        }
-      } catch (error) {
-        preparingTracker.stop();
-        console.error('Error polling export status:', error);
-        showSnackbar('error', "We couldn't complete the export. Please try again.");
-      }
-    };
-
-    poll();
-  };
 
   const handleExportButtonClick = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
     setExportAnchorEl(event.currentTarget);
@@ -938,8 +760,7 @@ const Page = () => {
         },
 
         renderCell: (params: any) => {
-          const parsed = JSON.parse(params?.value);
-          const items = Array.isArray(parsed) ? parsed : [];
+          const items = parseJsonSafe<Array<{ label?: string; value?: string }>>(params?.value, []);
           if (loading) {
             return <Skeleton animation='wave' variant='rounded' width={150} />;
           }
@@ -1103,14 +924,7 @@ const Page = () => {
         filterOperators: getFilterOperators('assignees'),
         display: 'flex',
         renderCell: (params: any) => {
-          const items = (() => {
-            try {
-              const parsed = JSON.parse(params?.value);
-              return Array.isArray(parsed) ? parsed : [];
-            } catch {
-              return Array.isArray(params?.value) ? params.value : [];
-            }
-          })();
+          const items = parseJsonSafe<unknown[]>(params?.value, Array.isArray(params?.value) ? params.value : []);
           if (loading) {
             return <Skeleton animation='wave' variant='rounded' width={130} />;
           }
@@ -1299,104 +1113,24 @@ const Page = () => {
     setCancelDialogOpen(true);
   }, []);
 
-  // Create Drawer Items Start
-
-  const [locationsOptions, setLocationsOptions] = useState<string[]>([]);
-  const [locationsLoading, setLocationsLoading] = useState<boolean>(false);
-
-  const [assigneesOptions, setAssigneesOptions] = useState<{ id: string; name: string }[]>([]);
-  const [assigneesLoading, setAssigneesLoading] = useState<boolean>(false);
-
-
-  const [selectedTicketType, setSelectedTicketType] = useState<string[]>([]);
-  const [selectedTicketForm, setSelectedTicketForm] = useState<string[]>([]);
   const [selectedTravelFrom, setSelectedTravelFrom] = useState<string[]>([]);
-  const [isStartDate, setStartDate] = useState<any>(null);
-  const [isEndDate, setEndDate] = useState<any>(null);
   const [selectedTravelTo, setSelectedTravelTo] = useState<string[]>([]);
-  const [selectedVehicle, setSelectedVehicle] = useState<string[]>([]);
-  const [selectedDriver, setSelectedDriver] = useState<string[]>([]);
   const [singleLocationSelected, setSingleLocationSelected] = useState(false);
   const [locationInputValue, setLocationInputValue] = useState('');
-  const [assigneeCount, setAssigneeCount] = useState<any | null>([]);
-  const [employeeCount, setEmployeeCount] = useState<any | null>([]);
-  const [files, setFiles] = useState<File[]>([]);
-
+  const [assigneeCount, setAssigneeCount] = useState<unknown[]>([]);
+  const [employeeCount, setEmployeeCount] = useState<unknown[]>([]);
   const [priority, setPriority] = useState('');
-  const [priorities, setPriorities] = useState<string[]>([]);
-  const [prioritiesLoading, setPrioritiesLoading] = useState<boolean>(false);
-
-  const handlePriority = (event: React.MouseEvent<HTMLElement>, newPriority: string) => {
-    setPriority(newPriority);
-  };
-
-  const [ticketTypesApi, setTicketTypesApi] = useState<string[]>([]);
-  const [ticketTypesLoading, setTicketTypesLoading] = useState<boolean>(false);
-  const [workflowOptions, setWorkflowOptions] = useState<string[]>([]);
-  const [workflowLoading, setWorkflowLoading] = useState<boolean>(false);
-  const [ticketTypeConfiguration, setTicketTypeConfiguration] = useState<any>(null);
-  const [configurationLoading, setConfigurationLoading] = useState<boolean>(false);
-
-  // Function to generate avatar initials
-  const generateAvatarInitials = (name: any): string => {
-    if (Array.isArray(name)) {
-      // Handle array of names
-      return name
-        .map((item: any) => {
-          if (Array.isArray(item)) {
-            // Handle nested arrays
-            return generateAvatarInitials(item); // Recursively call generateAvatarInitials
-          } else if (typeof item === 'string') {
-            const nameParts = item.split(' ');
-            return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
-          }
-          return '';
-        })
-        .join('');
-    } else if (typeof name === 'string') {
-      // Handle single string name
-      const nameParts = name?.split(' ');
-      return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
-    } else {
-      return '';
-    }
-  };
-
-  const renderOption = ({ key, ...props }: any, option: any) => (
-    <li key={key} {...props}>
-      <Stack direction='row' alignItems='center' spacing={1}>
-        <Avatar
-          sx={{
-            width: 24,
-            height: 24,
-            backgroundColor: avatarColorMap.get(option.id) || theme.palette.background.paper,
-          }}
-        >
-          {generateAvatarInitials(option.name)}
-        </Avatar>
-        <Typography variant='body2'>{option.name}</Typography>
-      </Stack>
-    </li>
-  );
-
 
   const resetTheForm = () => {
-    // Reset local page state
     setPriority('');
     setAssigneeCount([]);
     setEmployeeCount([]);
     setLocationInputValue('');
-    setSelectedTicketForm(['']);
-    setSelectedTicketType(['']);
     setSingleLocationSelected(false);
     setSelectedLocations(false);
-    setLocationInputValue('');
     setSelectedLocationRows([]);
     clearSelectionClose();
     setBulkFormReset(true);
-    setSelectedVehicle([]);
-    setStartDate(null);
-    setEndDate(null);
     setSelectedTravelFrom([]);
     setSelectedTravelTo([]);
     handleStepperUpdate('', '');
@@ -1408,19 +1142,25 @@ const Page = () => {
     }
   };
 
-  const loadingButtonTimer = () => {
-    setButtonLoading(true);
-    setTimeout(() => {
-      setButtonLoading(false);
-      resetTheForm();
-    }, 2000);
-  };
-
   // Create Drawer Items End
 
   // Location Drawer Start
 
   const [selectedRows, setSelectedRows] = React.useState<GridRowSelectionModel>([]);
+
+  const { exportTickets, cleanupExportPolling } = useTicketExport({
+    showSnackbar,
+    apiRef,
+    gridFilterModel,
+    apiTypeFilterSelection,
+    getApiFieldName,
+    getApiValue,
+    selectedRows,
+    sortModel,
+    searchQuery,
+    totalCount,
+  });
+
   const [selectedLocationRows, setSelectedLocationRows] = React.useState<any>([]);
   const [rowDrawerSelectionModel, setRowDrawerSelectionModel] = React.useState<boolean>(false);
   const [allRowDrawerSelection, setAllRowDrawerSelection] = React.useState<boolean>(false);
@@ -1437,10 +1177,10 @@ const Page = () => {
       setCreateDrawer(false);
     }
   }, [locationInputValue, assigneeCount, priority, employeeCount, selectedTravelFrom, selectedTravelTo, selectedLocations]);
-  const [paginationModel, setPaginationModel] = React.useState<GridPaginationModel>({
-    page: 0,
-    pageSize: 100,
-  });
+  const paginationModel = useMemo<GridPaginationModel>(
+    () => ({ page: currentPage - 1, pageSize }),
+    [currentPage, pageSize]
+  );
   const clearSelectionClose = () => {
     setSelectedRows([]);
     setSelectedLocationRows([]);
@@ -1460,16 +1200,10 @@ const Page = () => {
   const [isTrimmedType, setTrimmedType] = useState('');
 
   const handleStepperUpdate = (type: string, workflow: string) => {
-    console.log('Type:', type);
-    console.log('Workflow:', workflow);
-
-    // Trim strings to avoid issues with extra spaces
     const trimmedType = type.trim();
     const trimmedWorkflow = workflow.trim();
 
-    // Add 'Select Location(s)' step only when Asset and Asset Decommissioning are selected
     if (trimmedType === 'Assets' && trimmedWorkflow === 'Asset Decommissioning') {
-      console.log('Helloo Stepper');
       setSteps1(['Select Method', 'Select Workflow', 'Select Location(s)', 'Create Bulk Tickets']);
     } else if (trimmedType === 'Bulk Upload' && trimmedWorkflow === 'CSV') {
       setSteps1(['Select Method', 'Create Template', 'Validate Data']);
@@ -1535,9 +1269,7 @@ const Page = () => {
 
     // Set the new active step and reset bulkFormReset
     setActiveStep(newActiveStep);
-    setBulkFormReset(false); // Ensure you reset bulkFormReset after setting the active step
-
-    console.log('bulkFormReset', bulkFormReset);
+    setBulkFormReset(false);
   };
 
   const [openBulkCreationDrawer, setOpenBulkCreationDrawer] = React.useState(false);
@@ -1611,6 +1343,23 @@ const Page = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, pageSize, searchQuery, sortModel, isStateLoaded, selectedTicketTypeIdsKey]); // Include selectedTicketTypeIdsKey to re-fetch when type filter changes
 
+  // Keep ref in sync so scheduled callbacks always call the latest version
+  useEffect(() => {
+    initializeDataRef.current = initializeData;
+  }, [initializeData]);
+
+  // Schedules a grid re-fetch after a delay to account for ES eventual consistency.
+  // Uses the ref so the timeout always invokes the latest initializeData (no stale closures).
+  const scheduleGridRefresh = useCallback((delayMs: number = ES_REINDEX_DELAY) => {
+    if (gridRefreshTimeoutRef.current) {
+      clearTimeout(gridRefreshTimeoutRef.current);
+    }
+    gridRefreshTimeoutRef.current = setTimeout(() => {
+      gridRefreshTimeoutRef.current = null;
+      initializeDataRef.current?.();
+    }, delayMs);
+  }, []);
+
   // Fetch tickets data when page, pageSize, sortModel, or filterModel changes
   // Only fetch data after persistent state is loaded
   useEffect(() => {
@@ -1629,11 +1378,12 @@ const Page = () => {
 
   useEffect(() => {
     return () => {
-      if (exportPollTimeoutRef.current) {
-        clearTimeout(exportPollTimeoutRef.current);
+      cleanupExportPolling();
+      if (gridRefreshTimeoutRef.current) {
+        clearTimeout(gridRefreshTimeoutRef.current);
       }
     };
-  }, []);
+  }, [cleanupExportPolling]);
 
   // Re-apply field name conversion when gridFilterOptions loads
   // This ensures filters loaded from persisted state are converted to grid field names
@@ -1645,16 +1395,6 @@ const Page = () => {
     setPageSize(newModel.pageSize);
   };
 
-  // Update pagination model when currentPage or pageSize changes (for MUI DataGrid)
-  useEffect(() => {
-    setPaginationModel({
-      page: currentPage - 1,
-      pageSize: pageSize,
-    });
-  }, [currentPage, pageSize]);
-
-
-
   /**
    * Clear all filters
    */
@@ -1662,7 +1402,7 @@ const Page = () => {
     setTypeFilterSelection,
     typeFilterFieldName: 'TicketTypeId',
     handleFilterModelChange,
-    setPaginationModel,
+    setPaginationModel: () => setCurrentPage(1),
   });
 
   // AUG-363: Ticket Type multi-select quick filter helpers
@@ -1713,7 +1453,7 @@ const Page = () => {
             label: 'Export',
             icon: faDownload,
             onClick: () => {
-              handleExport('Export');
+              exportTickets('Export');
               handleExportMenuClose();
             },
           },
@@ -1721,7 +1461,7 @@ const Page = () => {
             label: 'Print',
             icon: faArrowsRotate,
             onClick: () => {
-              handleExport('Print');
+              exportTickets('Print');
               handleExportMenuClose();
             },
           },
@@ -1838,12 +1578,8 @@ const Page = () => {
         },
         showEllipsisMenuButton: false,
         showEllipsisButton: false,
-        onCustomButtonClick: () => {
-          setDialogOpen(true);
-        },
-        onCustomButtonClick1: () => {
-          setUnarchiveOpen(true);
-        },
+        onCustomButtonClick: () => {},
+        onCustomButtonClick1: () => {},
         menuItems: [
           {
             text: 'Delete',
@@ -1878,7 +1614,7 @@ const Page = () => {
       clearFilters,
       handleBulkDelete,
       handleExportButtonClick,
-      handleExport,
+      exportTickets,
       handleExportMenuClose,
       handleSearchSubmitDebounced,
       createDrawerOpen,
@@ -2115,10 +1851,6 @@ const Page = () => {
         <MenuItem
           onClick={() => {
             if (selectedRowId) {
-              console.log('🔍 Edit clicked - selectedRowId:', selectedRowId);
-              console.log('📊 Current ticketsData:', ticketsData);
-
-              // Find the ticket in ticketsData
               const selectedTicket = ticketsData.find(
                 (ticket: any) =>
                   String(ticket.id) === selectedRowId ||
@@ -2127,29 +1859,17 @@ const Page = () => {
                   String(ticket.ticketId) === selectedRowId
               );
 
-              console.log('🎫 Found ticket:', selectedTicket);
-
               if (selectedTicket) {
-                // Get the database ID (could be id, ulid, or guid)
                 const ticketDbId = selectedTicket.id || selectedTicket.ulid || selectedTicket.guid || selectedRowId;
-                // Get the display ticket number (could be ticketId, ticketNumber, number, etc.)
                 const ticketNumber = selectedTicket.ticketId || selectedTicket.ticketNumber || selectedTicket.number || ticketDbId;
-
-                console.log('💾 Setting edit drawer with ID:', ticketDbId, 'Number:', ticketNumber);
-
-                // Set state and open drawer
                 setEditingTicketId(String(ticketDbId));
                 setEditingTicketNumber(String(ticketNumber));
                 setEditDrawerOpen(true);
               } else {
-                console.warn('⚠️ Ticket not found in ticketsData, using selectedRowId as fallback');
-                // Fallback: use selectedRowId directly
                 setEditingTicketId(selectedRowId);
                 setEditingTicketNumber(selectedRowId);
                 setEditDrawerOpen(true);
               }
-            } else {
-              console.error('❌ No selectedRowId available');
             }
             handleClose();
           }}
@@ -2212,16 +1932,8 @@ const Page = () => {
           onCloseByMistake={createDrawerCloseByMistake}
           onSuccess={() => {
             setCreateDrawer(false);
-            // Refresh the tickets data with separated filter models
-            const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, apiTypeFilterSelection, getApiFieldName, getApiValue);
-            fetchTicketsData({
-              page: paginationModel.page + 1,
-              pageSize: paginationModel.pageSize,
-              sortModel: getEffectiveSortModel(),
-              filterModel,
-              globalFilterModel,
-              globalSearch: searchQuery,
-            });
+            // Delay the re-fetch so ES has time to index the new ticket
+            scheduleGridRefresh();
           }}
           showSnackbar={showSnackbar}
           onResetFormRef={resetFn => {
@@ -2259,11 +1971,9 @@ const Page = () => {
         Button1={() => {
           resetTheForm();
           showSnackbar('success', 'The ticket has been created successfully.');
-          setDialogOpen(false);
           localStorage.setItem('createTicket', 'false');
         }}
         Button2={() => {
-          setDialogOpen(false);
           handleSuccessDialogClose();
           setCreateDrawer(false);
           resetTheForm();
@@ -2412,7 +2122,6 @@ const Page = () => {
         Button1={() => {
           setActiveStep(0);
           showSnackbar('success', 'Batch created successfully');
-          setDialogOpen(false);
           resetTheForm();
         }}
         Button2={() => {
@@ -2462,17 +2171,8 @@ const Page = () => {
             setEditingTicketNumber(null);
           }}
           onSuccess={() => {
-            // Refresh tickets data after successful update with separated filter models
-            const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, apiTypeFilterSelection, getApiFieldName, getApiValue);
-            const request = {
-              page: currentPage,
-              pageSize: pageSize,
-              filterModel,
-              globalFilterModel,
-              sortModel: getEffectiveSortModel(),
-              globalSearch: searchQuery,
-            };
-            fetchTicketsData(request);
+            // Delay the re-fetch so ES has time to index the update
+            scheduleGridRefresh();
           }}
           ticketId={editingTicketId}
           ticketNumber={editingTicketNumber || undefined}
@@ -2492,7 +2192,7 @@ const Page = () => {
       >
         <MenuItem
           onClick={() => {
-            handleExport('Export');
+            exportTickets('Export');
             handleExportMenuClose();
           }}
         >
@@ -2501,7 +2201,7 @@ const Page = () => {
         </MenuItem>
         <MenuItem
           onClick={() => {
-            handleExport('Print');
+            exportTickets('Print');
             handleExportMenuClose();
           }}
         >
