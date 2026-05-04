@@ -702,9 +702,9 @@ const Page = () => {
                     // Call the download API with selected folder IDs
                     const folderIdsString = selectedFolderIds.join(',');
                     const response = await locationsApi.LocationMediaDownload(
+                      currentLocationId as string,
                       undefined, // no file IDs
-                      folderIdsString, // folder IDs
-                      currentLocationId as string
+                      folderIdsString // folder IDs
                     );
 
                     // The response should be a blob, trigger download
@@ -774,9 +774,9 @@ const Page = () => {
               const folderName = selectedFolder?.displayName || 'Unknown';
 
               const response = await locationsApi.LocationMediaDownload(
+                currentLocationId as string,
                 undefined, // no file IDs
-                selectedFolderId, // folder ID
-                currentLocationId as string
+                selectedFolderId // folder ID
               );
 
               // The response should be a blob, trigger download

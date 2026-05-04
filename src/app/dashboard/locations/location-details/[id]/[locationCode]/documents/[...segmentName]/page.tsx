@@ -1047,9 +1047,9 @@ const Page = () => {
           showSnackbar('info', 'Preparing folder download...');
 
           const response = await locationsApi.LocationMediaDownload(
+            locationId,
             undefined, // no file IDs for folder download
-            fileId, // folder ID
-            locationId
+            fileId // folder ID
           );
 
           // The response should be a blob, trigger download
@@ -1834,7 +1834,7 @@ const Page = () => {
                       const fileIdsString = fileIds.length > 0 ? fileIds.join(',') : undefined;
 
                       // Call the download API with both file and folder IDs
-                      const response = await locationsApi.LocationMediaDownload(fileIdsString, folderIdsString, locationId);
+                      const response = await locationsApi.LocationMediaDownload(locationId, fileIdsString, folderIdsString);
 
                       // The response should be a blob, trigger download
                       const blob = response as any;

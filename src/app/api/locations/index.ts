@@ -1,7 +1,22 @@
-import { createMultiOptionAPIString, createMultiOptionAPIStringNoMethodName, getHeaders } from '@/lib/utils/api-url-create';
+/**
+ * Module: API/Locations
+ *
+ * Service layer for the Locations domain. Covers location types, CRUD,
+ * grid/filter operations, section instances, media/folder management,
+ * activity history, and bulk export workflows.
+ *
+ * All methods delegate to the shared `apiClient` (Axios) via `handleApiCall`,
+ * which unwraps `response.data` and normalises errors. Blob-returning methods
+ * (exports, downloads) bypass `handleApiCall` because they need the raw
+ * Axios response to extract the binary payload.
+ *
+ * @see {@link @/lib/api/client} — centralised Axios instance (auth, tenant, retry)
+ * @see {@link @/lib/utils/axios-error-handler} — `handleApiCall` / `handleApiError`
+ * @see {@link @/types/location-types} — all request/response DTOs
+ */
+
 import { handleApiCall, handleApiError } from '@/lib/utils/axios-error-handler';
-import { env } from '@/lib/utils/environment';
-import axios from 'axios';
+import { apiClient } from '@/lib/api/client';
 import {
   AddCategoryRequest,
   AddCategoryResponse,
@@ -41,1195 +56,314 @@ import {
 import { SearchQuerySkeletonRequest } from '@/types/mui-grid-types';
 import { FilterValuesResponse } from '@/types/common';
 
+/** Base path for all location REST endpoints. */
+const BASE = '/api/v1/locations';
+
+/**
+ * Locations API service.
+ *
+ * Instantiated as the singleton `locationsApi` (exported at EOF).
+ * Consumers should import that instance rather than constructing their own.
+ */
 class LocationsApi {
-  /**
-   * Get all location types
-   * GET /api/v1/locations/types
-   * @returns {Promise<LocationType[]>}
-   */
+  // ── Location Types ──
+
   async getAllLocationTypes(): Promise<LocationType[]> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', 'types', apiVersion);
-
-        const data = await handleApiCall<LocationType[]>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<LocationType[]>(() => apiClient.get(`${BASE}/types`));
   }
 
-  /**
-   * Create a new location type
-   * POST /api/v1/locations/types
-   * @param {CreateLocationTypeRequest} request
-   * @returns {Promise<CreateLocationTypeResponse>}
-   */
   async createLocationType(request: CreateLocationTypeRequest): Promise<CreateLocationTypeResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', 'types', apiVersion);
-
-        const data = await handleApiCall<CreateLocationTypeResponse>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<CreateLocationTypeResponse>(() => apiClient.post(`${BASE}/types`, request));
   }
 
-  /**
-   * Update an existing location type
-   * PUT /api/v1/locations/types/{id}
-   * @param {string} id
-   * @param {UpdateLocationTypeRequest} request
-   * @returns {Promise<void>}
-   */
   async updateLocationType(id: string, request: UpdateLocationTypeRequest): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/${id}`, apiVersion);
-
-        await handleApiCall<void>(() =>
-          axios.put(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve();
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    await handleApiCall<void>(() => apiClient.put(`${BASE}/types/${id}`, request));
   }
 
-  /**
-   * Get location type by ID
-   * GET /api/v1/locations/types/{id}
-   * @param {string} id
-   * @returns {Promise<LocationType>}
-   */
   async getLocationTypeById(id: string): Promise<LocationType> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/${id}`, apiVersion);
-
-        const data = await handleApiCall<LocationType>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<LocationType>(() => apiClient.get(`${BASE}/types/${id}`));
   }
 
-  /**
-   * Delete a location type
-   * DELETE /api/v1/locations/types/{id}
-   * @param {string} id
-   * @returns {Promise<void>}
-   */
   async deleteLocationType(id: string): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/${id}`, apiVersion);
-
-        await handleApiCall<void>(() =>
-          axios.delete(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve();
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    await handleApiCall<void>(() => apiClient.delete(`${BASE}/types/${id}`));
   }
 
-  /**
-   * Add a category to a location type
-   * POST /api/v1/locations/types/{id}/categories
-   * @param {string} locationTypeId
-   * @param {AddCategoryRequest} request
-   * @returns {Promise<AddCategoryResponse>}
-   */
   async addCategoryToLocationType(locationTypeId: string, request: AddCategoryRequest): Promise<AddCategoryResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/${locationTypeId}/categories`, apiVersion);
-
-        const data = await handleApiCall<AddCategoryResponse>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<AddCategoryResponse>(() => apiClient.post(`${BASE}/types/${locationTypeId}/categories`, request));
   }
 
-  /**
-   * Update a location category
-   * PUT /api/v1/locations/types/categories/{categoryId}
-   * @param {string} categoryId
-   * @param {UpdateCategoryRequest} request
-   * @returns {Promise<void>}
-   */
   async updateLocationCategory(categoryId: string, request: UpdateCategoryRequest): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}`, apiVersion);
-
-        await handleApiCall<void>(() =>
-          axios.put(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve();
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    await handleApiCall<void>(() => apiClient.put(`${BASE}/types/categories/${categoryId}`, request));
   }
 
-  /**
-   * Delete a location category
-   * DELETE /api/v1/locations/types/categories/{categoryId}
-   * @param {string} categoryId
-   * @returns {Promise<void>}
-   */
   async deleteLocationCategory(categoryId: string): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}`, apiVersion);
-
-        await handleApiCall<void>(() =>
-          axios.delete(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve();
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    await handleApiCall<void>(() => apiClient.delete(`${BASE}/types/categories/${categoryId}`));
   }
 
-  // Location Data Endpoints
+  // ── Location Grid ──
 
   /**
-   * Get paginated location list with filtering and sorting
+   * Fetches paginated location grid data.
+   * Supports AbortSignal so the DataGrid can cancel in-flight requests
+   * when the user changes filters/sort before the previous request resolves.
+   *
    * POST /api/v1/locations/grid
-   * @param {LocationGridRequest} request
-   * @returns {Promise<LocationGridResponse>}
    */
   async getLocationsGrid(request: LocationGridRequest, signal?: AbortSignal): Promise<LocationGridResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', 'grid', apiVersion);
-
-        const data = await handleApiCall<LocationGridResponse>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-            signal: signal, // Add abort signal
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        const apiError = handleApiError(error);
-
-        // If request was cancelled, reject with a specific error to identify it
-        if (apiError.status === 0 && apiError.message === 'Request was cancelled') {
-          reject({ ...apiError, isCancelled: true });
-          return;
-        }
-
-        reject(apiError);
+    try {
+      debugger;
+      return await handleApiCall<LocationGridResponse>(() => apiClient.post(`${BASE}/grid`, request, { signal }));
+    } catch (error) {
+      // Re-tag cancelled requests so callers can silently ignore them
+      const apiError = handleApiError(error);
+      if (apiError.status === 0 && apiError.message === 'Request was cancelled') {
+        throw { ...apiError, isCancelled: true };
       }
-    });
+      throw apiError;
+    }
   }
 
-  /**
-   * Get filter options for grid columns
-   * GET /api/v1/locations/grid/filter-options
-   * @returns {Promise<GridFilterOptionsResponse>}
-   */
   async getGridFilterOptions(): Promise<GridFilterOptionsResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', 'grid/filter-options', apiVersion);
-
-        const data = await handleApiCall<GridFilterOptionsResponse>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<GridFilterOptionsResponse>(() => apiClient.get(`${BASE}/grid/filter-options`));
   }
 
-  /**
-   * Search filter values for a specific field
-   * GET /api/v1/locations/grid/filter-values/{field}
-   * @param {string} field - The field name to search filter values for
-   * @param {string} search - Search term
-   * @param {number} limit - Maximum results (default: 50)
-   * @returns {Promise<FilterValuesResponse>}
-   */
+  /** GET /api/v1/locations/grid/filter-values/:field — typeahead search for a single filter column. */
   async searchFilterValues(field: string, search: string, limit: number = 50): Promise<FilterValuesResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `grid/filter-values/${field}`, apiVersion);
-
-        const data = await handleApiCall<FilterValuesResponse>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-            params: { search, limit },
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<FilterValuesResponse>(() => apiClient.get(`${BASE}/grid/filter-values/${field}`, { params: { search, limit } }));
   }
 
-  /**
-   * Create a new location
-   * POST /api/v1/locations
-   * @param {CreateLocationRequest} request
-   * @returns {Promise<CreateLocationResponse>}
-   */
+  // ── Location CRUD ──
+
   async createLocation(request: CreateLocationRequest): Promise<CreateLocationResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'locations', apiVersion, 'POST');
-
-        const data = await handleApiCall<CreateLocationResponse>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<CreateLocationResponse>(() => apiClient.post(BASE, request));
   }
 
-  /**
-   * Get location by ID
-   * GET /api/v1/locations/{id}
-   * @param {string} id
-   * @returns {Promise<LocationDetailResponse>}
-   */
   async getLocationById(id: string): Promise<LocationDetailResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', id, apiVersion);
-
-        const data = await handleApiCall<LocationDetailResponse>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<LocationDetailResponse>(() => apiClient.get(`${BASE}/${id}`));
   }
 
-  /**
-   * Get location summary by ID
-   * GET /api/v1/locations/{id}/summary
-   * @param {string} id
-   * @returns {Promise<LocationSummaryResponse>}
-   */
   async getLocationSummary(id: string): Promise<LocationSummaryResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${id}/summary`, apiVersion);
-
-        const data = await handleApiCall<LocationSummaryResponse>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<LocationSummaryResponse>(() => apiClient.get(`${BASE}/${id}/summary`));
   }
 
-  /**
-   * Get location by code
-   * GET /api/v1/locations/by-code/{code}
-   * @param {string} code
-   * @returns {Promise<LocationDetailResponse>}
-   */
+  /** Looks up a location by its human-readable code (e.g. "LOC-001") rather than UUID. */
   async getLocationByCode(code: string): Promise<LocationDetailResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `by-code/${code}`, apiVersion);
-
-        const data = await handleApiCall<LocationDetailResponse>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<LocationDetailResponse>(() => apiClient.get(`${BASE}/by-code/${code}`));
   }
 
-  /**
-   * Update location
-   * PUT /api/v1/locations/{id}
-   * @param {string} id
-   * @param {UpdateLocationRequest} request
-   * @returns {Promise<void>}
-   */
   async updateLocation(id: string, request: UpdateLocationRequest): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', id, apiVersion);
-
-        await handleApiCall<void>(() =>
-          axios.put(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve();
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    await handleApiCall<void>(() => apiClient.put(`${BASE}/${id}`, request));
   }
 
-  /**
-   * Delete location (soft delete)
-   * DELETE /api/v1/locations/{id}
-   * @param {string} id
-   * @returns {Promise<void>}
-   */
   async deleteLocation(id: string): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', id, apiVersion);
-
-        await handleApiCall<void>(() =>
-          axios.delete(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve();
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    await handleApiCall<void>(() => apiClient.delete(`${BASE}/${id}`));
   }
 
-  /**
-   * Add section instance
-   * POST /api/v1/locations/{id}/sections/{sectionResponseId}/instances
-   * @param {string} locationId
-   * @param {string} sectionResponseId
-   * @param {AddSectionInstanceRequest} request
-   * @returns {Promise<AddSectionInstanceResponse>}
-   */
+  // ── Section Instances ──
+
   async addSectionInstance(locationId: string, sectionResponseId: string, request: AddSectionInstanceRequest): Promise<AddSectionInstanceResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/sections/${sectionResponseId}/instances`, apiVersion);
-
-        const data = await handleApiCall<AddSectionInstanceResponse>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<AddSectionInstanceResponse>(() => apiClient.post(`${BASE}/${locationId}/sections/${sectionResponseId}/instances`, request));
   }
 
-  /**
-   * Remove section instance
-   * DELETE /api/v1/locations/{id}/sections/{sectionResponseId}/instances/{instanceId}
-   * @param {string} locationId
-   * @param {string} sectionResponseId
-   * @param {string} instanceId
-   * @returns {Promise<void>}
-   */
   async removeSectionInstance(locationId: string, sectionResponseId: string, instanceId: string): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(
-          environmentPassing,
-          'locations',
-          `${locationId}/sections/${sectionResponseId}/instances/${instanceId}`,
-          apiVersion
-        );
-
-        await handleApiCall<void>(() =>
-          axios.delete(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve();
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    await handleApiCall<void>(() => apiClient.delete(`${BASE}/${locationId}/sections/${sectionResponseId}/instances/${instanceId}`));
   }
 
+  // ── Media ──
+
   /**
-   * Upload media file
-   * POST /api/v1/locations/{id}/media
-   * @param {string} locationId
-   * @param {UploadMediaRequest} request
-   * @returns {Promise<UploadMediaResponse>}
+   * Uploads a single media file to a location.
+   * Builds a multipart/form-data payload; optional fields link the file
+   * to a specific section instance or field response within the location.
+   *
+   * POST /api/v1/locations/:locationId/media (multipart)
    */
   async uploadMedia(locationId: string, request: UploadMediaRequest): Promise<UploadMediaResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
+    const formData = new FormData();
+    formData.append('locationId', request.locationId);
+    formData.append('file', request.file);
+    if (request.sectionInstanceId) {
+      formData.append('sectionInstanceId', request.sectionInstanceId);
+    }
+    if (request.fieldResponseId) {
+      formData.append('fieldResponseId', request.fieldResponseId);
+    }
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media`, apiVersion);
-
-        const formData = new FormData();
-        formData.append('locationId', request.locationId);
-        formData.append('file', request.file);
-        if (request.sectionInstanceId) {
-          formData.append('sectionInstanceId', request.sectionInstanceId);
-        }
-        if (request.fieldResponseId) {
-          formData.append('fieldResponseId', request.fieldResponseId);
-        }
-
-        const data = await handleApiCall<UploadMediaResponse>(() =>
-          axios.post(apiURL, formData, {
-            timeout: parseInt(environmentTimeout),
-            headers: {
-              ...getHeaders(),
-              'Content-Type': 'multipart/form-data',
-            },
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<UploadMediaResponse>(() =>
+      apiClient.post(`${BASE}/${locationId}/media`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+    );
   }
 
-  /**
-   * Delete media file
-   * DELETE /api/v1/locations/{id}/media/{mediaFileId}
-   * @param {string} locationId
-   * @param {string} mediaFileId
-   * @returns {Promise<void>}
-   */
   async deleteMedia(locationId: string, mediaFileId: string): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media/${mediaFileId}`, apiVersion);
-
-        await handleApiCall<void>(() =>
-          axios.delete(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve();
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    await handleApiCall<void>(() => apiClient.delete(`${BASE}/${locationId}/media/${mediaFileId}`));
   }
 
+  // ── Activity History ──
+
   /**
-   * Get location activity history
-   * GET /api/v1/locations/{id}/history
-   * @param {string} id
-   * @param {LocationActivityHistoryRequest} request
-   * @returns {Promise<LocationActivityHistoryResponse>}
+   * Fetches paginated activity history for a location.
+   * Converts numeric/boolean request fields to strings because the
+   * backend expects all query params as string values.
+   *
+   * GET /api/v1/locations/:id/history
    */
   async getLocationActivityHistory(id: string, request: LocationActivityHistoryRequest = {}): Promise<LocationActivityHistoryResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
+    const params: Record<string, string> = {};
+    if (request.page !== undefined) params.page = request.page.toString();
+    if (request.pageSize !== undefined) params.pageSize = request.pageSize.toString();
+    if (request.timezoneOffsetMinutes !== undefined) params.timezoneOffsetMinutes = request.timezoneOffsetMinutes.toString();
+    if (request.sortDescending !== undefined) params.sortDescending = request.sortDescending.toString();
+    if (request.searchTerm) params.searchTerm = request.searchTerm;
+    if (request.categoryFilter) params.categoryFilter = request.categoryFilter;
+    if (request.sortBy) params.sortBy = request.sortBy;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${id}/history`, apiVersion);
-
-        // Build query parameters
-        const queryParams = new URLSearchParams();
-        if (request.page !== undefined) queryParams.append('page', request.page.toString());
-        if (request.pageSize !== undefined) queryParams.append('pageSize', request.pageSize.toString());
-        if (request.timezoneOffsetMinutes !== undefined) queryParams.append('timezoneOffsetMinutes', request.timezoneOffsetMinutes.toString());
-        if (request.sortDescending !== undefined) queryParams.append('sortDescending', request.sortDescending.toString());
-        if (request.searchTerm) queryParams.append('searchTerm', request.searchTerm);
-        if (request.categoryFilter) queryParams.append('categoryFilter', request.categoryFilter);
-        if (request.sortBy) queryParams.append('sortBy', request.sortBy);
-
-        const fullURL = queryParams.toString() ? `${apiURL}?${queryParams.toString()}` : apiURL;
-
-        const data = await handleApiCall<LocationActivityHistoryResponse>(() =>
-          axios.get(fullURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<LocationActivityHistoryResponse>(() => apiClient.get(`${BASE}/${id}/history`, { params }));
   }
 
   /**
-   * Export location activity history to Excel
-   * GET /api/v1/locations/{id}/history/export
-   * @param {string} id
-   * @param {LocationActivityHistoryExportRequest} request
-   * @returns {Promise<Blob>}
+   * Exports activity history as an Excel file.
+   * Returns a raw Blob — bypasses `handleApiCall` to preserve the binary response.
+   *
+   * GET /api/v1/locations/:id/history/export (blob)
    */
   async exportLocationActivityHistoryToExcel(id: string, request: LocationActivityHistoryExportRequest = {}): Promise<Blob> {
-    return new Promise(async (resolve, reject) => {
-      try {
+    const params: Record<string, string> = {};
+    if (request.searchTerm) params.searchTerm = request.searchTerm;
+    if (request.categoryFilter) params.categoryFilter = request.categoryFilter;
+    if (request.timezoneOffsetMinutes !== undefined) params.timezoneOffsetMinutes = request.timezoneOffsetMinutes.toString();
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${id}/history/export`, apiVersion);
-
-        // Build query parameters
-        const queryParams = new URLSearchParams();
-        if (request.searchTerm) queryParams.append('searchTerm', request.searchTerm);
-        if (request.categoryFilter) queryParams.append('categoryFilter', request.categoryFilter);
-        if (request.timezoneOffsetMinutes !== undefined) queryParams.append('timezoneOffsetMinutes', request.timezoneOffsetMinutes.toString());
-
-        const fullURL = queryParams.toString() ? `${apiURL}?${queryParams.toString()}` : apiURL;
-
-        const response = await axios.get(fullURL, {
-          timeout: parseInt(environmentTimeout),
-          headers: getHeaders(),
-          responseType: 'blob', // Important for file downloads
-        });
-
-        resolve(response.data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
+    const response = await apiClient.get(`${BASE}/${id}/history/export`, {
+      params,
+      responseType: 'blob',
     });
+    return response.data;
   }
 
-  /**
-   * Fetch location details with sections and instances
-   * GET /api/v1/locations/{id}
-   * @param {string} incomingLocationId - The location ID to fetch
-   * @returns {Promise<LocationDetailsDTO>}
-   */
-  async fetchLocationDetails(incomingLocationId?: string): Promise<LocationDetailsDTO> {
-    return new Promise(async (resolve, reject) => {
-      try {
+  // ── Export ──
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${incomingLocationId}`, apiVersion);
-
-        const data = await handleApiCall<LocationDetailsDTO>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
-  }
-
-  /**
-   * Export locations to Excel
-   * POST /api/v1/locations/export
-   * @param {ExportLocationsRequest} request
-   * @returns {Promise<ExportLocationsResponse>}
-   */
   async exportLocationsToExcel(request: ExportLocationsRequest): Promise<ExportLocationsResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', 'export', apiVersion);
-
-        const data = await handleApiCall<ExportLocationsResponse>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<ExportLocationsResponse>(() => apiClient.post(`${BASE}/export`, request));
   }
 
-  /**
-   * Get export job status
-   * GET /api/v1/locations/export/{jobId}/status
-   * @param {string} jobId
-   * @returns {Promise<ExportJobStatusResponse>}
-   */
   async getExportJobStatus(jobId: string): Promise<ExportJobStatusResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `export/${jobId}/status`, apiVersion);
-
-        const data = await handleApiCall<ExportJobStatusResponse>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<ExportJobStatusResponse>(() => apiClient.get(`${BASE}/export/${jobId}/status`));
   }
 
   /**
-   * Download export file
-   * GET /api/v1/locations/export/{jobId}/file
-   * @param {string} jobId
-   * @returns {Promise<Blob>}
+   * Downloads a completed export file as a Blob.
+   * Bypasses `handleApiCall` to preserve the binary payload.
+   *
+   * GET /api/v1/locations/export/:jobId/file (blob)
    */
   async downloadExportFile(jobId: string): Promise<Blob> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `export/${jobId}/file`, apiVersion);
-
-        const response = await axios.get(apiURL, {
-          headers: getHeaders(),
-          responseType: 'blob', // Important for file downloads
-        });
-
-        resolve(response.data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
+    const response = await apiClient.get(`${BASE}/export/${jobId}/file`, {
+      responseType: 'blob',
     });
-  }
-
-  // API for Media Related Operations
-
-  /**
-   *
-   * @param incomingLocationId
-   * @constructor
-   */
-  async FetchMediaFolders(incomingLocationId?: string): Promise<LocationMediaListDTO> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${incomingLocationId}/media/folders`, apiVersion);
-
-        const response = await axios.get(apiURL, {
-          timeout: parseInt(environmentTimeout),
-          headers: getHeaders(),
-        });
-
-        resolve(response.data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return response.data;
   }
 
   /**
-   *
-   * @param incomingLocationId
-   * @constructor
+   * Fetches location details as `LocationDetailsDTO`.
+   * Hits the same endpoint as `getLocationById` but returns a different
+   * DTO shape (`LocationDetailsDTO` vs `LocationDetailResponse`).
    */
-  async FetchMediaFilterOptions(incomingLocationId?: string): Promise<GridFilterOptionsResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${incomingLocationId}/media/grid/filter-options`, apiVersion);
-
-        const response = await axios.get(apiURL, {
-          timeout: parseInt(environmentTimeout),
-          headers: getHeaders(),
-        });
-
-        resolve(response.data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+  async fetchLocationDetails(locationId: string): Promise<LocationDetailsDTO> {
+    return handleApiCall<LocationDetailsDTO>(() => apiClient.get(`${BASE}/${locationId}`));
   }
 
-  /**
-   *
-   * @param incomingSearchQuery
-   * @constructor
-   */
-  async FetchLocationBySearch(incomingSearchQuery?: string): Promise<LocationLiteResponse[] | any[]> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-        let apiURL: string;
+  // ── Media Folders & Grid ──
 
-        // -{{baseUrl}}/api/v1/locations?search={query}
-        if (incomingSearchQuery) {
-          apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `?search=${incomingSearchQuery}`, apiVersion);
-        } else {
-          apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'locations', apiVersion, 'GET');
-        }
-
-        const response = await axios.get(apiURL, {
-          timeout: parseInt(environmentTimeout),
-          headers: getHeaders(),
-        });
-
-        resolve(response.data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+  async FetchMediaFolders(locationId: string): Promise<LocationMediaListDTO> {
+    return handleApiCall<LocationMediaListDTO>(() =>
+      apiClient.get(`${BASE}/${locationId}/media/folders`)
+    );
   }
 
-  /**
-   *
-   * @param request
-   * @param locationId
-   * @param locationFolderId
-   * @constructor
-   */
-  async FetchLocationMediaGrid(request?: SearchQuerySkeletonRequest, locationId?: string, locationFolderId?: string): Promise<LocationMediaResponseDTO> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media/grid?folderId=${locationFolderId}`, apiVersion);
-        // const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media/grid`, apiVersion);
-
-        const data = await handleApiCall<LocationMediaResponseDTO | any>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+  async FetchMediaFilterOptions(locationId: string): Promise<GridFilterOptionsResponse> {
+    return handleApiCall<GridFilterOptionsResponse>(() =>
+      apiClient.get(`${BASE}/${locationId}/media/grid/filter-options`)
+    );
   }
 
-  /**
-   *
-   * @param request
-   * @param currentLocationId
-   * @constructor
-   */
-  async PostLocationMedia(request?: LocationUploadMediaRequestDTO, currentLocationId?: string) {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/files/batch`, apiVersion);
-
-        const data = await handleApiCall<LocationUploadMediaResponseDTO | any>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+  async FetchLocationBySearch(searchQuery?: string): Promise<LocationLiteResponse[]> {
+    return handleApiCall<LocationLiteResponse[]>(() =>
+      apiClient.get(BASE, {
+        params: searchQuery ? { search: searchQuery } : undefined,
+      })
+    );
   }
 
-  /**
-   *
-   * @param request
-   * @param currentLocationId
-   * @constructor
-   */
-  async DeleteLocationMedia(request?: LocationDeleteMediaRequestDTO, currentLocationId?: string): Promise<LocationUploadMediaResponseDTO> {
-    try {
-      const environmentPassing = env.api().baseUrl;
-      const environmentTimeout = env.config().timeout;
-      const apiVersion = env.config().apiVersion;
-
-      const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/files`, apiVersion);
-
-      const data = await handleApiCall<LocationUploadMediaResponseDTO>(() =>
-        axios.delete(apiURL, {
-          data: request,
-          timeout: parseInt(environmentTimeout),
-          headers: getHeaders(),
-        })
-      );
-
-      return data;
-    } catch (error) {
-      throw handleApiError(error);
-    }
+  async FetchLocationMediaGrid(request: SearchQuerySkeletonRequest, locationId: string, locationFolderId: string): Promise<LocationMediaResponseDTO> {
+    return handleApiCall<LocationMediaResponseDTO>(() =>
+      apiClient.post(`${BASE}/${locationId}/media/grid`, request, {
+        params: { folderId: locationFolderId },
+      })
+    );
   }
 
-  async DeleteDirectoryMedia(currentLocationId?: string, folderIds?: string) {
-    try {
-      const environmentPassing = env.api().baseUrl;
-      const environmentTimeout = env.config().timeout;
-      const apiVersion = env.config().apiVersion;
-
-      const request = {
-        folderIds: [folderIds],
-      };
-
-      const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/folders`, apiVersion);
-
-      const data = await handleApiCall<LocationDeleteDirectoryResponseDTO>(() =>
-        axios.delete(apiURL, {
-          data: request,
-          timeout: parseInt(environmentTimeout),
-          headers: getHeaders(),
-        })
-      );
-
-      return data;
-    } catch (error) {
-      throw handleApiError(error);
-    }
+  async PostLocationMedia(request: LocationUploadMediaRequestDTO, locationId: string): Promise<LocationUploadMediaResponseDTO> {
+    return handleApiCall<LocationUploadMediaResponseDTO>(() =>
+      apiClient.post(`${BASE}/${locationId}/media/files/batch`, request)
+    );
   }
 
-  /**
-   *
-   * @param currentLocationId
-   * @param currentFolderId
-   * @constructor
-   */
-  async GetHierarchyMediaPath(currentLocationId?: string, currentFolderId?: string) {
-    try {
-      const environmentPassing = env.api().baseUrl;
-      const environmentTimeout = env.config().timeout;
-      const apiVersion = env.config().apiVersion;
-
-      const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/folders/${currentFolderId}/path`, apiVersion);
-
-      const response = await axios.get(apiURL, {
-        timeout: parseInt(environmentTimeout),
-        headers: getHeaders(),
-      });
-
-      return response.data;
-    } catch (error) {
-      throw handleApiError(error);
-    }
+  /** DELETE body is required — Axios passes it via `{ data }` since DELETE has no native body support. */
+  async DeleteLocationMedia(request: LocationDeleteMediaRequestDTO, locationId: string): Promise<LocationUploadMediaResponseDTO> {
+    return handleApiCall<LocationUploadMediaResponseDTO>(() =>
+      apiClient.delete(`${BASE}/${locationId}/media/files`, { data: request })
+    );
   }
 
-  /**
-   *
-   * @param currentLocationId
-   * @param displayName
-   * @param parentFolderId
-   * @constructor
-   */
-  async CreateMediaDirectory(currentLocationId?: string, displayName?: string, parentFolderId?: string): Promise<LocationUploadMediaResponseDTO> {
-    try {
-      const environmentPassing = env.api().baseUrl;
-      const environmentTimeout = env.config().timeout;
-      const apiVersion = env.config().apiVersion;
+  /** Wraps the single folderId in an array to match the backend's batch-delete contract. */
+  async DeleteDirectoryMedia(locationId: string, folderIds?: string): Promise<LocationDeleteDirectoryResponseDTO> {
+    return handleApiCall<LocationDeleteDirectoryResponseDTO>(() =>
+      apiClient.delete(`${BASE}/${locationId}/media/folders`, {
+        data: { folderIds: [folderIds] },
+      })
+    );
+  }
 
-      const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/folders`, apiVersion);
-      const request = {
+  async GetHierarchyMediaPath(locationId: string, folderId: string): Promise<unknown> {
+    return handleApiCall<unknown>(() =>
+      apiClient.get(`${BASE}/${locationId}/media/folders/${folderId}/path`)
+    );
+  }
+
+  async CreateMediaDirectory(locationId: string, displayName?: string, parentFolderId?: string | null): Promise<LocationUploadMediaResponseDTO> {
+    return handleApiCall<LocationUploadMediaResponseDTO>(() =>
+      apiClient.post(`${BASE}/${locationId}/media/folders`, {
         displayName: displayName || '',
         parentFolderId: parentFolderId || null,
-      };
-
-      const data = await handleApiCall<LocationUploadMediaResponseDTO>(() =>
-        axios.post(apiURL, request, {
-          timeout: parseInt(environmentTimeout),
-          headers: getHeaders(),
-        })
-      );
-
-      return data;
-    } catch (error) {
-      throw handleApiError(error);
-    }
+      })
+    );
   }
 
-  /**
-   *
-   * @param locationId
-   * @returns
-   */
   async getMediaGridFilterOptions({ locationId }: { locationId: string }): Promise<GridFilterOptionsResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        // {locationId}/media/grid/filter-options
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media/grid/filter-options`, apiVersion);
-
-        const data = await handleApiCall<GridFilterOptionsResponse>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<GridFilterOptionsResponse>(() => apiClient.get(`${BASE}/${locationId}/media/grid/filter-options`));
   }
 
   /**
+   * Downloads media files/folders as a single archive (blob).
+   * Callers pass comma-separated ID strings; this method splits them into
+   * arrays for the backend's batch-download contract.
    *
-   * @param incomingMediaIds
-   * @param incomingFolderIds
-   * @param incomingLocationId
-   * @constructor
+   * POST /api/v1/locations/:locationId/media/download (blob)
    */
-  async LocationMediaDownload(incomingMediaIds?: string, incomingFolderIds?: string, incomingLocationId?: string): Promise<LocationMediaDownloadResponseDTO> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        // Build request body based on parameter existence
-        const request = {
-          fileIds: incomingMediaIds ? incomingMediaIds.split(',') : null,
-          folderIds: incomingFolderIds ? incomingFolderIds.split(',') : null,
-        };
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${incomingLocationId}/media/download`, apiVersion);
-
-        const data = await handleApiCall<LocationMediaDownloadResponseDTO>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-            responseType: 'blob', // Important for binary file download
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+  async LocationMediaDownload(locationId: string, mediaIds?: string, folderIds?: string): Promise<LocationMediaDownloadResponseDTO> {
+    return handleApiCall<LocationMediaDownloadResponseDTO>(() =>
+      apiClient.post(
+        `${BASE}/${locationId}/media/download`,
+        {
+          fileIds: mediaIds ? mediaIds.split(',') : null,
+          folderIds: folderIds ? folderIds.split(',') : null,
+        },
+        {
+          responseType: 'blob',
+        }
+      )
+    );
   }
 }
 
