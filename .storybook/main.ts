@@ -47,11 +47,6 @@ function applyReactResolution(webpackConfig: { resolve?: any; plugins?: any[] })
     };
   }
 
-  const prevDedupe = webpackConfig.resolve.dedupe;
-  webpackConfig.resolve.dedupe = Array.from(
-    new Set([...(Array.isArray(prevDedupe) ? prevDedupe : []), 'react', 'react-dom'])
-  );
-
   webpackConfig.plugins = webpackConfig.plugins ?? [];
   webpackConfig.plugins.push(
     new webpack.NormalModuleReplacementPlugin(/^react\/jsx-runtime$/, jsxRuntime),
