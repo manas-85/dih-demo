@@ -1,101 +1,41 @@
-import { createAPIString, getHeaders } from '@/lib/utils/api-url-create';
-import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
-import { env } from '@/lib/utils/environment';
-import axios from 'axios';
+import { handleApiCall } from '@/lib/utils/axios-error-handler';
+import { apiClient } from '@/lib/api/client';
 import {
   GetTicketHistoryRequest,
   GetTicketHistoryResponse,
   ExportTicketHistoryRequest,
 } from '@/types/tickets';
 
-/**
- * Ticket Activity History API Service
- */
+const BASE = '/api/v1/tickets';
+
 class TicketActivityLogApi {
-  /**
-   * Get ticket history/activity log
-   * GET /api/v1/tickets/{ticketId}/history
-   * @param {GetTicketHistoryRequest} request - The request parameters
-   * @returns {Promise<GetTicketHistoryResponse>}
-   */
   async getTicketHistory(request: GetTicketHistoryRequest): Promise<GetTicketHistoryResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Getting ticket history...');
+    const params: Record<string, string> = {};
+    if (request.page !== undefined) params.page = request.page.toString();
+    if (request.pageSize !== undefined) params.pageSize = request.pageSize.toString();
+    if (request.timezoneOffsetMinutes !== undefined) params.timezoneOffsetMinutes = request.timezoneOffsetMinutes.toString();
+    if (request.sortDescending !== undefined) params.sortDescending = request.sortDescending.toString();
+    if (request.searchTerm) params.searchTerm = request.searchTerm;
+    if (request.categoryFilter) params.categoryFilter = request.categoryFilter;
+    if (request.sortBy) params.sortBy = request.sortBy;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        // Build query parameters
-        const queryParams = new URLSearchParams();
-        if (request.page !== undefined) queryParams.append('page', request.page.toString());
-        if (request.pageSize !== undefined) queryParams.append('pageSize', request.pageSize.toString());
-        if (request.timezoneOffsetMinutes !== undefined)
-          queryParams.append('timezoneOffsetMinutes', request.timezoneOffsetMinutes.toString());
-        if (request.sortDescending !== undefined)
-          queryParams.append('sortDescending', request.sortDescending.toString());
-        if (request.searchTerm) queryParams.append('searchTerm', request.searchTerm);
-        if (request.categoryFilter) queryParams.append('categoryFilter', request.categoryFilter);
-        if (request.sortBy) queryParams.append('sortBy', request.sortBy);
-
-        const queryString = queryParams.toString();
-        const apiURL =
-          createAPIString(environmentPassing, 'tickets', `${request.ticketId}/history`, false, apiVersion) +
-          (queryString ? `?${queryString}` : '');
-
-        const data = await handleApiCall<GetTicketHistoryResponse>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<GetTicketHistoryResponse>(() =>
+      apiClient.get(`${BASE}/${request.ticketId}/history`, { params })
+    );
   }
 
-  /**
-   * Export ticket history as Excel file
-   * GET /api/v1/tickets/{ticketId}/history/export
-   * @param {ExportTicketHistoryRequest} request - The request parameters
-   * @returns {Promise<Blob>} - Binary Excel file data
-   */
+  /** Returns a Blob — bypasses handleApiCall to preserve the binary response. */
   async exportTicketHistory(request: ExportTicketHistoryRequest): Promise<Blob> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Exporting ticket history...');
+    const params: Record<string, string> = {};
+    if (request.searchTerm) params.searchTerm = request.searchTerm;
+    if (request.categoryFilter) params.categoryFilter = request.categoryFilter;
+    if (request.timezoneOffsetMinutes !== undefined) params.timezoneOffsetMinutes = request.timezoneOffsetMinutes.toString();
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        // Build query parameters
-        const queryParams = new URLSearchParams();
-        if (request.searchTerm) queryParams.append('searchTerm', request.searchTerm);
-        if (request.categoryFilter) queryParams.append('categoryFilter', request.categoryFilter);
-        if (request.timezoneOffsetMinutes !== undefined)
-          queryParams.append('timezoneOffsetMinutes', request.timezoneOffsetMinutes.toString());
-
-        const queryString = queryParams.toString();
-        const apiURL =
-          createAPIString(environmentPassing, 'tickets', `${request.ticketId}/history/export`, false, apiVersion) +
-          (queryString ? `?${queryString}` : '');
-
-        const response = await axios.get(apiURL, {
-          timeout: parseInt(environmentTimeout),
-          headers: getHeaders(),
-          responseType: 'blob', // Important for Excel file download
-        });
-
-        resolve(response.data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
+    const response = await apiClient.get(`${BASE}/${request.ticketId}/history/export`, {
+      params,
+      responseType: 'blob',
     });
+    return response.data;
   }
 }
 
