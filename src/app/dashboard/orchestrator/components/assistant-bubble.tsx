@@ -27,7 +27,6 @@ import type {
   DisambiguationOption,
   ExecutionMode,
 } from '../types/orchestrator';
-import { useAuthStore } from 'src/lib/stores/auth-store';
 
 /**
  * Module: AssistantBubble
@@ -40,15 +39,6 @@ import { useAuthStore } from 'src/lib/stores/auth-store';
  * to the chat input and read the current execution mode for theming.
  */
 
-/**
- * Emails allowed to see internal debug surfaces (tool-call cards) inside chat
- * responses. Everyone else gets a clean answer-only view.
- */
-const TOOL_DETAILS_ALLOWLIST = new Set([
-  'hamza.ali@getfieldforce.com',
-  'ayyaz.sohail@getfieldforce.com',
-  'jahanzaib.abdullah@getfieldforce.com',
-]);
 
 /** Blinking cursor shown while assistant tokens stream in. */
 const StreamingCursor = ({ color }: { color: string }) => (
@@ -139,11 +129,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   const lastBlockIsMarkdown =
     hasBlocks && message.blocks![message.blocks!.length - 1]!.type === 'markdown';
 
-  // Tool-call cards are an internal debug surface — only visible for the
-  // explicit allowlist of dev/internal emails.
-  const userEmail = useAuthStore((state) => state.user?.email);
-  const canSeeToolDetails =
-    !!userEmail && TOOL_DETAILS_ALLOWLIST.has(userEmail.toLowerCase());
+  const canSeeToolDetails = true;
 
   const markdownComponents = useMemo(
     () => ({
