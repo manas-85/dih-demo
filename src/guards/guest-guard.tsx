@@ -12,7 +12,7 @@ interface GuestGuardProps {
 
 export const GuestGuard: FC<GuestGuardProps> = props => {
   const { children } = props;
-  const { isAuthenticated, user } = useAuthStore();
+  const { isAuthenticated, user, isInitializing } = useAuthStore();
   const router = useRouter();
   const pathname = usePathname();
   const [hasHydrated, setHasHydrated] = useState(useAuthStore.persist.hasHydrated());
@@ -27,7 +27,7 @@ export const GuestGuard: FC<GuestGuardProps> = props => {
   }, [hasHydrated]);
 
   useEffect(() => {
-    if (!hasHydrated) return;
+    if (!hasHydrated || isInitializing) return;
 
     // Allow /auth/verify even if authenticated (for account verification)
     if (isAuthenticated && !pathname.startsWith('/auth/verify')) {
@@ -41,7 +41,7 @@ export const GuestGuard: FC<GuestGuardProps> = props => {
     } else {
       setChecked(true);
     }
-  }, [hasHydrated, isAuthenticated, router, pathname, user]);
+  }, [hasHydrated, isInitializing, isAuthenticated, router, pathname, user]);
 
   if (!checked) {
     return null;

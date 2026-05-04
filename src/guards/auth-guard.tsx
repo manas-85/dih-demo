@@ -17,7 +17,7 @@ interface AuthGuardProps {
 export const AuthGuard: FC<AuthGuardProps> = (props) => {
     const {children} = props;
     const router = useRouter();
-    const {isAuthenticated} = useAuth();
+    const {isAuthenticated, isInitializing} = useAuth();
     const [hasHydrated, setHasHydrated] = useState(useAuthStore.persist.hasHydrated());
     const [checked, setChecked] = useState<boolean>(false);
 
@@ -30,7 +30,7 @@ export const AuthGuard: FC<AuthGuardProps> = (props) => {
     }, [hasHydrated]);
 
     useEffect(() => {
-        if (!hasHydrated) return;
+        if (!hasHydrated || isInitializing) return;
 
         if (!isAuthenticated) {
             const searchParams = new URLSearchParams({returnTo: window.location.pathname}).toString();
@@ -39,7 +39,7 @@ export const AuthGuard: FC<AuthGuardProps> = (props) => {
         } else {
             setChecked(true);
         }
-    }, [hasHydrated, isAuthenticated, router]);
+    }, [hasHydrated, isInitializing, isAuthenticated, router]);
 
     if (!checked) {
         return null;
