@@ -114,7 +114,17 @@ const Page = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawReturnTo = searchParams.get('returnTo');
-  const returnTo = rawReturnTo && /^\/[^/]/.test(rawReturnTo) ? rawReturnTo : null;
+  const returnTo = (() => {
+    if (!rawReturnTo) return null;
+    try {
+      const parsed = new URL(rawReturnTo, window.location.origin);
+      if (parsed.origin !== window.location.origin) return null;
+      if (!parsed.pathname.startsWith('/') || parsed.pathname.startsWith('//')) return null;
+      return rawReturnTo;
+    } catch {
+      return null;
+    }
+  })();
   const { setAuth, setPasswordExpiry, setWorkspaces, setUser } = useAuthActions();
   const [showWelcomeScreen, setShowWelcomeScreen] = useState(false);
   const [allClientList, setAllClientList] = useState([] as ClientInfoList[]);
