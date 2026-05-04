@@ -167,7 +167,7 @@ const AsyncSearchFilterInput: React.FC<AsyncSearchFilterInputProps> = ({
   // Handle value change (selection)
   // IMPORTANT: We store _label alongside value so it persists across page reloads
   const handleChange = useCallback(
-    (_event: any, newValue: FilterOption | FilterOption[] | null) => {
+    (_event: any, newValue: any) => {
       if (multiple) {
         // For isAnyOf operator - store multiple values with their labels
         const values = (newValue as FilterOption[] | null) || [];
@@ -218,11 +218,9 @@ const AsyncSearchFilterInput: React.FC<AsyncSearchFilterInputProps> = ({
       onChange={handleChange}
       inputValue={inputValue}
       onInputChange={handleInputChange}
-      getOptionLabel={(option: FilterOption) => option.label || ''}
-      isOptionEqualToValue={(option: FilterOption, value: FilterOption | FilterOption[]) => {
-        // Handle both single and multiple value comparison
+      getOptionLabel={(option: any) => option.label || ''}
+      isOptionEqualToValue={(option: any, value: any) => {
         if (!value) return false;
-        // Type guard: in isOptionEqualToValue, value is always a single item, not array
         if (Array.isArray(value)) return false;
         return option.value === value.value;
       }}
@@ -250,13 +248,13 @@ const AsyncSearchFilterInput: React.FC<AsyncSearchFilterInputProps> = ({
           }}
         />
       )}
-      renderOption={(props, option: FilterOption) => (
+      renderOption={(props: any, option: any) => (
         <Box component="li" {...props} key={option.value}>
           <Typography variant="body2">{option.label}</Typography>
         </Box>
       )}
-      renderTags={(value: FilterOption[], getTagProps) =>
-        value.map((option, index) => (
+      renderTags={(value: any[], getTagProps: any) =>
+        value.map((option: FilterOption, index: number) => (
           <Chip {...getTagProps({ index })} key={option.value} label={option.label} size="small" />
         ))
       }

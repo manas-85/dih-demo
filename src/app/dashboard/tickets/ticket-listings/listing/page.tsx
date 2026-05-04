@@ -155,9 +155,8 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
 
 const Page = () => {
   const isMounted = useMounted();
-  const { setComponent } = useUI<UiContextType>();
+  const { setComponent, showSnackbar } = useUI<UiContextType>();
   const router = useRouter();
-  const { showSnackbar } = useUI();
   const theme = useTheme();
   const apiRef = useGridApiRef();
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));

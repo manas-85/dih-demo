@@ -740,19 +740,19 @@ const Page = () => {
   };
 
   // Formik for System-Defined Fields
-  const formikSystemDefined = useFormik({
+  const formikSystemDefined = useFormik<Record<string, any>>({
     initialValues: {},
     onSubmit,
   });
 
   // Formik for Non-Repeatable User-Defined Sections
-  const formikNonRepeatable = useFormik({
+  const formikNonRepeatable = useFormik<Record<string, any>>({
     initialValues: {},
     onSubmit,
   });
 
   // Formik for Repeatable User-Defined Sections
-  const formikRepeatable = useFormik({
+  const formikRepeatable = useFormik<Record<string, any>>({
     initialValues: {},
     onSubmit,
   });

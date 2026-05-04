@@ -21,7 +21,7 @@ export interface UseDashboardEditingParams {
   setDashboardFilterDefs: React.Dispatch<React.SetStateAction<DashboardFilterDef[]>>;
   setDashboardFilterState: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
   /** UI helpers */
-  showSnackbar: (severity: string, message: string) => void;
+  showSnackbar: (severity: 'success' | 'info' | 'warning' | 'error', message: string, top?: string | null) => void;
   /** Conversation state needed for save */
   currentChatId: string | null;
   submittedQuery: string;

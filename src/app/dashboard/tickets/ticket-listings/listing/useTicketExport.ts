@@ -12,7 +12,7 @@ import {
 import { createSeparatedFilterModels } from '@/lib/utils/grid-state-persistence-helpers';
 
 interface UseTicketExportOptions {
-  showSnackbar: (severity: string, message: string) => void;
+  showSnackbar: (severity: 'success' | 'info' | 'warning' | 'error', message: string, top?: string | null) => void;
   apiRef: React.RefObject<GridApi>;
   gridFilterModel: GridFilterModel;
   apiTypeFilterSelection: Array<{ field: string; operator: string; value: unknown }>;

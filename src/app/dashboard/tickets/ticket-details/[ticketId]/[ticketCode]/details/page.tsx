@@ -725,7 +725,7 @@ const OptimizedSelect = memo(({ initialValue, options, rowId, api, onValueChange
     [rowId, api, onValueChange]
   );
 
-  const stopPropagation = useCallback((e: React.MouseEvent) => {
+  const stopPropagation = useCallback((e: React.SyntheticEvent) => {
     e.stopPropagation();
   }, []);
 
@@ -2872,9 +2872,7 @@ const Page = () => {
           dynamicItineraries={dynamicItineraries}
           setItineraries={setItineraries}
           handleSaveCallback={handleSaveCallback}
-          setCurrentQuestionIndex={(index: number) => {
-            setCurrentQuestionIndex(index);
-          }}
+          setCurrentQuestionIndex={setCurrentQuestionIndex}
           onFieldRowClick={(rowData: any, tabIndex?: number) => {
             setSelectedFieldRow(rowData);
             setTabValue(tabIndex !== undefined ? tabIndex : 0);
