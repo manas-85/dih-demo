@@ -5,14 +5,19 @@ import type { StorybookConfig } from '@storybook/nextjs';
 const repoRoot = process.cwd();
 const requireFromRoot = createRequire(path.join(repoRoot, 'package.json'));
 
-const reactEntry = requireFromRoot.resolve('react');
-const reactDomEntry = requireFromRoot.resolve('react-dom');
+const storybookDir = path.join(repoRoot, '.storybook');
+const reactShim = path.join(storybookDir, 'react-cjs-default.js');
+const reactDomShim = path.join(storybookDir, 'react-dom-cjs-default.js');
 const jsxRuntime = requireFromRoot.resolve('react/jsx-runtime');
 const jsxDevRuntime = requireFromRoot.resolve('react/jsx-dev-runtime');
 
 /**
  * Single React for Next + Storybook (pnpm duplicate / wrong instance), and
  * reliable resolution of automatic JSX runtime from the `.storybook/` context.
+ *
+ * React 19 CJS does not set `module.exports.default`; Next's precompiled
+ * client bundles expect `require("react").default`. Shims load the CJS
+ * implementation and attach `default` for interop.
  */
 function applyReactResolution(webpackConfig: { resolve?: any; plugins?: any[] }) {
   const webpack = requireFromRoot('webpack') as typeof import('webpack');
@@ -31,16 +36,21 @@ function applyReactResolution(webpackConfig: { resolve?: any; plugins?: any[] })
   if (Array.isArray(prev)) {
     webpackConfig.resolve.alias = [
       ...prev,
-      { name: 'react', alias: reactEntry },
-      { name: 'react-dom', alias: reactDomEntry },
+      { name: 'react', alias: reactShim },
+      { name: 'react-dom', alias: reactDomShim },
     ];
   } else {
     webpackConfig.resolve.alias = {
       ...((prev ?? {}) as Record<string, string | string[] | false>),
-      react: reactEntry,
-      'react-dom': reactDomEntry,
+      react: reactShim,
+      'react-dom': reactDomShim,
     };
   }
+
+  const prevDedupe = webpackConfig.resolve.dedupe;
+  webpackConfig.resolve.dedupe = Array.from(
+    new Set([...(Array.isArray(prevDedupe) ? prevDedupe : []), 'react', 'react-dom'])
+  );
 
   webpackConfig.plugins = webpackConfig.plugins ?? [];
   webpackConfig.plugins.push(
