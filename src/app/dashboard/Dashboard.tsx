@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Grid from '@mui/material/Unstable_Grid2';
 import {
   Stack,
@@ -616,9 +617,12 @@ const Dashboard = () => {
                           height={600}
                         />
                       ) : (
-                        <img
+                        <Image
                           src="/assets/charts/funnel-chart.svg"
                           alt="Task Progress"
+                          width={800}
+                          height={400}
+                          style={{ width: '100%', height: 'auto' }}
                         />
                       )}
                     </>
@@ -646,9 +650,12 @@ const Dashboard = () => {
                           height={600}
                         />
                       ) : (
-                        <img
+                        <Image
                           src="/assets/dashboard/chart-2.svg"
                           alt="Project Timeline"
+                          width={800}
+                          height={400}
+                          style={{ width: '100%', height: 'auto' }}
                         />
                       )}
                     </>

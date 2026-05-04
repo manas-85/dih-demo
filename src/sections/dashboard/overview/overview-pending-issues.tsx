@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import Image from 'next/image';
 import ArrowRightIcon from '@untitled-ui/icons-react/build/esm/ArrowRight';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -31,9 +32,11 @@ export const OverviewPendingIssues: FC<OverviewPendingIssuesProps> = (props) => 
         }}
       >
         <div>
-          <img
+          <Image
             src="/assets/iconly/iconly-glass-info.svg"
+            alt="Overdue tasks"
             width={48}
+            height={48}
           />
         </div>
         <Box sx={{ flexGrow: 1 }}>

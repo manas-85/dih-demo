@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { FC, useEffect, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -386,9 +387,12 @@ export const SideNav: FC<SideNavProps> = props => {
                 width: macDown ? '120px' : (isDihDomain ? '140px' : '100px')
               }}
             >
-              <img 
-                src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'} 
-                alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'} 
+              <Image
+                src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
+                alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
+                width={isDihDomain ? 140 : 100}
+                height={40}
+                style={{ objectFit: 'contain' }}
               />
             </Box>
             <ToggleNavButton

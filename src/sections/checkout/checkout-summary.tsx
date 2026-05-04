@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import Image from 'next/image';
 import numeral from 'numeral';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -88,9 +89,12 @@ export const CheckoutSummary: FC<CheckoutOrderSummaryProps> = (props) => {
                     },
                   }}
                 >
-                  <img
+                  <Image
                     alt={product.name}
                     src={product.image}
+                    width={100}
+                    height={100}
+                    style={{ width: '100%', height: 'auto' }}
                   />
                 </Box>
               </ListItemAvatar>

@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
@@ -179,7 +180,7 @@ const Page = () => {
       >
         <Container maxWidth='xl'>
           <Stack width={'170px'} sx={{ margin: '0 auto 40px' }}>
-            <img src='/assets/augment-logo/augment-logo.svg' alt='Logo' />
+            <Image src='/assets/augment-logo/augment-logo.svg' alt='Logo' width={170} height={48} style={{ width: '100%', height: 'auto' }} />
           </Stack>
           {/* <Stack
             spacing={3}

@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect, type FC, type ChangeEvent } from 'react';
+import Image from 'next/image';
 import Camera01Icon from '@untitled-ui/icons-react/build/esm/Camera01';
 import { alpha } from '@mui/system/colorManipulator';
 import Avatar from '@mui/material/Avatar';
@@ -139,7 +140,7 @@ export const UserGeneralSettings: FC<UserGeneralSettingsProps> = props => {
         {/* Left column: background + avatar card */}
         <Grid lg={4} xs={12}>
           <Stack>
-            <img src='/assets/profile-img/profile-bg.png' alt='Account Background' />
+            <Image src='/assets/profile-img/profile-bg.png' alt='Account Background' width={800} height={200} style={{ width: '100%', height: 'auto' }} />
           </Stack>
           <Stack spacing={4} {...otherProps} mt={TabletSize ? '-60px' : '-100px'}>
             <Stack alignItems='center' direction='column' spacing={2}>
