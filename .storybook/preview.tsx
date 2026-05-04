@@ -1,4 +1,5 @@
 import type { Preview } from '@storybook/react';
+import * as nextJsPreview from '@storybook/nextjs/preview';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import { LicenseInfo } from '@mui/x-data-grid-premium';
 
@@ -18,7 +19,9 @@ const storyTheme = createTheme({
 });
 
 const preview: Preview = {
+  ...nextJsPreview,
   parameters: {
+    ...nextJsPreview.parameters,
     controls: {
       matchers: {
         color: /(background|color)$/i,
@@ -26,10 +29,12 @@ const preview: Preview = {
       },
     },
     nextjs: {
+      ...(nextJsPreview.parameters as { nextjs?: object } | undefined)?.nextjs,
       appDirectory: true,
     },
   },
   decorators: [
+    ...(nextJsPreview.decorators ?? []),
     Story => (
       <ThemeProvider theme={storyTheme}>
         <CssBaseline />

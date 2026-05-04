@@ -22,6 +22,7 @@ const meta: Meta<typeof AIModuleSwitcher> = {
   parameters: {
     layout: 'padded',
     nextjs: {
+      appDirectory: true,
       navigation: {
         pathname: '/dashboard/augment-hub',
       },
