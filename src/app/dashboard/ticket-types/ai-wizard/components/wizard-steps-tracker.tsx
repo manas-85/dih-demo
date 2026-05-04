@@ -414,7 +414,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                       <Box sx={{ flex: 1, minWidth: 0, py: 0.4 }}>
                         <Typography
                           sx={{
-                            fontSize: 16,
+                            fontSize: 14,
                             lineHeight: 1.4,
                             fontWeight: itemFailed || itemActive ? 500 : 400,
                             color: itemFailed
@@ -681,7 +681,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                                 <Box sx={{ flex: 1, minWidth: 0, py: 0.3 }}>
                                   <Typography
                                     sx={{
-                                      fontSize: 16,
+                                      fontSize: 14,
                                       lineHeight: 1.4,
                                       fontWeight: itemFailed || itemActive ? 500 : 400,
                                       color: itemFailed

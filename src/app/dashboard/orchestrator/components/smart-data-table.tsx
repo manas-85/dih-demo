@@ -127,16 +127,16 @@ const SmartDataTable: React.FC<SmartDataTableProps> = ({
     return { columns: dataColumns, rows: treeRows };
   }, [columns, rows]);
 
-  if (treeData) {
-    return (
-      <TreeDataGrid
-        title={title}
-        columns={treeData.columns}
-        rows={treeData.rows}
-        defaultExpandedDepth={-1}
-      />
-    );
-  }
+  // if (treeData) {
+  //   return (
+  //     <TreeDataGrid
+  //       title={title}
+  //       columns={treeData.columns}
+  //       rows={treeData.rows}
+  //       defaultExpandedDepth={-1}
+  //     />
+  //   );
+  // }
 
   return (
     <MarkdownDataGrid

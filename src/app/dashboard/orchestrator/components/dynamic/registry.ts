@@ -37,17 +37,17 @@ const TablePropsSchema = z.object({
   totalCount: z.number().int().nullable().optional(),
 });
 
-const TreeTablePropsSchema = z.object({
-  title: z.string().optional(),
-  columns: z.array(TableColumnSchema),
-  rows: z.array(
-    z.object({
-      id: z.union([z.string(), z.number()]),
-      hierarchy: z.array(z.string()),
-    }).passthrough(),
-  ),
-  defaultExpandedDepth: z.number().int().optional(),
-});
+// const TreeTablePropsSchema = z.object({
+//   title: z.string().optional(),
+//   columns: z.array(TableColumnSchema),
+//   rows: z.array(
+//     z.object({
+//       id: z.union([z.string(), z.number()]),
+//       hierarchy: z.array(z.string()),
+//     }).passthrough(),
+//   ),
+//   defaultExpandedDepth: z.number().int().optional(),
+// });
 
 // ---- Registry ----
 
@@ -68,25 +68,33 @@ export interface DynamicComponentEntry {
 
 const LazySmartDataTable = lazy(() => import('../smart-data-table'));
 const LazyMarkdownDataGrid = lazy(() => import('../markdown-data-grid'));
-const LazyTreeDataGrid = lazy(() => import('../tree-data-grid'));
+// const LazyTreeDataGrid = lazy(() => import('../tree-data-grid'));
 
-export const DYNAMIC_COMPONENTS: Record<DynamicComponentName, DynamicComponentEntry> = {
+export const DYNAMIC_COMPONENTS: Partial<Record<DynamicComponentName, DynamicComponentEntry>> = {
   DataTableCard: {
     Component: LazySmartDataTable,
     schema: TablePropsSchema,
   },
-  NestedDataTableCard: {
-    Component: LazyTreeDataGrid,
-    schema: TreeTablePropsSchema,
-  },
+  // NestedDataTableCard: {
+  //   Component: LazyTreeDataGrid,
+  //   schema: TreeTablePropsSchema,
+  // },
+  // NestedDataTableCard: {
+  //   Component: LazyMarkdownDataGrid,
+  //   schema: TablePropsSchema,
+  // },
   MarkdownDataGrid: {
     Component: LazyMarkdownDataGrid,
     schema: TablePropsSchema,
   },
-  TreeDataGrid: {
-    Component: LazyTreeDataGrid,
-    schema: TreeTablePropsSchema,
-  },
+  // TreeDataGrid: {
+  //   Component: LazyTreeDataGrid,
+  //   schema: TreeTablePropsSchema,
+  // },
+  // TreeDataGrid: {
+  //   Component: LazyMarkdownDataGrid,
+  //   schema: TablePropsSchema,
+  // },
 };
 
 /** Looks up a component entry by backend name. Returns `null` for unknown names. */
