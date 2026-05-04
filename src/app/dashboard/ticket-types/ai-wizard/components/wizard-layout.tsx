@@ -180,12 +180,31 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     setPlanHistory((prev) => prev.filter((t) => t.status !== 'failed'));
   }, []);
 
-  // Auto-open the panel when the first deviated step arrives
+  // Auto-open the panel exactly when the stepper has something real to show
+  // — i.e. the orchestrator has emitted a plan, or we've flipped into the
+  // full predefined stepper. Until then the panel stays closed (matches
+  // the empty-placeholder gate in `contextPanelExtra`).
+  const stepperHasContent = planHistory.length > 0 || showFullStepper;
   useEffect(() => {
-    if (!isMobile && planHistory.length > 0 && !panelOpen) {
+    if (!isMobile && stepperHasContent && !panelOpen) {
       setPanelOpen(true);
     }
-  }, [planHistory.length, isMobile]);
+  }, [stepperHasContent, isMobile]);
+
+  // Plan-driven stepper visibility — generic, no string matching.
+  // When the orchestrator's plan touches the `type_basics` stage
+  // (i.e. it scheduled `admin_create_ticket_type` or
+  // `admin_update_ticket_type`), the user is creating/updating the
+  // ticket type itself, so we reveal the full predefined stepper.
+  // Any other plan (just fields, just statuses, etc.) leaves it on
+  // the deviated path. The mapping lives in WORKFLOW_STAGES, so
+  // backend tool changes flow through automatically.
+  useEffect(() => {
+    if (showFullStepper) return;
+    if (planHistory.some((t) => t.stageId === 'type_basics')) {
+      setShowFullStepper(true);
+    }
+  }, [planHistory, showFullStepper]);
 
   // ---- Derived ------------------------------------------------------------
 
@@ -273,12 +292,6 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
         )
       }
       chatRef={chatRef}
-      onUserInteract={(actionValue) => {
-        if (actionValue === 'create' || actionValue === 'edit') {
-          setShowFullStepper(true);
-          if (!isMobile) setPanelOpen(true);
-        }
-      }}
       onTodosChange={handleTodosChange}
     />
   );
