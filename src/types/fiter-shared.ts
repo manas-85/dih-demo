@@ -14,7 +14,7 @@ export interface Column {
     filterable:      boolean;
     sortable:        boolean;
     filterOperators: FilterOperator[];
-    filterOptions:   FilterOperator[];
+    filterOptions:   FilterOperator[] | null;
     getApplyFilterFn?: GetApplyFilterFn<any>;
 }
 

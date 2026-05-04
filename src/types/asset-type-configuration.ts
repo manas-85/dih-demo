@@ -96,7 +96,7 @@ export interface UpdateAssetTypeConfigurationSection {
 // UPDATE Asset Type Configuration Request
 export interface UpdateAssetTypeConfigurationRequest {
   sections: UpdateAssetTypeConfigurationSection[];
-  UnassignedCustomFields: AssetTypeConfigurationField[];
+  UnassignedCustomFields: UpdateAssetTypeConfigurationField[];
 }
 
 // UPDATE Asset Type Configuration Response

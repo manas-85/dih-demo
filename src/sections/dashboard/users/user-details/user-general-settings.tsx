@@ -314,7 +314,7 @@ export const UserGeneralSettings = ({
   };
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files[0];
+    const file = event.target.files?.[0];
     if (file) {
       try {
         setIsUploadingFile(true);
@@ -452,7 +452,7 @@ export const UserGeneralSettings = ({
 
                     {/* Avatar */}
                     <Avatar
-                      src={propProfilePicture}
+                      src={propProfilePicture || undefined}
                       sx={{
                         height: 60,
                         width: 60,

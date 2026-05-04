@@ -1014,7 +1014,8 @@ const applySectionReadOnlyFromRules = (
  * @returns UpdateTicketFormDataRequest object
  */
 const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined, dirtyRowIds?: Set<string>): UpdateTicketFormDataRequest => {
-  if (!rows || rows.length === 0) return { ticketId, sections: [] };
+  const safeTicketId = ticketId ?? '';
+  if (!rows || rows.length === 0) return { ticketId: safeTicketId, sections: [] };
 
   // Helper: Build option lookup map for O(1) access - called once per row's options array
   const buildOptionMap = (options: any[]): Map<string, any> => {
@@ -1223,7 +1224,7 @@ const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined, d
     }
   }
 
-  return { ticketId, sections };
+  return { ticketId: safeTicketId, sections };
 };
 
 /**
@@ -1244,7 +1245,7 @@ const Page = () => {
 
   // ── UI / view state ─────────────────────────────────────────────────────────
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [response, setResponse] = useState<GetTicketFormDetailsResponse>(null);
+  const [response, setResponse] = useState<GetTicketFormDetailsResponse | null>(null);
   // const [ticketSummary, setTicketSummary] = useState<TicketSummaryResponse | null>(null);
   const [rulesPayload, setRulesPayload] = useState<TicketTypeRulesClientPayloadResponse | null>(null);
   // Dependency payload is intentionally stored separately from rulesPayload.
@@ -1512,7 +1513,7 @@ const Page = () => {
         }));
 
       setFormRules({
-        fieldFormulas: parseRules(rules.fieldFormulas),
+        fieldFormulas: parseRules(rules.fieldFormulas || []),
         formConditions: parseRules(rules.formConditions as FormRule[]),
         formValidations: parseRules(rules.formValidations as FormRule[]),
       });
@@ -2236,7 +2237,7 @@ const Page = () => {
 
   // light gallery
   const lightGallery = useRef<any>(null);
-  const [dynamicEl, setDynamicEl] = useState([]);
+  const [dynamicEl, setDynamicEl] = useState<Array<{ src: string; thumb: string }>>([]);
 
   // Helper function to check if a file is an image
   // ── Media classification, download, & LightGallery wiring ───────────────────

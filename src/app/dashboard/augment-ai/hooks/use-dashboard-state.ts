@@ -6,7 +6,7 @@ export interface DashboardListItem {
   dashboard_name: string;
   original_question: string;
   created_at: string;
-  category?: string;
+  category?: string | null;
   category_description?: string | null;
   selected_icon?: string | null;
 }

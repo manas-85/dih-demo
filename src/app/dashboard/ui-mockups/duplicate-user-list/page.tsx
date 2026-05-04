@@ -131,7 +131,7 @@ const Page = () => {
     (field: string) => {
       if (!filterOptions?.columns) return [];
       const column = filterOptions.columns.find(col => col.field === field);
-      return column?.filterOperators?.map(op => ({ value: op.value, label: op.label })) || [];
+      return column?.filterOperators?.map(op => ({ value: op.value || '', label: op.label || '' })) || [];
     },
     [filterOptions]
   );
@@ -635,7 +635,7 @@ const Page = () => {
         open={Boolean(anchorMultiSelectBtn)}
         onClose={handleClose}
         selectedUserIds={gridState.selectedRowIds}
-        allUsers={allUsersList}
+        allUsers={allUsersList.map(user => ({ ...user, lastActive: user.lastActive || new Date(0), lastLoginAt: user.lastLoginAt || new Date(0) }))}
         isCurrentUserSystemAdmin={isCurrentUserSystemAdmin}
         onOpenDialog={dialogs.openDialogFor}
       />
@@ -664,7 +664,7 @@ const Page = () => {
         isRowLevel={dialogs.isRowLevel}
         onClose={dialogs.closeDialog}
         selectedUserIds={gridState.selectedRowIds}
-        allUsers={allUsersList}
+        allUsers={allUsersList.map(user => ({ ...user, lastActive: user.lastActive || new Date(0), lastLoginAt: user.lastLoginAt || new Date(0) }))}
         onDelete={handleDeleteUsers}
         onDeleteIndividual={handleDeleteIndividualUser}
         onDeactivate={handleDeactivateUsers}

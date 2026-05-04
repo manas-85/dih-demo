@@ -319,9 +319,9 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
             description: '',
             filePath: uploadResponse?.objectPath,
             uploadedAt: uploadResponse?.uploadedAt,
-            id: null,
+            id: '',
             locationFieldTemplateId: locationFieldTemplateId as string,
-            locationFieldResponseId: isSystemDefined ? null : (id as string),
+            locationFieldResponseId: isSystemDefined ? undefined : (id as string),
             isDeleted: false,
           });
         }
@@ -530,7 +530,6 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                 renderTags={(value, getTagProps) =>
                   value.map((option: any, index: number) => (
                     <Chip
-                      key={index}
                       label={typeof option === 'string' ? option : option?.name || ''}
                       size='small'
                       {...getTagProps({ index })}

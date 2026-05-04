@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
     return new NextResponse(imageBuffer, {
       status: 200,
       headers: {
-        'Content-Type': contentType,
+        'Content-Type': contentType ?? 'application/octet-stream',
         'Cache-Control': 'public, max-age=31536000, immutable', // Cache for 1 year
       },
     });

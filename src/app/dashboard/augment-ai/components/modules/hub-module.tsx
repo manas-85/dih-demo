@@ -45,7 +45,7 @@ const HubModule: React.FC<HubModuleProps> = ({
 
       const response = await augmentAiApi.askHub({
         question: question,
-        chat_id: isActualFollowUp ? currentChatId : undefined,
+        chat_id: isActualFollowUp ? (currentChatId ?? undefined) : undefined,
         history_context: isActualFollowUp ? conversationContext : undefined,
         is_follow_up: isActualFollowUp,
         is_regeneration: false,

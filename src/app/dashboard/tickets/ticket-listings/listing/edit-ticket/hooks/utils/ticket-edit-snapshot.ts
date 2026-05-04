@@ -408,21 +408,21 @@ export function computeFieldResponseDiffs(
  * Rebuilds file additions after upload completes
  */
 export function rebuildFileAdditionsAfterUpload(attachField: ConfiguredField, uploadedFiles: UploadFileResponse[]): MediaFilePayload[] {
-  return uploadedFiles
-    .map((uploadResponse: UploadFileResponse) => {
-      // Only include files that have been uploaded (have objectPath)
-      if (!uploadResponse?.objectPath) {
-        return null;
-      }
+  return uploadedFiles.flatMap((uploadResponse: UploadFileResponse) => {
+    // Only include files that have been uploaded (have objectPath)
+    if (!uploadResponse?.objectPath) {
+      return [];
+    }
 
-      return {
+    return [
+      {
         id: null as any,
         fileName: uploadResponse.fileName || '',
         fileUrl: uploadResponse.objectPath,
         objectName: uploadResponse.objectName || '',
         mediaType: uploadResponse.contentType || 'application/octet-stream',
         fileSize: uploadResponse.fileSizeBytes || 0,
-      };
-    })
-    .filter((m: MediaFilePayload | null): m is MediaFilePayload => m !== null);
+      },
+    ];
+  });
 }

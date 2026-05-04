@@ -113,7 +113,7 @@ const Page = () => {
         setbuttonLoading(true);
         
         // Call the forgot password API using authService
-        await authApi.forgetPassword(values.email, tenantId);
+        await authApi.forgetPassword(values.email, tenantId ?? '');
 
         if (isMounted()) {
           setEmailSent(true);

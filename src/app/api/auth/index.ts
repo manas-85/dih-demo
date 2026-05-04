@@ -147,10 +147,10 @@ class AuthApi {
 
         resolve({
           id: user.id,
-          avatar: user.avatar,
-          email: user.email,
-          name: user.name,
-          plan: user.plan,
+          avatar: user.avatar ?? '',
+          email: user.email ?? '',
+          name: user.name ?? '',
+          plan: user.plan ?? '',
         });
       } catch (err) {
         console.error('[Auth Api]: ', err);

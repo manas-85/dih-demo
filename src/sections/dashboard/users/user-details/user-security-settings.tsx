@@ -164,6 +164,10 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword, h
     try {
       setIsResettingPassword(true);
       const { user: authUser } = authStore;
+      if (!authUser?.tenantId) {
+        showSnackbar('error', 'Tenant ID not available');
+        return;
+      }
       await onResetPassword(user.email, authUser.tenantId);
       showSnackbar('success', 'Password reset email sent successfully');
     } catch (error) {
@@ -184,7 +188,7 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword, h
       setIsSavingPassword(true);
       const { token, user: authUser } = authStore;
 
-      if (!token || !authUser.tenantId) {
+      if (!token || !authUser?.tenantId) {
         showSnackbar('error', 'Authentication token or tenant ID not available');
         return;
       }

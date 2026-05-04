@@ -21,7 +21,7 @@ interface PromptInputAreaProps {
   setFiles: React.Dispatch<React.SetStateAction<File[]>>;
   onSubmit: (query: string) => void;
   onFileUpload: (files: File[]) => void;
-  inputContainerRef: React.RefObject<HTMLDivElement>;
+  inputContainerRef: React.RefObject<HTMLDivElement | null>;
   /** CSV upload for Insight - same design as Drag Image or PDF + input below */
   isCsvAnalyzerUser?: boolean;
   uploadedCsvFile?: Array<{ filename: string }> | null;

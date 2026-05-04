@@ -180,14 +180,15 @@ const Page = () => {
         } else {
           try {
             const signInResponse: LoginResponsePassBy = await authApi.login(formik.values);
-            const uiMode = signInResponse?.LoginResponseDTO.uiMode;
-            const profilePicture = signInResponse?.LoginResponseDTO.user?.profilePicture;
-            const passingJWT = signInResponse?.LoginResponseDTO.accessToken;
-            const passingJWTExpiry = new Date(signInResponse?.LoginResponseDTO.expiresAt);
-            const userDetailSet = signInResponse?.LoginResponseDTO.user;
-            const refreshToken = signInResponse?.LoginResponseDTO.refreshToken;
-            const passwordExpiringSoon = signInResponse?.LoginResponseDTO.passwordExpiringSoon || false;
-            const daysUntilPasswordExpiry = signInResponse?.LoginResponseDTO.daysUntilPasswordExpiry || 0;
+            const uiMode = signInResponse.LoginResponseDTO!.uiMode;
+            const profilePicture = signInResponse.LoginResponseDTO!.user?.profilePicture;
+            const passingJWT = signInResponse.LoginResponseDTO!.accessToken;
+            const expiresAt = signInResponse.LoginResponseDTO!.expiresAt;
+            const passingJWTExpiry = expiresAt ? new Date(expiresAt) : undefined;
+            const userDetailSet = signInResponse.LoginResponseDTO!.user;
+            const refreshToken = signInResponse.LoginResponseDTO!.refreshToken;
+            const passwordExpiringSoon = signInResponse.LoginResponseDTO!.passwordExpiringSoon || false;
+            const daysUntilPasswordExpiry = signInResponse.LoginResponseDTO!.daysUntilPasswordExpiry || 0;
 
             // Store JWT token and user data in auth store
             if (passingJWT && userDetailSet && passingJWTExpiry) {
@@ -206,7 +207,7 @@ const Page = () => {
               await setAuth({
                 token: passingJWT,
                 refreshToken: refreshToken || '',
-                expiresAt: new Date(passingJWTExpiry),
+                expiresAt: passingJWTExpiry,
                 user: userData,
               });
 
@@ -251,7 +252,7 @@ const Page = () => {
                       if (currentUser) {
                         authStore.setUser({
                           ...currentUser,
-                          profilePicture: null,
+                          profilePicture: undefined,
                         });
                       }
                     });

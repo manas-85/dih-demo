@@ -324,13 +324,13 @@ const Page = () => {
   // Function to get the correct API field name from gridFilterOptions
   // This must be defined before the hook call since it's used as a converter
   const getApiFieldName = useCallback((columnField: string): string => {
-    return getApiFieldNameUtil(gridFilterOptions, columnField);
+    return getApiFieldNameUtil(gridFilterOptions || null, columnField);
   }, [gridFilterOptions]);
 
   // Function to convert API field names back to grid column field names
   // This is used when loading persisted state to convert API field names back to grid field names
   const getGridFieldName = useCallback((apiField: string): string => {
-    return getGridFieldNameUtil(gridFilterOptions, apiField);
+    return getGridFieldNameUtil(gridFilterOptions || null, apiField);
   }, [gridFilterOptions]);
 
   // Generic persistent grid state (sort, filter, density, column visibility)
@@ -461,7 +461,7 @@ const Page = () => {
 
   // Function to get the correct API value from gridFilterOptions
   const getApiValue = useCallback((columnField: string, itemValue: any): any => {
-    return getApiValueUtil(gridFilterOptions, columnField, itemValue);
+    return getApiValueUtil(gridFilterOptions || null, columnField, itemValue);
   }, [gridFilterOptions]);
 
   // Convert MUI Grid types to API types
@@ -471,7 +471,7 @@ const Page = () => {
 
   // Function to get filterOptions for a column by matching field name
   const getFilterOptions = useCallback((fieldName: string) => {
-    return getFilterOptionsUtil(gridFilterOptions, fieldName);
+    return getFilterOptionsUtil(gridFilterOptions || null, fieldName);
   }, [gridFilterOptions]);
 
   // Function to get column config and create async filter operators if supported
@@ -573,10 +573,16 @@ const Page = () => {
           gridRequest: {
             sortModel:
               sortModel.length > 0
-                ? sortModel.map(sort => ({
-                    field: sort.field,
-                    sort: sort.sort,
-                  }))
+                ? sortModel.flatMap(sort =>
+                    sort.sort
+                      ? [
+                          {
+                            field: sort.field,
+                            sort: sort.sort,
+                          },
+                        ]
+                      : []
+                  )
                 : [{ field: 'createdAt', sort: 'desc' }],
             filterModel: {
               items: convertGridFilterToApiFilter(filterModel).items,
@@ -610,7 +616,11 @@ const Page = () => {
           // Handle sync export (direct file download)
           if (exportResponse.fileContents) {
             try {
-              downloadFileFromBase64(exportResponse.fileContents, exportResponse.fileName || fileName, exportResponse.contentType);
+              downloadFileFromBase64(
+                exportResponse.fileContents,
+                exportResponse.fileName || fileName,
+                exportResponse.contentType || 'application/octet-stream'
+              );
               showSnackbar('success', 'Locations list exported successfully');
             } catch (error) {
               console.error('Error downloading file:', error);
@@ -1291,7 +1301,7 @@ const Page = () => {
 
   // Re-apply field name conversion when gridFilterOptions loads
   // This ensures filters loaded from persisted state are converted to grid field names
-  useGridFieldNameConversion(gridFilterOptions, gridFilterModel, getGridFieldName, handleFilterModelChange);
+  useGridFieldNameConversion(gridFilterOptions || null, gridFilterModel, getGridFieldName, handleFilterModelChange);
 
   // Note: Type filters are now stored directly in gridFilterModel.items when setTypeFilterSelection is called
   // No need for a separate useEffect to apply them - they're already in the model

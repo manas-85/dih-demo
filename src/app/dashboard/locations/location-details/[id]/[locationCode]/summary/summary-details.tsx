@@ -122,7 +122,7 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
       const row: TableRowData = {
         id: instance.id || instanceIndex,
         instanceNumber: instance.instanceNumber,
-        instanceName: instance.instanceName,
+        instanceName: instance.instanceName || '',
       };
       instance.fields.forEach((field, fieldIndex) => {
         row[`field_${fieldIndex}`] = field.value;

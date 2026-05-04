@@ -376,6 +376,10 @@ const Page = () => {
     }
 
     try {
+      if (!currentLocationId) {
+        showSnackbar('error', 'Location ID not found');
+        return;
+      }
       await locationsApi.CreateMediaDirectory(currentLocationId, folderName.trim(), null);
       showSnackbar('success', 'Folder Created Successfully');
       createFolderDrawerClose();
@@ -392,6 +396,10 @@ const Page = () => {
 
   const handleDeleteFolder = async (folderId: string) => {
     try {
+      if (!currentLocationId) {
+        showSnackbar('error', 'Location ID not found');
+        return;
+      }
       const response = await locationsApi.DeleteDirectoryMedia(currentLocationId, folderId);
 
       // Check if response has errors
@@ -414,6 +422,10 @@ const Page = () => {
 
   const handleDeleteMultipleFolders = async (folderIds: string[]) => {
     try {
+      if (!currentLocationId) {
+        showSnackbar('error', 'Location ID not found');
+        return;
+      }
       // Delete folders one by one
       for (const folderId of folderIds) {
         const response = await locationsApi.DeleteDirectoryMedia(currentLocationId, folderId);

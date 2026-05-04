@@ -89,7 +89,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(routeParams[2] || '0');
   const [currentDraftId, setCurrentDraftId] = useState<string | null>('');
   const currentDraftIdRef = useRef<string | null>('');
-  const categoryConfigurationDataRef = useRef<CategoryConfigurationDTO>(null);
+  const categoryConfigurationDataRef = useRef<CategoryConfigurationDTO | null>(null);
 
   const [editingFieldId, setEditingFieldId] = useState<string | null>(null);
   const [tempAlias, setTempAlias] = useState<string>('');
@@ -105,7 +105,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
   const [selectedChipView, setSelectedChipView] = useState<string>('Default');
   const [chipViews, setChipViews] = useState<Array<LocationTypeCategory>>([]);
-  const [categoryConfigurationData, setCategoryConfigurationData] = useState<CategoryConfigurationDTO>(null);
+  const [categoryConfigurationData, setCategoryConfigurationData] = useState<CategoryConfigurationDTO | null>(null);
   const [isDataLoading, setIsDataLoading] = useState(false);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [editingChip, setEditingChip] = useState<any>(null);
@@ -224,7 +224,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       if (categories && Array.isArray(categories)) {
         setChipViews(categories);
         if (selectedCategoryId == '0' || selectedCategoryId == null) {
-          setSelectedCategoryId(categories[0].id);
+          setSelectedCategoryId(categories[0].id ?? null);
         }
       }
     } catch (error: any) {
@@ -470,8 +470,8 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
       // No unsaved changes, proceed with the change
       await clearAllTracks();
-      setSelectedChipView(value.name || value.label);
-      setSelectedCategoryId(value.id);
+      setSelectedChipView(value.name || value.label || '');
+      setSelectedCategoryId(value.id ?? null);
     },
     [hasUnsavedChanges]
   );
@@ -508,7 +508,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
         if (selectedChipView === editingChip.name) {
           const remainingChips = chipViews.filter(chip => chip.id !== editingChip.id);
           setSelectedChipView(remainingChips[0]?.name || '');
-          setSelectedCategoryId(remainingChips[0]?.id);
+          setSelectedCategoryId(remainingChips[0]?.id ?? null);
         }
 
         handleMenuClose();
@@ -625,7 +625,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       try {
         const response = await APILocationTypeInstance.addCategoryToLocationType(locationTypeId, {
           name: newChipName,
-          description: null,
+          description: undefined,
         });
 
         const newChip: LocationTypeCategory = {
@@ -697,8 +697,8 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
    */
   const callingConfigurationPatch = async (combined: Section[], incomingSnackbarPrompt: boolean) => {
     const response: DataConfigurationDraftResponse = (await APILocationTypeInstance.updateConfigurationDraft(
-      currentDraftIdRef.current,
-      selectedCategoryId,
+      currentDraftIdRef.current ?? '',
+      selectedCategoryId ?? '',
     )) as DataConfigurationDraftResponse;
 
     // Show success notification if enabled
@@ -818,7 +818,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           // Create a new configuration draft
           const responseDraft: DataConfigurationDraftResponse = (await APILocationTypeInstance.createConfigurationDraft(
             locationTypeId,
-            selectedCategoryId,
+            selectedCategoryId ?? undefined,
             combined
           )) as DataConfigurationDraftResponse;
 
@@ -933,7 +933,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       const publishResponse = (await savePublishChanges(draftId)) as ConfigurationPublishResponseDTO;
 
       if (publishResponse?.status == HttpStatusCode.BadRequest || publishResponse?.error) {
-        showSnackbar('error', publishResponse.errors?.field?.join('') || publishResponse.error);
+        showSnackbar('error', (publishResponse.errors?.field?.join('') || publishResponse.error) ?? null);
       } else {
         // Reset all dirty state indicators
         setIsSystemDefinedOpenFieldsDirty(false);
@@ -1052,8 +1052,8 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
         // Now switch to the pending category
         await clearAllTracks();
-        setSelectedChipView(pendingCategoryChange.name || pendingCategoryChange.label);
-        setSelectedCategoryId(pendingCategoryChange.id);
+        setSelectedChipView(pendingCategoryChange.name || pendingCategoryChange.label || '');
+        setSelectedCategoryId(pendingCategoryChange.id ?? null);
         setPendingCategoryChange(null);
 
         showSnackbar('success', 'Changes saved successfully');
@@ -1081,8 +1081,8 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
     // Switch to the pending category without saving
     await clearAllTracks();
-    setSelectedChipView(pendingCategoryChange.name || pendingCategoryChange.label);
-    setSelectedCategoryId(pendingCategoryChange.id);
+    setSelectedChipView(pendingCategoryChange.name || pendingCategoryChange.label || '');
+    setSelectedCategoryId(pendingCategoryChange.id ?? null);
     setPendingCategoryChange(null);
   }, [pendingCategoryChange]);
 
@@ -1153,13 +1153,17 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     };
 
     // Update selectedFieldForOptions with new option
-    setSelectedFieldForOptions(prev => ({
-      ...prev,
-      dropdownGroup: {
-        ...prev.dropdownGroup,
-        values: [...prev.dropdownGroup.values, newOption],
-      },
-    }));
+    setSelectedFieldForOptions(prev => {
+      if (!prev) return prev;
+      const dropdownGroup = prev.dropdownGroup || { values: [] };
+      return {
+        ...prev,
+        dropdownGroup: {
+          ...dropdownGroup,
+          values: [...(dropdownGroup.values || []), newOption],
+        },
+      };
+    });
 
     setInputValue('');
     showSnackbar('success', 'Option added successfully.');
@@ -1188,20 +1192,24 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     }
 
     // Update the option to set isDeleted to true
-    setSelectedFieldForOptions(prev => ({
-      ...prev,
-      dropdownGroup: {
-        ...prev.dropdownGroup,
-        values: prev.dropdownGroup.values.map(option =>
-          option.id === id
-            ? {
-                ...option,
-                isDeleted: true,
-              }
-            : option
-        ),
-      },
-    }));
+    setSelectedFieldForOptions(prev => {
+      if (!prev) return prev;
+      const dropdownGroup = prev.dropdownGroup || { values: [] };
+      return {
+        ...prev,
+        dropdownGroup: {
+          ...dropdownGroup,
+          values: (dropdownGroup.values || []).map(option =>
+            option.id === id
+              ? {
+                  ...option,
+                  isDeleted: true,
+                }
+              : option
+          ),
+        },
+      };
+    });
 
     showSnackbar('warning', 'Option deleted successfully.');
   }
@@ -1278,21 +1286,25 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       }
 
       // Update the option
-      setSelectedFieldForOptions(prev => ({
-        ...prev,
-        dropdownGroup: {
-          ...prev.dropdownGroup,
-          values: prev.dropdownGroup.values.map(option =>
-            option.id === editingDropdownOptionId
-              ? {
-                  ...option,
-                  value: trimmedValue,
-                  displayText: trimmedValue,
-                }
-              : option
-          ),
-        },
-      }));
+      setSelectedFieldForOptions(prev => {
+        if (!prev) return prev;
+        const dropdownGroup = prev.dropdownGroup || { values: [] };
+        return {
+          ...prev,
+          dropdownGroup: {
+            ...dropdownGroup,
+            values: (dropdownGroup.values || []).map(option =>
+              option.id === editingDropdownOptionId
+                ? {
+                    ...option,
+                    value: trimmedValue,
+                    displayText: trimmedValue,
+                  }
+                : option
+            ),
+          },
+        };
+      });
 
       // Clear editing state
       setEditingDropdownOptionId(null);
@@ -1517,13 +1529,17 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     }));
 
     // Update the selectedFieldForOptions state
-    setSelectedFieldForOptions(prev => ({
-      ...prev,
-      dropdownGroup: {
-        ...prev.dropdownGroup,
-        values: reorderedValues,
-      },
-    }));
+    setSelectedFieldForOptions(prev => {
+      if (!prev) return prev;
+      const dropdownGroup = prev.dropdownGroup || { values: [] };
+      return {
+        ...prev,
+        dropdownGroup: {
+          ...dropdownGroup,
+          values: reorderedValues,
+        },
+      };
+    });
 
     // Clear drag state
     setDraggedOptionId(null);
@@ -2170,7 +2186,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                                             <Stack flexDirection='row' gap={1} alignItems='center'>
                                               <Stack direction='row' alignItems='center' gap={0} minHeight={'32px'}>
                                                 <Stack>
-                                                  <Checkbox checked={field.isActive} onChange={() => handleFieldToggle(field.id)} />
+                                                  <Checkbox checked={field.isActive} onChange={() => handleFieldToggle(field.id || '')} />
                                                 </Stack>
                                                 <Typography variant='h6' sx={{ lineHeight: 1 }}>
                                                   {field.fieldAlias || field.displayName}
@@ -2187,7 +2203,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                                                   <Switch
                                                     disabled={!field.isActive}
                                                     checked={field.isRequired}
-                                                    onChange={() => handleMandatoryToggle(field.id)}
+                                                    onChange={() => handleMandatoryToggle(field.id || '')}
                                                   />
                                                 }
                                                 label='Required'
@@ -2365,10 +2381,10 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                           return (
                             <ListItem
                               draggable={isDraggable}
-                              onDragStart={isDraggable ? e => handleDropdownOptionDragStart(e, option.id) : undefined}
-                              onDragOver={isDraggable ? e => handleDropdownOptionDragOver(e, option.id) : undefined}
+                              onDragStart={isDraggable ? e => handleDropdownOptionDragStart(e, option.id || '') : undefined}
+                              onDragOver={isDraggable ? e => handleDropdownOptionDragOver(e, option.id || '') : undefined}
                               onDragLeave={isDraggable ? handleDropdownOptionDragLeave : undefined}
-                              onDrop={isDraggable ? e => handleDropdownOptionDrop(e, option.id) : undefined}
+                              onDrop={isDraggable ? e => handleDropdownOptionDrop(e, option.id || '') : undefined}
                               onDragEnd={isDraggable ? handleDropdownOptionDragEnd : undefined}
                               key={option.id}
                               sx={{
@@ -2405,7 +2421,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                                       fontSize: '16px',
                                       '&:hover': { color: 'error.main' },
                                     }}
-                                    onClick={() => handleDeleteOption(option.id)}
+                                    onClick={() => handleDeleteOption(option.id || '')}
                                   >
                                     <FontAwesomeIcon icon={faTrash} />
                                   </IconButton>

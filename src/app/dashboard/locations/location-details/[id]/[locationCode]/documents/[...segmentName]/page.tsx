@@ -151,7 +151,8 @@ const Page = () => {
   const params = useParams();
   const locationId = params.id as string;
   const locationCode = params.locationCode as string;
-  const locationFolderId = params.segmentName.toLocaleString();
+  const locationFolderParam = params.segmentName;
+  const locationFolderId = Array.isArray(locationFolderParam) ? locationFolderParam.join('/') : (locationFolderParam?.toString() || '');
 
   const loading = useLoadingDelay(1000);
   const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
@@ -366,7 +367,7 @@ const Page = () => {
     try {
       setIsLoadingMedia(true);
 
-      const response: LocationMediaResponseDTO = await locationsApi.FetchLocationMediaGrid(request, locationId, locationFolderId);
+      const response: LocationMediaResponseDTO = await locationsApi.FetchLocationMediaGrid(request, locationId, locationFolderId || '');
 
       if (response) {
         setMediaData(response?.data || []);
@@ -937,7 +938,7 @@ const Page = () => {
               contentType: uploadResponse.contentType,
               fileSizeBytes: uploadResponse.fileSizeBytes,
               folderId: locationFolderId,
-              description: null,
+              description: undefined,
             };
             uploadedFilesData.push(uploadedFileData);
           }
@@ -1514,10 +1515,12 @@ const Page = () => {
         const response = (await locationsApi.GetHierarchyMediaPath(locationId, locationFolderId)) as PathHierarchyDTO;
         setHierarchyPath(response);
         console.log('Hierarchy Path Response:', response);
-        const folderName = response?.path[response?.path?.length - 1]?.folderName;
+        const pathNodes = response?.path || [];
+        const currentNode = pathNodes[pathNodes.length - 1];
+        const folderName = currentNode?.folderName || '';
         setFolderName(folderName);
-        setAllowUpload(response?.path[response?.path?.length - 1]?.allowUpload || false);
-        setAllowDelete(response?.path[response?.path?.length - 1]?.allowDelete || false);
+        setAllowUpload(currentNode?.allowUpload || false);
+        setAllowDelete(currentNode?.allowDelete || false);
       } catch (error) {
         console.error('❌ Error fetching hierarchy path:', error);
       }
@@ -1556,7 +1559,7 @@ const Page = () => {
 
   useEffect(() => {
     const initialColors = mediaData.map((row, index) => ({
-      id: row.id,
+      id: row.id || index,
       color: getColorByIndex(index),
       lighterColor: getLighterColorByIndex(index),
     }));

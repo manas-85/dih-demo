@@ -1104,7 +1104,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, h
 
   // Fetch drilldown page (for server-side pagination)
   const fetchDrilldownPage = async (page: number, pageSize: number): Promise<any> => {
-    if (!dashboardId || !drilldownModal.elementType) return null;
+    if (!dashboardId || !drilldownModal.elementType || drilldownModal.elementIndex == null) return null;
 
     const elementType = drilldownModal.elementType;
     const elementIndex = drilldownModal.elementIndex;

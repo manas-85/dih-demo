@@ -2154,10 +2154,6 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
             ? {
                 ...chip,
                 isNotSaved: false,
-                formConfiguration: {
-                  ...chip.formConfiguration,
-                  isPublished: true,
-                },
               }
             : chip
         )
@@ -2230,7 +2226,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
           console.log('✅ Form configuration fetched:', formData);
 
           // Set draft ID from API response
-          setDraftId(formData.draftId);
+          setDraftId(formData.draftId ?? null);
 
           // Replace sections with data from API response
           if (formData.sections && Array.isArray(formData.sections)) {
@@ -3733,7 +3729,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                   initialValues={newField}
                   onSubmit={handleAddField}
                   onCancel={() => setOpenAddField(false)}
-                  selectedFormConfiguration={selectedFormConfiguration}
+                  selectedFormConfiguration={selectedFormConfiguration ?? undefined}
                   existingFieldNames={currentSection?.fields.filter(f => !f.isDeleted).map(f => f.fieldName) || []}
                 />
               </Stack>
@@ -3770,7 +3766,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                   initialValues={editCustomField}
                   onSubmit={handleUpdateCustomField}
                   onCancel={() => setOpenEditField(false)}
-                  selectedFormConfiguration={selectedFormConfiguration}
+                  selectedFormConfiguration={selectedFormConfiguration ?? undefined}
                   existingFieldNames={currentSection?.fields.filter(f => !f.isDeleted && f.id !== editingCustomFieldId).map(f => f.fieldName) || []}
                 />
               </Stack>

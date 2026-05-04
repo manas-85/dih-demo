@@ -163,7 +163,7 @@ export const useAuthStore = create<AuthStore>()(
               isAuthenticated: false,
               isLoading: false,
               isInitializing: false,
-              expiresAt: null,
+              expiresAt: undefined,
               verificationData: null,
               passwordExpiringSoon: false,
               daysUntilPasswordExpiry: null,

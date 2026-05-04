@@ -801,11 +801,13 @@ const Page = () => {
   }, [getApiFieldName, getApiValue]);
 
   // Convert MUI Grid sort model to API sort model format (map local field names to API field names)
-  const convertSortModelToApi = (gridSortModel: AssetSortModel[]): AssetSortModel[] => {
-    return gridSortModel.map(sortItem => ({
-      field: localToApiFieldMap[sortItem.field] || sortItem.field,
-      sort: sortItem.sort,
-    }));
+  const convertSortModelToApi = (gridSortModel: Array<{ field: string; sort?: string | null }>): AssetSortModel[] => {
+    return gridSortModel
+      .filter((sortItem): sortItem is { field: string; sort: string } => Boolean(sortItem.sort))
+      .map(sortItem => ({
+        field: localToApiFieldMap[sortItem.field] || sortItem.field,
+        sort: sortItem.sort,
+      }));
   };
 
   /**
@@ -1248,7 +1250,11 @@ const Page = () => {
           // Handle sync export (direct file download)
           if (exportResponse.fileContents) {
             try {
-              downloadFileFromBase64(exportResponse.fileContents, exportResponse.fileName || fileName, exportResponse.contentType);
+              downloadFileFromBase64(
+                exportResponse.fileContents,
+                exportResponse.fileName || fileName,
+                exportResponse.contentType || 'application/octet-stream'
+              );
               showSnackbar('success', 'Asset register exported successfully.');
             } catch (error) {
               console.error('Error downloading file:', error);

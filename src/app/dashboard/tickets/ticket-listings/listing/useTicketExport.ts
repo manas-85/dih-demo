@@ -157,7 +157,7 @@ export function useTicketExport({
               downloadFileFromBase64(
                 exportResponse.fileContents,
                 exportResponse.fileName || fileName,
-                exportResponse.contentType
+                exportResponse.contentType || 'application/octet-stream'
               );
               showSnackbar('success', 'Your export is ready and has been downloaded.');
             } catch (error) {
