@@ -74,6 +74,15 @@ interface DashboardStateResponse {
 }
 
 class AugmentAiApi {
+  private getJwtToken(): string | null {
+    try {
+      const { useAuthStore } = require('src/lib/stores/auth-store');
+      return useAuthStore.getState().token ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   getBaseUrl(): string {
     const baseUrl = process.env.NEXT_PUBLIC_AUGMENT_CHATBOT_URL;
     if (!baseUrl) {
@@ -217,8 +226,7 @@ class AugmentAiApi {
         // If not authenticated, try to re-authenticate
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Session expired, re-authenticating for chat history...');
@@ -251,8 +259,7 @@ class AugmentAiApi {
         // If we get a 401, try to re-authenticate once and retry
         if (response.status === 401) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Got 401 for chat history, re-authenticating and retrying...');
@@ -844,8 +851,7 @@ class AugmentAiApi {
         // If not authenticated, try to re-authenticate
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Session expired, re-authenticating for safety upload...');
@@ -878,8 +884,7 @@ class AugmentAiApi {
 
         if (response.status === 401) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Got 401, re-authenticating and retrying...');
@@ -950,8 +955,7 @@ class AugmentAiApi {
         // If not authenticated, try to re-authenticate
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Session expired, re-authenticating for dashboard list...');
@@ -978,8 +982,7 @@ class AugmentAiApi {
         // If we get a 401, try to re-authenticate once and retry
         if (response.status === 401) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Got 401 for dashboard list, re-authenticating and retrying...');
@@ -1073,8 +1076,7 @@ class AugmentAiApi {
         // If not authenticated, try to re-authenticate
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Session expired, re-authenticating for dashboard state...');
@@ -1101,8 +1103,7 @@ class AugmentAiApi {
         // If we get a 401, try to re-authenticate once and retry
         if (response.status === 401) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Got 401 for dashboard state, re-authenticating and retrying...');
@@ -1201,8 +1202,7 @@ class AugmentAiApi {
         // If not authenticated, try to re-authenticate
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
 
             if (jwtToken) {
               console.log('🔄 Session expired, re-authenticating for apply-dashboard-filters...');
@@ -1230,8 +1230,7 @@ class AugmentAiApi {
         // If we get a 401, try to re-authenticate once and retry
         if (response.status === 401) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
 
             if (jwtToken) {
               console.log('🔄 Got 401 for apply-dashboard-filters, re-authenticating and retrying...');
@@ -1307,8 +1306,7 @@ class AugmentAiApi {
         // If not authenticated, try to re-authenticate
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Session expired, re-authenticating for get dashboard...');
@@ -1335,8 +1333,7 @@ class AugmentAiApi {
         // If we get a 401, try to re-authenticate once and retry
         if (response.status === 401) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Got 401 for get dashboard, re-authenticating and retrying...');
@@ -1433,8 +1430,7 @@ class AugmentAiApi {
         // If not authenticated, try to re-authenticate
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Session expired, re-authenticating for update dashboard queries...');
@@ -1465,8 +1461,7 @@ class AugmentAiApi {
         // If we get a 401, try to re-authenticate once and retry
         if (response.status === 401) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Got 401 for update dashboard queries, re-authenticating and retrying...');
@@ -1570,8 +1565,7 @@ class AugmentAiApi {
         // If not authenticated, try to re-authenticate
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Session expired, re-authenticating for update dashboard mappings...');
@@ -1602,8 +1596,7 @@ class AugmentAiApi {
         // If we get a 401, try to re-authenticate once and retry
         if (response.status === 401) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Got 401 for update dashboard mappings, re-authenticating and retrying...');
@@ -1701,8 +1694,7 @@ class AugmentAiApi {
         // If not authenticated, try to re-authenticate
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Session expired, re-authenticating for execute dashboard...');
@@ -1732,8 +1724,7 @@ class AugmentAiApi {
         // If we get a 401, try to re-authenticate once and retry
         if (response.status === 401) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Got 401 for execute dashboard, re-authenticating and retrying...');
@@ -1839,8 +1830,7 @@ class AugmentAiApi {
         // If not authenticated, try to re-authenticate
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Session expired, re-authenticating for dashboard drilldown...');
@@ -1917,8 +1907,7 @@ class AugmentAiApi {
         // If not authenticated, try to re-authenticate
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Session expired, re-authenticating for restore dashboard...');
@@ -1945,8 +1934,7 @@ class AugmentAiApi {
         // If we get a 401, try to re-authenticate once and retry
         if (response.status === 401) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Got 401 for restore dashboard, re-authenticating and retrying...');
@@ -2040,8 +2028,7 @@ class AugmentAiApi {
         // If not authenticated, try to re-authenticate
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Session expired, re-authenticating for delete dashboard...');
@@ -2068,8 +2055,7 @@ class AugmentAiApi {
         // If we get a 401, try to re-authenticate once and retry
         if (response.status === 401) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Got 401 for delete dashboard, re-authenticating and retrying...');
@@ -2179,8 +2165,7 @@ class AugmentAiApi {
         // If not authenticated, try to re-authenticate
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Session expired, re-authenticating for save dashboard...');
@@ -2218,8 +2203,7 @@ class AugmentAiApi {
         // If we get a 401, try to re-authenticate once and retry
         if (response.status === 401) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Got 401 for save dashboard, re-authenticating and retrying...');
@@ -2324,8 +2308,7 @@ class AugmentAiApi {
         // If not authenticated, try to re-authenticate
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Session expired, re-authenticating for lease upload...');
@@ -2358,8 +2341,7 @@ class AugmentAiApi {
 
         if (response.status === 401) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Got 401, re-authenticating and retrying...');
@@ -2436,8 +2418,7 @@ class AugmentAiApi {
         // If not authenticated, try to re-authenticate
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Session expired, re-authenticating for asset upload...');
@@ -2470,8 +2451,7 @@ class AugmentAiApi {
 
         if (response.status === 401) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             
             if (jwtToken) {
               console.log('🔄 Got 401, re-authenticating and retrying...');
@@ -2575,8 +2555,7 @@ class AugmentAiApi {
 
         if (!sessionData.authenticated) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             if (jwtToken) {
               await this.authTokenLogin({ token: jwtToken });
               sessionData = await this.checkSession();
@@ -2600,8 +2579,7 @@ class AugmentAiApi {
 
         if (response.status === 401) {
           try {
-            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            const jwtToken = this.getJwtToken();
             if (jwtToken) {
               await this.authTokenLogin({ token: jwtToken });
               const retryResponse = await fetch(`${baseUrl}/m2/upload-csv-analyzer`, {
