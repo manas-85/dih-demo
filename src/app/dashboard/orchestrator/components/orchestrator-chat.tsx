@@ -3,7 +3,7 @@
 import React, { useRef, useEffect, useCallback, useState, useImperativeHandle, useMemo } from 'react';
 import { Box, Typography, Button, IconButton, alpha, useTheme, useMediaQuery, type Theme } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowDown } from '@fortawesome/pro-regular-svg-icons';
+import { faArrowDown, faPlay, faXmark } from '@fortawesome/pro-regular-svg-icons';
 import { useOrchestratorChat } from '../hooks/use-orchestrator-chat';
 import {
   useChatHistoryList,
@@ -180,8 +180,8 @@ export interface OrchestratorChatProps {
   initialActions?: InitialAction[];
   /** Content rendered between messages and the prompt input (e.g. navigation buttons). */
   beforeInput?: React.ReactNode;
-  /** Called when the user sends a message or clicks an initial action. Receives the action value when triggered by an initial action button. */
-  onUserInteract?: (actionValue?: string) => void;
+  /** Called when the user sends a message or clicks an initial action. Receives the action value when triggered by an initial action button, and the message text. */
+  onUserInteract?: (actionValue?: string, messageText?: string) => void;
   /** Ref exposing sendMessage so parent can programmatically send messages. */
   chatRef?: React.Ref<OrchestratorChatHandle>;
   /** Render a close button in the toolbar when provided. */
@@ -297,6 +297,20 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     onTodosChange?.(todos);
   }, [todos, onTodosChange]);
 
+  // ---- Plan-action visibility (orchestrate mode) --------------------------
+  // The plan is awaiting confirmation when at least one todo is `pending`
+  // and none is `in_progress`. Mirrors the rule used by
+  // `OrchestratorContextPanel` (`canConfirmOrCancel`) so the inline action
+  // bar above the input box and the panel's footer flip together.
+  const canConfirmPlan = useMemo(() => {
+    let hasPending = false;
+    for (const t of todos) {
+      if (t.status === 'in_progress') return false;
+      if (t.status === 'pending') hasPending = true;
+    }
+    return hasPending;
+  }, [todos]);
+
   // ---- Mirror execution mode to parent so it can survive a remount --------
   useEffect(() => {
     onExecutionModeChange?.(executionMode);
@@ -345,7 +359,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     (action: InitialAction) => {
       setInitialActionsUsed(true);
       sendMessage(action.label);
-      onUserInteract?.(action.value);
+      onUserInteract?.(action.value, action.label);
     },
     [sendMessage, onUserInteract],
   );
@@ -431,40 +445,72 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   const promptInputRef = useRef<PromptInputHandle>(null);
   const userScrolledRef = useRef(false);
   const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [showScrollDownButton, setShowScrollDownButton] = useState(false);
+  const scrollBtnRef = useRef<HTMLDivElement>(null);
+  const scrollRafRef = useRef<number | null>(null);
+  const prevScrolledUpRef = useRef(false);
 
   useEffect(() => {
     if (!userScrolledRef.current) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      const el = containerRef.current;
+      if (el) {
+        el.scrollTop = el.scrollHeight;
+      }
     }
   }, [messages]);
 
   const handleScroll = useCallback(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
-    const scrolledUp = gap > 100;
-    userScrolledRef.current = scrolledUp;
-    setShowScrollDownButton(scrolledUp);
-    if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
-    if (userScrolledRef.current) {
-      scrollTimeoutRef.current = setTimeout(() => {
-        userScrolledRef.current = false;
-      }, 10_000);
-    }
+    if (scrollRafRef.current) return;
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      const el = containerRef.current;
+      if (!el) return;
+      const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
+      const scrolledUp = gap > 100;
+      userScrolledRef.current = scrolledUp;
+      if (scrolledUp !== prevScrolledUpRef.current) {
+        prevScrolledUpRef.current = scrolledUp;
+        const btn = scrollBtnRef.current;
+        if (btn) {
+          btn.style.opacity = scrolledUp ? '1' : '0';
+          btn.style.pointerEvents = scrolledUp ? 'auto' : 'none';
+          btn.style.transform = scrolledUp
+            ? 'translate(-50%, -8px)'
+            : 'translate(-50%, 4px)';
+        }
+      }
+      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+      if (userScrolledRef.current) {
+        scrollTimeoutRef.current = setTimeout(() => {
+          userScrolledRef.current = false;
+        }, 10_000);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current);
+      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+    };
   }, []);
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     userScrolledRef.current = false;
-    setShowScrollDownButton(false);
+    prevScrolledUpRef.current = false;
+    const btn = scrollBtnRef.current;
+    if (btn) {
+      btn.style.opacity = '0';
+      btn.style.pointerEvents = 'none';
+      btn.style.transform = 'translate(-50%, 4px)';
+    }
   }, []);
 
   const handleSubmit = useCallback(
     (text: string, actionValue?: string) => {
       userScrolledRef.current = false;
       sendMessage(text);
-      onUserInteract?.(actionValue);
+      onUserInteract?.(actionValue, text);
     },
     [sendMessage, onUserInteract],
   );
@@ -656,6 +702,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                     />
                   );
                 })}
+
                 <div ref={messagesEndRef} />
               </Box>
             </Box>
@@ -668,15 +715,14 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
               {/* Floating "scroll to latest" button — appears when the user has
                   scrolled up away from the bottom of the messages list. */}
               <Box
+                ref={scrollBtnRef}
                 sx={{
                   position: 'absolute',
                   bottom: '100%',
                   left: '50%',
-                  transform: showScrollDownButton
-                    ? 'translate(-50%, -8px)'
-                    : 'translate(-50%, 4px)',
-                  opacity: showScrollDownButton ? 1 : 0,
-                  pointerEvents: showScrollDownButton ? 'auto' : 'none',
+                  transform: 'translate(-50%, 4px)',
+                  opacity: 0,
+                  pointerEvents: 'none',
                   transition: 'opacity 0.2s ease, transform 0.2s ease',
                   zIndex: 2,
                 }}
@@ -693,8 +739,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                     alignItems: 'center',
                     justifyContent: 'center',
                     borderRadius: '50%',
-                    background: alpha(theme.palette.background.paper, 0.7),
-                    backdropFilter: 'blur(6px)',
+                    background: theme.palette.background.paper,
                     border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
                     color: theme.palette.text.primary,
                     boxShadow: 'none',
@@ -752,6 +797,77 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 </Box>
               )}
 
+              {/* Plan-action bar — orchestrate mode only. Sits directly above
+                  the prompt input, replacing the side-panel Execute/Cancel
+                  pair. Shown when the backend has queued a plan (≥1 pending
+                  todo, none in-progress). Mirrors the rule used by
+                  `OrchestratorContextPanel`. */}
+              {executionMode === 'orchestrate' && canConfirmPlan && (
+                <Box
+                  sx={{
+                    mb: 1,
+                    px: 1.5,
+                    py: 1,
+                    maxWidth: '85%',
+                    mx: 'auto',
+                    borderRadius: 2,
+                    border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 1.5,
+                  }}
+                >
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: theme.palette.text.secondary,
+                    }}
+                  >
+                    {(() => {
+                      const n = todos.filter((t) => t.status === 'pending').length;
+                      return `${n} step${n === 1 ? '' : 's'} ready — review and execute`;
+                    })()}
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 1 }}>
+                    <Button
+                      variant="text"
+                      disableElevation
+                      disabled={isStreaming}
+                      onClick={cancelPlan}
+                      startIcon={<FontAwesomeIcon icon={faXmark} style={{ fontSize: 14 }} />}
+                      sx={{
+                        fontSize: 14,
+                        fontWeight: 600,
+                        textTransform: 'none',
+                        borderRadius: 1.5,
+                        // borderColor:theme.palette.text.secondary,
+                        color: theme.palette.text.secondary,
+                      }}
+                    >
+                      {contextPanelCancelLabel ?? 'Cancel'}
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      disableElevation
+                      disabled={isStreaming}
+                      onClick={confirmPlan}
+                      startIcon={<FontAwesomeIcon icon={faPlay} style={{ fontSize: 14 }} />}
+                      sx={{
+                        fontSize: 14,
+                        fontWeight: 600,
+                        textTransform: 'none',
+                        borderRadius: 1.5,
+                      }}
+                    >
+                      {contextPanelConfirmLabel ?? 'Execute'}
+                    </Button>
+                  </Box>
+                </Box>
+              )}
+
               <PromptInput
                 ref={promptInputRef}
                 onSubmit={handleSubmit}
@@ -778,16 +894,10 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           open={panelOpen}
           theme={theme}
           todos={todos}
-          isStreaming={isStreaming}
-          onConfirmPlan={confirmPlan}
-          onCancelPlan={cancelPlan}
-          confirmLabel={contextPanelConfirmLabel}
-          cancelLabel={contextPanelCancelLabel}
           title={contextPanelTitle}
           extraContent={contextPanelExtra}
           extraContentTitle={contextPanelExtraTitle}
           hideTodoSection={hideContextPanelTodos}
-          executionMode={executionMode}
           onClearFailed={hasFailed ? handleClearFailed : undefined}
           isClearingFailed={isClearingFailed}
         />
