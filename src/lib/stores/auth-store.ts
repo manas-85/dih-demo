@@ -90,6 +90,7 @@ const safeLocalRemoveItem = (key: string): void => {
 };
 
 let _initPromise: Promise<void> | null = null;
+const LEGACY_SESSION_MIGRATION_DEADLINE = new Date('2026-06-04T00:00:00.000Z');
 
 export const useAuthStore = create<AuthStore>()(
   devtools(
@@ -324,7 +325,11 @@ export const useAuthStore = create<AuthStore>()(
           getItem: name => {
             let str = safeLocalGetItem(name);
             // One-time fallback: migrate legacy auth state from sessionStorage.
-            if (!str && typeof window !== 'undefined') {
+            if (
+              !str &&
+              typeof window !== 'undefined' &&
+              new Date() <= LEGACY_SESSION_MIGRATION_DEADLINE
+            ) {
               try {
                 str = window.sessionStorage.getItem(name);
                 if (str) {

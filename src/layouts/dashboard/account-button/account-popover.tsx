@@ -83,10 +83,7 @@ export const AccountPopover: FC<AccountPopoverProps> = props => {
         document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; secure; samesite=strict';
         document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; samesite=strict';
 
-        // Note: Removed sessionStorage cleanup - no longer used
-        // sessionStorage.removeItem('accessToken');
-        // sessionStorage.removeItem('user');
-        // sessionStorage.removeItem('role');
+        // Session auth data is in-memory/httpOnly cookie only; nothing to clear in sessionStorage.
 
         // Clear localStorage (simplified - auth store handles most cleanup)
         localStorage.removeItem('authToken');
