@@ -61,13 +61,16 @@ const getSecurityHeaders = () => {
   return [
     {
       key: 'Content-Security-Policy',
+      // style-src 'unsafe-inline' is required for Emotion (MUI styling engine) runtime style injection
       value: `
         default-src 'self';
-        script-src 'self' 'unsafe-inline' https://*.googletagmanager.com;
+        script-src 'self' 'strict-dynamic' https://*.googletagmanager.com;
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com;
         img-src 'self' data: https:;
         font-src 'self' data: https://fonts.gstatic.com;
         connect-src ${connectSrc};
+        object-src 'none';
+        worker-src 'self' blob:;
         frame-ancestors 'none';
         base-uri 'self';
         form-action 'self';
