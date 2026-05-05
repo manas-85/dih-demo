@@ -46,14 +46,21 @@ import {
   GridColDef,
   GridDensity,
   GridCellEditStopParams,
-  GridCellEditStopReasons,
-  MuiEvent,
   GridRenderEditCellParams,
   GridRowModel,
 } from '@mui/x-data-grid-pro';
 import { faPlus } from '@fortawesome/pro-regular-svg-icons';
 import { FileDropzone, type File } from 'src/components/file-dropzone';
+import { useUI } from 'src/lib/hooks/use-ui';
+import { UiContextType } from 'src/providers/ui';
 import { AddTemplateMenu } from './add-template-menu';
+
+export interface AnalyzeDocumentRequestBody {
+  job_id: string;
+  requested_columns: string[];
+  folder_path?: string;
+  callback_url?: string;
+}
 
 interface AnalyzerCreationDrawerProps {
   currentStep?: number;
@@ -68,6 +75,7 @@ export const AnalyzerCreationDrawer: FC<AnalyzerCreationDrawerProps> = ({
   closeDrawer,
   onUpdateStepper,
 }) => {
+  const { showSnackbar } = useUI<UiContextType>();
   const theme = useTheme();
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));
   const [hover1, setHover1] = useState(false);
@@ -336,6 +344,64 @@ Ensure consistency across file types including PDFs, drawings, spreadsheets, and
   const [chatPromptTemplate, setChatPromptTemplate] = useState('Select Template');
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(2);
+  const [isAnalyzeRequesting, setIsAnalyzeRequesting] = useState(false);
+
+  const getRequestedColumnLabels = useCallback((): string[] => {
+    const fields = templateFieldsByTab[selectedTab] ?? [];
+    const trimmed = (s: string) => s.trim();
+    const requiredNames = fields
+      .filter((f) => f.required)
+      .map((f) => trimmed(String(f.field)))
+      .filter(Boolean);
+    const allNames = fields.map((f) => trimmed(String(f.field))).filter(Boolean);
+    return requiredNames.length > 0 ? requiredNames : allNames;
+  }, [templateFieldsByTab, selectedTab]);
+
+  const handleAnalyzeDocuments = useCallback(async () => {
+    const base = process.env.NEXT_PUBLIC_AUGMENT_CHATBOT_URL?.replace(/\/$/, '');
+    if (!base) {
+      showSnackbar('error', 'NEXT_PUBLIC_AUGMENT_CHATBOT_URL is not configured.');
+      return;
+    }
+    const requested_columns = getRequestedColumnLabels();
+    if (requested_columns.length === 0) {
+      showSnackbar(
+        'error',
+        'Configure at least one column on the Template Configuration step before analyzing.'
+      );
+      return;
+    }
+    const job_id = `job_${crypto.randomUUID()}`;
+    const body: AnalyzeDocumentRequestBody = {
+      job_id,
+      requested_columns,
+    };
+    const folder_path = process.env.NEXT_PUBLIC_ANALYZER_DOCUMENT_FOLDER_PATH?.trim();
+    const callback_url = process.env.NEXT_PUBLIC_ANALYZE_DOCUMENT_CALLBACK_URL?.trim();
+    if (folder_path) body.folder_path = folder_path;
+    if (callback_url) body.callback_url = callback_url;
+    const url = `${base}/analyze-document`;
+    setIsAnalyzeRequesting(true);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const detail = await res.text();
+        throw new Error(detail || `${res.status} ${res.statusText}`);
+      }
+      showSnackbar('success', 'Document analysis job started.');
+      setIsProcessing(true);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'Failed to start document analysis.';
+      showSnackbar('error', message);
+    } finally {
+      setIsAnalyzeRequesting(false);
+    }
+  }, [getRequestedColumnLabels, showSnackbar]);
 
   useEffect(() => {
     if (!isProcessing) return;
@@ -357,10 +423,11 @@ Ensure consistency across file types including PDFs, drawings, spreadsheets, and
     (newRow: GridRowModel) => {
       setTemplateFieldsByTab((prevFieldsByTab) => {
         const currentFields = prevFieldsByTab[selectedTab] || [];
+        const rid = newRow.id;
         return {
           ...prevFieldsByTab,
           [selectedTab]: currentFields.map((field) =>
-            field.id === newRow.id ? { ...field, ...newRow } : field
+            field.id === rid || String(field.id) === String(rid) ? { ...field, ...newRow } : field
           ),
         };
       });
@@ -1061,11 +1128,7 @@ Ensure consistency across file types including PDFs, drawings, spreadsheets, and
                 disableColumnFilter
                 disableColumnSelector
                 processRowUpdate={processRowUpdate}
-                onCellEditStop={(params: GridCellEditStopParams, event: MuiEvent) => {
-                  if (params.reason === GridCellEditStopReasons.cellFocusOut) {
-                    event.defaultMuiPrevented = true;
-                  }
-                  // Mark cell as edited
+                onCellEditStop={(params: GridCellEditStopParams) => {
                   const cellKey = `${params.id}-${params.field}`;
                   setEditedCells((prev) => new Set(prev).add(cellKey));
                 }}
@@ -1288,11 +1351,11 @@ Ensure consistency across file types including PDFs, drawings, spreadsheets, and
               <Button
                 variant="contained"
                 onClick={() => {
-                  setIsProcessing(true);
+                  void handleAnalyzeDocuments();
                 }}
-                disabled={uploadedFiles.length === 0}
+                disabled={isAnalyzeRequesting}
               >
-                Analyze Documents
+                {isAnalyzeRequesting ? 'Starting…' : 'Analyze Documents'}
               </Button>
             </Stack>
           </Box>
