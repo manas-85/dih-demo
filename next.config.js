@@ -63,7 +63,7 @@ const getSecurityHeaders = () => {
       key: 'Content-Security-Policy',
       value: `
         default-src 'self';
-        script-src 'self' 'unsafe-eval' 'unsafe-inline' https://*.googletagmanager.com;
+        script-src 'self' 'unsafe-inline' https://*.googletagmanager.com;
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com;
         img-src 'self' data: https:;
         font-src 'self' data: https://fonts.gstatic.com;
