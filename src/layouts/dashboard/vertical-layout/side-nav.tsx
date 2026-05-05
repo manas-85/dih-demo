@@ -655,7 +655,7 @@ export const SideNav: FC<SideNavProps> = props => {
                                             height: 23,
                                         }}
                                     >
-                                        <img src="/assets/augment-logo/augment-logo.svg" alt="Augment Logo"/>
+                                        <Image src="/assets/augment-logo/augment-logo.svg" alt="Augment Logo" width={120} height={23} unoptimized />
                                     </Box>
                                 </div> */}
               </Stack>

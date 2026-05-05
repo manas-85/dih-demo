@@ -3,6 +3,7 @@
 import { Avatar, Box, Chip, Stack, Tooltip, Typography } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
 import NextLink from 'next/link';
+import Image from 'next/image';
 import React, { useState } from 'react';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
 import LightGallery from 'lightgallery/react';
@@ -82,7 +83,7 @@ export const ApprovalMediaTab = ({ density, onDensityChange, avatarBackgroundCol
             <NextLink href={params.row.galleryImg} target='_blank'>
               <Stack alignItems='center' direction='row' spacing={2}>
                 <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                  <img style={{ maxHeight: '40px' }} src={params.row.img} />
+                  <Image src={params.row.img} alt="" aria-hidden="true" width={40} height={40} style={{ maxHeight: '40px', width: 'auto' }} />
                 </Box>
                 <div>
                   <Tooltip title={params.value}>
@@ -109,11 +110,12 @@ export const ApprovalMediaTab = ({ density, onDensityChange, avatarBackgroundCol
                         borderRadius: '5px',
                         width: '45px',
                         height: '30px',
+                        position: 'relative',
                         justifyContent: 'center',
                         justifyItems: 'center',
                       }}
                     >
-                      <img style={{ minHeight: '26px' }} src={params.row.galleryImg} alt='Centered Image' />
+                      <Image src={params.row.galleryImg} alt='Centered Image' fill style={{ objectFit: 'contain' }} />
                     </Stack>
                   </Box>
                   <div>
