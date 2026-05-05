@@ -1,13 +1,16 @@
-// ---- Chat Mode ----
+/**
+ * Module: Orchestrator types — shared DTOs for the orchestrator SSE contract.
+ * Consumed by `@/app/api/orchestrator`, `use-orchestrator-chat`, and all chat UI components.
+ */
 
-export type ChatMode = 'chat' | 'wizard';
+// ── Execution Mode ────────────────────────────────────────────────
 
-// ---- Execution Mode (copilot vs orchestrate) ----
-
+/** Chat execution mode — 'copilot' confirms each action, 'orchestrate' plans then auto-executes. */
 export type ExecutionMode = 'copilot' | 'orchestrate';
 
-// ---- Todo update (orchestrate plan/history checklist) ----
+// ── Todo Update (plan/history checklist) ──────────────────────────
 
+/** Lifecycle state of a single plan step. */
 export type TodoStatus =
   | 'pending'
   | 'in_progress'
@@ -15,6 +18,7 @@ export type TodoStatus =
   | 'failed'
   | 'cancelled';
 
+/** A single step in the orchestrator's execution plan, emitted via `todo_update` SSE events. */
 export interface TodoItem {
   /** tool_call_id — stable per step, use as React key */
   id: string;
@@ -28,7 +32,7 @@ export interface TodoUpdateEventData {
   todos: TodoItem[];
 }
 
-// ---- SSE Event Payloads ----
+// ── SSE Event Payloads ────────────────────────────────────────────
 
 export interface TokenEventData {
   content: string;
@@ -51,6 +55,7 @@ export interface ConfirmationField {
   code?: string;
 }
 
+/** Payload for a `confirmation` SSE event — prompts the user to approve tool calls before execution. */
 export interface ConfirmationEventData {
   prompt: string;
   title?: string;
@@ -66,6 +71,7 @@ export interface DisambiguationOption {
   type: string;
 }
 
+/** Payload for a `disambiguation` SSE event — presents multiple matching entities for the user to choose from. */
 export interface DisambiguationEventData {
   prompt: string;
   options: DisambiguationOption[];
@@ -129,7 +135,7 @@ export interface FormEventData {
   submitLabel: string;
 }
 
-// ---- Dynamic component event ----
+// ── Dynamic Component Event ──────────────────────────────────────
 
 export interface ComponentEventData {
   /** Component name registered in components/dynamic/registry.ts. */
@@ -145,7 +151,7 @@ export type ChatBlock =
   | { type: 'markdown'; id: string; text: string }
   | { type: 'component'; id: string; name: string; props: Record<string, unknown> };
 
-// ---- New contract events (tool_call, tool_result, status, metadata) ----
+// ── New Contract Events (tool_call, tool_result, status, metadata) ────
 
 export interface ToolCallEventData {
   name: string;
@@ -200,8 +206,9 @@ export interface DoneEventData {
   interrupt_type?: InterruptType;
 }
 
-// ---- Chat Message ----
+// ── Chat Message ──────────────────────────────────────────────────
 
+/** UI-side chat message — aggregates all possible SSE payloads into a single renderable object. */
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -231,8 +238,9 @@ export interface ChatMessage {
   requiresConfirmation?: boolean;
 }
 
-// ---- SSE Event ----
+// ── SSE Event Discriminated Union ─────────────────────────────────
 
+/** All possible SSE event type strings emitted by the orchestrator backend. */
 export type SSEEventType =
   | 'token'
   | 'thinking'
@@ -252,6 +260,7 @@ export type SSEEventType =
   | 'todo_update'
   | 'done';
 
+/** Discriminated union of all SSE events — use `evt.event` to narrow to a specific payload type. */
 export type SSEEvent =
   | { event: 'token'; data: TokenEventData }
   | { event: 'thinking'; data: ThinkingEventData }

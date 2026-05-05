@@ -28,7 +28,7 @@ export const getDataGridSx = (theme: Theme) => {
   };
 };
 
-export const WIDGET_AVATAR_COLOR = (theme: Theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF');
+export const WIDGET_AVATAR_COLOR = (theme: Theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white');
 
 // ── Types ────────────────────────────────────────────────────────────
 

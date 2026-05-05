@@ -69,7 +69,7 @@ const textFieldLabelSx = {
 
 const rowCardContentSx = { py: 1.5, px: 2, '&:last-child': { pb: 1.5 } } as const;
 const arrowBoxSx = { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'text.secondary' } as const;
-const columnHeaderSx = { px: 2, py: 1.25, borderBottom: 1, borderColor: 'divider', bgcolor: 'grey.100' } as const;
+const columnHeaderSx = { px: 2, py: 1.25, borderBottom: 1, borderColor: 'divider', bgcolor: 'action.hover' } as const;
 const listItemBorderSx = { borderBottom: 1, borderColor: 'divider', '&.Mui-selected': { bgcolor: 'action.selected' } } as const;
 
 const dependencyHelpContent = (
