@@ -495,6 +495,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   const [showCountsRoles, setShowCountsRoles] = useState<Set<string>>(new Set());
   /** Role filter: 'all' shows all roles, a specific roleId filters to that role only. */
   const [selectedRoleFilter, setSelectedRoleFilter] = useState<'all' | string>('all');
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
 
   useEffect(() => {
     if (!fetchError) return;
@@ -620,11 +621,17 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       try {
         const statusesByType = await ticketStatusesApi.getTicketStatusesByType(ticketTypeId, controller.signal);
         if (controller.signal.aborted) return [];
-        const flattenedStatuses: TicketStatus[] = (statusesByType.categories ?? []).flatMap(category => category.statuses ?? []);
-        return flattenedStatuses.map((status: TicketStatus) => ({
+        let globalOrder = 0;
+        const flattenedStatuses = (statusesByType.categories ?? []).flatMap(category =>
+          (category.statuses ?? []).map(status => ({
+            ...status,
+            globalSortOrder: globalOrder++,
+          }))
+        );
+        return flattenedStatuses.map(status => ({
           id: status.id,
           name: status.statusName,
-          sortOrder: status.sortOrder,
+          sortOrder: status.globalSortOrder,
         }));
       } catch (error) {
         if (!controller.signal.aborted) console.error('Failed to fetch statuses:', error);
@@ -648,9 +655,16 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       setAllFields(fields);
       setAllStatuses(statuses);
 
-      if (!roles.length) setEmptyStateType('no-roles');
-      else if (!fields.length) setFetchError('Unable to load fields for this ticket type.');
-      else if (!statuses.length) setFetchError('Unable to load statuses for this ticket type.');
+      if (!roles.length) {
+        setEmptyStateType('no-roles');
+        setIsInitialLoading(false);
+      } else if (!fields.length) {
+        setFetchError('Unable to load fields for this ticket type.');
+        setIsInitialLoading(false);
+      } else if (!statuses.length) {
+        setFetchError('Unable to load statuses for this ticket type.');
+        setIsInitialLoading(false);
+      }
     };
 
     fetchAll();
@@ -695,6 +709,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
         backendRules = normalizeRulesResponse(resp);
       } catch (err) {
         setFetchError('Unable to load field visibility rules. Please refresh and try again.');
+        setIsInitialLoading(false);
         return;
       }
 
@@ -725,6 +740,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       setRules(merged);
       setBaselineSnapshot(JSON.stringify(merged.map(r => r.statusFields)));
       setIsDirty(false);
+      setIsInitialLoading(false);
     },
     [allFields, statusMeta, ticketTypeId]
   );
@@ -1489,7 +1505,20 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
   return (
     <LocalErrorBoundary>
-      {emptyStateType === 'no-roles' ? (
+      {isInitialLoading ? (
+        <Card sx={{ mt: 2, borderRadius: 2 }}>
+          <Box sx={{ p: 2 }}>
+            <Stack direction='row' spacing={2} alignItems='center' sx={{ mb: 2 }}>
+              <Skeleton variant='rounded' width={220} height={40} />
+              <Skeleton variant='rounded' width={180} height={40} />
+              <Skeleton variant='rounded' width={120} height={36} />
+            </Stack>
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Skeleton key={i} variant='rounded' height={44} sx={{ mb: 1, borderRadius: 1 }} />
+            ))}
+          </Box>
+        </Card>
+      ) : emptyStateType === 'no-roles' ? (
         <Card sx={{ borderRadius: 2, mt: 2, height: 'calc(100vh - 240px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Stack justifyContent='center' alignItems='center' gap={1} sx={{ maxWidth: 480, textAlign: 'center' }}>
             <LockOutlinedIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 1 }} />

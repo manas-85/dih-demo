@@ -53,6 +53,7 @@ import {
 import { Scrollbar } from 'src/components/scrollbar';
 import { GridColDef, gridClasses, GridToolbarContainer, GridToolbarFilterButton, GridToolbarQuickFilter, GridDensity } from '@mui/x-data-grid-pro';
 import NextLink from 'next/link';
+import Image from 'next/image';
 import { getInitials } from 'src/lib/utils/get-initials';
 import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { paths } from 'src/paths';
@@ -257,7 +258,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
               <NextLink href={paths.dashboard.locations.documents.projectDocuments}>
                 <Stack alignItems='center' direction='row' spacing={2}>
                   <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                    <img style={{ maxHeight: '40px' }} src={params.row.img} />
+                    <Image src={params.row.img} alt="" aria-hidden="true" width={40} height={40} style={{ maxHeight: '40px', width: 'auto' }} />
                   </Box>
                   <div>
                     <Tooltip title={params.value}>
@@ -277,7 +278,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
               <NextLink href={params.row.galleryImg} target='_blank'>
                 <Stack alignItems='center' direction='row' spacing={2}>
                   <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                    <img style={{ maxHeight: '40px' }} src={params.row.img} />
+                    <Image src={params.row.img} alt="" aria-hidden="true" width={40} height={40} style={{ maxHeight: '40px', width: 'auto' }} />
                   </Box>
                   <div>
                     <Tooltip title={params.value}>
@@ -313,11 +314,12 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                           borderRadius: '5px',
                           width: '45px',
                           height: '30px',
+                          position: 'relative',
                           justifyContent: 'center',
                           justifyItems: 'center',
                         }}
                       >
-                        <img style={{ minHeight: '26px' }} src={params.row.galleryImg} alt='Centered Image' />
+                        <Image src={params.row.galleryImg} alt='Centered Image' fill style={{ objectFit: 'contain' }} />
                       </Stack>
                     </Box>
                     <div>
@@ -1394,7 +1396,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
               }}
             >
               <Scrollbar sx={{ maxHeight: 'calc(100vh - 282px)' }}>
-                <img src='/assets/doc-view.jpg' alt='document view' />
+                <Image src='/assets/doc-view.jpg' alt='document view' width={1200} height={800} style={{ width: '100%', height: 'auto' }} />
               </Scrollbar>
             </Stack>
           </DialogContent>

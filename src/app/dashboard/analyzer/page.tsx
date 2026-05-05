@@ -35,6 +35,8 @@ import React, { ElementRef, useCallback, useMemo, useState, useEffect } from 're
 import { alpha } from '@mui/system/colorManipulator';
 import {
   GridColDef,
+  GridRenderCellParams,
+  GridRowParams,
   gridClasses,
   GridToolbarContainer,
   GridToolbarColumnsButton,
@@ -588,7 +590,7 @@ const Page = () => {
             </Box>
           );
         },
-        renderCell: (params: any) => (
+        renderCell: (params: GridRenderCellParams) => (
           <>
             {loading ? (
               <Skeleton
@@ -619,7 +621,7 @@ const Page = () => {
         display: 'flex',
         editable: true,
         renderHeader: () => renderDatasetHeaderWithMenu('siteId', 'SITE ID'),
-        renderCell: (params: any) => (
+        renderCell: (params: GridRenderCellParams) => (
           <>
             {loading ? (
               <Skeleton
@@ -658,7 +660,7 @@ const Page = () => {
         display: 'flex',
         editable: true,
         renderHeader: () => renderDatasetHeaderWithMenu('siteName', 'SITE NAME'),
-        renderCell: (params: any) => (
+        renderCell: (params: GridRenderCellParams) => (
           <>
             {loading ? (
               <Skeleton width={170} />
@@ -693,7 +695,7 @@ const Page = () => {
         display: 'flex',
         editable: true,
         renderHeader: () => renderDatasetHeaderWithMenu('siteAddress', 'SITE ADDRESS'),
-        renderCell: (params: any) => (
+        renderCell: (params: GridRenderCellParams) => (
           <>
             {loading ? (
               <Skeleton width={170} />
@@ -732,7 +734,7 @@ const Page = () => {
         display: 'flex',
         editable: true,
         renderHeader: () => renderDatasetHeaderWithMenu('structureType', 'STRUCTURE TYPE'),
-        renderCell: (params: any) => (
+        renderCell: (params: GridRenderCellParams) => (
           <>
             {loading ? (
               <Skeleton width={170} />
@@ -768,7 +770,7 @@ const Page = () => {
         editable: true,
         renderHeader: () =>
           renderDatasetHeaderWithMenu('maximumStructuralLoading', 'MAXIMUM STRUCTURAL LOADING'),
-        renderCell: (params: any) => (
+        renderCell: (params: GridRenderCellParams) => (
           <>
             {loading ? (
               <Skeleton width={170} />
@@ -806,7 +808,7 @@ const Page = () => {
         editable: true,
         renderHeader: () =>
           renderDatasetHeaderWithMenu('maximumStructuralCapacity', 'MAXIMUM STRUCTURAL CAPACITY'),
-        renderCell: (params: any) => (
+        renderCell: (params: GridRenderCellParams) => (
           <>
             {loading ? (
               <Skeleton width={170} />
@@ -844,7 +846,7 @@ const Page = () => {
         editable: true,
         renderHeader: () =>
           renderDatasetHeaderWithMenu('structuralReportDate', 'STRUCTURAL REPORT DATE'),
-        renderCell: (params: any) => (
+        renderCell: (params: GridRenderCellParams) => (
           <>
             {loading ? (
               <Skeleton width={170} />
@@ -1204,7 +1206,7 @@ const Page = () => {
     setOpenTemplateDrawer(false);
   };
 
-  const handleTemplateCellClick = (params: any) => {
+  const handleTemplateCellClick = (params: GridRenderCellParams) => {
     const hasTemplateData = Boolean(params?.value || params?.row?.excelFiles);
     if (!hasTemplateData) return;
     setOpenTemplateDrawer(true);
@@ -1241,7 +1243,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton
@@ -1297,7 +1299,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton width={130} />
@@ -1360,7 +1362,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton
@@ -1402,7 +1404,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton width={130} />
@@ -1471,7 +1473,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton width={130} />
@@ -1526,7 +1528,7 @@ const Page = () => {
           </>
         );
       },
-      /* renderCell: (params: any) => (
+      /* renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton width={130} />
@@ -1549,7 +1551,7 @@ const Page = () => {
           )}
         </>
       ), */
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton width={130} />
@@ -1591,7 +1593,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton width={130} />
@@ -1616,7 +1618,7 @@ const Page = () => {
       align: 'center',
       headerAlign: 'center',
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <Box
           sx={{
             width: '100%',
@@ -1852,13 +1854,12 @@ const Page = () => {
     [isFilterActive, filterButtonEl, columnsButtonEl, toolbarProps]
   );
 
-  // Extract handlers to reduce TypeScript complexity
   const handleRowClassName = useCallback(
-    (params: any) => `super-app-theme--${params.row.status}`,
+    (params: GridRowParams) => `super-app-theme--${params.row.status}`,
     []
   );
 
-  const handleRowSelectionModelChange = useCallback((newRowSelectionModel: any) => {
+  const handleRowSelectionModelChange = useCallback((newRowSelectionModel: GridRowSelectionModel) => {
     setRowSelectionModel(newRowSelectionModel.length > 0);
   }, []);
 
@@ -1906,9 +1907,7 @@ const Page = () => {
     setCompleted({});
   };
 
-  // Memoize all DataGrid props to reduce TypeScript complexity
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const dataGridProps: any = useMemo(
+  const dataGridProps: Record<string, unknown> = useMemo(
     () => ({
       rows: customFilteredRows,
       columns: isManager ? managerColumns : technicianColumns,
