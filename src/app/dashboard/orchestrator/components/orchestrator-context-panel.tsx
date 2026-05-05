@@ -22,6 +22,8 @@ import {
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { TodoItem, TodoStatus } from '../types/orchestrator';
 
+/** Module: OrchestratorContextPanel — collapsible side panel showing the live orchestrator plan (todo list), caller-supplied extra content (e.g. wizard step tracker), and a "clear failed" recovery action. */
+
 // ---------------------------------------------------------------------------
 // Props
 // ---------------------------------------------------------------------------
@@ -91,6 +93,7 @@ const STATUS_META: Record<
 // Single todo row
 // ---------------------------------------------------------------------------
 
+/** Single todo row with status icon, connector line, content text, and status label. */
 const TodoRow: React.FC<{
   todo: TodoItem;
   theme: Theme;
@@ -194,6 +197,7 @@ const TodoRow: React.FC<{
 // Empty state
 // ---------------------------------------------------------------------------
 
+/** Placeholder shown when no plan exists and no extra content fills the panel. */
 const EmptyState: React.FC<{ theme: Theme }> = ({ theme }) => (
   <Box
     sx={{
@@ -224,6 +228,7 @@ const EmptyState: React.FC<{ theme: Theme }> = ({ theme }) => (
 // Main component
 // ---------------------------------------------------------------------------
 
+/** Collapsible side panel that renders caller-supplied content and/or a live SSE-driven todo list. Animates width on open/close via CSS transition. Memoized via React.memo. */
 const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
   open,
   theme,
@@ -294,12 +299,24 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
             pr: 1,
             pt: 2,
             pb: 2,
-            '&::-webkit-scrollbar': { width: 4 },
+            '&::-webkit-scrollbar': { width: 6 },
             '&::-webkit-scrollbar-thumb': {
-              borderRadius: 2,
-              background: alpha(theme.palette.text.primary, 0.1),
+              borderRadius: 3,
+              background: isDark
+                ? alpha(theme.palette.common.white, 0.25)
+                : alpha(theme.palette.common.black, 0.25),
+              '&:hover': {
+                background: isDark
+                  ? alpha(theme.palette.common.white, 0.4)
+                  : alpha(theme.palette.common.black, 0.4),
+              },
             },
-            '&::-webkit-scrollbar-track': { background: 'transparent' },
+            '&::-webkit-scrollbar-track': {
+              background: isDark
+                ? alpha(theme.palette.common.white, 0.05)
+                : alpha(theme.palette.common.black, 0.05),
+              borderRadius: 3,
+            },
           }}
         >
           <Box

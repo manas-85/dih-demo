@@ -11,6 +11,8 @@ import { paths } from 'src/paths';
 import { useAuthStore } from 'src/lib/stores/auth-store';
 import { safeGetItem, safeSetItem } from 'src/lib/utils/safe-storage';
 
+/** Module: OrchestratorFab — draggable floating action button that navigates to the orchestrator page. Persists position to localStorage and clamps to viewport on resize. */
+
 const FAB_SIZE = 56;
 const VIEWPORT_MARGIN = 8;
 const DRAG_THRESHOLD_PX = 5;
@@ -158,11 +160,11 @@ export const OrchestratorFab: FC = () => {
   const handleClick = useCallback(() => {
     // Suppress the synthetic click that fires after a drag-release.
     if (dragRef.current.moved) return;
-    router.push(paths.dashboard.aiWizard.index);
+    router.push(paths.dashboard.orchestrator);
   }, [router]);
 
   // Skip the FAB on the wizard route itself — it would just navigate to the page you're on.
-  if (pathname.startsWith(paths.dashboard.aiWizard.index)) return null;
+  if (pathname.startsWith(paths.dashboard.orchestrator)) return null;
 
   // Avoid rendering until we know where to put it (prevents an SSR/CSR position flash).
   if (!position) return null;

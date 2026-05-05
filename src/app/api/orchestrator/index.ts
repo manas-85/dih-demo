@@ -18,7 +18,6 @@ export interface StreamChatParams {
   conversationId: string | null;
   accessToken: string;
   refreshToken: string | null;
-  mode?: 'chat' | 'wizard';
   executionMode?: ExecutionMode;
   confirmPlan?: boolean;
   cancelPlan?: boolean;
@@ -105,7 +104,6 @@ class OrchestratorApi {
       conversationId,
       accessToken,
       refreshToken,
-      mode,
       executionMode,
       confirmPlan,
       cancelPlan,
@@ -143,7 +141,6 @@ class OrchestratorApi {
         body: JSON.stringify({
           conversation_id: conversationId,
           message,
-          mode: mode ?? 'chat',
           execution_mode: executionMode ?? 'copilot',
           confirm_plan: confirmPlan ?? false,
           cancel_plan: cancelPlan ?? false,

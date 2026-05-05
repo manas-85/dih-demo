@@ -13,17 +13,24 @@ import {
   faBell,
   faLink,
   faChevronDown,
+  faClockRotateLeft,
 } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { WizardStep } from '../utils/wizard-data';
 import {
   WORKFLOW_STAGES,
+  HISTORY_STAGE_ID,
   deriveStageStatuses,
   deriveChildStatuses,
   getStageItems,
+  getHistoryItems,
+  getHistoryStageStatus,
   type PlanHistoryItem,
   type StageStatus,
 } from '../utils/workflow-stages';
+import type { ExecutionMode } from '../types/orchestrator';
+
+/** Module: WizardStepsTracker — vertical step-progress panel driven by orchestrator SSE todo_update events. */
 
 // ---------------------------------------------------------------------------
 // Vertical stepper with sub-step accordion.
@@ -37,6 +44,9 @@ import {
 //     when the backend hasn't emitted any todos yet (pre-first-tool-call).
 // ---------------------------------------------------------------------------
 
+// ── Helpers ────────────────────────────────────────────────────────
+
+/** Maps each wizard step index to its corresponding FontAwesome icon. */
 const STEP_ICONS: IconProp[] = [
   faRocket as IconProp,
   faPenField as IconProp,
@@ -47,6 +57,9 @@ const STEP_ICONS: IconProp[] = [
   faLink as IconProp,
 ];
 
+// ── Props ──────────────────────────────────────────────────────────
+
+/** Tracks the current sub-step position, skip set, and accordion state within a parent step. */
 export interface SubStepState {
   parentIndex: number;
   current: number;
@@ -54,40 +67,59 @@ export interface SubStepState {
   expanded: boolean;
 }
 
+/** Configuration for the wizard step tracker display. */
 interface WizardStepsTrackerProps {
+  /** MUI theme instance used for palette colours and spacing. */
   theme: Theme;
+  /** Ordered list of wizard steps (labels, sub-steps) that define the stepper skeleton. */
   steps: WizardStep[];
+  /** Zero-based index of the currently active step (click-driven fallback). */
   currentStep: number;
-  skippedSteps?: Set<number>;
-  subStepState?: SubStepState | null;
   /**
-   * Running plan history merged from orchestrator `todo_update` events.
-   * When non-empty, drives per-stage status instead of `currentStep`.
+   * Indices of steps the user chose to skip.
+   * NOTE: the default `new Set()` creates a fresh reference on every render;
+   * callers should memoize if referential stability matters for downstream effects.
    */
+  skippedSteps?: Set<number>;
+  /** Active sub-step accordion state — null when no sub-steps are expanded. */
+  subStepState?: SubStepState | null;
+  /** SSE-sourced plan history items; when non-empty these override click-driven status. */
   planHistory?: PlanHistoryItem[];
-  /** Drives the active/done accent color — pink for orchestrate, blue for copilot. */
-  executionMode?: import('@/app/dashboard/orchestrator/types/orchestrator').ExecutionMode;
+  /** Current execution mode — drives accent colour (copilot = info, autopilot = primary). */
+  executionMode?: ExecutionMode;
   /**
-   * When true, render the full predefined stepper — all `steps` rows show,
-   * with derived statuses for each. When false (default), only stages the
-   * orchestrator has actually touched are rendered, and the tracker stays
-   * hidden entirely until any SSE activity arrives.
+   * When true every step/sub-step is rendered regardless of activity status.
+   * When false (default) only active, done, or populated steps are visible —
+   * this gates between a minimal "progress so far" view and the full stepper.
    */
   showAllStages?: boolean;
 }
 
+// ── Component ──────────────────────────────────────────────────────
+
+/**
+ * Renders a vertical step-progress tracker for the orchestrator wizard.
+ * Steps, sub-steps, and stage items reflect real-time plan execution status
+ * derived from SSE todo_update events.
+ *
+ * When `planHistory` is provided and non-empty it is the authoritative source
+ * for every step's status. Otherwise the component falls back to the
+ * click-driven `currentStep` / `subStepState` / `skippedSteps` props.
+ */
 const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
   theme,
   steps,
   currentStep,
+  // Default `new Set()` creates a fresh reference each render — acceptable here
+  // because it is only read, never used as a dependency that requires stability.
   skippedSteps = new Set(),
   subStepState,
   planHistory,
   executionMode,
+  // When false only steps with activity are rendered (minimal mode);
+  // when true every step is always visible (full stepper mode).
   showAllStages = false,
 }) => {
-  // Active/in-progress accent — pink for orchestrate, blue for copilot.
-  // Done stays green; skipped/pending stay neutral.
   const accent = (executionMode === 'copilot'
     ? theme.palette.info
     : theme.palette.primary
@@ -98,13 +130,13 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
   const [expandedSteps, setExpandedSteps] = useState<Set<number>>(new Set());
 
   // ---- SSE-driven status rollups (memoised) -----------------------------
+  /** Per-step status array derived from SSE plan history. Empty when in click-driven mode. */
   const stageStatuses: StageStatus[] = useMemo(
     () => (usePlan ? deriveStageStatuses(planHistory!) : []),
     [usePlan, planHistory],
   );
 
-  // Auto-expand any stage that has active children so users see where the
-  // backend is working — parallels the click-driven subStepState behaviour.
+  /** Auto-expand the accordion for the step that owns the current sub-step. */
   useEffect(() => {
     if (subStepState?.parentIndex != null) {
       setExpandedSteps((prev) => {
@@ -114,6 +146,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
     }
   }, [subStepState?.parentIndex]);
 
+  /** Auto-expand parent steps whose children become active/done via SSE updates. */
   useEffect(() => {
     if (!usePlan) return;
     setExpandedSteps((prev) => {
@@ -132,6 +165,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
     });
   }, [usePlan, planHistory]);
 
+  /** Toggle a step's sub-step accordion open/closed. */
   const toggleExpand = useCallback((stepIndex: number) => {
     setExpandedSteps((prev) => {
       const next = new Set(prev);
@@ -141,16 +175,11 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
     });
   }, []);
 
-  // Two modes:
-  //   • Full stepper (showAllStages=true): render every predefined stage
-  //     in `steps` regardless of plan activity. Used when the user enters
-  //     via the "Create new" / "Edit existing" wizard buttons.
-  //   • Deviated stepper (default): only render stages the orchestrator
-  //     has actually touched (active/done, or with stage items). Stages
-  //     that `deriveStageStatuses` auto-marked 'skipped' (pending stages
-  //     positioned before a later-touched stage) are intentionally
-  //     excluded — the user didn't ask for them, so they shouldn't show.
-  //     The whole tracker stays hidden until real activity arrives.
+  // Determine which step indices are visible in the stepper.
+  // When `showAllStages` is true every step is shown (full stepper mode).
+  // Otherwise only steps whose derived status is active/done *or* that have
+  // at least one stage item are included — this keeps the tracker compact,
+  // revealing steps progressively as the plan executes.
   const visibleIndices = showAllStages
     ? steps.map((_, i) => i)
     : steps
@@ -163,14 +192,21 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
           return status === 'active' || status === 'done' || items.length > 0;
         });
 
-  if (visibleIndices.length === 0) return null;
+  /** Plan items that belong to the catch-all "History" stage (no matching workflow stage). */
+  const historyItems = useMemo(
+    () => (usePlan ? getHistoryItems(planHistory!) : []),
+    [usePlan, planHistory],
+  );
 
+  if (visibleIndices.length === 0 && historyItems.length === 0) return null;
+
+  // ── Render ──
   return (
     <Box>
       {visibleIndices.map((i, visibleIdx) => {
         const st = steps[i];
         const hasSubSteps = !!st.subSteps && st.subSteps.length > 0;
-        const isLastVisible = visibleIdx === visibleIndices.length - 1;
+        const isLastVisible = visibleIdx === visibleIndices.length - 1 && historyItems.length === 0;
 
         // ------ Resolve per-step status ------
         let isDone: boolean;
@@ -253,9 +289,6 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                             }),
                   }}
                 >
-                  {/* Always render the stage's own icon — only the surrounding
-                      color/border switches with status. Done is signalled by
-                      the green ring + green icon, not a checkmark swap. */}
                   <FontAwesomeIcon
                     icon={STEP_ICONS[i] ?? (faCircle as IconProp)}
                     style={{
@@ -319,10 +352,6 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
               </Box>
             </Box>
 
-            {/* Connector line between steps — rendered as a sibling after
-                the step row (rather than inside the icon column) so the row
-                itself can use alignItems:'center' to keep the circle and
-                title vertically aligned. */}
             {showStepConnector && (
               <Box sx={{ display: 'flex' }}>
                 <Box
@@ -345,10 +374,6 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
               </Box>
             )}
 
-            {/* Stage-anchored items (live tool calls) — SSE mode only.
-                Each item reuses the parent's 32px icon column so its bullet
-                sits directly on the stepper line (same vertical axis as the
-                parent circle's center at x=16). */}
             {stageItems.length > 0 && (
               <Box>
                 {stageItems.map((item, itemIdx) => {
@@ -372,8 +397,6 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                       key={item.id}
                       sx={{ display: 'flex', gap: 1.5 }}
                     >
-                      {/* Icon column — 32px wide, matches parent step column
-                          so the bullet lands on the stepper line. */}
                       <Box
                         sx={{
                           width: 32,
@@ -436,14 +459,11 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
               </Box>
             )}
 
+            {/* IIFE: computes the visible sub-step list and renders the sub-step accordion tree conditionally. */}
             {isExpanded && (() => {
-              // Filter sub-steps the same way as parent stages: in deviated
-              // mode (default), only render children the user actually
-              // touched — active/done or with their own items. This keeps
-              // expanded parents like "Permissions > Access Control" from
-              // listing untouched siblings ("Field Visibility", "Section
-              // Control"). When showAllStages is true, every child renders.
               const allSubs = st.subSteps!;
+              // Same showAllStages gate as the parent: show all sub-steps or
+              // only those with active/done status or populated stage items.
               const visibleSubIndices = showAllStages
                 ? allSubs.map((_, si) => si)
                 : allSubs
@@ -473,7 +493,6 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                 <Box>
                   {visibleSubIndices.map((si, visibleSubIdx) => {
                     const sub = allSubs[si];
-                    // ------ Resolve per-substep status ------
                     let subDone: boolean;
                     let subActive: boolean;
                     let subSkipped: boolean;
@@ -506,7 +525,6 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                     const isLastSub =
                       visibleSubIdx === visibleSubIndices.length - 1;
 
-                  // Sub-stage items in SSE mode.
                   const subStageId = WORKFLOW_STAGES[i]?.children?.[si]?.id ?? '';
                   const subItems =
                     usePlan && subStageId
@@ -629,8 +647,6 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                                   ? accent
                                   : theme.palette.text.disabled;
                             const isLastSubItem = itemIdx === subItems.length - 1;
-                            // Bottom line continues unless we're the last sub-item
-                            // of the last sub-step of the last stage.
                             const showBottomLine = !(
                               isLastSubItem &&
                               isLastSub &&
@@ -638,9 +654,6 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                             );
                             return (
                               <Box key={item.id} sx={{ display: 'flex', gap: 1.5 }}>
-                                {/* Icon column — same 32px width as sub-step
-                                    above, so this bullet lands on the same
-                                    vertical stepper line. */}
                                 <Box
                                   sx={{
                                     width: 32,
@@ -711,8 +724,107 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
           </React.Fragment>
         );
       })}
+
+      {/* History — catch-all for items not matching any workflow stage.
+          IIFE: derives the history stage status and renders the "History" heading plus its child items. */}
+      {historyItems.length > 0 && (() => {
+        const historyStatus = getHistoryStageStatus(planHistory!);
+        const isDone = historyStatus === 'done';
+        const isActive = historyStatus === 'active';
+
+        return (
+          <Box sx={{ mt: 1 }}>
+            {visibleIndices.length > 0 && (
+              <Box sx={{ display: 'flex' }}>
+                <Box sx={{ width: 32, minWidth: 32, display: 'flex', justifyContent: 'center', flexShrink: 0 }}>
+                  <Box sx={{ width: 2, height: 16, background: alpha(theme.palette.text.secondary, 0.25) }} />
+                </Box>
+              </Box>
+            )}
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+              <Box sx={{ width: 32, minWidth: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <Box
+                  sx={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    transition: 'all 0.3s ease',
+                    ...(isDone
+                      ? { background: alpha(theme.palette.success.main, 0.08), color: theme.palette.success.main, border: `1.5px solid ${theme.palette.success.main}` }
+                      : isActive
+                        ? { background: alpha(accent, 0.08), color: accent, border: `1.5px solid ${accent}` }
+                        : { background: 'transparent', color: theme.palette.text.secondary, border: `1.5px solid ${alpha(theme.palette.text.secondary, 0.4)}` }),
+                  }}
+                >
+                  <FontAwesomeIcon icon={faClockRotateLeft as IconProp} style={{ fontSize: 14 }} />
+                </Box>
+              </Box>
+              <Typography
+                sx={{
+                  fontSize: 16,
+                  fontWeight: isActive ? 600 : isDone ? 600 : 500,
+                  lineHeight: '14px',
+                  transition: 'color 0.3s ease',
+                  color: isDone ? theme.palette.success.main : isActive ? accent : theme.palette.text.secondary,
+                }}
+              >
+                History
+              </Typography>
+            </Box>
+
+            {historyItems.map((item, itemIdx) => {
+              const itemDone = item.status === 'completed';
+              const itemFailed = item.status === 'failed';
+              const itemActive = item.status === 'pending' || item.status === 'in_progress';
+              const color = itemFailed
+                ? theme.palette.error.main
+                : itemDone
+                  ? theme.palette.success.main
+                  : itemActive
+                    ? accent
+                    : theme.palette.text.disabled;
+              const isLast = itemIdx === historyItems.length - 1;
+              return (
+                <Box key={item.id} sx={{ display: 'flex', gap: 1.5 }}>
+                  <Box sx={{ width: 32, minWidth: 32, display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
+                    <Box sx={{ width: 2, height: 10, background: alpha(color, 0.35) }} />
+                    <Box sx={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
+                    {!isLast && (
+                      <Box sx={{ width: 2, flex: 1, minHeight: 6, background: alpha(color, 0.35) }} />
+                    )}
+                  </Box>
+                  <Box sx={{ flex: 1, minWidth: 0, py: 0.4 }}>
+                    <Typography
+                      sx={{
+                        fontSize: 14,
+                        lineHeight: 1.4,
+                        fontWeight: itemFailed || itemActive ? 500 : 400,
+                        color: itemFailed
+                          ? theme.palette.error.main
+                          : itemDone
+                            ? theme.palette.success.main
+                            : itemActive
+                              ? accent
+                              : theme.palette.text.secondary,
+                        wordBreak: 'break-word',
+                      }}
+                    >
+                      {item.content}
+                    </Typography>
+                  </Box>
+                </Box>
+              );
+            })}
+          </Box>
+        );
+      })()}
     </Box>
   );
 };
 
+/** Memoised export — re-renders only when props change by shallow comparison. */
 export default React.memo(WizardStepsTracker);

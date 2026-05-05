@@ -136,6 +136,7 @@ const nextConfig = {
       '@fortawesome/pro-solid-svg-icons',
       '@fortawesome/free-solid-svg-icons',
       '@fortawesome/free-regular-svg-icons',
+      '@fortawesome/free-brands-svg-icons',
       // Other common barrel file packages
       'lodash',
       'date-fns',

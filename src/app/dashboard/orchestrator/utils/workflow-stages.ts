@@ -1,4 +1,4 @@
-import type { TodoItem, TodoStatus } from '@/app/dashboard/orchestrator/types/orchestrator';
+import type { TodoItem, TodoStatus } from '../types/orchestrator';
 
 // ---------------------------------------------------------------------------
 // Wizard workflow stages — maps tool names / rule types to wizard steps so the
@@ -39,11 +39,12 @@ export const WORKFLOW_STAGES: WorkflowStage[] = [
   {
     id: 'forms',
     label: 'Forms',
-    tools: ['admin_create_ticket_form', 'admin_delete_ticket_form', 'admin_publish_ticket_form'],
+    tools: ['admin_create_ticket_form', 'admin_delete_ticket_form'],
     children: [
       { id: 'section-field', label: 'Sections & Fields', ruleType: 'section_field', tools: ['admin_update_ticket_form'] },
       { id: 'conditions', label: 'Conditions', ruleType: 'form_condition' },
       { id: 'validations', label: 'Validations', ruleType: 'form_validation' },
+      { id: 'publish-form', label: 'Publish Form', ruleType: 'publish_form', tools: ['admin_publish_ticket_form'] },
     ],
   },
   {
@@ -88,21 +89,34 @@ export const WORKFLOW_STAGES: WorkflowStage[] = [
 ];
 
 // ---------------------------------------------------------------------------
+// History stage — catch-all for items whose tool / rule_type does not match
+// any defined workflow stage. Kept separate from WORKFLOW_STAGES so it does
+// not participate in the main stepper flow (skip logic, ordering, etc.).
+// ---------------------------------------------------------------------------
+
+export const HISTORY_STAGE_ID = '__history__';
+
+export const HISTORY_STAGE: WorkflowStage = {
+  id: HISTORY_STAGE_ID,
+  label: 'History',
+};
+
+// ---------------------------------------------------------------------------
 // Plan history — running log of todo items across execution cycles. The
 // backend emits fresh `todo_update` lists as the plan evolves; we merge them
 // into history so completed work stays visible even after the plan is cleared.
 // ---------------------------------------------------------------------------
 
 export interface PlanHistoryItem extends TodoItem {
-  /** Stage id resolved from tool / rule_type. */
-  stageId: string | null;
+  /** Stage id resolved from tool / rule_type (HISTORY_STAGE_ID if unmatched). */
+  stageId: string;
 }
 
 /**
  * Apply the HTML-reference merge rules to a new `todo_update`:
- *   - empty array → backend "plan cleared"; keep terminal-state items
+ *   - empty array -> backend "plan cleared"; keep terminal-state items
  *     (completed + failed) so the user retains a record of what ran.
- *   - non-empty → merge incoming (minus cancelled), dedup by id. Failed
+ *   - non-empty -> merge incoming (minus cancelled), dedup by id. Failed
  *     items are kept so they surface in red in the tracker.
  */
 export function mergePlanHistory(incoming: TodoItem[], prev: PlanHistoryItem[]): PlanHistoryItem[] {
@@ -119,7 +133,7 @@ export function mergePlanHistory(incoming: TodoItem[], prev: PlanHistoryItem[]):
 }
 
 /** Resolve a todo's owning stage (parent or child) from its tool / rule_type. */
-export function getStageForItem(item: TodoItem): string | null {
+export function getStageForItem(item: TodoItem): string {
   const tool = item.tool ?? '';
   const ruleType = item.rule_type ?? '';
 
@@ -133,7 +147,7 @@ export function getStageForItem(item: TodoItem): string | null {
       }
     }
   }
-  return null;
+  return HISTORY_STAGE_ID;
 }
 
 /**
@@ -143,14 +157,13 @@ export function getStageForItem(item: TodoItem): string | null {
 export function getStageStatus(stageId: string, children: WorkflowChildStage[] | undefined, history: PlanHistoryItem[]): StageStatus {
   const directItems = history.filter(h => h.stageId === stageId);
   const childIds = (children ?? []).map(c => c.id);
-  const childItems = history.filter(h => childIds.includes(h.stageId ?? ''));
+  const childItems = history.filter(h => childIds.includes(h.stageId));
   const allItems = [...directItems, ...childItems];
 
   if (allItems.length === 0) return 'pending';
   if (allItems.some((i: TodoItem) => (i.status as TodoStatus) === 'in_progress')) return 'active';
   if (allItems.some((i: TodoItem) => (i.status as TodoStatus) === 'pending')) return 'active';
   if (allItems.every((i: TodoItem) => (i.status as TodoStatus) === 'completed')) return 'done';
-  // mix of completed / failed / cancelled → treat as done (reference behaviour)
   return 'done';
 }
 
@@ -173,4 +186,19 @@ export function deriveChildStatuses(parent: WorkflowStage, history: PlanHistoryI
 /** Items anchored to a specific stage (for inline "recently executed" rows). */
 export function getStageItems(stageId: string, history: PlanHistoryItem[]): PlanHistoryItem[] {
   return history.filter(h => h.stageId === stageId);
+}
+
+/** Items that did not match any workflow stage (catch-all "History" bucket). */
+export function getHistoryItems(history: PlanHistoryItem[]): PlanHistoryItem[] {
+  return history.filter(h => h.stageId === HISTORY_STAGE_ID);
+}
+
+/** Status of the history stage derived from its items. */
+export function getHistoryStageStatus(history: PlanHistoryItem[]): StageStatus {
+  const items = getHistoryItems(history);
+  if (items.length === 0) return 'pending';
+  if (items.some(i => (i.status as TodoStatus) === 'in_progress')) return 'active';
+  if (items.some(i => (i.status as TodoStatus) === 'pending')) return 'active';
+  if (items.every(i => (i.status as TodoStatus) === 'completed')) return 'done';
+  return 'done';
 }
