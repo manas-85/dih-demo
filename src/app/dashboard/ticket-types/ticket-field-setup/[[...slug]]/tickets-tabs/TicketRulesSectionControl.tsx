@@ -1385,7 +1385,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
       setColumnsButtonEl,
       setFilterActive,
       showCustomFilterButton: false,
-      toolbarSlotAfterSearch: formFilterSelect,
+      // toolbarSlotAfterSearch: formFilterSelect,
       showCustomIconButtons: true,
       customIconButtons: expandCollapseButton,
     }),

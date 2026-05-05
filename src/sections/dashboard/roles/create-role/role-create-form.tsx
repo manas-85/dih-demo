@@ -17,12 +17,69 @@ import { rolesApi } from '@/app/api/roles';
 import toast from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
 import { tenantKey } from '@/lib/utils/query-keys';
+import { RoleModulePermissionsPanel } from '@/sections/dashboard/roles/create-role/role-module-permissions-panel';
+import type { PermissionDTO } from '@/types/role';
 
 const WORKSPACE_OPTIONS = [
   { id: 1, label: 'Projects' },
   { id: 2, label: 'Tickets' },
   { id: 3, label: 'Locations' },
   { id: 4, label: 'Assets' },
+];
+
+const STATIC_ACCORDION_MODULES: PermissionDTO[] = [
+  {
+    moduleId: 'Core',
+    permissions: [
+      'core.configuration.view',
+      'core.configuration.create',
+      'core.configuration.edit',
+      'core.configuration.delete',
+      'core.users.view',
+      'core.users.create',
+      'core.users.edit',
+      'core.users.delete',
+    ],
+  },
+  {
+    moduleId: 'Tickets',
+    permissions: [
+      'tickets.configuration.view',
+      'tickets.configuration.create',
+      'tickets.configuration.edit',
+      'tickets.configuration.delete',
+      'tickets.users.view',
+      'tickets.users.create',
+      'tickets.users.edit',
+      'tickets.users.delete',
+    ],
+  },
+  {
+    moduleId: 'Locations',
+    permissions: [
+      'locations.configuration.view',
+      'locations.configuration.create',
+      'locations.configuration.edit',
+      'locations.configuration.delete',
+      'locations.users.view',
+      'locations.users.create',
+      'locations.users.edit',
+      'locations.users.delete',
+    ],
+  },
+  {
+    moduleId: 'Assets',
+    permissions: [
+      'assets.configuration.view',
+      'assets.configuration.create',
+      'assets.configuration.edit',
+      'assets.configuration.delete',
+      'assets.users.view',
+      'assets.users.create',
+      'assets.users.edit',
+      'assets.users.delete',
+    ],
+  },
 ];
 
 interface Values {
@@ -76,11 +133,10 @@ const wideSkeletonSx = { maxWidth: '930px' } as const;
  */
 export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>(({ onFormSubmit, isSubmitting = false, isEditMode = false, editValues }, ref) => {
   // ── Data fetching ────────────────────────────────────────────────
-  const { data: permissions = [], isLoading: loading, error: permissionsError } = useQuery<string[]>({
+  const { data: permissions = [], isLoading: loading, error: permissionsError } = useQuery({
     queryKey: [tenantKey(), 'roles', 'permissions'],
     queryFn: async () => {
-      const response = await rolesApi.getPermissions();
-      return response.flatMap((module) => module.permissions);
+      return rolesApi.getPermissions();
     },
   });
 
@@ -235,7 +291,7 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
                           <Autocomplete
                             fullWidth
                             multiple
-                            options={permissions}
+                            options={Array.from(new Set(permissions.flatMap((module) => module.permissions)))}
                             value={formik.values.permissions}
                             onChange={(event, newValue) => {
                               formik.setFieldValue('permissions', newValue || []);
@@ -249,6 +305,40 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
                             renderInput={params => <TextField {...params} label='Permissions' placeholder='Select permissions' />}
                           />
                         )}
+                      </Grid>
+                    </Grid>
+                  </Stack>
+                </Grid>
+              </Grid>
+            </CardContent>
+          </Card>
+
+          <Card sx={{ mt: 2 }}>
+            <CardContent>
+              <Grid container spacing={3}>
+                <Grid xs={12} md={4}>
+                  <Typography variant='h6'>{loading ? <Skeleton width={270} height={25} animation='wave' variant='rounded' /> : isEditMode ? 'Edit Role Permission' : 'Create Role Permission'}</Typography>
+                  <Typography variant='body2'>
+                    {loading ? (
+                      <Skeleton height={10} animation='wave' variant='rounded' sx={subtitleSkeletonSx} />
+                    ) : isEditMode ? (
+                      'Update the role permission details below'
+                    ) : (
+                      'Enter role permission details to create a new role permission'
+                    )}
+                  </Typography>
+                </Grid>
+                <Grid xs={12} md={8}>
+                  <Stack spacing={2}>
+                    <Grid container spacing={3}>                      
+                      <Grid lg={12} md={12} xs={12}>
+                        <Stack spacing={2}>
+                          <RoleModulePermissionsPanel
+                            modules={STATIC_ACCORDION_MODULES}
+                            selectedPermissionIds={formik.values.permissions}
+                            onChange={(next) => formik.setFieldValue('permissions', next)}
+                          />
+                        </Stack>
                       </Grid>
                     </Grid>
                   </Stack>
