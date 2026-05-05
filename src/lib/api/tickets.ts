@@ -9,7 +9,7 @@ export interface TicketTypesResponse {
   data?: TicketTypeItem[];
   items?: TicketTypeItem[];
   result?: TicketTypeItem[];
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') || '';
@@ -22,9 +22,10 @@ export async function fetchTicketTypes(signal?: AbortSignal): Promise<TicketType
   });
 
   if (Array.isArray(data)) return data;
-  if (Array.isArray((data as any)?.data)) return (data as any).data;
-  if (Array.isArray((data as any)?.items)) return (data as any).items;
-  if (Array.isArray((data as any)?.result)) return (data as any).result;
+  const response = data as TicketTypesResponse;
+  if (Array.isArray(response.data)) return response.data;
+  if (Array.isArray(response.items)) return response.items;
+  if (Array.isArray(response.result)) return response.result;
   return [];
 }
 
