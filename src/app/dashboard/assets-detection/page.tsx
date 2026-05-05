@@ -71,7 +71,6 @@ const Page = () => {
         headers: {
           Authorization: `Bearer ${jwtToken}`,
         },
-        credentials: 'include',
         body: formData,
       });
 
