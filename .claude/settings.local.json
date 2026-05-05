@@ -45,7 +45,12 @@
       "Bash(xargs wc *)",
       "Bash(cd /d)",
       "Bash(dir \"d:\\\\Code\\\\Augment-UI\")",
-      "Bash(Get-ChildItem -Path \"d:\\\\Code\\\\Augment-UI\" -Recurse -Filter \"config.ts\" -ErrorAction SilentlyContinue)"
+      "Bash(Get-ChildItem -Path \"d:\\\\Code\\\\Augment-UI\" -Recurse -Filter \"config.ts\" -ErrorAction SilentlyContinue)",
+      "Bash(git stash *)",
+      "Bash(awk -F: '{sum += $2; files++} END {print \"Total any:\", sum, \"across\", files, \"files\"}')",
+      "Bash(grep -v \"//.*any\")",
+      "Bash(pnpm remove *)",
+      "Bash(pnpm run *)"
     ],
     "deny": [],
     "ask": []
