@@ -33,7 +33,15 @@
       "mcp__claude_ai_Linear__save_issue",
       "mcp__claude_ai_Linear__get_issue",
       "Bash(awk -F'[:\\(]' '{print $1}')",
-      "Bash(echo \"EXIT CODE: $?\")"
+      "Bash(echo \"EXIT CODE: $?\")",
+      "PowerShell(& \"C:\\\\Program Files\\\\Git\\\\bin\\\\git.exe\" status -u)",
+      "PowerShell(cmd /c \"dir /s /b C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\git.exe\" 2>$null)",
+      "PowerShell($gitExe = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $gitExe status -u)",
+      "PowerShell($gitExe = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $gitExe diff)",
+      "PowerShell($gitExe = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $gitExe diff --cached)",
+      "PowerShell($gitExe = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $gitExe log --oneline -5)",
+      "PowerShell($gitExe = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $gitExe branch --show-current)",
+      "PowerShell($gitExe = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $gitExe add \".claude/settings.local.json\")"
     ],
     "deny": [],
     "ask": []
