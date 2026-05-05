@@ -97,7 +97,7 @@ function OrchestratorContent() {
       <WizardLayout
         theme={theme}
         isMobile={isMobile}
-        showHistory={!isTicketContext}
+        showHistory={false}
         hideNewConversation={isTicketContext}
       />
     </Box>
