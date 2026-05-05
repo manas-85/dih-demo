@@ -179,13 +179,13 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
 
       {/* Actions */}
       <Stack direction="row" gap={1} alignItems="center">
-        {!hideNewConversation && (
+        {/* {!hideNewConversation && (
           <Tooltip title="New conversation">
             <IconButton size="small" onClick={onNewConversation} sx={iconButtonSx}>
               <FontAwesomeIcon icon={faPlus} style={{ fontSize: 18 }} />
             </IconButton>
           </Tooltip>
-        )} */}
+        )}  */}
 
         {onReset && (
           <Tooltip title={resetTooltip}>
