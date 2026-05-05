@@ -69,7 +69,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
     paths.startsWith(`${pathSchema.dashboard.augmentAi.index}/`);
 
   const isOrchestrator =
-    paths === pathSchema.dashboard.orchestrator || paths === pathSchema.dashboard.aiWizard.index;
+    paths === pathSchema.dashboard.orchestrator || paths.startsWith(pathSchema.dashboard.orchestrator);
   const settings = useSettings();
   const { changeMenu, toggleMenu } = useUI();
   const [navMenu, setNavMenu] = useState<Boolean>(false);
@@ -339,7 +339,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
               {!(uiMode?.toLowerCase() === 'ai') && (
                 <Tooltip title='Configure ticket types with Orchestrator'>
                   <IconButton
-                    onClick={() => router.push('/dashboard/ticket-types/ai-wizard')}
+                    onClick={() => router.push('/dashboard/orchestrator')}
                     sx={topBarIconButtonSx}
                   >
                     {/* Inline SVG so we can fill the glyph with a linear gradient — FontAwesome

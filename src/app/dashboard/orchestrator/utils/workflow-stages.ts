@@ -1,4 +1,4 @@
-import type { TodoItem, TodoStatus } from '@/app/dashboard/orchestrator/types/orchestrator';
+import type { TodoItem, TodoStatus } from '../types/orchestrator';
 
 // ---------------------------------------------------------------------------
 // Wizard workflow stages — maps tool names / rule types to wizard steps so the
@@ -100,9 +100,9 @@ export interface PlanHistoryItem extends TodoItem {
 
 /**
  * Apply the HTML-reference merge rules to a new `todo_update`:
- *   - empty array → backend "plan cleared"; keep terminal-state items
+ *   - empty array -> backend "plan cleared"; keep terminal-state items
  *     (completed + failed) so the user retains a record of what ran.
- *   - non-empty → merge incoming (minus cancelled), dedup by id. Failed
+ *   - non-empty -> merge incoming (minus cancelled), dedup by id. Failed
  *     items are kept so they surface in red in the tracker.
  */
 export function mergePlanHistory(incoming: TodoItem[], prev: PlanHistoryItem[]): PlanHistoryItem[] {
@@ -150,7 +150,6 @@ export function getStageStatus(stageId: string, children: WorkflowChildStage[] |
   if (allItems.some((i: TodoItem) => (i.status as TodoStatus) === 'in_progress')) return 'active';
   if (allItems.some((i: TodoItem) => (i.status as TodoStatus) === 'pending')) return 'active';
   if (allItems.every((i: TodoItem) => (i.status as TodoStatus) === 'completed')) return 'done';
-  // mix of completed / failed / cancelled → treat as done (reference behaviour)
   return 'done';
 }
 

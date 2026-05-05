@@ -158,11 +158,11 @@ export const OrchestratorFab: FC = () => {
   const handleClick = useCallback(() => {
     // Suppress the synthetic click that fires after a drag-release.
     if (dragRef.current.moved) return;
-    router.push(paths.dashboard.aiWizard.index);
+    router.push(paths.dashboard.orchestrator);
   }, [router]);
 
   // Skip the FAB on the wizard route itself — it would just navigate to the page you're on.
-  if (pathname.startsWith(paths.dashboard.aiWizard.index)) return null;
+  if (pathname.startsWith(paths.dashboard.orchestrator)) return null;
 
   // Avoid rendering until we know where to put it (prevents an SSR/CSR position flash).
   if (!position) return null;
