@@ -20,10 +20,11 @@ async function getAuth(): Promise<{ token: string; refreshToken: string | null }
   return { token, refreshToken };
 }
 
-export function useChatHistoryList(enabled = true, limit = 50) {
+// Backend chat history API not implemented yet — disable the query.
+export function useChatHistoryList(_enabled = true, limit = 50) {
   return useQuery<ChatHistoryListResponse>({
     queryKey: [...listKey(), { limit }],
-    enabled,
+    enabled: false,
     staleTime: 10_000,
     queryFn: async () => {
       const { token, refreshToken } = await getAuth();

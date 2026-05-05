@@ -189,37 +189,13 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
 
       {/* Actions */}
       <Stack direction="row" gap={1} alignItems="center">
-        {!hideModeToggle && (
-          <Tooltip title={isWizard ? 'Switch to Chat mode' : 'Switch to Wizard mode'}>
-            <Chip
-              size="small"
-              icon={<FontAwesomeIcon icon={isWizard ? faWandMagicSparkles : faComments} style={{ fontSize: 14 }} />}
-              label={isWizard ? 'Wizard' : 'Chat'}
-              onClick={() => onModeChange(isWizard ? 'chat' : 'wizard')}
-              sx={{
-                height: 32,
-                px: 0.5,
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
-                background: alpha(execPalette.main, isWizard ? 0.15 : 0.08),
-                color: execPalette.main,
-                border: `1px solid ${alpha(execPalette.main, isWizard ? 0.3 : 0.15)}`,
-                transition: 'all 0.2s ease',
-                '& .MuiChip-icon': { color: execPalette.main },
-                '&:hover': { background: alpha(execPalette.main, 0.2) },
-              }}
-            />
-          </Tooltip>
-        )}
-
-        {!hideNewConversation && (
+        {/* {!hideNewConversation && (
           <Tooltip title="New conversation">
             <IconButton size="small" onClick={onNewConversation} sx={iconButtonSx}>
               <FontAwesomeIcon icon={faPlus} style={{ fontSize: 18 }} />
             </IconButton>
           </Tooltip>
-        )}
+        )} */}
 
         {onReset && (
           <Tooltip title={resetTooltip}>
