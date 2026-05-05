@@ -1,30 +1,75 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Box, useTheme } from '@mui/material';
+import React, { Suspense, useEffect } from 'react';
+import {
+  Box,
+  Breadcrumbs,
+  Link,
+  Stack,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
+import { useSearchParams } from 'next/navigation';
+import NavigateNextIcon from '@mui/icons-material/NavigateNext';
+import { RouterLink } from '@/components/router-link';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from '@/sections/dashboard/orchestrator/nav-info';
-import { getHeroGradient } from './utils/theme-helpers';
-import OrchestratorChat from './components/orchestrator-chat';
-import type { ExecutionMode } from './types/orchestrator';
+import NavInfoUsers from '@/sections/dashboard/users/create-user/nav-info';
+import WizardLayout from './components/wizard-layout';
+import { paths } from 'src/paths';
 
 // ---------------------------------------------------------------------------
-// Main page
+// Inner component — uses useSearchParams (requires Suspense boundary)
 // ---------------------------------------------------------------------------
 
-export default function OrchestratorPage() {
+function OrchestratorContent() {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
-  const [executionMode, setExecutionMode] = useState<ExecutionMode>('orchestrate');
-  const bgGradient = getHeroGradient(theme, executionMode);
+  const searchParams = useSearchParams();
+  const isTicketContext = searchParams.get('context') === 'ticket-types';
 
-  // ---- Top nav info -------------------------------------------------------
+  // ---- Top nav info (changes based on entry context) ----------------------
 
   useEffect(() => {
-    if (isMounted()) {
+    if (!isMounted()) return;
+
+    if (isTicketContext) {
+      setComponent(
+        <NavInfoUsers
+          title={
+            <Stack direction="row" gap={1}>
+              <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize="small" />}>
+                <Link
+                  color="text.primary"
+                  component={RouterLink}
+                  href={paths.dashboard.configuration.ticket.index}
+                  variant="h2"
+                >
+                  Ticket Types
+                </Link>
+                <Link
+                  color="text.primary"
+                  variant="h2"
+                  sx={{
+                    textDecoration: 'none !important',
+                    fontWeight: 'bold',
+                    textTransform: 'none',
+                  }}
+                >
+                  Orchestrator
+                </Link>
+              </Breadcrumbs>
+            </Stack>
+          }
+          subTitle="Configure ticket types using natural language"
+          showProjectInfo={false}
+        />,
+      );
+    } else {
       setComponent(
         <NavInfo
           title="Orchestrator"
@@ -33,7 +78,7 @@ export default function OrchestratorPage() {
         />,
       );
     }
-  }, [isMounted, setComponent]);
+  }, [isMounted, setComponent, isTicketContext]);
 
   // ========================================================================
   //  Render
@@ -43,22 +88,30 @@ export default function OrchestratorPage() {
     <Box
       component="main"
       sx={{
+        display: 'flex',
+        flexDirection: 'column',
         height: 'calc(100vh - 74px)',
         width: '100%',
-        background: bgGradient,
-        transition: 'background 0.4s ease',
       }}
     >
-      <OrchestratorChat
-        showToolbar
-        showHistory
-        showLandingHero
-        hideQuota
-        executionModeInToolbar
-        showContextPanel={false}
-        initialExecutionMode={executionMode}
-        onExecutionModeChange={setExecutionMode}
+      <WizardLayout
+        theme={theme}
+        isMobile={isMobile}
+        showHistory={!isTicketContext}
+        hideNewConversation={isTicketContext}
       />
     </Box>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Page — Suspense boundary required by useSearchParams
+// ---------------------------------------------------------------------------
+
+export default function OrchestratorPage() {
+  return (
+    <Suspense>
+      <OrchestratorContent />
+    </Suspense>
   );
 }

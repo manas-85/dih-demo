@@ -336,9 +336,6 @@ export const paths = {
         index: '/dashboard/ticket-types/ticket-field-setup',
       },
     },
-    aiWizard: {
-      index: '/dashboard/ticket-types/ai-wizard',
-    },
     aiPage: {
       index: '/dashboard/ai-page',
     },

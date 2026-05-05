@@ -8,7 +8,6 @@ import type { OrchestratorSSEEvent } from '@/app/api/orchestrator';
 import type {
   ChatBlock,
   ChatMessage,
-  ChatMode,
   ComponentEventData,
   ConfirmationEventData,
   DisambiguationEventData,
@@ -90,7 +89,6 @@ function appendComponentToBlocks(
 // ---------------------------------------------------------------------------
 
 export interface UseOrchestratorChatOptions {
-  initialMode?: ChatMode;
   /** Initial execution mode — defaults to 'copilot'. */
   initialExecutionMode?: ExecutionMode;
   /** Seed an assistant greeting that appears immediately on mount. */
@@ -116,9 +114,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const [requiresConfirmation, setRequiresConfirmation] = useState(false);
   const [hasDisambiguation, setHasDisambiguation] = useState(false);
   const [messagesRemaining, setMessagesRemaining] = useState<number | null>(null);
-
-  /** Chat mode — "chat" (default) or "wizard". */
-  const [mode, setMode] = useState<ChatMode>(options?.initialMode ?? 'chat');
 
   /** Execution mode — "copilot" (default) or "orchestrate". */
   const [executionMode, setExecutionMode] = useState<ExecutionMode>(
@@ -334,14 +329,12 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     mutationFn: async ({
       message,
       conversationId: convId,
-      chatMode,
       execMode,
       signal,
       onEvent,
     }: {
       message: string;
       conversationId: string | null;
-      chatMode: ChatMode;
       execMode: ExecutionMode;
       signal: AbortSignal;
       onEvent: (evt: SSEEvent) => void;
@@ -356,7 +349,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           conversationId: convId,
           accessToken: token,
           refreshToken,
-          mode: chatMode,
           executionMode: execMode,
         },
         (raw) => {
@@ -456,13 +448,12 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       chatMutation.mutate({
         message: text,
         conversationId: conversationIdRef.current,
-        chatMode: mode,
         execMode: executionModeRef.current,
         signal: abortController.signal,
         onEvent: (evt) => handleEvent(evt, fullReplyRef, updateAssistant),
       });
     },
-    [handleEvent, rateLimitRetryAfter, chatMutation, mode],
+    [handleEvent, rateLimitRetryAfter, chatMutation],
   );
 
   // ---- Stop streaming -----------------------------------------------------
@@ -553,7 +544,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             conversationId: convId,
             accessToken: token,
             refreshToken,
-            mode,
             executionMode: executionModeRef.current,
             ...flags,
           },
@@ -570,7 +560,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         setIsStreaming(false);
       }
     },
-    [isStreaming, mode, handleEvent],
+    [isStreaming, handleEvent],
   );
 
   const confirmPlan = useCallback(() => {
@@ -601,7 +591,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           conversationId: convId,
           accessToken: token,
           refreshToken,
-          mode,
           executionMode: 'orchestrate',
           removeFailedSteps: true,
         },
@@ -625,7 +614,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     } finally {
       setIsClearingFailed(false);
     }
-  }, [isClearingFailed, mode]);
+  }, [isClearingFailed]);
 
   // ---- Confirmation helpers -----------------------------------------------
 
@@ -695,8 +684,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     messagesRemaining,
     rateLimitRetryAfter,
     conversationBusy,
-    mode,
-    setMode,
     executionMode,
     setExecutionMode,
     todos,
