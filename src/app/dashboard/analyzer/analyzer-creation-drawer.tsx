@@ -53,6 +53,7 @@ import { faPlus } from '@fortawesome/pro-regular-svg-icons';
 import { FileDropzone, type File } from 'src/components/file-dropzone';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 import { AddTemplateMenu } from './add-template-menu';
 
 export interface AnalyzeDocumentRequestBody {
@@ -357,6 +358,25 @@ Ensure consistency across file types including PDFs, drawings, spreadsheets, and
     return requiredNames.length > 0 ? requiredNames : allNames;
   }, [templateFieldsByTab, selectedTab]);
 
+  const getBearerToken = useCallback((): string => {
+    const token = useAuthStore.getState().token;
+    if (token) return token;
+
+    // Back-compat fallback (older code paths persisted token here)
+    if (typeof window !== 'undefined') {
+      try {
+        const authStore = localStorage.getItem('auth-store');
+        const parsed = authStore ? JSON.parse(authStore) : null;
+        const lsToken = parsed?.state?.token;
+        if (typeof lsToken === 'string' && lsToken.length > 0) return lsToken;
+      } catch {
+        // ignore
+      }
+    }
+
+    throw new Error('Missing auth token. Please log in again.');
+  }, []);
+
   const handleAnalyzeDocuments = useCallback(async () => {
     const base = process.env.NEXT_PUBLIC_AUGMENT_CHATBOT_URL?.replace(/\/$/, '');
     if (!base) {
@@ -383,9 +403,10 @@ Ensure consistency across file types including PDFs, drawings, spreadsheets, and
     const url = `${base}/analyze-document`;
     setIsAnalyzeRequesting(true);
     try {
+      const token = getBearerToken();
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         credentials: 'include',
         body: JSON.stringify(body),
       });
@@ -401,7 +422,7 @@ Ensure consistency across file types including PDFs, drawings, spreadsheets, and
     } finally {
       setIsAnalyzeRequesting(false);
     }
-  }, [getRequestedColumnLabels, showSnackbar]);
+  }, [getBearerToken, getRequestedColumnLabels, showSnackbar]);
 
   useEffect(() => {
     if (!isProcessing) return;
