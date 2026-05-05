@@ -1383,7 +1383,8 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
       // Only upload if:
       // 1. Not already in uploadedFiles
       // 2. Not already processed in this session
-      return !formState.uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name) && !processedFilesRef.current.has(fileKey);
+      const uploadedFiles = formState.uploadedFiles || [];
+      return !uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name) && !processedFilesRef.current.has(fileKey);
     });
     allFilesToUpload.push(...attachmentFilesToUpload);
 
@@ -1405,7 +1406,8 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
             // Only upload if:
             // 1. Not already in uploadedFiles
             // 2. Not already processed in this session
-            return !formState.uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name) && !processedFilesRef.current.has(fileKey);
+            const uploadedFiles = formState.uploadedFiles || [];
+            return !uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name) && !processedFilesRef.current.has(fileKey);
           });
           allFilesToUpload.push(...customFilesToUpload);
         }

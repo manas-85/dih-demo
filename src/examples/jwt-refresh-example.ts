@@ -5,7 +5,7 @@
  * that handles HTTP calls during token refresh operations.
  */
 
-import { enhancedApi } from '@/lib/api/enhanced-client';
+import { api } from '@/lib/api/client';
 import { unifiedTokenRefreshManager } from '@/lib/services/unified-token-refresh-manager';
 import { requestQueueManager } from '@/lib/services/request-queue-manager';
 
@@ -13,9 +13,9 @@ import { requestQueueManager } from '@/lib/services/request-queue-manager';
 export async function basicApiCalls() {
   try {
     // These calls will automatically handle token refresh if needed
-    const users = await enhancedApi.get('/api/users');
-    const projects = await enhancedApi.get('/api/projects');
-    const settings = await enhancedApi.get('/api/settings');
+    const users = await api.get('/api/users');
+    const projects = await api.get('/api/projects');
+    const settings = await api.get('/api/settings');
     
     console.log('All API calls completed successfully:', { users, projects, settings });
     return { users, projects, settings };
@@ -31,11 +31,11 @@ export async function simultaneousRequestsDuringRefresh() {
   
   // Start multiple requests at the same time
   const promises = [
-    enhancedApi.get('/api/users'),
-    enhancedApi.get('/api/projects'),
-    enhancedApi.get('/api/dashboard'),
-    enhancedApi.get('/api/notifications'),
-    enhancedApi.get('/api/preferences'),
+    api.get('/api/users'),
+    api.get('/api/projects'),
+    api.get('/api/dashboard'),
+    api.get('/api/notifications'),
+    api.get('/api/preferences'),
   ];
 
   try {
@@ -69,18 +69,18 @@ export function monitorRefreshStatus() {
 export async function customRequestOptions() {
   try {
     // Request that skips token refresh (for public endpoints)
-    const publicData = await enhancedApi.get('/api/public/data', undefined, {
+    const publicData = await api.get('/api/public/data', undefined, {
       skipTokenRefresh: true,
     });
 
     // Request with custom retry settings
-    const criticalData = await enhancedApi.get('/api/critical/data', undefined, {
+    const criticalData = await api.get('/api/critical/data', undefined, {
       maxRetries: 5,
       retryDelay: 2000,
     });
 
     // Request with rate limiting disabled
-    const bulkData = await enhancedApi.get('/api/bulk/data', undefined, {
+    const bulkData = await api.get('/api/bulk/data', undefined, {
       rateLimit: false,
     });
 
@@ -95,7 +95,7 @@ export async function customRequestOptions() {
 export async function errorHandlingExample() {
   try {
     // This will trigger token refresh if token is expired
-    const data = await enhancedApi.get('/api/protected/data');
+    const data = await api.get('/api/protected/data');
     return data;
   } catch (error: any) {
     if (error.response?.status === 401) {
@@ -141,10 +141,10 @@ export async function loadDashboardData() {
   try {
     // These requests will be queued if token refresh is needed
     const [userProfile, notifications, recentActivity, analytics] = await Promise.all([
-      enhancedApi.get('/api/user/profile'),
-      enhancedApi.get('/api/notifications'),
-      enhancedApi.get('/api/activity/recent'),
-      enhancedApi.get('/api/analytics/summary'),
+      api.get('/api/user/profile'),
+      api.get('/api/notifications'),
+      api.get('/api/activity/recent'),
+      api.get('/api/analytics/summary'),
     ]);
 
     console.log('✅ Dashboard data loaded successfully');
@@ -170,7 +170,7 @@ export async function testQueueSystem() {
   
   // Make multiple requests that might trigger token refresh
   const promises = Array.from({ length: 10 }, (_, i) => 
-    enhancedApi.get(`/api/test/endpoint-${i}`)
+    api.get(`/api/test/endpoint-${i}`)
   );
   
   try {
@@ -191,7 +191,7 @@ export async function testQueueSystem() {
 export const useApiWithQueue = () => {
   const makeRequest = async <T>(url: string, options?: any): Promise<T> => {
     try {
-      return await enhancedApi.get<T>(url, undefined, options);
+      return await api.get<T>(url, undefined, options);
     } catch (error) {
       console.error('API request failed:', error);
       throw error;

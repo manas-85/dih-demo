@@ -154,6 +154,8 @@
     "zustand": "5.0.9"
   },
   "devDependencies": {
+    "@storybook/addon-docs": "10.3.6",
+    "@storybook/nextjs": "10.3.6",
     "@faker-js/faker": "^8.3.1",
     "@next/eslint-plugin-next": "^16.0.7",
     "@playwright/test": "^1.40.0",
@@ -186,6 +188,7 @@
     "msw": "^2.0.11",
     "prettier": "3.7.4",
     "rimraf": "^6.1.2",
+    "storybook": "10.3.6",
     "turbo": "2.3.0",
     "typescript": "5.9.3",
     "ulid": "^3.0.1"

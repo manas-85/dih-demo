@@ -532,9 +532,11 @@ export const WorkflowTransition = () => {
                               {values.transitions.map((transition, index) => {
                                 // Get status info from statusesData
                                 const fromStatus = statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === transition.fromStatusId);
-                                const toStatuses = transition.toStatusIds.map(toStatusId => 
-                                  statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === toStatusId)
-                                ).filter(Boolean);
+                                const toStatuses = transition.toStatusIds
+                                  .map(toStatusId =>
+                                    statusesData?.categories.flatMap(category => category.statuses || []).find(s => s.id === toStatusId)
+                                  )
+                                  .filter((status): status is NonNullable<typeof status> => Boolean(status));
                                 
                                 return (
                                 <Box key={transition.fromStatusId} sx={{ mt: index === 0 ? 0 : '32px !important' }}>

@@ -906,7 +906,7 @@ const Page = () => {
   const [currentTicketId, setCurrentTicketId] = useState<string>(params?.ticketId as string);
   const [ticketSummary, setTicketSummary] = useState<TicketSummaryResponse | null>(null);
 
-  const [associatedLocationDetail, setAssociatedLocationDetail] = useState<any[] | AssignedLocation[]>(null);
+  const [associatedLocationDetail, setAssociatedLocationDetail] = useState<any[] | AssignedLocation[]>([]);
 
   const [ticketTimeline, setTicketTimeline] = useState<TicketTimelineResponse | null>(null);
   const [linkedTickets, setLinkedTickets] = useState<LinkedTicketsResponse | null>(null);
@@ -1168,8 +1168,8 @@ const Page = () => {
 
       setTicketSummary(updatedSummary);
       setTicketTimeline(updatedTimeline);
-      trigggerStatusMenuItemsCreation(updatedSummary.availableTransitions);
-      triggerLocationDetailsDetection(updatedSummary.assignedLocations);
+      trigggerStatusMenuItemsCreation(updatedSummary.availableTransitions || []);
+      triggerLocationDetailsDetection(updatedSummary.assignedLocations || []);
     } catch (error: any) {
       const errorMessage = extractErrorMessage(error);
       const errorStatus = error?.status || error?.response?.status;
@@ -1517,8 +1517,8 @@ const Page = () => {
       setTicketSummary(summaryData);
       setTicketTimeline(timelineData);
       setLinkedTickets(linkedTicketsData);
-      trigggerStatusMenuItemsCreation(summaryData.availableTransitions);
-      triggerLocationDetailsDetection(summaryData.assignedLocations);
+      trigggerStatusMenuItemsCreation(summaryData.availableTransitions || []);
+      triggerLocationDetailsDetection(summaryData.assignedLocations || []);
     } catch (error) {
       console.error('Error fetching ticket data:', error);
 
@@ -3032,8 +3032,8 @@ const Page = () => {
                                         sx={{
                                           backgroundColor:
                                             theme.palette.mode === 'dark'
-                                              ? convertHexToRGBA(ticketSummary?.currentStatus?.color, 0.2)
-                                              : convertHexToRGBA(ticketSummary?.currentStatus?.color, 0.1),
+                                              ? convertHexToRGBA(ticketSummary?.currentStatus?.color || '#6366F1', 0.2)
+                                              : convertHexToRGBA(ticketSummary?.currentStatus?.color || '#6366F1', 0.1),
                                         }}
                                       />
                                     </>
@@ -3160,7 +3160,7 @@ const Page = () => {
                                             }}
                                           >
                                             {location.locationCode || 'N/A'}
-                                            {locIndex < Math.min(3, ticketSummary.assignedLocations.length) - 1 && <span>,</span>}
+                                            {locIndex < Math.min(3, ticketSummary?.assignedLocations?.length || 0) - 1 && <span>,</span>}
                                           </Link>
                                         </React.Fragment>
                                       ))}

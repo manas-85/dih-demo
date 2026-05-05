@@ -578,7 +578,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
       const effectiveZoomLevel = zoomLevel !== undefined ? zoomLevel : currentZoom;
       requestParams.zoomLevel = effectiveZoomLevel as unknown as string;
       requestParams.limit = 1000;
-      requestParams.searchTerm = searchQuery || null;
+      requestParams.searchTerm = searchQuery || undefined;
 
       console.log('🔄 Fetching coordinates for viewport...', {
         bounds: bounds.toString(),
@@ -597,7 +597,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
       // Map API locations to LocationData interface and update state
       if (actualCoordinates && Array.isArray(actualCoordinates)) {
         const mappedLocations = actualCoordinates.map(mapApiLocationToLocationData);
-        setApiClusters(actualCluster);
+        setApiClusters(actualCluster || []);
         setApiLocations(mappedLocations);
         console.log('✅ Mapped API locations:', mappedLocations);
       } else {
@@ -733,7 +733,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
           setSelectedLocationType={setSelectedLocationType}
           lastSelectedFilter={lastSelectedFilter}
           setLastSelectedFilter={setLastSelectedFilter}
-          mapRef={mapRef}
+          mapRef={mapRef as React.RefObject<google.maps.Map>}
           currentZoom={currentZoom}
         />
       </Box>

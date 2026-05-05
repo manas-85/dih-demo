@@ -155,9 +155,8 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
 
 const Page = () => {
   const isMounted = useMounted();
-  const { setComponent } = useUI<UiContextType>();
+  const { setComponent, showSnackbar } = useUI<UiContextType>();
   const router = useRouter();
-  const { showSnackbar } = useUI();
   const theme = useTheme();
   const apiRef = useGridApiRef();
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));
@@ -194,7 +193,7 @@ const Page = () => {
   const [isCancelDialogOpen, setCancelDialogOpen] = useState<boolean>(false);
 
   const [gridFilterOptions, setGridFilterOptions] = useState<GetGridFilterOptionsResponse | null>(null);
-  const [ticketTypes, setTicketTypes] = useState<TicketTypeDto[]>(null);
+  const [ticketTypes, setTicketTypes] = useState<TicketTypeDto[]>([]);
   const [isLoadingTicketTypes, setIsLoadingTicketTypes] = useState<boolean>(true);
 
   // Server-side state variables
@@ -432,8 +431,9 @@ const Page = () => {
         setCurrentPage(response.page || 1);
         setPageSize(response.pageSize || 100);
 
-        const initialColors = response.data.map((row, index) => ({
-          id: row.id,
+        const rows = response.data || [];
+        const initialColors = rows.map((row, index) => ({
+          id: row.id || index,
           color: getColorByIndex(index),
           lighterColor: getLighterColorByIndex(index),
         }));
@@ -781,7 +781,7 @@ const Page = () => {
               <NextLink
                 title={first?.label}
                 key={first?.value}
-                href={`/dashboard/locations/location-details/${first?.value}/${encodeURIComponent(first?.label)}/summary`}
+                href={`/dashboard/locations/location-details/${first?.value}/${encodeURIComponent(first?.label || '')}/summary`}
                 target='_blank'
                 rel='noopener noreferrer'
                 passHref

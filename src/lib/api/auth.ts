@@ -61,7 +61,7 @@ class ApiAuthService implements AuthService {
     // Store tokens in localStorage
     // safeSetItem('authToken', response.data.accessToken);
     // safeSetItem('refreshToken', response.data.refreshToken);
-    safeSetItem('tenantId', response.data.user.tenantId);
+    safeSetItem('tenantId', response.data.user.tenantId ?? '');
     safeSetItem('user', JSON.stringify(response.data.user));
 
     return response.data;

@@ -37,9 +37,9 @@ export const Layout: FC<LayoutProps> = withAuthGuard((props) => {
         return;
     }
 
-    const userRole = authStore.user.role;
+    const userRole = authStore.user!.role;
 
-    const userSystemAdmin = authStore.user.isSystemAdmin;
+    const userSystemAdmin = authStore.user!.isSystemAdmin;
 
     const tenantId = authStore.user?.tenantId ?? '';
 

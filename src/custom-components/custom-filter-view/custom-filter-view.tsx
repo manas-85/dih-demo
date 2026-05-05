@@ -2717,7 +2717,10 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                         slots={{
                                           field: SingleInputDateRangeField,
                                         }}
-                                        value={category.value || savedFilterData} // Use saved filter value if available
+                                        value={(() => {
+                                          const raw = category.value ?? savedFilterData;
+                                          return Array.isArray(raw) ? raw : undefined;
+                                        })()} // Use saved filter value if available
                                         onChange={handleDateFieldChange(category)}
                                         slotProps={{
                                           textField: {
@@ -2751,7 +2754,10 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                       <DatePicker
                                         className="no-label-date-field"
                                         sx={{ width: '100%' }}
-                                        value={category.value || savedFilterData} // Use saved filter value if available
+                                        value={(() => {
+                                          const raw = category.value ?? savedFilterData;
+                                          return Array.isArray(raw) ? undefined : raw;
+                                        })()} // Use saved filter value if available
                                         onChange={handleDateFieldChange(category)}
                                         slotProps={{
                                           textField: {
@@ -2776,7 +2782,10 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                       dateAdapter={AdapterDayjs}
                                     >
                                       <DateTimePicker
-                                        value={category?.value || savedFilterData}
+                                        value={(() => {
+                                          const raw = category?.value ?? savedFilterData;
+                                          return Array.isArray(raw) ? undefined : raw;
+                                        })()}
                                         onChange={handleDateFieldChange(category)} // Handle DateTime change with your dynamic method
                                         slotProps={{
                                           textField: {
@@ -4635,7 +4644,10 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                             slots={{
                                               field: SingleInputDateRangeField,
                                             }}
-                                            value={category.value || savedFilterData} // Use saved filter value if available
+                                            value={(() => {
+                                              const raw = category.value ?? savedFilterData;
+                                              return Array.isArray(raw) ? raw : undefined;
+                                            })()} // Use saved filter value if available
                                             onChange={handleDateFieldChange(category)}
                                             slotProps={{
                                               textField: {
@@ -4669,7 +4681,10 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                           <DatePicker
                                             className="no-label-date-field"
                                             sx={{ width: '100%' }}
-                                            value={category.value || savedFilterData} // Use saved filter value if available
+                                            value={(() => {
+                                              const raw = category.value ?? savedFilterData;
+                                              return Array.isArray(raw) ? undefined : raw;
+                                            })()} // Use saved filter value if available
                                             onChange={handleDateFieldChange(category)}
                                             slotProps={{
                                               textField: {
@@ -4694,7 +4709,10 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                           dateAdapter={AdapterDayjs}
                                         >
                                           <DateTimePicker
-                                            value={category?.value || savedFilterData}
+                                            value={(() => {
+                                              const raw = category?.value ?? savedFilterData;
+                                              return Array.isArray(raw) ? undefined : raw;
+                                            })()}
                                             onChange={handleDateFieldChange(category)} // Handle DateTime change with your dynamic method
                                             slotProps={{
                                               textField: {

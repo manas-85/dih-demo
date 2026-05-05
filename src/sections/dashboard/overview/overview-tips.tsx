@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import Image from 'next/image';
 import Slider from 'react-slick';
 import type { SxProps } from '@mui/system/styleFunctionSx';
 import Box from '@mui/material/Box';
@@ -38,7 +39,7 @@ export const OverviewTips: FC<OverviewTipsProps> = (props) => {
         }}
       >
         <Box sx={{ mb: 6 }}>
-          <img src="/assets/next-tip.svg" />
+          <Image src="/assets/next-tip.svg" alt="Tips" width={120} height={120} />
         </Box>
         <Box
           sx={{

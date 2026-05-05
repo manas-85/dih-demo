@@ -1,7 +1,21 @@
-﻿import { createMultiOptionAPIString, getHeaders } from '@/lib/utils/api-url-create';
-import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
-import { env } from '@/lib/utils/environment';
-import axios from 'axios';
+/**
+ * Module: API/Locations/Types
+ *
+ * Service layer for Location Type configuration. Manages the schema that
+ * defines what data a location of a given type can hold: categories,
+ * configuration drafts (create → edit → publish lifecycle), and per-field
+ * dropdown option CRUD.
+ *
+ * Companion to {@link @/app/api/locations/index} which handles location
+ * instances; this module handles the *type-level* schema that those
+ * instances conform to.
+ *
+ * @see {@link @/lib/api/client} — shared Axios instance
+ * @see {@link @/types/location-types} — all request/response DTOs
+ */
+
+import { handleApiCall } from '@/lib/utils/axios-error-handler';
+import { apiClient } from '@/lib/api/client';
 import {
   AddCategoryRequest,
   AddCategoryResponse,
@@ -16,457 +30,123 @@ import {
   PublishDraftRequest,
   PublishDraftResponse,
 } from '@/types/location-types';
-import { StringValueToken } from 'html2canvas/dist/types/css/syntax/tokenizer';
-import { DropdownSelection, MediaFile, FilterOperator, FilterOption } from '@/types/common';
+import { DropdownSelection } from '@/types/common';
 
+/** Base path — shares the locations namespace with {@link @/app/api/locations/index}. */
+const BASE = '/api/v1/locations';
+
+/**
+ * Location Type API service.
+ *
+ * Instantiated as the singleton `LocationTypeAPI` (exported at EOF).
+ */
 class LocationTypeApi {
-  /**
-   *
-   * @param locationTypeId
-   */
+  // ── Categories ───────────────────────────────────────────
+
   async getCategoryForLocationType(locationTypeId: string): Promise<LocationTypeCategory[]> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/${locationTypeId}/categories`, apiVersion);
-
-        const data = await handleApiCall<LocationTypeCategory[]>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<LocationTypeCategory[]>(() =>
+      apiClient.get(`${BASE}/types/${locationTypeId}/categories`)
+    );
   }
 
-  /**
-   *
-   * @param locationTypeId
-   */
-  async fetchAllDataTypes(): Promise<DataTypesConfigurationDTO[]> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `data-types`, apiVersion);
-
-        const data = await handleApiCall<DataTypesConfigurationDTO[]>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
-  }
-
-  /**
-   * Add a category to a location type
-   * POST /api/v1/locations/types/{id}/categories
-   * @param {string} locationTypeId
-   * @param {AddCategoryRequest} request
-   * @returns {Promise<AddCategoryResponse>}
-   */
   async addCategoryToLocationType(locationTypeId: string, request: AddCategoryRequest): Promise<AddCategoryResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
+    return handleApiCall<AddCategoryResponse>(() =>
+      apiClient.post(`${BASE}/types/${locationTypeId}/categories`, request)
+    );
+  }
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+  // ── Data Types & Configuration Drafts ────────────────────
 
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/${locationTypeId}/categories`, apiVersion);
-
-        const data = await handleApiCall<AddCategoryResponse>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+  /** Returns the catalog of all available field data types (text, number, dropdown, etc.). */
+  async fetchAllDataTypes(): Promise<DataTypesConfigurationDTO[]> {
+    return handleApiCall<DataTypesConfigurationDTO[]>(() =>
+      apiClient.get(`${BASE}/data-types`)
+    );
   }
 
   /**
+   * Creates a new configuration draft for a category.
+   * The backend expects the section tree wrapped in a `{ jsonData }` envelope.
    *
-   * @param locationTypeId
-   * @param categoryId
-   * @param request
+   * POST /api/v1/locations/types/categories/:categoryId/drafts
+   *
+   * @param locationTypeId - Currently unused by the endpoint but kept for caller context
    */
   async createConfigurationDraft(locationTypeId?: string, categoryId?: string, request?: Section[] | any): Promise<DataConfigurationDraftResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const dataRequest = {
-          jsonData: request,
-        };
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}/drafts`, apiVersion);
-
-        const data = await handleApiCall<DataConfigurationDraftResponse>(() =>
-          axios.post(apiURL, dataRequest, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<DataConfigurationDraftResponse>(() =>
+      apiClient.post(`${BASE}/types/categories/${categoryId}/drafts`, { jsonData: request })
+    );
   }
 
   /**
+   * Updates an existing draft's section configuration.
    *
-   * @param draftId
-   * @param categoryId
-   * @param request
+   * PATCH /api/v1/locations/types/drafts/:draftId
+   *
+   * @param categoryId - Currently unused by the endpoint but kept for caller context
    */
   async updateConfigurationDraft(draftId: string, categoryId?: string, request?: PublishDraftRequest): Promise<DataConfigurationDraftResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const dataRequest = {
-          jsonData: request,
-        };
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/drafts/${draftId}`, apiVersion);
-
-        const data = await handleApiCall<DataConfigurationDraftResponse>(() =>
-          axios.patch(apiURL, dataRequest, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<DataConfigurationDraftResponse>(() =>
+      apiClient.patch(`${BASE}/types/drafts/${draftId}`, { jsonData: request })
+    );
   }
 
-  /**
-   *
-   * @param draftId
-   * @param categoryId
-   * @param request
-   */
+  /** Promotes a draft to the active published configuration. Draft ID is sent in the body, not the URL. */
   async publishConfigurationDraft(draftId: string): Promise<ConfigurationPublishResponseDTO> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const request = {
-          draftId: draftId,
-        };
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/drafts/publish`, apiVersion);
-
-        const data = await handleApiCall<ConfigurationPublishResponseDTO>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<ConfigurationPublishResponseDTO>(() =>
+      apiClient.post(`${BASE}/types/drafts/publish`, { draftId })
+    );
   }
 
-  /**
-   * Update a location category
-   * PUT /api/v1/locations/types/categories/{categoryId}
-   * @param {string} categoryId
-   * @param {UpdateCategoryRequest} request
-   * @returns {Promise<void>}
-   */
   async updateLocationCategory(categoryId: string, request: UpdateCategoryRequest): Promise<LocationCategoryCreationResponseDTO> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}`, apiVersion);
-
-        let response = await handleApiCall<LocationCategoryCreationResponseDTO>(() =>
-          axios.put(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(response);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<LocationCategoryCreationResponseDTO>(() =>
+      apiClient.put(`${BASE}/types/categories/${categoryId}`, request)
+    );
   }
 
-  /**
-   * Delete a location category
-   * DELETE /api/v1/locations/types/categories/{categoryId}
-   * @param {string} categoryId
-   * @returns {Promise<void>}
-   */
   async deleteLocationCategory(categoryId: string): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}`, apiVersion);
-
-        await handleApiCall<void>(() =>
-          axios.delete(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve();
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    await handleApiCall<void>(() =>
+      apiClient.delete(`${BASE}/types/categories/${categoryId}`)
+    );
   }
 
   /**
+   * Fetches the category's configuration — either the live published version
+   * or the current draft, depending on the `isPublished` flag.
    *
-   * @param id - The ID of the location to update`
-   * @param request
-   * @returns
-   */
-  // async UpdateLocationDetails(id: string, request: UpdateLocationRequestDTO): Promise<void> {
-  //   return new Promise(async (resolve, reject) => {
-  //     try {
-  //       const environmentPassing = env.api().baseUrl;
-  //       const environmentTimeout = env.config().timeout;
-  //       const apiVersion = env.config().apiVersion;
-  //
-  //       ///api/v1/locations/{id}
-  //       let apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${id}`, apiVersion);
-  //
-  //       let data = await handleApiCall<any>(() =>
-  //         axios.put(apiURL, request, {
-  //           timeout: parseInt(environmentTimeout),
-  //           headers: getHeaders(),
-  //         })
-  //       );
-  //
-  //       resolve(data);
-  //     }
-
-  //     catch (error) {
-  //       reject(handleApiError(error));
-  //     }
-  //   });
-  // }
-  /**
-   *
-   * @param categoryId
-   * @constructor
+   * GET /api/v1/locations/types/categories/:categoryId/configuration[/published]
    */
   async FetchCategoryConfigurationData(categoryId: string, isPublished?: boolean): Promise<CategoryConfigurationDTO> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-        let apiURL: string;
-        if (isPublished) {
-          apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}/configuration/published`, apiVersion);
-        } else {
-          apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}/configuration`, apiVersion);
-        }
-
-        let data = await handleApiCall<CategoryConfigurationDTO>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    const suffix = isPublished ? '/published' : '';
+    return handleApiCall<CategoryConfigurationDTO>(() =>
+      apiClient.get(`${BASE}/types/categories/${categoryId}/configuration${suffix}`)
+    );
   }
 
-  /**
-   * Add a new dropdown option to a field
-   * POST /api/v1/locations/types/fields/{fieldId}/dropdown-options
-   * @param {string} fieldId
-   * @param {string} value
-   * @param {number} sortOrder
-   * @returns {Promise<DropdownSelection>}
-   */
+  // ── Dropdown Field Options ────────────────────────────────
+
   async addDropdownOption(fieldId: string, value: string, sortOrder: number): Promise<DropdownSelection> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/fields/${fieldId}/dropdown-options`, apiVersion);
-
-        const request = {
-          value,
-          sortOrder,
-        };
-
-        const data = await handleApiCall<DropdownSelection>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<DropdownSelection>(() =>
+      apiClient.post(`${BASE}/types/fields/${fieldId}/dropdown-options`, { value, sortOrder })
+    );
   }
 
-  /**
-   * Update a dropdown option
-   * PUT /api/v1/locations/types/fields/{fieldId}/dropdown-options/{optionId}
-   * @param {string} fieldId
-   * @param {string} optionId
-   * @param {string} value
-   * @returns {Promise<DropdownSelection>}
-   */
   async updateDropdownOption(fieldId: string, optionId: string, value: string): Promise<DropdownSelection> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/fields/${fieldId}/dropdown-options/${optionId}`, apiVersion);
-
-        const request = {
-          value,
-        };
-
-        const data = await handleApiCall<DropdownSelection>(() =>
-          axios.put(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<DropdownSelection>(() =>
+      apiClient.put(`${BASE}/types/fields/${fieldId}/dropdown-options/${optionId}`, { value })
+    );
   }
 
-  /**
-   * Delete a dropdown option
-   * DELETE /api/v1/locations/types/fields/{fieldId}/dropdown-options/{optionId}
-   * @param {string} fieldId
-   * @param {string} optionId
-   * @returns {Promise<void>}
-   */
   async deleteDropdownOption(fieldId: string, optionId: string): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/fields/${fieldId}/dropdown-options/${optionId}`, apiVersion);
-
-        await handleApiCall<void>(() =>
-          axios.delete(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve();
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    await handleApiCall<void>(() =>
+      apiClient.delete(`${BASE}/types/fields/${fieldId}/dropdown-options/${optionId}`)
+    );
   }
 
-  /**
-   * Reorder dropdown options
-   * PUT /api/v1/locations/types/fields/{fieldId}/dropdown-options/reorder
-   * @param {string} fieldId
-   * @param {Array<{id: string, sortOrder: number}>} options
-   * @returns {Promise<DropdownSelection[]>}
-   */
   async reorderDropdownOptions(fieldId: string, options: Array<{ id: string; sortOrder: number }>): Promise<DropdownSelection[]> {
-    return new Promise(async (resolve, reject) => {
-      try {
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/fields/${fieldId}/dropdown-options/reorder`, apiVersion);
-
-        const request = {
-          options,
-        };
-
-        const data = await handleApiCall<DropdownSelection[]>(() =>
-          axios.put(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<DropdownSelection[]>(() =>
+      apiClient.put(`${BASE}/types/fields/${fieldId}/dropdown-options/reorder`, { options })
+    );
   }
 }
 

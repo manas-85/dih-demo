@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import React, { useState, useMemo } from 'react';
 import type { FC } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -121,7 +122,7 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
       const row: TableRowData = {
         id: instance.id || instanceIndex,
         instanceNumber: instance.instanceNumber,
-        instanceName: instance.instanceName,
+        instanceName: instance.instanceName || '',
       };
       instance.fields.forEach((field, fieldIndex) => {
         row[`field_${fieldIndex}`] = field.value;
@@ -191,15 +192,16 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
           <Grid container columnSpacing={4} rowSpacing={0}>
             {/* Location Image */}
             <Grid xs={12} md={2} item>
-              <Stack width="100%" height="100%" maxHeight="224px" justifyContent="center" borderRadius="20px" overflow="hidden">
+              <Stack width="100%" height="100%" maxHeight="224px" justifyContent="center" borderRadius="20px" overflow="hidden" position="relative">
                 {loading ? (
                   <Skeleton animation="wave" variant="rounded" sx={{ minWidth: 100, minHeight: 200 }} />
                 ) : (
-                  <img
+                  <Image
                     src={locationSummary?.primaryImage?.downloadUrl || '/assets/locationMedia/location-placeholder.png'}
                     alt={locationSummary?.locationCode || 'Location'}
-                    loading="lazy"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 200px"
+                    style={{ objectFit: 'cover' }}
                   />
                 )}
               </Stack>

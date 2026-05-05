@@ -991,7 +991,7 @@ const Page = () => {
         partNumber: partNumber.trim(),
         specifications: specifications.trim() || null,
         quantity: Number(quantity),
-        unitOfMeasure: unitOfMeasure,
+        unitOfMeasure: unitOfMeasure as number,
         unitPrice: Number(unitPrice),
         locationId: locationId || null,
       };
@@ -1023,7 +1023,7 @@ const Page = () => {
         partNumber: partNumber.trim(),
         specifications: specifications.trim() || null,
         quantity: Number(quantity),
-        unitOfMeasure: unitOfMeasure,
+        unitOfMeasure: unitOfMeasure as number,
         unitPrice: Number(unitPrice),
         locationId: locationId || null,
       };

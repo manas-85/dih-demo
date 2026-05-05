@@ -194,7 +194,11 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
                             className='no-label-autocomplete-field'
                             fullWidth
                             disabled={true} // Disable editing ticket type in edit mode
-                            onChange={(_, newValue) => handleTicketTypeChange(newValue)}
+                            onChange={(_, newValue) => {
+                              if (newValue) {
+                                handleTicketTypeChange(newValue);
+                              }
+                            }}
                             options={formState.ticketTypesApi}
                             loading={formState.ticketTypesLoading}
                             value={formState.selectedTicketType.length > 0 && formState.selectedTicketType[0] !== '' ? formState.selectedTicketType[0] : null}

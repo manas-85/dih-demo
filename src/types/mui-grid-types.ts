@@ -23,7 +23,7 @@ export type FilterItem = Item;
 
 export interface SortModel {
   field: string;
-  sort?: 'asc' | 'desc';
+  sort?: 'asc' | 'desc' | null;
 }
 
 

@@ -503,24 +503,23 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       const response = await augmentAiApi.listDashboards();
 
       // Handle response - it should be an array directly
-      let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string | null }> = [];
+      let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }> = [];
 
       if (Array.isArray(response)) {
-        dashboardArray = response;
+        dashboardArray = response.map((dashboard) => ({
+          ...dashboard,
+          category: (dashboard.category && dashboard.category.trim() !== '') ? dashboard.category : 'General',
+        }));
       } else if (response && typeof response === 'object') {
         // If response is wrapped in an object, try to extract the array
-        dashboardArray = (response as any).dashboards || (response as any).data || [];
+        const rawDashboards = (response as any).dashboards || (response as any).data || [];
+        dashboardArray = rawDashboards.map((dashboard: any) => ({
+          ...dashboard,
+          category: (dashboard.category && dashboard.category.trim() !== '') ? dashboard.category : 'General',
+        }));
       }
 
-      // Assign categories to dashboards - only use API category, default to "General" if not provided or null
-      dashboardArray = dashboardArray.map((dashboard) => {
-        // Use category from API if available and not null/empty, otherwise default to "General"
-        const apiCategory = dashboard.category;
-        return {
-          ...dashboard,
-          category: (apiCategory && apiCategory.trim() !== '') ? apiCategory : 'General', // Only use API category if valid, default to "General"
-        };
-      });
+      // Ensure categories are normalized for all downstream usages.
 
       setDashboards(dashboardArray);
       dashboardsRef.current = dashboardArray;

@@ -245,7 +245,7 @@ export const CustomToolbarDrawer: React.FC<CustomToolbarProps> = ({
                     className: 'toolbar-filter-button',
                     // sx: { fontSize: '14px' },
                     onClick: () => {
-                      setFilterActive(true);
+                      setFilterActive?.(true);
                     },
                   },
                 }}
@@ -488,7 +488,7 @@ export const CustomToolbarDrawer: React.FC<CustomToolbarProps> = ({
                     className: 'toolbar-column-button',
                     startIcon: <FontAwesomeIcon icon={faTableColumns} />,
                     onClick: () => {
-                      setFilterActive(false);
+                      setFilterActive?.(false);
                     },
                     // onClick: onColumnsButtonClick,
                     sx: {

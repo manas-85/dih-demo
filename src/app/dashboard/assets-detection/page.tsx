@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { Box, Stack, Typography, Card, CardContent, Grid, Paper, Button, Alert, CircularProgress, Chip } from '@mui/material';
 import { useEffect, useState, useRef } from 'react';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -182,7 +183,7 @@ const Page = () => {
                 <Typography variant='h6' gutterBottom>
                   Uploaded Image
                 </Typography>
-                <img src={imagePreview} alt='Asset' style={{ width: '100%', maxHeight: '400px', objectFit: 'contain', borderRadius: '8px' }} />
+                <Image src={imagePreview} alt='Asset' width={600} height={400} unoptimized style={{ width: '100%', maxHeight: '400px', objectFit: 'contain', borderRadius: '8px' }} />
               </Paper>
             </Grid>
 

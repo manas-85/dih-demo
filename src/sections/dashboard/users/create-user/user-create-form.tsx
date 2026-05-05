@@ -219,13 +219,14 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
   const isDuplicateEmail = normalizedEmail.length > 0 && existingEmailSet.has(normalizedEmail);
 
   // Check if form is valid for submit button
-  const isFormValid =
+  const isFormValid = Boolean(
     formik.values.email &&
-    formik.values.firstName &&
-    !formik.errors.email &&
-    !formik.errors.firstName &&
-    !isDuplicateEmail &&
-    formik.isValid;
+      formik.values.firstName &&
+      !formik.errors.email &&
+      !formik.errors.firstName &&
+      !isDuplicateEmail &&
+      formik.isValid
+  );
 
   // ── Render ───────────────────────────────────────────────────────────────
   return (

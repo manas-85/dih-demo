@@ -10,7 +10,7 @@ export function useDashboardFilters(
   selectedDashboard: { dashboard_id: string; dashboard_name: string } | null,
   setDashboardState: React.Dispatch<React.SetStateAction<Record<string, unknown> | null>>,
   setDashboardUpdatedAt: (v: string | null) => void,
-  showSnackbar: (type: string, message: string) => void,
+  showSnackbar: (type: 'success' | 'info' | 'warning' | 'error', message: string, top?: string | null) => void,
 ) {
   // ---- State ----
   const [dashboardFilterDefs, setDashboardFilterDefs] = useState<Array<{ filter_id: string; label: string; options?: string[] }>>([]);

@@ -1,7 +1,5 @@
-import { createAPIString, createMultiOptionAPIStringNoMethodName, getHeaders } from '@/lib/utils/api-url-create';
-import { handleApiCall, handleApiError } from '@/lib/utils/axios-error-handler';
-import { env } from '@/lib/utils/environment';
-import axios from 'axios';
+import { handleApiCall } from '@/lib/utils/axios-error-handler';
+import { apiClient } from '@/lib/api/client';
 import {
   DataGridId,
   GetDataGridStateResponse,
@@ -12,174 +10,73 @@ import {
   SavedDataGridState,
 } from '@/types/dataGridState';
 
+const BASE = '/api/v1/data-grid-state';
+
 class DataGridStateApi {
-  /**
-   * Persist the state of a specific grid for a specific user.
-   * userId is inferred from auth context by the API.
-   *
-   * POST /api/v{version}/data-grid-state/save
-   * Body: { gridId, typeId, subTypeId, stateJson }
-   */
   async saveGridState(payload: DataGridStatePayload): Promise<SaveDataGridStateResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        if (!payload || !payload.gridId) {
-          reject(new Error('gridId is required to save grid state'));
-          return;
-        }
+    const { gridId, typeId, subTypeId, ...stateData } = payload;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+    const requestBody: SaveDataGridStateRequest = {
+      gridId,
+      typeId: typeId ?? null,
+      subTypeId: subTypeId ?? null,
+      stateJson: JSON.stringify(stateData),
+    };
 
-        if (!environmentPassing) {
-          reject(new Error('API base URL is not configured'));
-          return;
-        }
+    const response = await handleApiCall<SavedDataGridState>(() =>
+      apiClient.post(`${BASE}/save`, requestBody)
+    );
 
-        // Extract metadata fields (userId is no longer sent - API infers from auth context)
-        const { gridId, typeId, subTypeId, ...stateData } = payload;
+    if (!response) throw new Error('Empty response received from server');
 
-        // Serialize the grid state to JSON string
-        const stateJson = JSON.stringify(stateData);
+    let parsedState: DataGridStatePayload | null = null;
+    try {
+      parsedState = JSON.parse(response.stateJson) as DataGridStatePayload;
+      parsedState = {
+        ...parsedState,
+        gridId: response.gridId,
+        typeId: response.typeId,
+        subTypeId: response.subTypeId,
+      };
+    } catch (parseError) {
+      console.error('Failed to parse stateJson from response', parseError);
+    }
 
-        // Build request body matching API structure
-        const requestBody: SaveDataGridStateRequest = {
-          gridId,
-          typeId: typeId ?? null,
-          subTypeId: subTypeId ?? null,
-          stateJson,
-        };
-
-        const apiURL = createAPIString(environmentPassing, 'data-grid-state', 'save', true, apiVersion);
-
-        const response = await handleApiCall<SavedDataGridState>(() =>
-          axios.post(apiURL, requestBody, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        if (!response) {
-          reject(new Error('Empty response received from server'));
-          return;
-        }
-
-        // Parse stateJson and return in expected format
-        let parsedState: DataGridStatePayload | null = null;
-        try {
-          parsedState = JSON.parse(response.stateJson) as DataGridStatePayload;
-          // Merge with metadata from response
-          parsedState = {
-            ...parsedState,
-            gridId: response.gridId,
-            typeId: response.typeId,
-            subTypeId: response.subTypeId,
-          };
-        } catch (parseError) {
-          console.error('Failed to parse stateJson from response', parseError);
-        }
-
-        resolve({
-          success: true,
-          state: parsedState as any,
-        });
-      } catch (error) {
-        console.error('❌ Error saving grid state:', error);
-        reject(handleApiError(error));
-      }
-    });
+    return { success: true, state: parsedState as any };
   }
 
-  /**
-   * Load the last persisted state for a grid and optional type/subType context.
-   * userId is inferred from auth context by the API.
-   *
-   * GET /api/v{version}/data-grid-state?gridId=...&typeId=...&subTypeId=...
-   * Returns the saved state directly, with stateJson parsed into the state object.
-   */
   async getGridState(params: GetGridStateParams): Promise<GetDataGridStateResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const { gridId, typeId, subTypeId } = params;
+    const { gridId, typeId, subTypeId } = params;
 
-        if (!gridId) {
-          reject(new Error('gridId is required to load grid state'));
-          return;
-        }
+    const queryParams: Record<string, string> = { gridId };
+    if (typeId) queryParams.typeId = typeId;
+    if (subTypeId) queryParams.subTypeId = subTypeId;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+    const response = await handleApiCall<SavedDataGridState>(() =>
+      apiClient.get(BASE, { params: queryParams })
+    );
 
-        if (!environmentPassing) {
-          reject(new Error('API base URL is not configured'));
-          return;
-        }
+    if (!response) return {} as GetDataGridStateResponse;
 
-        const parameters: { Key: string; Value: string | number | boolean | null }[] = [
-          { Key: 'gridId', Value: gridId },
-        ];
-
-        if (typeId) {
-          parameters.push({ Key: 'typeId', Value: typeId });
-        }
-
-        if (subTypeId) {
-          parameters.push({ Key: 'subTypeId', Value: subTypeId });
-        }
-
-        const apiURL = createMultiOptionAPIStringNoMethodName(
-          environmentPassing,
-          'data-grid-state',
-          apiVersion,
-          'GET',
-          parameters
-        );
-
-        const response = await handleApiCall<SavedDataGridState>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        if (!response) {
-          // Return null state if no response (no saved state exists)
-          resolve({} as GetDataGridStateResponse);
-          return;
-        }
-
-        // Parse stateJson and merge with metadata
-        let parsedState: DataGridStatePayload | null = null;
-        try {
-          if (response.stateJson) {
-            parsedState = JSON.parse(response.stateJson) as DataGridStatePayload;
-            // Merge with metadata from response
-            parsedState = {
-              ...parsedState,
-              gridId: response.gridId,
-              typeId: response.typeId,
-              subTypeId: response.subTypeId,
-            };
-          }
-        } catch (parseError) {
-          console.error('Failed to parse stateJson from response', parseError);
-          // Return null if parsing fails
-          resolve({} as GetDataGridStateResponse);
-          return;
-        }
-
-        resolve(parsedState as any);
-      } catch (error) {
-        console.error('❌ Error loading grid state:', error);
-        reject(handleApiError(error));
+    let parsedState: DataGridStatePayload | null = null;
+    try {
+      if (response.stateJson) {
+        parsedState = JSON.parse(response.stateJson) as DataGridStatePayload;
+        parsedState = {
+          ...parsedState,
+          gridId: response.gridId,
+          typeId: response.typeId,
+          subTypeId: response.subTypeId,
+        };
       }
-    });
+    } catch (parseError) {
+      console.error('Failed to parse stateJson from response', parseError);
+      return {} as GetDataGridStateResponse;
+    }
+
+    return parsedState as any;
   }
 }
 
 export const dataGridStateApi = new DataGridStateApi();
 export { DataGridId };
-
-

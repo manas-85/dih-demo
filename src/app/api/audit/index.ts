@@ -1,41 +1,21 @@
-import { createAPIString, getHeaders } from '@/lib/utils/api-url-create';
-import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
-import { env } from '@/lib/utils/environment';
-import axios from 'axios';
+import { handleApiCall } from '@/lib/utils/axios-error-handler';
+import { apiClient } from '@/lib/api/client';
 import { AuditHistoryParams, AuditHistoryResponse } from '@/types/audit-logs';
 
+const BASE = '/api/v1/audit';
+
 class AuditApi {
-  async GetAuditHistory(params: AuditHistoryParams = {}) {
-    return new Promise<AuditHistoryResponse>(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+  async GetAuditHistory(params: AuditHistoryParams = {}): Promise<AuditHistoryResponse> {
+    const queryParams: Record<string, string> = {};
+    if (params.tabId) queryParams.tabId = params.tabId.toString();
+    if (params.pageNumber) queryParams.pageNumber = params.pageNumber.toString();
+    if (params.pageSize) queryParams.pageSize = params.pageSize.toString();
+    if (params.startDate) queryParams.startDate = params.startDate;
+    if (params.endDate) queryParams.endDate = params.endDate;
 
-        // Build query parameters
-        const queryParams = new URLSearchParams();
-        if (params.tabId) queryParams.append('tabId', params.tabId.toString());
-        if (params.pageNumber) queryParams.append('pageNumber', params.pageNumber.toString());
-        if (params.pageSize) queryParams.append('pageSize', params.pageSize.toString());
-        if (params.startDate) queryParams.append('startDate', params.startDate);
-        if (params.endDate) queryParams.append('endDate', params.endDate);
-
-        const queryString = queryParams.toString();
-        const apiURL = createAPIString(environmentPassing, 'audit', 'history', true, apiVersion) + (queryString ? `?${queryString}` : '');
-
-        const data = await handleApiCall<AuditHistoryResponse>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        console.error('[Audit Api - GetAuditHistory]: ', error);
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<AuditHistoryResponse>(() =>
+      apiClient.get(`${BASE}/history`, { params: queryParams })
+    );
   }
 }
 

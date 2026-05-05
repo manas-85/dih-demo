@@ -164,7 +164,7 @@ const ForcedPasswordResetPage = () => {
         newPassword,
         confirmPassword,
         accessToken: token,
-        tenantId: user.tenantId,
+        tenantId: user.tenantId ?? '',
       };
 
       const result = await authApi.verifyPassword(request);

@@ -136,7 +136,7 @@ export function stringAvatar(name: string) {
  * @param text - Primary empty-state heading
  * @param description - Optional secondary text shown below the heading
  */
-export function CustomNoRowsOverlay({ text = 'No records found', description = null }: { text?: string; description?: string | null }) {
+export function CustomNoRowsOverlay({ text = 'No records found', description = null, ...rest }: { text?: string; description?: string | null; [key: string]: any }) {
   return (
     <StyledGridOverlay>
       <svg width='120' height='100' viewBox='0 0 184 152' aria-hidden focusable='false'>
