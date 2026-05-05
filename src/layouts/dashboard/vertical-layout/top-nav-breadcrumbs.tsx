@@ -337,7 +337,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
                 </Tooltip>
               )}
               {!(uiMode?.toLowerCase() === 'ai') && (
-                <Tooltip title='Configure ticket types with Orchestrator'>
+                <Tooltip title='Orchestrator'>
                   <IconButton
                     onClick={() => router.push('/dashboard/ticket-types/ai-wizard')}
                     sx={topBarIconButtonSx}
