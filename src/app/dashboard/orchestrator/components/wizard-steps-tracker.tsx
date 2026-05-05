@@ -30,6 +30,8 @@ import {
 } from '../utils/workflow-stages';
 import type { ExecutionMode } from '../types/orchestrator';
 
+/** Module: WizardStepsTracker — vertical step-progress panel driven by orchestrator SSE todo_update events. */
+
 // ---------------------------------------------------------------------------
 // Vertical stepper with sub-step accordion.
 //
@@ -42,6 +44,9 @@ import type { ExecutionMode } from '../types/orchestrator';
 //     when the backend hasn't emitted any todos yet (pre-first-tool-call).
 // ---------------------------------------------------------------------------
 
+// ── Helpers ────────────────────────────────────────────────────────
+
+/** Maps each wizard step index to its corresponding FontAwesome icon. */
 const STEP_ICONS: IconProp[] = [
   faRocket as IconProp,
   faPenField as IconProp,
@@ -52,6 +57,9 @@ const STEP_ICONS: IconProp[] = [
   faLink as IconProp,
 ];
 
+// ── Props ──────────────────────────────────────────────────────────
+
+/** Tracks the current sub-step position, skip set, and accordion state within a parent step. */
 export interface SubStepState {
   parentIndex: number;
   current: number;
@@ -59,25 +67,57 @@ export interface SubStepState {
   expanded: boolean;
 }
 
+/** Configuration for the wizard step tracker display. */
 interface WizardStepsTrackerProps {
+  /** MUI theme instance used for palette colours and spacing. */
   theme: Theme;
+  /** Ordered list of wizard steps (labels, sub-steps) that define the stepper skeleton. */
   steps: WizardStep[];
+  /** Zero-based index of the currently active step (click-driven fallback). */
   currentStep: number;
+  /**
+   * Indices of steps the user chose to skip.
+   * NOTE: the default `new Set()` creates a fresh reference on every render;
+   * callers should memoize if referential stability matters for downstream effects.
+   */
   skippedSteps?: Set<number>;
+  /** Active sub-step accordion state — null when no sub-steps are expanded. */
   subStepState?: SubStepState | null;
+  /** SSE-sourced plan history items; when non-empty these override click-driven status. */
   planHistory?: PlanHistoryItem[];
+  /** Current execution mode — drives accent colour (copilot = info, autopilot = primary). */
   executionMode?: ExecutionMode;
+  /**
+   * When true every step/sub-step is rendered regardless of activity status.
+   * When false (default) only active, done, or populated steps are visible —
+   * this gates between a minimal "progress so far" view and the full stepper.
+   */
   showAllStages?: boolean;
 }
 
+// ── Component ──────────────────────────────────────────────────────
+
+/**
+ * Renders a vertical step-progress tracker for the orchestrator wizard.
+ * Steps, sub-steps, and stage items reflect real-time plan execution status
+ * derived from SSE todo_update events.
+ *
+ * When `planHistory` is provided and non-empty it is the authoritative source
+ * for every step's status. Otherwise the component falls back to the
+ * click-driven `currentStep` / `subStepState` / `skippedSteps` props.
+ */
 const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
   theme,
   steps,
   currentStep,
+  // Default `new Set()` creates a fresh reference each render — acceptable here
+  // because it is only read, never used as a dependency that requires stability.
   skippedSteps = new Set(),
   subStepState,
   planHistory,
   executionMode,
+  // When false only steps with activity are rendered (minimal mode);
+  // when true every step is always visible (full stepper mode).
   showAllStages = false,
 }) => {
   const accent = (executionMode === 'copilot'
@@ -90,11 +130,13 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
   const [expandedSteps, setExpandedSteps] = useState<Set<number>>(new Set());
 
   // ---- SSE-driven status rollups (memoised) -----------------------------
+  /** Per-step status array derived from SSE plan history. Empty when in click-driven mode. */
   const stageStatuses: StageStatus[] = useMemo(
     () => (usePlan ? deriveStageStatuses(planHistory!) : []),
     [usePlan, planHistory],
   );
 
+  /** Auto-expand the accordion for the step that owns the current sub-step. */
   useEffect(() => {
     if (subStepState?.parentIndex != null) {
       setExpandedSteps((prev) => {
@@ -104,6 +146,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
     }
   }, [subStepState?.parentIndex]);
 
+  /** Auto-expand parent steps whose children become active/done via SSE updates. */
   useEffect(() => {
     if (!usePlan) return;
     setExpandedSteps((prev) => {
@@ -122,6 +165,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
     });
   }, [usePlan, planHistory]);
 
+  /** Toggle a step's sub-step accordion open/closed. */
   const toggleExpand = useCallback((stepIndex: number) => {
     setExpandedSteps((prev) => {
       const next = new Set(prev);
@@ -131,6 +175,11 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
     });
   }, []);
 
+  // Determine which step indices are visible in the stepper.
+  // When `showAllStages` is true every step is shown (full stepper mode).
+  // Otherwise only steps whose derived status is active/done *or* that have
+  // at least one stage item are included — this keeps the tracker compact,
+  // revealing steps progressively as the plan executes.
   const visibleIndices = showAllStages
     ? steps.map((_, i) => i)
     : steps
@@ -143,6 +192,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
           return status === 'active' || status === 'done' || items.length > 0;
         });
 
+  /** Plan items that belong to the catch-all "History" stage (no matching workflow stage). */
   const historyItems = useMemo(
     () => (usePlan ? getHistoryItems(planHistory!) : []),
     [usePlan, planHistory],
@@ -150,6 +200,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
 
   if (visibleIndices.length === 0 && historyItems.length === 0) return null;
 
+  // ── Render ──
   return (
     <Box>
       {visibleIndices.map((i, visibleIdx) => {
@@ -408,8 +459,11 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
               </Box>
             )}
 
+            {/* IIFE: computes the visible sub-step list and renders the sub-step accordion tree conditionally. */}
             {isExpanded && (() => {
               const allSubs = st.subSteps!;
+              // Same showAllStages gate as the parent: show all sub-steps or
+              // only those with active/done status or populated stage items.
               const visibleSubIndices = showAllStages
                 ? allSubs.map((_, si) => si)
                 : allSubs
@@ -671,7 +725,8 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
         );
       })}
 
-      {/* History — catch-all for items not matching any workflow stage */}
+      {/* History — catch-all for items not matching any workflow stage.
+          IIFE: derives the history stage status and renders the "History" heading plus its child items. */}
       {historyItems.length > 0 && (() => {
         const historyStatus = getHistoryStageStatus(planHistory!);
         const isDone = historyStatus === 'done';
@@ -771,4 +826,5 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
   );
 };
 
+/** Memoised export — re-renders only when props change by shallow comparison. */
 export default React.memo(WizardStepsTracker);

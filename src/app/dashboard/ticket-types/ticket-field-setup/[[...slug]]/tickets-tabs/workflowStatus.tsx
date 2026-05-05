@@ -46,10 +46,17 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { ticketStatusesApi } from '@/app/api/ticket-types/statuses';
 import { TicketStatus, StatusCategoryWithStatuses, BulkUpdateStatusesRequest, StatusChange } from '@/types/ticket-types';
 
+/**
+ * Module: WorkflowStatus — ticket lifecycle status configuration
+ * (CRUD, drag-and-drop reordering, inline editing with color pickers, duration tracking).
+ */
+
+/** Props for the WorkflowStatus component. */
 interface WorkflowStatusProps {
   ticketTypeId: string;
 }
 
+/** Formik form shape — status categories and duration tracking selection. */
 interface WorkflowStatusFormValues {
   statusCategories: StatusCategoryWithStatuses[];
   durationTracking: {
@@ -57,7 +64,12 @@ interface WorkflowStatusFormValues {
   };
 }
 
+/**
+ * Manages ticket status categories and their statuses.
+ * Supports add, edit, delete, reorder (drag-and-drop), and duration tracking configuration.
+ */
 export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
+  // ── State & Refs ──────────────────────────────────────────────────
   const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
   const [addingStatusCategory, setAddingStatusCategory] = useState<string | null>(null);
   const [newStatusName, setNewStatusName] = useState('');
@@ -119,7 +131,9 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     loadData();
   }, [ticketTypeId]);
 
-  // Fetch statuses by type - categories are already included in the response
+  // ── Data Fetching ──────────────────────────────────────────────────
+
+  /** Fetch status categories from the API and transform to include color defaults. */
   const fetchStatusData = async () => {
     try {
       setLoading(true);
@@ -147,6 +161,8 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     }
   };
 
+  // ── Add Status Handlers ──────────────────────────────────────────────────
+
   const handleAddStatus = (categoryId: string) => {
     setAddingStatusCategory(categoryId);
     setNewStatusName('');
@@ -161,6 +177,9 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     setAddStatusError('');
   };
 
+  // ── Validation ──────────────────────────────────────────────────
+
+  /** Validate uniqueness and length (max 50 chars) across all non-deleted statuses. */
   const validateStatusName = (name: string, values: WorkflowStatusFormValues, excludeStatusId?: string): string => {
     const trimmedName = name.trim();
 
@@ -186,6 +205,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     return '';
   };
 
+  /** Commit the new-status form — validates then appends to the category. */
   const handleSaveStatus = (setFieldValue: any, values: WorkflowStatusFormValues) => {
     if (!newStatusName.trim() || !addingStatusCategory) return;
 
@@ -199,6 +219,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
 
     setAddStatusError('');
 
+    // Empty ID signals a "create" action during the bulk update API call.
     const newStatus: TicketStatus = {
       id: ``,
       statusName: trimmedName,
@@ -219,6 +240,8 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     handleCancelAddStatus();
   };
 
+  // ── Context Menu ──────────────────────────────────────────────────
+
   const handleContextMenu = (event: React.MouseEvent, statusId: string, categoryId: string) => {
     event.preventDefault();
     setContextMenu({
@@ -232,6 +255,8 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
   const handleCloseContextMenu = () => {
     setContextMenu(null);
   };
+
+  // ── Edit Status ──────────────────────────────────────────────────
 
   const handleEditStatus = (statusId: string, categoryId: string, values: WorkflowStatusFormValues) => {
     const category = values.statusCategories.find(cat => cat.categoryId === categoryId);
@@ -250,7 +275,10 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     handleCloseContextMenu();
   };
 
+  // ── Delete Status ──────────────────────────────────────────────────
+
   const handleDeleteStatus = (statusId: string, categoryId: string, setFieldValue: any, values: WorkflowStatusFormValues) => {
+    // Soft-delete: mark as isDeleted so unsaved deletions can be reverted if the user cancels.
     const updatedCategories = values.statusCategories.map(category =>
       category.categoryId === categoryId
         ? {
@@ -264,6 +292,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     handleCloseContextMenu();
   };
 
+  /** Commit an inline edit — validates then updates the status in place. */
   const handleSaveEdit = (setFieldValue: any, values: WorkflowStatusFormValues) => {
     if (!editingStatus || !editingStatus.name.trim()) return;
 
@@ -303,6 +332,8 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     setEditStatusError('');
   };
 
+  // ── Drag & Drop ──────────────────────────────────────────────────
+
   const handleDragStart = (e: React.DragEvent, statusId: string, categoryId: string) => {
     setDraggedStatus({ statusId, categoryId });
     e.dataTransfer.effectAllowed = 'move';
@@ -319,6 +350,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     setDragOverStatus(null);
   };
 
+  /** Reorder statuses within a category via drag-and-drop; updates sortOrder. */
   const handleDrop = (e: React.DragEvent, targetStatusId: string, categoryId: string, setFieldValue: any, values: WorkflowStatusFormValues) => {
     e.preventDefault();
 
@@ -347,7 +379,8 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
             sortOrder: index,
           }));
 
-          // Merge back with deleted statuses
+          // Merge back with deleted statuses — they are appended after active ones
+          // so they stay out of the visible sort order but are preserved for the bulk update.
           const deletedStatuses = statuses.filter(s => s.isDeleted);
           return { ...category, statuses: [...updatedActiveStatuses, ...deletedStatuses] };
         }
@@ -366,6 +399,8 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     setDragOverStatus(null);
     setDraggedStatus(null);
   };
+
+  // ── Duration Tracking ──────────────────────────────────────────────────
 
   const handleDurationTrackingOpen = () => {
     setDurationTrackingOpen(true);
@@ -397,7 +432,9 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     setFieldValue('durationTracking.selectedStatuses', updatedStatuses);
   };
 
-  // Get all available statuses from all categories (excluding deleted ones)
+  // ── Derived Data ──────────────────────────────────────────────────
+
+  /** Flatten all non-deleted statuses across categories (used by duration tracking). */
   const getAllAvailableStatuses = (values: WorkflowStatusFormValues) => {
     return values.statusCategories.flatMap(
       category =>
@@ -410,7 +447,8 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     );
   };
 
-  // Show loading state
+  // ── Render ──────────────────────────────────────────────────
+
   if (loading) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '200px', gap: 2 }}>
@@ -600,6 +638,8 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                               </Stack>
 
                               <Stack spacing={1}>
+                                {/* Filter out soft-deleted statuses — they remain in form state
+                                    so deletions can be reverted until the user saves. */}
                                 {category.statuses
                                   ?.filter(status => !status.isDeleted)
                                   .map(status => (

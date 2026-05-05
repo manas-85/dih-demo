@@ -22,6 +22,9 @@ import ChatToolbar from './chat-toolbar';
 import RecentConversationsPanel from './recent-conversations-panel';
 import OrchestratorContextPanel from './orchestrator-context-panel';
 
+/** Module: OrchestratorChat — main chat interface for the orchestrator, supporting SSE streaming, conversation history, plan confirmation, and an extensible context panel. */
+
+/** Map a backend chat history message to the UI ChatMessage shape. */
 // Map backend history message → UI ChatMessage.
 function historyToChatMessage(m: ChatHistoryMessage): ChatMessage {
   const role: ChatMessage['role'] = m.role === 'user' ? 'user' : 'assistant';
@@ -45,6 +48,7 @@ interface InitialActionsBarProps {
   onAction: (action: InitialAction) => void;
 }
 
+/** Renders action buttons below the initial assistant greeting message. Memoized to avoid re-renders from parent state changes. */
 const InitialActionsBar = React.memo<InitialActionsBarProps>(
   ({ actions, disabled, executionMode, theme, onAction }) => {
     const accentPalette =
@@ -104,6 +108,7 @@ export interface InitialAction {
   value: string;
 }
 
+/** Imperative handle exposing `sendMessage` so parent components can programmatically trigger chat messages. */
 export interface OrchestratorChatHandle {
   sendMessage: (text: string) => void;
 }
@@ -396,10 +401,15 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     if (!conversationId) return;
     if (lastRefetchedIdRef.current === conversationId && historyQuery.dataUpdatedAt > 0) return;
     lastRefetchedIdRef.current = conversationId;
-    // Small delay gives backend time to persist
+    // 800ms debounce: the backend needs time to commit the conversation to the
+    // database after the SSE stream closes. Refetching immediately would return
+    // stale data, so we wait briefly before invalidating the history cache.
     const t = setTimeout(() => invalidateHistory(), 800);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps — `invalidateHistory`
+    // is intentionally excluded: it is a stable callback from React Query's
+    // `useQueryClient` and including it would cause unnecessary re-fires of this
+    // effect on every render cycle without changing behaviour.
   }, [conversationId, isStreaming, showHistory]);
 
   const deleteSession = useCallback(

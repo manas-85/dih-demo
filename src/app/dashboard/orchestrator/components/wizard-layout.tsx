@@ -22,13 +22,15 @@ import type { Suggestion as LandingSuggestion } from './landing-hero';
 import type { ExecutionMode, TodoItem } from '../types/orchestrator';
 import { useAuthStore } from 'src/lib/stores/auth-store';
 
-// ---------------------------------------------------------------------------
-// Reusable wizard layout
-// - Wizard toolbar + step context panel wrap the orchestrator chat
-// - Progress through the wizard is driven entirely by `todo_update` SSE
-//   events emitted by the orchestrator; there is no manual step navigation.
-// ---------------------------------------------------------------------------
+/**
+ * Module: WizardLayout — reusable wrapper that pairs OrchestratorChat with a
+ * WizardStepsTracker context panel. Progress is driven entirely by `todo_update`
+ * SSE events — there is no manual step navigation.
+ */
 
+// ── Props ──────────────────────────────────────────────────────────
+
+/** Configuration for the wizard layout shell. */
 interface WizardLayoutProps {
   theme: Theme;
   isMobile?: boolean;
@@ -43,6 +45,9 @@ interface WizardLayoutProps {
   hideNewConversation?: boolean;
 }
 
+// ── Component ──────────────────────────────────────────────────────
+
+/** Composes OrchestratorChat + WizardStepsTracker into a full-page wizard experience. Manages plan history, reset, and context panel open/close state. Memoized via React.memo. */
 const WizardLayout: React.FC<WizardLayoutProps> = ({
   theme,
   isMobile = false,
@@ -59,7 +64,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
 
   const [executionMode, setExecutionModeState] = useState<ExecutionMode>('orchestrate');
 
-  // ---- Personalized greeting --------------------------------------------
+  // ── Personalized Greeting ────────────────────────────────────────────
   const authUser = useAuthStore((state) => state.user);
   const greetingName =
     authUser?.firstName?.trim() || authUser?.name?.trim().split(/\s+/)[0] || 'there';
@@ -95,7 +100,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     [greetingName, theme],
   );
 
-  // ---- Ticket-type-focused suggestion chips ------------------------------
+  // ── Landing Suggestions ──────────────────────────────────────────────
   const landingSuggestions = useMemo<LandingSuggestion[]>(
     () => [
       {
@@ -134,6 +139,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     [theme.palette.primary.main],
   );
 
+  // ── Plan History & SSE ───────────────────────────────────────────────
   // Running plan history fed by orchestrator SSE `todo_update` events.
   const [planHistory, setPlanHistory] = useState<PlanHistoryItem[]>([]);
 
@@ -145,6 +151,8 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     setPlanHistory((prev) => prev.filter((t) => t.status !== 'failed'));
   }, []);
 
+  // Auto-open the context panel on desktop when the stepper has content,
+  // so the user sees plan progress without manually toggling.
   const stepperHasContent = planHistory.length > 0 || showFullStepper;
   useEffect(() => {
     if (!isMobile && stepperHasContent && !panelOpen) {
@@ -152,6 +160,8 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     }
   }, [stepperHasContent, isMobile]);
 
+  // Expand the stepper to show all stages once the first stage (type_basics)
+  // appears in history — signals the orchestrator is executing a full plan.
   useEffect(() => {
     if (showFullStepper) return;
     if (planHistory.some((t) => t.stageId === 'type_basics')) {
@@ -159,7 +169,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     }
   }, [planHistory, showFullStepper]);
 
-  // ---- Derived ------------------------------------------------------------
+  // ── Derived State ────────────────────────────────────────────────────
 
   const totalSteps = WIZARD_STEPS.length;
 

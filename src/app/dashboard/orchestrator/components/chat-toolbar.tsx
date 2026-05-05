@@ -26,6 +26,9 @@ import {
 } from '@fortawesome/pro-regular-svg-icons';
 import type { ExecutionMode } from '../types/orchestrator';
 
+/** Module: ChatToolbar — top toolbar for the orchestrator chat with quota display, execution-mode toggle, history, context panel, and reset controls. */
+
+/** Props for the ChatToolbar component. */
 interface ChatToolbarProps {
   theme: Theme;
   messagesRemaining: number | null;
@@ -56,6 +59,7 @@ interface ChatToolbarProps {
   executionModeLocked?: boolean;
 }
 
+/** Toolbar rendered above the chat message area. Displays quota chip, execution-mode toggle (Copilot/Orchestrate), and action buttons (history, context panel, reset, close). Memoized via React.memo. */
 const ChatToolbar: React.FC<ChatToolbarProps> = ({
   theme,
   messagesRemaining,

@@ -20,10 +20,19 @@ import NavInfoUsers from '@/sections/dashboard/users/create-user/nav-info';
 import WizardLayout from './components/wizard-layout';
 import { paths } from 'src/paths';
 
+/**
+ * Module: OrchestratorPage — Next.js page for the orchestrator.
+ * Renders the WizardLayout inside a Suspense boundary (required by useSearchParams).
+ * Switches nav breadcrumbs based on entry context (standalone vs ticket-types).
+ */
+
 // ---------------------------------------------------------------------------
 // Inner component — uses useSearchParams (requires Suspense boundary)
 // ---------------------------------------------------------------------------
 
+/** Inner component that reads search params and renders the wizard layout.
+ *  Separated from the page export to satisfy Next.js Suspense boundary
+ *  requirements for useSearchParams. */
 function OrchestratorContent() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -55,6 +64,7 @@ function OrchestratorContent() {
                   color="text.primary"
                   variant="h2"
                   sx={{
+                    // Overrides the default Link underline from MUI's global styles
                     textDecoration: 'none !important',
                     fontWeight: 'bold',
                     textTransform: 'none',
@@ -90,6 +100,7 @@ function OrchestratorContent() {
       sx={{
         display: 'flex',
         flexDirection: 'column',
+        // 74px accounts for the dashboard top nav bar height
         height: 'calc(100vh - 74px)',
         width: '100%',
       }}
@@ -108,6 +119,7 @@ function OrchestratorContent() {
 // Page — Suspense boundary required by useSearchParams
 // ---------------------------------------------------------------------------
 
+/** Page export — wraps OrchestratorContent in a Suspense boundary. */
 export default function OrchestratorPage() {
   return (
     <Suspense>

@@ -11,6 +11,8 @@ import { paths } from 'src/paths';
 import { useAuthStore } from 'src/lib/stores/auth-store';
 import { safeGetItem, safeSetItem } from 'src/lib/utils/safe-storage';
 
+/** Module: OrchestratorFab — draggable floating action button that navigates to the orchestrator page. Persists position to localStorage and clamps to viewport on resize. */
+
 const FAB_SIZE = 56;
 const VIEWPORT_MARGIN = 8;
 const DRAG_THRESHOLD_PX = 5;
