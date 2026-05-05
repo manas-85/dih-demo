@@ -87,6 +87,7 @@ export const StyledGridOverlay = styled('div')(({ theme }) => ({
   alignItems: 'center',
   justifyContent: 'center',
   height: '100%',
+  backgroundColor: theme.palette.mode === 'dark' ? theme.palette.neutral[800] : theme.palette.grey[50],
   '& .ant-empty-img-1': {
     fill: theme.palette.mode === 'light' ? '#aeb8c2' : '#262626',
   },

@@ -751,9 +751,7 @@ export const createComponents = (): Components => {
 
             '& .MuiDataGrid-overlayWrapper': {
               //height: 'calc(100vh - 310px)',
-              '& .MuiDataGrid-overlayWrapperInner': {
-               backgroundColor: 'white',
-              },
+              '& .MuiDataGrid-overlayWrapperInner': {},
             },
             '& .MuiDataGrid-row': {
               '& .descriptionIcon': {
