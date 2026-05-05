@@ -7,6 +7,79 @@
  */
 
 import { useAuthStore } from 'src/lib/stores/auth-store';
+interface SessionDataResponse {
+  authenticated: boolean;
+  [key: string]: unknown;
+}
+
+interface AuthTokenLoginRequest {
+  token: string;
+}
+
+interface AuthTokenLoginResponse {
+  [key: string]: unknown;
+}
+
+interface DashboardVisuals {
+  kpis: Array<Record<string, unknown>>;
+  charts: Array<Record<string, unknown>>;
+  column_mappings?: object;
+  [key: string]: unknown;
+}
+
+interface SafetyReportResult {
+  filename: string;
+  report: Record<string, unknown>;
+}
+
+interface ExtractionResult {
+  filename: string;
+  extracted_data: Record<string, unknown>;
+  result_image_path: string;
+}
+
+interface DrilldownDataFrame {
+  columns?: string[];
+  data?: Record<string, unknown>[];
+  [key: string]: unknown;
+}
+
+interface HistoryContextMessage {
+  role: string;
+  content: string;
+}
+
+interface ChatDetailsResponse {
+  chat_id: string;
+  messages?: Array<{ question: string; response: string }>;
+  model?: string;
+  [key: string]: unknown;
+}
+
+interface ApiErrorResponse {
+  detail?: string;
+  error?: string;
+  message?: string;
+  status?: number;
+}
+
+interface DashboardExecuteResponse {
+  success?: boolean;
+  message?: string;
+  dashboard?: {
+    visuals_json?: DashboardVisuals;
+    updated_at?: string;
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
+interface ApplyDashboardFiltersApiResponse {
+  visuals_json?: DashboardVisuals;
+  updated_at?: string;
+  error?: string;
+  detail?: string;
+}
 
 interface ChatHistoryRequest {
   model: string;
@@ -45,10 +118,7 @@ interface DashboardStateResponse {
     chat_id: string;
     created_at: string;
     queries: string[];
-    structure: {
-      kpis: any[];
-      charts: any[];
-    };
+    structure: DashboardVisuals;
     model: string;
   };
   state: {
@@ -56,10 +126,7 @@ interface DashboardStateResponse {
     email: string;
     client_database: string;
     updated_at: string;
-    visuals_json: {
-      kpis: any[];
-      charts: any[];
-    };
+    visuals_json: DashboardVisuals;
     filter_definitions?: Array<{ filter_id: string; label: string; column?: string; type?: string; options?: string[] }>;
     filter_state?: Record<string, string[]>;
   };
@@ -202,7 +269,7 @@ class AugmentAiApi {
   private async askAgent(endpoint: string, request: {
     question: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
     isCallfromAugmentAI?: boolean;
@@ -232,7 +299,7 @@ class AugmentAiApi {
   async askHub(request: {
     question: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
   }, signal?: AbortSignal): Promise<Response> {
@@ -246,7 +313,7 @@ class AugmentAiApi {
   async askPortfolioCompass(request: {
     question: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     isCallfromAugmentAI?: boolean;
     is_regeneration?: boolean;
@@ -261,7 +328,7 @@ class AugmentAiApi {
   async askResourceIntelligence(request: {
     question: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
     isCallfromAugmentAI?: boolean;
@@ -276,7 +343,7 @@ class AugmentAiApi {
   async askMarketPulse(request: {
     question: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
     isCallfromAugmentAI?: boolean;
@@ -291,7 +358,7 @@ class AugmentAiApi {
   async askMesecCDD(request: {
     question: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
     isCallfromAugmentAI?: boolean;
@@ -306,7 +373,7 @@ class AugmentAiApi {
   async askPerformanceInbox(request: {
     question: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
   }, signal?: AbortSignal): Promise<Response> {
@@ -322,7 +389,7 @@ class AugmentAiApi {
   async queryInsight(request: {
     message: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
     chart_follow_up?: boolean;
@@ -356,7 +423,7 @@ class AugmentAiApi {
   async getChatDetails(request: {
     chat_id: string;
     model: string;
-  }): Promise<any> {
+  }): Promise<ChatDetailsResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!request.chat_id || !request.model) {
@@ -414,7 +481,7 @@ class AugmentAiApi {
     isPositiveResponse: boolean;
     model: string;
     platform?: number;
-  }): Promise<any> {
+  }): Promise<{ success: boolean; message?: string }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!request.chat_id || !request.model) {
@@ -468,7 +535,7 @@ class AugmentAiApi {
     chat_id: string;
     pinned: boolean;
     model: string;
-  }): Promise<any> {
+  }): Promise<{ success: boolean; message?: string }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!request.chat_id || !request.model) {
@@ -519,7 +586,7 @@ class AugmentAiApi {
   async deleteChat(request: {
     chat_id: string;
     model: string;
-  }): Promise<any> {
+  }): Promise<{ success: boolean; message?: string }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!request.chat_id || !request.model) {
@@ -566,7 +633,7 @@ class AugmentAiApi {
    * @param {File} file - The image file to upload
    * @returns {Promise<{ results: Array<{ filename: string; report: any }> }>}
    */
-  async uploadSafety(file: File): Promise<{ results: Array<{ filename: string; report: any }> }> {
+  async uploadSafety(file: File): Promise<{ results: SafetyReportResult[] }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!file) {
@@ -690,7 +757,7 @@ class AugmentAiApi {
   async applyDashboardFilters(
     dashboard_id: string,
     filter_state: Record<string, string[]>
-  ): Promise<{ success: boolean; visuals_json?: any; updated_at?: string; error?: string }> {
+  ): Promise<{ success: boolean; visuals_json?: DashboardVisuals; updated_at?: string; error?: string }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!dashboard_id) {
@@ -706,20 +773,20 @@ class AugmentAiApi {
           body: JSON.stringify({ dashboard_id, filter_state }),
         });
 
-        const data = await response.json().catch(() => ({}));
+        const data: ApplyDashboardFiltersApiResponse = await response.json().catch(() => ({}));
 
         if (!response.ok) {
           resolve({
             success: false,
-            error: (data as any).error || (data as any).detail || `Failed (${response.status})`,
+            error: data.error || data.detail || `Failed (${response.status})`,
           });
           return;
         }
 
         resolve({
           success: true,
-          visuals_json: (data as any).visuals_json,
-          updated_at: (data as any).updated_at,
+          visuals_json: data.visuals_json,
+          updated_at: data.updated_at,
         });
       } catch (error) {
         console.error('Error applying dashboard filters:', error);
@@ -734,7 +801,7 @@ class AugmentAiApi {
    * @param {string} dashboard_id - The dashboard ID
    * @returns {Promise<any>}
    */
-  async getDashboard(dashboard_id: string): Promise<any> {
+  async getDashboard(dashboard_id: string): Promise<DashboardStateResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!dashboard_id) {
@@ -773,7 +840,7 @@ class AugmentAiApi {
   async updateDashboardQueries(request: {
     dashboard_id: string;
     queries: string[];
-  }): Promise<any> {
+  }): Promise<{ success: boolean; message?: string }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!request.dashboard_id || !request.queries) {
@@ -815,11 +882,8 @@ class AugmentAiApi {
    */
   async updateDashboardMappings(request: {
     dashboard_id: string;
-    structure: {
-      kpis: any[];
-      charts: any[];
-    };
-  }): Promise<any> {
+    structure: DashboardVisuals;
+  }): Promise<DashboardExecuteResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!request.dashboard_id || !request.structure) {
@@ -859,7 +923,7 @@ class AugmentAiApi {
    * @param {string} dashboard_id - The dashboard ID to execute
    * @returns {Promise<any>}
    */
-  async executeDashboard(dashboard_id: string): Promise<any> {
+  async executeDashboard(dashboard_id: string): Promise<DashboardExecuteResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!dashboard_id) {
@@ -902,12 +966,12 @@ class AugmentAiApi {
     dashboard_id: string;
     element_type: string;
     element_index: number;
-    clicked_value?: any;
-    clicked_data?: any;
+    clicked_value?: string | number | null;
+    clicked_data?: Record<string, unknown>;
     query_index?: number | null;
     page?: number;
     page_size?: number;
-  }): Promise<{ success: boolean; dataframes: any[]; error?: string }> {
+  }): Promise<{ success: boolean; dataframes: DrilldownDataFrame[]; error?: string }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!request.dashboard_id || request.element_type === undefined || request.element_index === undefined) {
@@ -1039,14 +1103,8 @@ class AugmentAiApi {
     selected_icon?: string | null;
     chat_id: string;
     original_question: string;
-    structure: {
-      kpis: any[];
-      charts: any[];
-    };
-    visuals_json: {
-      kpis: any[];
-      charts: any[];
-    };
+    structure: DashboardVisuals;
+    visuals_json: DashboardVisuals;
     queries: string[] | null;
   }): Promise<{ success: boolean; dashboard_id: string; message: string }> {
     return new Promise(async (resolve, reject) => {
@@ -1095,7 +1153,7 @@ class AugmentAiApi {
    * @param {File} file - The image file to upload
    * @returns {Promise<{ results: Array<{ filename: string; extracted_data: any; result_image_path: string }> }>}
    */
-  async uploadLease(file: File): Promise<{ results: Array<{ filename: string; extracted_data: any; result_image_path: string }> }> {
+  async uploadLease(file: File): Promise<{ results: ExtractionResult[] }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!file) {
@@ -1148,7 +1206,7 @@ class AugmentAiApi {
    * @param {File} file - The image file to upload
    * @returns {Promise<{ results: Array<{ filename: string; extracted_data: any; result_image_path: string }> }>}
    */
-  async uploadAssets(file: File): Promise<{ results: Array<{ filename: string; extracted_data: any; result_image_path: string }> }> {
+  async uploadAssets(file: File): Promise<{ results: ExtractionResult[] }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!file) {
@@ -1250,7 +1308,7 @@ class AugmentAiApi {
         });
 
         if (!response.ok) {
-          let errorData: any;
+          let errorData: ApiErrorResponse;
           try {
             errorData = await response.json();
           } catch {

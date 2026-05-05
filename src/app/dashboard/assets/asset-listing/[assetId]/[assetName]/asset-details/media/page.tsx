@@ -26,6 +26,7 @@ import { useDebouncedCallback } from 'src/lib/hooks/use-debounced-callback';
 import { useLocalStorageValue } from 'src/lib/hooks/use-local-storage-value';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useParams } from 'next/navigation';
+import Image from 'next/image';
 import Link from '@mui/material/Link';
 import { GridColDef, GridDensity, GridPaginationModel, GridSortModel, GridFilterModel } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -893,11 +894,12 @@ const Page = () => {
                             borderRadius: '5px',
                             width: '45px',
                             height: '30px',
+                            position: 'relative',
                             justifyContent: 'center',
                             justifyItems: 'center',
                           }}
                         >
-                          <img style={{ minHeight: '26px' }} src={params.row.galleryImg} alt='Preview' />
+                          <Image src={params.row.galleryImg} alt='Preview' fill style={{ objectFit: 'contain' }} />
                         </Stack>
                       ) : (
                         <Box sx={{ maxHeight: density !== 'compact' ? '40px' : '30px' }}>
