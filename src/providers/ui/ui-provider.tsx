@@ -159,7 +159,7 @@ const handlers: Record<ActionType, Handler> = {
         // Remove specific snackbar by ID
         return {
           ...state,
-          snackbars: state.snackbars.filter((snackbar) => snackbar.id !== action.payload.id),
+          snackbars: state.snackbars.filter((snackbar) => snackbar.id !== action.payload!.id),
         };
       }
       // If no ID provided, remove all snackbars (backward compatibility)

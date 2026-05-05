@@ -212,7 +212,7 @@ const Page = () => {
         fieldValue = undefined;
       }
 
-      let associatedFields = locationDetails?.mediaFiles?.filter(x => x.locationFieldTemplateId == field.locationFieldTemplateId);
+      let associatedFields = locationDetails?.mediaFiles?.filter(x => x.locationFieldTemplateId == field.locationFieldTemplateId) || [];
       if (instanceNumber == null) {
       } else {
         associatedFields = associatedFields.filter(x => x.locationFieldResponseId == field.id);
@@ -230,7 +230,7 @@ const Page = () => {
         validationPattern: field.dataType?.validationRegex || '',
         required: field.isRequired ?? false,
         isActive: field.isActive ?? false,
-        name: instanceNumber ? field.fieldName + field.id : field.fieldName || '',
+        name: instanceNumber ? `${field.fieldName || ''}${field.id || ''}` : field.fieldName || '',
         options: options,
         type: field.dataType?.displayName || field.dataTypeName,
         fieldName: field.dataType?.fieldName,
@@ -238,7 +238,7 @@ const Page = () => {
         maxLength: field.dataType?.maxLength,
         instanceNumber: instanceNumber,
         originalFieldId: field.id,
-        fileExtension: field.dataType?.allowedMediaTypes ?? null,
+        fileExtension: field.dataType?.allowedMediaTypes ?? undefined,
         fileSize: field.dataType?.maxFileSizeMB,
         maxValue: field.dataType?.maxValue,
         minValue: field.dataType?.minValue,
@@ -256,33 +256,33 @@ const Page = () => {
     try {
       let locationDetails = await locationsApi.fetchLocationDetails(currentLocationId);
 
-      locationDetails.mediaFiles.forEach(x => {
+      (locationDetails.mediaFiles || []).forEach(x => {
         if (x) {
           x.filePath = x.fileUrl;
           x.isDeleted = false;
         }
       });
 
-      locationDetails.latitude = parseFloat(
-        locationDetails.sections?.find(x => x.isSystemSection == true).fields?.find(x => x.defaultFieldId == CoreFieldDefaultIds.Latitude).value
-      );
-      locationDetails.longitude = parseFloat(
-        locationDetails.sections?.find(x => x.isSystemSection == true).fields?.find(x => x.defaultFieldId == CoreFieldDefaultIds.Longitude).value
-      );
+      const systemSection = locationDetails.sections?.find(x => x.isSystemSection == true);
+      const latValue = systemSection?.fields?.find(x => x.defaultFieldId == CoreFieldDefaultIds.Latitude)?.value || '0';
+      const lngValue = systemSection?.fields?.find(x => x.defaultFieldId == CoreFieldDefaultIds.Longitude)?.value || '0';
+      locationDetails.latitude = parseFloat(latValue);
+      locationDetails.longitude = parseFloat(lngValue);
 
       setCurrentLatitude(locationDetails.latitude);
       setCurrentLongitude(locationDetails.longitude);
       setCurrentLocationDetails(locationDetails);
 
       // Process system-defined section
-      const systemDefinedSection = locationDetails.sections.find(x => x.isSystemSection == true);
+      const locationSections = locationDetails.sections || [];
+      const systemDefinedSection = locationSections.find(x => x.isSystemSection == true);
       if (systemDefinedSection) {
-        const systemFields = systemDefinedSection.fields;
-        setSystemDefinedFields(mapFieldsToFieldsMapper(systemFields, null, locationDetails));
+        const systemFields = systemDefinedSection.fields || [];
+        setSystemDefinedFields(mapFieldsToFieldsMapper(systemFields, undefined, locationDetails));
       }
 
       // Process user-defined sections
-      const userSections = locationDetails.sections.filter(x => x.isSystemSection !== true);
+      const userSections = locationSections.filter(x => x.isSystemSection !== true);
       userSections.forEach(section => {
         if (section && !section.id) {
           section.id = uuidv7();
@@ -407,7 +407,7 @@ const Page = () => {
             const newInstance = {
               id: instanceId,
               instanceNumber: newInstanceNumber,
-              instanceName: newInstanceNumber > 1 ? `Instance ${newInstanceNumber}` : null,
+              instanceName: newInstanceNumber > 1 ? `Instance ${newInstanceNumber}` : undefined,
               fields: newInstanceFields,
               isNotApplicable: false,
             };
@@ -538,11 +538,11 @@ const Page = () => {
             const isDropdownField = field.options && field.options.length > 0;
             const isMediaField = field.typeId == DataTypeEnum.Document.toString() || field.typeId == DataTypeEnum.Image.toString();
             return {
-              locationFieldTemplateId: field.locationFieldTemplateId,
-              id: field.id || uuidv7(),
+              locationFieldTemplateId: field.locationFieldTemplateId || '',
+              id: String(field.id || uuidv7()),
               value: isDropdownField || isMediaField ? null : fieldValue || null,
               isNotApplicable: false,
-              dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
+              dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : undefined,
             };
           });
 
@@ -551,16 +551,16 @@ const Page = () => {
 
           return {
             instanceNumber: instanceNumber,
-            id: instanceId,
-            instanceName: instanceNumber > 1 ? `Instance ${instanceNumber}` : null,
+            id: String(instanceId || uuidv7()),
+            instanceName: instanceNumber > 1 ? `Instance ${instanceNumber}` : undefined,
             isNotApplicable: false,
             fields: fields,
           };
         });
 
       return {
-        locationSectionTemplateId: section.locationSectionTemplateId,
-        id: section.id,
+        locationSectionTemplateId: section.locationSectionTemplateId || '',
+        id: section.id || '',
         isNotApplicable: false,
         instances: instances,
       };
@@ -599,7 +599,7 @@ const Page = () => {
       const allMediaFiles = fields
         .filter(x => x.typeId == DataTypeEnum.Document.toString() || x.typeId == DataTypeEnum.Image.toString())
         .map(field => {
-          const fieldValue = formikValues[field.name];
+          const fieldValue = field.name ? formikValues[field.name] : undefined;
           return fieldValue || [];
         });
       const concatenatedArray = allMediaFiles.flat();
@@ -740,19 +740,19 @@ const Page = () => {
   };
 
   // Formik for System-Defined Fields
-  const formikSystemDefined = useFormik({
+  const formikSystemDefined = useFormik<Record<string, any>>({
     initialValues: {},
     onSubmit,
   });
 
   // Formik for Non-Repeatable User-Defined Sections
-  const formikNonRepeatable = useFormik({
+  const formikNonRepeatable = useFormik<Record<string, any>>({
     initialValues: {},
     onSubmit,
   });
 
   // Formik for Repeatable User-Defined Sections
-  const formikRepeatable = useFormik({
+  const formikRepeatable = useFormik<Record<string, any>>({
     initialValues: {},
     onSubmit,
   });
@@ -764,7 +764,9 @@ const Page = () => {
   useEffect(() => {
     if (systemDefinedFields.length > 0) {
       const formikValues = systemDefinedFields.reduce((acc, field) => {
-        acc[field.name] = field.value || '';
+        if (field.name) {
+          acc[field.name] = field.value || '';
+        }
         return acc;
       }, {} as any);
 
@@ -811,7 +813,7 @@ const Page = () => {
     // System-defined fields from formikSystemDefined
     const emptyLocationFields = systemDefinedFields
       .filter(field => {
-        const formikValue = formikSystemDefined.values[field.name];
+        const formikValue = field.name ? formikSystemDefined.values[field.name] : undefined;
 
         const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
         const isOutOfRange =
@@ -825,7 +827,7 @@ const Page = () => {
 
         return (field.required && isEmpty) || isOutOfRange;
       })
-      .map(field => field.label);
+      .map(field => field.label || '');
 
     setEmptyFields(emptyLocationFields);
 
@@ -846,7 +848,7 @@ const Page = () => {
         return (field.required && isEmpty) || isOutOfRange;
       })
       .map(field => {
-        let fieldDescription = field.label;
+        let fieldDescription = field.label || '';
         if (field.sectionName) {
           fieldDescription += ` (${field.sectionName}`;
           if (field.instanceNumber && field.instanceNumber > 1) {
@@ -874,7 +876,7 @@ const Page = () => {
         return (field.required && isEmpty) || isOutOfRange;
       })
       .map(field => {
-        let fieldDescription = field.label;
+        let fieldDescription = field.label || '';
         if (field.sectionName) {
           fieldDescription += ` (${field.sectionName}`;
           if (field.instanceNumber && field.instanceNumber > 1) {
@@ -1042,6 +1044,8 @@ const Page = () => {
                         <Stack spacing={2}>
                           <Grid container spacing={3}>
                             {systemDefinedFields.map((field, index) => {
+                              const fieldName = field.name || '';
+                              const fieldLabel = field.label || '';
                               return (
                                 <CustomEditableInputFields
                                   loadingState={loading}
@@ -1049,20 +1053,20 @@ const Page = () => {
                                   isSystemDefined={true}
                                   locationFieldTemplateId={field.locationFieldTemplateId}
                                   key={index}
-                                  inputLabel={field?.label}
-                                  value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
-                                  inputFieldName={field?.name}
+                                  inputLabel={fieldLabel}
+                                  value={(formikSystemDefined.values as FormikValuesExtended)[fieldName]}
+                                  inputFieldName={fieldName}
                                   required={field?.required}
                                   readOnly={isEdit}
                                   gridWidthLG={6}
                                   gridWidthMD={6}
-                                  onEnterPress={handleEnterPress(field?.label, field?.value, index, false)}
+                                  onEnterPress={handleEnterPress(fieldLabel, field?.value, index, false)}
                                   onChange={event => {
                                     formikSystemDefined.handleChange(event);
-                                    handleFieldBlur(field?.label, event.target.value, index, false);
+                                    handleFieldBlur(fieldLabel, event.target.value, index, false);
                                   }}
                                   onBlur={formikSystemDefined.handleBlur}
-                                  error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
+                                  error={(formikSystemDefined.touched as FormikValuesExtended)[fieldName]}
                                   options={field?.options}
                                   freeSolo={field?.freeSolo}
                                   onInputChange={field?.freeSolo ? handleInputChange : undefined}
@@ -1080,7 +1084,7 @@ const Page = () => {
                                   allowMultiSelect={field?.allowMultiSelect}
                                   onDropdownChange={newValue => {
                                     // Update Formik with the dropdown selection
-                                    formikSystemDefined.setFieldValue(field?.name, newValue);
+                                    formikSystemDefined.setFieldValue(fieldName, newValue);
                                   }}
                                 />
                               );
@@ -1147,24 +1151,25 @@ const Page = () => {
                                       <Grid container spacing={3}>
                                         {instanceFields.map((field, fieldIndex) => {
                                           // Create unique field name with instance number
-                                          const uniqueFieldName = `${field.name}_instance_${instance.instanceNumber}`;
+                                          const uniqueFieldName = `${field.name || ''}_instance_${instance.instanceNumber}`;
+                                          const fieldLabel = field.label || '';
                                           return (
                                             <CustomEditableInputFields
                                               loadingState={loading}
                                               id={field.id}
                                               locationFieldTemplateId={field.locationFieldTemplateId}
                                               key={`${section.id}-${field.id}-instance-${instance.instanceNumber}-field-${fieldIndex}`}
-                                              inputLabel={field?.label}
+                                              inputLabel={fieldLabel}
                                               value={(formikNonRepeatable.values as FormikValuesExtended)[uniqueFieldName]}
                                               inputFieldName={uniqueFieldName}
                                               required={field?.required}
                                               readOnly={isEdit}
                                               gridWidthLG={4}
                                               gridWidthMD={6}
-                                              onEnterPress={handleEnterPress(field?.label, field?.value, fieldIndex, true)}
+                                              onEnterPress={handleEnterPress(fieldLabel, field?.value, fieldIndex, true)}
                                               onChange={event => {
                                                 formikNonRepeatable.handleChange(event);
-                                                handleFieldBlur(field?.label, event.target.value, fieldIndex, true);
+                                                handleFieldBlur(fieldLabel, event.target.value, fieldIndex, true);
                                               }}
                                               onBlur={formikNonRepeatable.handleBlur}
                                               error={(formikNonRepeatable.touched as FormikValuesExtended)[uniqueFieldName]}
@@ -1267,24 +1272,25 @@ const Page = () => {
                                       <Grid container spacing={3}>
                                         {instanceFields.map((field, fieldIndex) => {
                                           // Create unique field name with instance number
-                                          const uniqueFieldName = `${field.name}_instance_${instance.instanceNumber}`;
+                                          const uniqueFieldName = `${field.name || ''}_instance_${instance.instanceNumber}`;
+                                          const fieldLabel = field.label || '';
                                           return (
                                             <CustomEditableInputFields
                                               id={field.id}
                                               loadingState={loading}
                                               locationFieldTemplateId={field.locationFieldTemplateId}
                                               key={`${section.id}-${field.id}-instance-${instance.instanceNumber}-field-${fieldIndex}`}
-                                              inputLabel={field?.label}
+                                              inputLabel={fieldLabel}
                                               value={(formikRepeatable.values as FormikValuesExtended)[uniqueFieldName]}
                                               inputFieldName={uniqueFieldName}
                                               required={field?.required}
                                               readOnly={isEdit}
                                               gridWidthLG={4}
                                               gridWidthMD={6}
-                                              onEnterPress={handleEnterPress(field?.label, field?.value, fieldIndex, true)}
+                                              onEnterPress={handleEnterPress(fieldLabel, field?.value, fieldIndex, true)}
                                               onChange={event => {
                                                 formikRepeatable.handleChange(event);
-                                                handleFieldBlur(field?.label, event.target.value, fieldIndex, true);
+                                                handleFieldBlur(fieldLabel, event.target.value, fieldIndex, true);
                                               }}
                                               onBlur={formikRepeatable.handleBlur}
                                               error={(formikRepeatable.touched as FormikValuesExtended)[uniqueFieldName]}

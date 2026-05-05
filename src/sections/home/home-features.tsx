@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { useState } from 'react';
+import Image from 'next/image';
 import LinkExternal01Icon from '@untitled-ui/icons-react/build/esm/LinkExternal01';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -182,12 +183,13 @@ export const HomeFeatures: FC = () => {
           >
             <Box
               sx={{
-                '& img': {
-                  width: '100%',
-                },
+                position: 'relative',
+                width: '100%',
+                minHeight: 200,
+                height: { xs: 240, md: 320 },
               }}
             >
-              <img src={image} />
+              <Image src={image} alt="" aria-hidden="true" fill style={{ objectFit: 'contain' }} />
             </Box>
           </Grid>
         </Grid>

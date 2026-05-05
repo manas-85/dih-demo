@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import Image from 'next/image';
 import { useTranslation } from 'react-i18next';
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
@@ -32,12 +33,11 @@ export const LanguageSwitch: FC = () => {
           <Box
             sx={{
               width: 28,
-              '& img': {
-                width: '100%',
-              },
+              height: 20,
+              position: 'relative',
             }}
           >
-            <img src={flag} />
+            <Image src={flag} alt="" aria-hidden="true" fill style={{ objectFit: 'cover' }} />
           </Box>
         </IconButton>
       </Tooltip>

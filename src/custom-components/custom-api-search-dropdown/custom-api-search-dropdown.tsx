@@ -202,7 +202,7 @@ const CustomApiSearchDropdown: React.FC<CustomApiSearchDropdownProps> = ({
             timeout: parseInt(environmentTimeout),
             headers: { ...getHeaders(), ...headers },
             params: queryParams,
-            signal: abortControllerRef.current.signal,
+            signal: abortControllerRef.current?.signal,
           })
         );
 

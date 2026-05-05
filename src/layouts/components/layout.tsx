@@ -95,7 +95,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                       <Link
                         color="text.primary"
                         component={RouterLink}
-                        href={item.href}
+                        href={item.href!}
                         key={index}
                         variant="subtitle2"
                       >

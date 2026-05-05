@@ -1170,7 +1170,7 @@ const Page = () => {
                   !typeName.trim() ||
                   !!typeNameError ||
                   (isEditMode && !hasFormChanges()) ||
-                  (isPrefixValue && !isValidPrefix(isPrefixValue))
+                  (!!isPrefixValue && !isValidPrefix(isPrefixValue))
                 }
               >
                 {isUpdating ? 'Updating...' : isCreating ? 'Creating...' : (isEditMode ? 'Update' : 'Create')}

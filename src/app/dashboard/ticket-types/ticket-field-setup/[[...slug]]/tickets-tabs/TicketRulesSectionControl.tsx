@@ -492,6 +492,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
   const [selectedFormId, setSelectedFormId] = useState<string>('');
   const [baselineSnapshot, setBaselineSnapshot] = useState<string | null>(null);
   const [isDirty, setIsDirty] = useState(false);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [expandedRoles, setExpandedRoles] = useState<Set<string>>(new Set());
   /** Roles where the progress bar is toggled to show text counts instead. */
   const [showCountsRoles, setShowCountsRoles] = useState<Set<string>>(new Set());
@@ -526,8 +527,10 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
         setAllRoles([]);
         setAllSections([]);
         setAllStatuses([]);
+        setIsInitialLoading(false);
         return;
       }
+      setIsInitialLoading(true);
 
       try {
         // Roles come from the RBAC-configured-roles endpoint — a role removed
@@ -542,9 +545,11 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
         if (controller.signal.aborted) return;
 
         const roles: RoleOption[] = rolesData.map(r => ({ id: r.id, name: r.name }));
+        let globalOrder = 0;
         const statuses: StatusOption[] = (statusesData.categories ?? [])
-          .flatMap((c: { statuses?: TicketStatus[] }) => c.statuses ?? [])
-          .map((s: TicketStatus) => ({ id: s.id, name: s.statusName, sortOrder: s.sortOrder }));
+          .flatMap((c: { statuses?: TicketStatus[] }) =>
+            (c.statuses ?? []).map((s: TicketStatus) => ({ id: s.id, name: s.statusName, sortOrder: globalOrder++ }))
+          );
 
         // Build form options — use sections from list response if available, otherwise leave empty for lazy fetching
         const forms: FormOption[] = [];
@@ -582,11 +587,21 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
           setAllSections([]);
         }
 
-        if (!roles.length) setFetchError('No roles are configured in Access Control. Configure roles there first to manage section control.');
-        else if (!initialForm?.sections.length) setEmptyStateType('no-forms');
-        else if (!statuses.length) setFetchError('Unable to load statuses for this ticket type.');
+        if (!roles.length) {
+          setFetchError('No roles are configured in Access Control. Configure roles there first to manage section control.');
+          setIsInitialLoading(false);
+        } else if (!initialForm?.sections.length) {
+          setEmptyStateType('no-forms');
+          setIsInitialLoading(false);
+        } else if (!statuses.length) {
+          setFetchError('Unable to load statuses for this ticket type.');
+          setIsInitialLoading(false);
+        }
       } catch (err) {
-        if (!controller.signal.aborted) setFetchError('Failed to load data.');
+        if (!controller.signal.aborted) {
+          setFetchError('Failed to load data.');
+          setIsInitialLoading(false);
+        }
       }
     };
     fetchAll();
@@ -631,6 +646,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
         backendRules = normalizeRulesResponse(resp);
       } catch (err) {
         setFetchError('Unable to load section control rules.');
+        setIsInitialLoading(false);
         return;
       }
 
@@ -661,6 +677,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
       setRules(merged);
       setBaselineSnapshot(JSON.stringify(merged.map(r => r.statusSections)));
       setIsDirty(false);
+      setIsInitialLoading(false);
     },
     [allSections, statusMeta, ticketTypeId]
   );
@@ -1385,7 +1402,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
       setColumnsButtonEl,
       setFilterActive,
       showCustomFilterButton: false,
-      toolbarSlotAfterSearch: formFilterSelect,
+      // toolbarSlotAfterSearch: formFilterSelect,
       showCustomIconButtons: true,
       customIconButtons: expandCollapseButton,
     }),
@@ -1404,7 +1421,21 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
 
   return (
     <LocalErrorBoundary>
-      {emptyStateType === 'no-forms' ? (
+      {isInitialLoading ? (
+        <Card sx={{ borderRadius: 2, mt: 2, height: 'calc(100vh - 240px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, borderBottom: 1, borderColor: 'divider' }}>
+            <Skeleton animation='wave' variant='rounded' width={220} height={36} />
+            <Skeleton animation='wave' variant='rounded' width={140} height={36} />
+            <Box sx={{ flex: 1 }} />
+            <Skeleton animation='wave' variant='rounded' width={100} height={36} />
+          </Box>
+          <Box sx={{ flex: 1, p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Skeleton key={i} animation='wave' variant='rounded' height={44} sx={{ borderRadius: 1 }} />
+            ))}
+          </Box>
+        </Card>
+      ) : emptyStateType === 'no-forms' ? (
         <Card sx={{ borderRadius: 2, mt: 2, height: 'calc(100vh - 240px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Stack justifyContent='center' alignItems='center' gap={1} sx={{ maxWidth: 480, textAlign: 'center' }}>
             <LockOutlinedIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 1 }} />

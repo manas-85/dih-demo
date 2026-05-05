@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -308,7 +309,7 @@ const AiDashboard = ({ dashboardId }: AiDashboardProps) => {
             content={
               loading
                 ? <Skeleton width="100%" height={600} />
-                : <img src="/assets/charts/funnel-chart.svg" alt="Task Progress" />
+                : <Image src="/assets/charts/funnel-chart.svg" alt="Task Progress" width={800} height={400} style={{ width: '100%', height: 'auto' }} />
             }
           />
         </Grid>
@@ -324,7 +325,7 @@ const AiDashboard = ({ dashboardId }: AiDashboardProps) => {
             content={
               loading
                 ? <Skeleton width="100%" height={600} />
-                : <img src="/assets/dashboard/chart-2.svg" alt="Project Timeline" />
+                : <Image src="/assets/dashboard/chart-2.svg" alt="Project Timeline" width={800} height={400} style={{ width: '100%', height: 'auto' }} />
             }
           />
         </Grid>

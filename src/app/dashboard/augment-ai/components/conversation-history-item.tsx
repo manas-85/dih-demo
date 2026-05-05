@@ -87,7 +87,7 @@ const ConversationHistoryItem: React.FC<ConversationHistoryItemProps> = ({
       <QuestionHeader
         query={item.query}
         isExpanded={item.questionExpanded ?? false}
-        showExpandButton={item.showQuestionMore || (item.query && item.query.length > 100)}
+        showExpandButton={Boolean(item.showQuestionMore || (item.query && item.query.length > 100))}
         onToggleExpand={() => {
           onHistoryItemUpdate(prev =>
             prev.map(prevItem =>
@@ -171,7 +171,7 @@ const ConversationHistoryItem: React.FC<ConversationHistoryItemProps> = ({
           results={safetyResults}
           imagePreview={safetyImagePreview}
           analyzedImage={safetyAnalyzedImage}
-          filename={safetyFilename}
+          filename={safetyFilename || undefined}
           isProcessing={isProcessingSafety}
         />
       )}
@@ -180,7 +180,7 @@ const ConversationHistoryItem: React.FC<ConversationHistoryItemProps> = ({
           extractedData={assetResults}
           imagePreview={assetImagePreview}
           analyzedImage={assetAnalyzedImage}
-          filename={assetFilename}
+          filename={assetFilename || undefined}
           isProcessing={isProcessingAsset}
         />
       )}

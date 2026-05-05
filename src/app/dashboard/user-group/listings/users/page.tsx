@@ -147,7 +147,7 @@ const Page = () => {
     (field: string) => {
       if (!filterOptions?.columns) return [];
       const column = filterOptions.columns.find(col => col.field === field);
-      return column?.filterOperators?.map(op => ({ value: op.value, label: op.label })) || [];
+      return column?.filterOperators?.map(op => ({ value: op.value || '', label: op.label || '' })) || [];
     },
     [filterOptions]
   );

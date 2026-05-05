@@ -1,7 +1,5 @@
-import { createAPIString, createMultiOptionAPIStringNoMethodName, getHeaders } from '@/lib/utils/api-url-create';
-import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
-import { env } from '@/lib/utils/environment';
-import axios from 'axios';
+import { handleApiCall } from '@/lib/utils/axios-error-handler';
+import { apiClient } from '@/lib/api/client';
 import {
   TicketTypeRule,
   TicketTypeRuleWithVersions,
@@ -15,201 +13,80 @@ import {
 } from '@/types/ticket-type-rules';
 import { rolesApi } from '@/app/api/roles';
 
+const BASE = '/api/v1/tickets';
+
 class AccessControlApi {
-  /**
-   * Get all rules for a ticket type with optional filters
-   * @param {string} ticketTypeId
-   * @param {GetTicketTypeRulesParams} params
-   * @returns {Promise<TicketTypeRuleWithVersions[]>}
-   */
-  async getRules(ticketTypeId: string, params?: GetTicketTypeRulesParams, signal?: AbortSignal): Promise<TicketTypeRuleWithVersions[]> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Getting ticket rules...');
+  async getRules(
+    ticketTypeId: string,
+    params?: GetTicketTypeRulesParams,
+    signal?: AbortSignal
+  ): Promise<TicketTypeRuleWithVersions[]> {
+    const queryParams: Record<string, string> = {};
+    if (params?.ruleType) queryParams.ruleType = params.ruleType;
+    if (params?.isActive !== undefined) queryParams.isActive = String(params.isActive);
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const queryParams: { Key: string; Value: string | number | boolean | null }[] = [];
-        if (params?.ruleType) queryParams.push({ Key: 'ruleType', Value: params.ruleType });
-        if (params?.isActive !== undefined) queryParams.push({ Key: 'isActive', Value: params.isActive });
-
-        const apiURL = createMultiOptionAPIStringNoMethodName(
-          environmentPassing,
-          `tickets/types/${ticketTypeId}/rules`,
-          apiVersion,
-          'GET',
-          queryParams
-        );
-
-        const data = await handleApiCall<TicketTypeRuleWithVersions[]>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-            signal,
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return handleApiCall<TicketTypeRuleWithVersions[]>(() =>
+      apiClient.get(`${BASE}/types/${ticketTypeId}/rules`, {
+        params: queryParams,
+        signal,
+      })
+    );
   }
 
-  /**
-   * Get all form rules (types 7, 8, 9) for a ticket type in a single call
-   * @param {string} ticketTypeId
-   * @param {string} formId - Optional form configuration ID to filter rules
-   * @returns {Promise<TicketTypeRuleWithVersions[]>}
-   */
-  async getFormRules(ticketTypeId: string, signal?: AbortSignal, formId?: string): Promise<TicketTypeRuleWithVersions[]> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const queryParams: { Key: string; Value: string | number | boolean | null }[] = [];
-        if (formId) {
-          queryParams.push({ Key: 'formId', Value: formId });
-        }
-
-        const apiURL = createMultiOptionAPIStringNoMethodName(
-          environmentPassing,
-          `tickets/types/${ticketTypeId}/rules/form-rules`,
-          apiVersion,
-          'GET',
-          queryParams
-        );
-
-        const data = await handleApiCall<TicketTypeRuleWithVersions[]>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-            signal,
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+  async getFormRules(
+    ticketTypeId: string,
+    signal?: AbortSignal,
+    formId?: string
+  ): Promise<TicketTypeRuleWithVersions[]> {
+    return handleApiCall<TicketTypeRuleWithVersions[]>(() =>
+      apiClient.get(`${BASE}/types/${ticketTypeId}/rules/form-rules`, {
+        params: formId ? { formId } : undefined,
+        signal,
+      })
+    );
   }
 
-  /**
-   * Create a new ticket rule
-   * @param {string} ticketTypeId
-   * @param {CreateTicketTypeRuleRequest} request
-   * @returns {Promise<CreateTicketTypeRuleResponse>}
-   */
-  async createRule(ticketTypeId: string, request: CreateTicketTypeRuleRequest, signal?: AbortSignal): Promise<CreateTicketTypeRuleResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Creating ticket rule...');
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createAPIString(environmentPassing, 'tickets/types', `${ticketTypeId}/rules`, false, apiVersion);
-
-        const data = await handleApiCall<CreateTicketTypeRuleResponse>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-            signal,
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+  async createRule(
+    ticketTypeId: string,
+    request: CreateTicketTypeRuleRequest,
+    signal?: AbortSignal
+  ): Promise<CreateTicketTypeRuleResponse> {
+    return handleApiCall<CreateTicketTypeRuleResponse>(() =>
+      apiClient.post(`${BASE}/types/${ticketTypeId}/rules`, request, { signal })
+    );
   }
 
-  /**
-   * Update an existing ticket rule
-   * @param {string} ticketTypeId
-   * @param {string} ruleId
-   * @param {UpdateTicketTypeRuleRequest} request
-   * @returns {Promise<TicketTypeRule>}
-   */
-  async updateRule(ticketTypeId: string, ruleId: string, request: UpdateTicketTypeRuleRequest, signal?: AbortSignal): Promise<TicketTypeRule> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Updating ticket rule...');
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createAPIString(environmentPassing, 'tickets/types', `${ticketTypeId}/rules/${ruleId}`, false, apiVersion);
-
-        const data = await handleApiCall<TicketTypeRule>(() =>
-          axios.put(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-            signal,
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+  async updateRule(
+    ticketTypeId: string,
+    ruleId: string,
+    request: UpdateTicketTypeRuleRequest,
+    signal?: AbortSignal
+  ): Promise<TicketTypeRule> {
+    return handleApiCall<TicketTypeRule>(() =>
+      apiClient.put(`${BASE}/types/${ticketTypeId}/rules/${ruleId}`, request, { signal })
+    );
   }
 
   /**
    * Get the roles that have at least one active RBAC rule on this ticket type.
-   * This is the authoritative "configured roles" list that Field Visibility and
-   * Section Control filter against — deleting a role's RBAC rules removes it
-   * from this response, hiding it from those tabs automatically.
-   *
-   * Primary path hits `GET /tickets/types/{id}/rules/rbac/roles`. If that
-   * endpoint is unavailable (e.g. not yet deployed on an environment), falls
-   * back to computing the set client-side: tenant role list ∩ active RBAC
-   * rule scopes. The fallback is equivalent behaviourally but makes an extra
-   * round trip, so it's strictly a transitional shim.
-   *
-   * @param {string} ticketTypeId
-   * @returns {Promise<RbacRole[]>} unwrapped roles array; empty on malformed payloads
+   * Primary path hits the dedicated endpoint; falls back to client-side
+   * intersection of tenant roles ∩ active RBAC rule scopes if unavailable.
    */
   async getRbacRoles(ticketTypeId: string, signal?: AbortSignal): Promise<RbacRole[]> {
     try {
-      console.log('🔄 Getting RBAC-configured roles...');
-
-      const environmentPassing = env.api().baseUrl;
-      const environmentTimeout = env.config().timeout;
-      const apiVersion = env.config().apiVersion;
-
-      const apiURL = createMultiOptionAPIStringNoMethodName(
-        environmentPassing,
-        `tickets/types/${ticketTypeId}/rules/rbac/roles`,
-        apiVersion,
-        'GET'
-      );
-
       const data = await handleApiCall<RbacRolesResponse | RbacRole[]>(() =>
-        axios.get(apiURL, {
-          timeout: parseInt(environmentTimeout),
-          headers: getHeaders(),
-          signal,
-        })
+        apiClient.get(`${BASE}/types/${ticketTypeId}/rules/rbac/roles`, { signal })
       );
 
-      // Backend is documented to return `{ roles: [...] }`; tolerate a bare
-      // array too so a future shape change doesn't silently break consumers.
       const roles = Array.isArray(data) ? data : Array.isArray(data?.roles) ? data.roles : [];
       return roles;
     } catch (primaryError) {
-      if (signal?.aborted) throw handleApiError(primaryError);
+      if (signal?.aborted) throw primaryError;
 
-      console.warn('⚠️ getRbacRoles: dedicated endpoint unavailable, falling back to client-side intersection', primaryError);
+      console.warn(
+        '⚠️ getRbacRoles: dedicated endpoint unavailable, falling back to client-side intersection',
+        primaryError
+      );
 
       try {
         const [allRoles, rbacRulesResponse] = await Promise.all([
@@ -217,9 +94,6 @@ class AccessControlApi {
           this.getRules(ticketTypeId, { isActive: true, ruleType: RuleType.Rbac.toString() }, signal),
         ]);
 
-        // getRules may return either `TicketTypeRuleWithVersions[]` or a wrapped
-        // `{ rules: [...] }` — normalise both, then tolerate bare TicketTypeRule
-        // entries since the wire shape varies across environments.
         const rawList: unknown[] = Array.isArray(rbacRulesResponse)
           ? rbacRulesResponse
           : Array.isArray((rbacRulesResponse as unknown as { rules?: unknown[] })?.rules)
@@ -239,92 +113,38 @@ class AccessControlApi {
         }
 
         return allRoles
-          .filter(role => configuredRoleIds.has(role.id))
-          .map(role => ({
+          .filter((role) => configuredRoleIds.has(role.id))
+          .map((role) => ({
             id: role.id,
             name: role.name,
             description: role.description ?? '',
             isSystemRole: false,
           }));
-      } catch (fallbackError) {
-        // Surface the original error so the UI sees the real failure cause.
-        throw handleApiError(primaryError);
+      } catch {
+        throw primaryError;
       }
     }
   }
 
-  /**
-   * Delete a ticket rule (soft delete)
-   * @param {string} ticketTypeId
-   * @param {string} ruleId
-   * @returns {Promise<void>}
-   */
   async deleteRule(ticketTypeId: string, ruleId: string, signal?: AbortSignal): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Deleting ticket rule...');
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createAPIString(environmentPassing, 'tickets/types', `${ticketTypeId}/rules/${ruleId}`, false, apiVersion);
-
-        await handleApiCall<void>(() =>
-          axios.delete(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-            signal,
-          })
-        );
-
-        resolve();
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    await handleApiCall<void>(() =>
+      apiClient.delete(`${BASE}/types/${ticketTypeId}/rules/${ruleId}`, { signal })
+    );
   }
 
-  /**
-   * Get published form fields available for rule creation
-   * @param {string} ticketTypeId
-   * @param {string} formId
-   * @returns {Promise<RuleFormField[]>}
-   */
-  async getPublishedFormFields(ticketTypeId: string, formId: string, signal?: AbortSignal): Promise<RuleFormField[]> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Getting published form fields for rules...');
+  async getPublishedFormFields(
+    ticketTypeId: string,
+    formId: string,
+    signal?: AbortSignal
+  ): Promise<RuleFormField[]> {
+    const data = await handleApiCall<{ fields: RuleFormField[] } | RuleFormField[]>(() =>
+      apiClient.get(`${BASE}/types/${ticketTypeId}/forms/published/fields`, {
+        params: { formId },
+        signal,
+      })
+    );
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const queryParams = [{ Key: 'formId', Value: formId }];
-
-        const apiURL = createMultiOptionAPIStringNoMethodName(
-          environmentPassing,
-          `tickets/types/${ticketTypeId}/forms/published/fields`,
-          apiVersion,
-          'GET',
-          queryParams
-        );
-
-        const data = await handleApiCall<{ fields: RuleFormField[] } | RuleFormField[]>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-            signal,
-          })
-        );
-
-        // Handle both wrapped and unwrapped response shapes
-        const fields = Array.isArray(data) ? data : Array.isArray(data?.fields) ? data.fields : [];
-        resolve(fields);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    return Array.isArray(data) ? data : Array.isArray(data?.fields) ? data.fields : [];
   }
 }
 

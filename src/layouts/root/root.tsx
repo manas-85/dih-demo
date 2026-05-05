@@ -28,7 +28,6 @@ import { gtmConfig } from 'src/config';
 import { AuthConsumer, AuthProvider } from 'src/providers/auth/jwt';
 import { NotificationProvider } from 'src/providers/notifications';
 import { SettingsConsumer, SettingsProvider } from 'src/providers/settings';
-import { useAnalytics } from 'src/lib/hooks/use-analytics';
 import { createTheme } from 'src/theme';
 import type { Settings } from 'src/types/settings';
 import { CustomSnackbar } from 'src/sections/components/custom-snackbar/custom-snackbar';
@@ -227,8 +226,6 @@ const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
 
 export const Layout: FC<LayoutProps> = (props: LayoutProps) => {
   const { children, settings } = props;
-
-  //useAnalytics(gtmConfig);
 
   return (
     <NextAppDirEmotionCacheProvider options={{ key: 'css' }}>

@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import Image from 'next/image';
 
 type Extension =
   | 'jpeg'
@@ -61,5 +62,5 @@ export const FileIcon: FC<FileIconProps> = props => {
     icon = icons[extension] || '/assets/icons/icon-other.svg';
   }
 
-  return <img src={icon} />;
+  return <Image src={icon} alt="" aria-hidden="true" width={24} height={24} unoptimized={icon.endsWith('.svg')} />;
 };

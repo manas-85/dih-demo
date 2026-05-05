@@ -987,7 +987,7 @@ const Page = () => {
                   !typeName.trim() || 
                   !!typeNameError || 
                   isCreating ||
-                  (prefix && !isValidPrefix(prefix))
+                  (!!prefix && !isValidPrefix(prefix))
                 }
               >
                 {isCreating ? 'Creating...' : 'Create'}

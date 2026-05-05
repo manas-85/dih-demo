@@ -1,5 +1,6 @@
 import type { ChangeEvent, FC } from 'react';
 import { useCallback, useMemo, useState } from 'react';
+import Image from 'next/image';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { alpha } from '@mui/system/colorManipulator';
 import Box from '@mui/material/Box';
@@ -105,13 +106,11 @@ export const HomeCodeSamples: FC = () => {
                       flex: '0 0 auto',
                       height: 20,
                       overflow: 'hidden',
+                      position: 'relative',
                       width: 20,
-                      '& img': {
-                        width: '100%',
-                      },
                     }}
                   >
-                    <img src={sample.icon} />
+                    <Image src={sample.icon} alt="" aria-hidden="true" fill style={{ objectFit: 'cover' }} />
                   </Box>
                   <Typography
                     sx={{ color: 'neutral.300' }}

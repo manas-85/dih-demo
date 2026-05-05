@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MapRef, ViewState } from 'react-map-gl';
 import Mapbox, { Marker } from 'react-map-gl';
@@ -149,7 +150,7 @@ export const LogisticsFleetMap: FC<LogisticsFleetMapProps> = (props) => {
               },
             }}
           >
-            <img src="/assets/car-marker.png" />
+            <Image src="/assets/car-marker.png" alt="Vehicle" width={50} height={50} />
           </Box>
         </Marker>
       ))}

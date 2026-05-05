@@ -130,7 +130,7 @@ import { useConversation } from './hooks/use-conversation';
 import { useDashboardFilters } from './hooks/use-dashboard-filters';
 import { useDashboardState } from './hooks/use-dashboard-state';
 import { useDashboardEditing } from './hooks/use-dashboard-editing';
-import type { ChartItem, ChatMessage, KpiItem } from './types/augment-ai';
+import type { ChartItem, ChatMessage, KpiItem, VisualData } from './types/augment-ai';
 
 const Page = () => {
   const router = useRouter();
@@ -1139,16 +1139,16 @@ const Page = () => {
               assistantStepsExpanded: false,
               questionExpanded: false,
               showQuestionMore: false,
-              thinkingContent: undefined as any,
-              visualData: visualData,
+              thinkingContent: undefined,
+              visualData: visualData as VisualData | null,
             };
           });
 
           setConversationHistory(parsedHistory);
 
           const contextMessages = parsedHistory.flatMap((item: { query: string; response: string }) => [
-            { role: 'user', content: item.query },
-            { role: 'assistant', content: item.response },
+            { role: 'user' as const, content: item.query },
+            { role: 'assistant' as const, content: item.response },
           ]);
           setConversationContext(contextMessages);
         }
@@ -3372,7 +3372,7 @@ const Page = () => {
                                                 }}
                                               >
                                                 {visibleDashboards.map(dashboard => {
-                                                  const isSelected = selectedDashboard?.dashboard_id === dashboard.dashboard_id;
+                                                  const isSelected = (selectedDashboard as { dashboard_id?: string } | null)?.dashboard_id === dashboard.dashboard_id;
                                                   return (
                                                     <Grid item xs={12} sm={6} md={isMobileScreen ? 6 : 3} key={dashboard.dashboard_id}>
                                                       <Paper
@@ -3847,7 +3847,7 @@ const Page = () => {
                         <QuestionHeader
                           query={submittedQuery}
                           isExpanded={questionExpanded}
-                          showExpandButton={showQuestionMore || (submittedQuery && submittedQuery.length > 100)}
+                          showExpandButton={Boolean(showQuestionMore || (submittedQuery && submittedQuery.length > 100))}
                           onToggleExpand={() => setQuestionExpanded(!questionExpanded)}
                           onEdit={() => {
                             setEditingQuestionId('first');
@@ -3984,8 +3984,8 @@ const Page = () => {
                                                 selected_icon: null, // Auto-save uses default icon
                                                 chat_id: currentChatId,
                                                 original_question: submittedQuery,
-                                                structure: structure,
-                                                visuals_json: visualData as { kpis: KpiItem[]; charts: ChartItem[] },
+                                                structure: structure as unknown as Parameters<typeof augmentAiApi.saveDashboard>[0]['structure'],
+                                                visuals_json: visualData as unknown as Parameters<typeof augmentAiApi.saveDashboard>[0]['visuals_json'],
                                                 queries: null,
                                               });
 
@@ -4003,7 +4003,7 @@ const Page = () => {
                                                         dashboard_name: string;
                                                         original_question: string;
                                                         created_at: string;
-                                                        category?: string;
+                                                        category?: string | null;
                                                       }> = [];
 
                                                       if (Array.isArray(dashResponse)) {

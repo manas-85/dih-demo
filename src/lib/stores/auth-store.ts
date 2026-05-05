@@ -31,6 +31,7 @@ interface AuthStore {
   refreshToken: string | null; // Keep for backward compatibility, but not persisted
   isAuthenticated: boolean;
   isLoading: boolean;
+  isInitializing: boolean;
   sessionExpiry: Date | null;
   expiresAt?: Date | string;
   verificationData: VerificationData | null;
@@ -88,6 +89,9 @@ const safeLocalRemoveItem = (key: string): void => {
   }
 };
 
+let _initPromise: Promise<void> | null = null;
+const LEGACY_SESSION_MIGRATION_DEADLINE = new Date('2026-06-04T00:00:00.000Z');
+
 export const useAuthStore = create<AuthStore>()(
   devtools(
     persist(
@@ -98,6 +102,7 @@ export const useAuthStore = create<AuthStore>()(
         refreshToken: null as any,
         isAuthenticated: false,
         isLoading: false,
+        isInitializing: true,
         sessionExpiry: null as any,
         expiresAt: null as any,
         verificationData: null as any,
@@ -158,7 +163,8 @@ export const useAuthStore = create<AuthStore>()(
               sessionExpiry: null,
               isAuthenticated: false,
               isLoading: false,
-              expiresAt: null,
+              isInitializing: false,
+              expiresAt: undefined,
               verificationData: null,
               passwordExpiringSoon: false,
               daysUntilPasswordExpiry: null,
@@ -226,21 +232,59 @@ export const useAuthStore = create<AuthStore>()(
         },
 
         initialize: async () => {
-          // With persist middleware, state is automatically restored from sessionStorage
-          // We just need to start the token refresh service if we have valid auth data
-          const { token, user, isAuthenticated } = get();
+          if (_initPromise) return _initPromise;
+          _initPromise = (async () => {
+            const { token, user, isAuthenticated } = get();
 
-          if (token && user && isAuthenticated) {
-            // Check if refresh token cookie exists
-            const hasRefreshToken = await refreshTokenCookieService.hasRefreshToken();
-            if (hasRefreshToken) {
-              unifiedTokenRefreshManager.start();
-            } else {
-              console.warn('No refresh token cookie found, clearing auth state');
-              // Clear auth state if no refresh token cookie exists
-              await get().clearAuth();
+            try {
+              const hasRefreshToken = await refreshTokenCookieService.hasRefreshToken();
+
+              if (token && user && isAuthenticated) {
+                if (hasRefreshToken) {
+                  unifiedTokenRefreshManager.start();
+                } else {
+                  await get().clearAuth();
+                }
+              } else if (isAuthenticated && user && !token && hasRefreshToken) {
+                try {
+                  const refreshToken = await refreshTokenCookieService.getRefreshToken();
+                  if (refreshToken) {
+                    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+                    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+                    if (user.tenantId) headers['X-Tenant-Id'] = user.tenantId;
+
+                    const res = await fetch(`${baseUrl}/api/v1/auth/refresh-token`, {
+                      method: 'POST',
+                      headers,
+                      body: JSON.stringify({ refreshToken }),
+                    });
+                    if (res.ok) {
+                      const data = await res.json();
+                      if (data?.accessToken) {
+                        await get().setAuth({
+                          token: data.accessToken,
+                          refreshToken: data.refreshToken || refreshToken,
+                          expiresAt: new Date(data.expiresAt || Date.now() + 15 * 60 * 1000),
+                          user: user,
+                        });
+                      } else {
+                        await get().clearAuth();
+                      }
+                    } else {
+                      await get().clearAuth();
+                    }
+                  } else {
+                    await get().clearAuth();
+                  }
+                } catch {
+                  await get().clearAuth();
+                }
+              }
+            } finally {
+              set({ isInitializing: false }, false, 'initializeComplete');
             }
-          }
+          })();
+          return _initPromise;
         },
 
         getRefreshToken: async () => {
@@ -265,13 +309,11 @@ export const useAuthStore = create<AuthStore>()(
       }),
       {
         name: 'auth-store',
-        // Persist all necessary state for authentication (excluding refresh token)
+        // Persist non-sensitive state only. Token, expiresAt, and sessionExpiry
+        // are kept in-memory to mitigate XSS token theft from localStorage.
+        // On new tabs the token is silently re-acquired via httpOnly refresh cookie.
         partialize: state => ({
           user: state.user,
-          token: state.token,
-          // refreshToken: state.refreshToken, // Not persisted - stored in httpOnly cookie
-          sessionExpiry: state.sessionExpiry,
-          expiresAt: state.expiresAt,
           isAuthenticated: state.isAuthenticated,
           verificationData: state.verificationData,
           passwordExpiringSoon: state.passwordExpiringSoon,
@@ -283,7 +325,11 @@ export const useAuthStore = create<AuthStore>()(
           getItem: name => {
             let str = safeLocalGetItem(name);
             // One-time fallback: migrate legacy auth state from sessionStorage.
-            if (!str && typeof window !== 'undefined') {
+            if (
+              !str &&
+              typeof window !== 'undefined' &&
+              new Date() <= LEGACY_SESSION_MIGRATION_DEADLINE
+            ) {
               try {
                 str = window.sessionStorage.getItem(name);
                 if (str) {
@@ -294,16 +340,7 @@ export const useAuthStore = create<AuthStore>()(
             }
             if (!str) return null;
             try {
-              const parsed = JSON.parse(str);
-              if (parsed.state) {
-                if (parsed.state.sessionExpiry) {
-                  parsed.state.sessionExpiry = new Date(parsed.state.sessionExpiry);
-                }
-                if (parsed.state.expiresAt) {
-                  parsed.state.expiresAt = new Date(parsed.state.expiresAt);
-                }
-              }
-              return parsed;
+              return JSON.parse(str);
             } catch (error) {
               console.error('Failed to parse persisted auth state:', error);
               return null;
@@ -316,13 +353,15 @@ export const useAuthStore = create<AuthStore>()(
             safeLocalRemoveItem(name);
           },
         },
-        // Handle hydration errors gracefully
         onRehydrateStorage: () => (state, error) => {
           if (error) {
             console.error('Failed to rehydrate auth store:', error);
             safeLocalRemoveItem('auth-store');
-          } else if (state) {
+          }
+          if (state) {
             void state.initialize();
+          } else {
+            useAuthStore.setState({ isInitializing: false });
           }
         },
       }
@@ -338,6 +377,7 @@ export const useAuth = () =>
       user: state.user,
       isAuthenticated: state.isAuthenticated,
       isLoading: state.isLoading,
+      isInitializing: state.isInitializing,
       token: state.token,
       expiresAt: state.expiresAt,
       sessionExpiry: state.sessionExpiry,

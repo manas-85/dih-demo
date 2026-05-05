@@ -40,6 +40,7 @@ import {
   RadioGroup,
 } from '@mui/material';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
+import type { Dayjs } from 'dayjs';
 import React, { useEffect, ElementRef, useState, useCallback, useRef } from 'react';
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -47,6 +48,8 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { useRouter } from 'src/lib/hooks/use-router';
 import {
   GridColDef,
+  GridRenderCellParams,
+  GridRowParams,
   useGridApiRef,
   GridRowSelectionModel,
   GridDensity,
@@ -262,7 +265,7 @@ type AppliedFilters = {
   // completionDate: Date | null;
 };
 
-const normalizeCategoryName: any = (categoryName: string) => {
+const normalizeCategoryName = (categoryName: string): string => {
   return categoryName
     .replace(/\s+/g, '') // Remove spaces
     .replace(/^./, str => str.toLowerCase()); // Make the first character lowercase
@@ -727,9 +730,9 @@ const Page = () => {
     }
   };
 
-  const setLocalStorageValues = (params: any) => {
+  const setLocalStorageValues = (params: GridRenderCellParams) => {
     const ticketForm = params.row.ticketForm;
-    const ticketFormsMap: any = {
+    const ticketFormsMap: Record<string, string> = {
       'Preventive Maintenance': 'Preventive Maintenance',
       'Corrective Maintenance': 'Corrective Maintenance',
       'Operational Visit': 'Operational Visit',
@@ -772,7 +775,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={180} />
@@ -881,7 +884,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'type',
@@ -889,7 +892,7 @@ const Page = () => {
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       display: 'flex',
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams) => {
         return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
       renderHeader: () => {
@@ -912,7 +915,7 @@ const Page = () => {
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       display: 'flex',
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams) => {
         return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
       renderHeader: () => {
@@ -949,7 +952,7 @@ const Page = () => {
         );
       },
 
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams) => {
         let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
         switch (params.value) {
           case 'Complete':
@@ -1024,7 +1027,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams) => {
         let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
         switch (params.value) {
           case 'Critical':
@@ -1086,7 +1089,7 @@ const Page = () => {
         );
       },
 
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={130} />
@@ -1102,7 +1105,7 @@ const Page = () => {
                     },
                   }}
                 >
-                  {params.value.map((user: any, index: number) => {
+                  {params.value.map((user: string, index: number) => {
                     return (
                       <>
                         <Tooltip title={user}>
@@ -1122,7 +1125,7 @@ const Page = () => {
                   })}
                 </AvatarGroup>
               ) : (
-                params.value.map((user: any, index: number) => {
+                params.value.map((user: string, index: number) => {
                   return (
                     <>
                       <Box>
@@ -1167,7 +1170,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
         </>
@@ -1192,7 +1195,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
         </>
@@ -1217,7 +1220,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
         </>
@@ -1242,7 +1245,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'Actions',
@@ -1258,7 +1261,7 @@ const Page = () => {
       cellClassName: 'option-cell',
       flex: 1,
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' height={30} width={30} />
@@ -1331,7 +1334,7 @@ const Page = () => {
     return count;
   }, [appliedFilters]);
 
-  const handleApplyFilters = (filters: any) => {
+  const handleApplyFilters = (filters: typeof appliedFilters) => {
     console.log('Applied Filters:', filters);
     setAppliedFilters(filters);
   };
@@ -1461,15 +1464,15 @@ const Page = () => {
   const [selectedTicketType, setSelectedTicketType] = useState<string[]>([]);
   const [selectedTicketForm, setSelectedTicketForm] = useState<string[]>([]);
   const [selectedTravelFrom, setSelectedTravelFrom] = useState<string[]>([]);
-  const [isStartDate, setStartDate] = useState<any>(null);
-  const [isEndDate, setEndDate] = useState<any>(null);
+  const [isStartDate, setStartDate] = useState<Dayjs | null>(null);
+  const [isEndDate, setEndDate] = useState<Dayjs | null>(null);
   const [selectedTravelTo, setSelectedTravelTo] = useState<string[]>([]);
   const [selectedVehicle, setSelectedVehicle] = useState<string[]>([]);
   const [selectedDriver, setSelectedDriver] = useState<string[]>([]);
   const [singleLocationSelected, setSingleLocationSelected] = useState(false);
   const [locationInputValue, setLocationInputValue] = useState('');
-  const [assigneeCount, setAssigneeCount] = useState<any | null>([]);
-  const [employeeCount, setEmployeeCount] = useState<any | null>([]);
+  const [assigneeCount, setAssigneeCount] = useState<{ id: number; name: string }[]>([]);
+  const [employeeCount, setEmployeeCount] = useState<{ id: number; name: string }[]>([]);
   const [recurrenceInputValue, setRecurrenceInputValue] = useState('');
   const [openBootstrapDialog, setOpenBootstrapDialog] = useState(false);
   const [weekToggled, setWeekToggled] = useState('10');
@@ -1482,46 +1485,46 @@ const Page = () => {
   };
 
   // Function to generate avatar initials
-  const generateAvatarInitials = (name: any): string => {
+  const generateAvatarInitials = (name: string | string[]): string => {
     if (Array.isArray(name)) {
-      // Handle array of names
       return name
-        .map((item: any) => {
+        .map((item) => {
           if (Array.isArray(item)) {
-            // Handle nested arrays
-            return generateAvatarInitials(item); // Recursively call generateAvatarInitials
+            return generateAvatarInitials(item);
           } else if (typeof item === 'string') {
             const nameParts = item.split(' ');
-            return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
+            return nameParts.map((part) => (part.trim() ? part[0].toUpperCase() : '')).join('');
           }
           return '';
         })
         .join('');
     } else if (typeof name === 'string') {
-      // Handle single string name
       const nameParts = name.split(' ');
-      return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
+      return nameParts.map((part) => (part.trim() ? part[0].toUpperCase() : '')).join('');
     } else {
       return '';
     }
   };
 
-  const renderOption = ({ key, ...props }: any, option: any) => (
-    <li key={key} {...props}>
-      <Stack direction='row' alignItems='center' spacing={1}>
-        <Avatar
-          sx={{
-            width: 24,
-            height: 24,
-            backgroundColor: avatarBackgroundColors.find(color => color.id === option.id)?.color || '#FFFFFF',
-          }}
-        >
-          {generateAvatarInitials(option.name)}
-        </Avatar>
-        <Typography variant='body2'>{option.name}</Typography>
-      </Stack>
-    </li>
-  );
+  const renderOption = (props: React.HTMLAttributes<HTMLLIElement> & { key: string }, option: { id: number; name: string }) => {
+    const { key, ...restProps } = props;
+    return (
+      <li key={key} {...restProps}>
+        <Stack direction='row' alignItems='center' spacing={1}>
+          <Avatar
+            sx={{
+              width: 24,
+              height: 24,
+              backgroundColor: avatarBackgroundColors.find(color => color.id === option.id)?.color || '#FFFFFF',
+            }}
+          >
+            {generateAvatarInitials(option.name)}
+          </Avatar>
+          <Typography variant='body2'>{option.name}</Typography>
+        </Stack>
+      </li>
+    );
+  };
 
   const bootstrapDialogOpen = () => {
     setOpenBootstrapDialog(true);
@@ -1593,7 +1596,7 @@ const Page = () => {
   // Location Drawer Start
 
   const [selectedRows, setSelectedRows] = React.useState<GridRowSelectionModel>([]);
-  const [selectedLocationRows, setSelectedLocationRows] = React.useState<any>([]);
+  const [selectedLocationRows, setSelectedLocationRows] = React.useState<string[]>([]);
   const [rowDrawerSelectionModel, setRowDrawerSelectionModel] = React.useState<boolean>(false);
   const [allRowDrawerSelection, setAllRowDrawerSelection] = React.useState<boolean>(false);
   const [clearSelectionWarning, setClearSelectionWarning] = React.useState<boolean>(false);
@@ -1655,13 +1658,14 @@ const Page = () => {
     setClearAllRowSelection(false);
   };
 
-  const renderOptionForAutoComplete = ({ key, ...props }: any, id: any) => {
-    const colorNum: string = props.id;
-    const lastChar: any = colorNum.substring(colorNum.length - 1);
-    const intoNum: any = Number(lastChar);
+  const renderOptionForAutoComplete = (props: React.HTMLAttributes<HTMLLIElement> & { key: string }, id: unknown) => {
+    const { key, ...restProps } = props;
+    const colorNum: string = (restProps as { id?: string }).id || '';
+    const lastChar = colorNum.substring(colorNum.length - 1);
+    const intoNum = Number(lastChar);
 
     return (
-      <li key={key} {...props}>
+      <li key={key} {...restProps}>
         <Stack direction='row' alignItems='center' spacing={1}>
           <Avatar
             sx={{
@@ -1682,10 +1686,10 @@ const Page = () => {
     const { id, value, field, row } = props;
     const apiRef = useGridApiContext();
 
-    const [selectedValues, setSelectedValues] = React.useState<any>(row);
+    const [selectedValues, setSelectedValues] = React.useState<Record<string, string[]>>(row);
 
-    const handleValueChange = (event: any, newValue: any) => {
-      const updatedValue = newValue.map((item: any) => item);
+    const handleValueChange = (_event: React.SyntheticEvent, newValue: string[]) => {
+      const updatedValue = [...newValue];
       console.log('updatedValue', updatedValue);
 
       row[field] = updatedValue;
@@ -1703,7 +1707,7 @@ const Page = () => {
       apiRef.current.setEditCellValue({
         id,
         field,
-        value: newValue ? newValue.map((item: any) => item) : '',
+        value: newValue ? [...newValue] : '',
       });
 
       setEditedCells(prev => ({
@@ -1717,8 +1721,8 @@ const Page = () => {
 
     const uniqueOptions = new Set();
 
-    const flattenedOptions = locationRows.flatMap((row: any) =>
-      row[field].filter((option: string) => {
+    const flattenedOptions = locationRows.flatMap((row) =>
+      ((row as unknown as Record<string, string[]>)[field] || []).filter((option: string) => {
         if (!uniqueOptions.has(option)) {
           uniqueOptions.add(option);
           return true;
@@ -1741,7 +1745,7 @@ const Page = () => {
         <Autocomplete
           className='editableDrawerAutocomplete'
           multiple
-          value={Array.isArray(value) ? value.map((item: any) => item) : []}
+          value={Array.isArray(value) ? value : []}
           onChange={handleValueChange}
           sx={{ width: '100%' }}
           options={flattenedOptions}
@@ -1765,7 +1769,7 @@ const Page = () => {
                   }}
                 >
                   <AvatarGroup max={3}>
-                    {selectedValues[field].map((item: any, index: number) => (
+                    {selectedValues[field].map((item: string, index: number) => (
                       <Avatar
                         key={index}
                         sx={{
@@ -1782,7 +1786,7 @@ const Page = () => {
                 </Stack>
               ) : (
                 <Stack direction='row' alignItems='center' gap={1}>
-                  {selectedValues[field].map((item: any, index: number) => (
+                  {selectedValues[field].map((item: string, index: number) => (
                     <>
                       <Avatar
                         key={index}
@@ -1973,7 +1977,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={100} />
@@ -2002,7 +2006,7 @@ const Page = () => {
       minWidth: 200,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
@@ -2036,7 +2040,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
     },
     {
       field: 'state',
@@ -2044,7 +2048,7 @@ const Page = () => {
       minWidth: 100,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
@@ -2065,7 +2069,7 @@ const Page = () => {
       minWidth: 120,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
@@ -2107,7 +2111,7 @@ const Page = () => {
     //       </>
     //     );
     //   },
-    //   renderCell: (params: any) => (
+    //   renderCell: (params: GridRenderCellParams) => (
     //     <>
     //       <Box>
     //         <Stack
@@ -2124,7 +2128,7 @@ const Page = () => {
     //         >
     //           {params.value.length > 1 ? (
     //             <AvatarGroup max={3}>
-    //               {params.value.map((item: any, index: number) => (
+    //               {params.value.map((item: string, index: number) => (
     //                 <div
     //                   key={index}
     //                   style={{ display: 'flex', alignItems: 'center' }}
@@ -2213,7 +2217,7 @@ const Page = () => {
     //       </>
     //     );
     //   },
-    //   renderCell: (params: any) => {
+    //   renderCell: (params: GridRenderCellParams) => {
     //     const isEdited = editedCells[params.id]?.plannedDate;
     //     return (
     //       <>
@@ -2288,7 +2292,7 @@ const Page = () => {
     //   minWidth: 120,
     //   flex: 0.1,
     //   // editable: true,
-    //   renderCell: (params: any) => {
+    //   renderCell: (params: GridRenderCellParams) => {
     //     let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
     //     switch (params.value) {
     //       case 'High':
@@ -2483,7 +2487,7 @@ const Page = () => {
                       <Stack flexDirection='row' gap={2} justifyContent='space-between' alignItems='center'>
                         <Stack flexDirection='row' gap={1}>
                           {selectedLocationRows.length > 0 &&
-                            selectedLocationRows.slice(0, 6).map((locationId: string, index: number) => (
+                            selectedLocationRows.slice(0, 6).map((locationId, index: number) => (
                               <Chip
                                 sx={{
                                   backgroundColor: 'primary.light',
@@ -2546,7 +2550,7 @@ const Page = () => {
                               sx={{ width: '100%' }}
                               getOptionLabel={user => user.name}
                               value={assigneeCount}
-                              onChange={(event: any, newValue: any | null) => {
+                              onChange={(_event, newValue) => {
                                 setAssigneeCount(newValue);
                               }}
                               //defaultValue={[users[1], users[2]]}
@@ -2744,7 +2748,7 @@ const Page = () => {
                               sx={{ width: '100%' }}
                               getOptionLabel={user => user.name}
                               value={assigneeCount}
-                              onChange={(event: any, newValue: any | null) => {
+                              onChange={(_event, newValue) => {
                                 setAssigneeCount(newValue);
                               }}
                               //defaultValue={[users[1], users[2]]}
@@ -2968,7 +2972,7 @@ const Page = () => {
                           sx={{ width: '100%' }}
                           getOptionLabel={user => user.name}
                           value={assigneeCount}
-                          onChange={(event: any, newValue: any | null) => {
+                          onChange={(_event, newValue) => {
                             setAssigneeCount(newValue);
                           }}
                           //defaultValue={[users[1], users[2]]}
@@ -3128,7 +3132,7 @@ const Page = () => {
                           sx={{ width: '100%' }}
                           getOptionLabel={user => user.name}
                           value={assigneeCount}
-                          onChange={(event: any, newValue: any | null) => {
+                          onChange={(_event, newValue) => {
                             setAssigneeCount(newValue);
                           }}
                           //defaultValue={[users[1], users[2]]}
@@ -3261,7 +3265,7 @@ const Page = () => {
                       sx={{ width: '100%' }}
                       getOptionLabel={user => user.name}
                       value={employeeCount}
-                      onChange={(event: any, newValue: any | null) => {
+                      onChange={(_event, newValue) => {
                         setEmployeeCount(newValue);
                       }}
                       //defaultValue={[users[1], users[2]]}
@@ -3381,7 +3385,7 @@ const Page = () => {
                   sx={{ width: '100%' }}
                   className='no-label-date-field'
                   value={isStartDate}
-                  onChange={(newValue: any) => {
+                  onChange={(newValue) => {
                     if (newValue) {
                       setStartDate(newValue);
                     }
@@ -3399,7 +3403,7 @@ const Page = () => {
                   sx={{ width: '100%' }}
                   className='no-label-date-field'
                   value={isEndDate}
-                  onChange={(newValue: any) => {
+                  onChange={(newValue) => {
                     if (newValue) {
                       setEndDate(newValue);
                     }
@@ -3817,7 +3821,7 @@ const Page = () => {
                 right: ['Actions'],
               },
             }}
-            getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+            getRowClassName={(params: GridRowParams) => `super-app-theme--${params.row.status}`}
             pageSizeOptions={[25, 50, 100]}
             checkboxSelection
             disableRowSelectionOnClick
@@ -3989,7 +3993,7 @@ const Page = () => {
                     },
                   },
                 ],
-              } as any,
+              } as Record<string, unknown>,
               columnsPanel: {
                 sx: {
                   [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
@@ -3998,7 +4002,7 @@ const Page = () => {
                 },
               },
             }}
-            onRowSelectionModelChange={(newRowSelectionModel: any) => {
+            onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
               {
                 newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
               }
@@ -4366,7 +4370,7 @@ const Page = () => {
                   // sorting: { sortModel: [{ field: 'locationId', sort: 'asc' }] },
                 }}
                 filterModel={filterModel}
-                onFilterModelChange={(model: any) => setFilterModel(model)}
+                onFilterModelChange={(model: GridFilterModel) => setFilterModel(model)}
                 cellSelection
                 // className="editableDrawerTables"
                 getCellClassName={getCellClassName}
@@ -4375,7 +4379,7 @@ const Page = () => {
                     event.defaultMuiPrevented = true;
                   }
                 }}
-                getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+                getRowClassName={(params: GridRowParams) => `super-app-theme--${params.row.status}`}
                 checkboxSelection
                 checkboxSelectionVisibleOnly={checkboxSelectionVisibleOnly}
                 paginationModel={paginationModel}
@@ -4455,7 +4459,7 @@ const Page = () => {
                   },
                 }}
                 rowSelectionModel={selectedRows}
-                onRowSelectionModelChange={(newRowSelectionModel: any) => {
+                onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
                   if (newRowSelectionModel.length === 0) {
                     setCheckboxSelectionVisibleOnly(true);
                   }

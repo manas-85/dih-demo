@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import type { FC } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import File04Icon from '@untitled-ui/icons-react/build/esm/File04';
@@ -185,14 +186,16 @@ export const MobileNav: FC<MobileNavProps> = (props) => {
             overflow: 'hidden',
           }}
         >
-          <img
+          <Image
             src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
             alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
+            width={isDihDomain ? 170 : 120}
+            height={40}
             style={{
               width: '100%',
               height: 'auto',
               maxWidth: isDihDomain ? '170px' : '120px',
-              maxHeight: isDihDomain ? '40px' : '40px',
+              maxHeight: '40px',
               objectFit: 'contain',
               display: 'block',
             }}

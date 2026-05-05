@@ -29,7 +29,7 @@ export const Layout: FC<LayoutProps> = withAuthGuard((props) => {
     const {changeMenu, toggleMenu} = useUI();
 
     const {role} = useAuth();
-    const isManager = useMemo(() => role === Roles.MANAGER, [role]);
+    const isManager = useMemo(() => role === Roles.MANAGER || role === Roles.ADMIN, [role]);
 
     const authStore = useAuthStore.getState();
     if (!authStore.isAuthenticated) {
@@ -37,9 +37,9 @@ export const Layout: FC<LayoutProps> = withAuthGuard((props) => {
         return;
     }
 
-    const userRole = authStore.user.role;
+    const userRole = authStore.user!.role;
 
-    const userSystemAdmin = authStore.user.isSystemAdmin;
+    const userSystemAdmin = authStore.user!.isSystemAdmin;
 
     const tenantId = authStore.user?.tenantId ?? '';
 

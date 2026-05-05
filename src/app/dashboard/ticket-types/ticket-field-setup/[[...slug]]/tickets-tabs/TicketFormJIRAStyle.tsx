@@ -491,7 +491,13 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                 isDeleted: option.isDeleted || false,
               })),
             }
-          : null;
+          : {
+              id: field.originalDropdownGroupId || uuidv7(),
+              groupName: `${field.label} Options`,
+              isGlobal: false,
+              allowMultiSelect: false,
+              values: [],
+            };
 
       return {
         id: field.originalId || field.id, // Use originalId if available, otherwise use current id

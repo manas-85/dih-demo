@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect, type FC, type ChangeEvent } from 'react';
+import Image from 'next/image';
 import Camera01Icon from '@untitled-ui/icons-react/build/esm/Camera01';
 import User01Icon from '@untitled-ui/icons-react/build/esm/User01';
 import { alpha } from '@mui/system/colorManipulator';
@@ -131,7 +132,7 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = props => 
   return (
     <>
       <Stack>
-        <img src='/assets/profile-img/account-bg.png' alt='Account Background' />
+        <Image src='/assets/profile-img/account-bg.png' alt='Account Background' width={800} height={200} style={{ width: '100%', height: 'auto' }} />
       </Stack>
       <Stack spacing={4} {...otherProps} mt={TabletSize ? '-60px' : '-100px'}>
         <Stack alignItems='center' direction='column' spacing={2}>

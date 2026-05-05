@@ -395,7 +395,7 @@ const Page = () => {
                       <Typography
                         variant="body2"
                         color="text.secondary"
-                        sx={SmallMobileSize && { width: '100%', display: 'flex', justifyContent: 'center', flexDirection: 'column' }}
+                        sx={SmallMobileSize ? { width: '100%', display: 'flex', justifyContent: 'center', flexDirection: 'column' } : undefined}
                       >
                         Didn't get the code?{' '}
                         <Link

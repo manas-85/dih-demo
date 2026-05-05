@@ -1,6 +1,6 @@
 import { useRef, useEffect, useCallback } from 'react';
 
-type AnyFunction = (...args: unknown[]) => unknown;
+type AnyFunction = (...args: any[]) => any;
 
 /**
  * Custom hook for debouncing callbacks

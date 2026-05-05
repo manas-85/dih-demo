@@ -6,7 +6,7 @@ import Grid from '@mui/material/Unstable_Grid2';
 import React, { ElementRef, useEffect, useState, useMemo } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useRouter } from 'src/lib/hooks/use-router';
-import { DataGridPro, GridColDef, GridDensity } from '@mui/x-data-grid-pro';
+import { DataGridPro, GridColDef, GridDensity, GridSortModel } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowsRotate, faDownload, faEllipsisStrokeVertical } from '@fortawesome/pro-light-svg-icons';
 import NextLink from 'next/link';
@@ -62,7 +62,7 @@ const Page = () => {
     page: 0,
     pageSize: 100,
   });
-  const [sortModel, setSortModel] = useState([]);
+  const [sortModel, setSortModel] = useState<GridSortModel>([]);
   const [searchValue, setSearchValue] = useState('');
 
   // Fetch activity history data

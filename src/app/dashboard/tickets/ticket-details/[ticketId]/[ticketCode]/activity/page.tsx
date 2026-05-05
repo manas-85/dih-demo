@@ -21,6 +21,7 @@ import { useRouter } from 'src/lib/hooks/use-router';
 import {
   DataGridPro,
   GridColDef,
+  GridSortModel,
   gridClasses,
   GridToolbarContainer,
   GridToolbarColumnsButton,
@@ -107,7 +108,7 @@ const Page = () => {
     page: 0,
     pageSize: 100,
   });
-  const [sortModel, setSortModel] = useState([]);
+  const [sortModel, setSortModel] = useState<GridSortModel>([]);
   const [searchValue, setSearchValue] = useState('');
 
   const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();

@@ -307,7 +307,13 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
             isDeleted: false,
             isActive: true,
           })),
-        } : null,
+        } : {
+          id: uuidv7(),
+          groupName: newField.label,
+          isGlobal: false,
+          allowMultiSelect: false,
+          values: [],
+        },
         isRequired: newField.required,
         isActive: true,
         isDeleted: false,
@@ -420,7 +426,13 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
                 
                 return [...updatedValues, ...newOptions];
               })(),
-            } : null,
+            } : {
+              id: f.dropdownGroup?.id || uuidv7(),
+              groupName: editCustomField.label,
+              isGlobal: false,
+              allowMultiSelect: false,
+              values: [],
+            },
           };
         }
         return f;

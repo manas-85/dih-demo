@@ -21,7 +21,7 @@ export interface UseDashboardEditingParams {
   setDashboardFilterDefs: React.Dispatch<React.SetStateAction<DashboardFilterDef[]>>;
   setDashboardFilterState: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
   /** UI helpers */
-  showSnackbar: (severity: string, message: string) => void;
+  showSnackbar: (severity: 'success' | 'info' | 'warning' | 'error', message: string, top?: string | null) => void;
   /** Conversation state needed for save */
   currentChatId: string | null;
   submittedQuery: string;
@@ -672,8 +672,8 @@ export function useDashboardEditing({
         selected_icon: selectedIcon || null,
         chat_id: currentChatId,
         original_question: submittedQuery || 'Dashboard',
-        structure: structure,
-        visuals_json: hubInsightVisualData as { kpis: KpiItem[]; charts: ChartItem[] },
+        structure: structure as unknown as Parameters<typeof augmentAiApi.saveDashboard>[0]['structure'],
+        visuals_json: hubInsightVisualData as unknown as Parameters<typeof augmentAiApi.saveDashboard>[0]['visuals_json'],
         queries: null,
       });
 

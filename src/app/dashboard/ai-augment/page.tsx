@@ -3,6 +3,7 @@
 import { Box, Stack, Typography, Card, CardContent, CardActionArea, Container, Grid, CircularProgress } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
@@ -11,6 +12,7 @@ import { paths } from 'src/paths';
 import SvgIcon from '@mui/material/SvgIcon';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartLine, faNetworkWired, faRadar, faShieldCheck } from '@fortawesome/pro-light-svg-icons';
+// import { useAuthStore } from 'src/lib/stores/auth-store';
 
 const aiFeatures = [
   {
@@ -52,99 +54,47 @@ const Page = () => {
   const router = useRouter();
   const [isAuthenticating, setIsAuthenticating] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const token = useAuthStore((s) => s.token);
 
   useEffect(() => {
     setComponent(<NavInfo title='AI Augment' showProjectInfo={false} />);
   }, [setComponent]);
 
-  // Check and establish session on page load
+  // Token-only auth: wait for auth-store hydration, then require a JWT.
   useEffect(() => {
-    const checkAndEstablishSession = async () => {
-      try {
-     
-        
-     
-        const authStore = localStorage.getItem('auth-store');
-        const jwtToken = JSON.parse(authStore || '{}').state?.token;
-        
-      
-        if (jwtToken) {
-          console.log('🔑 JWT token preview:', jwtToken.substring(0, 50) + '...');
+    let cancelled = false;
+    const start = Date.now();
+    const timeoutMs = 8000;
+
+    const tick = () => {
+      if (cancelled) return;
+
+      // zustand persist hydration gate (prevents false "no token" on first paint)
+      const hydrated = (useAuthStore as any).persist?.hasHydrated?.() === true;
+      if (!hydrated) {
+        if (Date.now() - start > timeoutMs) {
+          setAuthError('Authentication state failed to load. Please refresh the page.');
+          setIsAuthenticating(false);
+          return;
         }
-
-        // Step 1: Check if session exists
-        let sessionData: any = { authenticated: false };
-        try {
-          const sessionResponse = await fetch(`${AugmentChatbotUrl}/session-data`, {
-            credentials: 'include',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-          });
-
-          
-
-          if (sessionResponse.ok) {
-            sessionData = await sessionResponse.json();
-            console.log('📊 Session data received:', sessionData);
-          } else {
-            
-          }
-        } catch (sessionError) {
-          
-        }
-        
-        // Step 2: If no session or not authenticated, establish one
-        if (!sessionData || !sessionData.authenticated) {
-          
-          if (!jwtToken)
-          {
-           
-            throw new Error('No authentication token found. Please log in again.');
-          }
-          
-          
-          const oauthResponse = await fetch(`${AugmentChatbotUrl}/auth-token-login`, {
-            method: 'POST',
-            credentials: 'include',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ token: jwtToken }),
-          });
-
-         
-
-          if (!oauthResponse.ok) {
-            let errorData;
-            try {
-              errorData = await oauthResponse.json();
-            } catch (e) {
-              errorData = { detail: await oauthResponse.text() };
-            }
-            
-            throw new Error(errorData.detail || `Failed to establish session (${oauthResponse.status})`);
-          }
-
-          const oauthData = await oauthResponse.json();
-          
-        } else {
-        
-        }
-
-        
-        setIsAuthenticating(false);
-        setAuthError(null);
-      } catch (error) {
-        
-        
-        setAuthError(error instanceof Error ? error.message : 'Authentication failed');
-        setIsAuthenticating(false);
+        requestAnimationFrame(tick);
+        return;
       }
+
+      if (!token) {
+        router.replace('/auth/login');
+        return;
+      }
+
+      setIsAuthenticating(false);
+      setAuthError(null);
     };
 
-    checkAndEstablishSession();
-  }, []); // Run once on mount
+    tick();
+    return () => {
+      cancelled = true;
+    };
+  }, [router, token]);
 
   const handleCardClick = (path: string) => {
     router.push(path);

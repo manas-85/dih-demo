@@ -407,7 +407,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
               }
 
               if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.part_number || fieldResponse.fieldName === 'part_number') {
-                setPartSelected(fieldValue);
+                setPartSelected(fieldValue ?? null);
                 setPartNumberInputValue(fieldValue || '');
                 setFormFieldValues(prev => ({ ...prev, part_number: fieldValue }));
 
@@ -437,7 +437,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   setPartNumberFiles(partNumberFilesFromAPI);
                 }
               } else if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.part_name || fieldResponse.fieldName === 'part_name') {
-                setPartNameSelected(fieldValue);
+                setPartNameSelected(fieldValue ?? null);
                 setPartNameInputValue(fieldValue || '');
                 setFormFieldValues(prev => ({ ...prev, part_name: fieldValue }));
 
@@ -477,7 +477,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
               } else if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.serialized || fieldResponse.fieldName === 'serialized') {
                 // For serialized, use the label from dropdownSelections if available
                 const serializedLabel = fieldResponse.dropdownSelections?.[0]?.label || fieldValue;
-                setSerializedValue(serializedLabel);
+                setSerializedValue(serializedLabel ?? null);
               } else if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.serial_number || fieldResponse.fieldName === 'serial_number') {
                 // Convert mediaFiles to File objects for Serial Number field, filtering out deleted files
                 if (fieldResponse.mediaFiles && fieldResponse.mediaFiles.length > 0) {
@@ -502,9 +502,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
               } else if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.description || fieldResponse.fieldName === 'description') {
                 setDescription(fieldValue || '');
               } else if (fieldResponse.fieldName === 'domain') {
-                setDomainNameSelected(fieldValue);
+                setDomainNameSelected(fieldValue ?? null);
               } else if (fieldResponse.fieldName === 'asset_label') {
-                setAssetLabel(fieldValue);
+                setAssetLabel(fieldValue ?? null);
               }
               // Store other field values in formFieldValues
               setFormFieldValues(prev => ({
@@ -617,7 +617,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     console.log('📋 configuredFields length:', configuredFields?.length);
 
     let questionForm = new CreateAssetRequest();
-    questionForm.assetTypeId = selectedCategory;
+    questionForm.assetTypeId = selectedCategory || undefined;
     questionForm.locationId = selectedLocation?.id || null;
     //questionForm.fieldResponses=configuredFields;
     questionForm.fieldResponses = mapperConfigurationFields(configuredFields);
@@ -1050,7 +1050,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
         // If there's exactly one Part Number option, automatically set it
         if (matchingParts.length === 1) {
           const singlePartNumber = matchingParts[0].partNumber;
-          setPartSelected(singlePartNumber);
+          setPartSelected(singlePartNumber ?? null);
           setFormFieldValues(prev => ({ ...prev, part_number: singlePartNumber }));
 
           // Update the Part Number field value in assetDefinedQuestion
@@ -1066,7 +1066,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
           });
 
           // Check if Part Number and Part Name match and update Description & Manufacturer
-          updateDescriptionFromPartDefinition(singlePartNumber, partNameValue);
+          updateDescriptionFromPartDefinition(singlePartNumber ?? null, partNameValue);
           console.log('✅ Auto-selected Part Number:', singlePartNumber);
         }
       } else {
@@ -1557,7 +1557,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   // Build CreateAssetRequest from form configuration and user inputs
   const buildCreateAssetRequest = (): CreateAssetRequest => {
     const request = new CreateAssetRequest();
-    request.assetTypeId = selectedAssetTypeId;
+    request.assetTypeId = selectedAssetTypeId || undefined;
     request.locationId = selectedLocation?.id || null;
 
     // Filter media files: only include deleted files if they have an id
@@ -2907,9 +2907,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             }) || [];
 
         // Determine accept type based on dataTypeId
-        const acceptType =
+        const acceptType: Record<string, string[]> =
           field.dataTypeId === DataTypeEnum.Image
-            ? { 'image/*': [] as any[] }
+            ? { 'image/*': [] }
             : field.dataTypeId === DataTypeEnum.Document
               ? {
                   'application/pdf': ['.pdf'],
@@ -2917,7 +2917,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   'application/vnd.ms-excel': ['.xls', '.xlsx'],
                   'text/csv': ['.csv'],
                 }
-              : { 'image/*': [] as any[], 'video/*': [] as any[], 'audio/*': [] as any[] };
+              : { 'image/*': [], 'video/*': [], 'audio/*': [] };
 
         const caption =
           field.dataTypeId === DataTypeEnum.Image
@@ -3357,8 +3357,8 @@ function prepareSectionSet(configuredFields: ConfiguredField[]): SectionDetailsL
     if (sectionId && !sectionMap.has(sectionId)) {
       sectionMap.set(sectionId, {
         sectionId: sectionId,
-        sectionName: sectionName,
-        displayName: sectionName, // Using sectionName as displayName since it's not available in ConfiguredField
+        sectionName: sectionName ?? null,
+        displayName: sectionName ?? null, // Using sectionName as displayName since it's not available in ConfiguredField
       });
     }
   });

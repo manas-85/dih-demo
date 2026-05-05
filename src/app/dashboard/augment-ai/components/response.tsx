@@ -279,7 +279,7 @@ const Response: React.FC<ResponseProps> = ({
       if (showSaveDashboard) {
         try {
           const response = await augmentAiApi.listDashboards();
-          let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string }> = [];
+          let dashboardArray: Array<{ dashboard_id: string; dashboard_name: string; original_question: string; created_at: string; category?: string | null }> = [];
           
           if (Array.isArray(response)) {
             dashboardArray = response;
@@ -354,12 +354,12 @@ const Response: React.FC<ResponseProps> = ({
 
     // Map moduleType to API method and name
     const apiMethodMap: { [key: string]: (request: AugmentApiRequest, signal?: AbortSignal) => Promise<Response> } = {
-      'Hub': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askHub(req, sig),
-      'Portfolio Compass': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askPortfolioCompass(req, sig),
-      'Resource Intelligence': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askResourceIntelligence(req, sig),
-      'Market Pulse': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askMarketPulse(req, sig),
-      'Mesec - CDD': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askMesecCDD(req, sig),
-      'Performance Inbox': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askPerformanceInbox(req, sig),
+      'Hub': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askHub({ ...req, chat_id: req.chat_id ?? undefined }, sig),
+      'Portfolio Compass': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askPortfolioCompass({ ...req, chat_id: req.chat_id ?? undefined }, sig),
+      'Resource Intelligence': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askResourceIntelligence({ ...req, chat_id: req.chat_id ?? undefined }, sig),
+      'Market Pulse': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askMarketPulse({ ...req, chat_id: req.chat_id ?? undefined }, sig),
+      'Mesec - CDD': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askMesecCDD({ ...req, chat_id: req.chat_id ?? undefined }, sig),
+      'Performance Inbox': (req: AugmentApiRequest, sig?: AbortSignal) => augmentAiApi.askPerformanceInbox({ ...req, chat_id: req.chat_id ?? undefined }, sig),
     };
     const apiMethod = apiMethodMap[moduleType || 'Hub'];
     const moduleName = moduleType || 'Hub';

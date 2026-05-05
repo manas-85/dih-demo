@@ -2,9 +2,9 @@ import type { User } from 'src/types/user';
 import { createResourceId } from 'src/lib/utils/create-resource-id';
 import { decode, JWT_EXPIRES_IN, JWT_SECRET, sign } from 'src/lib/utils/jwt';
 import { wait } from 'src/lib/utils/wait';
-import { handleApiError, handleApiCall } from 'src/lib/utils/axios-error-handler';
-import { env } from 'src/lib/utils/environment';
-import axios from 'axios';
+import { handleApiCall } from '@/lib/utils/axios-error-handler';
+import { apiClient } from '@/lib/api/client';
+import { isAxiosError } from 'axios';
 import { users } from './data';
 import {
   ClientListResponseDTO,
@@ -22,9 +22,9 @@ import {
   VerifyEmailResponse,
   AccountLockoutError,
 } from '@/types/auth';
-import { createAPIString, createMultiOptionAPIString, getHeaders } from '@/lib/utils/api-url-create';
 
 const STORAGE_KEY = 'users';
+const BASE = '/api/v1/auth';
 
 // NOTE: We use sessionStorage since memory storage is lost after page reload.
 //  This should be replaced with a server call that returns DB persisted data.
@@ -55,6 +55,8 @@ const persistUser = (user: User): void => {
 };
 
 class AuthApi {
+  // ── Mock Auth Methods ───────────────────────────────────
+
   async signIn(request: SignInRequest): Promise<SignInResponse> {
     const { email, password } = request;
 
@@ -66,7 +68,7 @@ class AuthApi {
         const mergedUsers = [...users, ...getPersistedUsers()];
 
         // Find the user
-        const user = mergedUsers.find(user => user.email === email);
+        const user = mergedUsers.find((user) => user.email === email);
 
         if (!user || user.password !== password) {
           reject(new Error('Please check your email and password'));
@@ -95,7 +97,7 @@ class AuthApi {
         const mergedUsers = [...users, ...getPersistedUsers()];
 
         // Check if a user already exists
-        let user = mergedUsers.find(user => user.email === email);
+        let user = mergedUsers.find((user) => user.email === email);
 
         if (user) {
           reject(new Error('User already exists'));
@@ -136,7 +138,7 @@ class AuthApi {
 
         // Find the user
         const { userId } = decodedToken;
-        const user = mergedUsers.find(user => user.id === userId);
+        const user = mergedUsers.find((user) => user.id === userId);
 
         if (!user) {
           reject(new Error('Invalid authorization token'));
@@ -145,10 +147,10 @@ class AuthApi {
 
         resolve({
           id: user.id,
-          avatar: user.avatar,
-          email: user.email,
-          name: user.name,
-          plan: user.plan,
+          avatar: user.avatar ?? '',
+          email: user.email ?? '',
+          name: user.name ?? '',
+          plan: user.plan ?? '',
         });
       } catch (err) {
         console.error('[Auth Api]: ', err);
@@ -157,36 +159,16 @@ class AuthApi {
     });
   }
 
+  // ── Real API Methods ────────────────────────────────────
+
   async getClientList(incomingParameters: { email: string }): Promise<ClientListResponseDTO> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Getting client list...');
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-        const Parameters: { Key: string; Value: string | number | boolean | null }[] = [
-          {
-            Key: 'email',
-            Value: incomingParameters.email,
-          },
-        ];
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'auth', 'clients', apiVersion, 'GET', Parameters);
-
-        const data = await handleApiCall<any>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders('application/json', false, false),
-          })
-        );
-
-        resolve({
-          clientInfoList: data?.clientInfoList || [],
-        });
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    const data = await handleApiCall<any>(() =>
+      apiClient.get(`${BASE}/clients`, {
+        params: { email: incomingParameters.email },
+        skipTokenRefresh: true,
+      })
+    );
+    return { clientInfoList: data?.clientInfoList || [] };
   }
 
   async login(values: {
@@ -197,215 +179,93 @@ class AuthApi {
     submit: string | null;
     recaptchaToken?: string;
   }) {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Logging in...');
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-        const apiURL = createAPIString(environmentPassing, 'auth', 'login', true, apiVersion);
-
-        const data = await handleApiCall<any>(() =>
-          axios.post(apiURL, values, {
-            timeout: parseInt(environmentTimeout),
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Tenant-Id': values.tenantId,
-            },
-          })
-        );
-
-        resolve({
-          LoginResponseDTO: data || {},
-        });
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    const data = await handleApiCall<any>(() =>
+      apiClient.post(`${BASE}/login`, values, {
+        headers: { 'X-Tenant-Id': values.tenantId },
+        skipTokenRefresh: true,
+      })
+    );
+    return { LoginResponseDTO: data || {} };
   }
 
   async refreshToken(incomingPreviousRefreshToken?: string) {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Refreshing token...');
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createAPIString(environmentPassing, 'auth', 'refresh-token', true, apiVersion);
-
-        const data = await handleApiCall<any>(() =>
-          axios.post(
-            apiURL,
-            { refreshToken: incomingPreviousRefreshToken },
-            {
-              timeout: parseInt(environmentTimeout),
-              headers: getHeaders('application/json', false, true),
-            }
-          )
-        );
-
-        resolve({
-          accessToken: data?.accessToken,
-          refreshToken: data?.refreshToken,
-          expiresAt: data?.expiresAt,
-        });
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    const data = await handleApiCall<any>(() =>
+      apiClient.post(
+        `${BASE}/refresh-token`,
+        { refreshToken: incomingPreviousRefreshToken },
+        { skipTokenRefresh: true }
+      )
+    );
+    return {
+      accessToken: data?.accessToken,
+      refreshToken: data?.refreshToken,
+      expiresAt: data?.expiresAt,
+    };
   }
 
   async verifyPassword(request: VerifyPasswordRequest): Promise<VerifyPasswordResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Verifying password...');
+    const headers: Record<string, string> = {};
+    if (request.accessToken) headers['Authorization'] = `Bearer ${request.accessToken}`;
+    if (request.tenantId) headers['X-Tenant-Id'] = request.tenantId;
 
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createAPIString(environmentPassing, 'auth', 'update-password', true, apiVersion);
-
-        const headers: Record<string, string> = {
-          'Content-Type': 'application/json',
-        };
-
-        // Add Authorization header if token is available
-        if (request.accessToken) {
-          headers['Authorization'] = `Bearer ${request.accessToken}`;
-        }
-
-        // Add optional tenant header if available
-        if (request.tenantId) {
-          headers['X-Tenant-Id'] = request.tenantId;
-        }
-
-        const data = await handleApiCall<any>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: headers,
-          })
-        );
-
-        resolve({
-          message: data?.message,
-          updatedAt: data?.updatedAt,
-        });
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    const data = await handleApiCall<any>(() =>
+      apiClient.post(`${BASE}/update-password`, request, { headers })
+    );
+    return { message: data?.message, updatedAt: data?.updatedAt };
   }
 
   async resetPassword(request: ResetPasswordRequest): Promise<ResetPasswordResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Resetting password...');
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createAPIString(environmentPassing, 'auth', 'reset-password', true, apiVersion);
-
-        const data = await handleApiCall<any>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve({
-          message: data?.message,
-          updatedAt: data?.updatedAt,
-        });
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    const data = await handleApiCall<any>(() =>
+      apiClient.post(`${BASE}/reset-password`, request)
+    );
+    return { message: data?.message, updatedAt: data?.updatedAt };
   }
 
   async verifyToken(request: VerifyEmailRequest): Promise<VerifyEmailResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Verifying token...');
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createAPIString(environmentPassing, 'auth', 'verify-token', true, apiVersion);
-
-        const data = await handleApiCall<any>(() =>
-          axios.get(`${apiURL}?token=${encodeURIComponent(request.token)}`, {
-            timeout: parseInt(environmentTimeout),
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Tenant-Id': request.tenantId,
-            },
-          })
-        );
-
-        resolve({
-          userId: data?.userId,
-          email: data?.email,
-          verifiedAt: data?.verifiedAt,
-          message: data?.message,
-          accessToken: data?.accessToken,
-          tenantId: data?.tenantId,
-        });
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
+    const data = await handleApiCall<any>(() =>
+      apiClient.get(`${BASE}/verify-token`, {
+        params: { token: request.token },
+        headers: { 'X-Tenant-Id': request.tenantId },
+        skipTokenRefresh: true,
+      })
+    );
+    return {
+      userId: data?.userId,
+      email: data?.email,
+      verifiedAt: data?.verifiedAt,
+      message: data?.message,
+      accessToken: data?.accessToken,
+      tenantId: data?.tenantId,
+    };
   }
 
   async forgetPassword(email: string, tenantId: string): Promise<{ message: string; success: boolean }> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Sending forgot password email...');
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createAPIString(environmentPassing, 'auth', 'forgot-password', true, apiVersion);
-
-        const data = await handleApiCall<any>(() =>
-          axios.post(
-            `${apiURL}`,
-            { email },
-            {
-              timeout: parseInt(environmentTimeout),
-              headers: {
-                'Content-Type': 'application/json',
-                'X-Tenant-Id': tenantId,
-              },
-            }
-          )
-        );
-
-        resolve({
-          message: data?.message || 'Password reset email sent successfully',
-          success: true,
-        });
-      } catch (error: any) {
-        // Check if this is a 423 Locked status (account lockout)
-        // handleApiError returns { error, status, message }, but we need the raw axios error for 423
-        if (axios.isAxiosError(error) && error.response?.status === 423) {
-          const lockoutData: AccountLockoutError = error.response.data;
-          const lockoutError = new Error(lockoutData.message || 'Account locked');
-          (lockoutError as any).isLockoutError = true;
-          (lockoutError as any).lockoutData = lockoutData;
-          reject(lockoutError);
-          return;
-        }
-        reject(handleApiError(error));
+    try {
+      const data = await handleApiCall<any>(() =>
+        apiClient.post(
+          `${BASE}/forgot-password`,
+          { email },
+          {
+            headers: { 'X-Tenant-Id': tenantId },
+            skipTokenRefresh: true,
+          }
+        )
+      );
+      return {
+        message: data?.message || 'Password reset email sent successfully',
+        success: true,
+      };
+    } catch (error: any) {
+      // 423 Locked = account lockout — surface as a typed error for UI handling
+      if (isAxiosError(error) && error.response?.status === 423) {
+        const lockoutData: AccountLockoutError = error.response.data;
+        const lockoutError = new Error(lockoutData.message || 'Account locked');
+        (lockoutError as any).isLockoutError = true;
+        (lockoutError as any).lockoutData = lockoutData;
+        throw lockoutError;
       }
-    });
+      throw error;
+    }
   }
 }
 

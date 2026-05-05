@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import Image from 'next/image';
 import Settings04Icon from '@untitled-ui/icons-react/build/esm/Settings04';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -35,7 +36,7 @@ export const OverviewBanner: FC = (props) => {
           },
         }}
       >
-        <img src="/assets/person-standing.png" />
+        <Image src="/assets/person-standing.png" alt="Person standing" width={200} height={300} style={{ width: '100%', height: 'auto' }} />
       </Box>
       <Box sx={{ flexGrow: 1 }}>
         <Typography

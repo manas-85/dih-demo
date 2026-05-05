@@ -58,6 +58,7 @@ import {
 import { Scrollbar } from 'src/components/scrollbar';
 import { GridColDef, gridClasses, GridToolbarContainer, GridToolbarFilterButton, GridToolbarQuickFilter } from '@mui/x-data-grid-pro';
 import NextLink from 'next/link';
+import Image from 'next/image';
 import { getInitials } from 'src/lib/utils/get-initials';
 import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { paths } from 'src/paths';
@@ -292,7 +293,7 @@ export const ProjectDetailsDrawer: FC<ProjectDetailsDrawerProps> = props => {
             <NextLink href={''} onClick={handleClickOpen}>
               <Stack alignItems='center' direction='row' spacing={2}>
                 <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                  <img style={{ maxHeight: '40px' }} src={params.row.img} />
+                  <Image src={params.row.img} alt="" aria-hidden="true" width={40} height={40} style={{ maxHeight: '40px', width: 'auto' }} />
                 </Box>
                 <div>
                   <Tooltip title={params.value}>

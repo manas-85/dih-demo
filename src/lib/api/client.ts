@@ -1,13 +1,20 @@
-import axios, { AxiosInstance, AxiosResponse, AxiosError } from 'axios';
+import axios, {
+  AxiosInstance,
+  AxiosResponse,
+  AxiosError,
+  AxiosRequestConfig,
+} from 'axios';
 import { RateLimiter, defaultRateLimiter } from '@/lib/utils/rateLimiter';
 import { unifiedTokenRefreshManager } from '@/lib/services/unified-token-refresh-manager';
 import { useAuthStore } from '@/lib/stores/auth-store';
 
-// Extend AxiosRequestConfig to include rate limiting options
 declare module 'axios' {
   interface AxiosRequestConfig {
     rateLimit?: boolean;
     rateLimiter?: RateLimiter;
+    skipTokenRefresh?: boolean;
+    maxRetries?: number;
+    retryDelay?: number;
   }
 }
 
@@ -34,88 +41,177 @@ export interface PaginationMeta {
   totalPages: number;
 }
 
-// Create API client
-const createApiClient = (): AxiosInstance => {
-  const client = axios.create({
-    baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000',
-    timeout: parseInt(process.env.API_TIMEOUT || '30000', 10),
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  });
+export interface ApiClientOptions {
+  rateLimiter?: RateLimiter;
+}
 
-  // Request interceptor
-  client.interceptors.request.use(
-    async config => {
-      // Ensure method is defined
-      if (!config.method) {
-        config.method = 'GET';
-      }
+interface RequestOptions {
+  rateLimit?: boolean;
+  rateLimiter?: RateLimiter;
+  skipTokenRefresh?: boolean;
+  maxRetries?: number;
+  retryDelay?: number;
+}
 
-      // Add auth token from auth store
-      const authStore = useAuthStore.getState();
-      if (authStore.token) {
-        config.headers.Authorization = `Bearer ${authStore.token}`;
-      }
+class ApiClientImpl {
+  private client: AxiosInstance;
+  private requestCache = new Map<string, Promise<AxiosResponse>>();
+  private readonly CACHE_TTL_MS = 5000;
 
-      // Add tenant header
-      const tenantId = getTenantId();
-      if (tenantId) {
-        config.headers['X-Tenant-Id'] = tenantId;
-      }
+  constructor(options?: ApiClientOptions) {
+    this.client = axios.create({
+      baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000',
+      timeout: parseInt(process.env.API_TIMEOUT || '30000', 10),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+    this.setupInterceptors(options?.rateLimiter);
+  }
 
-      // Add correlation ID
-      config.headers['X-Correlation-ID'] = generateCorrelationId();
-
-      // Handle rate limiting - apply rate limiting check but don't interfere with axios flow
-      const shouldRateLimit = config.rateLimit !== false;
-
-      if (shouldRateLimit) {
-        // Use custom rate limiter if provided, otherwise use default
-        const rateLimiter = config.rateLimiter || defaultRateLimiter;
-
-        try {
-          // Check if request should be rate limited (don't execute here, just check)
-          await rateLimiter.checkRateLimit(config);
-        } catch (error) {
-          // If rate limiting fails, reject the request
-          return Promise.reject(error);
+  private setupInterceptors(customRateLimiter?: RateLimiter): void {
+    this.client.interceptors.request.use(
+      async (config) => {
+        if (!config.method) {
+          config.method = 'GET';
         }
-      }
 
-      return config;
-    },
-    error => Promise.reject(error)
-  );
-
-  // Response interceptor
-  client.interceptors.response.use(
-    (response: AxiosResponse) => response,
-    async (error: AxiosError) => {
-      if (error.response?.status === 401) {
-        // Use the unified token refresh manager
-        if (error.config) {
-          return unifiedTokenRefreshManager.refreshTokenForRequest(error.config);
+        const authStore = useAuthStore.getState();
+        if (authStore.token && !config.skipTokenRefresh) {
+          config.headers.Authorization = `Bearer ${authStore.token}`;
         }
+
+        const tenantId = getTenantId();
+        if (tenantId) {
+          config.headers['X-Tenant-Id'] = tenantId;
+        }
+
+        config.headers['X-Correlation-ID'] = generateCorrelationId();
+
+        if (config.rateLimit !== false) {
+          const rateLimiter =
+            config.rateLimiter || customRateLimiter || defaultRateLimiter;
+          try {
+            await rateLimiter.checkRateLimit(config);
+          } catch (error) {
+            return Promise.reject(error);
+          }
+        }
+
+        return config;
+      },
+      (error) => Promise.reject(error)
+    );
+
+    this.client.interceptors.response.use(
+      (response: AxiosResponse) => response,
+      async (error: AxiosError) => {
+        const config = error.config as AxiosRequestConfig | undefined;
+
+        if (error.response?.status === 401 && config && !config.skipTokenRefresh) {
+          try {
+            return await unifiedTokenRefreshManager.refreshTokenForRequest(config);
+          } catch (refreshError) {
+            return Promise.reject(refreshError);
+          }
+        }
+
+        if (config && this.shouldRetry(error, config)) {
+          return this.retryRequest(config, error);
+        }
+
+        return Promise.reject(error);
       }
-      return Promise.reject(error);
+    );
+  }
+
+  private shouldRetry(error: AxiosError, config: AxiosRequestConfig): boolean {
+    if (config.maxRetries === 0) return false;
+
+    const method = config.method?.toUpperCase();
+    if (method && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+      return false;
     }
-  );
 
-  return client;
-};
+    const status = error.response?.status;
+    return (
+      !status ||
+      status >= 500 ||
+      error.code === 'NETWORK_ERROR' ||
+      error.code === 'TIMEOUT'
+    );
+  }
 
-// Helper functions
+  private async retryRequest(
+    config: AxiosRequestConfig,
+    originalError: AxiosError
+  ): Promise<AxiosResponse> {
+    const maxRetries = config.maxRetries ?? 3;
+    const retryDelay = config.retryDelay ?? 1000;
+    const retryCount = (config as any).__retryCount || 0;
+
+    if (retryCount >= maxRetries) {
+      return Promise.reject(originalError);
+    }
+
+    const delay = retryDelay * Math.pow(2, retryCount);
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    (config as any).__retryCount = retryCount + 1;
+
+    return this.client.request(config);
+  }
+
+  get instance(): AxiosInstance {
+    return this.client;
+  }
+
+  async request<T = any>(config: AxiosRequestConfig): Promise<T> {
+    const cacheKey = this.getCacheKey(config);
+
+    if (config.method?.toUpperCase() === 'GET' && cacheKey) {
+      const cached = this.requestCache.get(cacheKey);
+      if (cached) {
+        return cached.then((response) => response.data);
+      }
+    }
+
+    const requestPromise = this.client.request(config);
+
+    if (config.method?.toUpperCase() === 'GET' && cacheKey) {
+      this.requestCache.set(cacheKey, requestPromise);
+      setTimeout(() => this.requestCache.delete(cacheKey), this.CACHE_TTL_MS);
+    }
+
+    return requestPromise.then((response) => response.data);
+  }
+
+  private getCacheKey(config: AxiosRequestConfig): string | null {
+    if (config.method?.toUpperCase() !== 'GET') return null;
+    const url = config.url || '';
+    const params = config.params ? JSON.stringify(config.params) : '';
+    return `${url}:${params}`;
+  }
+
+  getStatus() {
+    return {
+      ...unifiedTokenRefreshManager.getRefreshStatus(),
+      cacheSize: this.requestCache.size,
+    };
+  }
+
+  clearCache(): void {
+    this.requestCache.clear();
+  }
+}
+
 const getTenantId = (): string | null => {
   if (typeof window === 'undefined') return null;
-  
-  // Try to get tenant ID from auth store first
+
   const authStore = useAuthStore.getState();
   if (authStore.user?.tenantId) {
     return authStore.user.tenantId;
   }
-  
-  // Fallback to localStorage
+
   return localStorage.getItem('tenantId');
 };
 
@@ -123,77 +219,60 @@ const generateCorrelationId = (): string => {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
     return crypto.randomUUID();
   }
-  // Fallback for older browsers
-  return 'xxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+  return 'xxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0;
     const v = c === 'x' ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });
 };
 
+// Singleton
+const defaultApiClientImpl = new ApiClientImpl();
 
-// Export singleton instance
-export const apiClient = createApiClient();
+export const apiClient = defaultApiClientImpl.instance;
 
-// Generic API methods with rate limiting support
+export const apiClientInstance = defaultApiClientImpl;
+
 export const api = {
   get: <T>(
     url: string,
     params?: Record<string, unknown>,
-    options?: { rateLimit?: boolean; rateLimiter?: RateLimiter }
+    options?: RequestOptions
   ): Promise<T> =>
     apiClient
-      .get<ApiResponse<T>>(url, {
-        params,
-        rateLimit: options?.rateLimit,
-        rateLimiter: options?.rateLimiter,
-      })
-      .then(res => res.data.data),
+      .get<ApiResponse<T>>(url, { params, ...options })
+      .then((res) => res.data.data),
 
   post: <T>(
     url: string,
     data?: unknown,
-    options?: { rateLimit?: boolean; rateLimiter?: RateLimiter }
+    options?: RequestOptions
   ): Promise<T> =>
     apiClient
-      .post<ApiResponse<T>>(url, data, {
-        rateLimit: options?.rateLimit,
-        rateLimiter: options?.rateLimiter,
-      })
-      .then(res => res.data.data),
+      .post<ApiResponse<T>>(url, data, options)
+      .then((res) => res.data.data),
 
   put: <T>(
     url: string,
     data?: unknown,
-    options?: { rateLimit?: boolean; rateLimiter?: RateLimiter }
+    options?: RequestOptions
   ): Promise<T> =>
     apiClient
-      .put<ApiResponse<T>>(url, data, {
-        rateLimit: options?.rateLimit,
-        rateLimiter: options?.rateLimiter,
-      })
-      .then(res => res.data.data),
+      .put<ApiResponse<T>>(url, data, options)
+      .then((res) => res.data.data),
 
   patch: <T>(
     url: string,
     data?: unknown,
-    options?: { rateLimit?: boolean; rateLimiter?: RateLimiter }
+    options?: RequestOptions
   ): Promise<T> =>
     apiClient
-      .patch<ApiResponse<T>>(url, data, {
-        rateLimit: options?.rateLimit,
-        rateLimiter: options?.rateLimiter,
-      })
-      .then(res => res.data.data),
+      .patch<ApiResponse<T>>(url, data, options)
+      .then((res) => res.data.data),
 
-  delete: (
-    url: string,
-    options?: { rateLimit?: boolean; rateLimiter?: RateLimiter }
-  ): Promise<void> =>
-    apiClient
-      .delete(url, {
-        rateLimit: options?.rateLimit,
-        rateLimiter: options?.rateLimiter,
-      })
-      .then((): undefined => undefined),
+  delete: (url: string, options?: RequestOptions): Promise<void> =>
+    apiClient.delete(url, options).then((): undefined => undefined),
 };
+
+export const createApiClient = (options?: ApiClientOptions) =>
+  new ApiClientImpl(options);
