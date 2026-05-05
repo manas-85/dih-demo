@@ -180,8 +180,8 @@ export interface OrchestratorChatProps {
   initialActions?: InitialAction[];
   /** Content rendered between messages and the prompt input (e.g. navigation buttons). */
   beforeInput?: React.ReactNode;
-  /** Called when the user sends a message or clicks an initial action. Receives the action value when triggered by an initial action button. */
-  onUserInteract?: (actionValue?: string) => void;
+  /** Called when the user sends a message or clicks an initial action. Receives the action value when triggered by an initial action button, and the message text. */
+  onUserInteract?: (actionValue?: string, messageText?: string) => void;
   /** Ref exposing sendMessage so parent can programmatically send messages. */
   chatRef?: React.Ref<OrchestratorChatHandle>;
   /** Render a close button in the toolbar when provided. */
@@ -359,7 +359,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     (action: InitialAction) => {
       setInitialActionsUsed(true);
       sendMessage(action.label);
-      onUserInteract?.(action.value);
+      onUserInteract?.(action.value, action.label);
     },
     [sendMessage, onUserInteract],
   );
@@ -445,40 +445,72 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   const promptInputRef = useRef<PromptInputHandle>(null);
   const userScrolledRef = useRef(false);
   const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [showScrollDownButton, setShowScrollDownButton] = useState(false);
+  const scrollBtnRef = useRef<HTMLDivElement>(null);
+  const scrollRafRef = useRef<number | null>(null);
+  const prevScrolledUpRef = useRef(false);
 
   useEffect(() => {
     if (!userScrolledRef.current) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      const el = containerRef.current;
+      if (el) {
+        el.scrollTop = el.scrollHeight;
+      }
     }
   }, [messages]);
 
   const handleScroll = useCallback(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
-    const scrolledUp = gap > 100;
-    userScrolledRef.current = scrolledUp;
-    setShowScrollDownButton(scrolledUp);
-    if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
-    if (userScrolledRef.current) {
-      scrollTimeoutRef.current = setTimeout(() => {
-        userScrolledRef.current = false;
-      }, 10_000);
-    }
+    if (scrollRafRef.current) return;
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      const el = containerRef.current;
+      if (!el) return;
+      const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
+      const scrolledUp = gap > 100;
+      userScrolledRef.current = scrolledUp;
+      if (scrolledUp !== prevScrolledUpRef.current) {
+        prevScrolledUpRef.current = scrolledUp;
+        const btn = scrollBtnRef.current;
+        if (btn) {
+          btn.style.opacity = scrolledUp ? '1' : '0';
+          btn.style.pointerEvents = scrolledUp ? 'auto' : 'none';
+          btn.style.transform = scrolledUp
+            ? 'translate(-50%, -8px)'
+            : 'translate(-50%, 4px)';
+        }
+      }
+      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+      if (userScrolledRef.current) {
+        scrollTimeoutRef.current = setTimeout(() => {
+          userScrolledRef.current = false;
+        }, 10_000);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current);
+      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+    };
   }, []);
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     userScrolledRef.current = false;
-    setShowScrollDownButton(false);
+    prevScrolledUpRef.current = false;
+    const btn = scrollBtnRef.current;
+    if (btn) {
+      btn.style.opacity = '0';
+      btn.style.pointerEvents = 'none';
+      btn.style.transform = 'translate(-50%, 4px)';
+    }
   }, []);
 
   const handleSubmit = useCallback(
     (text: string, actionValue?: string) => {
       userScrolledRef.current = false;
       sendMessage(text);
-      onUserInteract?.(actionValue);
+      onUserInteract?.(actionValue, text);
     },
     [sendMessage, onUserInteract],
   );
@@ -683,15 +715,14 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
               {/* Floating "scroll to latest" button — appears when the user has
                   scrolled up away from the bottom of the messages list. */}
               <Box
+                ref={scrollBtnRef}
                 sx={{
                   position: 'absolute',
                   bottom: '100%',
                   left: '50%',
-                  transform: showScrollDownButton
-                    ? 'translate(-50%, -8px)'
-                    : 'translate(-50%, 4px)',
-                  opacity: showScrollDownButton ? 1 : 0,
-                  pointerEvents: showScrollDownButton ? 'auto' : 'none',
+                  transform: 'translate(-50%, 4px)',
+                  opacity: 0,
+                  pointerEvents: 'none',
                   transition: 'opacity 0.2s ease, transform 0.2s ease',
                   zIndex: 2,
                 }}
@@ -708,8 +739,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                     alignItems: 'center',
                     justifyContent: 'center',
                     borderRadius: '50%',
-                    background: alpha(theme.palette.background.paper, 0.7),
-                    backdropFilter: 'blur(6px)',
+                    background: theme.palette.background.paper,
                     border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
                     color: theme.palette.text.primary,
                     boxShadow: 'none',
@@ -814,7 +844,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                         textTransform: 'none',
                         borderRadius: 1.5,
                         // borderColor:theme.palette.text.secondary,
-                        color: theme.palette.error.main,
+                        color: theme.palette.text.secondary,
                       }}
                     >
                       {contextPanelCancelLabel ?? 'Cancel'}

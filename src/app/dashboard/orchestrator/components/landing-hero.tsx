@@ -442,7 +442,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
                 flexShrink: 0,
               }}
             >
-              <FontAwesomeIcon icon={s.icon} style={{ fontSize: 14, color: theme.palette.text.secondary }} />
+              <FontAwesomeIcon icon={(s.icon || faRobot) as IconProp} style={{ fontSize: 14, color: theme.palette.text.secondary }} />
             </Box>
             <Typography
               variant="body2"

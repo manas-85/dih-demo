@@ -337,13 +337,13 @@ const processApiConfigurationData = (configurationData: CategoryConfigurationDTO
             // Include all fields regardless of isActive status
             if (apiField.isCore) {
               // Core fields go to coreFields array and General section
-              const coreField = mapApiFieldToComponentField(apiField, systemDefinedSectionId || generalSection.id);
+              const coreField = mapApiFieldToComponentField(apiField, (systemDefinedSectionId || generalSection.id) ?? '');
               coreField.sectionId = systemDefinedSectionId || generalSection.id; // Use actual system section ID
               coreFields.push(coreField);
             } else {
               // Non-core fields in system section go to fields array
               // Include all fields in system-defined section regardless of isActive status
-              const field = mapApiFieldToComponentField(apiField, systemDefinedSectionId || generalSection.id);
+              const field = mapApiFieldToComponentField(apiField, (systemDefinedSectionId || generalSection.id) ?? '');
               field.sectionId = systemDefinedSectionId || generalSection.id; // Use actual system section ID
               // isActive property will control the field's active/inactive state
               fields.push(field);
@@ -357,7 +357,7 @@ const processApiConfigurationData = (configurationData: CategoryConfigurationDTO
         sections.push(mappedSection);
 
         // Add fields from this section to the fields array
-        mappedSection.fields.forEach(field => {
+        mappedSection.fields?.forEach(field => {
           fields.push(field);
         });
       }
@@ -404,7 +404,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const isFetchingCategoriesRef = useRef<boolean>(false);
 
   const [fields, setFields] = useState<any[]>(initialFields);
-  const [coreFields, setCoreFields] = useState([]);
+  const [coreFields, setCoreFields] = useState<any[]>([]);
   const [sections, setSections] = useState<Section[]>([]);
   const [selectedSection, setSelectedSection] = useState<number | string>(1);
   const [showAddSectionForm, setShowAddSectionForm] = useState(false);
@@ -439,7 +439,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const [openCloneForm, setOpenCloneForm] = useState(false);
 
   // Category configuration data state
-  const [categoryConfigurationData, setCategoryConfigurationData] = useState<CategoryConfigurationDTO>(null);
+  const [categoryConfigurationData, setCategoryConfigurationData] = useState<CategoryConfigurationDTO | null>(null);
   const [isDataLoading, setIsDataLoading] = useState(false);
 
   // Track original/loaded state to compare against for unsaved changes
@@ -591,13 +591,20 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     dropdownOptions: [] as DropdownOption[],
   });
 
-  const [newField, setNewField] = useState({
+  const [newField, setNewField] = useState<{
+    label: string;
+    type: string | null;
+    id: string;
+    required: boolean;
+    showInSummary: boolean;
+    dropdownOptions: DropdownOption[];
+  }>({
     label: '',
     type: null,
     id: '',
     required: false,
     showInSummary: false,
-    dropdownOptions: [] as DropdownOption[],
+    dropdownOptions: [],
   });
 
   // Add field modal state
@@ -645,14 +652,14 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   // Create a unified order array that tracks the position of all items
   const [itemOrder, setItemOrder] = useState<Array<{ type: 'coreField' | 'section'; id: number | string }>>(() => {
     const coreFieldOrder = coreFields.map(f => ({ type: 'coreField' as const, id: f.id }));
-    const sectionOrder = sections.filter(s => !s.isDeleted).map(s => ({ type: 'section' as const, id: s.id }));
+    const sectionOrder = sections.filter(s => !s.isDeleted).map(s => ({ type: 'section' as const, id: s.id ?? '' }));
     return [...coreFieldOrder, ...sectionOrder];
   });
 
   // Initialize itemOrder only once
   useEffect(() => {
     const coreFieldOrder = coreFields.map(f => ({ type: 'coreField' as const, id: f.id }));
-    const sectionOrder = sections.filter(s => !s.isDeleted).map(s => ({ type: 'section' as const, id: s.id }));
+    const sectionOrder = sections.filter(s => !s.isDeleted).map(s => ({ type: 'section' as const, id: s.id ?? '' }));
     const newOrder = [...coreFieldOrder, ...sectionOrder];
     setItemOrder(newOrder);
   }, []); // Only run once on mount
@@ -811,7 +818,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 showSnackbar('warning', `Category with ID "${categoryIdFromUrl}" not found. Selected first available category.`);
               }
               const firstCategory = categories[0];
-              setSelectedCategoryId(prev => (prev !== firstCategory?.id ? firstCategory?.id : prev));
+              setSelectedCategoryId(prev => (prev !== firstCategory?.id ? (firstCategory?.id ?? prev) : prev));
               setSelectedChipView(firstCategory?.label || firstCategory?.name || '');
               const currentSearchParams = new URLSearchParams(searchParams.toString());
               currentSearchParams.set('categoryId', firstCategory?.id || '');
@@ -820,7 +827,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           } else {
             // No category selected, use first one and update URL
             const firstCategory = categories[0];
-            setSelectedCategoryId(prev => (prev !== firstCategory?.id ? firstCategory?.id : prev));
+            setSelectedCategoryId(prev => (prev !== firstCategory?.id ? (firstCategory?.id ?? prev) : prev));
             setSelectedChipView(firstCategory?.label || firstCategory?.name || '');
             const currentSearchParams = new URLSearchParams(searchParams.toString());
             currentSearchParams.set('categoryId', firstCategory?.id || '');
@@ -883,7 +890,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         // Set system-defined section as selected if it exists, otherwise first section
         if (mappedSections.length > 0) {
           const systemDefinedSection = mappedSections.find(s => s.isSystemDefined === true);
-          setSelectedSection(systemDefinedSection ? systemDefinedSection.id : mappedSections[0].id);
+          setSelectedSection(systemDefinedSection ? (systemDefinedSection.id ?? '') : (mappedSections[0].id ?? ''));
         }
 
         // Update fields (use mapped fields if available, otherwise keep initial)
@@ -901,14 +908,14 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         const systemDefinedSection = mappedSections.find(s => s.isSystemDefined === true);
         if (systemDefinedSection) {
           if (mappedCoreFields.length > 0 || mappedFields.some(f => f.sectionId === systemDefinedSection.id)) {
-            sectionsWithFields.add(systemDefinedSection.id);
+            sectionsWithFields.add(systemDefinedSection.id ?? '');
           }
         }
         // Expand other sections that have fields
         mappedSections.forEach(section => {
           const hasFields = mappedFields.some(f => f.sectionId === section.id);
           if (hasFields) {
-            sectionsWithFields.add(section.id);
+            sectionsWithFields.add(section.id ?? '');
           }
         });
         if (sectionsWithFields.size > 0) {
@@ -965,12 +972,12 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
       // Update URL with category ID
       const currentSearchParams = new URLSearchParams(searchParams.toString());
-      currentSearchParams.set('categoryId', value.id);
+      currentSearchParams.set('categoryId', value.id || '');
       router.replace(`?${currentSearchParams.toString()}`, { scroll: false });
 
       // Just update the selected category ID - the useEffect will handle loading configuration
-      setSelectedCategoryId(value.id);
-      setSelectedChipView(value.label || value.name);
+      setSelectedCategoryId(value.id ?? null);
+      setSelectedChipView(value.label || value.name || '');
       // FetchCategoryConfigurationData will be called automatically by useEffect when selectedCategoryId changes
     },
     [hasUnsavedChanges, router, searchParams]
@@ -995,9 +1002,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         const draftRequest: PublishDraftRequest = {
           sections: sections.map((section, sectionIdx) => ({
             id: section.id ? section.id.toString() : null,
-            defaultSectionId: section.defaultSectionId ? section.defaultSectionId.toString() : null,
-            sectionName: section.sectionName,
-            displayName: section.displayName || section.sectionName,
+            defaultSectionId: section.defaultSectionId ? section.defaultSectionId.toString() : undefined,
+            sectionName: section.sectionName || section.displayName || '',
+            displayName: section.displayName || section.sectionName || '',
             isActive: section.isActive !== false, // Use section.isActive instead of hardcoded true
             isSystemDefined: section.isSystemDefined || false,
             isRepeatable: section.isRepeatable || false,
@@ -1087,7 +1094,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         };
 
         if (!draftId || draftId === '') {
-          const initialDraft = await APILocationTypeInstance.createConfigurationDraft(locationTypeId, selectedCategoryId, draftRequest);
+          const initialDraft = await APILocationTypeInstance.createConfigurationDraft(locationTypeId, selectedCategoryId ?? undefined, draftRequest);
           draftId = initialDraft?.draftId || null;
           if (!draftId) {
             throw new Error('Failed to create draft');
@@ -1095,7 +1102,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         }
 
         // Update the draft with the new API
-        const response: DataConfigurationDraftResponse = await APILocationTypeInstance.updateConfigurationDraft(draftId, selectedCategoryId, draftRequest);
+        const response: DataConfigurationDraftResponse = await APILocationTypeInstance.updateConfigurationDraft(draftId, selectedCategoryId ?? undefined, draftRequest);
 
         // Show success notification if enabled
         if (incomingSnackbarPrompt) {
@@ -1217,12 +1224,12 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         for (const section of nonSystemDefinedSections) {
           const sectionFields = fields.filter(field => field.sectionId === section.id);
           if (sectionFields.length === 0) {
-            emptySections.add(section.id);
+            emptySections.add(section.id ?? '');
           }
         }
 
         setEmptySectionIds(emptySections);
-        showSnackbar('error', validation.errorMessage);
+        showSnackbar('error', validation.errorMessage || 'Validation failed');
 
         // Expand empty sections to make them visible
         if (emptySections.size > 0) {
@@ -1319,7 +1326,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         if (selectedCategoryId === categoryId) {
           const remainingCategories = chipViews.filter(c => c.id !== categoryId);
           if (remainingCategories.length > 0) {
-            setSelectedCategoryId(remainingCategories[0].id);
+            setSelectedCategoryId(remainingCategories[0].id ?? null);
           }
         }
 
@@ -1340,7 +1347,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       try {
         const response = await APILocationTypeInstance.addCategoryToLocationType(locationTypeId, {
           name: name,
-          description: null,
+          description: undefined,
         });
 
         if (response) {
@@ -1401,11 +1408,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           // Select first category if URL category doesn't exist
           const firstCategory = chipViews[0];
           if (firstCategory) {
-            setSelectedCategoryId(prev => (prev !== firstCategory.id ? firstCategory.id : prev));
+            setSelectedCategoryId(prev => (prev !== firstCategory.id ? (firstCategory.id ?? prev) : prev));
             setSelectedChipView(firstCategory.label || firstCategory.name || '');
             // Update URL with first category
             const currentSearchParams = new URLSearchParams(searchParams.toString());
-            currentSearchParams.set('categoryId', firstCategory.id);
+            currentSearchParams.set('categoryId', firstCategory.id || '');
             router.replace(`?${currentSearchParams.toString()}`, { scroll: false });
           }
         }
@@ -1666,7 +1673,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const handleAddField = () => {
     if (newField.label.trim()) {
       // Check if field type is dropdown using DataTypeEnum
-      const isDropdownType = isFieldType(newField.type, DataTypeEnum.Dropdown);
+      const isDropdownType = isFieldType(newField.type ?? undefined, DataTypeEnum.Dropdown);
 
       // Validate dropdown fields must have at least one option
       if (isDropdownType && (!newField.dropdownOptions || newField.dropdownOptions.length === 0)) {
@@ -1678,7 +1685,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       const newFieldId = uuidv7();
 
       // Map field type ID to display name using DataTypeEnum
-      const fieldTypeDisplayName = getFieldTypeDisplayName(newField.type);
+      const fieldTypeDisplayName = getFieldTypeDisplayName(newField.type ?? undefined);
 
       // Generate new dropdownGroupId if field has dropdown options
       const dropdownOptions = isDropdownType ? newField.dropdownOptions || [] : [];
@@ -1974,8 +1981,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     const section = sections.find(s => s.id === sectionId);
     if (section) {
       setEditSectionName(getSectionName(section));
-      setEditSectionRepeatable(section.isRepeatable);
-      setEditSectionShowInSummary(section.showOnSummaryPage);
+      setEditSectionRepeatable(section.isRepeatable ?? false);
+      setEditSectionShowInSummary(section.showOnSummaryPage ?? false);
       setEditingSectionId(sectionId);
     }
   };
@@ -2046,7 +2053,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       if (selectedSection === sectionId) {
         const activeSections = updatedSections.filter(s => !s.isDeleted);
         if (activeSections.length > 0) {
-          setSelectedSection(activeSections[0].id);
+          setSelectedSection(activeSections[0].id ?? '');
         }
       }
 
@@ -2054,7 +2061,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     });
 
     // Update itemOrder to remove the deleted section
-    setItemOrder(prevOrder => prevOrder.filter(item => !(item.type === 'section' && item.id === sectionId)));
+    setItemOrder(prevOrder => prevOrder.filter(item => !(item.type === 'section' && item.id === (sectionId ?? ''))));
 
     // Remove from empty section errors if it was marked as empty
     if (emptySectionIds.has(sectionId)) {
@@ -2691,7 +2698,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
             const nonGeneralSections = sections.filter(s => s.isSystemDefined !== true && !s.isDeleted);
             if (nonGeneralSections.length > 0) {
               // Get the section with the highest ID (newest)
-              const lastSection = nonGeneralSections.reduce((latest, current) => (current.id > latest.id ? current : latest));
+              const lastSection = nonGeneralSections.reduce((latest, current) =>
+                String(current.id ?? '') > String(latest.id ?? '') ? current : latest
+              );
               targetSectionId = lastSection.id;
             } else {
               // If no non-General section exists, create a default one
@@ -3447,7 +3456,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                               const orderB = b.order !== undefined ? b.order : b.id;
                               return orderA - orderB;
                             });
-                          const isEmptySection = sectionFields.length === 0 && emptySectionIds.has(section.id);
+                          const isEmptySection = sectionFields.length === 0 && emptySectionIds.has(section.id ?? '');
 
                           return (
                             <div key={section.id}>
@@ -3493,8 +3502,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                               ) : (
                                 <Card
                                   onDragOver={e => {
-                                    handleCrossDragOver(e, 'section', section.id);
-                                    handleSectionDragOver(e, section.id);
+                                    handleCrossDragOver(e, 'section', section.id ?? '');
+                                    handleSectionDragOver(e, section.id ?? '');
                                   }}
                                   onDragLeave={e => {
                                     handleCrossDragLeave();
@@ -3508,25 +3517,25 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                       if (!data) data = e.dataTransfer.getData('text/plain');
                                       const draggedFieldData = JSON.parse(data || '{}');
                                       if (draggedFieldData && draggedFieldData.id) {
-                                        handleSectionDrop(e, section.id);
+                                        handleSectionDrop(e, section.id ?? '');
                                         handled = true;
                                         // Clear error state when field is added
-                                        if (emptySectionIds.has(section.id)) {
+                                        if (emptySectionIds.has(section.id ?? '')) {
                                           setEmptySectionIds(prev => {
                                             const newSet = new Set(prev);
-                                            newSet.delete(section.id);
+                                            newSet.delete(section.id ?? '');
                                             return newSet;
                                           });
                                         }
                                       }
                                     } catch (_) {}
                                     if (!handled) {
-                                      handleCrossDrop(e, 'section', section.id);
+                                      handleCrossDrop(e, 'section', section.id ?? '');
                                     }
                                   }}
                                   {...(section.isSystemDefined !== true && {
                                     draggable: true,
-                                    onDragStart: (e: any) => handleCrossDragStart(e, 'section', section.id),
+                                    onDragStart: (e: any) => handleCrossDragStart(e, 'section', section.id ?? ''),
                                   })}
                                   sx={{
                                     px: 2,
@@ -3536,13 +3545,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                       section.isSystemDefined !== true && dragOverItem?.type === 'section' && dragOverItem?.id === section.id
                                         ? 'scale(1.02)'
                                         : 'scale(1)',
-                                    border: emptySectionIds.has(section.id) ? '2px solid' : dragOverSection?.id === section.id ? '2px dashed' : '1px solid',
-                                    borderColor: emptySectionIds.has(section.id)
+                                    border: emptySectionIds.has(section.id ?? '') ? '2px solid' : dragOverSection?.id === section.id ? '2px dashed' : '1px solid',
+                                    borderColor: emptySectionIds.has(section.id ?? '')
                                       ? 'error.main'
                                       : dragOverSection?.id === section.id
                                         ? 'primary.main'
                                         : 'divider',
-                                    backgroundColor: emptySectionIds.has(section.id)
+                                    backgroundColor: emptySectionIds.has(section.id ?? '')
                                       ? 'error.50'
                                       : dragOverSection?.id === section.id
                                         ? 'primary.50'
@@ -3565,13 +3574,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                       },
                                     },
                                   }}
-                                  onClick={() => handleSelectSection(section.id)}
+                                  onClick={() => handleSelectSection(section.id ?? '')}
                                 >
                                   <Stack direction='row' justifyContent='space-between' alignItems='center'>
                                     <Stack direction='row' alignItems='center' spacing={1} sx={{ width: '96%' }}>
                                       <Stack sx={{ width: '90%' }} spacing={1} direction='row' alignItems='center'>
-                                        <IconButton size='small' onClick={() => handleToggleSection(section.id)}>
-                                          <FontAwesomeIcon icon={!expandedSections.has(section.id) ? faChevronRight : faChevronDown} />
+                                        <IconButton size='small' onClick={() => handleToggleSection(section.id ?? '')}>
+                                          <FontAwesomeIcon icon={!expandedSections.has(section.id ?? '') ? faChevronRight : faChevronDown} />
                                         </IconButton>
                                         <Typography
                                           variant='h6'
@@ -3614,7 +3623,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                       <IconButton
                                         size='small'
                                         className='actions-container'
-                                        onClick={e => handleSectionMenuOpen(e, section.id)}
+                                        onClick={e => handleSectionMenuOpen(e, section.id ?? '')}
                                         sx={{ color: 'text.secondary' }}
                                       >
                                         <FontAwesomeIcon icon={faEllipsisVertical} />
@@ -3625,7 +3634,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                               )}
 
                               {/* Show preview fields for each section */}
-                              {section.isSystemDefined !== true && expandedSections.has(section.id) && sectionFields.length > 0 && (
+                              {section.isSystemDefined !== true && expandedSections.has(section.id ?? '') && sectionFields.length > 0 && (
                                 <Stack spacing={1} sx={{ mt: 1, ml: 6.5 }}>
                                   {sectionFields.map((field: any) => (
                                     <Card
@@ -3729,7 +3738,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                               )}
 
                               {/* Show individual fields for Core Fields section (system-defined section) */}
-                              {section.isSystemDefined === true && expandedSections.has(section.id) && (
+                              {section.isSystemDefined === true && expandedSections.has(section.id ?? '') && (
                                 <Stack spacing={1} sx={{ mt: 1, ml: 6.5 }}>
                                   {/* Show core fields (ID and Address) and other fields in General section */}
                                   {/* Combine coreFields and fields that belong to this section */}
@@ -4606,7 +4615,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                   </FormControl>
                 </Box>
 
-                {isFieldType(newField.type, DataTypeEnum.Dropdown) && (
+                {isFieldType(newField.type ?? undefined, DataTypeEnum.Dropdown) && (
                   <Box sx={{ mb: 1.5 }}>
                     <Typography variant='subtitle1' sx={{ mb: 1 }}>
                       Dropdown Options
@@ -4821,7 +4830,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
               <Button
                 onClick={handleAddField}
                 variant='contained'
-                disabled={!newField.label.trim() || (isFieldType(newField.type, DataTypeEnum.Dropdown) && newField.dropdownOptions.length === 0)}
+                disabled={!newField.label.trim() || (isFieldType(newField.type ?? undefined, DataTypeEnum.Dropdown) && newField.dropdownOptions.length === 0)}
                 sx={{
                   backgroundColor: 'grey.300',
                   color: 'grey.600',
@@ -5157,11 +5166,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           if (pendingCategoryChange) {
             // Update URL with category ID
             const currentSearchParams = new URLSearchParams(searchParams.toString());
-            currentSearchParams.set('categoryId', pendingCategoryChange.id);
+            currentSearchParams.set('categoryId', pendingCategoryChange.id || '');
             router.replace(`?${currentSearchParams.toString()}`, { scroll: false });
 
-            setSelectedCategoryId(pendingCategoryChange.id);
-            setSelectedChipView(pendingCategoryChange.label || pendingCategoryChange.name);
+            setSelectedCategoryId(pendingCategoryChange.id ?? null);
+            setSelectedChipView(pendingCategoryChange.label || pendingCategoryChange.name || '');
             setPendingCategoryChange(null);
             setHasUnsavedChanges(false);
             // FetchCategoryConfigurationData will be called automatically by useEffect when selectedCategoryId changes
@@ -5174,11 +5183,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           if (saved && pendingCategoryChange) {
             // Update URL with category ID
             const currentSearchParams = new URLSearchParams(searchParams.toString());
-            currentSearchParams.set('categoryId', pendingCategoryChange.id);
+            currentSearchParams.set('categoryId', pendingCategoryChange.id || '');
             router.replace(`?${currentSearchParams.toString()}`, { scroll: false });
 
-            setSelectedCategoryId(pendingCategoryChange.id);
-            setSelectedChipView(pendingCategoryChange.label || pendingCategoryChange.name);
+            setSelectedCategoryId(pendingCategoryChange.id ?? null);
+            setSelectedChipView(pendingCategoryChange.label || pendingCategoryChange.name || '');
             setPendingCategoryChange(null);
             // FetchCategoryConfigurationData will be called automatically by useEffect when selectedCategoryId changes
           }

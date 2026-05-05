@@ -927,7 +927,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                       const fromStatus = allStatuses.find(s => s.id === transition.fromStatusId);
                                       const toStatuses = transition.toStatusIds
                                         .map(toStatusId => allStatuses.find(s => s.id === toStatusId))
-                                        .filter(Boolean);
+                                        .filter((status): status is NonNullable<typeof status> => Boolean(status));
 
                                       return (
                                         <Box key={transition.fromStatusId} sx={{ mt: index === 0 ? 0 : 4 }}>

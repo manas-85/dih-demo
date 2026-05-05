@@ -3372,7 +3372,7 @@ const Page = () => {
                                                 }}
                                               >
                                                 {visibleDashboards.map(dashboard => {
-                                                  const isSelected = selectedDashboard?.dashboard_id === dashboard.dashboard_id;
+                                                  const isSelected = (selectedDashboard as { dashboard_id?: string } | null)?.dashboard_id === dashboard.dashboard_id;
                                                   return (
                                                     <Grid item xs={12} sm={6} md={isMobileScreen ? 6 : 3} key={dashboard.dashboard_id}>
                                                       <Paper
@@ -3847,7 +3847,7 @@ const Page = () => {
                         <QuestionHeader
                           query={submittedQuery}
                           isExpanded={questionExpanded}
-                          showExpandButton={showQuestionMore || (submittedQuery && submittedQuery.length > 100)}
+                          showExpandButton={Boolean(showQuestionMore || (submittedQuery && submittedQuery.length > 100))}
                           onToggleExpand={() => setQuestionExpanded(!questionExpanded)}
                           onEdit={() => {
                             setEditingQuestionId('first');
@@ -4003,7 +4003,7 @@ const Page = () => {
                                                         dashboard_name: string;
                                                         original_question: string;
                                                         created_at: string;
-                                                        category?: string;
+                                                        category?: string | null;
                                                       }> = [];
 
                                                       if (Array.isArray(dashResponse)) {

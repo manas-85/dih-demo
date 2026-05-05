@@ -3,6 +3,7 @@
 import { Box, Stack, Typography, Card, CardContent, CardActionArea, Container, Grid, CircularProgress } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
@@ -52,6 +53,7 @@ const Page = () => {
   const router = useRouter();
   const [isAuthenticating, setIsAuthenticating] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const storeToken = useAuthStore(state => state.token);
 
   useEffect(() => {
     setComponent(<NavInfo title='AI Augment' showProjectInfo={false} />);
@@ -64,8 +66,7 @@ const Page = () => {
      
         
      
-        const authStore = localStorage.getItem('auth-store');
-        const jwtToken = JSON.parse(authStore || '{}').state?.token;
+        const jwtToken = storeToken;
         
       
         if (jwtToken) {

@@ -353,9 +353,9 @@ const Page = () => {
     // Show all categories (including default) in existing categories
     setExistingCategories(
       locationType.categories.map(cat => ({
-        id: cat.id,
-        name: cat.name,
-        isDefault: cat.isDefault,
+        id: cat.id || '',
+        name: cat.name || '',
+        isDefault: cat.isDefault ?? false,
       }))
     );
     setNewCategories([]);
@@ -447,7 +447,7 @@ const Page = () => {
     const categoryToRestore = {
       id: categoryId,
       name: categoryName,
-      isDefault: originalCategory.isDefault,
+      isDefault: originalCategory.isDefault ?? false,
     };
     setExistingCategories([...existingCategories, categoryToRestore]);
   };

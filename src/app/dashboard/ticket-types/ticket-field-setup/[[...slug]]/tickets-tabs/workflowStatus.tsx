@@ -204,7 +204,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     setAddStatusError('');
 
     const newStatus: TicketStatus = {
-      id: null,
+      id: `temp-status-${Date.now()}`,
       statusName: trimmedName,
       statusCategoryId: addingStatusCategory,
       categoryName: '',

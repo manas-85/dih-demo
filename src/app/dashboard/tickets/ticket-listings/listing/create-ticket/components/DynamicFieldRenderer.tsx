@@ -352,7 +352,10 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                 '&.MuiTextField-root .MuiInputBase-root:hover': { borderColor: 'neutral.200' },
                 '& .MuiFormLabel-asterisk': { color: 'error.main' },
                 '& .MuiInputBase-root': { overflow: 'hidden' },
-                '& .MuiFilledInput-input': { paddingTop: !isSummary && '16px !important', paddingBottom: !isSummary && '14px !important' },
+                '& .MuiFilledInput-input': {
+                  paddingTop: !isSummary ? '16px !important' : undefined,
+                  paddingBottom: !isSummary ? '14px !important' : undefined,
+                },
               }}
             />
             {isSummary && (

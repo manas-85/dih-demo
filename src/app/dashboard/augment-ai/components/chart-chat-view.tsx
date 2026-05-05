@@ -15,8 +15,13 @@ import {
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft, faArrowUp, faChevronLeft, faStop, faTimes } from '@fortawesome/pro-regular-svg-icons';
-import ReactECharts from 'echarts-for-react';
+import dynamic from 'next/dynamic';
 import { Theme } from '@mui/system/createTheme/createTheme';
+
+const ReactECharts = dynamic(() => import('echarts-for-react'), {
+  ssr: false,
+  loading: () => <CircularProgress size={40} sx={{ display: 'block', mx: 'auto', my: 4 }} />,
+});
 import { getEChartOption } from './dynamic-graphs';
 import DynamicGraphs from './dynamic-graphs';
 import AssistantStepsSection from './assistant-steps-section';

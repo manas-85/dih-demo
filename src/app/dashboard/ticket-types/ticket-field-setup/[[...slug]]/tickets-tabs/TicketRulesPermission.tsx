@@ -644,7 +644,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
 
       // Overlay permissions from API rules
       for (const apiRule of apiRules) {
-        const metadata = parseMetadata(apiRule.metadata);
+        const metadata = parseMetadata(apiRule.metadata || '');
         if (!metadata) continue;
 
         row.dataScope = metadata.accessScope === 'all_tickets' ? 'All' : 'Own';
@@ -847,7 +847,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         const scope = parseScope(rule.scope);
         if (!scope || scope.roleId !== roleId) return rule;
 
-        const metadata = parseMetadata(rule.metadata);
+        const metadata = parseMetadata(rule.metadata || '');
         if (!metadata) return rule;
 
         const hasPermission = metadata.permissions.includes(apiPerm);
@@ -866,7 +866,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         const scope = parseScope(rule.scope);
         if (!scope || scope.roleId !== roleId) return rule;
 
-        const metadata = parseMetadata(rule.metadata);
+        const metadata = parseMetadata(rule.metadata || '');
         if (!metadata) return rule;
 
         const newAccessScope = metadata.accessScope === 'all_tickets' ? 'my_tickets' : 'all_tickets';
@@ -991,7 +991,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                 condition: null,
                 action: rule.action,
                 targetEntityType: rule.targetEntityType,
-                targetEntityId: rule.targetEntityId,
+                targetEntityId: rule.targetEntityId ?? null,
                 metadata: rule.metadata,
                 priority: rule.priority,
               };
@@ -1028,7 +1028,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
 
     setRules(prev =>
       prev.map(rule => {
-        const metadata = parseMetadata(rule.metadata);
+        const metadata = parseMetadata(rule.metadata || '');
         if (!metadata) return rule;
 
         const hasPermission = metadata.permissions.includes(apiPerm);
@@ -1048,7 +1048,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
     const accessScope = scope === 'All' ? 'all_tickets' : 'my_tickets';
     setRules(prev =>
       prev.map(rule => {
-        const metadata = parseMetadata(rule.metadata);
+        const metadata = parseMetadata(rule.metadata || '');
         if (!metadata) return rule;
         return { ...rule, metadata: JSON.stringify({ ...metadata, accessScope }) };
       })

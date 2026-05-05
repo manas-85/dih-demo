@@ -91,25 +91,8 @@ class UnifiedTokenRefreshManager {
             return;
         }
 
-        let { token, sessionExpiry, isAuthenticated, expiresAt } = authStore;
+        const { token, sessionExpiry, isAuthenticated, expiresAt } = authStore;
 
-        // Fallback: If store state is incomplete after refresh, try to get from localStorage
-        if (!token || !sessionExpiry || !expiresAt) {
-            console.log('🔄 Store state incomplete, attempting to restore from localStorage...');
-            const fallbackToken = typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
-            const fallbackExpiresAtStr = typeof window !== 'undefined' ? localStorage.getItem('expiresAt') : null;
-            const fallbackSessionExpiryStr = typeof window !== 'undefined' ? localStorage.getItem('sessionExpiry') : null;
-
-            if (fallbackToken && fallbackExpiresAtStr) {
-                token = fallbackToken;
-                expiresAt = new Date(fallbackExpiresAtStr);
-                sessionExpiry = fallbackSessionExpiryStr ? new Date(fallbackSessionExpiryStr) : expiresAt;
-                isAuthenticated = true;
-                console.log('✅ Restored token data from localStorage');
-            }
-        }
-
-        console.log("Loading First Time", incomingFirst);
         // Skip if user is logged out or not authenticated
         if (!isAuthenticated) {
             console.log('🚪 User not authenticated, stopping token refresh service');

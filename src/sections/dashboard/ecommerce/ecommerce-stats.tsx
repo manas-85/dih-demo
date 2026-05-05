@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import Image from 'next/image';
 import numeral from 'numeral';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -58,7 +59,7 @@ export const EcommerceStats: FC<EcommerceStatsProps> = (props) => {
                   },
                 }}
               >
-                <img src="/assets/iconly/iconly-glass-chart.svg" />
+                <Image src="/assets/iconly/iconly-glass-chart.svg" alt="Sales" width={48} height={48} />
               </Box>
               <div>
                 <Typography
@@ -97,7 +98,7 @@ export const EcommerceStats: FC<EcommerceStatsProps> = (props) => {
                   },
                 }}
               >
-                <img src="/assets/iconly/iconly-glass-discount.svg" />
+                <Image src="/assets/iconly/iconly-glass-discount.svg" alt="Cost" width={48} height={48} />
               </Box>
               <div>
                 <Typography
@@ -136,7 +137,7 @@ export const EcommerceStats: FC<EcommerceStatsProps> = (props) => {
                   },
                 }}
               >
-                <img src="/assets/iconly/iconly-glass-tick.svg" />
+                <Image src="/assets/iconly/iconly-glass-tick.svg" alt="Profit" width={48} height={48} />
               </Box>
               <div>
                 <Typography

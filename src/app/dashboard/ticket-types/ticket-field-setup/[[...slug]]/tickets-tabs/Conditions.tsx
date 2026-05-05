@@ -271,7 +271,9 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
   // Formula variable options: User Defined Value + whole/decimal numeric fields
   const variableOptions = useMemo(() => {
     const baseOptions = [{ value: 'user-value', label: 'User Defined Value' }];
-    const numericFields = formFields.filter(f => numericDataTypeIds.includes(f.dataTypeId)).map(f => ({ value: f.id, label: f.displayName || f.fieldName }));
+    const numericFields = formFields
+      .filter(f => f.dataTypeId != null && numericDataTypeIds.includes(f.dataTypeId))
+      .map(f => ({ value: f.id, label: f.displayName || f.fieldName }));
     return [...baseOptions, ...numericFields];
   }, [formFields]);
 
@@ -283,14 +285,16 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
       (activeCondition?.calculationFormulaTokens ?? []).filter(token => !token.startsWith('user-value-') && !formulaOperatorOptions.includes(token))
     );
     return formFields
-      .filter(f => numericDataTypeIds.includes(f.dataTypeId))
+      .filter(f => f.dataTypeId != null && numericDataTypeIds.includes(f.dataTypeId))
       .filter(f => !ifFieldIds.has(f.id))
       .filter(f => !formulaFieldIds.has(f.id))
       .map(f => ({ value: f.id, label: f.displayName || f.fieldName }));
   }, [formFields, activeCondition]);
 
   const validationIfFieldOptions = useMemo(() => {
-    return formFields.filter(f => validationDataTypeIds.includes(f.dataTypeId)).map(f => ({ value: f.id, label: f.displayName || f.fieldName }));
+    return formFields
+      .filter(f => f.dataTypeId != null && validationDataTypeIds.includes(f.dataTypeId))
+      .map(f => ({ value: f.id, label: f.displayName || f.fieldName }));
   }, [formFields]);
 
   // Get label for a formula token (field ID -> field name, or operator as-is)

@@ -13,7 +13,7 @@ import { Breadcrumbs, Link, Stack, Typography } from '@mui/material';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
 import { SummaryDetails } from './summary-details';
 import { locationsApi } from '@/app/api/locations';
-import { LocationSummaryResponse } from '@/types/location-types';
+import { LocationMediaFileDto, LocationSummaryResponse } from '@/types/location-types';
 import { storageApi } from '@/app/api/storage';
 
 const Page = () => {
@@ -35,7 +35,9 @@ const Page = () => {
         try {
           const image = await storageApi.downloadFile(data.primaryImage.objectName as string);
           setLocationSummaryResponse(prev =>
-            prev ? { ...prev, primaryImage: { ...prev.primaryImage, downloadUrl: image } } : prev
+            prev && prev.primaryImage
+              ? { ...prev, primaryImage: { ...(prev.primaryImage as LocationMediaFileDto), downloadUrl: image } }
+              : prev
           );
         } catch {
           // Image download failed silently — placeholder will show

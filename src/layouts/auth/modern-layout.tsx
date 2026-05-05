@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState, useEffect, useRef, type FC, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -198,9 +199,11 @@ export const Layout: FC<LayoutProps> = (props) => {
                   }}
                 >
                   <Box sx={{ textAlign: 'center' }}>
-                    <img
+                    <Image
                       src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
-                      style={{ width: macDown ? '120px' : '175px' }}
+                      width={macDown ? 120 : 175}
+                      height={48}
+                      style={{ width: macDown ? '120px' : '175px', height: 'auto' }}
                       alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
                     />
                   </Box>
@@ -260,9 +263,11 @@ export const Layout: FC<LayoutProps> = (props) => {
                 }}
               >
                 <Box mb={4}>
-                  <img
+                  <Image
                     src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
-                    style={{ width: macDown ? '120px' : '175px' }}
+                    width={macDown ? 120 : 175}
+                    height={48}
+                    style={{ width: macDown ? '120px' : '175px', height: 'auto' }}
                     alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
                   />
                 </Box>
@@ -598,8 +603,12 @@ export const Layout: FC<LayoutProps> = (props) => {
               >
                 <Slider {...sliderSettings}>
                   <Stack>
-                    <img
+                    <Image
                       src="/assets/login-images/login-slider-1.png"
+                      width={580}
+                      height={400}
+                      alt="AutoReports 2.0"
+                      style={{ width: '100%', height: 'auto' }}
                     />
                     <Stack sx={{ maxWidth: '580px', margin: '0 auto', textAlign: 'center', color: 'common.white' }}>
                       <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}>
@@ -611,8 +620,12 @@ export const Layout: FC<LayoutProps> = (props) => {
                     </Stack>
                   </Stack>
                   <Stack>
-                    <img
+                    <Image
                       src="/assets/login-images/login-slider-1.png"
+                      width={580}
+                      height={400}
+                      alt="AutoReports 2.0"
+                      style={{ width: '100%', height: 'auto' }}
                     />
                     <Stack sx={{ width: '580px', margin: '0 auto', textAlign: 'center', color: 'common.white' }}>
                       <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}>
@@ -625,8 +638,12 @@ export const Layout: FC<LayoutProps> = (props) => {
                   </Stack>
 
                   <Stack>
-                    <img
+                    <Image
                       src="/assets/login-images/login-slider-1.png"
+                      width={580}
+                      height={400}
+                      alt="AutoReports 2.0"
+                      style={{ width: '100%', height: 'auto' }}
                     />
                     <Stack sx={{ width: '580px', margin: '0 auto', textAlign: 'center', color: 'common.white' }}>
                       <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}>

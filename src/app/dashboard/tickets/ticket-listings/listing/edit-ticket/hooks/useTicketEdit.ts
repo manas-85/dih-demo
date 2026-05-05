@@ -1046,6 +1046,7 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
       // Update snapshot with saved values to prevent phantom diffs if drawer is reopened
       // Only update fields that were actually changed in this update
       if (initialSnapshotRef.current && configured.length > 0) {
+        const snapshot = initialSnapshotRef.current;
         fieldResponses.forEach(fr => {
           const cf = configured.find(c => c.id === fr.fieldTemplateId);
           if (!cf) return;
@@ -1053,37 +1054,37 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
           // Update snapshot based on field type
           if (cf.defaultFieldId?.includes(DefaultFieldIds.PlannedDate)) {
             const newIso = toIsoOrNull(formStateRef.current.isStartDate);
-            if (initialSnapshotRef.current[cf.id]) {
-              initialSnapshotRef.current[cf.id] = {
-                ...initialSnapshotRef.current[cf.id],
+            if (snapshot[cf.id]) {
+              snapshot[cf.id] = {
+                ...snapshot[cf.id],
                 value: newIso,
               };
             }
           } else if (cf.defaultFieldId === DefaultFieldIds.AssignedTo) {
             const ids = (formStateRef.current.assigneeCount || []).map(a => String(a.id));
-            if (initialSnapshotRef.current[cf.id]) {
-              initialSnapshotRef.current[cf.id] = {
-                ...initialSnapshotRef.current[cf.id],
+            if (snapshot[cf.id]) {
+              snapshot[cf.id] = {
+                ...snapshot[cf.id],
                 set: new Set(ids),
               };
             }
           } else if (cf.defaultFieldId?.includes(DefaultFieldIds.Locations)) {
             const locationNames = formStateRef.current.selectedLocationRows || [];
-            if (initialSnapshotRef.current[cf.id]) {
-              initialSnapshotRef.current[cf.id] = {
-                ...initialSnapshotRef.current[cf.id],
+            if (snapshot[cf.id]) {
+              snapshot[cf.id] = {
+                ...snapshot[cf.id],
                 set: new Set(locationNames),
               };
             }
           } else if (fr.value !== undefined) {
             // Generic field value update
             const value = formStateRef.current.dynamicFieldValues?.[cf.id];
-            if (initialSnapshotRef.current[cf.id] && value !== undefined) {
+            if (snapshot[cf.id] && value !== undefined) {
               const dataTypeId = resolveDataTypeId(cf);
               const snapshotValue =
                 dataTypeId === DataTypeEnum.Date || dataTypeId === DataTypeEnum.DateTime ? normalizeDateToIso(value, dataTypeId === DataTypeEnum.Date) : value;
-              initialSnapshotRef.current[cf.id] = {
-                ...initialSnapshotRef.current[cf.id],
+              snapshot[cf.id] = {
+                ...snapshot[cf.id],
                 value: snapshotValue,
               };
             }

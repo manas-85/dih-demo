@@ -376,6 +376,10 @@ const Page = () => {
     }
 
     try {
+      if (!currentLocationId) {
+        showSnackbar('error', 'Location ID not found');
+        return;
+      }
       await locationsApi.CreateMediaDirectory(currentLocationId, folderName.trim(), null);
       showSnackbar('success', 'Folder Created Successfully');
       createFolderDrawerClose();
@@ -392,6 +396,10 @@ const Page = () => {
 
   const handleDeleteFolder = async (folderId: string) => {
     try {
+      if (!currentLocationId) {
+        showSnackbar('error', 'Location ID not found');
+        return;
+      }
       const response = await locationsApi.DeleteDirectoryMedia(currentLocationId, folderId);
 
       // Check if response has errors
@@ -414,6 +422,10 @@ const Page = () => {
 
   const handleDeleteMultipleFolders = async (folderIds: string[]) => {
     try {
+      if (!currentLocationId) {
+        showSnackbar('error', 'Location ID not found');
+        return;
+      }
       // Delete folders one by one
       for (const folderId of folderIds) {
         const response = await locationsApi.DeleteDirectoryMedia(currentLocationId, folderId);
@@ -702,9 +714,9 @@ const Page = () => {
                     // Call the download API with selected folder IDs
                     const folderIdsString = selectedFolderIds.join(',');
                     const response = await locationsApi.LocationMediaDownload(
+                      currentLocationId as string,
                       undefined, // no file IDs
-                      folderIdsString, // folder IDs
-                      currentLocationId as string
+                      folderIdsString // folder IDs
                     );
 
                     // The response should be a blob, trigger download
@@ -774,9 +786,9 @@ const Page = () => {
               const folderName = selectedFolder?.displayName || 'Unknown';
 
               const response = await locationsApi.LocationMediaDownload(
+                currentLocationId as string,
                 undefined, // no file IDs
-                selectedFolderId, // folder ID
-                currentLocationId as string
+                selectedFolderId // folder ID
               );
 
               // The response should be a blob, trigger download
