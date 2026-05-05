@@ -568,7 +568,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                           sx={{
                             mb: 2,
                             padding: '12px',
-                            backgroundColor: 'grey.100',
+                            backgroundColor: 'action.hover',
                             borderRadius: '8px',
                           }}
                         >
@@ -589,7 +589,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                             <IconButton
                               sx={{
                                 border: '2px dashed',
-                                borderColor: 'grey.300',
+                                borderColor: 'divider',
                                 borderRadius: '8px',
                                 width: '36px',
                                 height: '36px',
@@ -992,11 +992,11 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                         alignItems: 'center',
                         p: '8px 16px 8px 8px',
                         borderRadius: 2,
-                        backgroundColor: 'grey.50',
+                        backgroundColor: 'background.paper',
                         border: '1px solid',
-                        borderColor: 'grey.200',
+                        borderColor: 'divider',
                         '&:hover': {
-                          backgroundColor: 'grey.100',
+                          backgroundColor: 'action.hover',
                         },
                       }}
                     >

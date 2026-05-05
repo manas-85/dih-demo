@@ -77,10 +77,10 @@ export const WorkFlowTabs = ({ ticketTypeId }: WorkFlowTabsProps) => {
                       variant={selectedChipView === view.value ? 'filled' : 'outlined'}
                       sx={{
                         backgroundColor: selectedChipView === view.value ? 'primary.main' : 'transparent',
-                        color: selectedChipView === view.value ? 'white' : 'text.secondary',
-                        borderColor: selectedChipView === view.value ? 'primary.main' : 'grey.300',
+                        color: selectedChipView === view.value ? 'common.white' : 'text.secondary',
+                        borderColor: selectedChipView === view.value ? 'primary.main' : 'divider',
                         '&:hover': {
-                          backgroundColor: selectedChipView === view.value ? 'primary.dark' : 'grey.100',
+                          backgroundColor: selectedChipView === view.value ? 'primary.dark' : 'action.hover',
                         },
                         fontWeight: selectedChipView === view.value ? 600 : 400,
                         borderRadius: '20px',

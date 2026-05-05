@@ -1851,14 +1851,16 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                               onDragOver={e => handlePreviewFieldDragOver(e, field)}
                               onDragLeave={handlePreviewFieldDragLeave}
                               onDrop={e => handlePreviewFieldDrop(e, field)}
-                              sx={{
+                              sx={theme => ({
                                 display: 'flex',
                                 flexDirection: 'column',
                                 border: dragOverField?.id === field.id ? '2px dashed' : '1px solid',
                                 borderColor: dragOverField?.id === field.id ? 'primary.main' : 'divider',
                                 opacity: draggedItem?.type === 'field' && draggedItem?.id === field.id ? 0.5 : 1,
                                 transition: 'all 0.2s ease-in-out',
-                                backgroundColor: field.isSummaryField ? 'grey.50' : 'background.paper',
+                                backgroundColor: field.isSummaryField
+                                  ? (theme.palette.mode === 'dark' ? 'neutral.800' : 'grey.50')
+                                  : 'background.paper',
                                 cursor: 'grab',
                                 transform: dragOverField?.id === field.id ? 'scale(1.02)' : 'scale(1)',
                                 '&:active': {
@@ -1869,7 +1871,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                                     opacity: 1,
                                   },
                                 },
-                              }}
+                              })}
                             >
                               <Box pr={1} pl={2} py={0} display='flex' alignItems='center' flexDirection='row' gap={1.5} height='100%'>
                                 <Stack direction='row' gap={1} alignItems='center' flex={1} sx={{ maxWidth: 'calc(100% - 146px)' }}>

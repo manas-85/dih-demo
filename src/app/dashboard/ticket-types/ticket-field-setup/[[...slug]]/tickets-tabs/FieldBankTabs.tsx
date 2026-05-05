@@ -34,7 +34,7 @@ export const FieldBankTabs = ({ ticketTypeId }: FieldBankTabsProps) => {
                 sx={{
                   backgroundColor: selectedSection === section.value ? 'primary.main' : 'transparent',
                   color: selectedSection === section.value ? 'common.white' : 'text.secondary',
-                  borderColor: selectedSection === section.value ? 'primary.main' : 'grey.300',
+                  borderColor: selectedSection === section.value ? 'primary.main' : 'divider',
                   '&:hover': {
                     backgroundColor: selectedSection === section.value ? 'primary.dark' : 'action.hover',
                   },
