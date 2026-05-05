@@ -196,8 +196,8 @@ interface SideNavProps {
   onMouseLeave: () => void;
 }
 
-const Drawer = styled(MuiDrawer, { 
-  shouldForwardProp: prop => prop !== 'open' && prop !== 'dynamicWidth' 
+const Drawer = styled(MuiDrawer, {
+  shouldForwardProp: prop => prop !== 'open' && prop !== 'dynamicWidth',
 })<{ open: boolean; dynamicWidth?: number }>(({ theme, open, dynamicWidth = SIDE_NAV_WIDTH }) => ({
   width: dynamicWidth,
   flexShrink: 0,
@@ -269,7 +269,7 @@ export const SideNav: FC<SideNavProps> = props => {
   const uiMode = user?.uiMode;
   const isAIModeOnly = uiMode?.toLowerCase() === 'ai';
   console.log('isAIModeOnly in side-nav', isAIModeOnly);
-  
+
   // Dynamic width based on UI mode
   const dynamicSideNavWidth = isAIModeOnly ? 0 : SIDE_NAV_WIDTH;
   const cssVars = useCssVars(color);
@@ -281,10 +281,10 @@ export const SideNav: FC<SideNavProps> = props => {
   const [locationSearch, setLocationSearch] = useState('');
   const { role } = useAuth();
   const isManager = useMemo(() => role === Roles.MANAGER, [role]);
-  
+
   // Detect if running on DIH domain
   const [isDihDomain, setIsDihDomain] = useState(false);
-  
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       setIsDihDomain(window.location.hostname === 'dih.augmentgroup.ai');
@@ -327,15 +327,15 @@ export const SideNav: FC<SideNavProps> = props => {
 
   // filter locationListItems based on locationsaecrh
   const locationFilteredItems = locationListItems.filter(item => item.toLowerCase().includes(locationSearch.toLowerCase()));
-  
+
   // Hide side nav completely when in AI mode only
   if (isAIModeOnly) {
     return null;
   }
-  
+
   return (
     <Drawer
-      open={isAIModeOnly ? false : (openDrawer || hovered)}
+      open={isAIModeOnly ? false : openDrawer || hovered}
       anchor='left'
       dynamicWidth={dynamicSideNavWidth}
       PaperProps={{
@@ -384,7 +384,7 @@ export const SideNav: FC<SideNavProps> = props => {
             <Box
               sx={{
                 display: 'inline-flex',
-                width: macDown ? '120px' : (isDihDomain ? '140px' : '100px')
+                width: macDown ? '120px' : isDihDomain ? '140px' : '100px',
               }}
             >
               <Image
@@ -462,6 +462,7 @@ export const SideNav: FC<SideNavProps> = props => {
                 )}
               </>
             )}
+
             {sections.map((section, index) => (
               <SideNavSection
                 items={section.items}
