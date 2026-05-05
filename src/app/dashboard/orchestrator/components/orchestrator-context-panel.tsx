@@ -294,12 +294,24 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
             pr: 1,
             pt: 2,
             pb: 2,
-            '&::-webkit-scrollbar': { width: 4 },
+            '&::-webkit-scrollbar': { width: 6 },
             '&::-webkit-scrollbar-thumb': {
-              borderRadius: 2,
-              background: alpha(theme.palette.text.primary, 0.1),
+              borderRadius: 3,
+              background: isDark
+                ? alpha(theme.palette.common.white, 0.25)
+                : alpha(theme.palette.common.black, 0.25),
+              '&:hover': {
+                background: isDark
+                  ? alpha(theme.palette.common.white, 0.4)
+                  : alpha(theme.palette.common.black, 0.4),
+              },
             },
-            '&::-webkit-scrollbar-track': { background: 'transparent' },
+            '&::-webkit-scrollbar-track': {
+              background: isDark
+                ? alpha(theme.palette.common.white, 0.05)
+                : alpha(theme.palette.common.black, 0.05),
+              borderRadius: 3,
+            },
           }}
         >
           <Box
