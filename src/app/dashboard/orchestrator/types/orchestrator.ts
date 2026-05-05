@@ -1,7 +1,3 @@
-// ---- Chat Mode ----
-
-export type ChatMode = 'chat' | 'wizard';
-
 // ---- Execution Mode (copilot vs orchestrate) ----
 
 export type ExecutionMode = 'copilot' | 'orchestrate';

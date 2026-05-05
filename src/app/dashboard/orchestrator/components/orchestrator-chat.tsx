@@ -12,7 +12,7 @@ import {
   useDeleteChat,
   useInvalidateChatHistory,
 } from '../hooks/use-chat-history';
-import type { ChatMessage, ChatMode, ExecutionMode, TodoItem } from '../types/orchestrator';
+import type { ChatMessage, ExecutionMode, TodoItem } from '../types/orchestrator';
 import type { ChatHistoryMessage } from '@/app/api/orchestrator';
 import PromptInput, { type PromptInputHandle } from './prompt-input';
 import LandingHero, { type Suggestion as LandingSuggestion } from './landing-hero';
@@ -109,10 +109,6 @@ export interface OrchestratorChatHandle {
 }
 
 export interface OrchestratorChatProps {
-  /** Fixed initial mode. Default: 'chat'. */
-  initialMode?: ChatMode;
-  /** Lock the mode — hides the mode toggle chip. */
-  lockMode?: boolean;
   /** Initial execution mode. Default: 'copilot'. */
   initialExecutionMode?: ExecutionMode;
   /** Hide the copilot/orchestrate toggle next to the send button. Default: false. */
@@ -123,7 +119,7 @@ export interface OrchestratorChatProps {
    * prompt input. Default: false.
    */
   executionModeInToolbar?: boolean;
-  /** Show the ChatToolbar (quota, mode, new-conversation, history). Default: true. */
+  /** Show the ChatToolbar (quota, new-conversation, history). Default: true. */
   showToolbar?: boolean;
   /** Hide the "+" new-conversation button in the ChatToolbar. */
   hideNewConversation?: boolean;
@@ -208,8 +204,6 @@ export interface OrchestratorChatProps {
 // ---------------------------------------------------------------------------
 
 const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
-  initialMode = 'chat',
-  lockMode = false,
   initialExecutionMode = 'orchestrate',
   hideExecutionModeToggle = false,
   executionModeInToolbar = false,
@@ -261,8 +255,6 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     messagesRemaining,
     rateLimitRetryAfter,
     conversationBusy,
-    mode,
-    setMode,
     executionMode,
     setExecutionMode,
     todos,
@@ -278,7 +270,6 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     resetConversation,
     loadChat,
   } = useOrchestratorChat({
-    initialMode,
     initialExecutionMode,
     initialAssistantMessage,
     onToolResult,
@@ -589,12 +580,9 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 theme={theme}
                 messagesRemaining={messagesRemaining}
                 quotaColor={quotaColor}
-                mode={mode}
-                onModeChange={setMode}
                 onToggleHistory={toggleHistory}
                 isHistoryOpen={historyOpen}
                 onNewConversation={resetConversation}
-                hideModeToggle={lockMode}
                 hideHistory={!showHistory}
                 hideNewConversation={hideNewConversation}
                 hideQuota={hideQuota}

@@ -18,27 +18,21 @@ import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import {
   faClock,
   faPlus,
-  faComments,
-  faWandMagicSparkles,
   faXmark,
   faSidebar,
   faSidebarFlip,
   faRotateLeft,
   faRobot,
 } from '@fortawesome/pro-regular-svg-icons';
-import type { ChatMode, ExecutionMode } from '../types/orchestrator';
+import type { ExecutionMode } from '../types/orchestrator';
 
 interface ChatToolbarProps {
   theme: Theme;
   messagesRemaining: number | null;
   quotaColor: string;
-  mode: ChatMode;
-  onModeChange: (mode: ChatMode) => void;
   onToggleHistory: () => void;
   isHistoryOpen: boolean;
   onNewConversation: () => void;
-  /** Hide the Chat/Wizard mode toggle chip. */
-  hideModeToggle?: boolean;
   /** Hide the conversation history button. */
   hideHistory?: boolean;
   /** Hide the "+" new-conversation button. */
@@ -66,12 +60,9 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
   theme,
   messagesRemaining,
   quotaColor,
-  mode,
-  onModeChange,
   onToggleHistory,
   isHistoryOpen,
   onNewConversation,
-  hideModeToggle,
   hideHistory,
   hideNewConversation,
   hideQuota,
@@ -84,7 +75,6 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
   onExecutionModeChange,
   executionModeLocked,
 }) => {
-  const isWizard = mode === 'wizard';
   const isOrchestrate = executionMode === 'orchestrate';
   const showExecutionToggle = !!executionMode && !!onExecutionModeChange;
   const execPalette = isOrchestrate
@@ -189,30 +179,6 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
 
       {/* Actions */}
       <Stack direction="row" gap={1} alignItems="center">
-        {!hideModeToggle && (
-          <Tooltip title={isWizard ? 'Switch to Chat mode' : 'Switch to Wizard mode'}>
-            <Chip
-              size="small"
-              icon={<FontAwesomeIcon icon={isWizard ? faWandMagicSparkles : faComments} style={{ fontSize: 14 }} />}
-              label={isWizard ? 'Wizard' : 'Chat'}
-              onClick={() => onModeChange(isWizard ? 'chat' : 'wizard')}
-              sx={{
-                height: 32,
-                px: 0.5,
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
-                background: alpha(execPalette.main, isWizard ? 0.15 : 0.08),
-                color: execPalette.main,
-                border: `1px solid ${alpha(execPalette.main, isWizard ? 0.3 : 0.15)}`,
-                transition: 'all 0.2s ease',
-                '& .MuiChip-icon': { color: execPalette.main },
-                '&:hover': { background: alpha(execPalette.main, 0.2) },
-              }}
-            />
-          </Tooltip>
-        )}
-
         {!hideNewConversation && (
           <Tooltip title="New conversation">
             <IconButton size="small" onClick={onNewConversation} sx={iconButtonSx}>
