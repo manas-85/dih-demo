@@ -204,6 +204,23 @@ export const WIZARD_STEPS: WizardStep[] = [
         ],
         panel: { title: 'Validations (5)', content: 'validations' },
       },
+      // ---- 3c: Publish Form ----
+      {
+        label: 'Publish Form',
+        chat: [
+          {
+            type: 'assistant',
+            text: 'Your form is ready to publish. This will make it available for use in new tickets. Want me to publish it now?',
+          },
+          { type: 'user', text: 'Yes, publish it.' },
+          { type: 'tool_call', text: 'Called admin_publish_ticket_form — form published' },
+          {
+            type: 'assistant',
+            text: 'Form published successfully. It is now live and available for ticket creation.',
+          },
+        ],
+        panel: { title: 'Publish Form', content: 'publish_form' },
+      },
     ],
   },
 

@@ -13,14 +13,18 @@ import {
   faBell,
   faLink,
   faChevronDown,
+  faClockRotateLeft,
 } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { WizardStep } from '../utils/wizard-data';
 import {
   WORKFLOW_STAGES,
+  HISTORY_STAGE_ID,
   deriveStageStatuses,
   deriveChildStatuses,
   getStageItems,
+  getHistoryItems,
+  getHistoryStageStatus,
   type PlanHistoryItem,
   type StageStatus,
 } from '../utils/workflow-stages';
@@ -139,14 +143,19 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
           return status === 'active' || status === 'done' || items.length > 0;
         });
 
-  if (visibleIndices.length === 0) return null;
+  const historyItems = useMemo(
+    () => (usePlan ? getHistoryItems(planHistory!) : []),
+    [usePlan, planHistory],
+  );
+
+  if (visibleIndices.length === 0 && historyItems.length === 0) return null;
 
   return (
     <Box>
       {visibleIndices.map((i, visibleIdx) => {
         const st = steps[i];
         const hasSubSteps = !!st.subSteps && st.subSteps.length > 0;
-        const isLastVisible = visibleIdx === visibleIndices.length - 1;
+        const isLastVisible = visibleIdx === visibleIndices.length - 1 && historyItems.length === 0;
 
         // ------ Resolve per-step status ------
         let isDone: boolean;
@@ -661,6 +670,103 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
           </React.Fragment>
         );
       })}
+
+      {/* History — catch-all for items not matching any workflow stage */}
+      {historyItems.length > 0 && (() => {
+        const historyStatus = getHistoryStageStatus(planHistory!);
+        const isDone = historyStatus === 'done';
+        const isActive = historyStatus === 'active';
+
+        return (
+          <Box sx={{ mt: 1 }}>
+            {visibleIndices.length > 0 && (
+              <Box sx={{ display: 'flex' }}>
+                <Box sx={{ width: 32, minWidth: 32, display: 'flex', justifyContent: 'center', flexShrink: 0 }}>
+                  <Box sx={{ width: 2, height: 16, background: alpha(theme.palette.text.secondary, 0.25) }} />
+                </Box>
+              </Box>
+            )}
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+              <Box sx={{ width: 32, minWidth: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <Box
+                  sx={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    transition: 'all 0.3s ease',
+                    ...(isDone
+                      ? { background: alpha(theme.palette.success.main, 0.08), color: theme.palette.success.main, border: `1.5px solid ${theme.palette.success.main}` }
+                      : isActive
+                        ? { background: alpha(accent, 0.08), color: accent, border: `1.5px solid ${accent}` }
+                        : { background: 'transparent', color: theme.palette.text.secondary, border: `1.5px solid ${alpha(theme.palette.text.secondary, 0.4)}` }),
+                  }}
+                >
+                  <FontAwesomeIcon icon={faClockRotateLeft as IconProp} style={{ fontSize: 14 }} />
+                </Box>
+              </Box>
+              <Typography
+                sx={{
+                  fontSize: 16,
+                  fontWeight: isActive ? 600 : isDone ? 600 : 500,
+                  lineHeight: '14px',
+                  transition: 'color 0.3s ease',
+                  color: isDone ? theme.palette.success.main : isActive ? accent : theme.palette.text.secondary,
+                }}
+              >
+                History
+              </Typography>
+            </Box>
+
+            {historyItems.map((item, itemIdx) => {
+              const itemDone = item.status === 'completed';
+              const itemFailed = item.status === 'failed';
+              const itemActive = item.status === 'pending' || item.status === 'in_progress';
+              const color = itemFailed
+                ? theme.palette.error.main
+                : itemDone
+                  ? theme.palette.success.main
+                  : itemActive
+                    ? accent
+                    : theme.palette.text.disabled;
+              const isLast = itemIdx === historyItems.length - 1;
+              return (
+                <Box key={item.id} sx={{ display: 'flex', gap: 1.5 }}>
+                  <Box sx={{ width: 32, minWidth: 32, display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
+                    <Box sx={{ width: 2, height: 10, background: alpha(color, 0.35) }} />
+                    <Box sx={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
+                    {!isLast && (
+                      <Box sx={{ width: 2, flex: 1, minHeight: 6, background: alpha(color, 0.35) }} />
+                    )}
+                  </Box>
+                  <Box sx={{ flex: 1, minWidth: 0, py: 0.4 }}>
+                    <Typography
+                      sx={{
+                        fontSize: 14,
+                        lineHeight: 1.4,
+                        fontWeight: itemFailed || itemActive ? 500 : 400,
+                        color: itemFailed
+                          ? theme.palette.error.main
+                          : itemDone
+                            ? theme.palette.success.main
+                            : itemActive
+                              ? accent
+                              : theme.palette.text.secondary,
+                        wordBreak: 'break-word',
+                      }}
+                    >
+                      {item.content}
+                    </Typography>
+                  </Box>
+                </Box>
+              );
+            })}
+          </Box>
+        );
+      })()}
     </Box>
   );
 };
