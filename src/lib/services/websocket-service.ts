@@ -205,7 +205,7 @@ class WebSocketService {
    * @param event - Event name to unsubscribe from
    * @param callback - Optional specific callback to remove
    */
-  off(event: string, callback?: (...args: any[]) => void): void {
+  off(event: string, callback?: (...args: unknown[]) => void): void {
     if (!this.connection) return;
 
     if (callback) {
@@ -260,7 +260,7 @@ class WebSocketService {
    * @param args - Arguments to pass to the hub method
    * @throws Error if WebSocket is not connected
    */
-  async send(methodName: string, ...args: any[]): Promise<void> {
+  async send(methodName: string, ...args: unknown[]): Promise<void> {
     if (!this.connection || !this._isConnected) {
       throw new Error('WebSocket not connected');
     }

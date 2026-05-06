@@ -27,7 +27,7 @@ export const PASSWORD_EXPIRY_ALLOWED_PATH_PREFIXES = [] as const;
  */
 export const isPasswordExpiryAllowedPath = (pathname: string): boolean => {
   // Check exact matches
-  if (PASSWORD_EXPIRY_ALLOWED_PATHS.includes(pathname as any)) {
+  if ((PASSWORD_EXPIRY_ALLOWED_PATHS as readonly string[]).includes(pathname)) {
     return true;
   }
 

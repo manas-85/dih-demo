@@ -148,7 +148,7 @@ class ApiClientImpl {
   ): Promise<AxiosResponse> {
     const maxRetries = config.maxRetries ?? 3;
     const retryDelay = config.retryDelay ?? 1000;
-    const retryCount = (config as any).__retryCount || 0;
+    const retryCount = ((config as AxiosRequestConfig & { __retryCount?: number }).__retryCount) || 0;
 
     if (retryCount >= maxRetries) {
       return Promise.reject(originalError);
@@ -156,7 +156,7 @@ class ApiClientImpl {
 
     const delay = retryDelay * Math.pow(2, retryCount);
     await new Promise((resolve) => setTimeout(resolve, delay));
-    (config as any).__retryCount = retryCount + 1;
+    (config as AxiosRequestConfig & { __retryCount?: number }).__retryCount = retryCount + 1;
 
     return this.client.request(config);
   }

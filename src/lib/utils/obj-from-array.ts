@@ -1,5 +1,5 @@
-export const objFromArray = (arr: any[], key = 'id'): Record<string, any> =>
-  arr.reduce((accumulator, current) => {
-    accumulator[current[key]] = current;
+export const objFromArray = <T>(arr: T[], key = 'id'): Record<string, T> =>
+  arr.reduce<Record<string, T>>((accumulator, current) => {
+    accumulator[String((current as Record<string, unknown>)[key])] = current;
     return accumulator;
   }, {});

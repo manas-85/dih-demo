@@ -85,7 +85,7 @@ export const safeGetJSON = <T>(key: string, defaultValue: T): T => {
  * @param value - The value to store
  * @returns true if successful, false otherwise
  */
-export const safeSetJSON = (key: string, value: any): boolean => {
+export const safeSetJSON = (key: string, value: unknown): boolean => {
   try {
     const jsonString = JSON.stringify(value);
     return safeSetItem(key, jsonString);

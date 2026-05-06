@@ -8,11 +8,13 @@ export interface UserGroupPermissionConfig {
 
 export class UserGroupPermissionService {
     private static instance: UserGroupPermissionService;
-    private router: any;
-    private authStore: any;
+    private router: { replace: (path: string) => void } | null;
+    private authStore: unknown;
 
     private constructor() {
         // Private constructor for singleton pattern
+        this.router = null;
+        this.authStore = null;
     }
 
     public static getInstance(): UserGroupPermissionService {
@@ -25,7 +27,7 @@ export class UserGroupPermissionService {
     /**
      * Initialize the service with required dependencies
      */
-    public initialize(router: any, authStore: any): void {
+    public initialize(router: { replace: (path: string) => void }, authStore: unknown): void {
         this.router = router;
         this.authStore = authStore;
     }

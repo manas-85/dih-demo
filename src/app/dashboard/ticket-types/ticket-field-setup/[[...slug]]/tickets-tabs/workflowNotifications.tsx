@@ -116,11 +116,16 @@ const parseMetadata = (metadata: string | null): ParsedMetadata | null => {
 // Get max repeat interval based on recurrence unit
 const getMaxRepeatInterval = (unit: number): number => {
   switch (unit) {
-    case 1: return 24;  // hours: 1-24
-    case 2: return 30;  // days: 1-30
-    case 3: return 30;  // weeks: 1-30
-    case 4: return 12;  // months: 1-12
-    default: return 30;
+    case 1:
+      return 24; // hours: 1-24
+    case 2:
+      return 30; // days: 1-30
+    case 3:
+      return 30; // weeks: 1-30
+    case 4:
+      return 12; // months: 1-12
+    default:
+      return 30;
   }
 };
 
@@ -176,80 +181,89 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
   }, []);
 
   // Fetch statuses
-  const fetchStatuses = useCallback(async (signal?: AbortSignal) => {
-    if (!ticketTypeId) return;
-    setIsLoadingStatuses(true);
-    try {
-      const response = await ticketStatusesApi.getTicketStatusesByType(ticketTypeId, signal);
-      if (signal?.aborted) return;
+  const fetchStatuses = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!ticketTypeId) return;
+      setIsLoadingStatuses(true);
+      try {
+        const response = await ticketStatusesApi.getTicketStatusesByType(ticketTypeId, signal);
+        if (signal?.aborted) return;
 
-      // Flatten statuses from all categories
-      const allStatuses: TicketStatus[] = [];
-      for (const category of response.categories) {
-        allStatuses.push(...category.statuses);
-      }
-      setStatuses(allStatuses);
+        // Flatten statuses from all categories
+        const allStatuses: TicketStatus[] = [];
+        for (const category of response.categories) {
+          allStatuses.push(...category.statuses);
+        }
+        setStatuses(allStatuses);
 
-      // Set first status as expanded by default
-      if (allStatuses.length > 0) {
-        setExpandedStatus(prev => prev || allStatuses[0].id);
+        // Set first status as expanded by default
+        if (allStatuses.length > 0) {
+          setExpandedStatus(prev => prev || allStatuses[0].id);
+        }
+      } catch (error) {
+        if (signal?.aborted) return;
+        console.error('Error fetching statuses:', error);
+        showSnackbar('error', 'Failed to fetch statuses');
+      } finally {
+        if (!signal?.aborted) setIsLoadingStatuses(false);
       }
-    } catch (error) {
-      if (signal?.aborted) return;
-      console.error('Error fetching statuses:', error);
-      showSnackbar('error', 'Failed to fetch statuses');
-    } finally {
-      if (!signal?.aborted) setIsLoadingStatuses(false);
-    }
-  }, [ticketTypeId, showSnackbar]);
+    },
+    [ticketTypeId, showSnackbar]
+  );
 
   // Fetch roles
-  const fetchRoles = useCallback(async (signal?: AbortSignal) => {
-    if (!ticketTypeId) return;
-    setIsLoadingRoles(true);
-    try {
-      const data = await accessControlApi.getRbacRoles(ticketTypeId, signal);
-      if (signal?.aborted) return;
-      setRoles(data);
-    } catch (error) {
-      if (signal?.aborted) return;
-      console.error('Error fetching roles:', error);
-      showSnackbar('error', 'Failed to fetch roles');
-    } finally {
-      if (!signal?.aborted) setIsLoadingRoles(false);
-    }
-  }, [ticketTypeId, showSnackbar]);
+  const fetchRoles = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!ticketTypeId) return;
+      setIsLoadingRoles(true);
+      try {
+        const data = await accessControlApi.getRbacRoles(ticketTypeId, signal);
+        if (signal?.aborted) return;
+        setRoles(data);
+      } catch (error) {
+        if (signal?.aborted) return;
+        console.error('Error fetching roles:', error);
+        showSnackbar('error', 'Failed to fetch roles');
+      } finally {
+        if (!signal?.aborted) setIsLoadingRoles(false);
+      }
+    },
+    [ticketTypeId, showSnackbar]
+  );
 
   // Fetch existing notification rules
-  const fetchRules = useCallback(async (signal?: AbortSignal) => {
-    if (!ticketTypeId) return;
-    setIsLoadingRules(true);
-    try {
-      const response = await accessControlApi.getRules(ticketTypeId, {
-        isActive: true,
-        ruleType: RuleType.NotificationTrigger.toString(),
-      }, signal);
-      if (signal?.aborted) return;
+  const fetchRules = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!ticketTypeId) return;
+      setIsLoadingRules(true);
+      try {
+        const response = await accessControlApi.getRules(
+          ticketTypeId,
+          {
+            isActive: true,
+            ruleType: RuleType.NotificationTrigger.toString(),
+          },
+          signal
+        );
+        if (signal?.aborted) return;
 
-      const data = normalizeRulesResponse(response);
-      setRules(data);
-    } catch (error) {
-      if (signal?.aborted) return;
-      console.error('Error fetching notification rules:', error);
-      showSnackbar('error', 'Failed to fetch notification rules');
-    } finally {
-      if (!signal?.aborted) setIsLoadingRules(false);
-    }
-  }, [ticketTypeId, showSnackbar]);
+        const data = normalizeRulesResponse(response);
+        setRules(data);
+      } catch (error) {
+        if (signal?.aborted) return;
+        console.error('Error fetching notification rules:', error);
+        showSnackbar('error', 'Failed to fetch notification rules');
+      } finally {
+        if (!signal?.aborted) setIsLoadingRules(false);
+      }
+    },
+    [ticketTypeId, showSnackbar]
+  );
 
   // Initial data fetch
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([
-      fetchStatuses(controller.signal),
-      fetchRoles(controller.signal),
-      fetchRules(controller.signal),
-    ]);
+    Promise.all([fetchStatuses(controller.signal), fetchRoles(controller.signal), fetchRules(controller.signal)]);
     return () => controller.abort();
   }, [fetchStatuses, fetchRoles, fetchRules]);
 
@@ -346,10 +360,11 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
 
         const channelsChanged = JSON.stringify(currentChannels.sort()) !== JSON.stringify(metadata.channels.sort());
         const audienceChanged = JSON.stringify(config.audienceRoleIds.sort()) !== JSON.stringify(metadata.audienceIds.sort());
-        const recurrenceChanged = config.recurrenceEnabled !== (metadata.recurrenceEnabled ?? false)
-          || config.repeatInterval !== (metadata.repeatInterval ?? 1)
-          || config.recurrenceUnit !== (metadata.recurrenceUnit ?? 2)
-          || config.maxOccurrences !== (metadata.maxOccurrences ?? 1);
+        const recurrenceChanged =
+          config.recurrenceEnabled !== (metadata.recurrenceEnabled ?? false) ||
+          config.repeatInterval !== (metadata.repeatInterval ?? 1) ||
+          config.recurrenceUnit !== (metadata.recurrenceUnit ?? 2) ||
+          config.maxOccurrences !== (metadata.maxOccurrences ?? 1);
         const emailTemplateChanged = (config.customEmailBody ?? null) !== (metadata.customEmailBody ?? null);
 
         if (channelsChanged || audienceChanged || recurrenceChanged || emailTemplateChanged) return true;
@@ -375,18 +390,21 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
   }, [hasUnsavedChanges]);
 
   // Update status config
-  const updateStatus = useCallback((statusId: string, updates: Partial<StatusNotificationState>) => {
-    setStatusConfig(prev => {
-      const existing = prev[statusId] || buildDefaultState(statusId, statuses.find(s => s.id === statusId)?.statusName || '');
-      return {
-        ...prev,
-        [statusId]: {
-          ...existing,
-          ...updates,
-        },
-      };
-    });
-  }, [statuses]);
+  const updateStatus = useCallback(
+    (statusId: string, updates: Partial<StatusNotificationState>) => {
+      setStatusConfig(prev => {
+        const existing = prev[statusId] || buildDefaultState(statusId, statuses.find(s => s.id === statusId)?.statusName || '');
+        return {
+          ...prev,
+          [statusId]: {
+            ...existing,
+            ...updates,
+          },
+        };
+      });
+    },
+    [statuses]
+  );
 
   // Toggle channel for a status
   const toggleStatusChannel = useCallback((statusId: string, channel: keyof ChannelState) => {
@@ -406,17 +424,20 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
   }, []);
 
   // Handle audience selection change
-  const handleAudienceChange = useCallback((statusId: string, selectedValues: string[]) => {
-    const isAllRoles = selectedValues.includes(ALL_ROLES_VALUE);
-    setStatusConfig(prev => ({
-      ...prev,
-      [statusId]: {
-        ...prev[statusId],
-        audienceRoleIds: isAllRoles ? roles.map(r => r.id) : selectedValues,
-        isAllRoles,
-      },
-    }));
-  }, [roles]);
+  const handleAudienceChange = useCallback(
+    (statusId: string, selectedValues: string[]) => {
+      const isAllRoles = selectedValues.includes(ALL_ROLES_VALUE);
+      setStatusConfig(prev => ({
+        ...prev,
+        [statusId]: {
+          ...prev[statusId],
+          audienceRoleIds: isAllRoles ? roles.map(r => r.id) : selectedValues,
+          isAllRoles,
+        },
+      }));
+    },
+    [roles]
+  );
 
   // Get display value for audience selector
   const getAudienceDisplayValue = useCallback((config: StatusNotificationState): string[] => {
@@ -482,10 +503,11 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
 
             const channelsChanged = JSON.stringify(currentChannels.sort()) !== JSON.stringify(metadata.channels.sort());
             const audienceChanged = JSON.stringify(config.audienceRoleIds.sort()) !== JSON.stringify(metadata.audienceIds.sort());
-            const recurrenceChanged = config.recurrenceEnabled !== (metadata.recurrenceEnabled ?? false)
-              || config.repeatInterval !== (metadata.repeatInterval ?? 1)
-              || config.recurrenceUnit !== (metadata.recurrenceUnit ?? 2)
-              || config.maxOccurrences !== (metadata.maxOccurrences ?? 1);
+            const recurrenceChanged =
+              config.recurrenceEnabled !== (metadata.recurrenceEnabled ?? false) ||
+              config.repeatInterval !== (metadata.repeatInterval ?? 1) ||
+              config.recurrenceUnit !== (metadata.recurrenceUnit ?? 2) ||
+              config.maxOccurrences !== (metadata.maxOccurrences ?? 1);
             const emailTemplateChanged = (config.customEmailBody ?? null) !== (metadata.customEmailBody ?? null);
 
             isDirty = channelsChanged || audienceChanged || recurrenceChanged || emailTemplateChanged;
@@ -697,371 +719,361 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
                 <Typography color='text.secondary'>No statuses configured for this ticket type.</Typography>
               </Stack>
             ) : (
-            <Stack spacing={1.5}>
-              {statuses.map(status => {
-                const state = statusConfig[status.id] || buildDefaultState(status.id, status.statusName);
-                const audienceRoleIds = state.audienceRoleIds || [];
-                const audienceLabels = state.isAllRoles
-                  ? ['All roles']
-                  : audienceRoleIds.map(id => rolesMap.get(id) || id);
-                const visibleAudienceLabels = audienceLabels.slice(0, 2);
-                const hiddenAudienceLabels = audienceLabels.slice(2);
-                const remainingAudienceCount = Math.max(audienceLabels.length - visibleAudienceLabels.length, 0);
-                const hasSelectedChannel = state.channels.email || state.channels.inApp || state.channels.push;
+              <Stack spacing={1.5}>
+                {statuses.map(status => {
+                  const state = statusConfig[status.id] || buildDefaultState(status.id, status.statusName);
+                  const audienceRoleIds = state.audienceRoleIds || [];
+                  const audienceLabels = state.isAllRoles ? ['All roles'] : audienceRoleIds.map(id => rolesMap.get(id) || id);
+                  const visibleAudienceLabels = audienceLabels.slice(0, 2);
+                  const hiddenAudienceLabels = audienceLabels.slice(2);
+                  const remainingAudienceCount = Math.max(audienceLabels.length - visibleAudienceLabels.length, 0);
+                  const hasSelectedChannel = state.channels.email || state.channels.inApp || state.channels.push;
 
-                return (
-                  <Accordion
-                    key={status.id}
-                    disableGutters
-                    expanded={expandedStatus === status.id}
-                    onChange={(_, expanded) => setExpandedStatus(expanded ? status.id : '')}
-                    sx={{
-                      borderRadius: '12px !important',
-                      border: theme => `1px solid ${theme.palette.divider}`,
-                      boxShadow: 'none',
-                      '&:before': { display: 'none' },
-                      '&:hover': {
-                        border: theme => `1px solid ${theme.palette.primary.main}`,
-                      },
-                      '&.Mui-expanded': {
-                        border: theme => `1px solid ${theme.palette.primary.main}`,
-                      },
-                    }}
-                  >
-                    <AccordionSummary
-                      expandIcon={<ExpandMoreRoundedIcon />}
+                  return (
+                    <Accordion
+                      key={status.id}
+                      disableGutters
+                      expanded={expandedStatus === status.id}
+                      onChange={(_, expanded) => setExpandedStatus(expanded ? status.id : '')}
                       sx={{
-                        minHeight: 58,
-                        px: 2,
-                        flexDirection: 'row-reverse',
-                        '& .MuiAccordionSummary-expandIconWrapper': {
-                          mr: 1.25,
+                        borderRadius: '12px !important',
+                        border: theme => `1px solid ${theme.palette.grey[300]}`,
+                        opacity: !hasSelectedChannel ? 0.5 : 1,
+                        filter: !hasSelectedChannel ? 'contrast(0.5)' : 'none',
+                        transition: 'all 0.3s ease',
+                        boxShadow: 'none',
+                        '&:before': { display: 'none' },
+                        '&:hover': {
+                          border: theme => `1px solid ${theme.palette.primary.main}`,
                         },
-                        '& .MuiAccordionSummary-content': { my: 1, alignItems: 'center' },
+                        '&.Mui-expanded': {
+                          border: theme => `1px solid ${theme.palette.primary.main}`,
+                          opacity: !hasSelectedChannel ? 1 : 1,
+                          filter: !hasSelectedChannel ? 'none' : 'none',
+                        },
                       }}
                     >
-                      <Grid container spacing={1} alignItems='center' sx={{ width: '100%' }}>
-                        <Grid xs={12} md={4}>
-                          <Stack direction='row' spacing={1.5} alignItems='center' useFlexGap flexWrap='wrap'>
-                            <Typography variant='subtitle2' sx={{ color: 'text.primary' }}>
-                              {status.statusName}
-                            </Typography>
-                            <Stack direction='row' spacing={1} alignItems='center' ml={3}>
-                              {hasSelectedChannel && (
-                                <Stack direction='row' alignItems='center' color='text.secondary'>
-                                  <Tooltip title='CHANNELS'>
-                                    <FontAwesomeIcon icon={faBellRing} fontSize='16px' />
-                                  </Tooltip>
-                                </Stack>
-                              )}
-                              {state.channels.email && <Chip variant='outlined' sx={{ lineHeight: 1 }} label='Email' size='small' color='primary' />}
-                              {state.channels.inApp && <Chip variant='outlined' sx={{ lineHeight: 1 }} label='In-App' size='small' color='primary' />}
-                              {state.channels.push && <Chip variant='outlined' sx={{ lineHeight: 1 }} label='Push' size='small' color='primary' />}
-                              {!hasSelectedChannel && (
-                                <Stack direction='row' alignItems='center' color='text.secondary'>
-                                  <Tooltip title='Off'>
-                                    <FontAwesomeIcon icon={faBellSlash} fontSize='16px' />
-                                  </Tooltip>
-                                </Stack>
-                              )}
-                            </Stack>
-                          </Stack>
-                        </Grid>
-                        {hasSelectedChannel && audienceRoleIds.length > 0 && (
+                      <AccordionSummary
+                        expandIcon={<ExpandMoreRoundedIcon />}
+                        sx={{
+                          minHeight: 58,
+                          px: 2,
+                          flexDirection: 'row-reverse',
+                          '& .MuiAccordionSummary-expandIconWrapper': {
+                            mr: 1.25,
+                          },
+                          '& .MuiAccordionSummary-content': { my: 1, alignItems: 'center' },
+                        }}
+                      >
+                        <Grid container spacing={1} alignItems='center' sx={{ width: '100%' }}>
                           <Grid xs={12} md={4}>
                             <Stack direction='row' spacing={1.5} alignItems='center' useFlexGap flexWrap='wrap'>
-                              <Stack direction='row' alignItems='center' color='text.secondary'>
-                                <Tooltip title='AUDIENCE'>
-                                  <FontAwesomeIcon icon={faUsers} fontSize='16px' />
-                                </Tooltip>
-                              </Stack>
-                              <Stack direction='row' spacing={0.75} alignItems='center' useFlexGap flexWrap='wrap'>
-                                {visibleAudienceLabels.map(label => (
-                                  <Chip key={`${status.id}-${label}`} variant='outlined' color='primary' sx={{ lineHeight: 1 }} size='small' label={label} />
-                                ))}
-                                {remainingAudienceCount > 0 && (
-                                  <Tooltip title={hiddenAudienceLabels.join(', ')}>
-                                    <Chip size='small' color='primary' label={`+${remainingAudienceCount}`} />
-                                  </Tooltip>
+                              <Typography variant='subtitle2' sx={{ color: !hasSelectedChannel ? 'text.secondary' : 'text.primary' }}>
+                                {status.statusName}
+                              </Typography>
+                              <Stack direction='row' spacing={1} alignItems='center' ml={3}>
+                                {hasSelectedChannel && (
+                                  <Stack direction='row' alignItems='center' color='text.secondary'>
+                                    <Tooltip title='CHANNELS'>
+                                      <FontAwesomeIcon icon={faBellRing} fontSize='16px' />
+                                    </Tooltip>
+                                  </Stack>
+                                )}
+                                {state.channels.email && <Chip variant='outlined' sx={{ lineHeight: 1 }} label='Email' size='small' color='primary' />}
+                                {state.channels.inApp && <Chip variant='outlined' sx={{ lineHeight: 1 }} label='In-App' size='small' color='primary' />}
+                                {state.channels.push && <Chip variant='outlined' sx={{ lineHeight: 1 }} label='Push' size='small' color='primary' />}
+                                {!hasSelectedChannel && (
+                                  <Stack direction='row' alignItems='center' color='text.secondary'>
+                                    <Tooltip title='Off'>
+                                      <FontAwesomeIcon icon={faBellSlash} fontSize='16px' />
+                                    </Tooltip>
+                                  </Stack>
                                 )}
                               </Stack>
                             </Stack>
                           </Grid>
-                        )}
-                        {hasSelectedChannel && (
-                          <Grid xs={12} md={4}>
-                            <Stack direction='row' spacing={1.5} alignItems='center' useFlexGap flexWrap='wrap'>
-                              <Stack direction='row' alignItems='center' color='text.secondary'>
-                                <Tooltip title='RECURRENCE'>
-                                  <FontAwesomeIcon icon={faClockRotateLeft} fontSize='16px' />
-                                </Tooltip>
-                              </Stack>
-                              <Typography variant='body2' color='text.primary'>
-                                {state.recurrenceEnabled
-                                  ? `Every ${state.repeatInterval} ${state.recurrenceUnit === 1 ? 'hour' : state.recurrenceUnit === 2 ? 'day' : state.recurrenceUnit === 3 ? 'week' : 'month'}${state.repeatInterval > 1 ? 's' : ''}, ${state.maxOccurrences} time${state.maxOccurrences > 1 ? 's' : ''}`
-                                  : 'Off'}
-                              </Typography>
-                            </Stack>
-                          </Grid>
-                        )}
-                      </Grid>
-                    </AccordionSummary>
-
-                    <AccordionDetails sx={{ px: 2, py: 2 }}>
-                      <Grid container spacing={8}>
-                        <Grid xs={12} md={6}>
-                          <Stack spacing={2.5}>
-                            <Box>
-                              <Typography variant='subtitle2' sx={{ mb: 1.25, fontWeight: 700 }}>
-                                CHANNELS
-                              </Typography>
-                              <ToggleButtonGroup
-                                aria-label='notification channels'
-                                value={[]}
-                                sx={{
-                                  display: 'flex',
-                                  flexWrap: 'wrap',
-                                  gap: 1.5,
-                                  '& .MuiToggleButtonGroup-grouped': {
-                                    m: 0,
-                                    borderRadius: '50% !important',
-                                    height: '40px',
-                                    width: '40px',
-                                    border: theme => `1px solid ${theme.palette.text.secondary}`,
-                                    '&:not(.Mui-selected)': {
-                                      backgroundColor: theme => theme.palette.background.paper,
-                                      color: theme => theme.palette.text.secondary,
-                                    },
-                                    '&.Mui-selected': {
-                                      borderColor: theme => theme.palette.primary.main,
-                                      backgroundColor: theme => theme.palette.background.paper,
-                                      color: theme => theme.palette.primary.main,
-                                      '&+.MuiToggleButtonGroup-grouped.Mui-selected': {
-                                        borderLeft: '1px solid',
-                                      },
-                                      '&:hover': {
-                                        borderColor: theme => theme.palette.primary.dark,
-                                        color: theme => theme.palette.primary.dark,
-                                      },
-                                    },
-                                    '&:hover': {
-                                      borderColor: theme => theme.palette.primary.main,
-                                      color: theme => theme.palette.primary.main,
-                                    },
-                                  },
-                                }}
-                              >
-                                <Tooltip title='Email'>
-                                  <ToggleButton
-                                    value='email'
-                                    selected={state.channels.email}
-                                    onChange={() => toggleStatusChannel(status.id, 'email')}
-                                    sx={{ px: 1.5, py: 0.8, textTransform: 'none', gap: 0.75 }}
-                                  >
-                                    <MailOutlineRoundedIcon sx={{ fontSize: 18 }} />
-                                  </ToggleButton>
-                                </Tooltip>
-                                <Tooltip title='In-App'>
-                                  <ToggleButton
-                                    value='in-app'
-                                    selected={state.channels.inApp}
-                                    onChange={() => toggleStatusChannel(status.id, 'inApp')}
-                                    sx={{ px: 1.5, py: 0.8, textTransform: 'none', gap: 0.75 }}
-                                  >
-                                    <NotificationsOutlinedIcon sx={{ fontSize: 19 }} />
-                                  </ToggleButton>
-                                </Tooltip>
-                                <Tooltip title='Push'>
-                                  <ToggleButton
-                                    value='push'
-                                    selected={state.channels.push}
-                                    onChange={() => toggleStatusChannel(status.id, 'push')}
-                                    sx={{ px: 1.5, py: 0.8, textTransform: 'none', gap: 0.75 }}
-                                  >
-                                    <SmartphoneRoundedIcon sx={{ fontSize: 18 }} />
-                                  </ToggleButton>
-                                </Tooltip>
-                              </ToggleButtonGroup>
-                            </Box>
-
-                            <Box sx={{ mt: '32px !important' }}>
-                              <Stack direction='column' alignItems='flex-start' justifyContent='space-between' sx={{ '& .MuiInputBase-input': { py: 1 } }}>
-                                <Typography variant='subtitle2' sx={{ fontWeight: 700 }}>
-                                  AUDIENCE
-                                </Typography>
-                                <TextField
-                                  select
-                                  disabled={!hasSelectedChannel || roles.length === 0}
-                                  SelectProps={{
-                                    multiple: true,
-                                    renderValue: selected => {
-                                      const selectedValues = selected as string[];
-                                      if (selectedValues.length === 0) return 'Select roles';
-                                      if (selectedValues.includes(ALL_ROLES_VALUE)) {
-                                        return (
-                                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                                            <Chip size='small' label='All roles' sx={{ height: 22 }} />
-                                          </Box>
-                                        );
-                                      }
-                                      return (
-                                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                                          {selectedValues.slice(0, 3).map(value => (
-                                            <Chip
-                                              key={value}
-                                              size='small'
-                                              label={rolesMap.get(value) ?? value}
-                                              sx={{ height: 22 }}
-                                            />
-                                          ))}
-                                          {selectedValues.length > 3 && (
-                                            <Chip size='small' label={`+${selectedValues.length - 3}`} sx={{ height: 22 }} />
-                                          )}
-                                        </Box>
-                                      );
-                                    },
-                                  }}
-                                  sx={{ width: '80%', mt: '10px !important' }}
-                                  size='small'
-                                  value={getAudienceDisplayValue(state)}
-                                  onChange={event => {
-                                    const value = event.target.value;
-                                    handleAudienceChange(status.id, typeof value === 'string' ? value.split(',') : value);
-                                  }}
-                                >
-                                  <MenuItem value={ALL_ROLES_VALUE}>
-                                    <strong>All roles</strong>
-                                  </MenuItem>
-                                  <Divider />
-                                  {roles.map(role => (
-                                    <MenuItem key={role.id} value={role.id}>
-                                      {role.name}
-                                    </MenuItem>
+                          {hasSelectedChannel && audienceRoleIds.length > 0 && (
+                            <Grid xs={12} md={4}>
+                              <Stack direction='row' spacing={1.5} alignItems='center' useFlexGap flexWrap='wrap'>
+                                <Stack direction='row' alignItems='center' color='text.secondary'>
+                                  <Tooltip title='AUDIENCE'>
+                                    <FontAwesomeIcon icon={faUsers} fontSize='16px' />
+                                  </Tooltip>
+                                </Stack>
+                                <Stack direction='row' spacing={0.75} alignItems='center' useFlexGap flexWrap='wrap'>
+                                  {visibleAudienceLabels.map(label => (
+                                    <Chip key={`${status.id}-${label}`} variant='outlined' color='primary' sx={{ lineHeight: 1 }} size='small' label={label} />
                                   ))}
-                                </TextField>
-                                {roles.length === 0 && !isLoadingRoles && (
-                                  <Typography variant='caption' color='text.secondary' sx={{ mt: 1 }}>
-                                    No roles configured. Add roles in Access Control tab first.
-                                  </Typography>
-                                )}
-                              </Stack>
-                            </Box>
-                          </Stack>
-                        </Grid>
-
-                        <Grid xs={12} md={6}>
-                          <Stack spacing={2}>
-                            {/* RECURRENCE */}
-                            <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ mt: '-7px !important' }}>
-                              <Typography variant='subtitle2' sx={{ fontWeight: 700 }}>
-                                RECURRENCE
-                              </Typography>
-                              <Switch
-                                checked={state.recurrenceEnabled}
-                                disabled={!hasSelectedChannel}
-                                onChange={e => updateStatus(status.id, { recurrenceEnabled: e.target.checked })}
-                              />
-                            </Stack>
-                            <Stack
-                              direction='row'
-                              alignItems='center'
-                              spacing={1.5}
-                              useFlexGap
-                              flexWrap='wrap'
-                              sx={{ '& .MuiInputBase-input': { py: 1 }, mt: '3px !important', opacity: state.recurrenceEnabled ? 1 : 0.5 }}
-                            >
-                              <Typography variant='body2' color='text.secondary'>
-                                Repeat Every
-                              </Typography>
-                              <TextField
-                                size='small'
-                                type='number'
-                                disabled={!state.recurrenceEnabled}
-                                value={state.repeatInterval}
-                                onChange={e => {
-                                  const max = getMaxRepeatInterval(state.recurrenceUnit);
-                                  const val = Math.min(max, Math.max(1, parseInt(e.target.value) || 1));
-                                  updateStatus(status.id, { repeatInterval: val });
-                                }}
-                                inputProps={{ min: 1, max: getMaxRepeatInterval(state.recurrenceUnit) }}
-                                sx={{ width: 72 }}
-                              />
-                              <TextField
-                                select
-                                size='small'
-                                disabled={!state.recurrenceEnabled}
-                                value={state.recurrenceUnit}
-                                onChange={e => {
-                                  const newUnit = parseInt(e.target.value);
-                                  const max = getMaxRepeatInterval(newUnit);
-                                  updateStatus(status.id, {
-                                    recurrenceUnit: newUnit,
-                                    repeatInterval: Math.min(state.repeatInterval, max),
-                                  });
-                                }}
-                                sx={{ minWidth: 120 }}
-                              >
-                                <MenuItem value={1}>Hour(s)</MenuItem>
-                                <MenuItem value={2}>Day(s)</MenuItem>
-                                <MenuItem value={3}>Week(s)</MenuItem>
-                                <MenuItem value={4}>Month(s)</MenuItem>
-                              </TextField>
-                              <Typography variant='body2' color='text.secondary'>
-                                Occurrences
-                              </Typography>
-                              <TextField
-                                size='small'
-                                type='number'
-                                disabled={!state.recurrenceEnabled}
-                                value={state.maxOccurrences}
-                                onChange={e => {
-                                  const val = Math.min(10, Math.max(1, parseInt(e.target.value) || 1));
-                                  updateStatus(status.id, { maxOccurrences: val });
-                                }}
-                                inputProps={{ min: 1, max: 10 }}
-                                sx={{ width: 72 }}
-                              />
-                            </Stack>
-
-                            {/* CUSTOM EMAIL TEMPLATE */}
-                            <Box sx={{ mt: '32px !important' }}>
-                              <Stack direction='column' alignItems='flex-start' justifyContent='space-between' spacing={1.5}>
-                                <Typography variant='subtitle2' sx={{ fontWeight: 700 }}>
-                                  CUSTOM EMAIL TEMPLATE
-                                </Typography>
-                                <Stack direction='row' spacing={1} alignItems='center'>
-                                  <Button
-                                    variant='outlined'
-                                    size='small'
-                                    onClick={() => {
-                                      setEmailTemplateStatusId(status.id);
-                                      setEmailTemplateValue(state.customEmailBody || '');
-                                      setEmailTemplateDialogOpen(true);
-                                    }}
-                                    sx={{ mt: '10px !important' }}
-                                  >
-                                    {state.customEmailBody ? 'Edit' : 'Configure'}
-                                  </Button>
-                                  {state.customEmailBody && (
-                                    <Chip
-                                      size='small'
-                                      label='Custom'
-                                      color='primary'
-                                      variant='outlined'
-                                      sx={{ mt: '10px !important' }}
-                                    />
+                                  {remainingAudienceCount > 0 && (
+                                    <Tooltip title={hiddenAudienceLabels.join(', ')}>
+                                      <Chip size='small' color='primary' label={`+${remainingAudienceCount}`} />
+                                    </Tooltip>
                                   )}
                                 </Stack>
                               </Stack>
-                            </Box>
-                          </Stack>
+                            </Grid>
+                          )}
+                          {hasSelectedChannel && (
+                            <Grid xs={12} md={4}>
+                              <Stack direction='row' spacing={1.5} alignItems='center' useFlexGap flexWrap='wrap'>
+                                <Stack direction='row' alignItems='center' color='text.secondary'>
+                                  <Tooltip title='RECURRENCE'>
+                                    <FontAwesomeIcon icon={faClockRotateLeft} fontSize='16px' />
+                                  </Tooltip>
+                                </Stack>
+                                <Typography variant='body2' color='text.primary'>
+                                  {state.recurrenceEnabled
+                                    ? `Every ${state.repeatInterval} ${state.recurrenceUnit === 1 ? 'hour' : state.recurrenceUnit === 2 ? 'day' : state.recurrenceUnit === 3 ? 'week' : 'month'}${state.repeatInterval > 1 ? 's' : ''}, ${state.maxOccurrences} time${state.maxOccurrences > 1 ? 's' : ''}`
+                                    : 'Off'}
+                                </Typography>
+                              </Stack>
+                            </Grid>
+                          )}
                         </Grid>
-                      </Grid>
-                    </AccordionDetails>
-                  </Accordion>
-                );
-              })}
-            </Stack>
+                      </AccordionSummary>
+
+                      <AccordionDetails sx={{ px: 2, py: 2 }}>
+                        <Grid container spacing={8}>
+                          <Grid xs={12} md={6}>
+                            <Stack spacing={2.5}>
+                              <Box>
+                                <Typography variant='subtitle2' sx={{ mb: 1.25, fontWeight: 700 }}>
+                                  CHANNELS
+                                </Typography>
+                                <ToggleButtonGroup
+                                  aria-label='notification channels'
+                                  value={[]}
+                                  sx={{
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    gap: 1.5,
+                                    '& .MuiToggleButtonGroup-grouped': {
+                                      m: 0,
+                                      borderRadius: '50% !important',
+                                      height: '40px',
+                                      width: '40px',
+                                      border: theme => `1px solid ${theme.palette.text.secondary}`,
+                                      '&:not(.Mui-selected)': {
+                                        backgroundColor: theme => theme.palette.background.paper,
+                                        color: theme => theme.palette.text.secondary,
+                                      },
+                                      '&.Mui-selected': {
+                                        borderColor: theme => theme.palette.primary.main,
+                                        backgroundColor: theme => theme.palette.background.paper,
+                                        color: theme => theme.palette.primary.main,
+                                        '&+.MuiToggleButtonGroup-grouped.Mui-selected': {
+                                          borderLeft: '1px solid',
+                                        },
+                                        '&:hover': {
+                                          borderColor: theme => theme.palette.primary.dark,
+                                          color: theme => theme.palette.primary.dark,
+                                        },
+                                      },
+                                      '&:hover': {
+                                        borderColor: theme => theme.palette.primary.main,
+                                        color: theme => theme.palette.primary.main,
+                                      },
+                                    },
+                                  }}
+                                >
+                                  <Tooltip title='Email'>
+                                    <ToggleButton
+                                      value='email'
+                                      selected={state.channels.email}
+                                      onChange={() => toggleStatusChannel(status.id, 'email')}
+                                      sx={{ px: 1.5, py: 0.8, textTransform: 'none', gap: 0.75 }}
+                                    >
+                                      <MailOutlineRoundedIcon sx={{ fontSize: 18 }} />
+                                    </ToggleButton>
+                                  </Tooltip>
+                                  <Tooltip title='In-App'>
+                                    <ToggleButton
+                                      value='in-app'
+                                      selected={state.channels.inApp}
+                                      onChange={() => toggleStatusChannel(status.id, 'inApp')}
+                                      sx={{ px: 1.5, py: 0.8, textTransform: 'none', gap: 0.75 }}
+                                    >
+                                      <NotificationsOutlinedIcon sx={{ fontSize: 19 }} />
+                                    </ToggleButton>
+                                  </Tooltip>
+                                  <Tooltip title='Push'>
+                                    <ToggleButton
+                                      value='push'
+                                      selected={state.channels.push}
+                                      onChange={() => toggleStatusChannel(status.id, 'push')}
+                                      sx={{ px: 1.5, py: 0.8, textTransform: 'none', gap: 0.75 }}
+                                    >
+                                      <SmartphoneRoundedIcon sx={{ fontSize: 18 }} />
+                                    </ToggleButton>
+                                  </Tooltip>
+                                </ToggleButtonGroup>
+                              </Box>
+
+                              <Box sx={{ mt: '32px !important' }}>
+                                <Stack direction='column' alignItems='flex-start' justifyContent='space-between' sx={{ '& .MuiInputBase-input': { py: 1 } }}>
+                                  <Typography variant='subtitle2' sx={{ fontWeight: 700 }}>
+                                    AUDIENCE
+                                  </Typography>
+                                  <TextField
+                                    select
+                                    disabled={!hasSelectedChannel || roles.length === 0}
+                                    SelectProps={{
+                                      multiple: true,
+                                      renderValue: selected => {
+                                        const selectedValues = selected as string[];
+                                        if (selectedValues.length === 0) return 'Select roles';
+                                        if (selectedValues.includes(ALL_ROLES_VALUE)) {
+                                          return (
+                                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                                              <Chip size='small' label='All roles' sx={{ height: 22 }} />
+                                            </Box>
+                                          );
+                                        }
+                                        return (
+                                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                                            {selectedValues.slice(0, 3).map(value => (
+                                              <Chip key={value} size='small' label={rolesMap.get(value) ?? value} sx={{ height: 22 }} />
+                                            ))}
+                                            {selectedValues.length > 3 && <Chip size='small' label={`+${selectedValues.length - 3}`} sx={{ height: 22 }} />}
+                                          </Box>
+                                        );
+                                      },
+                                    }}
+                                    sx={{ width: '80%', mt: '10px !important' }}
+                                    size='small'
+                                    value={getAudienceDisplayValue(state)}
+                                    onChange={event => {
+                                      const value = event.target.value;
+                                      handleAudienceChange(status.id, typeof value === 'string' ? value.split(',') : value);
+                                    }}
+                                  >
+                                    <MenuItem value={ALL_ROLES_VALUE}>
+                                      <strong>All roles</strong>
+                                    </MenuItem>
+                                    <Divider />
+                                    {roles.map(role => (
+                                      <MenuItem key={role.id} value={role.id}>
+                                        {role.name}
+                                      </MenuItem>
+                                    ))}
+                                  </TextField>
+                                  {roles.length === 0 && !isLoadingRoles && (
+                                    <Typography variant='caption' color='text.secondary' sx={{ mt: 1 }}>
+                                      No roles configured. Add roles in Access Control tab first.
+                                    </Typography>
+                                  )}
+                                </Stack>
+                              </Box>
+                            </Stack>
+                          </Grid>
+
+                          <Grid xs={12} md={6}>
+                            <Stack spacing={2}>
+                              {/* RECURRENCE */}
+                              <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ mt: '-7px !important' }}>
+                                <Typography variant='subtitle2' sx={{ fontWeight: 700 }}>
+                                  RECURRENCE
+                                </Typography>
+                                <Switch
+                                  checked={state.recurrenceEnabled}
+                                  disabled={!hasSelectedChannel}
+                                  onChange={e => updateStatus(status.id, { recurrenceEnabled: e.target.checked })}
+                                />
+                              </Stack>
+                              <Stack
+                                direction='row'
+                                alignItems='center'
+                                spacing={1.5}
+                                useFlexGap
+                                flexWrap='wrap'
+                                sx={{ '& .MuiInputBase-input': { py: 1 }, mt: '3px !important', opacity: state.recurrenceEnabled ? 1 : 0.5 }}
+                              >
+                                <Typography variant='body2' color='text.secondary'>
+                                  Repeat Every
+                                </Typography>
+                                <TextField
+                                  size='small'
+                                  type='number'
+                                  disabled={!state.recurrenceEnabled}
+                                  value={state.repeatInterval}
+                                  onChange={e => {
+                                    const max = getMaxRepeatInterval(state.recurrenceUnit);
+                                    const val = Math.min(max, Math.max(1, parseInt(e.target.value) || 1));
+                                    updateStatus(status.id, { repeatInterval: val });
+                                  }}
+                                  inputProps={{ min: 1, max: getMaxRepeatInterval(state.recurrenceUnit) }}
+                                  sx={{ width: 72 }}
+                                />
+                                <TextField
+                                  select
+                                  size='small'
+                                  disabled={!state.recurrenceEnabled}
+                                  value={state.recurrenceUnit}
+                                  onChange={e => {
+                                    const newUnit = parseInt(e.target.value);
+                                    const max = getMaxRepeatInterval(newUnit);
+                                    updateStatus(status.id, {
+                                      recurrenceUnit: newUnit,
+                                      repeatInterval: Math.min(state.repeatInterval, max),
+                                    });
+                                  }}
+                                  sx={{ minWidth: 120 }}
+                                >
+                                  <MenuItem value={1}>Hour(s)</MenuItem>
+                                  <MenuItem value={2}>Day(s)</MenuItem>
+                                  <MenuItem value={3}>Week(s)</MenuItem>
+                                  <MenuItem value={4}>Month(s)</MenuItem>
+                                </TextField>
+                                <Typography variant='body2' color='text.secondary'>
+                                  Occurrences
+                                </Typography>
+                                <TextField
+                                  size='small'
+                                  type='number'
+                                  disabled={!state.recurrenceEnabled}
+                                  value={state.maxOccurrences}
+                                  onChange={e => {
+                                    const val = Math.min(10, Math.max(1, parseInt(e.target.value) || 1));
+                                    updateStatus(status.id, { maxOccurrences: val });
+                                  }}
+                                  inputProps={{ min: 1, max: 10 }}
+                                  sx={{ width: 72 }}
+                                />
+                              </Stack>
+
+                              {/* CUSTOM EMAIL TEMPLATE */}
+                              <Box sx={{ mt: '32px !important' }}>
+                                <Stack direction='column' alignItems='flex-start' justifyContent='space-between' spacing={1.5}>
+                                  <Typography variant='subtitle2' sx={{ fontWeight: 700 }}>
+                                    CUSTOM EMAIL TEMPLATE
+                                  </Typography>
+                                  <Stack direction='row' spacing={1} alignItems='center'>
+                                    <Button
+                                      variant='outlined'
+                                      size='small'
+                                      onClick={() => {
+                                        setEmailTemplateStatusId(status.id);
+                                        setEmailTemplateValue(state.customEmailBody || '');
+                                        setEmailTemplateDialogOpen(true);
+                                      }}
+                                      sx={{ mt: '10px !important' }}
+                                    >
+                                      {state.customEmailBody ? 'Edit' : 'Configure'}
+                                    </Button>
+                                    {state.customEmailBody && (
+                                      <Chip size='small' label='Custom' color='primary' variant='outlined' sx={{ mt: '10px !important' }} />
+                                    )}
+                                  </Stack>
+                                </Stack>
+                              </Box>
+                            </Stack>
+                          </Grid>
+                        </Grid>
+                      </AccordionDetails>
+                    </Accordion>
+                  );
+                })}
+              </Stack>
             )}
           </CardContent>
         </Scrollbar>
@@ -1131,10 +1143,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
       </Dialog>
 
       {/* Publishing Progress Dialog */}
-      <Dialog
-        open={isPublishing}
-        PaperProps={{ sx: { borderRadius: 3, minWidth: 400, maxWidth: 460, p: 4, textAlign: 'center' } }}
-      >
+      <Dialog open={isPublishing} PaperProps={{ sx: { borderRadius: 3, minWidth: 400, maxWidth: 460, p: 4, textAlign: 'center' } }}>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2.5, p: 0 }}>
           <CircularProgress size={48} />
           <Typography variant='h6' fontWeight={600}>
@@ -1192,13 +1201,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
       </Dialog>
 
       {/* Email Template Dialog */}
-      <Dialog
-        open={emailTemplateDialogOpen}
-        onClose={() => setEmailTemplateDialogOpen(false)}
-        maxWidth='md'
-        fullWidth
-        PaperProps={{ sx: { borderRadius: 3 } }}
-      >
+      <Dialog open={emailTemplateDialogOpen} onClose={() => setEmailTemplateDialogOpen(false)} maxWidth='md' fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
         <DialogContent sx={{ p: 3 }}>
           <Typography variant='h6' fontWeight={600} sx={{ mb: 2 }}>
             Custom Email Template
@@ -1216,11 +1219,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
             sx={{ mb: 2 }}
           />
           <Stack direction='row' spacing={2} justifyContent='flex-end'>
-            <Button
-              variant='text'
-              color='inherit'
-              onClick={() => setEmailTemplateDialogOpen(false)}
-            >
+            <Button variant='text' color='inherit' onClick={() => setEmailTemplateDialogOpen(false)}>
               Cancel
             </Button>
             {emailTemplateValue && (
