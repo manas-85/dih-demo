@@ -658,6 +658,30 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                     return null;
                   }
 
+                  if (msg.planAction) {
+                    return (
+                      <Box
+                        key={msg.id}
+                        sx={{
+                          display: 'flex',
+                          justifyContent: 'flex-end',
+                          mb: 2.5,
+                        }}
+                      >
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            fontStyle: 'italic',
+                            color: theme.palette.text.secondary,
+                            fontSize: 14,
+                          }}
+                        >
+                          {msg.content}
+                        </Typography>
+                      </Box>
+                    );
+                  }
+
                   if (msg.role === 'user') {
                     return (
                       <UserBubble
