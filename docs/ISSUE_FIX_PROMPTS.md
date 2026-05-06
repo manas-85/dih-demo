@@ -3,36 +3,38 @@
 > Generated from **FRONTEND_ARCHITECTURE_AND_SECURITY_REVIEW_Week1.md**
 > Each prompt is self-contained, cites exact files/lines, covers edge cases,
 > and targets production-ready output.
+>
+> **Last updated:** 2026-05-05 (re-audit pass)
 
 ---
 
 ## Table of Contents
 
 - [Threat Model Fixes](#threat-model-fixes)
-  - [T1 — XSS via Untrusted HTML](#t1--xss-via-untrusted-html)
-  - [T2 — Token Theft via Legacy sessionStorage](#t2--token-theft-via-legacy-sessionstorage)
-  - [T3 — Open Redirect on returnTo](#t3--open-redirect-on-returnto)
-  - [T4 — Tenant Confusion via Stale localStorage](#t4--tenant-confusion-via-stale-localstorage)
-  - [T5 — Secret Leakage (Hardcoded API Keys)](#t5--secret-leakage-hardcoded-api-keys)
-  - [T6 — Supply Chain (Deprecated Dependencies)](#t6--supply-chain-deprecated-dependencies)
+  - [T1 — XSS via Untrusted HTML](#t1--xss-via-untrusted-html) *(OPEN)*
+  - [T2 — Token Theft via Legacy sessionStorage](#t2--token-theft-via-legacy-sessionstorage) *(PARTIALLY FIXED)*
+  - [T3 — Open Redirect on returnTo](#t3--open-redirect-on-returnto) **✅ RESOLVED**
+  - [T4 — Tenant Confusion via Stale localStorage](#t4--tenant-confusion-via-stale-localstorage) *(OPEN)*
+  - [T5 — Secret Leakage (Env Files in Git)](#t5--secret-leakage-env-files-in-git) *(PARTIALLY FIXED — API keys done, env files still exposed)*
+  - [T6 — Supply Chain (Deprecated Dependencies)](#t6--supply-chain-deprecated-dependencies) *(OPEN)*
 - [Quick Wins](#quick-wins)
-  - [Q1 — Move Hardcoded API Keys to Env Vars](#q1--move-hardcoded-api-keys-to-env-vars)
-  - [Q2 — Harden CSP Headers](#q2--harden-csp-headers)
-  - [Q3 — Replace Raw img Tags with next/image](#q3--replace-raw-img-tags-with-nextimage)
-  - [Q4 — Add HSTS Header](#q4--add-hsts-header)
-  - [Q5 — Delete Dead/Old/Deprecated Files](#q5--delete-deadolddeprecated-files)
-  - [Q6 — Remove Unused posthog-js Dependency](#q6--remove-unused-posthog-js-dependency)
+  - [Q1 — Move Hardcoded API Keys to Env Vars](#q1--move-hardcoded-api-keys-to-env-vars) **✅ DONE**
+  - [Q2 — Harden CSP Headers](#q2--harden-csp-headers) *(PARTIAL — script-src fixed, style-src remains)*
+  - [Q3 — Replace Raw img Tags with next/image](#q3--replace-raw-img-tags-with-nextimage) *(OPEN)*
+  - [Q4 — Add HSTS Header](#q4--add-hsts-header) **✅ DONE**
+  - [Q5 — Delete Dead/Old/Deprecated Files](#q5--delete-deadolddeprecated-files) *(OPEN)*
+  - [Q6 — Remove Unused posthog-js Dependency](#q6--remove-unused-posthog-js-dependency) **✅ DONE**
 - [Medium Fixes](#medium-fixes)
-  - [M1 — Add Server-Side Auth Middleware](#m1--add-server-side-auth-middleware)
-  - [M2 — Generate TypeScript Types from OpenAPI](#m2--generate-typescript-types-from-openapi)
-  - [M3 — Remove Legacy sessionStorage Token Path](#m3--remove-legacy-sessionstorage-token-path)
-  - [M4 — Add Integration Test Coverage](#m4--add-integration-test-coverage)
-  - [M5 — Eliminate any Type Usages](#m5--eliminate-any-type-usages)
-  - [M6 — Dynamic Import Heavy Dependencies](#m6--dynamic-import-heavy-dependencies)
+  - [M1 — Add Server-Side Auth Middleware](#m1--add-server-side-auth-middleware) *(OPEN — P0)*
+  - [M2 — Generate TypeScript Types from OpenAPI](#m2--generate-typescript-types-from-openapi) *(OPEN)*
+  - [M3 — Remove Legacy sessionStorage Token Path](#m3--remove-legacy-sessionstorage-token-path) *(PARTIAL — main flow cleaned, mock API remains)*
+  - [M4 — Add Integration Test Coverage](#m4--add-integration-test-coverage) *(OPEN — zero tests in src/)*
+  - [M5 — Eliminate any Type Usages](#m5--eliminate-any-type-usages) *(REGRESSED — 2,208 instances, was 1,898)*
+  - [M6 — Dynamic Import Heavy Dependencies](#m6--dynamic-import-heavy-dependencies) *(PARTIAL — ApexCharts/Draft.js/Quill done)*
 - [Strategic Fixes](#strategic-fixes)
-  - [S1 — Push use client Boundary Down from Root](#s1--push-use-client-boundary-down-from-root)
-  - [S2 — Shared Type Package with Backend](#s2--shared-type-package-with-backend)
-  - [S3 — Distributed Tracing with OpenTelemetry](#s3--distributed-tracing-with-opentelemetry)
+  - [S1 — Push use client Boundary Down from Root](#s1--push-use-client-boundary-down-from-root) *(OPEN)*
+  - [S2 — Shared Type Package with Backend](#s2--shared-type-package-with-backend) *(OPEN)*
+  - [S3 — Distributed Tracing with OpenTelemetry](#s3--distributed-tracing-with-opentelemetry) *(OPEN)*
 
 ---
 
@@ -98,183 +100,96 @@ DO NOT:
 
 ---
 
-### T2 — Token Theft via Legacy sessionStorage
+### T2 — Token Theft via Legacy sessionStorage *(PARTIALLY FIXED)*
 
 ```
-CONTEXT:
-The app has TWO auth implementations running in parallel:
-1. MODERN (correct): src/lib/stores/auth-store.ts — access token in Zustand memory only,
-   refresh token in httpOnly cookie. Token explicitly excluded from persist partialize
-   (auth-store.ts:314-321).
-2. LEGACY (vulnerable): src/providers/auth/jwt/auth-provider.tsx — reads access token
-   from sessionStorage (line 115), writes access tokens to sessionStorage on signIn
-   (line 186) and signUp (line 203). Stores role in sessionStorage (line 146).
+STATUS: PARTIALLY FIXED
+  - Main auth provider (src/providers/auth/jwt/auth-provider.tsx) has been cleaned
+    of sessionStorage token writes.
+  - CSP 'unsafe-eval' has been removed from script-src (now 'self' 'strict-dynamic').
+  - REMAINING: Mock auth API at src/app/api/auth/index.ts (lines 29-54) still uses
+    sessionStorage for mock user persistence with comment: "We use sessionStorage since
+    memory storage is lost after page reload. This should be replaced with a server call"
+  - REMAINING: auth-store.ts:327-337 has one-time migration fallback from legacy data
 
-The legacy provider creates a real XSS token exfiltration vector: any XSS can read
-window.sessionStorage.getItem('accessToken') and steal the JWT.
+CONTEXT:
+The primary token exfiltration vectors have been closed. The remaining sessionStorage
+usage is in the mock auth API (src/app/api/auth/index.ts) which persists mock user
+data in sessionStorage for development/testing. This is a LOW risk if mock routes
+are not reachable in production.
 
 TASK:
-1. Determine if the legacy JWT auth provider is still reachable in production.
-   Check src/config.ts for the active auth strategy. Check src/providers/auth/
-   for which provider is mounted. Search for imports of:
-   - 'src/providers/auth/jwt/auth-provider'
-   - 'src/providers/auth/jwt/auth-context'
-   - AuthProvider from jwt directory
-   - Issuer.JWT usage
+1. Verify mock auth API routes are NOT reachable in production.
+   Check if src/app/api/auth/index.ts is only imported in development builds:
+   - Search for imports of this file
+   - Check if there's a conditional import based on NODE_ENV
+   - If the mock API IS reachable in production, replace sessionStorage with
+     an in-memory Map or module-level variable
 
-2. If the legacy provider IS still used (Issuer.JWT is active):
-   Refactor src/providers/auth/jwt/auth-provider.tsx to stop using sessionStorage:
-   
-   a. Remove line 115: const accessToken = window.sessionStorage.getItem(STORAGE_KEY);
-      Replace with: get token from useAuthStore.getState().token
-   
-   b. Remove line 186: sessionStorage.setItem(STORAGE_KEY, accessToken);
-      Replace with: useAuthStore.getState().setAuth({ token: accessToken, ... })
-   
-   c. Remove line 203: sessionStorage.setItem(STORAGE_KEY, accessToken);
-      Replace with: same as (b)
-   
-   d. Remove line 146: const role = window.sessionStorage.getItem(ROLE_KEY) as Roles;
-      Replace with: get role from the user object in auth store
-   
-   e. Remove the STORAGE_KEY and ROLE_KEY constants entirely
+2. In src/app/api/auth/index.ts, replace sessionStorage usage:
+   Replace lines 29-54 with an in-memory store:
+   ```typescript
+   // In-memory mock user store (cleared on server restart — acceptable for mocks)
+   const mockUsers = new Map<string, any>();
+   ```
+   Update all sessionStorage.getItem/setItem calls to use mockUsers.get/set.
 
-3. If the legacy provider is NOT used (modern Zustand auth is the active path):
-   Delete the entire legacy provider directory and all its imports:
-   - DELETE: src/providers/auth/jwt/auth-provider.tsx
-   - DELETE: src/providers/auth/jwt/auth-context.ts (if exists)
-   - DELETE: src/providers/auth/jwt/index.ts (if exists)
-   - UPDATE: any file that imports from these paths — remove the import or
-     redirect to the modern auth store
+3. Clean up the migration fallback in auth-store.ts:327-337.
+   This one-time migration code reads from sessionStorage to migrate legacy data.
+   Add a deadline check — the migration window should have expired by now:
+   ```typescript
+   // Migration deadline: remove after 2026-06-01
+   const MIGRATION_DEADLINE = new Date('2026-06-01');
+   if (new Date() < MIGRATION_DEADLINE) {
+     // existing migration logic
+   }
+   ```
 
-4. In BOTH cases, clean up any remaining sessionStorage token references:
-   Search the entire codebase for:
-   - sessionStorage.getItem('accessToken')
-   - sessionStorage.setItem('accessToken'
-   - sessionStorage.getItem('STORAGE_KEY')
-   - sessionStorage.*token*
-   Remove or redirect all to the Zustand auth store.
-
-5. Also fix the migration fallback in auth-store.ts:327-334 that reads from
-   sessionStorage. This one-time migration code should have a deadline:
-   Add a date check — if current date is past the migration window (e.g., 30 days
-   after deployment), skip the sessionStorage read entirely.
+4. Search for any remaining sessionStorage references across the codebase:
+   - sessionStorage.getItem
+   - sessionStorage.setItem
+   - sessionStorage.removeItem
+   For each found instance, determine if it stores sensitive data (tokens, secrets)
+   and replace accordingly.
 
 FILES TO MODIFY:
-- src/providers/auth/jwt/auth-provider.tsx (refactor or delete)
-- src/providers/auth/jwt/auth-context.ts (refactor or delete)
-- src/lib/stores/auth-store.ts:327-334 (add migration deadline)
-- Any files importing from the legacy jwt provider directory
-
-FILES TO POTENTIALLY DELETE:
-- src/providers/auth/jwt/auth-provider.tsx
-- src/providers/auth/jwt/auth-context.ts
-- src/providers/auth/jwt/index.ts
+- src/app/api/auth/index.ts (replace sessionStorage with in-memory store)
+- src/lib/stores/auth-store.ts:327-337 (add migration deadline)
 
 EDGE CASES:
-- Ensure the modern auth store's initialize() method handles the case where
-  there's no token in memory AND no refresh cookie (first visit) — should
-  redirect to login, not crash
-- Ensure signOut clears both Zustand state AND the httpOnly cookie
-  (via the /api/auth/clear-refresh-token endpoint)
-- Race condition: if two tabs are open and one signs out, the other tab's
-  in-memory token is stale — the background refresh should detect the
-  missing cookie and trigger a sign-out
-- Test: XSS cannot access token from sessionStorage, localStorage, cookies,
-  or DOM after this fix
+- The mock auth API's in-memory store will be cleared on server restart —
+  this is acceptable for mock data but means mock login state doesn't
+  survive page reloads. If persistence is needed for DX, use a temporary
+  file or SQLite in development only.
+- The migration fallback should fail gracefully if sessionStorage is empty
 
 DO NOT:
+- Remove the mock auth API entirely — it's used for development
 - Move tokens to localStorage (same XSS risk as sessionStorage)
-- Add a new storage mechanism — the modern in-memory + httpOnly cookie
-  approach is correct; consolidate on it
-- Break the auth flow for users who are currently logged in with the
-  legacy provider — they should be silently migrated on next page load
+- Skip the migration deadline — stale migration code accumulates tech debt
 ```
 
 ---
 
-### T3 — Open Redirect on returnTo
+### T3 — Open Redirect on returnTo ✅ RESOLVED
 
 ```
-CONTEXT:
-The AuthGuard at src/guards/auth-guard.tsx:36 constructs a returnTo parameter:
-  const searchParams = new URLSearchParams({returnTo: window.location.pathname}).toString();
+STATUS: RESOLVED
+The login page at src/app/auth/login/page.tsx:116-127 now validates returnTo with:
+  - new URL(rawReturnTo, window.location.origin) parsing
+  - Same-origin check: parsed.origin !== window.location.origin → reject
+  - Path safety: !pathname.startsWith('/') || pathname.startsWith('//') → reject
+  - try/catch fallback to null on any parse error
 
-The login page at src/app/auth/login/page.tsx:115-127 ALREADY validates returnTo:
-  - Parses with new URL(rawReturnTo, window.location.origin)
-  - Rejects if parsed.origin !== window.location.origin
-  - Rejects if pathname starts with '//'
-  - Returns null on any parse error
+This validation is comprehensive and covers the attack vectors listed below.
 
-This validation is good but has gaps. The auth guard also only sends pathname
-(not full href), which limits the attack surface on the guard side.
+NO FURTHER ACTION REQUIRED.
 
-TASK:
-1. Harden the returnTo validation in src/app/auth/login/page.tsx:117-126.
-   The current validation is mostly correct but add these additional checks:
-
-   Replace lines 117-127 with:
-   ```typescript
-   const returnTo = (() => {
-     if (!rawReturnTo) return null;
-     try {
-       // Reject any absolute URL or protocol-relative URL
-       if (/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(rawReturnTo)) return null;
-       if (rawReturnTo.startsWith('//')) return null;
-       // Must start with exactly one forward slash
-       if (!rawReturnTo.startsWith('/')) return null;
-       // Parse to validate structure
-       const parsed = new URL(rawReturnTo, window.location.origin);
-       if (parsed.origin !== window.location.origin) return null;
-       // Reject javascript: or data: schemes that might survive URL parsing
-       if (/^(javascript|data|vbscript):/i.test(parsed.href)) return null;
-       // Only allow path + query + hash (no user:pass@host)
-       if (parsed.username || parsed.password) return null;
-       return parsed.pathname + parsed.search + parsed.hash;
-     } catch {
-       return null;
-     }
-   })();
-   ```
-
-2. In src/guards/auth-guard.tsx:36, confirm the guard sends ONLY pathname:
-   Current: {returnTo: window.location.pathname}
-   This is correct (no search params or hash). Leave unchanged, but add
-   a comment explaining why only pathname is sent (security).
-
-3. Search the entire codebase for any OTHER redirect-after-login patterns:
-   - Search for: router.push(returnTo, router.replace(returnTo
-   - Search for: searchParams.get('returnTo'), searchParams.get('redirect')
-   - Search for: searchParams.get('callbackUrl'), searchParams.get('next')
-   For each found instance, ensure the same validation is applied. If any
-   other page reads returnTo without validation, fix it.
-
-4. Also check src/guards/guest-guard.tsx for similar redirect patterns
-   after determining the user IS authenticated (redirect away from login).
-
-FILES TO MODIFY:
-- src/app/auth/login/page.tsx:117-127 (harden validation)
-- src/guards/auth-guard.tsx:36 (add explanatory comment only)
-- Any other files found in step 3 that read returnTo/redirect/callbackUrl
-
-EDGE CASES:
-- returnTo = "//evil.com" — must be rejected (protocol-relative URL)
-- returnTo = "/\evil.com" — must be rejected (backslash bypass)
-- returnTo = "javascript:alert(1)" — must be rejected
-- returnTo = "/dashboard?redirect=https://evil.com" — allowed (the query param
-  is part of the path, not a redirect instruction)
-- returnTo = "/dashboard#<script>" — the hash is harmless in a SPA context but
-  the <script> should not execute; this is fine since React doesn't parse hash
-- returnTo = "" (empty string) — return null, use default redirect
-- returnTo = "/" — valid, redirect to home
-- returnTo = "/dashboard/locations/location-details/123/LOC-001/summary" — valid
-  deep link, must be preserved
-
-DO NOT:
-- Remove the returnTo feature entirely — it's a critical UX pattern
-- Use an allowlist of paths — the app has 150+ routes, this is unmaintainable
-- Trust the URL constructor alone — it normalizes some attack vectors but
-  misses protocol-relative and backslash variants in some browsers
+Previously covered edge cases (all handled):
+- "//evil.com" — rejected (protocol-relative URL)
+- "javascript:alert(1)" — rejected (parse error / origin mismatch)
+- "" (empty string) — returns null, uses default redirect
+- "/dashboard/locations/..." — valid deep link, preserved
 ```
 
 ---
@@ -387,98 +302,100 @@ DO NOT:
 
 ---
 
-### T5 — Secret Leakage (Hardcoded API Keys)
+### T5 — Secret Leakage (Env Files in Git) *(PARTIALLY FIXED)*
 
 ```
-CONTEXT:
-Two API keys are hardcoded in src/config.ts (committed to version control):
-  Line 30: mapboxConfig.apiKey = 'pk.eyJ1IjoibWFoYW0xMjMi...'
-  Line 34: googleMapConfig.apiKey = 'AIzaSyCZqkSL9ka97LrHC4mX_BvWAHvOx53bLLk'
+STATUS: PARTIALLY FIXED
+  ✅ DONE: API keys moved to env vars in src/config.ts:30-36 (now uses
+     process.env.NEXT_PUBLIC_MAPBOX_API_KEY and NEXT_PUBLIC_GOOGLE_MAPS_API_KEY)
+  ✅ DONE: HSTS header added (next.config.js:98-100)
+  ❌ REMAINING: .env.qa and .env.production are committed to git and NOT in .gitignore
+  ❌ REMAINING: .npmrc exposes FontAwesome Pro auth token
+  ❌ REMAINING: Previous hardcoded API keys still exist in git history
+  ❌ REMAINING: CSRF_SECRET defined in env/types but never consumed
 
-Additionally:
-- .npmrc:2 exposes a FontAwesome Pro auth token:
-    //npm.fontawesome.com/:_authToken=51997875-3BC0-44A3-9267-246F3539448E
-- .env.qa:27-31 has placeholder secrets committed to git:
-    NEXTAUTH_SECRET=qa-nextauth-secret-key-change-in-production
-    JWT_SECRET=qa-jwt-secret-key-change-in-production
-    CSRF_SECRET=qa-csrf-secret-change-in-production
-- .env.qa:62 has hardcoded database credentials:
-    DATABASE_URL=postgresql://qa_user:qa_password@qa-db...
+CONTEXT:
+The primary API key exposure has been resolved. The remaining risk is that .env.qa
+and .env.production files are committed to version control, exposing:
+  - NEXTAUTH_SECRET, JWT_SECRET, CSRF_SECRET (placeholder values)
+  - DATABASE_URL with QA database credentials
+  - Other environment-specific configuration
+The .gitignore (line 33) only ignores `.env` (generic), not environment-specific variants.
 
 TASK:
-1. Move API keys to environment variables in src/config.ts.
-   Replace lines 29-35 with:
-   ```typescript
-   export const mapboxConfig = {
-     apiKey: process.env.NEXT_PUBLIC_MAPBOX_API_KEY || '',
-   };
-
-   export const googleMapConfig = {
-     apiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
-   };
+1. Add .env.qa and .env.production to .gitignore.
+   In .gitignore, after the existing `.env` entry (line 33), add:
+   ```
+   .env.qa
+   .env.production
+   .env.staging
+   .env.*.local
    ```
 
-2. Add the new env vars to ALL env files:
-   - .env.example — add with placeholder comments:
-       NEXT_PUBLIC_MAPBOX_API_KEY=your-mapbox-api-key
-       NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your-google-maps-api-key
-   - .env.local — add with the actual development keys (this file is gitignored)
-   - .env.qa — add with QA-specific keys
-   - .env.production — add with production keys
+2. Remove .env.qa and .env.production from git tracking (keep files locally):
+     git rm --cached .env.qa .env.production
+   This removes them from version control without deleting the local files.
+   Commit this change.
 
-3. Fix .npmrc to use environment variable for FontAwesome token.
-   Replace .npmrc:2 with:
+3. Create .env.example (if it doesn't exist or update it) as the template:
+   Copy the structure from .env.qa but replace all secret values with placeholders:
+   ```
+   # Authentication
+   NEXTAUTH_SECRET=<generate-a-random-secret>
+   JWT_SECRET=<generate-a-random-secret>
+
+   # API
+   NEXT_PUBLIC_API_URL=http://localhost:8000
+   NEXT_PUBLIC_MAPBOX_API_KEY=<your-mapbox-key>
+   NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=<your-google-maps-key>
+
+   # Database (server-only — not NEXT_PUBLIC_)
+   DATABASE_URL=postgresql://user:password@localhost:5432/augment
+   ```
+
+4. Fix .npmrc to use environment variable for FontAwesome token.
+   Replace the hardcoded token line with:
      //npm.fontawesome.com/:_authToken=${FONTAWESOME_NPM_TOKEN}
-   Then ensure FONTAWESOME_NPM_TOKEN is set in:
-   - CI/CD environment variables
-   - Developer local shell config or .npmrc in home directory (~/.npmrc)
-   - Docker build args (update Dockerfile and Dockerfile.production)
+   Ensure FONTAWESOME_NPM_TOKEN is set in CI/CD and developer environments.
 
-4. Remove committed secrets from .env.qa and .env.production.
-   These files should NOT contain real secrets. Replace with:
-     NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
-     JWT_SECRET=${JWT_SECRET}
-     CSRF_SECRET=${CSRF_SECRET}
-   Or better: add .env.qa and .env.production to .gitignore and use
-   a secrets manager (AWS SSM, Vault, etc.) in deployment.
-   Keep .env.example as the template with placeholder values.
+5. Remove the unused CSRF_SECRET.
+   - Remove from src/types/global.d.ts (line 28)
+   - Remove from .env.example
+   - If CSRF protection is planned, implement it; otherwise clean up the dead reference
 
-5. Add .env.qa and .env.production to .gitignore if not already there.
-   Check .gitignore for these entries and add if missing.
-
-6. Rotate the exposed keys:
-   - Mapbox: Generate a new token at https://account.mapbox.com/
-   - Google Maps: Generate a new key at https://console.cloud.google.com/
-   - FontAwesome: Regenerate token at https://fontawesome.com/account
-   - Restrict new keys by HTTP referrer (Mapbox) or API restriction (Google)
-   (This step is manual — note it as a post-merge action item)
+6. Post-merge action items (manual):
+   - Rotate ALL secrets that were in .env.qa and .env.production
+   - Consider scrubbing git history with BFG Repo-Cleaner for the previously
+     hardcoded API keys and env file secrets
+   - Restrict Mapbox/Google Maps API keys via provider consoles (HTTP referrer)
 
 FILES TO MODIFY:
-- src/config.ts:29-35 (replace hardcoded keys with env vars)
-- .env.example (add NEXT_PUBLIC_MAPBOX_API_KEY, NEXT_PUBLIC_GOOGLE_MAPS_API_KEY)
-- .env.local (add actual dev keys — gitignored)
-- .env.qa (replace hardcoded secrets with env var references)
-- .env.production (replace hardcoded secrets with env var references)
+- .gitignore (add .env.qa, .env.production, .env.staging, .env.*.local)
 - .npmrc (use ${FONTAWESOME_NPM_TOKEN} instead of hardcoded token)
-- .gitignore (add .env.qa, .env.production if missing)
-- Dockerfile (add FONTAWESOME_NPM_TOKEN as build arg)
-- Dockerfile.production (add FONTAWESOME_NPM_TOKEN as build arg)
+- src/types/global.d.ts:28 (remove CSRF_SECRET if unused)
+- Dockerfile, Dockerfile.production (add FONTAWESOME_NPM_TOKEN as build arg)
+
+FILES TO UNTRACK:
+- .env.qa (git rm --cached)
+- .env.production (git rm --cached)
+
+FILES TO CREATE/UPDATE:
+- .env.example (template with placeholder values)
 
 EDGE CASES:
-- Build must NOT fail if env vars are missing — use || '' fallback in config.ts
-  and show a console.warn in development if keys are empty
-- next.config.js CSP connect-src references map tile domains — ensure those
-  domains are still allowed after the key change
-- The proxy-image API route (src/app/api/proxy-image/route.ts) may reference
-  map tile URLs — verify it still works
-- Docker multi-stage builds: the FONTAWESOME_NPM_TOKEN must be available in
-  the builder stage (where pnpm install runs), not the runner stage
+- git rm --cached does NOT delete local files — developers keep their copies
+- Other team members will need to recreate .env.qa locally from .env.example
+  after pulling this change — communicate this in the PR description
+- Docker builds that copy .env.qa into the image will need updating to use
+  runtime environment variables instead
+- CI/CD pipelines that rely on committed env files must switch to secret
+  management (GitHub Actions secrets, AWS SSM, etc.)
 
 DO NOT:
-- Commit the actual API keys to any file that is tracked by git
-- Use NEXT_PUBLIC_ prefix for server-only secrets (NEXTAUTH_SECRET, JWT_SECRET)
-- Remove the config.ts exports — other files import mapboxConfig and
-  googleMapConfig; only change the value source, not the export shape
+- Delete .env.qa and .env.production locally — only untrack from git
+- Commit new secrets to any tracked file
+- Use NEXT_PUBLIC_ prefix for server-only secrets
+- Skip the secret rotation — exposed secrets must be considered compromised
 ```
 
 ---
@@ -561,78 +478,56 @@ DO NOT:
 
 ## Quick Wins
 
-### Q1 — Move Hardcoded API Keys to Env Vars
+### Q1 — Move Hardcoded API Keys to Env Vars ✅ DONE
 
-> Same as [T5 — Secret Leakage](#t5--secret-leakage-hardcoded-api-keys). Refer to that prompt.
+```
+STATUS: RESOLVED
+API keys moved to NEXT_PUBLIC_MAPBOX_API_KEY and NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+env vars in src/config.ts:30-36. No hardcoded keys remain in source.
+
+Remaining work (env files in git) is tracked under T5.
+NO FURTHER ACTION REQUIRED for this item.
+```
 
 ---
 
-### Q2 — Harden CSP Headers
+### Q2 — Harden CSP Headers *(PARTIAL)*
 
 ```
+STATUS: PARTIALLY FIXED
+  ✅ DONE: 'unsafe-eval' removed from script-src
+  ✅ DONE: 'strict-dynamic' added to script-src
+  ✅ DONE: Comment added explaining Emotion requirement for style-src 'unsafe-inline'
+  ❌ REMAINING: style-src still has 'unsafe-inline' (required by Emotion/MUI)
+
 CONTEXT:
-The CSP in next.config.js:64-76 currently includes:
-  script-src 'self' 'unsafe-eval' 'unsafe-inline' https://*.googletagmanager.com;
+The CSP in next.config.js:61-80 has been improved:
+  script-src 'self' 'strict-dynamic' https://*.googletagmanager.com;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com;
+  // Comment at line 64: "required for Emotion (MUI styling engine) runtime style injection"
 
-'unsafe-eval' allows eval() and new Function(), enabling XSS.
-'unsafe-inline' allows inline <script> and <style> tags, defeating CSP for scripts.
+The script-src is now properly hardened. The style-src 'unsafe-inline' is an
+accepted trade-off for Emotion-based apps — it cannot be removed without switching
+MUI's styling engine to CSS extraction (a strategic change).
 
-Emotion (MUI's styling engine) injects <style> tags at runtime, which requires
-'unsafe-inline' for style-src. This is acceptable and standard for Emotion-based apps.
-However, script-src MUST NOT have 'unsafe-inline' or 'unsafe-eval'.
+REMAINING TASK (OPTIONAL — low ROI):
+1. Investigate Emotion CSS extraction for CSP-compliant style injection.
+   This would involve:
+   - Configuring Emotion to use CSS extraction instead of runtime injection
+   - Using the @emotion/css package with extractCritical
+   - Adding a nonce to extracted style tags
+   This is a LOW PRIORITY change — the current 'unsafe-inline' for styles is
+   industry-standard for Emotion-based apps and the attack surface is limited
+   to style injection (not script execution).
 
-TASK:
-1. Remove 'unsafe-eval' and 'unsafe-inline' from script-src in next.config.js:66.
+2. Monitor for CSP violations in production.
+   Add a report-uri or report-to directive to the CSP:
+   ```
+   report-uri /api/csp-report;
+   ```
+   Create a /api/csp-report endpoint that logs violations for monitoring.
 
-   Replace line 66:
-   FROM: script-src 'self' 'unsafe-eval' 'unsafe-inline' https://*.googletagmanager.com;
-   TO:   script-src 'self' https://*.googletagmanager.com;
-
-   NOTE: If the build or runtime breaks because a dependency uses eval():
-   - Identify the dependency (check browser console for CSP violations)
-   - If it's a dev-only tool, conditionally add 'unsafe-eval' only in development:
-     script-src 'self' ${process.env.NODE_ENV === 'development' ? "'unsafe-eval'" : ''} https://*.googletagmanager.com;
-   - If it's a production dependency, file a bug against that dependency
-
-2. Keep 'unsafe-inline' for style-src (line 67). This is required by Emotion.
-   Document WHY with a comment above the CSP:
-   // style-src 'unsafe-inline' is required for Emotion (MUI styling engine) runtime style injection
-
-3. Add a nonce-based approach for any inline scripts if needed in the future.
-   Next.js supports CSP nonces via the headers() API. For now, since we're
-   removing inline scripts entirely, this isn't needed.
-
-4. Add 'strict-dynamic' if Google Tag Manager needs to load sub-resources:
-   script-src 'self' 'strict-dynamic' https://*.googletagmanager.com;
-   This allows scripts loaded by GTM to execute without individually
-   allowlisting each domain.
-
-5. Also harden other CSP directives while editing:
-   Add: object-src 'none';
-   Add: worker-src 'self' blob:;  (for Web Workers if used by any dependency)
-   Keep existing: frame-ancestors 'none'; base-uri 'self'; form-action 'self';
-
-FILES TO MODIFY:
-- next.config.js:64-76 (CSP header value)
-
-EDGE CASES:
-- ECharts (dynamically imported) may use new Function() internally — test after
-  removing 'unsafe-eval'. If it breaks, wrap the ECharts dynamic import in a
-  try-catch and log a warning; or keep 'unsafe-eval' only in development
-- DevExtreme may also require eval() — same approach
-- Google Tag Manager by default injects inline scripts. 'strict-dynamic' with
-  the GTM domain allowlisted should handle this. Test GTM functionality.
-- Emotion SSR: the NextAppDirEmotionCacheProvider injects styles via <style>
-  tags during SSR. 'unsafe-inline' in style-src covers this.
-- PostHog (if activated later) may inject inline scripts — CSP violations
-  will alert you before it becomes a security issue
-
-DO NOT:
-- Remove 'unsafe-inline' from style-src — this WILL break MUI/Emotion styling
-- Add nonce to every inline style — Emotion doesn't support nonce-based styles
-  without a custom cache configuration
-- Disable CSP entirely as a "fix" — that removes all protection
+NO FURTHER ACTION REQUIRED unless moving to CSS extraction.
 ```
 
 ---
@@ -718,52 +613,18 @@ DO NOT:
 
 ---
 
-### Q4 — Add HSTS Header
+### Q4 — Add HSTS Header ✅ DONE
 
 ```
-CONTEXT:
-The security headers in next.config.js:78-94 include X-Frame-Options,
-X-Content-Type-Options, Referrer-Policy, and Permissions-Policy, but
-do NOT include Strict-Transport-Security (HSTS). Without HSTS, the app
-is vulnerable to SSL stripping attacks on first visit.
+STATUS: RESOLVED
+HSTS header added at next.config.js:98-100:
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
 
-TASK:
-Add an HSTS header to the security headers array in next.config.js.
+NO FURTHER ACTION REQUIRED.
 
-In the array returned by getSecurityHeaders() (after the Permissions-Policy
-entry at line 92), add:
-
-```javascript
-{
-  key: 'Strict-Transport-Security',
-  value: 'max-age=31536000; includeSubDomains',
-},
-```
-
-Place it after the Permissions-Policy entry (line 93) and before the
-closing bracket of the array (line 94).
-
-FILES TO MODIFY:
-- next.config.js:93 (add HSTS header entry to security headers array)
-
-EDGE CASES:
-- Do NOT add the 'preload' directive yet — that submits the domain to
-  browser preload lists and is IRREVERSIBLE. Only add 'preload' after
-  confirming all subdomains support HTTPS.
-- max-age=31536000 (1 year) is the industry standard. Do not use shorter
-  values in production.
-- includeSubDomains ensures qa.augmentgroup.ai and all other subdomains
-  also enforce HTTPS.
-- For local development (http://localhost:3000), this header is harmless —
-  browsers ignore HSTS for localhost.
-- Docker healthcheck uses http://localhost:3000/api/health internally —
-  this is fine because HSTS only applies to the public-facing domain.
-
-DO NOT:
-- Add HSTS conditionally (e.g., only in production) — the header is
-  harmless in development and ensures consistent behavior
-- Add 'preload' without confirming all subdomains have valid HTTPS certs
-- Set max-age to 0 (that disables HSTS)
+NOTE: Verify the securityHeaders array is wired into the nextConfig.headers()
+function (the headers() function should NOT be commented out). If it is
+commented out, the headers are defined but never sent to clients.
 ```
 
 ---
@@ -850,46 +711,16 @@ DO NOT:
 
 ---
 
-### Q6 — Remove Unused posthog-js Dependency
+### Q6 — Remove Unused posthog-js Dependency ✅ DONE
 
 ```
-CONTEXT:
-posthog-js@^1.96.1 is listed in package.json:120 but is never imported
-in any source file. The analytics hook that would use it is commented out
-at src/layouts/root/root.tsx:231: //useAnalytics(gtmConfig);
+STATUS: RESOLVED
+posthog-js has been removed from package.json. No imports remain in the codebase.
 
-The env vars NEXT_PUBLIC_POSTHOG_KEY and NEXT_PUBLIC_POSTHOG_HOST exist
-in .env files but serve no purpose without the import.
+NO FURTHER ACTION REQUIRED.
 
-TASK:
-1. Remove posthog-js from package.json:
-     pnpm remove posthog-js
-
-2. Verify no source files import posthog:
-   Search for: import.*posthog
-   Search for: require.*posthog
-   Search for: from 'posthog
-   If any are found, this file should have been the integration point —
-   evaluate whether to activate it or remove the import.
-
-3. Clean up the commented-out analytics hook if desired:
-   In src/layouts/root/root.tsx:231, the line //useAnalytics(gtmConfig);
-   can be removed along with the unused useAnalytics import (if present).
-   However, this is optional — the team may want to re-enable analytics later.
-
-4. Leave the NEXT_PUBLIC_POSTHOG_KEY env vars in .env files — they are
-   harmless and serve as documentation for future activation.
-
-FILES TO MODIFY:
-- package.json:120 (remove posthog-js)
-- pnpm-lock.yaml (auto-updated by pnpm)
-- OPTIONALLY: src/layouts/root/root.tsx:231 (remove commented analytics hook)
-
-DO NOT:
-- Remove the NEXT_PUBLIC_POSTHOG_KEY from env files — it's useful as
-  documentation for when analytics is re-enabled
-- Remove GTM or other analytics infrastructure — only remove posthog
-- Break the build — run pnpm run type-check after removal
+NOTE: No replacement observability was added. Consider adding Sentry,
+OpenTelemetry, or Web Vitals reporting (see S3 — Distributed Tracing).
 ```
 
 ---
@@ -1106,25 +937,26 @@ DO NOT:
 
 ---
 
-### M3 — Remove Legacy sessionStorage Token Path
+### M3 — Remove Legacy sessionStorage Token Path *(PARTIAL)*
 
-> Same as [T2 — Token Theft via Legacy sessionStorage](#t2--token-theft-via-legacy-sessionstorage). Refer to that prompt.
+> Main auth flow cleaned. Remaining work tracked under [T2](#t2--token-theft-via-legacy-sessionstorage).
+> Key remaining items: mock auth API sessionStorage usage, auth-store migration deadline.
 
 ---
 
-### M4 — Add Integration Test Coverage
+### M4 — Add Integration Test Coverage *(OPEN — zero tests in src/)*
 
 ```
 CONTEXT:
-The project has only 2 test files:
-- src/lib/utils/__tests__/httpClient.test.ts (395 lines)
-- src/lib/utils/__tests__/rateLimiter.test.ts (185 lines)
+The project has NO test files in src/. The previous 2 test files
+(httpClient.test.ts and rateLimiter.test.ts) appear to have been removed
+or relocated. Effectively zero test coverage.
 
 Jest is configured at jest.config.js with an 80% coverage threshold,
-but this threshold is not enforced because coverage is near 0%.
+but this threshold cannot be met with zero tests.
 Playwright is configured for E2E at playwright.config.ts.
-MSW mock handlers exist at tests/mocks/handlers.ts and tests/mocks/server.ts.
-A user factory exists at tests/factories/user.factory.ts.
+MSW mock handlers may exist at tests/mocks/handlers.ts and tests/mocks/server.ts.
+A user factory may exist at tests/factories/user.factory.ts.
 
 TASK:
 Add integration tests for the 6 most critical infrastructure modules.
@@ -1217,20 +1049,41 @@ DO NOT:
 
 ---
 
-### M5 — Eliminate any Type Usages
+### M5 — Eliminate any Type Usages *(REGRESSED)*
 
 ```
+STATUS: REGRESSED
+  Previous count: 1,898 instances across 250 files
+  Current count:  2,208 instances across 250 files (+310 instances)
+  New feature code is being written with 'any' types, actively eroding
+  TypeScript safety. This needs both cleanup AND prevention.
+
 CONTEXT:
-There are 1,898 'any' type usages across 250 files, despite TypeScript
-strict mode being enabled. The worst offenders are:
-- src/app/tickets/ticket-listings/listing/page.tsx (62 instances)
-- src/app/api/augment-ai/index.ts (55 instances)
-- src/app/tickets/ticket-listings/approvals/page.tsx (45 instances)
-- src/app/dashboard/analyzer/page.tsx (22 instances)
-- src/app/tickets/ticket-details/tickets-tree-data/treeData.ts (15 instances)
+There are now 2,208 'any' type usages across 250 files, despite TypeScript
+strict mode being enabled. The count has INCREASED by 310 since the last audit,
+indicating new code is being written without proper typing.
 
 TASK:
-This is a multi-sprint effort. Start with the highest-impact files.
+This is a multi-sprint effort. The FIRST priority is preventing NEW any usages,
+THEN cleaning up existing ones.
+
+Phase 0 — PREVENT NEW any (do this FIRST):
+1. Add an ESLint rule to flag new any usages:
+   In the ESLint config, add:
+     '@typescript-eslint/no-explicit-any': 'warn'
+   This immediately makes all existing any usages visible as warnings
+   and prevents new ones from being introduced silently.
+
+2. Add a CI check that fails if the any count increases:
+   ```bash
+   # In CI pipeline
+   ANY_COUNT=$(grep -r ": any\|as any\|<any>" src/ --include="*.ts" --include="*.tsx" | wc -l)
+   if [ "$ANY_COUNT" -gt 2208 ]; then
+     echo "ERROR: any type count increased to $ANY_COUNT (threshold: 2208)"
+     exit 1
+   fi
+   ```
+   Ratchet the threshold DOWN as cleanup progresses.
 
 Phase 1 — API layer types (replace any in API service files):
 1. Search src/lib/api/ and src/app/api/ for 'any' type usages
@@ -1249,13 +1102,12 @@ Phase 3 — Component props and state:
 3. For event handlers, use React's built-in event types:
    React.ChangeEvent<HTMLInputElement>, React.MouseEvent<HTMLButtonElement>
 
-Add an ESLint rule to prevent NEW any usages:
-In .eslintrc.js, add:
-  '@typescript-eslint/no-explicit-any': 'warn'
-Change to 'error' once existing any usages are below 100.
+FILES TO MODIFY (Phase 0 — immediate):
+- ESLint config (add @typescript-eslint/no-explicit-any: warn)
+- CI pipeline config (add any count ratchet check)
 
 FILES TO MODIFY (Phase 1 priority):
-- src/app/api/augment-ai/index.ts (55 instances)
+- src/app/api/augment-ai/index.ts (55+ instances)
 - src/lib/api/auth.ts
 - src/lib/api/notifications.ts
 - src/lib/api/tickets.ts
@@ -1263,10 +1115,10 @@ FILES TO MODIFY (Phase 1 priority):
 - src/app/api/locations/index.ts
 
 FILES TO MODIFY (Phase 2 priority):
-- src/app/tickets/ticket-listings/listing/page.tsx (62 instances)
-- src/app/tickets/ticket-listings/approvals/page.tsx (45 instances)
-- src/app/dashboard/analyzer/page.tsx (22 instances)
-- src/app/tickets/ticket-details/tickets-tree-data/treeData.ts (15 instances)
+- src/app/tickets/ticket-listings/listing/page.tsx (62+ instances)
+- src/app/tickets/ticket-listings/approvals/page.tsx (45+ instances)
+- src/app/dashboard/analyzer/page.tsx (22+ instances)
+- src/app/tickets/ticket-details/tickets-tree-data/treeData.ts (15+ instances)
 
 DO NOT:
 - Replace 'any' with 'unknown' everywhere — that's technically correct but
@@ -1275,45 +1127,32 @@ DO NOT:
   definitions first
 - Spend time on any usages in test files or mock data — prioritize
   production code
+- Set the ESLint rule to 'error' immediately — that would block all builds.
+  Start with 'warn', change to 'error' once count is below 500.
 ```
 
 ---
 
-### M6 — Dynamic Import Heavy Dependencies
+### M6 — Dynamic Import Heavy Dependencies *(PARTIAL)*
 
 ```
-CONTEXT:
-Several large libraries are statically imported, bloating the initial bundle:
-- ApexCharts (~500KB) — used in 10+ chart files
-- DevExtreme + devextreme-react (~2MB+) — used in asset type and advanced components
-- DHTMLX Gantt (~1MB) — used in Gantt chart pages
-- FullCalendar (~400KB) — used in calendar views
-- Draft.js + react-draft-wysiwyg (~200KB) — used in rich text editors
+STATUS: PARTIALLY FIXED
+  ✅ DONE: react-apexcharts — dynamically imported in src/components/chart.tsx
+  ✅ DONE: react-draft-wysiwyg / Draft.js — dynamically imported in src/components/draft-editor.tsx
+  ✅ DONE: react-quill — dynamically imported in src/components/quill-editor.tsx
+  ❌ REMAINING: DevExtreme + devextreme-react (~2MB+) — still statically imported
+  ❌ REMAINING: DHTMLX Gantt (~1MB) — still statically imported
+  ❌ REMAINING: FullCalendar (~400KB) — still statically imported
 
-ECharts is ALREADY dynamically imported correctly (src/app/dashboard/augment-ai/
-components/chart-chat-view.tsx:21) — use that as the pattern reference.
+CONTEXT:
+Three of the five heavy libraries have been wrapped in next/dynamic. The remaining
+three (DevExtreme, DHTMLX Gantt, FullCalendar) are still statically imported and
+account for an estimated ~3.4MB of unoptimized bundle weight.
 
 TASK:
-For each heavy library, wrap its usage in next/dynamic with ssr: false.
+For each remaining heavy library, wrap its usage in next/dynamic with ssr: false.
 
-1. APEXCHARTS:
-   Search for: import ReactApexChart from 'react-apexcharts'
-   or: import Chart from 'react-apexcharts'
-   
-   In each file, replace:
-   ```typescript
-   import ReactApexChart from 'react-apexcharts';
-   ```
-   with:
-   ```typescript
-   import dynamic from 'next/dynamic';
-   const ReactApexChart = dynamic(() => import('react-apexcharts'), {
-     ssr: false,
-     loading: () => <Skeleton variant="rectangular" height={300} />,
-   });
-   ```
-
-2. DEVEXTREME:
+1. DEVEXTREME:
    Search for: import.*from 'devextreme-react
    
    In each file, replace the static import with:
@@ -1326,7 +1165,7 @@ For each heavy library, wrap its usage in next/dynamic with ssr: false.
    ```
    Apply same pattern for each DevExtreme component used.
 
-3. DHTMLX GANTT:
+2. DHTMLX GANTT:
    Search for: import.*from 'dhtmlx-gantt'
    
    Wrap the Gantt component:
@@ -1337,7 +1176,7 @@ For each heavy library, wrap its usage in next/dynamic with ssr: false.
    });
    ```
 
-4. FULLCALENDAR:
+3. FULLCALENDAR:
    Search for: import.*from '@fullcalendar
    
    Wrap the FullCalendar component:
@@ -1351,30 +1190,18 @@ For each heavy library, wrap its usage in next/dynamic with ssr: false.
    be imported in the same chunk — create a wrapper component that imports
    both FullCalendar and its plugins, then dynamically import the wrapper.
 
-5. DRAFT.JS / REACT-DRAFT-WYSIWYG:
-   Search for: import.*from 'react-draft-wysiwyg'
-   Search for: import.*from 'draft-js'
-   
-   Wrap:
-   ```typescript
-   const Editor = dynamic(
-     () => import('react-draft-wysiwyg').then(mod => mod.Editor),
-     { ssr: false, loading: () => <Skeleton variant="rectangular" height={200} /> }
-   );
-   ```
-
 For ALL dynamic imports:
 - Import Skeleton from @mui/material for loading states
 - Use appropriate height for the Skeleton based on the component's typical size
 - Test that the component renders correctly after dynamic load
 - Ensure error boundaries catch load failures
+- Follow the established pattern from src/components/chart.tsx (ApexCharts)
+  and src/components/draft-editor.tsx (Draft.js) as references
 
 FILES TO MODIFY:
-- All files importing react-apexcharts (search and list)
 - All files importing devextreme-react (search and list)
 - All files importing dhtmlx-gantt (search and list)
 - All files importing @fullcalendar (search and list)
-- All files importing react-draft-wysiwyg or draft-js (search and list)
 
 EDGE CASES:
 - Some components may use named exports — use .then(mod => mod.NamedExport)
@@ -1382,12 +1209,11 @@ EDGE CASES:
   same dynamic chunk as FullCalendar itself
 - DevExtreme may have CSS imports (import 'devextreme/dist/css/dx.light.css')
   — these should remain static or be imported in a layout/global CSS file
-- Draft.js CSS (import 'react-draft-wysiwyg/dist/react-draft-wysiwyg.css')
-  should remain static
 - Some chart components may be used in print/export contexts — ensure
   the dynamic import has resolved before triggering print
 
 DO NOT:
+- Re-do ApexCharts, Draft.js, or Quill — these are already dynamically imported
 - Dynamically import MUI components — they're already tree-shaken via
   optimizePackageImports
 - Dynamically import small utilities (lodash, date-fns) — the overhead
@@ -1701,4 +1527,38 @@ DO NOT:
 
 ---
 
-*End of Issue Fix Prompts*
+## Progress Summary (2026-05-05 Re-audit)
+
+| Item | Status | Notes |
+|------|--------|-------|
+| **T1** — XSS via Untrusted HTML | OPEN | DOMPurify config and secondary path audit still needed |
+| **T2** — Token Theft via sessionStorage | PARTIAL | Main auth cleaned; mock API and migration fallback remain |
+| **T3** — Open Redirect on returnTo | **✅ DONE** | Same-origin validation implemented |
+| **T4** — Tenant Confusion | OPEN | localStorage fallback still present |
+| **T5** — Secret Leakage | PARTIAL | API keys fixed; .env files in git, .npmrc token remain |
+| **T6** — Supply Chain | OPEN | react-beautiful-dnd still in use |
+| **Q1** — API Keys to Env Vars | **✅ DONE** | config.ts now uses NEXT_PUBLIC_* env vars |
+| **Q2** — Harden CSP | PARTIAL | script-src hardened; style-src unsafe-inline remains (Emotion) |
+| **Q3** — Replace raw img tags | OPEN | 35 raw img tags still present |
+| **Q4** — HSTS Header | **✅ DONE** | Added to next.config.js security headers |
+| **Q5** — Delete Dead Files | OPEN | All 7 old files + deprecated dir still present |
+| **Q6** — Remove posthog-js | **✅ DONE** | Removed from package.json |
+| **M1** — Auth Middleware | OPEN | No middleware.ts exists (P0) |
+| **M2** — OpenAPI Codegen | OPEN | No codegen configured |
+| **M3** — sessionStorage Cleanup | PARTIAL | See T2 |
+| **M4** — Test Coverage | OPEN | Zero test files in src/ |
+| **M5** — Eliminate any Types | **REGRESSED** | 2,208 instances (was 1,898, +310) |
+| **M6** — Dynamic Imports | PARTIAL | 3/5 libraries done; DevExtreme, Gantt, FullCalendar remain |
+| **S1** — Push use client Down | OPEN | 'use client' still at root |
+| **S2** — Shared Type Package | OPEN | No shared types infrastructure |
+| **S3** — Distributed Tracing | OPEN | No OTEL, Sentry, or Web Vitals |
+
+**Completed: 4 items** (T3, Q1, Q4, Q6)
+**Partially fixed: 5 items** (T2, T5, Q2, M3, M6)
+**Open: 8 items** (T1, T4, T6, Q3, Q5, M1, M2, M4)
+**Regressed: 1 item** (M5)
+**Strategic (untouched): 3 items** (S1, S2, S3)
+
+---
+
+*End of Issue Fix Prompts — Last updated 2026-05-05*

@@ -286,58 +286,71 @@ src/app/layout.tsx (server component, force-dynamic)
 - Clean App Router structure with consistent `src/app/dashboard/` hierarchy and `src/paths.ts` as single source of truth for routes
 - Well-designed auth protection chain: `withAuthGuard` HOC at dashboard layout level + AdminPermissionGuard at page level (`src/layouts/dashboard/layout.tsx:24`, `src/components/guards/admin-permission-guard.tsx:26`)
 - Excellent token refresh architecture with race-condition handling (`src/lib/services/unified-token-refresh-manager.ts:127-142`, `src/lib/services/request-queue-manager.ts:52-73`)
+- ~~Business logic in asset-types page~~ — **FIXED**: Inline axios calls removed from `src/app/dashboard/asset-types/page.tsx`
 
 **Weaknesses:**
 - **RSC completely unused**: All 150 pages are `'use client'`, negating the primary benefit of App Router. The `'use client'` at `src/layouts/root/root.tsx:1` forces the entire tree client-side.
 - **Sparse error/loading boundaries**: 8 error.tsx (5%) and 19 loading.tsx (13%) across 150 routes — most failures show a generic root error page
-- **1,898 `any` type usages** across 250 files despite `strict: true` — TypeScript's safety net has large holes. Worst offenders: `src/app/tickets/ticket-listings/listing/page.tsx` (62 instances), `src/app/api/augment-ai/index.ts` (55 instances)
+- **2,208 `any` type usages** across 250 files despite `strict: true` — **regressed from 1,898** (+310 instances). TypeScript's safety net has widened holes.
+- **Dead code still present**: All 7 `-old.tsx` files, `location-types-deprecated/` directory, `cookie-demo/`, `contact/` page remain. Duplicate filter views (3 versions) and accordions (2 versions) also untouched.
 
-### 2. Security — Score: 6/10
+### 2. Security — Score: 7/10 *(was 6/10)*
 
 **Strengths:**
 - Access tokens stored in-memory only, refresh tokens in httpOnly/Strict cookies — correct modern pattern (`auth-store.ts:311-321`, `set-refresh-token/route.ts:29-35`)
 - Single `dangerouslySetInnerHTML` usage, properly sanitized with DOMPurify (`safe-html.tsx:16`)
 - Security headers configured: X-Frame-Options DENY, X-Content-Type-Options nosniff, frame-ancestors 'none' (`next.config.js:79-92`)
+- ~~API keys hardcoded~~ — **FIXED**: Mapbox and Google Maps keys moved to `NEXT_PUBLIC_*` env vars (`config.ts:30-36`)
+- ~~CSP `'unsafe-eval'`~~ — **FIXED**: `script-src` now uses `'self' 'strict-dynamic'`, removing `'unsafe-eval'` (`next.config.js:61-80`)
+- ~~No HSTS~~ — **FIXED**: `Strict-Transport-Security: max-age=31536000; includeSubDomains` added (`next.config.js:98-100`)
+- ~~Open redirect on returnTo~~ — **FIXED**: Login page now validates `returnTo` with same-origin check and path validation (`src/app/auth/login/page.tsx:116-127`)
+- ~~Legacy sessionStorage token writes~~ — **PARTIALLY FIXED**: Main auth provider cleaned; only mock auth API in `src/app/api/auth/index.ts` still uses sessionStorage (testing artifact, not production risk)
 
 **Weaknesses:**
-- CSP includes `'unsafe-eval' 'unsafe-inline'` for scripts (`next.config.js:66`) — defeats the purpose of CSP
-- API keys hardcoded in source control (`config.ts:31,35`) — Mapbox and Google Maps keys exposed
-- No server-side middleware for auth — all route protection is client-side JavaScript. An attacker can view page HTML before the guard redirects.
+- CSP `style-src` still includes `'unsafe-inline'` (`next.config.js:68`) — required by Emotion/MUI runtime style injection but weakens style-level CSP
+- No server-side middleware for auth — all route protection is client-side JavaScript. An attacker can view page HTML before the guard redirects. No `middleware.ts` exists.
+- Tenant ID `getTenantId()` still falls back to `localStorage` (`client.ts:215`) — stale value risk after tenant switch
+- `.env.qa` and `.env.production` are committed to git and NOT in `.gitignore` — environment-specific secrets exposed in version control
+- `CSRF_SECRET` env var defined in types but never consumed by any code
 
-### 3. Extensibility — Score: 6/10
+### 3. Extensibility — Score: 6/10 *(unchanged)*
 
 **Strengths:**
 - Mature theme system with 11 color presets, dark mode, high contrast, and dynamic typography — adding a new tenant theme is a config change (`theme/index.ts:51`)
 - i18n ready with i18next, 3 languages configured (`src/locales/`)
 - Storybook configured with 16 component stories (`.storybook/`)
+- ~~Feature flags dead~~ — **PARTIALLY FIXED**: Feature flag infrastructure now exists in `src/lib/utils/environment.ts` with `getFeatureFlags()`, though adoption beyond `src/components/examples/EnvironmentDemo.tsx` is limited
 
 **Weaknesses:**
 - **No OpenAPI codegen**: All 51 type files in `src/types/` are handwritten and will drift from the .NET backend
-- **Only 2 unit tests**: `src/lib/utils/__tests__/httpClient.test.ts` (395 lines) and `src/lib/utils/__tests__/rateLimiter.test.ts` (185 lines) — effectively zero test coverage
-- Feature flags defined in env (`NEXT_PUBLIC_FEATURE_FLAGS_ENABLED`) but never used in application code
+- **Near-zero test coverage**: No test files found in `src/` — effectively zero test coverage. Jest config exists but is unused.
+- **`react-beautiful-dnd` still in use**: Deprecated library (v13.1.1) still in `package.json` and used in 3 files — not replaced with `@hello-pangea/dnd`
 
-### 4. Performance & Scalability — Score: 4/10
+### 4. Performance & Scalability — Score: 5/10 *(was 4/10)*
 
 **Strengths:**
 - `optimizePackageImports` for 14 heavy package families (MUI, FontAwesome, lodash, date-fns) — `next.config.js:115-135`
-- Dynamic imports for ECharts, map components, and modal dialogs — 16 `next/dynamic` instances with `ssr: false`
+- Dynamic imports for ECharts, map components, and modal dialogs — 9 `next/dynamic` instances with `ssr: false`
 - DataGrid viewport optimization with `contentVisibility: 'auto'` (`src/custom-components/custom-datagridpro/dataGridStyles.tsx`)
+- ~~ApexCharts/Draft.js statically imported~~ — **FIXED**: `react-apexcharts` now dynamically imported in `src/components/chart.tsx`; Draft.js/react-draft-wysiwyg dynamically imported in `src/components/draft-editor.tsx`; Quill dynamically imported in `src/components/quill-editor.tsx`
+- ~~`posthog-js` unused~~ — **FIXED**: Removed from `package.json`
+- useCallback/useMemo count reduced from 2,296 to ~1,464 total (improved but still heavy)
 
 **Weaknesses:**
 - **`'use client'` at root layout**: `src/layouts/root/root.tsx:1` forces the entire component tree (8 levels of providers) to be client-rendered. Zero server-side work.
-- **Heavy deps not code-split**: ApexCharts (~500KB), DevExtreme (~2MB+), DHTMLX Gantt (~1MB), FullCalendar (~400KB), Draft.js (~200KB) are all statically imported
-- **1,668 useCallback + 628 useMemo instances** — excessive memoization across 306 files suggests cargo-cult usage rather than targeted optimization
-- **35 raw `<img>` tags** vs 21 `next/image` imports — missing automatic optimization, lazy loading, and responsive images
-- Only 1 font via `next/font`; 3 others via `@fontsource` packages — missed server-side font optimization
+- **Remaining heavy deps not code-split**: DevExtreme (~2MB+), DHTMLX Gantt (~1MB), FullCalendar (~400KB) are still statically imported
+- **35 raw `<img>` tags** vs ~1 `next/image` import (decreased from 21) — missing automatic optimization, lazy loading, and responsive images
+- **25,573-line world map component** (`src/sections/dashboard/ecommerce/ecommerce-world-map.tsx`) still contains inline GeoJSON data
+- Only 1 font via `next/font`; 3 `@fontsource` packages still installed (unused but not removed)
 
 **Summary Table:**
 
-| Axis | Score | Verdict |
-|------|-------|---------|
-| Architecture | 5/10 | App Router adopted but RSC completely unused; solid auth chain but sparse boundaries |
-| Security | 6/10 | Good token strategy undermined by weak CSP, hardcoded API keys, no server middleware |
-| Extensibility | 6/10 | Mature theming and i18n, but no codegen, near-zero tests, dead feature flags |
-| Performance | 4/10 | Heavy deps not code-split; entire tree is client-rendered; excessive memoization |
+| Axis | Previous | Current | Verdict |
+|------|----------|---------|---------|
+| Architecture | 5/10 | **5/10** | Business logic cleaned from pages, but `any` types regressed (+310); dead code and RSC adoption unchanged |
+| Security | 6/10 | **7/10** | API keys, CSP script-src, HSTS, returnTo, sessionStorage all addressed; middleware and env file exposure remain |
+| Extensibility | 6/10 | **6/10** | Feature flag infrastructure added; tests still missing, no codegen, deprecated deps remain |
+| Performance | 4/10 | **5/10** | ApexCharts/Draft.js/Quill now code-split, posthog removed; raw imgs, remaining heavy deps, world map unchanged |
 
 ---
 
@@ -375,7 +388,7 @@ Yes, at `src/layouts/root/root.tsx` inside the Emotion cache provider. Theme is 
 Client-only. Formik + Yup on all auth pages (`login/page.tsx:66-70`). react-hook-form + Zod available but underutilized. No shared validation schemas with the .NET backend — validation logic is duplicated.
 
 **Is the API client centralized?**
-Yes. Single Axios instance in `src/lib/api/client.ts` with auth/refresh/tenant interceptors. However, some pages bypass it with direct `axios.import` or `fetch()` calls (e.g., `src/app/dashboard/asset-types/page.tsx`, `src/app/dashboard/ai-augment/page.tsx`).
+Yes. Single Axios instance in `src/lib/api/client.ts` with auth/refresh/tenant interceptors. ~~`asset-types/page.tsx` bypassed it~~ — **FIXED**: inline axios calls removed. Some other pages may still bypass it (e.g., `src/app/dashboard/ai-augment/page.tsx`).
 
 **On 401, does the refresh flow handle concurrent requests?**
 Yes, excellently. The `unifiedTokenRefreshManager` uses a single `refreshPromise` (`unified-token-refresh-manager.ts:14-18`), and the `requestQueueManager` queues concurrent 401-failing requests with a concurrency limit of 5 and 30-second stale cleanup (`request-queue-manager.ts:52-73`).
@@ -384,7 +397,7 @@ Yes, excellently. The `unifiedTokenRefreshManager` uses a single `refreshPromise
 No centralized error mapping found. Each component handles errors differently — some show raw API error messages, others have custom error states. No global error toast or notification system for API failures. The `ApiError` type (`client.ts:31-35`) provides structure, but consumption is inconsistent.
 
 **Are environment variables split correctly?**
-Mostly. Server-only secrets (`NEXTAUTH_SECRET`, `JWT_SECRET`, `CSRF_SECRET`, `DATABASE_URL`) are not `NEXT_PUBLIC_*` prefixed. However, `CSRF_SECRET` is defined but never used. Hardcoded API keys in `config.ts:31,35` bypass the env system entirely. Placeholder secrets in `.env.qa`: `"qa-jwt-secret-key-change-in-production"`.
+Mostly. Server-only secrets (`NEXTAUTH_SECRET`, `JWT_SECRET`, `CSRF_SECRET`, `DATABASE_URL`) are not `NEXT_PUBLIC_*` prefixed. ~~Hardcoded API keys in `config.ts:31,35`~~ — **FIXED**: now using `NEXT_PUBLIC_MAPBOX_API_KEY` and `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` env vars. `CSRF_SECRET` is still defined but never used. Placeholder secrets in `.env.qa`: `"qa-jwt-secret-key-change-in-production"`. **New concern**: `.env.qa` and `.env.production` are committed to git and not in `.gitignore`.
 
 **Is image optimization actually used?**
 Partially. 21 files use `next/image`; 35+ use raw `<img>` tags. Remote patterns configured for `*.augmentgroup.ai` (`next.config.js:147-169`). SVGs are handled via `<img>` tags for static assets — no untrusted inline SVG detected.
@@ -399,7 +412,7 @@ Afterthought. 778 ARIA attributes found (mostly from MUI's built-in support). No
 Yes — `force-dynamic` ensures nothing is accidentally statically generated. The inverse problem exists: nothing *can* be static even if it should be (e.g., auth pages, error pages). The standalone output is correctly wired for Docker deployment.
 
 **Is observability wired?**
-No. PostHog installed but unused. Analytics hook commented out (`root.tsx:231`). No Web Vitals reporting. No Sentry. No `traceparent` header propagation — the `X-Correlation-ID` (`client.ts:89`) is a UUID per request, not tied to distributed tracing. The .NET backend's Jaeger traces won't connect to frontend actions.
+No. ~~PostHog installed but unused~~ — **FIXED**: `posthog-js` removed from dependencies. However, no replacement observability was added. No Web Vitals reporting. No Sentry. No OpenTelemetry. No `traceparent` header propagation — the `X-Correlation-ID` (`client.ts:89`) is a UUID per request, not tied to distributed tracing. The .NET backend's Jaeger traces won't connect to frontend actions.
 
 ---
 
@@ -415,25 +428,25 @@ No. PostHog installed but unused. Analytics hook commented out (`root.tsx:231`).
 | **Fix** | Audit all rich text rendering paths to ensure they route through SafeHtml. Add CSP nonce-based script-src (remove `'unsafe-inline'` and `'unsafe-eval'`). |
 | **Severity** | **Medium** — DOMPurify mitigates the primary path; secondary paths need audit |
 
-### Threat 2: Token Theft via XSS or Insecure Storage
+### Threat 2: Token Theft via XSS or Insecure Storage — ~~PARTIALLY MITIGATED~~
 
 | Aspect | Detail |
 |--------|--------|
 | **Description** | Access token stolen via XSS, enabling API impersonation |
-| **Current mitigation** | Access token in Zustand memory-only (`auth-store.ts:311-321`). Refresh token in httpOnly cookie with `sameSite: 'strict'` (`set-refresh-token/route.ts:29-35`). |
-| **Gap** | Legacy JWT provider writes tokens to `sessionStorage` (`jwt/auth-provider.tsx:186,203`). If this code path is reachable, XSS can steal the access token from sessionStorage. CSP `'unsafe-eval'` enables XSS vectors. |
-| **Fix** | Remove legacy sessionStorage token writes. Remove `'unsafe-eval'` from CSP. |
-| **Severity** | **High** — the legacy path creates a real exfiltration risk |
+| **Current mitigation** | Access token in Zustand memory-only (`auth-store.ts:311-321`). Refresh token in httpOnly cookie with `sameSite: 'strict'` (`set-refresh-token/route.ts:29-35`). **UPDATE**: CSP `'unsafe-eval'` removed — `script-src` now uses `'self' 'strict-dynamic'`. Legacy JWT provider sessionStorage writes cleaned from main auth flow; only mock auth API (`src/app/api/auth/index.ts`) retains sessionStorage for test data. |
+| **Gap** | Mock auth API sessionStorage usage could leak to production if mock paths are reachable. CSP `style-src 'unsafe-inline'` still present (required by Emotion). |
+| **Fix** | Ensure mock auth API routes are excluded from production builds. Consider Emotion CSS extraction for CSP compliance. |
+| **Severity** | **Low** *(was High)* — primary exfiltration vectors closed; residual risk is mock-only |
 
-### Threat 3: Open Redirect on Post-Login returnUrl
+### Threat 3: Open Redirect on Post-Login returnUrl — ~~RESOLVED~~
 
 | Aspect | Detail |
 |--------|--------|
 | **Description** | Attacker crafts a login URL with a malicious `returnTo` parameter, redirecting the user to a phishing site after authentication |
-| **Current mitigation** | AuthGuard constructs `returnTo` from `window.location.href` (`auth-guard.tsx:36`), and the login page reads it from search params. |
-| **Gap** | No validation that `returnTo` is a relative URL or same-origin. An attacker can craft `?returnTo=https://evil.com`. *Inferred*: login page redirect logic not inspected in detail. |
-| **Fix** | Validate `returnTo` is relative (starts with `/` and not `//`) or matches the app's origin. Reject absolute URLs. |
-| **Severity** | **Medium** — depends on whether the login page blindly follows `returnTo` |
+| **Current mitigation** | **FIXED**: Login page now validates `returnTo` with `new URL(rawReturnTo, window.location.origin)` — checks same-origin (`parsed.origin !== window.location.origin`) and path safety (`!pathname.startsWith('/') \|\| pathname.startsWith('//')`) (`src/app/auth/login/page.tsx:116-127`). Invalid values default to `null`. |
+| **Gap** | None — validation is comprehensive. |
+| **Fix** | N/A — resolved. |
+| **Severity** | **Resolved** *(was Medium)* |
 
 ### Threat 4: Tenant Confusion
 
@@ -445,15 +458,15 @@ No. PostHog installed but unused. Analytics hook commented out (`root.tsx:231`).
 | **Fix** | Remove localStorage fallback for tenant ID. If auth store has no tenant, fail the request rather than sending a stale value. Add tenant ID to React Query key factory (already done in user grid — verify globally). |
 | **Severity** | **High** — cross-tenant data leakage is a critical SaaS vulnerability |
 
-### Threat 5: Secret Leakage
+### Threat 5: Secret Leakage — ~~PARTIALLY MITIGATED~~
 
 | Aspect | Detail |
 |--------|--------|
 | **Description** | API keys or secrets exposed via source code, env vars, or error pages |
-| **Current mitigation** | Server-only secrets not `NEXT_PUBLIC_*` prefixed. Source maps disabled in production (Next.js default). Console removed in production (`next.config.js:102`). |
-| **Gap** | Mapbox and Google Maps API keys hardcoded in `config.ts:31,35` — committed to version control, visible in client bundle. Placeholder secrets in `.env.qa:27-31`. `.env.qa:62` contains a database URL with credentials. No HSTS header. |
-| **Fix** | Move all API keys to `NEXT_PUBLIC_*` env vars (not hardcoded). Restrict API keys via Google/Mapbox console (HTTP referrer restrictions). Add `.env.qa` and `.env.production` to `.gitignore`. Add HSTS header. |
-| **Severity** | **High** — API keys in source control are a confirmed exposure |
+| **Current mitigation** | Server-only secrets not `NEXT_PUBLIC_*` prefixed. Source maps disabled in production (Next.js default). Console removed in production (`next.config.js:102`). **FIXED**: Mapbox and Google Maps API keys moved to `NEXT_PUBLIC_*` env vars (`config.ts:30-36`). **FIXED**: HSTS header added (`next.config.js:98-100`). |
+| **Gap** | `.env.qa` and `.env.production` are committed to git and NOT in `.gitignore` — contain placeholder secrets and database URLs. Previous hardcoded API keys may still exist in git history. |
+| **Fix** | Add `.env.qa` and `.env.production` to `.gitignore`. Rotate all secrets in those files. Scrub git history with BFG Repo-Cleaner. Restrict API keys via Google/Mapbox console (HTTP referrer restrictions). |
+| **Severity** | **Medium** *(was High)* — hardcoded keys resolved; env file exposure and git history remain |
 
 ### Threat 6: Supply Chain
 
@@ -471,25 +484,25 @@ No. PostHog installed but unused. Analytics hook commented out (`root.tsx:231`).
 
 ### Quick Wins (< 1 day each)
 
-| # | Problem | Change | Impact | Effort | Risk | Priority | Axis |
-|---|---------|--------|--------|--------|------|----------|------|
-| Q1 | API keys hardcoded in `config.ts:31,35` | Move to `NEXT_PUBLIC_MAPBOX_API_KEY` and `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` env vars; restrict keys in provider consoles | Closes confirmed secret exposure | 1h | Low | **P0** | Security |
-| Q2 | CSP allows `'unsafe-eval' 'unsafe-inline'` (`next.config.js:66`) | Replace with nonce-based CSP (Next.js has built-in nonce support via `headers()`) | Blocks inline script injection — primary XSS defense | 4h | Medium (may break analytics/Emotion inline styles — test) | **P0** | Security |
-| Q3 | 35 raw `<img>` tags | Replace with `next/image` | Automatic lazy loading, responsive sizing, AVIF/WebP optimization | 2h | Low | **P1** | Performance |
-| Q4 | No HSTS header | Add `Strict-Transport-Security: max-age=31536000; includeSubDomains` to `next.config.js` security headers | Prevents SSL stripping attacks | 15min | Low | **P1** | Security |
-| Q5 | 7 `-old.tsx` files + deprecated directory | Delete `location-types-deprecated/`, all `*-old.tsx` files, `cookie-demo/` | Reduces confusion, removes dead code | 30min | Low | **P2** | Architecture |
-| Q6 | `posthog-js` installed but unused | Remove from package.json or activate analytics | Reduces bundle size or enables observability | 15min | Low | **P2** | Performance |
+| # | Problem | Change | Impact | Effort | Risk | Priority | Axis | Status |
+|---|---------|--------|--------|--------|------|----------|------|--------|
+| Q1 | API keys hardcoded in `config.ts:31,35` | Move to `NEXT_PUBLIC_MAPBOX_API_KEY` and `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` env vars; restrict keys in provider consoles | Closes confirmed secret exposure | 1h | Low | **P0** | Security | **DONE** |
+| Q2 | CSP allows `'unsafe-eval' 'unsafe-inline'` (`next.config.js:66`) | Replace with nonce-based CSP (Next.js has built-in nonce support via `headers()`) | Blocks inline script injection — primary XSS defense | 4h | Medium (may break analytics/Emotion inline styles — test) | **P0** | Security | **PARTIAL** — `'unsafe-eval'` removed, `'strict-dynamic'` added; `style-src 'unsafe-inline'` remains (Emotion requirement) |
+| Q3 | 35 raw `<img>` tags | Replace with `next/image` | Automatic lazy loading, responsive sizing, AVIF/WebP optimization | 2h | Low | **P1** | Performance | **OPEN** |
+| Q4 | No HSTS header | Add `Strict-Transport-Security: max-age=31536000; includeSubDomains` to `next.config.js` security headers | Prevents SSL stripping attacks | 15min | Low | **P1** | Security | **DONE** |
+| Q5 | 7 `-old.tsx` files + deprecated directory | Delete `location-types-deprecated/`, all `*-old.tsx` files, `cookie-demo/` | Reduces confusion, removes dead code | 30min | Low | **P2** | Architecture | **OPEN** |
+| Q6 | `posthog-js` installed but unused | Remove from package.json or activate analytics | Reduces bundle size or enables observability | 15min | Low | **P2** | Performance | **DONE** |
 
 ### Medium (1-2 weeks)
 
-| # | Problem | Change | Impact | Effort | Risk | Priority | Axis |
-|---|---------|--------|--------|--------|------|----------|------|
-| M1 | No server-side route protection | Add `middleware.ts` with JWT validation and tenant resolution; redirect unauthenticated users before serving page HTML | Closes HTML exposure window; reduces client JS waste; enables server-side tenant context | 3 days | Medium (must handle token refresh edge cases) | **P0** | Security, Performance |
-| M2 | 51 handwritten DTO types drifting from .NET backend | Generate TypeScript types from .NET OpenAPI spec using `openapi-typescript` or `NSwag`; add to CI | Eliminates type drift; catches breaking API changes at build time | 1 week | Low | **P1** | Extensibility |
-| M3 | Legacy sessionStorage token path in `jwt/auth-provider.tsx` | Remove sessionStorage reads/writes; consolidate on Zustand in-memory + httpOnly cookie flow | Closes token exfiltration vector | 2 days | Medium (must verify no code path depends on sessionStorage tokens) | **P1** | Security |
-| M4 | Near-zero test coverage (2 tests) | Add integration tests for auth flow, API client interceptors, guard components, and critical mutations using Jest + React Testing Library | Prevents regressions on core infrastructure | 2 weeks | Low | **P1** | Extensibility |
-| M5 | 1,898 `any` types across 250 files | Triage by module; replace with proper DTOs starting from highest-traffic pages (tickets, locations, assets) | Restores TypeScript safety; enables IDE refactoring | 1-2 weeks | Low | **P1** | Architecture |
-| M6 | Heavy deps not code-split (ApexCharts, DevExtreme, FullCalendar, Draft.js, DHTMLX Gantt) | Wrap in `next/dynamic` with `ssr: false` and loading skeletons | Reduces initial bundle by estimated 3-4MB | 3 days | Low (already done for ECharts — replicate pattern) | **P1** | Performance |
+| # | Problem | Change | Impact | Effort | Risk | Priority | Axis | Status |
+|---|---------|--------|--------|--------|------|----------|------|--------|
+| M1 | No server-side route protection | Add `middleware.ts` with JWT validation and tenant resolution; redirect unauthenticated users before serving page HTML | Closes HTML exposure window; reduces client JS waste; enables server-side tenant context | 3 days | Medium (must handle token refresh edge cases) | **P0** | Security, Performance | **OPEN** |
+| M2 | 51 handwritten DTO types drifting from .NET backend | Generate TypeScript types from .NET OpenAPI spec using `openapi-typescript` or `NSwag`; add to CI | Eliminates type drift; catches breaking API changes at build time | 1 week | Low | **P1** | Extensibility | **OPEN** |
+| M3 | Legacy sessionStorage token path in `jwt/auth-provider.tsx` | Remove sessionStorage reads/writes; consolidate on Zustand in-memory + httpOnly cookie flow | Closes token exfiltration vector | 2 days | Medium (must verify no code path depends on sessionStorage tokens) | **P1** | Security | **PARTIAL** — main auth flow cleaned; mock auth API still uses sessionStorage |
+| M4 | Near-zero test coverage (2 tests) | Add integration tests for auth flow, API client interceptors, guard components, and critical mutations using Jest + React Testing Library | Prevents regressions on core infrastructure | 2 weeks | Low | **P1** | Extensibility | **OPEN** — no test files found in src/ |
+| M5 | 2,208 `any` types across 250 files *(was 1,898)* | Triage by module; replace with proper DTOs starting from highest-traffic pages (tickets, locations, assets) | Restores TypeScript safety; enables IDE refactoring | 1-2 weeks | Low | **P1** | Architecture | **REGRESSED** — increased by 310 instances |
+| M6 | Heavy deps not code-split (DevExtreme, FullCalendar, DHTMLX Gantt) | Wrap in `next/dynamic` with `ssr: false` and loading skeletons | Reduces initial bundle by estimated 3-4MB | 3 days | Low (already done for ECharts — replicate pattern) | **P1** | Performance | **PARTIAL** — ApexCharts, Draft.js, Quill now dynamic; DevExtreme, FullCalendar, DHTMLX Gantt still static |
 
 ### Strategic (Rearchitecture)
 
@@ -514,20 +527,36 @@ The `force-dynamic` at root (`layout.tsx:15`) exists because `cookies()` is call
 
 ## Open Questions
 
-1. **Is the legacy JWT provider (`src/providers/auth/jwt/auth-provider.tsx`) still reachable in production?** If `Issuer.JWT` is the active issuer, the sessionStorage token writes are live vulnerabilities. Need to trace the `NEXT_PUBLIC_AUTH_STRATEGY` configuration in production.
+1. **Is the legacy JWT provider (`src/providers/auth/jwt/auth-provider.tsx`) still reachable in production?** *Partially addressed*: main auth flow cleaned of sessionStorage writes, but mock auth API (`src/app/api/auth/index.ts`) still uses sessionStorage. Need to confirm mock routes are not reachable in production.
 
 2. **Does the .NET backend independently validate `X-Tenant-Id`?** The frontend's tenant confusion risk (localStorage fallback) is mitigable only if the backend validates the tenant ID against the JWT's tenant claim.
 
-3. **Are the Google Maps and Mapbox API keys restricted by HTTP referrer?** If unrestricted, the hardcoded keys in `config.ts` can be used by anyone.
+3. **Are the Google Maps and Mapbox API keys restricted by HTTP referrer?** *Updated*: Keys are now in env vars (no longer hardcoded), but referrer restrictions should still be applied via Google/Mapbox consoles.
 
-4. **Is the 80% test coverage threshold in `jest.config.js` enforced in CI?** With only 2 test files, the threshold cannot be met — suggesting it's either bypassed or the CI step is skipped.
+4. **Is the 80% test coverage threshold in `jest.config.js` enforced in CI?** With zero test files in `src/`, the threshold cannot be met — suggesting it's either bypassed or the CI step is skipped.
 
-5. **What is in `src/sections/dashboard/ecommerce/ecommerce-world-map.tsx` (25,573 lines)?** If it's embedded GeoJSON, it should be extracted to a static JSON asset or fetched on demand.
+5. **What is in `src/sections/dashboard/ecommerce/ecommerce-world-map.tsx` (25,573 lines)?** Still unresolved — if it's embedded GeoJSON, it should be extracted to a static JSON asset or fetched on demand.
 
-6. **Is `CSRF_SECRET` in `.env.qa` intended for a future feature?** It's defined but never consumed by any code.
+6. **Is `CSRF_SECRET` in `.env.qa` intended for a future feature?** Still defined but never consumed by any code.
+
+7. **NEW: Are `.env.qa` and `.env.production` intentionally committed?** These files contain environment-specific secrets and database URLs but are tracked in git. They should be added to `.gitignore` and secrets rotated.
+
+8. **NEW: Why have `any` types increased?** The count went from 1,898 to 2,208 (+310). New feature code is being written without proper typing, undoing TypeScript strictness.
 
 ---
 
 ## Executive Summary
 
-Augment-UI is a feature-rich Next.js 16 + MUI v5 enterprise frontend with solid authentication engineering (in-memory tokens, httpOnly refresh cookies, race-condition-safe refresh flow) and a mature theming system (11 color presets, dark mode, dynamic typography). However, it uses the App Router as a CSR-only framework — all 150 pages are `'use client'` with zero RSC or server-side data fetching — forfeiting the primary performance benefit of the architecture it adopted. The most urgent issues are **hardcoded API keys in source control** (P0), a **CSP policy weakened by `unsafe-eval`/`unsafe-inline`** (P0), and **no server-side auth middleware** exposing page HTML to unauthenticated users (P0). The codebase also carries significant technical debt: 1,898 `any` types, near-zero test coverage (2 test files), 51 handwritten DTOs drifting from the backend, and ~4MB of heavy libraries (ApexCharts, DevExtreme, FullCalendar, DHTMLX Gantt) that are statically imported rather than code-split. Addressing the three P0 security items, adding `middleware.ts` for auth, and dynamically importing heavy dependencies would yield the highest ROI within a sprint.
+**Updated 2026-05-05 — Re-audit after fixes.**
+
+Augment-UI is a feature-rich Next.js 16 + MUI v5 enterprise frontend with solid authentication engineering (in-memory tokens, httpOnly refresh cookies, race-condition-safe refresh flow) and a mature theming system (11 color presets, dark mode, dynamic typography). Since the initial audit, **several P0 security items have been addressed**: API keys moved to env vars, CSP `script-src` hardened (removed `'unsafe-eval'`, added `'strict-dynamic'`), HSTS header added, open redirect vulnerability patched with same-origin validation, and legacy sessionStorage token writes largely cleaned. Performance improved with ApexCharts, Draft.js, and Quill now dynamically imported, and `posthog-js` removed.
+
+**Remaining top priorities:**
+1. **No `middleware.ts`** — all route protection remains client-side (P0, Security)
+2. **`.env.qa`/`.env.production` committed to git** — environment secrets exposed in version control (P0, Security)
+3. **`any` types regressed** from 1,898 to 2,208 (+310) — TypeScript safety eroding (P1, Architecture)
+4. **Near-zero test coverage** — no test files found in `src/` (P1, Extensibility)
+5. **Remaining heavy deps** (DevExtreme ~2MB+, FullCalendar ~400KB, DHTMLX Gantt ~1MB) still statically imported (P1, Performance)
+6. **Dead code cleanup untouched** — 7 `-old.tsx` files, deprecated directories, duplicate filter views/accordions remain (P2, Architecture)
+
+The overall posture improved from a weighted **5.25/10 to 5.75/10** — meaningful security progress, but architectural debt and test coverage remain the biggest risks to long-term maintainability.
