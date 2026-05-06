@@ -968,39 +968,39 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
 
 /**
  * Applies section-level readOnly overrides from ticket-type rules onto form details.
- * Sections whose `sectionId` maps to `'readonly'` in `rules.sectionActions` become
- * fully readOnly (section + all nested instances and fields).
+ *
+ * - If a section is listed in `sectionActions` as `'readonly'` → readOnly.
+ * - If a section is listed in `sectionActions` as `'edit'`     → editable.
+ * - If a section is NOT listed in `sectionActions`             → falls back to `defaultReadOnly`.
+ *
+ * Instances and fields within each section inherit the resolved readOnly value.
  */
 const applySectionReadOnlyFromRules = (
   formDetails: GetTicketFormDetailsResponse,
   rules: TicketTypeRulesClientPayloadResponse
 ): GetTicketFormDetailsResponse => {
   const sectionActions = rules?.sectionActions || {};
+  const defaultReadOnly = rules?.defaultReadOnly === true;
 
-  if (!Array.isArray(formDetails?.sections) || Object.keys(sectionActions).length === 0) {
-    return formDetails;
-  }
+  if (!Array.isArray(formDetails?.sections)) return formDetails;
 
   return {
     ...formDetails,
     sections: formDetails.sections.map((section: FormSection) => {
-      const sectionIsReadOnly = sectionActions[section.sectionId] === 'readonly' ? true : !!section.isReadOnly;
+      const action = sectionActions[section.sectionId];
+      const sectionIsReadOnly = action === 'readonly' ? true : action === 'edit' ? false : defaultReadOnly;
 
       return {
         ...section,
         isReadOnly: sectionIsReadOnly,
-        instances: (section.instances || []).map((instance: FormSectionInstance) =>
-          sectionIsReadOnly
-            ? {
-                ...instance,
-                isReadOnly: sectionIsReadOnly,
-                fields: (instance.fields || []).map((field: FormFieldResponse) => ({
-                  ...field,
-                  isReadOnly: true,
-                })),
-              }
-            : instance
-        ),
+        instances: (section.instances || []).map((instance: FormSectionInstance) => ({
+          ...instance,
+          isReadOnly: sectionIsReadOnly,
+          fields: (instance.fields || []).map((field: FormFieldResponse) => ({
+            ...field,
+            isReadOnly: sectionIsReadOnly,
+          })),
+        })),
       };
     }),
   };
@@ -1284,6 +1284,7 @@ const Page = () => {
   const [ticketsData, setTicketsData] = useState<any[]>([]);
   const [dynamicItineraries, setDynamicItineraries] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+  const [isProcessingRules, setIsProcessingRules] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [searchValue, setSearchValue] = useState<string>('');
   const [showDiscardDialog, setShowDiscardDialog] = useState<boolean>(false);
@@ -1442,6 +1443,7 @@ const Page = () => {
    * Stale responses are discarded via `loadVersionRef`.
    */
   const getTicketTypeRules = async (ticketTypeId: string, statusId: string, formId: string, version: number) => {
+    setIsProcessingRules(true);
     try {
       const [rules, fieldDependencies] = await Promise.all([
         ticketTypesApi.getTicketTypeRulesClientPayload(ticketTypeId, statusId),
@@ -1464,16 +1466,22 @@ const Page = () => {
       setTicketsData(prevRows =>
         (prevRows || []).map((row: any) => {
           const sectionAction = sectionActions?.[row?.sectionId];
+          const defaultReadOnly = rules?.defaultReadOnly === true;
+
+          const sectionIsReadOnly = sectionAction === 'readonly' ? true : sectionAction === 'edit' ? false : defaultReadOnly;
+
           const isReadOnlyFromRules = sectionAction === 'readonly';
           return {
             ...row,
-            isReadOnly: isReadOnlyFromRules ? true : !!row?.isReadOnly,
+            isReadOnly: sectionIsReadOnly ? true : !!row?.isReadOnly,
           };
         })
       );
     } catch (error) {
       if (!isMounted() || version !== loadVersionRef.current) return;
       console.error('Error fetching ticket type rules:', error);
+    } finally {
+      if (isMounted() && version === loadVersionRef.current) setIsProcessingRules(false);
     }
   };
 
@@ -1857,6 +1865,14 @@ const Page = () => {
       backgroundColor: theme?.palette?.mode === 'dark' ? 'rgba(237, 108, 2, 0.08)' : '#fff8e1',
       borderLeft: `3px solid ${theme?.palette?.warning?.main || '#ed6c02'} !important`,
     },
+    '& .row-readonly': {
+      opacity: 0.6,
+      backgroundColor: theme?.palette?.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
+      cursor: 'default',
+      '& .MuiDataGrid-cell': {
+        color: theme?.palette?.text?.disabled,
+      },
+    },
   });
 
   // ── Derived state: dependency-adjusted rows, search filter & dirty-tracking ─
@@ -2037,6 +2053,18 @@ const Page = () => {
     return calculateCompletedCounts(filteredTicketsData);
   }, [filteredTicketsData]);
 
+  // Section names where every leaf row is read-only (used to dim group rows)
+  const readOnlySections = React.useMemo(() => {
+    const sections = new Map<string, boolean>();
+    filteredTicketsData.forEach((row: any) => {
+      const section = row.hierarchy?.[0];
+      if (!section) return;
+      if (sections.get(section) === false) return;
+      sections.set(section, row.isReadOnly === true);
+    });
+    return new Set([...sections].filter(([, isRO]) => isRO).map(([name]) => name));
+  }, [filteredTicketsData]);
+
   // Check if there are any deleted rows
   const hasDeletedRows = React.useMemo(() => {
     return ticketsData.some((row: any) => row.isDeleted === true);
@@ -2121,12 +2149,23 @@ const Page = () => {
       if (params?.ticketId) {
         const response = await ticketDetailsApi.getTicketFormDetails(params.ticketId);
         if (!isMounted() || version !== loadVersionRef.current) return;
-        const rows = mapTicketFormDetailsToRows(response as GetTicketFormDetailsResponse);
-        setResponse(response);
+        const manipulated = rulesPayload
+          ? applySectionReadOnlyFromRules(response as GetTicketFormDetailsResponse, rulesPayload)
+          : (response as GetTicketFormDetailsResponse);
+        const rows = mapTicketFormDetailsToRows(manipulated);
+        setResponse(manipulated);
+        // Re-apply rules onto fresh rows so isReadOnly survives the refresh
+        const sectionActions = rulesPayload?.sectionActions || {};
+        const defaultReadOnly = rulesPayload?.defaultReadOnly === true;
+        const ruledRows = rows.map((row: any) => {
+          const action = sectionActions[row?.sectionId];
+          const sectionIsReadOnly = action === 'readonly' ? true : action === 'edit' ? false : defaultReadOnly;
+          return { ...row, isReadOnly: sectionIsReadOnly ? true : !!row?.isReadOnly };
+        });
         // Update baseline from fresh data BEFORE updating ticketsData
-        const freshBaseline = buildFormValuesFromRows(rows);
+        const freshBaseline = buildFormValuesFromRows(ruledRows);
         baselineRef.current = freshBaseline;
-        setTicketsData(rows);
+        setTicketsData(ruledRows);
         // Reset formik so form is pristine after save
         formikRef.current.resetForm({ values: freshBaseline });
       } else {
@@ -3260,7 +3299,29 @@ const Page = () => {
         <Grid container spacing={2}>
           <Grid lg={12} md={12} xl={12} sm={12}>
             <Card>
-              <div style={{ height: 'calc(100vh - 186px)' }}>
+              <div style={{ height: 'calc(100vh - 186px)', position: 'relative' }}>
+                {isProcessingRules && (
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      inset: 0,
+                      zIndex: 10,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: theme => theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255, 255, 255, 0.6)',
+                      backdropFilter: 'blur(2px)',
+                      borderRadius: 1,
+                    }}
+                  >
+                    <Stack alignItems='center' spacing={1.5}>
+                      <CircularProgress size={32} />
+                      <Typography variant='body2' color='text.secondary' fontWeight={500}>
+                        Applying rules...
+                      </Typography>
+                    </Stack>
+                  </Box>
+                )}
                 {isMilestoneView && (
                   <StyledDataGrid
                     apiRef={gridApiRef}
@@ -3357,7 +3418,24 @@ const Page = () => {
                     disableVirtualization
                     disableColumnFilter
                     disableColumnSelector
-                    // getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                    getRowClassName={(params: any) => {
+                      if (params.row?.isReadOnly === true) return 'row-readonly';
+                      try {
+                        const node = gridApiRef.current?.getRowNode(params.id);
+                        if (node?.type === 'group') {
+                          if (node.depth === 0 && readOnlySections.has(String(node.groupingKey ?? ''))) {
+                            return 'row-readonly';
+                          }
+                          if (node.depth === 1 && node.parent != null) {
+                            const parentNode = gridApiRef.current?.getRowNode(node.parent);
+                            if (parentNode?.type === 'group' && readOnlySections.has(String(parentNode.groupingKey ?? ''))) {
+                              return 'row-readonly';
+                            }
+                          }
+                        }
+                      } catch {}
+                      return '';
+                    }}
                     pageSizeOptions={[25, 50, 100]}
                     checkboxSelection={false}
                     disableRowSelectionOnClick

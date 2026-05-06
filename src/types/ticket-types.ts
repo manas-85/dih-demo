@@ -335,6 +335,7 @@ export interface TicketTypeRulesClientPayloadResponse {
   sectionActions: Record<string, TicketRulesSectionAction | string>;
   allowedTransitions: TicketRulesAllowedTransition[];
   allowedLinkTypes: string[];
+  defaultReadOnly?: boolean;
   transitionGating: TicketRulesTransitionGating[];
   formConditions: TicketRulesFormCondition[];
   formValidations: TicketRulesFormValidation[];

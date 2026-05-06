@@ -76,7 +76,7 @@ const Layout = async (props: LayoutProps) => {
 
   return (
     <html suppressHydrationWarning>
-      <body className={inter.variable}>
+      <body suppressHydrationWarning className={inter.variable}>
         <RootLayout settings={settings}>
           {children}
           <MuiXLicense />
