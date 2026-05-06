@@ -26,6 +26,7 @@ import { TicketRulesPermission } from './tickets-tabs/TicketRulesPermission';
 import { FieldBankTabs } from './tickets-tabs/FieldBankTabs';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { faTimesCircle } from '@fortawesome/pro-light-svg-icons';
+import { TicketLinkages } from './tickets-tabs/TicketLinkages';
 
 /**
  * Module: TicketFieldSetup
@@ -41,6 +42,7 @@ const tabs = [
   { label: 'Field Bank', value: 'field-bank' },
   { label: 'Forms', value: 'forms' },
   { label: 'Workflow', value: 'workflow' },
+  { label: 'Linkages', value: 'linkages' },
 ];
 
 /** Props for the ticket-type field setup page, passed down from the route segment. */
@@ -280,6 +282,8 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
               );
             case 'workflow':
               return <WorkFlowTabs key='workflow' ticketTypeId={ticketTypeId} />;
+            case 'linkages':
+              return <TicketLinkages key='linkages' ticketTypeId={ticketTypeId} />;
             default:
               return <TicketRulesPermission key='access-control' ticketTypeId={ticketTypeId} onDirtyChange={handleRulesDirtyChange} />;
           }
