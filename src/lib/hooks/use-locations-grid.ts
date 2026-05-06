@@ -109,7 +109,7 @@ export function useLocationsGrid(
       const transformedParams = transformFilterParams(params, filterOptions || undefined);
 
       // Map our params to the API expected structure (SearchQuerySkeleton)
-      const apiParams: any = {
+      const apiParams: Record<string, unknown> = {
         page: transformedParams.page,
         pageSize: transformedParams.pageSize,
         sortModel: transformedParams.sortModel,

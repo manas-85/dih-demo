@@ -305,7 +305,7 @@ function extractDropdownSelections(field: ConfiguredField, rawValue: any, formSt
 /**
  * Helper function to build field responses for API payload
  */
-function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFieldResponse[] {
+function buildFieldResponses(formState: TicketCreationFormState, touchedFields?: Set<string>): CreateTicketFieldResponse[] {
   const responses: CreateTicketFieldResponse[] = [];
 
   if (!formState.ticketTypeConfiguration?.configuredFields) {
@@ -316,6 +316,11 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
   let attachmentFieldFound = false;
 
   formState.ticketTypeConfiguration.configuredFields.forEach((field: ConfiguredField) => {
+    // Skip fields not touched by the user (create-mode optimization)
+    if (touchedFields && !touchedFields.has(field.id)) {
+      return;
+    }
+
     // Track if this is the Attachment field
     if (field.defaultFieldId === DefaultFieldIds.Attachment) {
       attachmentFieldFound = true;
@@ -786,8 +791,8 @@ export function validateTicketFormState(formState: TicketCreationFormState): Val
 /**
  * Helper function to create API payload
  */
-function createApiPayload(formState: TicketCreationFormState): CreateTicketDto {
-  const fieldResponses = buildFieldResponses(formState);
+function createApiPayload(formState: TicketCreationFormState, touchedFields?: Set<string>): CreateTicketDto {
+  const fieldResponses = buildFieldResponses(formState, touchedFields);
 
   // Resolve formConfigurationId from selected workflow if available
   const workflows = formState.ticketTypeConfiguration?.availableWorkflows || [];
@@ -921,6 +926,13 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
       .sort()
       .join(',');
   }, [formState.files]);
+
+  // Tracks which field IDs the user has interacted with (dirty tracking for create payload optimization)
+  const touchedFieldsRef = useRef<Set<string>>(new Set());
+
+  const markFieldTouched = useCallback((fieldId: string) => {
+    touchedFieldsRef.current.add(fieldId);
+  }, []);
 
   // Ref to store initial assignees from configuration
   const initialAssigneesRef = useRef<AssigneeOption[]>([]);
@@ -1477,7 +1489,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
       const latestFormState = formStateRef.current;
 
       // Create API payload with latest state
-      const payload = createApiPayload(latestFormState);
+      const payload = createApiPayload(latestFormState, touchedFieldsRef.current);
 
       // Create ticket
       const response = await createTicket(payload);
@@ -1549,6 +1561,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
       assigneesOptions: formState.assigneesOptions,
       locationsOptions: formState.locationsOptions,
     });
+    touchedFieldsRef.current.clear();
   }, [formState.ticketTypes, formState.ticketTypesApi, formState.priorities, formState.assigneesOptions, formState.locationsOptions, updateFormState]);
 
   /**
@@ -1585,6 +1598,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
     handleFileUpload,
     handleCreateTicket,
     resetForm,
+    markFieldTouched,
     fetchAssignees,
     fetchLocations,
 

@@ -358,7 +358,6 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
           throw new TicketEditError('Ticket type ID not found in response', 'MISSING_TICKET_TYPE_ID', { data });
         }
 
-        debugger;
         // Fetch ticket type configuration
         const configuration = await fetchTicketTypeConfiguration(ticketTypeId, id);
 

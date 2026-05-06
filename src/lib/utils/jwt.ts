@@ -7,12 +7,12 @@ export const JWT_EXPIRES_IN = 3600 * 24 * 2; // 2 days
 // we simply simulate a signed token, no complex checks because on server side
 // you're using the library
 export const sign = (
-  payload: Record<string, any>,
+  payload: Record<string, unknown>,
   privateKey: string,
-  header: Record<string, any>
+  header: Record<string, unknown>
 ) => {
   const now = new Date();
-  header.expiresIn = new Date(now.getTime() + header.expiresIn);
+  header.expiresIn = new Date(now.getTime() + (header.expiresIn as number));
   const encodedHeader = btoa(JSON.stringify(header));
   const encodedPayload = btoa(JSON.stringify(payload));
   const signature = btoa(
@@ -28,7 +28,7 @@ export const sign = (
 
 // Since we create a fake signed token, we have to implement a fake jwt decode
 // platform to simulate "jwt-decode" library.
-export const decode = (token: string): any => {
+export const decode = (token: string): Record<string, unknown> => {
   const [encodedHeader, encodedPayload, signature] = token.split('.');
   const header = JSON.parse(atob(encodedHeader));
   const payload = JSON.parse(atob(encodedPayload));
@@ -53,7 +53,7 @@ export const decode = (token: string): any => {
   return payload;
 };
 
-export const verify = (token: string, privateKey: string): Record<string, any> => {
+export const verify = (token: string, privateKey: string): Record<string, unknown> => {
   const [encodedHeader, encodedPayload, signature] = token.split('.');
   const header = JSON.parse(atob(encodedHeader));
   const payload = JSON.parse(atob(encodedPayload));

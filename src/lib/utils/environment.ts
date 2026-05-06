@@ -215,7 +215,7 @@ export function getBuildConfig() {
 /**
  * Environment-aware console logging
  */
-export function envLog(level: 'log' | 'warn' | 'error', ...args: any[]) {
+export function envLog(level: 'log' | 'warn' | 'error', ...args: unknown[]) {
     const config = getEnvironmentConfig();
 
     if (config.isProduction && level === 'log') {

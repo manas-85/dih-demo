@@ -32,6 +32,7 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({ isOp
     handleFileRemove,
     handleFilesRemoveAll,
     handleCreateTicket,
+    markFieldTouched,
     fetchAssignees,
     fetchLocations,
     updateFormState,
@@ -122,6 +123,7 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({ isOp
         generateAvatarInitials={generateAvatarInitials}
         avatarBackgroundColors={avatarBackgroundColors}
         updateFormState={updateFormState}
+        onFieldTouched={markFieldTouched}
       />
     ));
   };

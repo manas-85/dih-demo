@@ -81,10 +81,10 @@ function sleep(ms: number): Promise<void> {
 /**
  * Determines if an error is a timeout error
  */
-function isTimeoutError(error: any): boolean {
+function isTimeoutError(error: AxiosError | Error): boolean {
   return (
     error.name === 'AbortError' ||
-    error.code === 'ECONNABORTED' ||
+    ('code' in error && (error as AxiosError).code === 'ECONNABORTED') ||
     error.message?.includes('timeout')
   );
 }
@@ -92,8 +92,9 @@ function isTimeoutError(error: any): boolean {
 /**
  * Determines if an error is a network error
  */
-function isNetworkError(error: any): boolean {
-  return !error.response && (error.code === 'ENOTFOUND' || error.code === 'ECONNREFUSED');
+function isNetworkError(error: AxiosError | Error): boolean {
+  const axiosErr = error as AxiosError;
+  return !axiosErr.response && (axiosErr.code === 'ENOTFOUND' || axiosErr.code === 'ECONNREFUSED');
 }
 
 /**
@@ -191,7 +192,7 @@ export const httpClient = {
   /**
    * POST request with timeout
    */
-  async post<T = any>(url: string, data?: any, options: HttpRequestOptions = {}): Promise<T> {
+  async post<T = any>(url: string, data?: unknown, options: HttpRequestOptions = {}): Promise<T> {
     const response = await makeRequest<T>({ method: 'POST', url, data }, options);
     return response.data;
   },
@@ -199,7 +200,7 @@ export const httpClient = {
   /**
    * PUT request with timeout
    */
-  async put<T = any>(url: string, data?: any, options: HttpRequestOptions = {}): Promise<T> {
+  async put<T = any>(url: string, data?: unknown, options: HttpRequestOptions = {}): Promise<T> {
     const response = await makeRequest<T>({ method: 'PUT', url, data }, options);
     return response.data;
   },
@@ -207,7 +208,7 @@ export const httpClient = {
   /**
    * PATCH request with timeout
    */
-  async patch<T = any>(url: string, data?: any, options: HttpRequestOptions = {}): Promise<T> {
+  async patch<T = any>(url: string, data?: unknown, options: HttpRequestOptions = {}): Promise<T> {
     const response = await makeRequest<T>({ method: 'PATCH', url, data }, options);
     return response.data;
   },

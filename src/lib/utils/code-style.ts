@@ -1,6 +1,6 @@
 import { neutral } from 'src/theme/colors';
 
-export const codeStyle: any = {
+export const codeStyle: Record<string, Record<string, string>> = {
   'code[class*="language-"]': {
     color: neutral[50],
     background: 'none',

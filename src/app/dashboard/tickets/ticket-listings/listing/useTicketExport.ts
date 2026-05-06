@@ -15,9 +15,9 @@ interface UseTicketExportOptions {
   showSnackbar: (severity: 'success' | 'info' | 'warning' | 'error', message: string, top?: string | null) => void;
   apiRef: React.RefObject<GridApi>;
   gridFilterModel: GridFilterModel;
-  apiTypeFilterSelection: Array<{ field: string; operator: string; value: unknown }>;
+  apiTypeFilterSelection: Array<{ field: string; operator: string; value: string }>;
   getApiFieldName: (columnField: string) => string;
-  getApiValue: (columnField: string, itemValue: unknown) => unknown;
+  getApiValue: (columnField: string, itemValue: string) => string;
   selectedRows: GridRowSelectionModel;
   sortModel: GridSortModel;
   searchQuery: string;

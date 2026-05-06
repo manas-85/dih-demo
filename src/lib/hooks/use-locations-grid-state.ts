@@ -34,7 +34,7 @@ interface UseLocationsGridStateReturn {
   buildQueryParams: (options: {
     sortModel: GridSortModel;
     filterModel: GridFilterModel;
-    typeFilterSelection?: Array<{ field: string; operator: string; value: any }>;
+    typeFilterSelection?: Array<{ field: string; operator: string; value: string }>;
   }) => {
     page: number;
     pageSize: number;
@@ -112,11 +112,11 @@ export function useLocationsGridState(): UseLocationsGridStateReturn {
     (options: {
       sortModel: GridSortModel;
       filterModel: GridFilterModel;
-      typeFilterSelection?: Array<{ field: string; operator: string; value: any }>;
+      typeFilterSelection?: Array<{ field: string; operator: string; value: string }>;
     }) => {
       const { sortModel, filterModel, typeFilterSelection } = options;
 
-      const params: UseLocationsGridStateReturn extends { buildQueryParams: (opts: any) => infer R } ? R : never = {
+      const params: ReturnType<UseLocationsGridStateReturn['buildQueryParams']> = {
         page: paginationModel.page,
         pageSize: paginationModel.pageSize,
       };

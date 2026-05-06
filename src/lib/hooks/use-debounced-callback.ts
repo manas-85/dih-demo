@@ -1,5 +1,6 @@
 import { useRef, useEffect, useCallback } from 'react';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Required: TypeScript's Parameters<T> constraint needs (...args: any[]) => any
 type AnyFunction = (...args: any[]) => any;
 
 /**
