@@ -2149,12 +2149,23 @@ const Page = () => {
       if (params?.ticketId) {
         const response = await ticketDetailsApi.getTicketFormDetails(params.ticketId);
         if (!isMounted() || version !== loadVersionRef.current) return;
-        const rows = mapTicketFormDetailsToRows(response as GetTicketFormDetailsResponse);
-        setResponse(response);
+        const manipulated = rulesPayload
+          ? applySectionReadOnlyFromRules(response as GetTicketFormDetailsResponse, rulesPayload)
+          : (response as GetTicketFormDetailsResponse);
+        const rows = mapTicketFormDetailsToRows(manipulated);
+        setResponse(manipulated);
+        // Re-apply rules onto fresh rows so isReadOnly survives the refresh
+        const sectionActions = rulesPayload?.sectionActions || {};
+        const defaultReadOnly = rulesPayload?.defaultReadOnly === true;
+        const ruledRows = rows.map((row: any) => {
+          const action = sectionActions[row?.sectionId];
+          const sectionIsReadOnly = action === 'readonly' ? true : action === 'edit' ? false : defaultReadOnly;
+          return { ...row, isReadOnly: sectionIsReadOnly ? true : !!row?.isReadOnly };
+        });
         // Update baseline from fresh data BEFORE updating ticketsData
-        const freshBaseline = buildFormValuesFromRows(rows);
+        const freshBaseline = buildFormValuesFromRows(ruledRows);
         baselineRef.current = freshBaseline;
-        setTicketsData(rows);
+        setTicketsData(ruledRows);
         // Reset formik so form is pristine after save
         formikRef.current.resetForm({ values: freshBaseline });
       } else {
