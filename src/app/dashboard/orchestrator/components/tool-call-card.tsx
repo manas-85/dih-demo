@@ -40,6 +40,16 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({
       ? theme.palette.info.main
       : theme.palette.primary.main;
 
+  const grouped = toolResults.reduce<{ name: string; count: number }[]>((acc, tr) => {
+    const existing = acc.find((g) => g.name === tr.name);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      acc.push({ name: tr.name, count: 1 });
+    }
+    return acc;
+  }, []);
+
   return (
     <Box
       sx={{
@@ -66,12 +76,12 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({
         </Typography>
       </Stack>
 
-      {/* One chip per tool result name */}
-      {toolResults.map((tr, idx) => (
+      {/* One chip per unique tool name, with count when > 1 */}
+      {grouped.map((g) => (
         <Chip
-          key={tr.call_id ?? idx}
+          key={g.name}
           size="small"
-          label={tr.name}
+          label={g.count > 1 ? `${g.name} - ${g.count}` : g.name}
           sx={{
             height: 22,
             fontSize: 12,
