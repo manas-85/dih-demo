@@ -12,7 +12,7 @@
 import React from 'react';
 
 // Client-safe import of the development logger
-let devLogger: any;
+let devLogger: ReturnType<typeof createBrowserLogger>;
 
 if (typeof window === 'undefined') {
   // Server-side: use the full development logger
@@ -32,20 +32,20 @@ if (typeof window === 'undefined') {
  */
 function createNoOpLogger() {
   return {
-    error: () => {},
-    warn: () => {},
-    info: () => {},
-    debug: () => {},
-    success: () => {},
-    api: () => {},
-    component: () => {},
-    performance: () => {},
-    user: () => {},
-    state: () => {},
-    group: (title: string, fn: () => any) => fn(),
-    table: () => {},
+    error: (..._args: unknown[]) => {},
+    warn: (..._args: unknown[]) => {},
+    info: (..._args: unknown[]) => {},
+    debug: (..._args: unknown[]) => {},
+    success: (..._args: unknown[]) => {},
+    api: (..._args: unknown[]) => {},
+    component: (..._args: unknown[]) => {},
+    performance: (..._args: unknown[]) => {},
+    user: (..._args: unknown[]) => {},
+    state: (..._args: unknown[]) => {},
+    group: <T>(_title: string, fn: () => T) => fn(),
+    table: (..._args: unknown[]) => {},
     getConfig: () => ({}),
-    updateConfig: () => {},
+    updateConfig: (..._args: unknown[]) => {},
   };
 }
 
@@ -86,7 +86,7 @@ function createBrowserLogger() {
     return date.toISOString().replace('T', ' ').replace('Z', '');
   }
 
-  function formatConsoleMessage(level: string, message: string, context: any = {}) {
+  function formatConsoleMessage(level: string, message: string, context: Record<string, unknown> = {}) {
     const timestamp = formatTimestamp();
     const color = LEVEL_COLORS[level as keyof typeof LEVEL_COLORS] || COLORS.white;
     const reset = COLORS.reset;
@@ -100,7 +100,7 @@ function createBrowserLogger() {
     return formattedMessage;
   }
 
-  function browserLog(level: string, message: string, context: any = {}, error?: Error) {
+  function browserLog(level: string, message: string, context: Record<string, unknown> = {}, error?: Error) {
     const formattedMessage = formatConsoleMessage(level, message, context);
     
     if (error) {
@@ -112,43 +112,44 @@ function createBrowserLogger() {
   }
 
   return {
-    error: (message: string, context: any = {}, error?: Error) => {
+    error: (message: string, context: Record<string, unknown> = {}, error?: Error) => {
       browserLog('error', message, context, error);
     },
-    warn: (message: string, context: any = {}) => {
+    warn: (message: string, context: Record<string, unknown> = {}) => {
       browserLog('warn', message, context);
     },
-    info: (message: string, context: any = {}) => {
+    info: (message: string, context: Record<string, unknown> = {}) => {
       browserLog('info', message, context);
     },
-    debug: (message: string, context: any = {}) => {
+    debug: (message: string, context: Record<string, unknown> = {}) => {
       browserLog('debug', message, context);
     },
-    success: (message: string, context: any = {}) => {
+    success: (message: string, context: Record<string, unknown> = {}) => {
       browserLog('success', message, context);
     },
-    api: (method: string, url: string, options: any = {}, response?: any) => {
-      const context = { method, url, ...options, ...(response && { response }) };
+    api: (method: string, url: string, options: Record<string, unknown> = {}, response?: unknown) => {
+      const context: Record<string, unknown> = { method, url, ...options };
+      if (response) context.response = response;
       browserLog('info', `API ${method} ${url}`, context);
     },
-    component: (component: string, event: string, props: any = {}) => {
-      const context = { component, event, ...(Object.keys(props).length > 0 && { props }) };
+    component: (component: string, event: string, props: Record<string, unknown> = {}) => {
+      const context: Record<string, unknown> = { component, event, ...(Object.keys(props).length > 0 && { props }) };
       browserLog('debug', `Component ${component} ${event}`, context);
     },
-    performance: (operation: string, duration: number, metrics: any = {}) => {
+    performance: (operation: string, duration: number, metrics: Record<string, unknown> = {}) => {
       const context = { operation, duration: `${duration}ms`, ...metrics };
       const level = duration > 1000 ? 'warn' : 'info';
       browserLog(level, `Performance: ${operation}`, context);
     },
-    user: (action: string, details: any = {}) => {
+    user: (action: string, details: Record<string, unknown> = {}) => {
       const context = { action, ...details };
       browserLog('info', `User Action: ${action}`, context);
     },
-    state: (store: string, action: string, state: any = {}, prevState?: any) => {
-      const context = { store, action, state, ...(prevState && { prevState }) };
+    state: (store: string, action: string, state: Record<string, unknown> = {}, prevState?: Record<string, unknown>) => {
+      const context: Record<string, unknown> = { store, action, state, ...(prevState && { prevState }) };
       browserLog('debug', `State Change: ${store}`, context);
     },
-    group: (title: string, fn: () => any) => {
+    group: <T>(title: string, fn: () => T): T => {
       console.group(`${COLORS.cyan}${title}${COLORS.reset}`);
       try {
         return fn();
@@ -156,7 +157,7 @@ function createBrowserLogger() {
         console.groupEnd();
       }
     },
-    table: (title: string, data: any) => {
+    table: (title: string, data: unknown[] | Record<string, unknown>) => {
       console.log(`${COLORS.cyan}${title}${COLORS.reset}`);
       console.table(data);
     },
@@ -174,7 +175,7 @@ export type LogLevel = 'error' | 'warn' | 'info' | 'debug' | 'success';
  * Context object for logging
  */
 export interface LogContext {
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 /**
@@ -184,7 +185,7 @@ export interface PerformanceMetrics {
   duration: number;
   memoryUsage?: NodeJS.MemoryUsage;
   renderCount?: number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 /**
@@ -197,12 +198,12 @@ export interface ApiContext {
   duration?: number | string;
   requestId?: string;
   headers?: Record<string, string>;
-  body?: any;
+  body?: unknown;
   success?: boolean;
-  response?: any;
-  result?: any;
-  error?: any;
-  args?: any[];
+  response?: unknown;
+  result?: unknown;
+  error?: unknown;
+  args?: unknown[];
 }
 
 /**
@@ -211,8 +212,8 @@ export interface ApiContext {
 export interface ComponentContext {
   component: string;
   event: 'mounted' | 'unmounted' | 'updated' | 'error';
-  props?: Record<string, any>;
-  state?: Record<string, any>;
+  props?: Record<string, unknown>;
+  state?: Record<string, unknown>;
   error?: Error;
 }
 
@@ -222,7 +223,7 @@ export interface ComponentContext {
 export interface UserInteractionContext {
   action: string;
   element?: string;
-  value?: any;
+  value?: unknown;
   timestamp?: number;
   userId?: string;
   sessionId?: string;
@@ -236,8 +237,8 @@ export interface UserInteractionContext {
 export interface StateChangeContext {
   store: string;
   action: string;
-  state: Record<string, any>;
-  prevState?: Record<string, any>;
+  state: Record<string, unknown>;
+  prevState?: Record<string, unknown>;
   timestamp?: number;
 }
 
@@ -306,7 +307,7 @@ export class DevLogger {
   /**
    * Log API request/response details
    */
-  static api(method: string, url: string, options: Partial<ApiContext> = {}, response?: any): void {
+  static api(method: string, url: string, options: Partial<ApiContext> = {}, response?: unknown): void {
     if (devLogger?.api) {
       devLogger.api(method, url, options, response);
     }
@@ -318,7 +319,7 @@ export class DevLogger {
   static component(
     component: string,
     event: ComponentContext['event'],
-    props: Record<string, any> = {}
+    props: Record<string, unknown> = {}
   ): void {
     if (devLogger?.component) {
       devLogger.component(component, event, props);
@@ -349,8 +350,8 @@ export class DevLogger {
   static state(
     store: string,
     action: string,
-    state: Record<string, any> = {},
-    prevState?: Record<string, any>
+    state: Record<string, unknown> = {},
+    prevState?: Record<string, unknown>
   ): void {
     devLogger.state(store, action, state, prevState);
   }
@@ -365,21 +366,21 @@ export class DevLogger {
   /**
    * Log a table of data
    */
-  static table(title: string, data: any[] | Record<string, any>): void {
+  static table(title: string, data: unknown[] | Record<string, unknown>): void {
     devLogger.table(title, data);
   }
 
   /**
    * Get current configuration
    */
-  static getConfig(): Record<string, any> {
+  static getConfig(): Record<string, unknown> {
     return devLogger.getConfig();
   }
 
   /**
    * Update configuration
    */
-  static updateConfig(newConfig: Record<string, any>): void {
+  static updateConfig(newConfig: Record<string, unknown>): void {
     devLogger.updateConfig(newConfig);
   }
 }
@@ -394,7 +395,7 @@ export class DevLogger {
  */
 export function useDevComponentLogging(
   componentName: string,
-  props: Record<string, any> = {}
+  props: Record<string, unknown> = {}
 ): void {
   React.useEffect(() => {
     DevLogger.component(componentName, 'mounted', props);
@@ -480,14 +481,14 @@ export function useDevUserLogging(componentName: string) {
   );
 
   const logClick = React.useCallback(
-    (element: string, value?: any) => {
+    (element: string, value?: unknown) => {
       logInteraction('click', { element, value });
     },
     [logInteraction]
   );
 
   const logInput = React.useCallback(
-    (element: string, value: any) => {
+    (element: string, value: unknown) => {
       logInteraction('input', { element, value });
     },
     [logInteraction]
@@ -515,7 +516,7 @@ export function useDevUserLogging(componentName: string) {
  */
 export function useDevStateLogging(storeName: string) {
   const logStateChange = React.useCallback(
-    (action: string, state: Record<string, any>, prevState?: Record<string, any>) => {
+    (action: string, state: Record<string, unknown>, prevState?: Record<string, unknown>) => {
       DevLogger.state(storeName, action, state, prevState);
     },
     [storeName]
@@ -533,12 +534,12 @@ export function useDevStateLogging(storeName: string) {
  * @param options - Logging options
  * @returns Wrapped API call function
  */
-export function withDevApiLogging<T extends any[], R>(
+export function withDevApiLogging<T extends unknown[], R>(
   apiCall: (...args: T) => Promise<R>,
   options: {
     url?: string;
     method?: string;
-    [key: string]: any;
+    [key: string]: unknown;
   } = {}
 ): (...args: T) => Promise<R> {
   return async (...args: T): Promise<R> => {
@@ -592,7 +593,7 @@ export function withDevApiLogging<T extends any[], R>(
  * @returns Error boundary component
  */
 export function createDevErrorBoundary(options: {
-  fallback?: React.ComponentType<{ error: Error; errorInfo: any; onRetry: () => void }>;
+  fallback?: React.ComponentType<{ error: Error; errorInfo: Record<string, unknown>; onRetry: () => void }>;
   onError?: (error: Error, context: LogContext) => void;
   level?: LogLevel;
 } = {}) {
@@ -615,7 +616,7 @@ export function createDevErrorBoundary(options: {
  * Basic error boundary for client-side usage
  */
 function createBasicErrorBoundary(options: {
-  fallback?: React.ComponentType<{ error: Error; errorInfo: any; onRetry: () => void }>;
+  fallback?: React.ComponentType<{ error: Error; errorInfo: Record<string, unknown>; onRetry: () => void }>;
   onError?: (error: Error, context: LogContext) => void;
   level?: LogLevel;
 } = {}) {
@@ -632,7 +633,7 @@ function createBasicErrorBoundary(options: {
       return { hasError: true, error };
     }
 
-    componentDidCatch(error: Error, errorInfo: any) {
+    componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
       DevLogger.error('Error Boundary Caught Error', {
         error: error.message,
         stack: error.stack,
@@ -689,29 +690,23 @@ function createBasicErrorBoundary(options: {
 /**
  * Utility function to sanitize sensitive data
  */
-function sanitizeArgs(args: any[]): any[] {
+function sanitizeArgs(args: unknown[]): unknown[] {
   return args.map(arg => {
     if (typeof arg === 'object' && arg !== null) {
-      return sanitizeObject(arg);
+      return sanitizeObject(arg as Record<string, unknown>);
     }
     return arg;
   });
 }
 
-/**
- * Utility function to sanitize result data
- */
-function sanitizeResult(result: any): any {
+function sanitizeResult(result: unknown): unknown {
   if (typeof result === 'object' && result !== null) {
-    return sanitizeObject(result);
+    return sanitizeObject(result as Record<string, unknown>);
   }
   return result;
 }
 
-/**
- * Utility function to sanitize objects by removing sensitive fields
- */
-function sanitizeObject(obj: Record<string, any>): Record<string, any> {
+function sanitizeObject(obj: Record<string, unknown>): Record<string, unknown> {
   const sensitive = ['password', 'token', 'secret', 'key', 'authorization', 'cookie'];
   const sanitized = { ...obj };
 
@@ -724,7 +719,7 @@ function sanitizeObject(obj: Record<string, any>): Record<string, any> {
   // Recursively sanitize nested objects
   Object.keys(sanitized).forEach(key => {
     if (typeof sanitized[key] === 'object' && sanitized[key] !== null) {
-      sanitized[key] = sanitizeObject(sanitized[key]);
+      sanitized[key] = sanitizeObject(sanitized[key] as Record<string, unknown>);
     }
   });
 

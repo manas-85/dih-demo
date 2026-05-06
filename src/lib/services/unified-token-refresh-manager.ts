@@ -12,7 +12,7 @@ import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
  */
 class UnifiedTokenRefreshManager {
     private isRefreshing = false;
-    private refreshPromise: Promise<any> | null = null;
+    private refreshPromise: Promise<AxiosResponse | void> | null = null;
     private readonly REFRESH_BUFFER_MINUTES = 1; // Refresh 1 minute before expiry
     private readonly CHECK_INTERVAL_MS = 30000; // Check every 30 seconds
     private refreshTimer: NodeJS.Timeout | null = null;
@@ -124,7 +124,7 @@ class UnifiedTokenRefreshManager {
      * Handle token refresh for a specific request (used by HTTP interceptors)
      * This method coordinates with the unified refresh system to handle multiple simultaneous 401s
      */
-    async refreshTokenForRequest(config: AxiosRequestConfig): Promise<any> {
+    async refreshTokenForRequest(config: AxiosRequestConfig): Promise<AxiosResponse | void> {
         // If already refreshing, queue the request and wait for refresh to complete
         if (this.isRefreshing && this.refreshPromise) {
             console.log('🔄 Token refresh already in progress, queuing request...');
@@ -187,7 +187,7 @@ class UnifiedTokenRefreshManager {
             }
 
             // Call the refresh API
-            const refreshResponse: any = await authApi.refreshToken(refreshToken);
+            const refreshResponse = await authApi.refreshToken(refreshToken) as { accessToken?: string; refreshToken?: string; expiresAt?: string };
 
             if (refreshResponse && refreshResponse.accessToken) {
                 console.log('✅ Token refresh successful, updating auth store');

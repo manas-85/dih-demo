@@ -22,7 +22,7 @@ class TokenRefreshService {
      * Handle token refresh for a specific request (used by HTTP interceptors)
      * This method delegates to the unified token refresh manager
      */
-    async refreshTokenForRequest(config: AxiosRequestConfig): Promise<AxiosResponse> {
+    async refreshTokenForRequest(config: AxiosRequestConfig): Promise<AxiosResponse | void> {
         return unifiedTokenRefreshManager.refreshTokenForRequest(config);
     }
 

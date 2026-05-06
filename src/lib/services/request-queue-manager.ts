@@ -10,7 +10,7 @@ class RequestQueueManager {
   private requestQueue: Array<{
     config: AxiosRequestConfig;
     resolve: (value: AxiosResponse) => void;
-    reject: (error: any) => void;
+    reject: (error: unknown) => void;
     timestamp: number;
   }> = [];
 
@@ -75,7 +75,7 @@ class RequestQueueManager {
   /**
    * Reject all queued requests with an error
    */
-  rejectAllRequests(error: any): void {
+  rejectAllRequests(error: unknown): void {
     console.log(`❌ Rejecting ${this.requestQueue.length} queued requests`);
 
     this.requestQueue.forEach(({ reject }) => {

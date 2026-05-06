@@ -3,7 +3,7 @@ import { applyPagination } from 'src/lib/utils/apply-pagination';
 import { applySort } from 'src/lib/utils/apply-sort';
 import { deepCopy } from 'src/lib/utils/deep-copy';
 
-import { customer, customers, emails, invoices, logs } from './data';
+import { customers, emails, invoices, logs } from './data';
 import { ProjectArchive } from 'src/types/project-archive';
 
 type GetProjectsRequest = {
@@ -84,7 +84,7 @@ class ProjectsApiArchive {
   }
 
   getProject(request?: GetProjectRequest): GetProjectResponse {
-    return Promise.resolve(deepCopy(customer));
+    return Promise.resolve(deepCopy(customers[0]));
   }
 
   getEmails(request?: GetProjectEmailsRequest): GetProjectEmailsResponse {

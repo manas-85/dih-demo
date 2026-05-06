@@ -98,6 +98,8 @@ const board: Board = {
       progress: 100,
       totalTasks: '15',
       completedTasks: '15',
+      subCategory: null,
+      subCategoryColor: null,
     },
     {
       id: '5e849c90fabe1f1f4b3557f6',
@@ -116,6 +118,8 @@ const board: Board = {
       progress: 100,
       totalTasks: '15',
       completedTasks: '15',
+      subCategory: null,
+      subCategoryColor: null,
     },
     {
       id: '5e849c977ef6265938bfd90b',
@@ -135,6 +139,8 @@ const board: Board = {
       progress: 100,
       totalTasks: '15',
       completedTasks: '15',
+      subCategory: null,
+      subCategoryColor: null,
     },
     {
       id: '5e849c9e34ee93bc7255c599',
@@ -154,6 +160,8 @@ const board: Board = {
       progress: 100,
       totalTasks: '15',
       completedTasks: '15',
+      subCategory: null,
+      subCategoryColor: null,
     },
     {
       id: '5e849ca7d063dc3830d4b49c',
@@ -173,6 +181,8 @@ const board: Board = {
       progress: 100,
       totalTasks: '15',
       completedTasks: '15',
+      subCategory: null,
+      subCategoryColor: null,
     },
     {
       id: '5e849cb5d0c6e8894451fdfa',
@@ -192,6 +202,8 @@ const board: Board = {
       progress: 100,
       totalTasks: '15',
       completedTasks: '15',
+      subCategory: null,
+      subCategoryColor: null,
     },
   ],
 };

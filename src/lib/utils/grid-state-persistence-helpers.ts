@@ -62,10 +62,10 @@ export const getGridFieldName = (
  * @returns The API value or the original value if not found
  */
 export const getApiValue = (
-  gridFilterOptions: { columns?: Array<{ field?: string; filterField?: string; filterOptions?: Array<{ value: any; label: string }> }> } | null,
+  gridFilterOptions: { columns?: Array<{ field?: string; filterField?: string; filterOptions?: Array<{ value: string; label: string }> }> } | null,
   columnField: string,
-  itemValue: any
-): any => {
+  itemValue: string
+): string => {
   const filterData = gridFilterOptions?.columns?.find(
     col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
   );
@@ -83,7 +83,7 @@ export const getApiValue = (
  * @returns The filter options array or undefined if not found
  */
 export const getFilterOptions = (
-  gridFilterOptions: { columns?: Array<{ field?: string; filterField?: string; filterOptions?: any[] }> } | null,
+  gridFilterOptions: { columns?: Array<{ field?: string; filterField?: string; filterOptions?: Array<{ value: string; label: string }> }> } | null,
   fieldName: string
 ) => {
   const filterData = gridFilterOptions?.columns?.find(
@@ -106,7 +106,7 @@ export const getFilterOptions = (
 export const convertGridFilterToApiFilter = (
   gridFilter: GridFilterModel,
   getApiFieldNameFn: (columnField: string) => string,
-  getApiValueFn: (columnField: string, itemValue: any) => any
+  getApiValueFn: (columnField: string, itemValue: string) => string
 ): FilterModel => {
   return {
     items: gridFilter.items.map(item => ({
@@ -129,9 +129,9 @@ export const convertGridFilterToApiFilter = (
  */
 export const createSeparatedFilterModels = (
   columnFilterModel: GridFilterModel,
-  globalFilterItems: Array<{ field: string; operator: string; value: any }> | null | undefined,
+  globalFilterItems: Array<{ field: string; operator: string; value: string }> | null | undefined,
   getApiFieldNameFn: (columnField: string) => string,
-  getApiValueFn: (columnField: string, itemValue: any) => any
+  getApiValueFn: (columnField: string, itemValue: string) => string
 ): { filterModel: FilterModel; globalFilterModel: FilterModel } => {
   // Column filters with AND logic
   const filterModel: FilterModel = {
@@ -165,7 +165,7 @@ export const createSeparatedFilterModels = (
  * @param item - The filter item to check
  * @returns True if the item has all three properties, false otherwise
  */
-export const hasAllThreeProperties = (item: any): boolean => {
+export const hasAllThreeProperties = (item: { field?: string; operator?: string; value?: unknown }): boolean => {
   const hasField = item.field !== undefined && item.field !== null && item.field !== '';
   const hasOperator = item.operator !== undefined && item.operator !== null && item.operator !== '';
   const hasValue = item.value !== undefined && item.value !== null && item.value !== '' && item.value !== 0;
@@ -254,7 +254,7 @@ export const createTypeFilterIdsKey = (selectedTypeIds: string[]): string => {
  * @param selectedTypeIds - Array of currently selected type IDs
  * @returns A boolean indicating if all types are selected
  */
-export const isAllTypesSelected = (types: any[] | null | undefined, selectedTypeIds: string[]): boolean => {
+export const isAllTypesSelected = (types: Array<{ id: string }> | null | undefined, selectedTypeIds: string[]): boolean => {
   const totalTypes = Array.isArray(types) ? types.length : 0;
   const selectedCount = Array.isArray(selectedTypeIds) ? selectedTypeIds.length : 0;
   return totalTypes > 0 && selectedCount === totalTypes;
@@ -268,7 +268,7 @@ export const isAllTypesSelected = (types: any[] | null | undefined, selectedType
 export const createTypeFilterHandler = (options: {
   setTypeFilterSelection: (typeIds: string[], fieldName: string) => void;
   typeFilterFieldName: string;
-  allTypes: any[];
+  allTypes: Array<{ id: string }>;
   selectedTypeIds: string[];
   setCurrentPage?: (page: number) => void;
   allTypesValue?: string;
@@ -334,8 +334,7 @@ export const useGridFieldNameConversion = (
   useEffect(() => {
     if (gridFilterOptions && gridFilterModel && gridFilterModel.items.length > 0) {
       // Check if any filter items have API field names (need conversion)
-      const needsConversion = gridFilterModel.items.some((item: any) => {
-        // If the field name doesn't match any grid column field, it might be an API field name
+      const needsConversion = gridFilterModel.items.some((item) => {
         const hasGridField = gridFilterOptions.columns?.some(
           col => col.field?.toLowerCase() === item.field?.toLowerCase()
         );
@@ -343,10 +342,9 @@ export const useGridFieldNameConversion = (
       });
 
       if (needsConversion) {
-        // Convert API field names to grid field names
         const convertedFilterModel = {
           ...gridFilterModel,
-          items: gridFilterModel.items.map((item: any) => {
+          items: gridFilterModel.items.map((item) => {
             const gridFieldName = getGridFieldNameFn(item.field);
             return {
               ...item,
@@ -376,7 +374,7 @@ export const createClearFiltersHandler = (options: {
   setTypeFilterSelection: (typeIds: string[], fieldName: string) => void;
   typeFilterFieldName: string;
   handleFilterModelChange: (newFilterModel: GridFilterModel) => void;
-  setPaginationModel: (updater: (prev: any) => any) => void;
+  setPaginationModel: (updater: (prev: { page: number; pageSize: number }) => { page: number; pageSize: number }) => void;
 }) => {
   const { setTypeFilterSelection, typeFilterFieldName, handleFilterModelChange, setPaginationModel } = options;
 
