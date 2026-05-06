@@ -12,7 +12,7 @@ import {
   useDeleteChat,
   useInvalidateChatHistory,
 } from '../hooks/use-chat-history';
-import type { ChatMessage, ChatMode, ExecutionMode, TodoItem } from '../types/orchestrator';
+import type { ChatMessage, ExecutionMode, TodoItem } from '../types/orchestrator';
 import type { ChatHistoryMessage } from '@/app/api/orchestrator';
 import PromptInput, { type PromptInputHandle } from './prompt-input';
 import LandingHero, { type Suggestion as LandingSuggestion } from './landing-hero';
@@ -22,6 +22,9 @@ import ChatToolbar from './chat-toolbar';
 import RecentConversationsPanel from './recent-conversations-panel';
 import OrchestratorContextPanel from './orchestrator-context-panel';
 
+/** Module: OrchestratorChat — main chat interface for the orchestrator, supporting SSE streaming, conversation history, plan confirmation, and an extensible context panel. */
+
+/** Map a backend chat history message to the UI ChatMessage shape. */
 // Map backend history message → UI ChatMessage.
 function historyToChatMessage(m: ChatHistoryMessage): ChatMessage {
   const role: ChatMessage['role'] = m.role === 'user' ? 'user' : 'assistant';
@@ -45,6 +48,7 @@ interface InitialActionsBarProps {
   onAction: (action: InitialAction) => void;
 }
 
+/** Renders action buttons below the initial assistant greeting message. Memoized to avoid re-renders from parent state changes. */
 const InitialActionsBar = React.memo<InitialActionsBarProps>(
   ({ actions, disabled, executionMode, theme, onAction }) => {
     const accentPalette =
@@ -104,15 +108,12 @@ export interface InitialAction {
   value: string;
 }
 
+/** Imperative handle exposing `sendMessage` so parent components can programmatically trigger chat messages. */
 export interface OrchestratorChatHandle {
   sendMessage: (text: string) => void;
 }
 
 export interface OrchestratorChatProps {
-  /** Fixed initial mode. Default: 'chat'. */
-  initialMode?: ChatMode;
-  /** Lock the mode — hides the mode toggle chip. */
-  lockMode?: boolean;
   /** Initial execution mode. Default: 'copilot'. */
   initialExecutionMode?: ExecutionMode;
   /** Hide the copilot/orchestrate toggle next to the send button. Default: false. */
@@ -123,7 +124,7 @@ export interface OrchestratorChatProps {
    * prompt input. Default: false.
    */
   executionModeInToolbar?: boolean;
-  /** Show the ChatToolbar (quota, mode, new-conversation, history). Default: true. */
+  /** Show the ChatToolbar (quota, new-conversation, history). Default: true. */
   showToolbar?: boolean;
   /** Hide the "+" new-conversation button in the ChatToolbar. */
   hideNewConversation?: boolean;
@@ -208,8 +209,6 @@ export interface OrchestratorChatProps {
 // ---------------------------------------------------------------------------
 
 const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
-  initialMode = 'chat',
-  lockMode = false,
   initialExecutionMode = 'orchestrate',
   hideExecutionModeToggle = false,
   executionModeInToolbar = false,
@@ -261,8 +260,6 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     messagesRemaining,
     rateLimitRetryAfter,
     conversationBusy,
-    mode,
-    setMode,
     executionMode,
     setExecutionMode,
     todos,
@@ -278,7 +275,6 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     resetConversation,
     loadChat,
   } = useOrchestratorChat({
-    initialMode,
     initialExecutionMode,
     initialAssistantMessage,
     onToolResult,
@@ -405,10 +401,15 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     if (!conversationId) return;
     if (lastRefetchedIdRef.current === conversationId && historyQuery.dataUpdatedAt > 0) return;
     lastRefetchedIdRef.current = conversationId;
-    // Small delay gives backend time to persist
+    // 800ms debounce: the backend needs time to commit the conversation to the
+    // database after the SSE stream closes. Refetching immediately would return
+    // stale data, so we wait briefly before invalidating the history cache.
     const t = setTimeout(() => invalidateHistory(), 800);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps — `invalidateHistory`
+    // is intentionally excluded: it is a stable callback from React Query's
+    // `useQueryClient` and including it would cause unnecessary re-fires of this
+    // effect on every render cycle without changing behaviour.
   }, [conversationId, isStreaming, showHistory]);
 
   const deleteSession = useCallback(
@@ -589,12 +590,9 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 theme={theme}
                 messagesRemaining={messagesRemaining}
                 quotaColor={quotaColor}
-                mode={mode}
-                onModeChange={setMode}
                 onToggleHistory={toggleHistory}
                 isHistoryOpen={historyOpen}
                 onNewConversation={resetConversation}
-                hideModeToggle={lockMode}
                 hideHistory={!showHistory}
                 hideNewConversation={hideNewConversation}
                 hideQuota={hideQuota}

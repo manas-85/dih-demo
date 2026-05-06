@@ -4,6 +4,7 @@ import type { AuthUser } from 'src/types/user';
 import { Issuer } from 'src/lib/utils/auth';
 
 export enum Roles {
+  ADMIN = 'admin',
   MANAGER = 'manager',
   TECHNICIAN = 'technician',
 }

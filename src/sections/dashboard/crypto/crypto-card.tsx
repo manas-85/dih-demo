@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import Image from 'next/image';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
@@ -43,19 +44,15 @@ export const CryptoCard: FC<CryptoCardProps> = (props) => {
           justifyContent: 'space-between',
         }}
       >
-        <img src="/assets/contactless.svg" />
+        <Image src="/assets/contactless.svg" alt="" aria-hidden="true" width={24} height={24} unoptimized />
         <Box
           sx={{
             height: 32,
-            '& img': {
-              height: '100%',
-            },
+            position: 'relative',
+            width: 48,
           }}
         >
-          <img
-            alt=""
-            src={brandIcon[brand]}
-          />
+          <Image alt="" aria-hidden="true" src={brandIcon[brand]} fill style={{ objectFit: 'contain' }} unoptimized />
         </Box>
       </Box>
       <Box
@@ -126,7 +123,7 @@ export const CryptoCard: FC<CryptoCardProps> = (props) => {
           </Typography>
         </Box>
         <Box sx={{ ml: 2 }}>
-          <img src="/assets/sim.svg" />
+          <Image src="/assets/sim.svg" alt="" aria-hidden="true" width={40} height={24} unoptimized />
         </Box>
       </Box>
     </Box>

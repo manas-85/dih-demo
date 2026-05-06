@@ -2,14 +2,12 @@ import type { FC, ReactNode } from 'react';
 import { useCallback, useEffect, useReducer } from 'react';
 
 import { authApi } from 'src/app/api/auth';
+import { useAuthStore } from '@/lib/stores/auth-store';
 import type { AuthUser } from 'src/types/user';
 import { Issuer } from 'src/lib/utils/auth';
 
 import { Roles, State } from './auth-context';
 import { AuthContext, initialState } from './auth-context';
-
-const STORAGE_KEY = 'accessToken';
-const ROLE_KEY = 'role';
 
 enum ActionType {
   INITIALIZE = 'INITIALIZE',
@@ -112,15 +110,23 @@ export const AuthProvider: FC<AuthProviderProps> = (props) => {
 
   const initialize = useCallback(async (): Promise<void> => {
     try {
-      const accessToken = window.sessionStorage.getItem(STORAGE_KEY);
+      const { token: accessToken, user: authStoreUser, isAuthenticated } = useAuthStore.getState();
       if (accessToken) {
-        const user = await authApi.me({ accessToken });
+        const user = authStoreUser ?? (await authApi.me({ accessToken }));
 
         dispatch({
           type: ActionType.INITIALIZE,
           payload: {
             isAuthenticated: true,
             user,
+          },
+        });
+      } else if (isAuthenticated && authStoreUser) {
+        dispatch({
+          type: ActionType.INITIALIZE,
+          payload: {
+            isAuthenticated: true,
+            user: authStoreUser,
           },
         });
       } else {
@@ -143,7 +149,8 @@ export const AuthProvider: FC<AuthProviderProps> = (props) => {
       });
     }
     try {
-      const role = window.sessionStorage.getItem(ROLE_KEY) as Roles;
+      const userRole = useAuthStore.getState().user?.role;
+      const role = userRole?.toLowerCase() as Roles | undefined;
       if (role) {
         dispatch({
           type: ActionType.SET_ROLE,
@@ -182,8 +189,12 @@ export const AuthProvider: FC<AuthProviderProps> = (props) => {
     async (email: string, password: string): Promise<void> => {
       const { accessToken } = await authApi.signIn({ email, password });
       const user = await authApi.me({ accessToken });
-
-      sessionStorage.setItem(STORAGE_KEY, accessToken);
+      await useAuthStore.getState().setAuth({
+        token: accessToken,
+        refreshToken: '',
+        expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+        user,
+      });
 
       dispatch({
         type: ActionType.SIGN_IN,
@@ -199,8 +210,12 @@ export const AuthProvider: FC<AuthProviderProps> = (props) => {
     async (email: string, name: string, password: string): Promise<void> => {
       const { accessToken } = await authApi.signUp({ email, name, password });
       const user = await authApi.me({ accessToken });
-
-      sessionStorage.setItem(STORAGE_KEY, accessToken);
+      await useAuthStore.getState().setAuth({
+        token: accessToken,
+        refreshToken: '',
+        expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+        user,
+      });
 
       dispatch({
         type: ActionType.SIGN_UP,
@@ -213,13 +228,16 @@ export const AuthProvider: FC<AuthProviderProps> = (props) => {
   );
 
   const signOut = useCallback(async (): Promise<void> => {
-    sessionStorage.removeItem(STORAGE_KEY);
+    await useAuthStore.getState().clearAuth();
     dispatch({ type: ActionType.SIGN_OUT });
   }, [dispatch]);
 
   const setRole = useCallback(
     (role: Roles) => {
-      sessionStorage.setItem(ROLE_KEY, role);
+      const { user, setUser } = useAuthStore.getState();
+      if (user) {
+        setUser({ ...user, role });
+      }
       dispatch({
         type: ActionType.SET_ROLE,
         payload: {

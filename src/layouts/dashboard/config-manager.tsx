@@ -15,6 +15,8 @@ import {
 import { paths } from 'src/paths';
 import { useAuthStore } from 'src/lib/stores/auth-store';
 import { WORKSPACES } from '@/types/user';
+import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
+import { IconProp } from '@fortawesome/fontawesome-svg-core';
 
 export interface Item {
   disabled?: boolean;
@@ -124,6 +126,16 @@ export const useSectionsManager = () => {
           workspaceId: WORKSPACES.ASSETS,
         });
       }
+      items.push(
+        {
+          title: 'Orchestrator',
+          path: paths.dashboard.orchestrator,
+          icon: (
+            <SvgIcon fontSize="small">
+              <FontAwesomeIcon icon={faConnectdevelop as IconProp} />
+            </SvgIcon>
+          ),
+        });
       // {
       //   title: 'Messages',
       //   path: paths.dashboard.mail, // Route not implemented

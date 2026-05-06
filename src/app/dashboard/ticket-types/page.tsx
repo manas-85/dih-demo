@@ -843,7 +843,7 @@ const Page = () => {
                     style={{ fontSize: 20, color: '#fff', animationDuration: '6s' }}
                   />
                 }
-                onClick={() => router.push('/dashboard/ticket-types/ai-wizard')}
+                onClick={() => router.push('/dashboard/orchestrator?context=ticket-types')}
                 sx={{
                   fontSize: 14,
                   fontWeight: 600,
@@ -969,7 +969,7 @@ const Page = () => {
                         icon: faConnectdevelop,
                         title: 'Create with Orchestrator',
                         onClick: () => {
-                          router.push('/dashboard/ticket-types/ai-wizard');
+                          router.push('/dashboard/orchestrator?context=ticket-types');
                           handleClose();
                         },
                       },

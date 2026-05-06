@@ -1,11 +1,15 @@
 /**
  * Augment AI API Service
- * Handles session management and authentication for Augment AI platform
+ *
+ * Auth model (MANDATORY):
+ * - Do not create sessions and do not rely on cookies.
+ * - Send `Authorization: Bearer <JWT>` on every request.
  */
 
+import { useAuthStore } from 'src/lib/stores/auth-store';
 interface SessionDataResponse {
   authenticated: boolean;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 interface AuthTokenLoginRequest {
@@ -13,7 +17,68 @@ interface AuthTokenLoginRequest {
 }
 
 interface AuthTokenLoginResponse {
-  [key: string]: any;
+  [key: string]: unknown;
+}
+
+interface DashboardVisuals {
+  kpis: Array<Record<string, unknown>>;
+  charts: Array<Record<string, unknown>>;
+  column_mappings?: object;
+  [key: string]: unknown;
+}
+
+interface SafetyReportResult {
+  filename: string;
+  report: Record<string, unknown>;
+}
+
+interface ExtractionResult {
+  filename: string;
+  extracted_data: Record<string, unknown>;
+  result_image_path: string;
+}
+
+interface DrilldownDataFrame {
+  columns?: string[];
+  data?: Record<string, unknown>[];
+  [key: string]: unknown;
+}
+
+interface HistoryContextMessage {
+  role: string;
+  content: string;
+}
+
+interface ChatDetailsResponse {
+  chat_id: string;
+  messages?: Array<{ question: string; response: string }>;
+  model?: string;
+  [key: string]: unknown;
+}
+
+interface ApiErrorResponse {
+  detail?: string;
+  error?: string;
+  message?: string;
+  status?: number;
+}
+
+interface DashboardExecuteResponse {
+  success?: boolean;
+  message?: string;
+  dashboard?: {
+    visuals_json?: DashboardVisuals;
+    updated_at?: string;
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
+interface ApplyDashboardFiltersApiResponse {
+  visuals_json?: DashboardVisuals;
+  updated_at?: string;
+  error?: string;
+  detail?: string;
 }
 
 interface ChatHistoryRequest {
@@ -53,10 +118,7 @@ interface DashboardStateResponse {
     chat_id: string;
     created_at: string;
     queries: string[];
-    structure: {
-      kpis: any[];
-      charts: any[];
-    };
+    structure: DashboardVisuals;
     model: string;
   };
   state: {
@@ -64,10 +126,7 @@ interface DashboardStateResponse {
     email: string;
     client_database: string;
     updated_at: string;
-    visuals_json: {
-      kpis: any[];
-      charts: any[];
-    };
+    visuals_json: DashboardVisuals;
     filter_definitions?: Array<{ filter_id: string; label: string; column?: string; type?: string; options?: string[] }>;
     filter_state?: Record<string, string[]>;
   };
@@ -91,80 +150,45 @@ class AugmentAiApi {
     return baseUrl;
   }
 
-  /**
-   * Check if session exists and is authenticated
-   * GET /session-data
-   * @returns {Promise<SessionDataResponse>}
-   */
-  async checkSession(): Promise<SessionDataResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const baseUrl = this.getBaseUrl();
-        const sessionResponse = await fetch(`${baseUrl}/session-data`, {
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
+  private getBearerToken(): string {
+    const token = useAuthStore.getState().token;
+    if (token) return token;
 
-        if (sessionResponse.ok) {
-          const sessionData = await sessionResponse.json();
-          resolve(sessionData);
-        } else {
-          // If session check fails, return unauthenticated
-          resolve({ authenticated: false });
-        }
-      } catch (error) {
-        console.error('Error checking session:', error);
-        // On error, assume no session exists
-        resolve({ authenticated: false });
+    // Back-compat fallback (older code paths persisted token here)
+    if (typeof window !== 'undefined') {
+      try {
+        const authStore = localStorage.getItem('auth-store');
+        const parsed = authStore ? JSON.parse(authStore) : null;
+        const lsToken = parsed?.state?.token;
+        if (typeof lsToken === 'string' && lsToken.length > 0) return lsToken;
+      } catch {
+        // ignore
       }
-    });
+    }
+
+    throw new Error('Missing auth token. Please log in again.');
   }
 
-  /**
-   * Authenticate with token login
-   * POST /auth-token-login
-   * @param {AuthTokenLoginRequest} request - The request payload containing JWT token
-   * @returns {Promise<AuthTokenLoginResponse>}
-   */
-  async authTokenLogin(request: AuthTokenLoginRequest): Promise<AuthTokenLoginResponse> {
-    return new Promise(async (resolve, reject) => {
+  private authHeaders(extra?: HeadersInit): HeadersInit {
+    const token = this.getBearerToken();
+    return {
+      ...(extra ?? {}),
+      Authorization: `Bearer ${token}`,
+    };
+  }
+
+  private async parseError(response: Response): Promise<string> {
+    try {
+      const data = await response.json();
+      return data?.detail || data?.error || data?.message || `Request failed (${response.status})`;
+    } catch {
       try {
-        if (!request.token) {
-          reject(new Error('Token is required'));
-          return;
-        }
-
-        const baseUrl = this.getBaseUrl();
-        const oauthResponse = await fetch(`${baseUrl}/auth-token-login`, {
-          method: 'POST',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ token: request.token }),
-        });
-
-        if (!oauthResponse.ok) {
-          let errorData;
-          try {
-            errorData = await oauthResponse.json();
-          } catch (e) {
-            errorData = { detail: await oauthResponse.text() };
-          }
-
-          reject(new Error(errorData.detail || `Failed to establish session (${oauthResponse.status})`));
-          return;
-        }
-
-        const oauthData = await oauthResponse.json();
-        resolve(oauthData);
-      } catch (error) {
-        console.error('Error authenticating with token:', error);
-        reject(error instanceof Error ? error : new Error('Authentication failed'));
+        const text = await response.text();
+        return text || `Request failed (${response.status})`;
+      } catch {
+        return `Request failed (${response.status})`;
       }
-    });
+    }
   }
 
   /**
@@ -178,26 +202,17 @@ class AugmentAiApi {
         const baseUrl = this.getBaseUrl();
         const logoutResponse = await fetch(`${baseUrl}/logout`, {
           method: 'POST',
-          credentials: 'include',
           headers: {
-            'Content-Type': 'application/json',
+            ...this.authHeaders({ 'Content-Type': 'application/json' }),
           },
         });
 
         if (!logoutResponse.ok) {
-          let errorData;
-          try {
-            errorData = await logoutResponse.json();
-          } catch (e) {
-            errorData = { detail: await logoutResponse.text() };
-          }
-
-          
+          // logout is best-effort
         }
 
         resolve();
       } catch (error) {
-       
         console.warn('Error calling logout API:', error);
         resolve();
       }
@@ -219,35 +234,10 @@ class AugmentAiApi {
         }
 
         const baseUrl = this.getBaseUrl();
-        
-        // First, ensure we have a valid session
-        let sessionData = await this.checkSession();
-        
-        // If not authenticated, try to re-authenticate
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Session expired, re-authenticating for chat history...');
-              await this.authTokenLogin({ token: jwtToken });
-              // Re-check session after authentication
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate:', authError);
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
-        
         const response = await fetch(`${baseUrl}/chat-history`, {
           method: 'POST',
-          credentials: 'include',
           headers: {
-            'Content-Type': 'application/json',
+            ...this.authHeaders({ 'Content-Type': 'application/json' }),
           },
           body: JSON.stringify({
             model: request.model,
@@ -256,74 +246,8 @@ class AugmentAiApi {
           }),
         });
 
-        // If we get a 401, try to re-authenticate once and retry
-        if (response.status === 401) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Got 401 for chat history, re-authenticating and retrying...');
-              await this.authTokenLogin({ token: jwtToken });
-              
-              // Retry the request
-              const retryResponse = await fetch(`${baseUrl}/chat-history`, {
-                method: 'POST',
-                credentials: 'include',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                  model: request.model,
-                  limit: request.limit || 20,
-                  summary: request.summary !== undefined ? request.summary : true,
-                }),
-              });
-              
-              if (!retryResponse.ok) {
-                let errorData;
-                try {
-                  errorData = await retryResponse.json();
-                } catch (e) {
-                  errorData = { detail: await retryResponse.text() };
-                }
-                reject(new Error(errorData.detail || `Failed to fetch chat history (${retryResponse.status})`));
-                return;
-              }
-              
-              const retryData = await retryResponse.json();
-              resolve(retryData);
-              return;
-            } else {
-              let errorData;
-              try {
-                errorData = await response.json();
-              } catch (e) {
-                errorData = { detail: await response.text() };
-              }
-              reject(new Error(errorData.detail || 'Authentication failed. Please log in again.'));
-              return;
-            }
-          } catch (authError) {
-            let errorData;
-            try {
-              errorData = await response.json();
-            } catch (e) {
-              errorData = { detail: await response.text() };
-            }
-            reject(new Error(errorData.detail || (authError instanceof Error ? authError.message : 'Authentication failed')));
-            return;
-          }
-        }
-
         if (!response.ok) {
-          let errorData;
-          try {
-            errorData = await response.json();
-          } catch (e) {
-            errorData = { detail: await response.text() };
-          }
-
-          reject(new Error(errorData.detail || `Failed to fetch chat history (${response.status})`));
+          reject(new Error(await this.parseError(response)));
           return;
         }
 
@@ -345,84 +269,24 @@ class AugmentAiApi {
   private async askAgent(endpoint: string, request: {
     question: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
     isCallfromAugmentAI?: boolean;
   }, signal?: AbortSignal): Promise<Response> {
     const baseUrl = this.getBaseUrl();
-    
-    // First, ensure we have a valid session
-    let sessionData = await this.checkSession();
-    
-    // If not authenticated, try to re-authenticate
-    if (!sessionData.authenticated) {
-      try {
-        const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-        const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
-        
-        if (jwtToken) {
-          console.log('🔄 Session expired, re-authenticating...');
-          await this.authTokenLogin({ token: jwtToken });
-          sessionData = await this.checkSession();
-        } else {
-          throw new Error('No authentication token available');
-        }
-      } catch (authError) {
-        console.error('❌ Failed to re-authenticate:', authError);
-        throw new Error('Authentication failed. Please log in again.');
-      }
-    }
-    
+
     const response = await fetch(`${baseUrl}${endpoint}`, {
       method: 'POST',
-      credentials: 'include',
       headers: {
-        'Content-Type': 'application/json',
+        ...this.authHeaders({ 'Content-Type': 'application/json' }),
       },
       body: JSON.stringify(request),
       signal: signal, // Pass abort signal to cancel the request
     });
 
-    // If we get a 401, try to re-authenticate once and retry
-    if (response.status === 401) {
-      try {
-        const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-        const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
-        
-        if (jwtToken) {
-          console.log('🔄 Got 401, re-authenticating and retrying...');
-          await this.authTokenLogin({ token: jwtToken });
-          
-          const retryResponse = await fetch(`${baseUrl}${endpoint}`, {
-            method: 'POST',
-            credentials: 'include',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(request),
-            signal: signal, // Pass abort signal to retry request as well
-          });
-          
-          if (!retryResponse.ok) {
-            const errorData = await retryResponse.json().catch(() => ({ detail: 'Authentication failed' }));
-            throw new Error(errorData.detail || `API error: ${retryResponse.status}`);
-          }
-          
-          return retryResponse;
-        } else {
-          const errorData = await response.json().catch(() => ({ detail: 'Could not validate credentials' }));
-          throw new Error(errorData.detail || 'Authentication failed. Please log in again.');
-        }
-      } catch (authError) {
-        const errorData = await response.json().catch(() => ({ detail: 'Could not validate credentials' }));
-        throw new Error(errorData.detail || (authError instanceof Error ? authError.message : 'Authentication failed'));
-      }
-    }
-
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ detail: `API error: ${response.status}` }));
-      throw new Error(errorData.detail || `API error: ${response.status}`);
+      throw new Error(await this.parseError(response));
     }
 
     return response;
@@ -435,7 +299,7 @@ class AugmentAiApi {
   async askHub(request: {
     question: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
   }, signal?: AbortSignal): Promise<Response> {
@@ -449,7 +313,7 @@ class AugmentAiApi {
   async askPortfolioCompass(request: {
     question: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     isCallfromAugmentAI?: boolean;
     is_regeneration?: boolean;
@@ -464,7 +328,7 @@ class AugmentAiApi {
   async askResourceIntelligence(request: {
     question: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
     isCallfromAugmentAI?: boolean;
@@ -479,7 +343,7 @@ class AugmentAiApi {
   async askMarketPulse(request: {
     question: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
     isCallfromAugmentAI?: boolean;
@@ -494,7 +358,7 @@ class AugmentAiApi {
   async askMesecCDD(request: {
     question: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
     isCallfromAugmentAI?: boolean;
@@ -509,7 +373,7 @@ class AugmentAiApi {
   async askPerformanceInbox(request: {
     question: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
   }, signal?: AbortSignal): Promise<Response> {
@@ -525,7 +389,7 @@ class AugmentAiApi {
   async queryInsight(request: {
     message: string;
     chat_id?: string;
-    history_context?: any;
+    history_context?: HistoryContextMessage[] | Record<string, unknown> | null;
     is_follow_up?: boolean;
     is_regeneration?: boolean;
     chart_follow_up?: boolean;
@@ -533,80 +397,18 @@ class AugmentAiApi {
     description_enabled?: boolean;
   }, signal?: AbortSignal): Promise<Response> {
     const baseUrl = this.getBaseUrl();
-    
-    // First, ensure we have a valid session
-    let sessionData = await this.checkSession();
-    
-    // If not authenticated, try to re-authenticate
-    if (!sessionData.authenticated) {
-      try {
-        const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-        const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
-        
-        if (jwtToken) {
-          console.log('🔄 Session expired, re-authenticating...');
-          await this.authTokenLogin({ token: jwtToken });
-          // Re-check session after authentication
-          sessionData = await this.checkSession();
-        } else {
-          throw new Error('No authentication token available');
-        }
-      } catch (authError) {
-        console.error('❌ Failed to re-authenticate:', authError);
-        throw new Error('Authentication failed. Please log in again.');
-      }
-    }
-    
+
     const response = await fetch(`${baseUrl}/m2/query`, {
       method: 'POST',
-      credentials: 'include',
       headers: {
-        'Content-Type': 'application/json',
+        ...this.authHeaders({ 'Content-Type': 'application/json' }),
       },
       body: JSON.stringify(request),
       signal: signal, // Pass abort signal to cancel the request
     });
 
-    // If we get a 401, try to re-authenticate once and retry
-    if (response.status === 401) {
-      try {
-        const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
-        const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
-        
-        if (jwtToken) {
-          console.log('🔄 Got 401, re-authenticating and retrying...');
-          await this.authTokenLogin({ token: jwtToken });
-          
-          // Retry the request
-          const retryResponse = await fetch(`${baseUrl}/m2/query`, {
-            method: 'POST',
-            credentials: 'include',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(request),
-            signal: signal, // Pass abort signal to retry as well
-          });
-          
-          if (!retryResponse.ok) {
-            const errorData = await retryResponse.json().catch(() => ({ detail: 'Authentication failed' }));
-            throw new Error(errorData.detail || `Insight API error: ${retryResponse.status}`);
-          }
-          
-          return retryResponse;
-        } else {
-          const errorData = await response.json().catch(() => ({ detail: 'Could not validate credentials' }));
-          throw new Error(errorData.detail || 'Authentication failed. Please log in again.');
-        }
-      } catch (authError) {
-        const errorData = await response.json().catch(() => ({ detail: 'Could not validate credentials' }));
-        throw new Error(errorData.detail || (authError instanceof Error ? authError.message : 'Authentication failed'));
-      }
-    }
-
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ detail: `Insight API error: ${response.status}` }));
-      throw new Error(errorData.detail || `Insight API error: ${response.status}`);
+      throw new Error(await this.parseError(response));
     }
 
     return response;
@@ -621,7 +423,7 @@ class AugmentAiApi {
   async getChatDetails(request: {
     chat_id: string;
     model: string;
-  }): Promise<any> {
+  }): Promise<ChatDetailsResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!request.chat_id || !request.model) {
@@ -634,9 +436,8 @@ class AugmentAiApi {
           `${baseUrl}/chat-details?chat_id=${encodeURIComponent(request.chat_id)}&model=${encodeURIComponent(request.model)}`,
           {
             method: 'GET',
-            credentials: 'include',
             headers: {
-              'Content-Type': 'application/json',
+              ...this.authHeaders({ 'Content-Type': 'application/json' }),
             },
           }
         );
@@ -680,7 +481,7 @@ class AugmentAiApi {
     isPositiveResponse: boolean;
     model: string;
     platform?: number;
-  }): Promise<any> {
+  }): Promise<{ success: boolean; message?: string }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!request.chat_id || !request.model) {
@@ -691,9 +492,8 @@ class AugmentAiApi {
         const baseUrl = this.getBaseUrl();
         const response = await fetch(`${baseUrl}/update-chat-comment`, {
           method: 'POST',
-          credentials: 'include',
           headers: {
-            'Content-Type': 'application/json',
+            ...this.authHeaders({ 'Content-Type': 'application/json' }),
           },
           body: JSON.stringify({
             chat_id: request.chat_id,
@@ -735,7 +535,7 @@ class AugmentAiApi {
     chat_id: string;
     pinned: boolean;
     model: string;
-  }): Promise<any> {
+  }): Promise<{ success: boolean; message?: string }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!request.chat_id || !request.model) {
@@ -746,9 +546,8 @@ class AugmentAiApi {
         const baseUrl = this.getBaseUrl();
         const response = await fetch(`${baseUrl}/pin-chat`, {
           method: 'POST',
-          credentials: 'include',
           headers: {
-            'Content-Type': 'application/json',
+            ...this.authHeaders({ 'Content-Type': 'application/json' }),
           },
           body: JSON.stringify({
             chat_id: request.chat_id,
@@ -787,7 +586,7 @@ class AugmentAiApi {
   async deleteChat(request: {
     chat_id: string;
     model: string;
-  }): Promise<any> {
+  }): Promise<{ success: boolean; message?: string }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!request.chat_id || !request.model) {
@@ -798,9 +597,8 @@ class AugmentAiApi {
         const baseUrl = this.getBaseUrl();
         const response = await fetch(`${baseUrl}/delete-chat`, {
           method: 'DELETE',
-          credentials: 'include',
           headers: {
-            'Content-Type': 'application/json',
+            ...this.authHeaders({ 'Content-Type': 'application/json' }),
           },
           body: JSON.stringify({
             chat_id: request.chat_id,
@@ -835,7 +633,7 @@ class AugmentAiApi {
    * @param {File} file - The image file to upload
    * @returns {Promise<{ results: Array<{ filename: string; report: any }> }>}
    */
-  async uploadSafety(file: File): Promise<{ results: Array<{ filename: string; report: any }> }> {
+  async uploadSafety(file: File): Promise<{ results: SafetyReportResult[] }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!file) {
@@ -844,28 +642,6 @@ class AugmentAiApi {
         }
 
         const baseUrl = this.getBaseUrl();
-        
-        // First, ensure we have a valid session
-        let sessionData = await this.checkSession();
-        
-        // If not authenticated, try to re-authenticate
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Session expired, re-authenticating for safety upload...');
-              await this.authTokenLogin({ token: jwtToken });
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate:', authError);
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
 
         const formData = new FormData();
         formData.append('files', file);
@@ -876,46 +652,11 @@ class AugmentAiApi {
 
         const response = await fetch(`${baseUrl}/upload-safety`, {
           method: 'POST',
-          credentials: 'include',
+          headers: this.authHeaders(),
           body: formData,
         });
 
         console.log('📥 Response status:', response.status, response.statusText);
-
-        if (response.status === 401) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Got 401, re-authenticating and retrying...');
-              await this.authTokenLogin({ token: jwtToken });
-              
-              // Retry the request
-              const retryResponse = await fetch(`${baseUrl}/upload-safety`, {
-                method: 'POST',
-                credentials: 'include',
-                body: formData,
-              });
-              
-              if (!retryResponse.ok) {
-                const errorData = await retryResponse.json().catch(() => ({ error: 'Upload failed' }));
-                reject(new Error(errorData.error || `Failed to upload safety image (${retryResponse.status})`));
-                return;
-              }
-              
-              const retryData = await retryResponse.json();
-              console.log('📥 Retry response:', retryData);
-              resolve(retryData);
-              return;
-            } else {
-              reject(new Error('Authentication failed. Please log in again.'));
-              return;
-            }
-          } catch (authError) {
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
 
         if (!response.ok) {
           let errorData;
@@ -948,100 +689,15 @@ class AugmentAiApi {
     return new Promise(async (resolve, reject) => {
       try {
         const baseUrl = this.getBaseUrl();
-        
-        // First, ensure we have a valid session
-        let sessionData = await this.checkSession();
-        
-        // If not authenticated, try to re-authenticate
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Session expired, re-authenticating for dashboard list...');
-              await this.authTokenLogin({ token: jwtToken });
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate:', authError);
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
-        
         const response = await fetch(`${baseUrl}/m2/list-dashboards`, {
           method: 'GET',
-          credentials: 'include',
           headers: {
-            'Content-Type': 'application/json',
+            ...this.authHeaders({ 'Content-Type': 'application/json' }),
           },
         });
 
-        // If we get a 401, try to re-authenticate once and retry
-        if (response.status === 401) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Got 401 for dashboard list, re-authenticating and retrying...');
-              await this.authTokenLogin({ token: jwtToken });
-              
-              // Retry the request
-              const retryResponse = await fetch(`${baseUrl}/m2/list-dashboards`, {
-                method: 'GET',
-                credentials: 'include',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-              });
-              
-              if (!retryResponse.ok) {
-                let errorData;
-                try {
-                  errorData = await retryResponse.json();
-                } catch (e) {
-                  errorData = { detail: await retryResponse.text() };
-                }
-                reject(new Error(errorData.detail || `Failed to fetch dashboards (${retryResponse.status})`));
-                return;
-              }
-              
-              const retryData = await retryResponse.json();
-              resolve(retryData);
-              return;
-            } else {
-              let errorData;
-              try {
-                errorData = await response.json();
-              } catch (e) {
-                errorData = { detail: await response.text() };
-              }
-              reject(new Error(errorData.detail || 'Authentication failed. Please log in again.'));
-              return;
-            }
-          } catch (authError) {
-            let errorData;
-            try {
-              errorData = await response.json();
-            } catch (e) {
-              errorData = { detail: await response.text() };
-            }
-            reject(new Error(errorData.detail || (authError instanceof Error ? authError.message : 'Authentication failed')));
-            return;
-          }
-        }
-
         if (!response.ok) {
-          let errorData;
-          try {
-            errorData = await response.json();
-          } catch (e) {
-            errorData = { detail: await response.text() };
-          }
-
-          reject(new Error(errorData.detail || `Failed to fetch dashboards (${response.status})`));
+          reject(new Error(await this.parseError(response)));
           return;
         }
 
@@ -1069,100 +725,15 @@ class AugmentAiApi {
         }
 
         const baseUrl = this.getBaseUrl();
-        
-        // First, ensure we have a valid session
-        let sessionData = await this.checkSession();
-        
-        // If not authenticated, try to re-authenticate
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Session expired, re-authenticating for dashboard state...');
-              await this.authTokenLogin({ token: jwtToken });
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate:', authError);
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
-        
         const response = await fetch(`${baseUrl}/m2/dashboard/${dashboard_id}`, {
           method: 'GET',
-          credentials: 'include',
           headers: {
-            'Content-Type': 'application/json',
+            ...this.authHeaders({ 'Content-Type': 'application/json' }),
           },
         });
 
-        // If we get a 401, try to re-authenticate once and retry
-        if (response.status === 401) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Got 401 for dashboard state, re-authenticating and retrying...');
-              await this.authTokenLogin({ token: jwtToken });
-              
-              // Retry the request
-              const retryResponse = await fetch(`${baseUrl}/m2/dashboard/${dashboard_id}`, {
-                method: 'GET',
-                credentials: 'include',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-              });
-              
-              if (!retryResponse.ok) {
-                let errorData;
-                try {
-                  errorData = await retryResponse.json();
-                } catch (e) {
-                  errorData = { detail: await retryResponse.text() };
-                }
-                reject(new Error(errorData.detail || `Failed to fetch dashboard state (${retryResponse.status})`));
-                return;
-              }
-              
-              const retryData = await retryResponse.json();
-              resolve(retryData);
-              return;
-            } else {
-              let errorData;
-              try {
-                errorData = await response.json();
-              } catch (e) {
-                errorData = { detail: await response.text() };
-              }
-              reject(new Error(errorData.detail || 'Authentication failed. Please log in again.'));
-              return;
-            }
-          } catch (authError) {
-            let errorData;
-            try {
-              errorData = await response.json();
-            } catch (e) {
-              errorData = { detail: await response.text() };
-            }
-            reject(new Error(errorData.detail || (authError instanceof Error ? authError.message : 'Authentication failed')));
-            return;
-          }
-        }
-
         if (!response.ok) {
-          let errorData;
-          try {
-            errorData = await response.json();
-          } catch (e) {
-            errorData = { detail: await response.text() };
-          }
-
-          reject(new Error(errorData.detail || `Failed to fetch dashboard state (${response.status})`));
+          reject(new Error(await this.parseError(response)));
           return;
         }
 
@@ -1186,7 +757,7 @@ class AugmentAiApi {
   async applyDashboardFilters(
     dashboard_id: string,
     filter_state: Record<string, string[]>
-  ): Promise<{ success: boolean; visuals_json?: any; updated_at?: string; error?: string }> {
+  ): Promise<{ success: boolean; visuals_json?: DashboardVisuals; updated_at?: string; error?: string }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!dashboard_id) {
@@ -1196,86 +767,26 @@ class AugmentAiApi {
 
         const baseUrl = this.getBaseUrl();
 
-        // First, ensure we have a valid session
-        let sessionData = await this.checkSession();
-
-        // If not authenticated, try to re-authenticate
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-
-            if (jwtToken) {
-              console.log('🔄 Session expired, re-authenticating for apply-dashboard-filters...');
-              await this.authTokenLogin({ token: jwtToken });
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate:', authError);
-            resolve({ success: false, error: 'Authentication failed. Please log in again.' });
-            return;
-          }
-        }
-
         const response = await fetch(`${baseUrl}/m2/apply-dashboard-filters`, {
           method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
+          headers: this.authHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ dashboard_id, filter_state }),
         });
 
-        const data = await response.json().catch(() => ({}));
-
-        // If we get a 401, try to re-authenticate once and retry
-        if (response.status === 401) {
-          try {
-            const jwtToken = this.getJwtToken();
-
-            if (jwtToken) {
-              console.log('🔄 Got 401 for apply-dashboard-filters, re-authenticating and retrying...');
-              await this.authTokenLogin({ token: jwtToken });
-
-              const retryResponse = await fetch(`${baseUrl}/m2/apply-dashboard-filters`, {
-                method: 'POST',
-                credentials: 'include',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ dashboard_id, filter_state }),
-              });
-              const retryData = await retryResponse.json().catch(() => ({}));
-              if (!retryResponse.ok) {
-                resolve({
-                  success: false,
-                  error: (retryData as any).error || (retryData as any).detail || `Failed (${retryResponse.status})`,
-                });
-                return;
-              }
-              resolve({
-                success: true,
-                visuals_json: (retryData as any).visuals_json,
-                updated_at: (retryData as any).updated_at,
-              });
-              return;
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate on 401:', authError);
-          }
-          resolve({ success: false, error: 'Authentication failed. Please log in again.' });
-          return;
-        }
+        const data: ApplyDashboardFiltersApiResponse = await response.json().catch(() => ({}));
 
         if (!response.ok) {
           resolve({
             success: false,
-            error: (data as any).error || (data as any).detail || `Failed (${response.status})`,
+            error: data.error || data.detail || `Failed (${response.status})`,
           });
           return;
         }
 
         resolve({
           success: true,
-          visuals_json: (data as any).visuals_json,
-          updated_at: (data as any).updated_at,
+          visuals_json: data.visuals_json,
+          updated_at: data.updated_at,
         });
       } catch (error) {
         console.error('Error applying dashboard filters:', error);
@@ -1290,7 +801,7 @@ class AugmentAiApi {
    * @param {string} dashboard_id - The dashboard ID
    * @returns {Promise<any>}
    */
-  async getDashboard(dashboard_id: string): Promise<any> {
+  async getDashboard(dashboard_id: string): Promise<DashboardStateResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!dashboard_id) {
@@ -1299,100 +810,15 @@ class AugmentAiApi {
         }
 
         const baseUrl = this.getBaseUrl();
-        
-        // First, ensure we have a valid session
-        let sessionData = await this.checkSession();
-        
-        // If not authenticated, try to re-authenticate
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Session expired, re-authenticating for get dashboard...');
-              await this.authTokenLogin({ token: jwtToken });
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate:', authError);
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
-        
         const response = await fetch(`${baseUrl}/m2/get-dashboard/${encodeURIComponent(dashboard_id)}`, {
           method: 'GET',
-          credentials: 'include',
           headers: {
-            'Content-Type': 'application/json',
+            ...this.authHeaders({ 'Content-Type': 'application/json' }),
           },
         });
 
-        // If we get a 401, try to re-authenticate once and retry
-        if (response.status === 401) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Got 401 for get dashboard, re-authenticating and retrying...');
-              await this.authTokenLogin({ token: jwtToken });
-              
-              // Retry the request
-              const retryResponse = await fetch(`${baseUrl}/m2/get-dashboard/${encodeURIComponent(dashboard_id)}`, {
-                method: 'GET',
-                credentials: 'include',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-              });
-              
-              if (!retryResponse.ok) {
-                let errorData;
-                try {
-                  errorData = await retryResponse.json();
-                } catch (e) {
-                  errorData = { detail: await retryResponse.text() };
-                }
-                reject(new Error(errorData.detail || `Failed to fetch dashboard (${retryResponse.status})`));
-                return;
-              }
-              
-              const retryData = await retryResponse.json();
-              resolve(retryData);
-              return;
-            } else {
-              let errorData;
-              try {
-                errorData = await response.json();
-              } catch (e) {
-                errorData = { detail: await response.text() };
-              }
-              reject(new Error(errorData.detail || 'Authentication failed. Please log in again.'));
-              return;
-            }
-          } catch (authError) {
-            let errorData;
-            try {
-              errorData = await response.json();
-            } catch (e) {
-              errorData = { detail: await response.text() };
-            }
-            reject(new Error(errorData.detail || (authError instanceof Error ? authError.message : 'Authentication failed')));
-            return;
-          }
-        }
-
         if (!response.ok) {
-          let errorData;
-          try {
-            errorData = await response.json();
-          } catch (e) {
-            errorData = { detail: await response.text() };
-          }
-
-          reject(new Error(errorData.detail || `Failed to fetch dashboard (${response.status})`));
+          reject(new Error(await this.parseError(response)));
           return;
         }
 
@@ -1414,7 +840,7 @@ class AugmentAiApi {
   async updateDashboardQueries(request: {
     dashboard_id: string;
     queries: string[];
-  }): Promise<any> {
+  }): Promise<{ success: boolean; message?: string }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!request.dashboard_id || !request.queries) {
@@ -1423,34 +849,10 @@ class AugmentAiApi {
         }
 
         const baseUrl = this.getBaseUrl();
-        
-        // First, ensure we have a valid session
-        let sessionData = await this.checkSession();
-        
-        // If not authenticated, try to re-authenticate
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Session expired, re-authenticating for update dashboard queries...');
-              await this.authTokenLogin({ token: jwtToken });
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate:', authError);
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
-        
         const response = await fetch(`${baseUrl}/m2/update-dashboard-queries`, {
           method: 'POST',
-          credentials: 'include',
           headers: {
-            'Content-Type': 'application/json',
+            ...this.authHeaders({ 'Content-Type': 'application/json' }),
           },
           body: JSON.stringify({
             dashboard_id: request.dashboard_id,
@@ -1458,73 +860,8 @@ class AugmentAiApi {
           }),
         });
 
-        // If we get a 401, try to re-authenticate once and retry
-        if (response.status === 401) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Got 401 for update dashboard queries, re-authenticating and retrying...');
-              await this.authTokenLogin({ token: jwtToken });
-              
-              // Retry the request
-              const retryResponse = await fetch(`${baseUrl}/m2/update-dashboard-queries`, {
-                method: 'POST',
-                credentials: 'include',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                  dashboard_id: request.dashboard_id,
-                  queries: request.queries,
-                }),
-              });
-              
-              if (!retryResponse.ok) {
-                let errorData;
-                try {
-                  errorData = await retryResponse.json();
-                } catch (e) {
-                  errorData = { detail: await retryResponse.text() };
-                }
-                reject(new Error(errorData.detail || errorData.error || `Failed to update dashboard queries (${retryResponse.status})`));
-                return;
-              }
-              
-              const retryData = await retryResponse.json();
-              resolve(retryData);
-              return;
-            } else {
-              let errorData;
-              try {
-                errorData = await response.json();
-              } catch (e) {
-                errorData = { detail: await response.text() };
-              }
-              reject(new Error(errorData.detail || errorData.error || 'Authentication failed. Please log in again.'));
-              return;
-            }
-          } catch (authError) {
-            let errorData;
-            try {
-              errorData = await response.json();
-            } catch (e) {
-              errorData = { detail: await response.text() };
-            }
-            reject(new Error(errorData.detail || errorData.error || (authError instanceof Error ? authError.message : 'Authentication failed')));
-            return;
-          }
-        }
-
         if (!response.ok) {
-          let errorData;
-          try {
-            errorData = await response.json();
-          } catch (e) {
-            errorData = { detail: await response.text() };
-          }
-
-          reject(new Error(errorData.detail || errorData.error || `Failed to update dashboard queries (${response.status})`));
+          reject(new Error(await this.parseError(response)));
           return;
         }
 
@@ -1545,11 +882,8 @@ class AugmentAiApi {
    */
   async updateDashboardMappings(request: {
     dashboard_id: string;
-    structure: {
-      kpis: any[];
-      charts: any[];
-    };
-  }): Promise<any> {
+    structure: DashboardVisuals;
+  }): Promise<DashboardExecuteResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!request.dashboard_id || !request.structure) {
@@ -1558,34 +892,10 @@ class AugmentAiApi {
         }
 
         const baseUrl = this.getBaseUrl();
-        
-        // First, ensure we have a valid session
-        let sessionData = await this.checkSession();
-        
-        // If not authenticated, try to re-authenticate
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Session expired, re-authenticating for update dashboard mappings...');
-              await this.authTokenLogin({ token: jwtToken });
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate:', authError);
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
-        
         const response = await fetch(`${baseUrl}/m2/update-dashboard-mappings`, {
           method: 'POST',
-          credentials: 'include',
           headers: {
-            'Content-Type': 'application/json',
+            ...this.authHeaders({ 'Content-Type': 'application/json' }),
           },
           body: JSON.stringify({
             dashboard_id: request.dashboard_id,
@@ -1593,73 +903,8 @@ class AugmentAiApi {
           }),
         });
 
-        // If we get a 401, try to re-authenticate once and retry
-        if (response.status === 401) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Got 401 for update dashboard mappings, re-authenticating and retrying...');
-              await this.authTokenLogin({ token: jwtToken });
-              
-              // Retry the request
-              const retryResponse = await fetch(`${baseUrl}/m2/update-dashboard-mappings`, {
-                method: 'POST',
-                credentials: 'include',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                  dashboard_id: request.dashboard_id,
-                  structure: request.structure,
-                }),
-              });
-              
-              if (!retryResponse.ok) {
-                let errorData;
-                try {
-                  errorData = await retryResponse.json();
-                } catch (e) {
-                  errorData = { detail: await retryResponse.text() };
-                }
-                reject(new Error(errorData.detail || errorData.error || `Failed to update dashboard mappings (${retryResponse.status})`));
-                return;
-              }
-              
-              const retryData = await retryResponse.json();
-              resolve(retryData);
-              return;
-            } else {
-              let errorData;
-              try {
-                errorData = await response.json();
-              } catch (e) {
-                errorData = { detail: await response.text() };
-              }
-              reject(new Error(errorData.detail || errorData.error || 'Authentication failed. Please log in again.'));
-              return;
-            }
-          } catch (authError) {
-            let errorData;
-            try {
-              errorData = await response.json();
-            } catch (e) {
-              errorData = { detail: await response.text() };
-            }
-            reject(new Error(errorData.detail || errorData.error || (authError instanceof Error ? authError.message : 'Authentication failed')));
-            return;
-          }
-        }
-
         if (!response.ok) {
-          let errorData;
-          try {
-            errorData = await response.json();
-          } catch (e) {
-            errorData = { detail: await response.text() };
-          }
-
-          reject(new Error(errorData.detail || errorData.error || `Failed to update dashboard mappings (${response.status})`));
+          reject(new Error(await this.parseError(response)));
           return;
         }
 
@@ -1678,7 +923,7 @@ class AugmentAiApi {
    * @param {string} dashboard_id - The dashboard ID to execute
    * @returns {Promise<any>}
    */
-  async executeDashboard(dashboard_id: string): Promise<any> {
+  async executeDashboard(dashboard_id: string): Promise<DashboardExecuteResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!dashboard_id) {
@@ -1687,106 +932,18 @@ class AugmentAiApi {
         }
 
         const baseUrl = this.getBaseUrl();
-        
-        // First, ensure we have a valid session
-        let sessionData = await this.checkSession();
-        
-        // If not authenticated, try to re-authenticate
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Session expired, re-authenticating for execute dashboard...');
-              await this.authTokenLogin({ token: jwtToken });
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate:', authError);
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
-        
         const response = await fetch(`${baseUrl}/m2/execute-dashboard`, {
           method: 'POST',
-          credentials: 'include',
           headers: {
-            'Content-Type': 'application/json',
+            ...this.authHeaders({ 'Content-Type': 'application/json' }),
           },
           body: JSON.stringify({
             dashboard_id: dashboard_id,
           }),
         });
 
-        // If we get a 401, try to re-authenticate once and retry
-        if (response.status === 401) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Got 401 for execute dashboard, re-authenticating and retrying...');
-              await this.authTokenLogin({ token: jwtToken });
-              
-              // Retry the request
-              const retryResponse = await fetch(`${baseUrl}/m2/execute-dashboard`, {
-                method: 'POST',
-                credentials: 'include',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                  dashboard_id: dashboard_id,
-                }),
-              });
-              
-              if (!retryResponse.ok) {
-                let errorData;
-                try {
-                  errorData = await retryResponse.json();
-                } catch (e) {
-                  errorData = { detail: await retryResponse.text() };
-                }
-                reject(new Error(errorData.detail || errorData.error || `Failed to execute dashboard (${retryResponse.status})`));
-                return;
-              }
-              
-              const retryData = await retryResponse.json();
-              resolve(retryData);
-              return;
-            } else {
-              let errorData;
-              try {
-                errorData = await response.json();
-              } catch (e) {
-                errorData = { detail: await response.text() };
-              }
-              reject(new Error(errorData.detail || errorData.error || 'Authentication failed. Please log in again.'));
-              return;
-            }
-          } catch (authError) {
-            let errorData;
-            try {
-              errorData = await response.json();
-            } catch (e) {
-              errorData = { detail: await response.text() };
-            }
-            reject(new Error(errorData.detail || errorData.error || (authError instanceof Error ? authError.message : 'Authentication failed')));
-            return;
-          }
-        }
-
         if (!response.ok) {
-          let errorData;
-          try {
-            errorData = await response.json();
-          } catch (e) {
-            errorData = { detail: await response.text() };
-          }
-
-          reject(new Error(errorData.detail || errorData.error || `Failed to execute dashboard (${response.status})`));
+          reject(new Error(await this.parseError(response)));
           return;
         }
 
@@ -1809,12 +966,12 @@ class AugmentAiApi {
     dashboard_id: string;
     element_type: string;
     element_index: number;
-    clicked_value?: any;
-    clicked_data?: any;
+    clicked_value?: string | number | null;
+    clicked_data?: Record<string, unknown>;
     query_index?: number | null;
     page?: number;
     page_size?: number;
-  }): Promise<{ success: boolean; dataframes: any[]; error?: string }> {
+  }): Promise<{ success: boolean; dataframes: DrilldownDataFrame[]; error?: string }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!request.dashboard_id || request.element_type === undefined || request.element_index === undefined) {
@@ -1823,34 +980,10 @@ class AugmentAiApi {
         }
 
         const baseUrl = this.getBaseUrl();
-        
-        // First, ensure we have a valid session
-        let sessionData = await this.checkSession();
-        
-        // If not authenticated, try to re-authenticate
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Session expired, re-authenticating for dashboard drilldown...');
-              await this.authTokenLogin({ token: jwtToken });
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate:', authError);
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
-
         const response = await fetch(`${baseUrl}/m2/dashboard-drilldown`, {
           method: 'POST',
-          credentials: 'include',
           headers: {
-            'Content-Type': 'application/json',
+            ...this.authHeaders({ 'Content-Type': 'application/json' }),
           },
           body: JSON.stringify({
             dashboard_id: request.dashboard_id,
@@ -1900,100 +1033,15 @@ class AugmentAiApi {
         }
 
         const baseUrl = this.getBaseUrl();
-        
-        // First, ensure we have a valid session
-        let sessionData = await this.checkSession();
-        
-        // If not authenticated, try to re-authenticate
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Session expired, re-authenticating for restore dashboard...');
-              await this.authTokenLogin({ token: jwtToken });
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate:', authError);
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
-        
         const response = await fetch(`${baseUrl}/m2/restore-dashboard-state/${dashboard_id}`, {
           method: 'POST',
-          credentials: 'include',
           headers: {
-            'Content-Type': 'application/json',
+            ...this.authHeaders({ 'Content-Type': 'application/json' }),
           },
         });
 
-        // If we get a 401, try to re-authenticate once and retry
-        if (response.status === 401) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Got 401 for restore dashboard, re-authenticating and retrying...');
-              await this.authTokenLogin({ token: jwtToken });
-              
-              // Retry the request
-              const retryResponse = await fetch(`${baseUrl}/m2/restore-dashboard-state/${dashboard_id}`, {
-                method: 'POST',
-                credentials: 'include',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-              });
-              
-              if (!retryResponse.ok) {
-                let errorData;
-                try {
-                  errorData = await retryResponse.json();
-                } catch (e) {
-                  errorData = { detail: await retryResponse.text() };
-                }
-                reject(new Error(errorData.detail || errorData.error || `Failed to restore dashboard (${retryResponse.status})`));
-                return;
-              }
-              
-              const retryData = await retryResponse.json();
-              resolve(retryData);
-              return;
-            } else {
-              let errorData;
-              try {
-                errorData = await response.json();
-              } catch (e) {
-                errorData = { detail: await response.text() };
-              }
-              reject(new Error(errorData.detail || errorData.error || 'Authentication failed. Please log in again.'));
-              return;
-            }
-          } catch (authError) {
-            let errorData;
-            try {
-              errorData = await response.json();
-            } catch (e) {
-              errorData = { detail: await response.text() };
-            }
-            reject(new Error(errorData.detail || errorData.error || (authError instanceof Error ? authError.message : 'Authentication failed')));
-            return;
-          }
-        }
-
         if (!response.ok) {
-          let errorData;
-          try {
-            errorData = await response.json();
-          } catch (e) {
-            errorData = { detail: await response.text() };
-          }
-
-          reject(new Error(errorData.detail || errorData.error || `Failed to restore dashboard (${response.status})`));
+          reject(new Error(await this.parseError(response)));
           return;
         }
 
@@ -2021,100 +1069,15 @@ class AugmentAiApi {
         }
 
         const baseUrl = this.getBaseUrl();
-        
-        // First, ensure we have a valid session
-        let sessionData = await this.checkSession();
-        
-        // If not authenticated, try to re-authenticate
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Session expired, re-authenticating for delete dashboard...');
-              await this.authTokenLogin({ token: jwtToken });
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate:', authError);
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
-        
         const response = await fetch(`${baseUrl}/m2/delete-dashboard/${encodeURIComponent(dashboard_id)}`, {
           method: 'DELETE',
-          credentials: 'include',
           headers: {
-            'Content-Type': 'application/json',
+            ...this.authHeaders({ 'Content-Type': 'application/json' }),
           },
         });
 
-        // If we get a 401, try to re-authenticate once and retry
-        if (response.status === 401) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Got 401 for delete dashboard, re-authenticating and retrying...');
-              await this.authTokenLogin({ token: jwtToken });
-              
-              // Retry the request
-              const retryResponse = await fetch(`${baseUrl}/m2/delete-dashboard/${encodeURIComponent(dashboard_id)}`, {
-                method: 'DELETE',
-                credentials: 'include',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-              });
-              
-              if (!retryResponse.ok) {
-                let errorData;
-                try {
-                  errorData = await retryResponse.json();
-                } catch (e) {
-                  errorData = { detail: await retryResponse.text() };
-                }
-                reject(new Error(errorData.detail || errorData.error || `Failed to delete dashboard (${retryResponse.status})`));
-                return;
-              }
-              
-              const retryData = await retryResponse.json();
-              resolve(retryData);
-              return;
-            } else {
-              let errorData;
-              try {
-                errorData = await response.json();
-              } catch (e) {
-                errorData = { detail: await response.text() };
-              }
-              reject(new Error(errorData.detail || errorData.error || 'Authentication failed. Please log in again.'));
-              return;
-            }
-          } catch (authError) {
-            let errorData;
-            try {
-              errorData = await response.json();
-            } catch (e) {
-              errorData = { detail: await response.text() };
-            }
-            reject(new Error(errorData.detail || errorData.error || (authError instanceof Error ? authError.message : 'Authentication failed')));
-            return;
-          }
-        }
-
         if (!response.ok) {
-          let errorData;
-          try {
-            errorData = await response.json();
-          } catch (e) {
-            errorData = { detail: await response.text() };
-          }
-
-          reject(new Error(errorData.detail || errorData.error || `Failed to delete dashboard (${response.status})`));
+          reject(new Error(await this.parseError(response)));
           return;
         }
 
@@ -2140,14 +1103,8 @@ class AugmentAiApi {
     selected_icon?: string | null;
     chat_id: string;
     original_question: string;
-    structure: {
-      kpis: any[];
-      charts: any[];
-    };
-    visuals_json: {
-      kpis: any[];
-      charts: any[];
-    };
+    structure: DashboardVisuals;
+    visuals_json: DashboardVisuals;
     queries: string[] | null;
   }): Promise<{ success: boolean; dashboard_id: string; message: string }> {
     return new Promise(async (resolve, reject) => {
@@ -2158,34 +1115,10 @@ class AugmentAiApi {
         }
 
         const baseUrl = this.getBaseUrl();
-        
-        // First, ensure we have a valid session
-        let sessionData = await this.checkSession();
-        
-        // If not authenticated, try to re-authenticate
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Session expired, re-authenticating for save dashboard...');
-              await this.authTokenLogin({ token: jwtToken });
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate:', authError);
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
-        
         const response = await fetch(`${baseUrl}/m2/save-dashboard`, {
           method: 'POST',
-          credentials: 'include',
           headers: {
-            'Content-Type': 'application/json',
+            ...this.authHeaders({ 'Content-Type': 'application/json' }),
           },
           body: JSON.stringify({
             dashboard_name: request.dashboard_name,
@@ -2200,80 +1133,8 @@ class AugmentAiApi {
           }),
         });
 
-        // If we get a 401, try to re-authenticate once and retry
-        if (response.status === 401) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Got 401 for save dashboard, re-authenticating and retrying...');
-              await this.authTokenLogin({ token: jwtToken });
-              
-              // Retry the request
-              const retryResponse = await fetch(`${baseUrl}/m2/save-dashboard`, {
-                method: 'POST',
-                credentials: 'include',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                  dashboard_name: request.dashboard_name,
-                  category: request.category || null,
-                  category_description: request.category_description || null,
-                  selected_icon: request.selected_icon || null,
-                  chat_id: request.chat_id,
-                  original_question: request.original_question,
-                  structure: request.structure,
-                  visuals_json: request.visuals_json,
-                  queries: request.queries,
-                }),
-              });
-              
-              if (!retryResponse.ok) {
-                let errorData;
-                try {
-                  errorData = await retryResponse.json();
-                } catch (e) {
-                  errorData = { detail: await retryResponse.text() };
-                }
-                reject(new Error(errorData.detail || errorData.error || `Failed to save dashboard (${retryResponse.status})`));
-                return;
-              }
-              
-              const retryData = await retryResponse.json();
-              resolve(retryData);
-              return;
-            } else {
-              let errorData;
-              try {
-                errorData = await response.json();
-              } catch (e) {
-                errorData = { detail: await response.text() };
-              }
-              reject(new Error(errorData.detail || errorData.error || 'Authentication failed. Please log in again.'));
-              return;
-            }
-          } catch (authError) {
-            let errorData;
-            try {
-              errorData = await response.json();
-            } catch (e) {
-              errorData = { detail: await response.text() };
-            }
-            reject(new Error(errorData.detail || errorData.error || (authError instanceof Error ? authError.message : 'Authentication failed')));
-            return;
-          }
-        }
-
         if (!response.ok) {
-          let errorData;
-          try {
-            errorData = await response.json();
-          } catch (e) {
-            errorData = { detail: await response.text() };
-          }
-
-          reject(new Error(errorData.detail || errorData.error || `Failed to save dashboard (${response.status})`));
+          reject(new Error(await this.parseError(response)));
           return;
         }
 
@@ -2292,7 +1153,7 @@ class AugmentAiApi {
    * @param {File} file - The image file to upload
    * @returns {Promise<{ results: Array<{ filename: string; extracted_data: any; result_image_path: string }> }>}
    */
-  async uploadLease(file: File): Promise<{ results: Array<{ filename: string; extracted_data: any; result_image_path: string }> }> {
+  async uploadLease(file: File): Promise<{ results: ExtractionResult[] }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!file) {
@@ -2301,28 +1162,6 @@ class AugmentAiApi {
         }
 
         const baseUrl = this.getBaseUrl();
-        
-        // First, ensure we have a valid session
-        let sessionData = await this.checkSession();
-        
-        // If not authenticated, try to re-authenticate
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Session expired, re-authenticating for lease upload...');
-              await this.authTokenLogin({ token: jwtToken });
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate:', authError);
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
 
         const formData = new FormData();
         formData.append('files', file);
@@ -2333,46 +1172,11 @@ class AugmentAiApi {
 
         const response = await fetch(`${baseUrl}/upload-lease`, {
           method: 'POST',
-          credentials: 'include',
+          headers: this.authHeaders(),
           body: formData,
         });
 
         console.log('📥 Response status:', response.status, response.statusText);
-
-        if (response.status === 401) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Got 401, re-authenticating and retrying...');
-              await this.authTokenLogin({ token: jwtToken });
-              
-              // Retry the request
-              const retryResponse = await fetch(`${baseUrl}/upload-lease`, {
-                method: 'POST',
-                credentials: 'include',
-                body: formData,
-              });
-              
-              if (!retryResponse.ok) {
-                const errorData = await retryResponse.json().catch(() => ({ error: 'Upload failed' }));
-                reject(new Error(errorData.error || `Failed to upload lease image (${retryResponse.status})`));
-                return;
-              }
-              
-              const retryData = await retryResponse.json();
-              console.log('📥 Retry response:', retryData);
-              resolve(retryData);
-              return;
-            } else {
-              reject(new Error('Authentication failed. Please log in again.'));
-              return;
-            }
-          } catch (authError) {
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
 
         if (!response.ok) {
           let errorData;
@@ -2402,7 +1206,7 @@ class AugmentAiApi {
    * @param {File} file - The image file to upload
    * @returns {Promise<{ results: Array<{ filename: string; extracted_data: any; result_image_path: string }> }>}
    */
-  async uploadAssets(file: File): Promise<{ results: Array<{ filename: string; extracted_data: any; result_image_path: string }> }> {
+  async uploadAssets(file: File): Promise<{ results: ExtractionResult[] }> {
     return new Promise(async (resolve, reject) => {
       try {
         if (!file) {
@@ -2411,28 +1215,6 @@ class AugmentAiApi {
         }
 
         const baseUrl = this.getBaseUrl();
-        
-        // First, ensure we have a valid session
-        let sessionData = await this.checkSession();
-        
-        // If not authenticated, try to re-authenticate
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Session expired, re-authenticating for asset upload...');
-              await this.authTokenLogin({ token: jwtToken });
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            console.error('❌ Failed to re-authenticate:', authError);
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
 
         const formData = new FormData();
         formData.append('files', file);
@@ -2443,46 +1225,11 @@ class AugmentAiApi {
 
         const response = await fetch(`${baseUrl}/upload-assets`, {
           method: 'POST',
-          credentials: 'include',
+          headers: this.authHeaders(),
           body: formData,
         });
 
         console.log('📥 Response status:', response.status, response.statusText);
-
-        if (response.status === 401) {
-          try {
-            const jwtToken = this.getJwtToken();
-            
-            if (jwtToken) {
-              console.log('🔄 Got 401, re-authenticating and retrying...');
-              await this.authTokenLogin({ token: jwtToken });
-              
-              // Retry the request
-              const retryResponse = await fetch(`${baseUrl}/upload-assets`, {
-                method: 'POST',
-                credentials: 'include',
-                body: formData,
-              });
-              
-              if (!retryResponse.ok) {
-                const errorData = await retryResponse.json().catch(() => ({ error: 'Upload failed' }));
-                reject(new Error(errorData.error || `Failed to upload asset image (${retryResponse.status})`));
-                return;
-              }
-              
-              const retryData = await retryResponse.json();
-              console.log('📥 Retry response:', retryData);
-              resolve(retryData);
-              return;
-            } else {
-              reject(new Error('Authentication failed. Please log in again.'));
-              return;
-            }
-          } catch (authError) {
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
 
         if (!response.ok) {
           let errorData;
@@ -2516,8 +1263,7 @@ class AugmentAiApi {
       const baseUrl = this.getBaseUrl();
       const response = await fetch(`${baseUrl}/m2/GetAnalyzer`, {
         method: 'GET',
-        credentials: 'include',
-        headers: { Accept: 'application/json' },
+        headers: this.authHeaders({ Accept: 'application/json' }),
       });
       if (!response.ok) {
         return { isAnalyzer: false, hasExecutiveAccess: false };
@@ -2551,58 +1297,18 @@ class AugmentAiApi {
         }
 
         const baseUrl = this.getBaseUrl();
-        let sessionData = await this.checkSession();
-
-        if (!sessionData.authenticated) {
-          try {
-            const jwtToken = this.getJwtToken();
-            if (jwtToken) {
-              await this.authTokenLogin({ token: jwtToken });
-              sessionData = await this.checkSession();
-            } else {
-              throw new Error('No authentication token available');
-            }
-          } catch (authError) {
-            reject(new Error('Authentication failed. Please log in again.'));
-            return;
-          }
-        }
 
         const formData = new FormData();
         files.forEach((file) => formData.append('files', file));
 
         const response = await fetch(`${baseUrl}/m2/upload-csv-analyzer`, {
           method: 'POST',
-          credentials: 'include',
+          headers: this.authHeaders(),
           body: formData,
         });
 
-        if (response.status === 401) {
-          try {
-            const jwtToken = this.getJwtToken();
-            if (jwtToken) {
-              await this.authTokenLogin({ token: jwtToken });
-              const retryResponse = await fetch(`${baseUrl}/m2/upload-csv-analyzer`, {
-                method: 'POST',
-                credentials: 'include',
-                body: formData,
-              });
-              if (!retryResponse.ok) {
-                const errorData = await retryResponse.json().catch(() => ({ detail: 'Upload failed' }));
-                reject(new Error(errorData.detail || errorData.error || `Upload failed (${retryResponse.status})`));
-                return;
-              }
-              const retryData = await retryResponse.json();
-              resolve(retryData);
-              return;
-            }
-          } catch (_) {}
-          reject(new Error('Authentication failed. Please log in again.'));
-          return;
-        }
-
         if (!response.ok) {
-          let errorData: any;
+          let errorData: ApiErrorResponse;
           try {
             errorData = await response.json();
           } catch {
@@ -2632,8 +1338,7 @@ class AugmentAiApi {
         const baseUrl = this.getBaseUrl();
         const response = await fetch(`${baseUrl}/m2/clear-csv-analyzer`, {
           method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
+          headers: this.authHeaders({ 'Content-Type': 'application/json' }),
         });
         if (!response.ok && response.status !== 403 && response.status !== 401) {
           try {

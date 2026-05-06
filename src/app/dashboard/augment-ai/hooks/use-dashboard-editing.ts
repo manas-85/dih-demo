@@ -672,8 +672,8 @@ export function useDashboardEditing({
         selected_icon: selectedIcon || null,
         chat_id: currentChatId,
         original_question: submittedQuery || 'Dashboard',
-        structure: structure,
-        visuals_json: hubInsightVisualData as { kpis: KpiItem[]; charts: ChartItem[] },
+        structure: structure as unknown as Parameters<typeof augmentAiApi.saveDashboard>[0]['structure'],
+        visuals_json: hubInsightVisualData as unknown as Parameters<typeof augmentAiApi.saveDashboard>[0]['visuals_json'],
         queries: null,
       });
 

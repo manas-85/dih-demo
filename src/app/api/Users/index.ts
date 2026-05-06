@@ -3,6 +3,18 @@ import { apiClient } from '@/lib/api/client';
 import { FilterResponseDTO } from '@/types/fiter-shared';
 import { CreateUsersQueueRequest, UserGridResponseDTO, UserStatsWidgetDTO, UserAccessResponse } from '@/types/user';
 import { CreateUserRequest, CreateUserResponse, GetUserDetailsResponse, UpdateUserRequest, UpdateUserResponse } from '@/types/user';
+import type { SearchQuerySkeleton } from '@/types/mui-grid-types';
+
+interface UserGridParams extends Partial<SearchQuerySkeleton> {
+  filterQuery?: Record<string, unknown>;
+  searchQuery?: string;
+}
+
+interface CreateUsersQueueResponse {
+  id?: string;
+  message?: string;
+  success?: boolean;
+}
 
 const BASE = '/api/v1/users';
 
@@ -21,9 +33,9 @@ class UserApi {
     );
   }
 
-  async GetUserGridData(incomingParams?: any): Promise<UserGridResponseDTO> {
+  async GetUserGridData(incomingParams?: UserGridParams): Promise<UserGridResponseDTO> {
     const searchParams = {
-      page: incomingParams?.page + 1 || 1,
+      page: (incomingParams?.page ?? 0) + 1,
       pageSize: incomingParams?.pageSize || 100,
       sortModel: incomingParams?.sortModel || [
         {
@@ -40,8 +52,8 @@ class UserApi {
     );
   }
 
-  async CreateUsersQueue(userData: CreateUsersQueueRequest): Promise<{ data: any; status: number }> {
-    const data = await handleApiCall<any>(() =>
+  async CreateUsersQueue(userData: CreateUsersQueueRequest): Promise<{ data: CreateUsersQueueResponse; status: number }> {
+    const data = await handleApiCall<CreateUsersQueueResponse>(() =>
       apiClient.post(BASE, userData)
     );
 

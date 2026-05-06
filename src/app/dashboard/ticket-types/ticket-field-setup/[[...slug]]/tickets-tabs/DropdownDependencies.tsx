@@ -69,7 +69,7 @@ const textFieldLabelSx = {
 
 const rowCardContentSx = { py: 1.5, px: 2, '&:last-child': { pb: 1.5 } } as const;
 const arrowBoxSx = { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'text.secondary' } as const;
-const columnHeaderSx = { px: 2, py: 1.25, borderBottom: 1, borderColor: 'divider', bgcolor: 'grey.100' } as const;
+const columnHeaderSx = { px: 2, py: 1.25, borderBottom: 1, borderColor: 'divider', bgcolor: 'action.hover' } as const;
 const listItemBorderSx = { borderBottom: 1, borderColor: 'divider', '&.Mui-selected': { bgcolor: 'action.selected' } } as const;
 
 const dependencyHelpContent = (
@@ -93,8 +93,8 @@ export const DropdownDependencies = ({ ticketTypeId, selectedFormId }: DropdownD
   // ─────────────────────────────────────────────────────────────
   // API Hooks
   // ─────────────────────────────────────────────────────────────
-  const { data: dependenciesData, isLoading: isLoadingDependencies, error: dependenciesError } = useFieldDependencies(ticketTypeId, selectedFormId);
-  const { data: dropdownFields, isLoading: isLoadingFields } = useDropdownFields(ticketTypeId, selectedFormId);
+  const { data: dependenciesData, isLoading: isLoadingDependencies, isFetching: isFetchingDependencies, error: dependenciesError } = useFieldDependencies(ticketTypeId, selectedFormId);
+  const { data: dropdownFields, isLoading: isLoadingFields, isFetching: isFetchingFields } = useDropdownFields(ticketTypeId, selectedFormId);
   const createMutation = useCreateFieldDependency();
   const updateMutation = useUpdateFieldDependency();
   const deleteMutation = useDeleteFieldDependency();
@@ -134,6 +134,7 @@ export const DropdownDependencies = ({ ticketTypeId, selectedFormId }: DropdownD
   // Computed Values
   // ─────────────────────────────────────────────────────────────
   const isLoading = isLoadingDependencies || isLoadingFields;
+  const isFetching = isFetchingDependencies || isFetchingFields;
   const hasDependencies = localDependencies.length > 0;
 
   // [M1] Build O(1) lookup maps instead of repeated .find() calls
@@ -438,7 +439,23 @@ export const DropdownDependencies = ({ ticketTypeId, selectedFormId }: DropdownD
   // ─────────────────────────────────────────────────────────────
   return (
     <>
-      <Card sx={fullHeightCardSx}>
+      <Card sx={{ ...fullHeightCardSx, position: 'relative' }}>
+        {isFetching && !isLoading && (
+          <Box
+            sx={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              bgcolor: 'rgba(255, 255, 255, 0.7)',
+              zIndex: 10,
+              borderRadius: 'inherit',
+            }}
+          >
+            <CircularProgress size={32} />
+          </Box>
+        )}
         <CardContent sx={fullHeightCardContentSx}>
           <Stack spacing={2} sx={{ height: '100%' }}>
             {!hasDependencies ? (

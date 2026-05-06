@@ -8,7 +8,6 @@ import type { OrchestratorSSEEvent } from '@/app/api/orchestrator';
 import type {
   ChatBlock,
   ChatMessage,
-  ChatMode,
   ComponentEventData,
   ConfirmationEventData,
   DisambiguationEventData,
@@ -29,6 +28,8 @@ import type {
   ToolResultEventData,
   TokenRefreshEventData,
 } from '../types/orchestrator';
+
+/** Module: useOrchestratorChat — manages SSE streaming, message state, confirmation flow, disambiguation, rate limiting, and plan actions for the orchestrator chat. */
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -56,6 +57,8 @@ function toSSEEvent(raw: OrchestratorSSEEvent): SSEEvent | null {
     'metadata', 'todo_update', 'done',
   ];
   if (!knownEvents.includes(raw.event)) return null;
+  // The backend contract guarantees the shape matches our SSEEvent union, but
+  // TypeScript cannot verify SSE payloads at compile time — hence the double cast.
   return raw as unknown as SSEEvent;
 }
 
@@ -90,7 +93,6 @@ function appendComponentToBlocks(
 // ---------------------------------------------------------------------------
 
 export interface UseOrchestratorChatOptions {
-  initialMode?: ChatMode;
   /** Initial execution mode — defaults to 'copilot'. */
   initialExecutionMode?: ExecutionMode;
   /** Seed an assistant greeting that appears immediately on mount. */
@@ -99,6 +101,7 @@ export interface UseOrchestratorChatOptions {
   onToolResult?: (toolName: string, content: string) => void;
 }
 
+/** Core chat hook — connects to the orchestrator SSE endpoint, manages message lifecycle (streaming tokens, confirmations, disambiguation, plan actions), and exposes state + callbacks for the chat UI. */
 export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     if (options?.initialAssistantMessage) {
@@ -116,9 +119,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const [requiresConfirmation, setRequiresConfirmation] = useState(false);
   const [hasDisambiguation, setHasDisambiguation] = useState(false);
   const [messagesRemaining, setMessagesRemaining] = useState<number | null>(null);
-
-  /** Chat mode — "chat" (default) or "wizard". */
-  const [mode, setMode] = useState<ChatMode>(options?.initialMode ?? 'chat');
 
   /** Execution mode — "copilot" (default) or "orchestrate". */
   const [executionMode, setExecutionMode] = useState<ExecutionMode>(
@@ -154,6 +154,10 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const startRateLimitCountdown = useCallback((seconds: number) => {
     setRateLimitRetryAfter(seconds);
     let remaining = seconds;
+    // Counts down seconds until the rate-limit retry window expires.
+    // NOTE: this interval is NOT cleaned up on unmount — if the component
+    // unmounts mid-countdown the timer will fire harmlessly into stale state,
+    // but a proper cleanup via useEffect would be more defensive.
     const timer = setInterval(() => {
       remaining -= 1;
       setRateLimitRetryAfter(remaining);
@@ -174,6 +178,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       if (evt.event === 'token') {
         console.debug('[SSE] token chunk:', evt.data.content);
       } else {
+        // Logs all non-token SSE events for debugging (tokens are too noisy).
+        // TODO: gate behind process.env.NODE_ENV === 'development' in production.
         console.log(`[SSE] ${evt.event}`, evt.data);
       }
 
@@ -334,14 +340,12 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     mutationFn: async ({
       message,
       conversationId: convId,
-      chatMode,
       execMode,
       signal,
       onEvent,
     }: {
       message: string;
       conversationId: string | null;
-      chatMode: ChatMode;
       execMode: ExecutionMode;
       signal: AbortSignal;
       onEvent: (evt: SSEEvent) => void;
@@ -356,7 +360,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           conversationId: convId,
           accessToken: token,
           refreshToken,
-          mode: chatMode,
           executionMode: execMode,
         },
         (raw) => {
@@ -456,13 +459,12 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       chatMutation.mutate({
         message: text,
         conversationId: conversationIdRef.current,
-        chatMode: mode,
         execMode: executionModeRef.current,
         signal: abortController.signal,
         onEvent: (evt) => handleEvent(evt, fullReplyRef, updateAssistant),
       });
     },
-    [handleEvent, rateLimitRetryAfter, chatMutation, mode],
+    [handleEvent, rateLimitRetryAfter, chatMutation],
   );
 
   // ---- Stop streaming -----------------------------------------------------
@@ -512,6 +514,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
    * Creates an assistant bubble for the streaming response and routes all SSE
    * events through `handleEvent`.
    */
+  // Bypasses useMutation intentionally — plan confirm/cancel needs direct
+  // streaming to receive real-time SSE events for plan execution progress,
+  // unlike simple CRUD mutations that return a single response.
   const firePlanAction = useCallback(
     async (flags: { confirmPlan?: boolean; cancelPlan?: boolean }) => {
       const convId = conversationIdRef.current;
@@ -553,7 +558,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             conversationId: convId,
             accessToken: token,
             refreshToken,
-            mode,
             executionMode: executionModeRef.current,
             ...flags,
           },
@@ -570,7 +574,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         setIsStreaming(false);
       }
     },
-    [isStreaming, mode, handleEvent],
+    [isStreaming, handleEvent],
   );
 
   const confirmPlan = useCallback(() => {
@@ -601,7 +605,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           conversationId: convId,
           accessToken: token,
           refreshToken,
-          mode,
           executionMode: 'orchestrate',
           removeFailedSteps: true,
         },
@@ -625,7 +628,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     } finally {
       setIsClearingFailed(false);
     }
-  }, [isClearingFailed, mode]);
+  }, [isClearingFailed]);
 
   // ---- Confirmation helpers -----------------------------------------------
 
@@ -695,8 +698,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     messagesRemaining,
     rateLimitRetryAfter,
     conversationBusy,
-    mode,
-    setMode,
     executionMode,
     setExecutionMode,
     todos,

@@ -43,6 +43,7 @@ import {
   Tab,
 } from '@mui/material';
 import NextLink from 'next/link';
+import Image from 'next/image';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import React, { useEffect, ElementRef, useState, useCallback, useRef } from 'react';
 import { UiContextType } from 'src/providers/ui';
@@ -51,6 +52,8 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { useRouter } from 'src/lib/hooks/use-router';
 import {
   GridColDef,
+  GridRenderCellParams,
+  GridRowParams,
   useGridApiRef,
   GridRowSelectionModel,
   GridDensity,
@@ -182,7 +185,7 @@ function CustomTabPanel(props: TabPanelProps) {
   );
 }
 
-const normalizeCategoryName: any = (categoryName: string) => {
+const normalizeCategoryName = (categoryName: string): string => {
   return categoryName
     .replace(/\s+/g, '') // Remove spaces
     .replace(/^./, str => str.toLowerCase()); // Make the first character lowercase
@@ -312,11 +315,11 @@ const Page = () => {
 
   const filteredData = selectedChip === 'All' ? DocRows1 : DocRows1.filter(item => item.type === selectedChip);
 
-  const handleChipClick = (type: any) => {
+  const handleChipClick = (type: string) => {
     setSelectedChip(type);
   };
 
-  const onInputChanged = (event: any) => {
+  const onInputChanged = (event: React.SyntheticEvent<HTMLDivElement>) => {
     console.log('Text inside div', event.currentTarget.textContent);
   };
 
@@ -543,9 +546,9 @@ const Page = () => {
     });
   };
 
-  const setLocalStorageValues = (params: any) => {
+  const setLocalStorageValues = (params: GridRenderCellParams) => {
     const ticketForm = params.row.ticketForm;
-    const ticketFormsMap: any = {
+    const ticketFormsMap: Record<string, string> = {
       'Preventive Maintenance': 'Preventive Maintenance',
       'Corrective Maintenance': 'Corrective Maintenance',
       'Operational Visit': 'Operational Visit',
@@ -582,7 +585,7 @@ const Page = () => {
       minWidth: 140,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams) => {
         return (
           <Box
             sx={{
@@ -607,7 +610,7 @@ const Page = () => {
       minWidth: 80,
       flex: 0.14,
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box>
             <Stack direction='row' gap={0.5} alignItems='center'>
@@ -632,7 +635,7 @@ const Page = () => {
       minWidth: 120,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box>
             {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
@@ -649,7 +652,7 @@ const Page = () => {
       minWidth: 80,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box
             sx={{
@@ -703,7 +706,7 @@ const Page = () => {
       minWidth: 100,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box
             sx={{
@@ -721,7 +724,7 @@ const Page = () => {
               <NextLink href={params.row.galleryImg} target='_blank'>
                 <Stack alignItems='center' direction='row' spacing={2}>
                   <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                    <img style={{ maxHeight: '40px' }} src={params.row.img} />
+                    <Image src={params.row.img} alt="" aria-hidden="true" width={40} height={40} style={{ maxHeight: '40px', width: 'auto' }} />
                   </Box>
                   <div>
                     <Tooltip title={params.value}>
@@ -757,11 +760,12 @@ const Page = () => {
                           borderRadius: '5px',
                           width: '45px',
                           height: '30px',
+                          position: 'relative',
                           justifyContent: 'center',
                           justifyItems: 'center',
                         }}
                       >
-                        <img style={{ minHeight: '26px' }} src={params.row.galleryImg} alt='Centered Image' />
+                        <Image src={params.row.galleryImg} alt='Centered Image' fill style={{ objectFit: 'contain' }} />
                       </Stack>
                     </Box>
                     <div>
@@ -788,7 +792,7 @@ const Page = () => {
       minWidth: 100,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams) => {
         const maxTextLength = 60; // Define your maximum length for truncating text
 
         return (
@@ -833,7 +837,7 @@ const Page = () => {
       minWidth: 100,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box>
             <Stack direction='row' gap={0.5} alignItems='center'>
@@ -858,7 +862,7 @@ const Page = () => {
       minWidth: 120,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box>
             {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
@@ -888,7 +892,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={180} />
@@ -952,7 +956,7 @@ const Page = () => {
       minWidth: macSize && !laptopSize && !laptopSmallSize ? 180 : laptopSize && !laptopSmallSize ? 140 : laptopSmallSize ? 130 : 235,
       flex: 1,
       display: 'flex',
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams) => {
         return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
       renderHeader: () => {
@@ -975,7 +979,7 @@ const Page = () => {
       minWidth: macSize && !laptopSize ? 250 : laptopSize ? 210 : 250,
       flex: 1,
       display: 'flex',
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams) => {
         return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
       renderHeader: () => {
@@ -1012,7 +1016,7 @@ const Page = () => {
         );
       },
 
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={130} />
@@ -1028,7 +1032,7 @@ const Page = () => {
                     },
                   }}
                 >
-                  {params.value.map((user: any, index: number) => {
+                  {params.value.map((user: string, index: number) => {
                     return (
                       <>
                         <Tooltip title={user}>
@@ -1048,7 +1052,7 @@ const Page = () => {
                   })}
                 </AvatarGroup>
               ) : (
-                params.value.map((user: any, index: number) => {
+                params.value.map((user: string, index: number) => {
                   return (
                     <>
                       <Box>
@@ -1093,7 +1097,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
         </>
@@ -1118,7 +1122,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'approver',
@@ -1140,7 +1144,7 @@ const Page = () => {
         );
       },
 
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={130} />
@@ -1156,7 +1160,7 @@ const Page = () => {
                     },
                   }}
                 >
-                  {params.value.map((user: any, index: number) => {
+                  {params.value.map((user: string, index: number) => {
                     return (
                       <>
                         <Tooltip title={user}>
@@ -1176,7 +1180,7 @@ const Page = () => {
                   })}
                 </AvatarGroup>
               ) : (
-                params.value.map((user: any, index: number) => {
+                params.value.map((user: string, index: number) => {
                   return (
                     <>
                       <Box>
@@ -1216,7 +1220,7 @@ const Page = () => {
       align: 'center',
       cellClassName: 'option-cell',
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' height={30} width={30} />
@@ -1289,7 +1293,7 @@ const Page = () => {
     return count;
   }, [appliedFilters]);
 
-  const handleApplyFilters = (filters: any) => {
+  const handleApplyFilters = (filters: typeof appliedFilters) => {
     console.log('Applied Filters:', filters);
     setAppliedFilters(filters);
   };
@@ -1311,26 +1315,22 @@ const Page = () => {
     setTicketDetailDrawer(false);
   };
 
-  // Function to generate avatar initials
-  const generateAvatarInitials = (name: any): string => {
+  const generateAvatarInitials = (name: string | string[]): string => {
     if (Array.isArray(name)) {
-      // Handle array of names
       return name
-        .map((item: any) => {
+        .map((item) => {
           if (Array.isArray(item)) {
-            // Handle nested arrays
-            return generateAvatarInitials(item); // Recursively call generateAvatarInitials
+            return generateAvatarInitials(item);
           } else if (typeof item === 'string') {
             const nameParts = item.split(' ');
-            return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
+            return nameParts.map((part) => (part.trim() ? part[0].toUpperCase() : '')).join('');
           }
           return '';
         })
         .join('');
     } else if (typeof name === 'string') {
-      // Handle single string name
       const nameParts = name.split(' ');
-      return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
+      return nameParts.map((part) => (part.trim() ? part[0].toUpperCase() : '')).join('');
     } else {
       return '';
     }
@@ -1523,7 +1523,7 @@ const Page = () => {
                 right: ['Actions'],
               },
             }}
-            getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+            getRowClassName={(params: GridRowParams) => `super-app-theme--${params.row.status}`}
             pageSizeOptions={[25, 50, 100]}
             checkboxSelection
             disableRowSelectionOnClick
@@ -1655,7 +1655,7 @@ const Page = () => {
                     },
                   },
                 ],
-              } as any,
+              } as Record<string, unknown>,
               columnsPanel: {
                 sx: {
                   [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
@@ -1664,7 +1664,7 @@ const Page = () => {
                 },
               },
             }}
-            onRowSelectionModelChange={(newRowSelectionModel: any) => {
+            onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
               {
                 newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
               }
@@ -2288,7 +2288,7 @@ const Page = () => {
                           density={density}
                           onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                           sx={dataGridStylesDrawerMediaView}
-                          getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+                          getRowClassName={(params: GridRowParams) => `super-app-theme--${params.row.status}`}
                           disableRowSelectionOnClick
                           disableVirtualization
                           checkboxSelection
@@ -2330,7 +2330,7 @@ const Page = () => {
                                 },
                               ],
                               RowSelectionModel: rowSelectionModel,
-                            } as any,
+                            } as Record<string, unknown>,
                             columnsPanel: {
                               sx: {
                                 [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
@@ -2339,7 +2339,7 @@ const Page = () => {
                               },
                             },
                           }}
-                          onRowSelectionModelChange={(newRowSelectionModel: any) => {
+                          onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
                             {
                               newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                             }
@@ -2492,7 +2492,7 @@ const Page = () => {
                         density={density}
                         onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                         sx={dataGridStylesDrawerListView}
-                        getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+                        getRowClassName={(params: GridRowParams) => `super-app-theme--${params.row.status}`}
                         disableRowSelectionOnClick
                         disableVirtualization
                         slots={{
@@ -2513,7 +2513,7 @@ const Page = () => {
                             showCreateButton: false,
                             showColumnsButton: false,
                             buttonText: 'Create',
-                          } as any,
+                          } as Record<string, unknown>,
                           columnsPanel: {
                             sx: {
                               [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
@@ -2535,7 +2535,7 @@ const Page = () => {
                       density={density}
                       onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                       sx={dataGridStylesDrawerListView}
-                      getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+                      getRowClassName={(params: GridRowParams) => `super-app-theme--${params.row.status}`}
                       disableRowSelectionOnClick
                       disableVirtualization
                       checkboxSelection
@@ -2557,7 +2557,7 @@ const Page = () => {
                           showDensitySelector: false,
                           showExportButton: false,
                           showFilterButton: false,
-                        } as any,
+                        } as Record<string, unknown>,
                         columnsPanel: {
                           sx: {
                             [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
@@ -3055,7 +3055,7 @@ const Page = () => {
                         density={density}
                         onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                         sx={dataGridStylesDrawerMediaView}
-                        getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+                        getRowClassName={(params: GridRowParams) => `super-app-theme--${params.row.status}`}
                         disableRowSelectionOnClick
                         disableVirtualization
                         checkboxSelection
@@ -3091,7 +3091,7 @@ const Page = () => {
                               },
                             ],
                             RowSelectionModel: rowSelectionModel,
-                          } as any,
+                          } as Record<string, unknown>,
                           columnsPanel: {
                             sx: {
                               [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
@@ -3100,7 +3100,7 @@ const Page = () => {
                             },
                           },
                         }}
-                        onRowSelectionModelChange={(newRowSelectionModel: any) => {
+                        onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
                           {
                             newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                           }
@@ -3253,7 +3253,7 @@ const Page = () => {
                       density={density}
                       onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                       sx={dataGridStylesDrawerListView}
-                      getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+                      getRowClassName={(params: GridRowParams) => `super-app-theme--${params.row.status}`}
                       disableRowSelectionOnClick
                       disableVirtualization
                       slots={{
@@ -3274,7 +3274,7 @@ const Page = () => {
                           showCreateButton: false,
                           showColumnsButton: false,
                           buttonText: 'Create',
-                        } as any,
+                        } as Record<string, unknown>,
                         columnsPanel: {
                           sx: {
                             [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
