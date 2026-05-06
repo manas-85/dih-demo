@@ -968,39 +968,40 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
 
 /**
  * Applies section-level readOnly overrides from ticket-type rules onto form details.
- * Sections whose `sectionId` maps to `'readonly'` in `rules.sectionActions` become
- * fully readOnly (section + all nested instances and fields).
+ *
+ * - If a section is listed in `sectionActions` as `'readonly'` → readOnly.
+ * - If a section is listed in `sectionActions` as `'edit'`     → editable.
+ * - If a section is NOT listed in `sectionActions`             → falls back to `defaultReadOnly`.
+ *
+ * Instances and fields within each section inherit the resolved readOnly value.
  */
 const applySectionReadOnlyFromRules = (
   formDetails: GetTicketFormDetailsResponse,
   rules: TicketTypeRulesClientPayloadResponse
 ): GetTicketFormDetailsResponse => {
   const sectionActions = rules?.sectionActions || {};
+  const defaultReadOnly = rules?.defaultReadOnly === true;
 
-  if (!Array.isArray(formDetails?.sections) || Object.keys(sectionActions).length === 0) {
-    return formDetails;
-  }
+  if (!Array.isArray(formDetails?.sections)) return formDetails;
 
   return {
     ...formDetails,
     sections: formDetails.sections.map((section: FormSection) => {
-      const sectionIsReadOnly = sectionActions[section.sectionId] === 'readonly' ? true : !!section.isReadOnly;
+      const action = sectionActions[section.sectionId];
+      const sectionIsReadOnly =
+        action === 'readonly' ? true : action === 'edit' ? false : defaultReadOnly;
 
       return {
         ...section,
         isReadOnly: sectionIsReadOnly,
-        instances: (section.instances || []).map((instance: FormSectionInstance) =>
-          sectionIsReadOnly
-            ? {
-                ...instance,
-                isReadOnly: sectionIsReadOnly,
-                fields: (instance.fields || []).map((field: FormFieldResponse) => ({
-                  ...field,
-                  isReadOnly: true,
-                })),
-              }
-            : instance
-        ),
+        instances: (section.instances || []).map((instance: FormSectionInstance) => ({
+          ...instance,
+          isReadOnly: sectionIsReadOnly,
+          fields: (instance.fields || []).map((field: FormFieldResponse) => ({
+            ...field,
+            isReadOnly: sectionIsReadOnly,
+          })),
+        })),
       };
     }),
   };
