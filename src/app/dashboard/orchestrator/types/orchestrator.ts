@@ -196,7 +196,7 @@ export interface TokenRefreshEventData {
   refreshToken?: string | null;
 }
 
-export type InterruptType = 'confirmation' | null;
+export type InterruptType = 'confirmation' | 'cancelled' | 'step_complete' | null;
 
 export interface DoneEventData {
   conversation_id: string;

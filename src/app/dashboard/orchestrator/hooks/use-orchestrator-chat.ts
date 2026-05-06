@@ -319,6 +319,10 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           setRequiresConfirmation(done.requires_confirmation);
           setMessagesRemaining(done.messages_remaining);
           setConversationBusy(false);
+          // When the backend signals interrupt_type === 'cancelled' (user hit Esc/Stop
+          // or TCP dropped), the assistant bubble should stop streaming with whatever
+          // partial content it already rendered. No `reply` is sent in this case;
+          // we keep `msg.content` (the streamed prefix) and just close the spinner.
           updateAssistant((msg) => ({
             ...msg,
             content: done.reply && !done.requires_confirmation ? done.reply : msg.content,
