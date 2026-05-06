@@ -78,15 +78,15 @@ export const ConditionSummaryView = ({
                 onDrop={() => onDropOnCondition(condition.id)}
                 onDragEnd={onDragEnd}
                 sx={{
-                  border: theme => `1px solid ${theme.palette.grey[300]}`,
-                  backgroundColor: 'grey.100',
+                  border: theme => `1px solid ${theme.palette.divider}`,
+                  backgroundColor: 'action.hover',
                   borderRadius: 1.5,
                   p: 2,
                   opacity: condition.isDisabled ? 0.6 : 1,
                   cursor: 'move',
                   transition: 'all 0.2s ease-in-out',
                   '&:hover': {
-                    backgroundColor: 'grey.200',
+                    backgroundColor: 'action.selected',
                   },
                 }}
               >

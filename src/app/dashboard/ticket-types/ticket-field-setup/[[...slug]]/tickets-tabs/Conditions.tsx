@@ -1131,7 +1131,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                       border: theme => `1px solid ${theme.palette.divider}`,
                                       borderRadius: 1,
                                       p: 1.5,
-                                      bgcolor: '#F7F6FF',
+                                      bgcolor: 'action.hover',
                                     }}
                                   >
                                     <Box
@@ -1183,7 +1183,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                       border: theme => `1px solid ${theme.palette.divider}`,
                                       borderRadius: 1,
                                       p: 1,
-                                      bgcolor: '#F7F6FF',
+                                      bgcolor: 'action.hover',
                                     }}
                                   >
                                     <FormControl
@@ -1383,7 +1383,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
               PaperProps={{
                 sx: {
                   minWidth: 220,
-                  border: '1px solid #D2D6DB',
+                  border: theme => `1px solid ${theme.palette.divider}`,
                   boxShadow: '0px 3px 14px 0px rgba(0, 0, 0, 0.08)',
                   mt: 0.5,
                 },
