@@ -236,6 +236,14 @@ export interface ChatMessage {
   confirmationExpiresAt?: number | null;
   isStreaming?: boolean;
   requiresConfirmation?: boolean;
+  /**
+   * True when the user pressed Stop/Esc (or the connection dropped) before the
+   * response finished. The bubble keeps any partial `content` / `blocks` it
+   * already streamed, but renders a calm "Response interrupted" affordance and
+   * suppresses transient status/thinking indicators. Distinct from `error` —
+   * cancellation is a user action, not a failure.
+   */
+  interrupted?: boolean;
 }
 
 // ── SSE Event Discriminated Union ─────────────────────────────────

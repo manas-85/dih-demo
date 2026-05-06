@@ -319,15 +319,19 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           setRequiresConfirmation(done.requires_confirmation);
           setMessagesRemaining(done.messages_remaining);
           setConversationBusy(false);
-          // When the backend signals interrupt_type === 'cancelled' (user hit Esc/Stop
-          // or TCP dropped), the assistant bubble should stop streaming with whatever
-          // partial content it already rendered. No `reply` is sent in this case;
-          // we keep `msg.content` (the streamed prefix) and just close the spinner.
+          // `interrupt_type === 'cancelled'` is the backend's confirmation that
+          // the user's Stop/Esc reached it (or TCP dropped). Keep any partial
+          // streamed content, surface the interrupted indicator, and clear all
+          // transient indicators (status spinner, thinking block). Idempotent
+          // with `stopStreaming` — both code paths converge on the same state.
+          const wasCancelled = done.interrupt_type === 'cancelled';
           updateAssistant((msg) => ({
             ...msg,
             content: done.reply && !done.requires_confirmation ? done.reply : msg.content,
             isStreaming: false,
             status: null,
+            thinking: wasCancelled ? null : msg.thinking,
+            interrupted: wasCancelled ? true : msg.interrupted,
             requiresConfirmation: done.requires_confirmation,
           }));
           break;
@@ -377,6 +381,24 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       setIsStreaming(false);
     },
     onError: (error, variables) => {
+      // User-initiated abort (Stop / Esc / TCP drop) surfaces here as a
+      // DOMException with name "AbortError". Treat it as a graceful interrupt,
+      // not a failure — `stopStreaming` already flipped `interrupted: true`,
+      // so we just need to make sure no error card slips through.
+      const isAbort =
+        (typeof DOMException !== 'undefined' && error instanceof DOMException && error.name === 'AbortError')
+        || (error instanceof Error && error.name === 'AbortError');
+      if (isAbort) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.isStreaming
+              ? { ...m, isStreaming: false, interrupted: true, status: null, thinking: null }
+              : m,
+          ),
+        );
+        return;
+      }
+
       const isRateLimit = error instanceof OrchestratorHttpError && error.statusCode === 429;
       if (isRateLimit) {
         // Rate limit (429) → render as regular assistant bubble, not error card
@@ -494,6 +516,19 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         }
       })();
     }
+
+    // Mark the streaming message as interrupted immediately so the UI clears
+    // any transient "Calling tool…" / "Thinking…" indicators that were live
+    // when the user hit Stop. We do this regardless of mode — orchestrate's
+    // backend `done(interrupt_type=cancelled)` event will arrive shortly and
+    // confirm the same state (idempotent set).
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.isStreaming
+          ? { ...m, interrupted: true, status: null, thinking: null }
+          : m,
+      ),
+    );
 
     // Orchestrate keeps the SSE stream open so the frontend still receives
     // the final `todo_update` + summary after the backend cancels. In
