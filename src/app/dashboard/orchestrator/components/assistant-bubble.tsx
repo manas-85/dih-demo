@@ -28,6 +28,7 @@ import type {
   DisambiguationOption,
   ExecutionMode,
 } from '../types/orchestrator';
+import { useTypewriter } from '../hooks/use-typewriter';
 
 /**
  * Module: AssistantBubble
@@ -135,8 +136,10 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   // The streaming cursor (blinking caret in the markdown body) is purely
   // cosmetic; freeze it on interrupt so the partial text reads as "final".
   const showStreamingCursor = message.isStreaming && !isInterrupted;
-  const lastBlockIsMarkdown =
-    hasBlocks && message.blocks![message.blocks!.length - 1]!.type === 'markdown';
+  const { blocks: revealedBlocks, isTyping } = useTypewriter(message.blocks, !!showStreamingCursor);
+  const hasRevealedBlocks = !!revealedBlocks && revealedBlocks.length > 0;
+  const lastRevealedIsMarkdown =
+    hasRevealedBlocks && revealedBlocks![revealedBlocks!.length - 1]!.type === 'markdown';
 
   const canSeeToolDetails = true;
 
@@ -218,7 +221,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                 content for legacy messages without blocks. */}
             {hasBlocks ? (
               <Box sx={{ px: 2, py: 1.25, color: theme.palette.text.primary }}>
-                {message.blocks!.map((b) =>
+                {revealedBlocks!.map((b) =>
                   b.type === 'markdown' ? (
                     <MarkdownBody key={b.id}>
                       <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents}>{b.text}</Markdown>
@@ -229,10 +232,11 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                       name={b.name}
                       props={b.props}
                       blockId={b.id}
+                      animate={!!showStreamingCursor || isTyping}
                     />
                   ),
                 )}
-                {showStreamingCursor && !hasThinking && lastBlockIsMarkdown && (
+                {(showStreamingCursor || isTyping) && !hasThinking && lastRevealedIsMarkdown && (
                   <StreamingCursor color={theme.palette.primary.main} />
                 )}
               </Box>
@@ -241,7 +245,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                 <MarkdownBody>
                   <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents}>{message.content}</Markdown>
                 </MarkdownBody>
-                {showStreamingCursor && !hasThinking && (
+                {(showStreamingCursor || isTyping) && !hasThinking && (
                   <StreamingCursor color={theme.palette.primary.main} />
                 )}
               </Box>

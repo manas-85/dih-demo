@@ -31,6 +31,8 @@ interface SmartDataTableProps {
   rows: Record<string, unknown>[];
   /** Server-side total for pagination display; `null` if unknown. */
   totalCount?: number | null;
+  /** When true, rows reveal one by one (typewriter effect for tables). */
+  animate?: boolean;
 }
 
 /** Result of grouping detection — which column to group by and the grouped rows. */
@@ -104,6 +106,7 @@ const SmartDataTable: React.FC<SmartDataTableProps> = ({
   columns,
   rows,
   totalCount,
+  animate,
 }) => {
   const treeData = useMemo(() => {
     const result = detectGroupingColumn(columns, rows);
@@ -144,6 +147,7 @@ const SmartDataTable: React.FC<SmartDataTableProps> = ({
       columns={columns}
       rows={rows}
       totalCount={totalCount}
+      animate={animate}
     />
   );
 };
