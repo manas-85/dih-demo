@@ -40,7 +40,9 @@
       "PowerShell($gitExe = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $gitExe diff --cached)",
       "PowerShell($gitExe = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $gitExe log --oneline -5)",
       "PowerShell($gitExe = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $gitExe branch --show-current)",
-      "PowerShell($gitExe = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $gitExe add \".claude/settings.local.json\")"
+      "PowerShell($gitExe = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $gitExe add \".claude/settings.local.json\")",
+      "PowerShell($gitExe = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $gitExe add \"src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/ticket-field-setup.tsx\" \"src/app/dashboard/ticket-types/ticket-field-setup/[[...slug]]/tickets-tabs/TicketLinkages.tsx\")",
+      "PowerShell($gitExe = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $gitExe status)"
     ],
     "deny": [],
     "ask": []
