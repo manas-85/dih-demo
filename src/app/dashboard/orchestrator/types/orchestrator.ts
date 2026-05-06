@@ -236,6 +236,8 @@ export interface ChatMessage {
   confirmationExpiresAt?: number | null;
   isStreaming?: boolean;
   requiresConfirmation?: boolean;
+  /** When set, this message is a plan-action hint rendered as italic text on the right side. */
+  planAction?: 'confirmed' | 'cancelled';
 }
 
 // ── SSE Event Discriminated Union ─────────────────────────────────
