@@ -146,7 +146,7 @@ export const omit = <T, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> => {
   return result;
 };
 
-export const pick = <T extends Record<string, any>, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> => {
+export const pick = <T extends Record<string, unknown>, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> => {
   const result = {} as Pick<T, K>;
   keys.forEach(key => {
     if (key in obj) {
@@ -168,6 +168,7 @@ export const sleep = (ms: number): Promise<void> => {
   return new Promise(resolve => setTimeout(resolve, ms));
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Required: TypeScript's Parameters<T> constraint needs (...args: any[]) => any
 export const debounce = <T extends (...args: any[]) => any>(func: T, wait: number): ((...args: Parameters<T>) => void) => {
   let timeout: NodeJS.Timeout;
   return (...args: Parameters<T>) => {
@@ -176,6 +177,7 @@ export const debounce = <T extends (...args: any[]) => any>(func: T, wait: numbe
   };
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Required: TypeScript's Parameters<T> constraint needs (...args: any[]) => any
 export const throttle = <T extends (...args: any[]) => any>(func: T, limit: number): ((...args: Parameters<T>) => void) => {
   let inThrottle: boolean;
   return (...args: Parameters<T>) => {

@@ -51,15 +51,12 @@
       "Bash(grep -v \"//.*any\")",
       "Bash(pnpm remove *)",
       "Bash(pnpm run *)",
-      "PowerShell(git status -u)",
-      "PowerShell(@\\(\"C:\\\\Program Files\\\\Git\\\\cmd\\\\git.exe\", \"C:\\\\Program Files \\(x86\\)\\\\Git\\\\cmd\\\\git.exe\", \"$env:LOCALAPPDATA\\\\Programs\\\\Git\\\\cmd\\\\git.exe\"\\) | ForEach-Object { if \\(Test-Path $_\\) { \"Found: $_\" } }; where.exe git 2>$null)",
-      "PowerShell($env:PATH -split ';' | Where-Object { $_ -match 'git' -or $_ -match 'Git' })",
-      "PowerShell($env:PATH = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd;$env:PATH\"; git status -u)",
-      "PowerShell($env:PATH = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd;$env:PATH\"; git diff)",
-      "PowerShell($env:PATH = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd;$env:PATH\"; git diff --cached)",
-      "PowerShell($env:PATH = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd;$env:PATH\"; git log --oneline -5)",
-      "PowerShell($env:PATH = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd;$env:PATH\"; git branch --show-current)",
-      "PowerShell($env:PATH = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd;$env:PATH\"; git log --oneline -3; echo \"---\"; git status -s)"
+      "Bash(Get-ChildItem -Path \"d:\\\\Code\\\\Augment-UI\\\\src\\\\app\\\\dashboard\\\\location-types-deprecated\" -ErrorAction SilentlyContinue)",
+      "Bash(Select-Object -First 1)",
+      "Bash(awk -F: '$2 > 4')",
+      "Bash(sort -t: -k2 -rn)",
+      "PowerShell(npx tsc --noEmit 2>&1)",
+      "PowerShell(npx eslint src --rule '@typescript-eslint/no-explicit-any: warn' --format json 2>$null | ConvertFrom-Json | ForEach-Object { $_.messages } | Where-Object { $_.ruleId -eq '@typescript-eslint/no-explicit-any' } | Measure-Object | Select-Object -ExpandProperty Count)"
     ],
     "deny": [],
     "ask": []

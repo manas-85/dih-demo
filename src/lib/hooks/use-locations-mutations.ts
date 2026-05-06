@@ -62,9 +62,10 @@ export function useDeleteLocations() {
         try {
           await locationsApi.deleteLocation(locationIds[i]);
           successCount++;
-        } catch (error: any) {
+        } catch (error: unknown) {
           errorCount++;
-          const errorMessage = error?.message || error?.error || 'Unknown error occurred';
+          const err = error as { message?: string; error?: string };
+          const errorMessage = err?.message || err?.error || 'Unknown error occurred';
           errors.push(`Location ID ${locationIds[i]}: ${errorMessage}`);
         }
 

@@ -179,7 +179,7 @@ export const usePersistentDataGridState = (
   
   // Helper to check if a filter item is a type filter
   // This can be customized per grid, but default checks for common type filter field names
-  const isTypeFilter = useCallback((item: any, typeFilterFieldName?: string): boolean => {
+  const isTypeFilter = useCallback((item: { field?: string }, typeFilterFieldName?: string): boolean => {
     if (typeFilterFieldName) {
       return item.field === typeFilterFieldName;
     }
@@ -200,46 +200,35 @@ export const usePersistentDataGridState = (
       const filterModelWithoutType = {
         ...filterModel,
         items: filterModel.items
-          .filter((item: any) => {
-            // If type filter persistence is disabled or no type filter field name, keep all filters
+          .filter((item) => {
             if (!options.enableTypeFilterPersistence || !options.typeFilterFieldName) {
               return true;
             }
-            // Exclude type filters from filterModel - they're saved separately
             return item.field !== options.typeFilterFieldName;
           })
-          .map((item: any) => {
-            // Remove 'id' property from filter items
-            const { id, ...itemWithoutId } = item;
-            return itemWithoutId;
-          }),
+          .map(({ id: _id, ...itemWithoutId }) => itemWithoutId),
       };
 
-      // Helper function to remove 'id' from filter items
-      const removeIdsFromFilterModel = (model: any) => {
+      const removeIdsFromFilterModel = (model: DataGridStatePayload['filterModel'] | GridFilterModel | null | undefined) => {
         if (!model || !model.items) return model;
         return {
           ...model,
-          items: model.items.map((item: any) => {
-            const { id, ...itemWithoutId } = item;
-            return itemWithoutId;
+          items: model.items.map((item) => {
+            const { field, operator, value } = item;
+            return { field, operator, value };
           }),
         };
       };
 
-      // Remove 'id' from typeFilterSelection as well
-      const typeFilterSelectionWithoutIds = typeFilterSelection.map((item: any) => {
-        const { id, ...itemWithoutId } = item;
-        return itemWithoutId;
-      });
+      const typeFilterSelectionWithoutIds = typeFilterSelection.map(({ field, operator, value }) => ({ field, operator, value }));
 
       const baseState: DataGridStatePayload = {
         gridId,
         typeId: options.typeId ?? null,
         subTypeId: options.subTypeId ?? null,
-        sortModel: sortModel.map(item => ({ ...item })) as any,
-        filterModel: filterModelWithoutType as any, // Save filterModel WITHOUT type filters and WITHOUT ids
-        density,
+        sortModel: sortModel.map(item => ({ field: item.field, sort: item.sort })) as DataGridStatePayload['sortModel'],
+        filterModel: filterModelWithoutType as DataGridStatePayload['filterModel'],
+        density: density as DataGridStatePayload['density'],
         columnVisibilityModel,
         // Persist type dropdown selection separately (also without ids)
         ...(options.enableTypeFilterPersistence && {
@@ -252,10 +241,7 @@ export const usePersistentDataGridState = (
         ...partial,
         ...(partial.filterModel && { filterModel: removeIdsFromFilterModel(partial.filterModel) }),
         ...(partial.typeDropdownSelection && {
-          typeDropdownSelection: partial.typeDropdownSelection.map((item: any) => {
-            const { id, ...itemWithoutId } = item;
-            return itemWithoutId;
-          }),
+          typeDropdownSelection: partial.typeDropdownSelection.map(({ field, operator, value }) => ({ field, operator, value })),
         }),
       } : partial;
 
@@ -263,7 +249,7 @@ export const usePersistentDataGridState = (
         await dataGridStateApi.saveGridState({
           ...baseState,
           ...processedPartial,
-        });
+        } as DataGridStatePayload);
       } catch (error) {
         // Fail silently – grid should continue working even if persistence fails
         console.error('Failed to persist grid state', error);
@@ -274,38 +260,32 @@ export const usePersistentDataGridState = (
 
   // Helper function to restore state from API response
   // Use refs for converter functions to avoid dependency issues and prevent re-creation
-  const restoreStateFromResponse = useCallback((response: any) => {
-    // Restore state values (these updates won't trigger saves due to isInitialLoadRef flag)
+  const restoreStateFromResponse = useCallback((response: DataGridStatePayload) => {
     if (response.sortModel) {
-      setSortModel(response.sortModel as any);
+      setSortModel(response.sortModel as unknown as GridSortModel);
     }
     if (response.filterModel) {
-      // Convert API field names back to grid column field names for UI display
-      // Also add unique IDs since they were stripped when saving
-      let filterModelForGrid = response.filterModel;
+      let filterModelForGrid: GridFilterModel;
+      const rawFilterModel = response.filterModel as GridFilterModel;
       if (fieldNameReverseConverterRef.current) {
         filterModelForGrid = {
-          ...response.filterModel,
-          items: response.filterModel.items.map((item: any) => {
-            const convertedField = fieldNameReverseConverterRef.current!(item.field);
-            return {
-              ...item,
-              id: generateFilterId(),
-              field: convertedField,
-            };
-          }),
+          ...rawFilterModel,
+          items: rawFilterModel.items.map((item) => ({
+            ...item,
+            id: generateFilterId(),
+            field: fieldNameReverseConverterRef.current!(item.field),
+          })),
         };
       } else {
-        // Add IDs even without field name conversion
         filterModelForGrid = {
-          ...response.filterModel,
-          items: response.filterModel.items.map((item: any) => ({
+          ...rawFilterModel,
+          items: rawFilterModel.items.map((item) => ({
             ...item,
             id: generateFilterId(),
           })),
         };
       }
-      setFilterModel(filterModelForGrid as any);
+      setFilterModel(filterModelForGrid);
     }
     if (response.density) {
       setDensity(response.density as GridDensity);
@@ -313,23 +293,16 @@ export const usePersistentDataGridState = (
     if (response.columnVisibilityModel) {
       setColumnVisibilityModel(response.columnVisibilityModel as GridColumnVisibilityModel);
     }
-    // Restore type dropdown selection from separate field
     if (options.enableTypeFilterPersistence && response.typeDropdownSelection) {
-      // Convert API field names back to grid field names for type filters too
-      // Also add unique IDs since they were stripped when saving
-      let typeDropdownForGrid = response.typeDropdownSelection;
+      let typeDropdownForGrid: Array<{ field: string; operator: string; value: string }>;
       if (fieldNameReverseConverterRef.current) {
-        typeDropdownForGrid = response.typeDropdownSelection.map((item: any) => {
-          const convertedField = fieldNameReverseConverterRef.current!(item.field);
-          return {
-            ...item,
-            id: generateFilterId(),
-            field: convertedField,
-          };
-        });
+        typeDropdownForGrid = response.typeDropdownSelection.map((item) => ({
+          ...item,
+          id: generateFilterId(),
+          field: fieldNameReverseConverterRef.current!(item.field),
+        }));
       } else {
-        // Add IDs even without field name conversion
-        typeDropdownForGrid = response.typeDropdownSelection.map((item: any) => ({
+        typeDropdownForGrid = response.typeDropdownSelection.map((item) => ({
           ...item,
           id: generateFilterId(),
         }));
@@ -448,9 +421,9 @@ export const usePersistentDataGridState = (
 
   const handleSortModelChange = useCallback(
     (model: GridSortModel) => {
-      const mutable = model.map(item => ({ ...item }));
-      setSortModel(mutable);
-      saveState({ sortModel: mutable as any });
+      const mutable = model.map(item => ({ field: item.field, sort: item.sort }));
+      setSortModel(mutable as GridSortModel);
+      saveState({ sortModel: mutable as DataGridStatePayload['sortModel'] });
     },
     [saveState]
   );
@@ -467,7 +440,7 @@ export const usePersistentDataGridState = (
       if (options.fieldNameConverter) {
         normalizedModel = {
           ...model,
-          items: model.items.map((item: any) => ({
+          items: model.items.map((item) => ({
             ...item,
             field: options.fieldNameConverter!(item.field),
           })),
@@ -476,12 +449,12 @@ export const usePersistentDataGridState = (
       
       // Only save state if filters have meaningful values or all filters are cleared
       // This prevents unnecessary save calls when just changing the filter column without selecting a value
-      const hasFilterValues = normalizedModel.items.some((item: any) => {
+      const hasFilterValues = normalizedModel.items.some((item) => {
         const value = item.value;
         return value !== undefined && value !== null && value !== '' && value !== 0;
       });
 
-      const hadFilterValues = filterModel.items.some((item: any) => {
+      const hadFilterValues = filterModel.items.some((item) => {
         const value = item.value;
         return value !== undefined && value !== null && value !== '' && value !== 0;
       });
@@ -493,7 +466,7 @@ export const usePersistentDataGridState = (
       // 2. All filters were cleared (no items) and had values before → Save cleared state
       if (hasFiltersChanged) {
         if (hasFilterValues || (hadFilterValues && normalizedModel.items.length === 0)) {
-          saveState({ filterModel: normalizedModel as any });
+          saveState({ filterModel: normalizedModel as DataGridStatePayload['filterModel'] });
         }
         // If filters changed but no values and still has items (just changed column), don't save
       }
@@ -504,7 +477,7 @@ export const usePersistentDataGridState = (
   const handleDensityChange = useCallback(
     (nextDensity: GridDensity) => {
       setDensity(nextDensity);
-      saveState({ density: nextDensity as any });
+      saveState({ density: nextDensity });
     },
     [saveState]
   );

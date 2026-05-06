@@ -9,7 +9,7 @@ export interface RateLimitConfig {
 export interface QueuedRequest {
   config: AxiosRequestConfig;
   resolve: (value: AxiosResponse) => void;
-  reject: (reason: any) => void;
+  reject: (reason: unknown) => void;
   timestamp: number;
 }
 

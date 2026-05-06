@@ -44,8 +44,8 @@ export interface Task {
   project?: string;
   status?: string;
   dueDate?: string;
-  subCategory?: string | null;
-  subCategoryColor?: string | null;
+  subCategory: string | null;
+  subCategoryColor: string | null;
 }
 
 export interface Column {

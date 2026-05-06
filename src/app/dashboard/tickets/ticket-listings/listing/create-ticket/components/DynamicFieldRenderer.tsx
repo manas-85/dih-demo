@@ -46,6 +46,8 @@ interface DynamicFieldRendererProps {
   updateFormState: (updates: Partial<TicketCreationFormState>) => void;
   /** When true, component is used from the Edit Ticket slider (data preloaded from API) */
   isEditMode?: boolean;
+  /** Called when a field is touched by the user (for dirty tracking in create mode) */
+  onFieldTouched?: (fieldId: string) => void;
 }
 
 /**
@@ -79,6 +81,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   avatarBackgroundColors,
   updateFormState,
   isEditMode = false,
+  onFieldTouched,
 }) => {
   const fieldKey = `field_${field.id}`;
   const isReadOnly = Boolean(field.isReadOnly);
@@ -291,6 +294,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
 
   // Helper function to handle field value changes
   const handleFieldValueChange = (value: any, opts?: { isSummary?: boolean }) => {
+    onFieldTouched?.(field.id);
     onFieldChange(field.id, value, opts);
   };
 
@@ -397,6 +401,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                 minDate={today}
                 disabled={isReadOnly}
                 onChange={newValue => {
+                  onFieldTouched?.(field.id);
                   // Only use updateFormState for PlannedDate (system field)
                   // Custom date fields use handleFieldValueChange
                   if (isPlannedDate) {
@@ -449,6 +454,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                 minDate={today}
                 disabled={isReadOnly}
                 onChange={newValue => {
+                  onFieldTouched?.(field.id);
                   // Only use updateFormState for PlannedDate (system field)
                   // Custom datetime fields use handleFieldValueChange
                   if (isPlannedDate) {
@@ -508,7 +514,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               )}
             </TableCell>
             <TableCell>
-              <ToggleButtonGroup value={currentPriority} exclusive onChange={onPriorityChange} aria-label='Priority' sx={{ height: '42px' }} disabled={isReadOnly}>
+              <ToggleButtonGroup value={currentPriority} exclusive onChange={(e, v) => { onFieldTouched?.(field.id); onPriorityChange(e, v); }} aria-label='Priority' sx={{ height: '42px' }} disabled={isReadOnly}>
                 {sortedPriorities.length > 0
                   ? sortedPriorities.map(priority => {
                       const priorityId = String(priority.priorityId ?? priority.id);
@@ -586,7 +592,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                         onLocationInputChange(event, value);
                       }
                     }}
-                    onChange={(_, newValue) => updateFormState({ selectedLocationRows: (newValue || []) as string[] })}
+                    onChange={(_, newValue) => { onFieldTouched?.(field.id); updateFormState({ selectedLocationRows: (newValue || []) as string[] }); }}
                     renderTags={() => null}
                     renderInput={params => <TextField {...params} placeholder='Select Location(s)' required={field.isRequired} />}
                   />
@@ -644,7 +650,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     openOnFocus
                     getOptionLabel={(user: AssigneeOption) => user.name}
                     value={formState.assigneeCount}
-                    onChange={onAssigneeChange}
+                    onChange={(e, v) => { onFieldTouched?.(field.id); onAssigneeChange(e, v); }}
                     onInputChange={(event, value, reason) => {
                       // Update input value state
                       updateFormState({ assigneeInputValue: value });
@@ -801,7 +807,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               caption='Upload files (PDF, DOCX, XLS, CSV, PNG, JPG) – Max size: 10MB'
               files={fieldFiles}
               disabled={isReadOnly}
-              onDrop={(newFiles) => onFilesDrop(newFiles, isSystemAttachment ? undefined : field.id)}
+              onDrop={(newFiles) => { onFieldTouched?.(field.id); onFilesDrop(newFiles, isSystemAttachment ? undefined : field.id); }}
               onRemove={(file) => onFileRemove(file, isSystemAttachment ? undefined : field.id)}
               onRemoveAll={() => onFilesRemoveAll(isSystemAttachment ? undefined : field.id)}
               onUpload={onUploadStart}

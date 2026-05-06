@@ -42,9 +42,10 @@ export function useDeleteUsers() {
         try {
           await userApi.DeleteUserIndividual(userIds[i]);
           successCount++;
-        } catch (error: any) {
+        } catch (error: unknown) {
           errorCount++;
-          const errorMessage = error?.message || error?.error || 'Unknown error occurred';
+          const err = error as { message?: string; error?: string };
+          const errorMessage = err?.message || err?.error || 'Unknown error occurred';
           errors.push(`User ID ${userIds[i]}: ${errorMessage}`);
         }
 
@@ -93,9 +94,10 @@ export function useDeactivateUsers() {
         try {
           await userApi.deactivateUser(userIds[i]);
           successCount++;
-        } catch (error: any) {
+        } catch (error: unknown) {
           errorCount++;
-          const errorMessage = error?.message || error?.error || 'Unknown error occurred';
+          const err = error as { message?: string; error?: string };
+          const errorMessage = err?.message || err?.error || 'Unknown error occurred';
           errors.push(`User ID ${userIds[i]}: ${errorMessage}`);
         }
 
@@ -142,9 +144,10 @@ export function useReactivateUsers() {
         try {
           await userApi.reactivateUser(userIds[i]);
           successCount++;
-        } catch (error: any) {
+        } catch (error: unknown) {
           errorCount++;
-          const errorMessage = error?.message || error?.error || 'Unknown error occurred';
+          const err = error as { message?: string; error?: string };
+          const errorMessage = err?.message || err?.error || 'Unknown error occurred';
           errors.push(`User ID ${userIds[i]}: ${errorMessage}`);
         }
 
@@ -191,9 +194,10 @@ export function useUnlockUsers() {
         try {
           await userApi.unlockUser(userIds[i]);
           successCount++;
-        } catch (error: any) {
+        } catch (error: unknown) {
           errorCount++;
-          const errorMessage = error?.message || error?.error || 'Unknown error occurred';
+          const err = error as { message?: string; error?: string };
+          const errorMessage = err?.message || err?.error || 'Unknown error occurred';
           errors.push(`User ID ${userIds[i]}: ${errorMessage}`);
         }
 
@@ -240,9 +244,10 @@ export function useResendActivation() {
         try {
           await userApi.resendActivationEmail(userIds[i]);
           successCount++;
-        } catch (error: any) {
+        } catch (error: unknown) {
           errorCount++;
-          const errorMessage = error?.message || error?.error || 'Unknown error occurred';
+          const err = error as { message?: string; error?: string };
+          const errorMessage = err?.message || err?.error || 'Unknown error occurred';
           errors.push(`User ID ${userIds[i]}: ${errorMessage}`);
         }
 
@@ -288,9 +293,10 @@ export function useResetUserPasswords() {
         try {
           await authApi.forgetPassword(users[i].email, users[i].tenantId);
           successCount++;
-        } catch (error: any) {
+        } catch (error: unknown) {
           errorCount++;
-          const errorMessage = error?.message || error?.error || 'Unknown error occurred';
+          const err = error as { message?: string; error?: string };
+          const errorMessage = err?.message || err?.error || 'Unknown error occurred';
           errors.push(`${users[i].email}: ${errorMessage}`);
         }
 
