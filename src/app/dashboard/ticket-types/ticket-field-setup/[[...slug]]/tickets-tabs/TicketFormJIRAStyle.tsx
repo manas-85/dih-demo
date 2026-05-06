@@ -472,18 +472,16 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
     return componentFields.map(field => {
       const dataTypeId = mapTypeToDataTypeId(field.type);
 
-      // Create dropdownGroup if dropdown options exist
-      // Preserve original dropdownGroup.id if it exists, otherwise use null (API expects GUID or null, not empty string)
-      // Include all options (including deleted ones) so the API can handle soft deletes
-      const dropdownGroup: DropdownGroup =
-        field.dropdownOptions && field.dropdownOptions.length > 0
+      // Only attach dropdownGroup for Dropdown fields
+      const dropdownGroup: DropdownGroup | null =
+        dataTypeId === DataTypeEnum.Dropdown
           ? {
-              id: field.originalDropdownGroupId || uuidv7(), // Use original ID if available, otherwise generate new one
+              id: field.originalDropdownGroupId || uuidv7(),
               groupName: `${field.label} Options`,
               isGlobal: false,
               allowMultiSelect: false,
-              values: field.dropdownOptions.map((option: DropdownOption, index: number) => ({
-                id: option.id || uuidv7(), // Use existing ID if available, otherwise generate new one
+              values: (field.dropdownOptions || []).map((option: DropdownOption, index: number) => ({
+                id: option.id || uuidv7(),
                 value: option.value,
                 displayText: option.value,
                 sortOrder: index,
@@ -491,13 +489,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                 isDeleted: option.isDeleted || false,
               })),
             }
-          : {
-              id: field.originalDropdownGroupId || uuidv7(),
-              groupName: `${field.label} Options`,
-              isGlobal: false,
-              allowMultiSelect: false,
-              values: [],
-            };
+          : null;
 
       return {
         id: field.originalId || field.id, // Use originalId if available, otherwise use current id

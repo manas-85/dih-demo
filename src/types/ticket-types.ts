@@ -71,7 +71,7 @@ export interface TicketField {
   fieldAlias: string;
   dataTypeId?: number;
   dataType?: DataType; // Keep for backward compatibility with API response
-  dropdownGroup: DropdownGroup;
+  dropdownGroup: DropdownGroup | null;
   isRequired: boolean;
   isActive: boolean;
   isCore: boolean;
