@@ -141,7 +141,7 @@ class OrchestratorApi {
         body: JSON.stringify({
           conversation_id: conversationId,
           message,
-          execution_mode: executionMode ?? 'copilot',
+          execution_mode: executionMode ?? 'orchestrate',
           confirm_plan: confirmPlan ?? false,
           cancel_plan: cancelPlan ?? false,
           ...(removeFailedSteps ? { remove_failed_steps: true } : {}),

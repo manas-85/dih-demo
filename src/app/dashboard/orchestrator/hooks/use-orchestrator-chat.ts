@@ -120,9 +120,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const [hasDisambiguation, setHasDisambiguation] = useState(false);
   const [messagesRemaining, setMessagesRemaining] = useState<number | null>(null);
 
-  /** Execution mode — "copilot" (default) or "orchestrate". */
+  /** Execution mode — "orchestrate" (default) or "copilot". */
   const [executionMode, setExecutionMode] = useState<ExecutionMode>(
-    options?.initialExecutionMode ?? 'copilot',
+    options?.initialExecutionMode ?? 'orchestrate',
   );
 
   /** Canonical orchestrate todo list — backend replaces wholesale on each todo_update. */
@@ -144,7 +144,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const requiresConfirmationRef = useRef(false);
   const hasDisambiguationRef = useRef(false);
   const cancelRef = useRef<AbortController | null>(null);
-  const executionModeRef = useRef<ExecutionMode>(options?.initialExecutionMode ?? 'copilot');
+  const executionModeRef = useRef<ExecutionMode>(options?.initialExecutionMode ?? 'orchestrate');
   executionModeRef.current = executionMode;
   const onToolResultRef = useRef(options?.onToolResult);
   onToolResultRef.current = options?.onToolResult;
