@@ -94,7 +94,6 @@ import { faAsterisk } from '@fortawesome/pro-solid-svg-icons';
 import GenericAccordion from '../project-details/template-details/GenericAccordion';
 import { AccordionData, accordionData } from './accordionViewData';
 import { Scrollbar } from 'src/components/scrollbar';
-import GenericAccordionV2 from '../project-details/template-details/GenericAccordionV2';
 import { FileDropzone } from 'src/components/file-dropzone';
 
 const projectsList = [
@@ -1495,7 +1494,18 @@ export const ProjectPlanBuilder: FC<BulkUpdateDrawerProps> = ({
                     ) : isViewModeOnly ? (
                       <>
                         <Scrollbar sx={{ maxHeight: 'calc(100vh - 224px)', overflowX: 'hidden' }}>
-                          <GenericAccordionV2 data={accordionData} />
+                          <GenericAccordion
+                            data={accordionData}
+                            setData={setData}
+                            editableLabel={editableLabel}
+                            setEditableLabel={setEditableLabel}
+                            isEditing={isEditing}
+                            setIsEditing={setIsEditing}
+                            currentLabel={currentLabel}
+                            setCurrentLabel={setCurrentLabel}
+                            handleSaveLabel={handleSaveLabel}
+                            handleEditLabel={handleEditLabel}
+                          />
                         </Scrollbar>
                       </>
                     ) : (
