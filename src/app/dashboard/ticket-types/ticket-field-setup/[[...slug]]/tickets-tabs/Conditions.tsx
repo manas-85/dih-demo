@@ -226,6 +226,13 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
   // Dynamic field options from the selected form
   const formFieldMap = useMemo(() => new Map(formFields.map(f => [f.id, f])), [formFields]);
   const targetFieldOptions = useMemo(() => formFields.map(f => ({ value: f.id, label: f.displayName || f.fieldName })), [formFields]);
+
+  const renderFieldValue = (value: unknown) => {
+    const id = value as string;
+    if (!id) return '';
+    const field = formFieldMap.get(id);
+    return field ? (field.displayName || field.fieldName) : 'Unknown field';
+  };
   const [conditionSearchQuery, setConditionSearchQuery] = useState('');
   const [isSummaryView, setIsSummaryView] = useState(true);
   const [hasInitializedView, setHasInitializedView] = useState(false);
@@ -350,7 +357,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
   const getFormulaTokenLabel = (token: string): string => {
     if (formulaOperatorOptions.includes(token)) return token;
     const field = formFieldMap.get(token);
-    return field ? field.displayName || field.fieldName : token;
+    return field ? field.displayName || field.fieldName : 'Unknown field';
   };
 
   // Validate if condition is complete and can be saved
@@ -757,6 +764,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                           labelId={`if-field-label-${ruleIndex}`}
                                           value={rule.ifField}
                                           onChange={e => handleIfRuleFieldChange(ruleIndex, 'ifField', e.target.value)}
+                                          renderValue={renderFieldValue}
                                         >
                                           {/* Error/Warning only allows numeric and date fields */}
                                           {(isErrorWarningRule ? validationIfFieldOptions : targetFieldOptions).map(field => (
@@ -812,6 +820,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                             labelId={`target-field-label-${ruleIndex}`}
                                             value={activeCondition?.targetFields[0] ?? ''}
                                             onChange={e => handleConditionFieldChange('targetFields', [e.target.value])}
+                                            renderValue={renderFieldValue}
                                           >
                                             {targetFieldOptions.map(option => (
                                               <MenuItem key={option.value} value={option.value}>
@@ -865,6 +874,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                             labelId={`compare-field-label-${ruleIndex}`}
                                             value={rule.compareToFieldId || ''}
                                             onChange={e => handleIfRuleFieldChange(ruleIndex, 'compareToFieldId', e.target.value)}
+                                            renderValue={renderFieldValue}
                                           >
                                             {(() => {
                                               const selectedIfField = formFieldMap.get(rule.ifField);
@@ -936,6 +946,12 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                                   labelId={`value-field-label-${ruleIndex}`}
                                                   value={rule.valueField}
                                                   onChange={e => handleIfRuleFieldChange(ruleIndex, 'valueField', e.target.value)}
+                                                  renderValue={(val) => {
+                                                    const v = val as string;
+                                                    if (!v) return '';
+                                                    const opt = dropdownValues.find(o => o.value === v);
+                                                    return opt ? (opt.displayText || opt.value) : 'Unknown value';
+                                                  }}
                                                 >
                                                   {dropdownValues.map(option => (
                                                     <MenuItem key={option.id} value={option.value}>
@@ -1075,7 +1091,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                       <Stack direction='row' spacing={0.5} flexWrap='wrap' useFlexGap>
                                         {(selected as string[]).map(fieldId => {
                                           const field = formFieldMap.get(fieldId);
-                                          return <Chip key={fieldId} label={field?.displayName || field?.fieldName || fieldId} size='small' />;
+                                          return <Chip key={fieldId} label={field?.displayName || field?.fieldName || 'Unknown field'} size='small' />;
                                         })}
                                       </Stack>
                                     )}
@@ -1105,6 +1121,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                       labelId='from-field-label'
                                       value={activeCondition?.fromField ?? ''}
                                       onChange={e => handleConditionFieldChange('fromField', e.target.value)}
+                                      renderValue={renderFieldValue}
                                     >
                                       {targetFieldOptions.map(field => (
                                         <MenuItem key={field.value} value={field.value}>
@@ -1127,6 +1144,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                       labelId='to-field-label'
                                       value={activeCondition?.toField ?? ''}
                                       onChange={e => handleConditionFieldChange('toField', e.target.value)}
+                                      renderValue={renderFieldValue}
                                     >
                                       {targetFieldOptions.map(field => (
                                         <MenuItem key={field.value} value={field.value}>
@@ -1278,6 +1296,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                       labelId='summary-field-label'
                                       value={activeCondition?.summaryField ?? ''}
                                       onChange={e => handleConditionFieldChange('summaryField', e.target.value)}
+                                      renderValue={renderFieldValue}
                                     >
                                       {summaryFieldOptions.map(field => (
                                         <MenuItem key={field.value} value={field.value}>
