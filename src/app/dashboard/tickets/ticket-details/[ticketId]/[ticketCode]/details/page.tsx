@@ -73,7 +73,7 @@ import type {
 } from 'src/types/ticket-details';
 import type { UpdateTicketFormDataRequest } from 'src/types/ticket-details';
 // import type { TicketSummaryResponse } from '@/types/tickets';
-import type { FieldDependenciesResponse, TicketTypeRulesClientPayloadResponse } from 'src/types/ticket-types';
+import type { FieldDependenciesResponse } from 'src/types/ticket-types';
 import { uuidv7 } from 'uuidv7';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
@@ -967,28 +967,21 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
 };
 
 /**
- * Applies section-level readOnly overrides from ticket-type rules onto form details.
+ * Applies section-level readOnly from the ticket details response onto the full hierarchy.
  *
- * - If a section is listed in `sectionActions` as `'readonly'` → readOnly.
- * - If a section is listed in `sectionActions` as `'edit'`     → editable.
- * - If a section is NOT listed in `sectionActions`             → falls back to `defaultReadOnly`.
- *
- * Instances and fields within each section inherit the resolved readOnly value.
+ * - `sectionAction === 'readonly'` => readOnly.
+ * - `sectionAction === 'edit'`     => editable.
+ * - Any other/empty action keeps the existing section `isReadOnly` value.
+ * - Instances and fields inherit the resolved section readOnly value.
  */
-const applySectionReadOnlyFromRules = (
-  formDetails: GetTicketFormDetailsResponse,
-  rules: TicketTypeRulesClientPayloadResponse
-): GetTicketFormDetailsResponse => {
-  const sectionActions = rules?.sectionActions || {};
-  const defaultReadOnly = rules?.defaultReadOnly === true;
-
+const applySectionReadOnlyFromApi = (formDetails: GetTicketFormDetailsResponse): GetTicketFormDetailsResponse => {
   if (!Array.isArray(formDetails?.sections)) return formDetails;
 
   return {
     ...formDetails,
     sections: formDetails.sections.map((section: FormSection) => {
-      const action = sectionActions[section.sectionId];
-      const sectionIsReadOnly = action === 'readonly' ? true : action === 'edit' ? false : defaultReadOnly;
+      const sectionAction = String(section?.sectionAction || '').toLowerCase();
+      const sectionIsReadOnly = sectionAction === 'readonly' ? true : sectionAction === 'edit' ? false : !!section?.isReadOnly;
 
       return {
         ...section,
@@ -1247,9 +1240,7 @@ const Page = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [response, setResponse] = useState<GetTicketFormDetailsResponse | null>(null);
   // const [ticketSummary, setTicketSummary] = useState<TicketSummaryResponse | null>(null);
-  const [rulesPayload, setRulesPayload] = useState<TicketTypeRulesClientPayloadResponse | null>(null);
-  // Dependency payload is intentionally stored separately from rulesPayload.
-  // Product can evolve dropdown dependency behavior independently from rule engine rules.
+  // Dependency payload is stored separately from form rules (conditions/formulas/validations).
   const [fieldDependencies, setFieldDependencies] = useState<FieldDependenciesResponse | null>(null);
   const [formRules, setFormRules] = useState<GetFormRulesResponse | null>(null);
   // state management
@@ -1438,48 +1429,21 @@ const Page = () => {
   // ── API loading & form lifecycle ────────────────────────────────────────────
 
   /**
-   * Fetches ticket-type rules (section readOnly overrides) and dropdown field dependencies,
-   * then applies the rule effects to response state and ticketsData rows.
+   * Fetches dropdown field dependencies for the current ticket type + form.
    * Stale responses are discarded via `loadVersionRef`.
    */
-  const getTicketTypeRules = async (ticketTypeId: string, statusId: string, formId: string, version: number) => {
+  const getFieldDependenciesData = async (ticketTypeId: string, formId: string, version: number) => {
     setIsProcessingRules(true);
     try {
-      const [rules, fieldDependencies] = await Promise.all([
-        ticketTypesApi.getTicketTypeRulesClientPayload(ticketTypeId, statusId),
-        ticketTypesApi.getFieldDependencies(ticketTypeId, formId),
-      ]);
+      const fieldDependencies = await ticketTypesApi.getFieldDependencies(ticketTypeId, formId);
       // Ignore if a newer load has started or the component unmounted
       if (!isMounted() || version !== loadVersionRef.current) return;
-      console.log('getTicketTypeRulesClientPayload response:', rules);
       console.log('getFieldDependencies response:', fieldDependencies);
 
-      setRulesPayload(rules);
       setFieldDependencies(fieldDependencies);
-      const sectionActions = rules?.sectionActions || {};
-      setResponse(prev => {
-        if (!prev) return prev;
-        const manipulated = applySectionReadOnlyFromRules(prev, rules);
-        console.log('getTicketFormDetails manipulated response:', manipulated);
-        return manipulated;
-      });
-      setTicketsData(prevRows =>
-        (prevRows || []).map((row: any) => {
-          const sectionAction = sectionActions?.[row?.sectionId];
-          const defaultReadOnly = rules?.defaultReadOnly === true;
-
-          const sectionIsReadOnly = sectionAction === 'readonly' ? true : sectionAction === 'edit' ? false : defaultReadOnly;
-
-          const isReadOnlyFromRules = sectionAction === 'readonly';
-          return {
-            ...row,
-            isReadOnly: sectionIsReadOnly ? true : !!row?.isReadOnly,
-          };
-        })
-      );
     } catch (error) {
       if (!isMounted() || version !== loadVersionRef.current) return;
-      console.error('Error fetching ticket type rules:', error);
+      console.error('Error fetching field dependencies:', error);
     } finally {
       if (isMounted() && version === loadVersionRef.current) setIsProcessingRules(false);
     }
@@ -1551,13 +1515,20 @@ const Page = () => {
       if (!isMounted() || version !== loadVersionRef.current) return;
       console.log('getTicketFormDetails response:', response);
 
-      const rows = mapTicketFormDetailsToRows(response as GetTicketFormDetailsResponse);
-      setResponse(response);
+      const manipulated = applySectionReadOnlyFromApi(response as GetTicketFormDetailsResponse);
+      const rows = mapTicketFormDetailsToRows(manipulated).map((row: any) => {
+        const section = manipulated.sections?.find((s: FormSection) => s.sectionId === row.sectionId);
+        const sectionAction = String(section?.sectionAction || '').toLowerCase();
+        const sectionIsReadOnly = sectionAction === 'readonly' ? true : sectionAction === 'edit' ? false : !!section?.isReadOnly;
+        return { ...row, isReadOnly: sectionIsReadOnly };
+      });
+
+      setResponse(manipulated);
       setTicketsData(rows);
 
-      // Fetch rules + dropdown field dependencies using IDs from form details response
-      if (response.ticketTypeId && response.statusId && response.formConfigurationId) {
-        getTicketTypeRules(response.ticketTypeId, response.statusId, response.formConfigurationId, version);
+      // Fetch dropdown field dependencies using IDs from form details response
+      if (response.ticketTypeId && response.formConfigurationId) {
+        getFieldDependenciesData(response.ticketTypeId, response.formConfigurationId, version);
       }
 
       // Fetch form rules (field formulas, conditions, validations)
@@ -2149,23 +2120,18 @@ const Page = () => {
       if (params?.ticketId) {
         const response = await ticketDetailsApi.getTicketFormDetails(params.ticketId);
         if (!isMounted() || version !== loadVersionRef.current) return;
-        const manipulated = rulesPayload
-          ? applySectionReadOnlyFromRules(response as GetTicketFormDetailsResponse, rulesPayload)
-          : (response as GetTicketFormDetailsResponse);
-        const rows = mapTicketFormDetailsToRows(manipulated);
-        setResponse(manipulated);
-        // Re-apply rules onto fresh rows so isReadOnly survives the refresh
-        const sectionActions = rulesPayload?.sectionActions || {};
-        const defaultReadOnly = rulesPayload?.defaultReadOnly === true;
-        const ruledRows = rows.map((row: any) => {
-          const action = sectionActions[row?.sectionId];
-          const sectionIsReadOnly = action === 'readonly' ? true : action === 'edit' ? false : defaultReadOnly;
-          return { ...row, isReadOnly: sectionIsReadOnly ? true : !!row?.isReadOnly };
+        const manipulated = applySectionReadOnlyFromApi(response as GetTicketFormDetailsResponse);
+        const rows = mapTicketFormDetailsToRows(manipulated).map((row: any) => {
+          const section = manipulated.sections?.find((s: FormSection) => s.sectionId === row.sectionId);
+          const sectionAction = String(section?.sectionAction || '').toLowerCase();
+          const sectionIsReadOnly = sectionAction === 'readonly' ? true : sectionAction === 'edit' ? false : !!section?.isReadOnly;
+          return { ...row, isReadOnly: sectionIsReadOnly };
         });
+        setResponse(manipulated);
         // Update baseline from fresh data BEFORE updating ticketsData
-        const freshBaseline = buildFormValuesFromRows(ruledRows);
+        const freshBaseline = buildFormValuesFromRows(rows);
         baselineRef.current = freshBaseline;
-        setTicketsData(ruledRows);
+        setTicketsData(rows);
         // Reset formik so form is pristine after save
         formikRef.current.resetForm({ values: freshBaseline });
       } else {
@@ -3299,7 +3265,15 @@ const Page = () => {
         <Grid container spacing={2}>
           <Grid lg={12} md={12} xl={12} sm={12}>
             <Card>
-              <div style={{ height: 'calc(100vh - 186px)', position: 'relative' }}>
+              <div
+                style={{
+                  height: 'calc(100vh - 186px)',
+                  minHeight: '420px',
+                  position: 'relative',
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+              >
                 {isProcessingRules && (
                   <Box
                     sx={{
@@ -3335,7 +3309,14 @@ const Page = () => {
                     getRowId={(row: any) => row.id}
                     density={density}
                     onDensityChange={(newDensity: any) => setDensity(newDensity)}
-                    sx={dataGridStylesListView}
+                    sx={[
+                      dataGridStylesListView,
+                      {
+                        height: '100%',
+                        minHeight: 0,
+                        flex: 1,
+                      },
+                    ]}
                     // Apply validation-driven CSS classes (red/amber left-border + tinted bg) to value cells
                     getCellClassName={(params: any) => {
                       if (params.field !== 'value' || !params.row?.formFieldId) return '';
