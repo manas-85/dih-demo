@@ -98,7 +98,7 @@ import Select, { SelectChangeEvent } from '@mui/material/Select';
 import { locationRows } from 'src/app/dashboard/tickets/table-data/ticket-locations';
 import NextLink from 'next/link';
 import { Scrollbar } from 'src/components/scrollbar';
-import type { TicketDatum } from 'src/types/tickets';
+import type { TicketDatum, TicketEditedCells, TicketGridCellParamRef, TicketGridRow, TicketPageOption } from 'src/types/tickets';
 
 const TicketType = [
   {
@@ -179,29 +179,6 @@ const projectsList = [
   { label: 'Power System Upgrade' },
   { label: 'Antenna Installation' },
 ];
-
-interface EditedCells {
-  [key: string]: {
-    [field: string]: boolean;
-  };
-}
-
-interface Params {
-  id: string | number;
-  field: string;
-}
-
-type TicketPageOption = {
-  id: number;
-  name: string;
-};
-
-type TicketGridRow = TicketDatum & {
-  id: number | string;
-  description?: string;
-  statusBgOpacity?: number;
-  status?: string;
-};
 
 const Page = () => {
   const isMounted = useMounted();
@@ -824,7 +801,7 @@ const Page = () => {
   const [showAllRows, setShowAllRows] = React.useState(true);
   const [locationRowsAssign, setLocationRowsAssign] = React.useState(locationRows);
   const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(`Select all ${locationRows.length} rows`);
-  const [editedCells, setEditedCells] = React.useState<EditedCells>({});
+  const [editedCells, setEditedCells] = React.useState<TicketEditedCells>({});
   const [clearAllRowSelection, setClearAllRowSelection] = React.useState(false);
   const [selectedLocations, setSelectedLocations] = useState(false);
   const [allRowSelectionModels, setAllRowSelectionModels] = React.useState<boolean>(false);
@@ -844,7 +821,7 @@ const Page = () => {
     page: 0,
     pageSize: 100,
   });
-  const getCellClassName = (params: Params) => {
+  const getCellClassName = (params: TicketGridCellParamRef) => {
     const { id, field } = params;
     return editedCells[id] && editedCells[id][field] ? 'edited-cell' : '';
   };

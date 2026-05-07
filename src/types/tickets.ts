@@ -297,6 +297,41 @@ export interface TicketDatum {
 }
 
 /**
+ * Editable cell tracking map for ticket/location grid rows.
+ */
+export interface TicketEditedCells {
+  [key: string]: {
+    [field: string]: boolean;
+  };
+}
+
+/**
+ * Grid param subset used for edited-cell class evaluation.
+ */
+export interface TicketGridCellParamRef {
+  id: string | number;
+  field: string;
+}
+
+/**
+ * Option shape for ticket assignee autocomplete controls.
+ */
+export type TicketPageOption = {
+  id: number;
+  name: string;
+};
+
+/**
+ * Ticket page row extension for UI-only display properties.
+ */
+export type TicketGridRow = TicketDatum & {
+  id: number | string;
+  description?: string;
+  statusBgOpacity?: number;
+  status?: string;
+};
+
+/**
  * Grid row shape used in ticket approvals listing screens.
  */
 export interface ApprovalTicketRow {
