@@ -108,7 +108,6 @@ class OrchestratorApi {
   async streamChat(params: StreamChatParams, onEvent: (evt: OrchestratorSSEEvent) => void, signal: AbortSignal): Promise<void> {
     const { message, conversationId, accessToken, refreshToken, executionMode, confirmPlan, cancelPlan, removeFailedSteps } = params;
 
-    debugger;
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${accessToken}`,
