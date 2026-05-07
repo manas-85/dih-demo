@@ -341,3 +341,95 @@ export interface FormulaResult {
 
 /** Map from targetEntityId (formFieldId) to its computed formula result */
 export type FormulaResultMap = Map<string, FormulaResult>;
+
+// ── Ticket Form Grid Row Types ──────────────────────────────
+
+/** A selectable option within a dropdown or option-choice field on the ticket form grid */
+export interface TicketFormDropdownOption {
+  id: string;
+  value?: string;
+  displayText?: string;
+  optionValue?: string;
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+/** A media file attachment associated with a ticket form field row */
+export interface TicketFormMediaItem {
+  objectName: string;
+  fileName: string;
+  objectPath?: string;
+  fileUrl: string;
+  contentType: string;
+  fileSizeBytes: number;
+  mediaFileId: string | null;
+  description: string;
+}
+
+/** Snapshot of a dropdown selection as it was when the form was loaded */
+export interface OriginalDropdownSelection {
+  dropdownResponseId: string | null;
+  dropdownGroupValueId: string | null;
+  value: string;
+  displayText: string;
+  selectionOrder: number;
+}
+
+/** A single flattened row in the ticket form Tree DataGrid — leaf fields, section headers, and instance nodes */
+export interface TicketFormRow {
+  id: string;
+  hierarchy: string[];
+  sectionId: string;
+  sectionInstanceId: string | null;
+  instanceIdOriginal: string | null;
+  formFieldId: string;
+  fieldResponseId: string | null;
+  value: string | Date | null;
+  optionChoice: string;
+  tags: string[];
+  comments: string;
+  notesMaxLength: number;
+  fieldType: string;
+  dataTypeId: number | null;
+  hasValueConfig: boolean;
+  hasOptionChoice: boolean;
+  hasNotesConfig: boolean;
+  hasMediaConfig: boolean;
+  valueDropdownOptions: TicketFormDropdownOption[];
+  optionChoiceOptions: TicketFormDropdownOption[];
+  originalDropdownSelections: OriginalDropdownSelection[];
+  responseState: ResponseState | number;
+  valueMandatory: boolean;
+  optionChoiceMandatory: boolean;
+  videoCount: number;
+  imageCount: number;
+  documentCount: number;
+  audioCount: number;
+  media: TicketFormMediaItem[];
+  originalMedia: TicketFormMediaItem[];
+  progress: string;
+  lastUpdated: string[];
+  ticketType: string;
+  time: string | null;
+  isReadOnly?: boolean;
+  isDeleted?: boolean;
+}
+
+/** The Formik value shape for a single field within the ticket form */
+export interface TicketFormFieldValue {
+  value: string | Date | null;
+  optionChoice: string;
+  comments: string;
+  media: TicketFormMediaItem[];
+  time?: string;
+}
+
+/** Formik values record keyed by row ID */
+export type TicketFormValues = Record<string, TicketFormFieldValue>;
+
+/** A repeatable section instance group displayed in the ticket form itinerary UI */
+export interface TicketFormItineraryGroup {
+  id: string;
+  hierarchy: string[];
+  children: TicketFormRow[];
+}
