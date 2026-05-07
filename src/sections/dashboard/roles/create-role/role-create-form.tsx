@@ -13,6 +13,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
+import Divider from '@mui/material/Divider';
 import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
 import ListItemText from '@mui/material/ListItemText';
@@ -32,6 +33,8 @@ const WORKSPACE_OPTIONS = [
   { id: 3, label: 'Locations' },
   { id: 4, label: 'Assets' },
 ];
+const SELECT_ALL_WORKSPACES_VALUE = -1;
+const SELECT_ALL_PERMISSIONS_VALUE = '__select_all_permissions__';
 
 const STATIC_ACCORDION_MODULES: PermissionDTO[] = [
   {
@@ -185,6 +188,8 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
     // Check if form is valid for submit button
     const isFormValid = formik.values.name.trim().length > 0 && formik.isValid;
     const permissionOptions = Array.from(new Set(permissions.flatMap(module => module.permissions)));
+    const allWorkspacesSelected = formik.values.workspaces.length === WORKSPACE_OPTIONS.length;
+    const allPermissionsSelected = permissionOptions.length > 0 && formik.values.permissions.length === permissionOptions.length;
     const preventSelectToggle = (event: React.MouseEvent) => {
       event.stopPropagation();
     };
@@ -289,7 +294,18 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
                                 multiple
                                 value={formik.values.workspaces}
                                 onChange={event => {
-                                  formik.setFieldValue('workspaces', event.target.value as number[]);
+                                  const selectedValues = event.target.value as (number | string)[];
+                                  const includesSelectAll = selectedValues.some(value => Number(value) === SELECT_ALL_WORKSPACES_VALUE);
+                                  if (includesSelectAll) {
+                                    formik.setFieldValue('workspaces', allWorkspacesSelected ? [] : WORKSPACE_OPTIONS.map(option => option.id));
+                                    return;
+                                  }
+                                  formik.setFieldValue(
+                                    'workspaces',
+                                    selectedValues
+                                      .map(value => Number(value))
+                                      .filter(value => value !== SELECT_ALL_WORKSPACES_VALUE)
+                                  );
                                 }}
                                 input={<OutlinedInput label='Workspaces' />}
                                 renderValue={selected => (
@@ -314,6 +330,16 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
                                   </Stack>
                                 )}
                               >
+                                <MenuItem value={SELECT_ALL_WORKSPACES_VALUE}>
+                                  <Checkbox checked={allWorkspacesSelected} />
+                                  <ListItemText
+                                    primary='Select All'
+                                    primaryTypographyProps={{
+                                      fontWeight: 600,
+                                    }}
+                                  />
+                                </MenuItem>
+                                <Divider />
                                 {WORKSPACE_OPTIONS.map(option => (
                                   <MenuItem key={option.id} value={option.id}>
                                     <Checkbox checked={formik.values.workspaces.includes(option.id)} />
@@ -335,7 +361,16 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
                                 multiple
                                 value={formik.values.permissions}
                                 onChange={event => {
-                                  formik.setFieldValue('permissions', event.target.value as string[]);
+                                  const selectedValues = event.target.value as string[];
+                                  const includesSelectAll = selectedValues.includes(SELECT_ALL_PERMISSIONS_VALUE);
+                                  if (includesSelectAll) {
+                                    formik.setFieldValue('permissions', allPermissionsSelected ? [] : permissionOptions);
+                                    return;
+                                  }
+                                  formik.setFieldValue(
+                                    'permissions',
+                                    selectedValues.filter(value => value !== SELECT_ALL_PERMISSIONS_VALUE)
+                                  );
                                 }}
                                 input={<OutlinedInput label='Permissions' />}
                                 renderValue={selected => (
@@ -357,6 +392,16 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
                                   </Stack>
                                 )}
                               >
+                                <MenuItem value={SELECT_ALL_PERMISSIONS_VALUE}>
+                                  <Checkbox checked={allPermissionsSelected} />
+                                  <ListItemText
+                                    primary='Select All'
+                                    primaryTypographyProps={{
+                                      fontWeight: 600,
+                                    }}
+                                  />
+                                </MenuItem>
+                                <Divider />
                                 {permissionOptions.map(permission => (
                                   <MenuItem key={permission} value={permission}>
                                     <Checkbox checked={formik.values.permissions.includes(permission)} />
