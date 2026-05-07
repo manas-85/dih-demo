@@ -19,7 +19,7 @@ import { Scrollbar } from '@/components/scrollbar';
 import Grid from '@mui/material/Unstable_Grid2';
 import CardHeader from '@mui/material/CardHeader';
 import Divider from '@mui/material/Divider';
-import { faTableRows, faCheck, faTrash, faArrowRight, faPenToSquare, faAsterisk } from '@fortawesome/pro-regular-svg-icons';
+import { faTableRows, faTrash, faArrowRight, faPenToSquare, faAsterisk } from '@fortawesome/pro-regular-svg-icons';
 import SvgIcon from '@mui/material/SvgIcon';
 import CardContent from '@mui/material/CardContent';
 import Typography from '@mui/material/Typography';
@@ -1266,41 +1266,59 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                             renderValue={selected => (
                                               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                                                 {(selected as string[]).length === roles.length && roles.length > 0 ? (
-                                                  <Chip key={`${status.id}-all-roles`} label='All roles' size='small' />
+                                                  <Chip
+                                                    key={`${status.id}-all-roles`}
+                                                    label='All roles'
+                                                    size='small'
+                                                    onDelete={() => handleTransitionStatusConfigChange(status.id, 'allowedRoles', [])}
+                                                    onMouseDown={event => {
+                                                      event.stopPropagation();
+                                                    }}
+                                                  />
                                                 ) : (
                                                   (selected as string[]).map(roleId => (
-                                                    <Chip key={`${status.id}-${roleId}`} label={rolesMap.get(roleId)?.name || roleId} size='small' />
+                                                    <Chip
+                                                      key={`${status.id}-${roleId}`}
+                                                      label={rolesMap.get(roleId)?.name || roleId}
+                                                      size='small'
+                                                      onDelete={() =>
+                                                        handleTransitionStatusConfigChange(
+                                                          status.id,
+                                                          'allowedRoles',
+                                                          config.allowedRoles.filter(allowedRoleId => allowedRoleId !== roleId)
+                                                        )
+                                                      }
+                                                      onMouseDown={event => {
+                                                        event.stopPropagation();
+                                                      }}
+                                                    />
                                                   ))
                                                 )}
                                               </Box>
                                             )}
                                           >
                                             <MenuItem key={`${status.id}-all-roles`} value={ALL_ROLES_OPTION}>
-                                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
-                                                <ListItemText
-                                                  primary='All roles'
-                                                  primaryTypographyProps={{
-                                                    fontWeight: 700,
-                                                  }}
-                                                />
-                                                {roles.length > 0 && config.allowedRoles.length === roles.length && (
-                                                  <SvgIcon sx={{ color: 'primary.main', ml: 'auto', fontSize: '16px' }}>
-                                                    <FontAwesomeIcon icon={faCheck} />
-                                                  </SvgIcon>
-                                                )}
-                                              </Box>
+                                              <Checkbox
+                                                size='small'
+                                                checked={roles.length > 0 && config.allowedRoles.length === roles.length}
+                                                sx={{ mr: 1 }}
+                                              />
+                                              <ListItemText
+                                                primary='All roles'
+                                                primaryTypographyProps={{
+                                                  fontWeight: 700,
+                                                }}
+                                              />
                                             </MenuItem>
                                             <Divider />
                                             {roles.map(role => (
                                               <MenuItem key={`${status.id}-${role.id}`} value={role.id}>
-                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
-                                                  <ListItemText primary={role.name} />
-                                                  {config.allowedRoles.includes(role.id) && (
-                                                    <SvgIcon sx={{ color: 'primary.main', ml: 'auto', fontSize: '16px' }}>
-                                                      <FontAwesomeIcon icon={faCheck} />
-                                                    </SvgIcon>
-                                                  )}
-                                                </Box>
+                                                <Checkbox
+                                                  size='small'
+                                                  checked={config.allowedRoles.includes(role.id)}
+                                                  sx={{ mr: 1 }}
+                                                />
+                                                <ListItemText primary={role.name} />
                                               </MenuItem>
                                             ))}
                                           </Select>

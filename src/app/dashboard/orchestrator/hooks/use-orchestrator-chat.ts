@@ -522,9 +522,24 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       const convId = conversationIdRef.current;
       if (!convId || isStreaming) return;
 
+      const hintId = generateId();
+      const hintText = flags.confirmPlan
+        ? 'User has confirmed the plan'
+        : 'User has cancelled the plan';
+      const hintAction: 'confirmed' | 'cancelled' = flags.confirmPlan
+        ? 'confirmed'
+        : 'cancelled';
+
       const assistantId = generateId();
       setMessages((prev) => [
         ...prev,
+        {
+          id: hintId,
+          role: 'user' as const,
+          content: hintText,
+          timestamp: new Date(),
+          planAction: hintAction,
+        },
         {
           id: assistantId,
           role: 'assistant' as const,

@@ -59,7 +59,15 @@
       "PowerShell(npx eslint src --rule '@typescript-eslint/no-explicit-any: warn' --format json 2>$null | ConvertFrom-Json | ForEach-Object { $_.messages } | Where-Object { $_.ruleId -eq '@typescript-eslint/no-explicit-any' } | Measure-Object | Select-Object -ExpandProperty Count)",
       "Bash(Get-ChildItem -Path \"d:\\\\Code\\\\Augment-UI\" -Recurse -Filter \"*guard*\" -ErrorAction SilentlyContinue)",
       "PowerShell(git status -u)",
-      "Bash(grep -v \"^\\\\s*//\")"
+      "Bash(grep -v \"^\\\\s*//\")",
+      "PowerShell(git status -u)",
+      "PowerShell($gitPath = \\(Get-Command git -ErrorAction SilentlyContinue\\).Source; if \\(-not $gitPath\\) { $candidates = @\\(\"C:\\\\Program Files\\\\Git\\\\cmd\\\\git.exe\", \"C:\\\\Program Files \\(x86\\)\\\\Git\\\\cmd\\\\git.exe\", \"$env:LOCALAPPDATA\\\\Programs\\\\Git\\\\cmd\\\\git.exe\"\\); foreach \\($c in $candidates\\) { if \\(Test-Path $c\\) { $gitPath = $c; break } } }; $gitPath)",
+      "PowerShell($env:PATH)",
+      "PowerShell($nvmHome = $env:NVM_HOME; if \\(-not $nvmHome\\) { $nvmHome = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\nvm\" }; $nvmSymlink = $env:NVM_SYMLINK; if \\(-not $nvmSymlink\\) { $nvmSymlink = \"C:\\\\nvm4w\\\\nodejs\" }; $env:PATH = \"$nvmHome;$nvmSymlink;\" + $env:PATH; & \"$env:LOCALAPPDATA\\\\GitHubDesktop\\\\bin\\\\git.exe\" --version)",
+      "PowerShell($env:GIT = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $env:GIT status -u)",
+      "PowerShell(& \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\" diff)",
+      "PowerShell(& \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\" diff --cached)",
+      "PowerShell(& \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\" log --oneline -5)"
     ],
     "deny": [],
     "ask": []

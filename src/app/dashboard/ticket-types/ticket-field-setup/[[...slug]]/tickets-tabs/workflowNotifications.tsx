@@ -5,6 +5,7 @@ import Switch from '@mui/material/Switch';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import Divider from '@mui/material/Divider';
+import Checkbox from '@mui/material/Checkbox';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Card from '@mui/material/Card';
@@ -723,7 +724,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
                 {statuses.map(status => {
                   const state = statusConfig[status.id] || buildDefaultState(status.id, status.statusName);
                   const audienceRoleIds = state.audienceRoleIds || [];
-                  const audienceLabels = state.isAllRoles ? ['All roles'] : audienceRoleIds.map(id => rolesMap.get(id) || id);
+                  const audienceLabels = state.isAllRoles ? ['All roles'] : audienceRoleIds.map(id => rolesMap.get(id) || 'Unknown role');
                   const visibleAudienceLabels = audienceLabels.slice(0, 2);
                   const hiddenAudienceLabels = audienceLabels.slice(2);
                   const remainingAudienceCount = Math.max(audienceLabels.length - visibleAudienceLabels.length, 0);
@@ -925,16 +926,37 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
                                         if (selectedValues.includes(ALL_ROLES_VALUE)) {
                                           return (
                                             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                                              <Chip size='small' label='All roles' sx={{ height: 22 }} />
+                                              <Chip
+                                                size='small'
+                                                label='All roles'
+                                                sx={{ height: 22 }}
+                                                onDelete={() => handleAudienceChange(status.id, [])}
+                                                onMouseDown={event => {
+                                                  event.stopPropagation();
+                                                }}
+                                              />
                                             </Box>
                                           );
                                         }
                                         return (
                                           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                                            {selectedValues.slice(0, 3).map(value => (
-                                              <Chip key={value} size='small' label={rolesMap.get(value) ?? value} sx={{ height: 22 }} />
+                                            {selectedValues.map(value => (
+                                              <Chip
+                                                key={value}
+                                                size='small'
+                                                label={rolesMap.get(value) ?? 'Unknown role'}
+                                                sx={{ height: 22 }}
+                                                onDelete={() =>
+                                                  handleAudienceChange(
+                                                    status.id,
+                                                    selectedValues.filter(selectedValue => selectedValue !== value)
+                                                  )
+                                                }
+                                                onMouseDown={event => {
+                                                  event.stopPropagation();
+                                                }}
+                                              />
                                             ))}
-                                            {selectedValues.length > 3 && <Chip size='small' label={`+${selectedValues.length - 3}`} sx={{ height: 22 }} />}
                                           </Box>
                                         );
                                       },
@@ -948,11 +970,21 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
                                     }}
                                   >
                                     <MenuItem value={ALL_ROLES_VALUE}>
+                                      <Checkbox
+                                        size='small'
+                                        checked={state.isAllRoles}
+                                        sx={{ mr: 1 }}
+                                      />
                                       <strong>All roles</strong>
                                     </MenuItem>
                                     <Divider />
                                     {roles.map(role => (
                                       <MenuItem key={role.id} value={role.id}>
+                                        <Checkbox
+                                          size='small'
+                                          checked={state.audienceRoleIds.includes(role.id)}
+                                          sx={{ mr: 1 }}
+                                        />
                                         {role.name}
                                       </MenuItem>
                                     ))}
