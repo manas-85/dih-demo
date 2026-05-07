@@ -11,10 +11,14 @@ import type { RuleFormField } from '@/app/api/ticket-types/access-control';
 
 export type ConditionType = 'Show/Hide Field' | 'Update/Calculate Field' | 'Error/Warning Text';
 
+export type CompareType = 'value' | 'field';
+
 export interface IfRule {
   ifField: string;
   stateField: string;
   valueField: string;
+  compareType: CompareType;
+  compareToFieldId: string;
   formulaTokens: string[];
   userDefinedValues: Record<string, string>;
 }
@@ -396,9 +400,13 @@ export function conditionItemToFormValidationRequest(
     operator: mapStateFieldToValidationOperator(firstIfRule?.stateField || 'equals'),
   };
 
-  // Only add value if operator requires it
-  if (!['is_null', 'is_not_null'].includes(condition.operator) && firstIfRule?.valueField) {
-    condition.value = firstIfRule.valueField;
+  // Only add value/compareToFieldId if operator requires it
+  if (!['is_null', 'is_not_null'].includes(condition.operator)) {
+    if (firstIfRule?.compareType === 'field' && firstIfRule?.compareToFieldId) {
+      condition.compareToFieldId = firstIfRule.compareToFieldId;
+    } else if (firstIfRule?.valueField) {
+      condition.value = firstIfRule.valueField;
+    }
   }
 
   // Determine action and message
@@ -486,6 +494,8 @@ export function formConditionRuleToConditionItem(rule: TicketTypeRule, index: nu
       ifField: condition?.sourceFieldId || '',
       stateField: mapOperatorToStateField(condition?.operator || 'equals'),
       valueField: condition?.value || '',
+      compareType: 'value' as CompareType,
+      compareToFieldId: '',
       formulaTokens: [],
       userDefinedValues: {},
     }],
@@ -524,6 +534,8 @@ export function fieldFormulaRuleToConditionItem(rule: TicketTypeRule, index: num
       ifField: '',
       stateField: '',
       valueField: '',
+      compareType: 'value' as CompareType,
+      compareToFieldId: '',
       formulaTokens: [],
       userDefinedValues: {},
     }],
@@ -560,6 +572,8 @@ export function formValidationRuleToConditionItem(rule: TicketTypeRule, index: n
       ifField: condition?.sourceFieldId || '',
       stateField: mapValidationOperatorToStateField(condition?.operator || 'equals'),
       valueField: condition?.value || '',
+      compareType: (condition?.compareToFieldId ? 'field' : 'value') as CompareType,
+      compareToFieldId: condition?.compareToFieldId || '',
       formulaTokens: [],
       userDefinedValues: {},
     }],
@@ -746,7 +760,7 @@ export const createConditionItem = (type: ConditionType, name: string): Conditio
   id: `condition-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
   name,
   type,
-  ifRules: [{ ifField: '', stateField: '', valueField: '', formulaTokens: [], userDefinedValues: {} }],
+  ifRules: [{ ifField: '', stateField: '', valueField: '', compareType: 'value' as CompareType, compareToFieldId: '', formulaTokens: [], userDefinedValues: {} }],
   ifMatchType: 'any',
   doField: '',
   targetFields: [],

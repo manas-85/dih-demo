@@ -21,7 +21,6 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Divider from '@mui/material/Divider';
 import FormControl from '@mui/material/FormControl';
 import Grid from '@mui/material/Grid';
-import IconButton from '@mui/material/IconButton';
 import InputLabel from '@mui/material/InputLabel';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
@@ -31,6 +30,11 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileExclamation } from '@fortawesome/pro-light-svg-icons';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import dayjs from 'dayjs';
 import { Scrollbar } from '@/components/scrollbar';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { useConditionRules } from './helpers/ConditionRulesHooks';
@@ -80,7 +84,52 @@ const getDoOptionsByConditionType = (type: ConditionType | undefined) => {
   ];
 };
 
-// ConditionItem interface is imported from ./helpers/ConditionRulesUtils
+/** Returns the available state/operator options based on field data type and rule type. */
+const getStateOperatorOptions = (dataTypeId: number | null | undefined, isErrorWarningRule: boolean) => {
+  const fileTypeIds = [DataTypeEnum.Image, DataTypeEnum.Document, DataTypeEnum.Media, DataTypeEnum.BarCode];
+  const textTypeIds = [DataTypeEnum.Text, DataTypeEnum.Notes];
+
+  if (isErrorWarningRule) {
+    const isNumeric = dataTypeId != null && numericDataTypeIds.includes(dataTypeId);
+    const isDate = dataTypeId != null && [DataTypeEnum.Date, DataTypeEnum.DateTime].includes(dataTypeId);
+    return [
+      { value: 'equals', label: 'Equals' },
+      { value: 'not_equals', label: 'Not Equals' },
+      ...(isNumeric ? [{ value: 'greater_than', label: 'Greater Than' }, { value: 'less_than', label: 'Less Than' }] : []),
+      ...(isDate ? [{ value: 'before', label: 'Before' }, { value: 'after', label: 'After' }] : []),
+      { value: 'is_null', label: 'Is Empty' },
+      { value: 'is_not_null', label: 'Not Empty' },
+    ];
+  }
+
+  if (dataTypeId != null && fileTypeIds.includes(dataTypeId)) {
+    return [{ value: 'is_null', label: 'Is Empty' }, { value: 'is_not_null', label: 'Not Empty' }];
+  }
+
+  if (dataTypeId != null && textTypeIds.includes(dataTypeId)) {
+    return [
+      { value: 'equals', label: 'Equals' },
+      { value: 'not_equals', label: 'Not Equals' },
+      { value: 'in', label: 'Contains' },
+      { value: 'not_in', label: 'Not Contains' },
+      { value: 'is_null', label: 'Is Empty' },
+      { value: 'is_not_null', label: 'Not Empty' },
+    ];
+  }
+
+  return [
+    { value: 'equals', label: 'Equals' },
+    { value: 'not_equals', label: 'Not Equals' },
+    { value: 'is_null', label: 'Is Empty' },
+    { value: 'is_not_null', label: 'Not Empty' },
+  ];
+};
+
+const conditionHelpText: Record<ConditionType, { verb: string; result: string }> = {
+  'Show/Hide Field': { verb: 'show/hide', result: 'show or hide fields' },
+  'Update/Calculate Field': { verb: 'update/calculate', result: 'update or calculate fields' },
+  'Error/Warning Text': { verb: 'error/warning', result: 'show the error or warning text' },
+};
 
 /** Props for the Conditions rule-builder tab */
 interface ConditionsProps {
@@ -125,7 +174,6 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
     saveCondition,
     deleteCondition: deleteConditionFromBackend,
     discardChanges,
-    refetch,
   } = useConditionRules({ ticketTypeId, selectedFormId, onDirtyChange });
 
   // Track if user is trying to navigate away with unsaved changes
@@ -176,6 +224,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
   );
 
   // Dynamic field options from the selected form
+  const formFieldMap = useMemo(() => new Map(formFields.map(f => [f.id, f])), [formFields]);
   const targetFieldOptions = useMemo(() => formFields.map(f => ({ value: f.id, label: f.displayName || f.fieldName })), [formFields]);
   const [conditionSearchQuery, setConditionSearchQuery] = useState('');
   const [isSummaryView, setIsSummaryView] = useState(true);
@@ -213,7 +262,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
     // Helper to resolve field ID to display name and section name
     const getFieldInfo = (fieldId: string | undefined) => {
       if (!fieldId) return { fieldName: '', sectionName: '' };
-      const field = formFields.find(f => f.id === fieldId);
+      const field = formFieldMap.get(fieldId);
       return {
         fieldName: field?.displayName || field?.fieldName || '',
         sectionName: field?.sectionName || '',
@@ -249,7 +298,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
         .toLowerCase();
       return searchableText.includes(query);
     });
-  }, [conditions, conditionSearchQuery, formFields]);
+  }, [conditions, conditionSearchQuery, formFieldMap]);
   const isShowHideRule = activeCondition?.type === 'Show/Hide Field';
   const isUpdateCalculateRule = activeCondition?.type === 'Update/Calculate Field';
   const isErrorWarningRule = activeCondition?.type === 'Error/Warning Text';
@@ -300,7 +349,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
   // Get label for a formula token (field ID -> field name, or operator as-is)
   const getFormulaTokenLabel = (token: string): string => {
     if (formulaOperatorOptions.includes(token)) return token;
-    const field = formFields.find(f => f.id === token);
+    const field = formFieldMap.get(token);
     return field ? field.displayName || field.fieldName : token;
   };
 
@@ -321,18 +370,24 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
     // Must have If field
     if (!firstIfRule?.ifField) return false;
     // If field must have a valid dataTypeId (not null or 0)
-    const selectedIfField = formFields.find(f => f.id === firstIfRule.ifField);
+    const selectedIfField = formFieldMap.get(firstIfRule.ifField);
     if (!selectedIfField?.dataTypeId) return false;
     // Must have State
     if (!firstIfRule.stateField) return false;
-    // Must have Value (unless is_null/is_not_null)
-    if (!['is_null', 'is_not_null'].includes(firstIfRule.stateField) && !firstIfRule.valueField) return false;
+    // Must have Value or Compare Field (unless is_null/is_not_null)
+    if (!['is_null', 'is_not_null'].includes(firstIfRule.stateField)) {
+      if (firstIfRule.compareType === 'field') {
+        if (!firstIfRule.compareToFieldId) return false;
+      } else {
+        if (!firstIfRule.valueField) return false;
+      }
+    }
     // Must have Do field
     if (!activeCondition.doField) return false;
     // For Show/Hide: must have target field(s)
     if (isShowHideRule && activeCondition.targetFields.length === 0) return false;
     return true;
-  }, [activeCondition, isShowHideRule, formFields]);
+  }, [activeCondition, isShowHideRule, formFieldMap]);
 
   // ── Create-Menu Handlers ─────────────────────────────────
   const handleOpenMenu = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -360,7 +415,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
     setConditions(prev => prev.map(condition => (condition.id === activeConditionId ? { ...condition, [field]: value } : condition)));
   };
 
-  const handleIfRuleFieldChange = (ruleIndex: number, field: 'ifField' | 'stateField' | 'valueField', value: string) => {
+  const handleIfRuleFieldChange = (ruleIndex: number, field: 'ifField' | 'stateField' | 'valueField' | 'compareType' | 'compareToFieldId', value: string) => {
     if (!activeConditionId) return;
     setConditions(prev =>
       prev.map(condition =>
@@ -426,10 +481,6 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
     );
   };
 
-  /**
-   *
-   * @returns
-   */
   const handleBackspaceConditionFormulaToken = () => {
     if (!activeConditionId) return;
     setConditions(prev =>
@@ -451,10 +502,6 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
     );
   };
 
-  /**
-   *
-   * @returns
-   */
   const handleClearConditionFormulaTokens = () => {
     if (!activeConditionId) return;
     setConditions(prev =>
@@ -498,10 +545,6 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
     }
   };
 
-  /**
-   *
-   * @param conditionId
-   */
   const handleCloneCondition = (conditionId: string) => {
     setConditions(prev => {
       const source = prev.find(condition => condition.id === conditionId);
@@ -542,11 +585,6 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
     setDraggedConditionId(conditionId);
   };
 
-  /**
-   *
-   * @param targetConditionId
-   * @returns
-   */
   const handleDropOnCondition = (targetConditionId: string) => {
     if (!draggedConditionId || draggedConditionId === targetConditionId) return;
 
@@ -575,18 +613,6 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
     setConditionActionsId(null);
   };
 
-  const handleRenameCondition = () => {
-    if (!conditionActionsId) return;
-    const currentCondition = conditions.find(condition => condition.id === conditionActionsId);
-    setRenamingConditionId(conditionActionsId);
-    setRenameInputValue(currentCondition?.name ?? '');
-    handleCloseConditionActionsMenu();
-  };
-
-  /**
-   *
-   * @returns
-   */
   const handleConfirmRenameCondition = () => {
     if (!renamingConditionId) return;
     const nextName = renameInputValue.trim();
@@ -621,7 +647,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
           height: hasConditions ? 'calc(100vh - 306px)' : 'calc(100vh - 244px)',
         }}
       >
-        <CardContent sx={{ p: '16px', height: '100%', '&:last-child': { pb: '16px' } }}>
+        <CardContent sx={{ p: 2, height: '100%', '&:last-child': { pb: 2 } }}>
           <Stack spacing={3} sx={{ height: '100%' }}>
             {isLoading ? (
               <Stack justifyContent='center' alignItems='center' sx={{ flex: 1 }}>
@@ -758,102 +784,11 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                           value={rule.stateField}
                                           onChange={e => handleIfRuleFieldChange(ruleIndex, 'stateField', e.target.value)}
                                         >
-                                          {(() => {
-                                            // Get data type of selected If field
-                                            const selectedIfField = formFields.find(f => f.id === rule.ifField);
-                                            const dataTypeId = selectedIfField?.dataTypeId;
-
-                                            // File types: only is_null/is_not_null (Image=5, Document=6, Media=10, BarCode=15)
-                                            const fileTypeIds = [DataTypeEnum.Image, DataTypeEnum.Document, DataTypeEnum.Media, DataTypeEnum.BarCode];
-                                            const isFileType = dataTypeId && fileTypeIds.includes(dataTypeId);
-
-                                            // Text types: include contains/not contains (Text=1, Notes=11)
-                                            const textTypeIds = [DataTypeEnum.Text, DataTypeEnum.Notes];
-                                            const isTextType = dataTypeId && textTypeIds.includes(dataTypeId);
-
-                                            if (isErrorWarningRule) {
-                                              // Validation operators for Error/Warning
-                                              return [
-                                                <MenuItem key='equals' value='equals'>
-                                                  Equals
-                                                </MenuItem>,
-                                                <MenuItem key='not_equals' value='not_equals'>
-                                                  Not Equals
-                                                </MenuItem>,
-                                                <MenuItem key='greater_than' value='greater_than'>
-                                                  Greater Than
-                                                </MenuItem>,
-                                                <MenuItem key='less_than' value='less_than'>
-                                                  Less Than
-                                                </MenuItem>,
-                                                <MenuItem key='before' value='before'>
-                                                  Before
-                                                </MenuItem>,
-                                                <MenuItem key='after' value='after'>
-                                                  After
-                                                </MenuItem>,
-                                                <MenuItem key='is_null' value='is_null'>
-                                                  Is Empty
-                                                </MenuItem>,
-                                                <MenuItem key='is_not_null' value='is_not_null'>
-                                                  Not Empty
-                                                </MenuItem>,
-                                              ];
-                                            }
-
-                                            // Show/Hide: dynamic based on field type
-                                            if (isFileType) {
-                                              // File types: only empty checks
-                                              return [
-                                                <MenuItem key='is_null' value='is_null'>
-                                                  Is Empty
-                                                </MenuItem>,
-                                                <MenuItem key='is_not_null' value='is_not_null'>
-                                                  Not Empty
-                                                </MenuItem>,
-                                              ];
-                                            }
-
-                                            if (isTextType) {
-                                              // Text types: all operators including contains
-                                              return [
-                                                <MenuItem key='equals' value='equals'>
-                                                  Equals
-                                                </MenuItem>,
-                                                <MenuItem key='not_equals' value='not_equals'>
-                                                  Not Equals
-                                                </MenuItem>,
-                                                <MenuItem key='in' value='in'>
-                                                  Contains
-                                                </MenuItem>,
-                                                <MenuItem key='not_in' value='not_in'>
-                                                  Not Contains
-                                                </MenuItem>,
-                                                <MenuItem key='is_null' value='is_null'>
-                                                  Is Empty
-                                                </MenuItem>,
-                                                <MenuItem key='is_not_null' value='is_not_null'>
-                                                  Not Empty
-                                                </MenuItem>,
-                                              ];
-                                            }
-
-                                            // Value types (number, date, dropdown, etc.): equals/not equals + empty
-                                            return [
-                                              <MenuItem key='equals' value='equals'>
-                                                Equals
-                                              </MenuItem>,
-                                              <MenuItem key='not_equals' value='not_equals'>
-                                                Not Equals
-                                              </MenuItem>,
-                                              <MenuItem key='is_null' value='is_null'>
-                                                Is Empty
-                                              </MenuItem>,
-                                              <MenuItem key='is_not_null' value='is_not_null'>
-                                                Not Empty
-                                              </MenuItem>,
-                                            ];
-                                          })()}
+                                          {getStateOperatorOptions(formFieldMap.get(rule.ifField)?.dataTypeId, !!isErrorWarningRule).map(op => (
+                                            <MenuItem key={op.value} value={op.value}>
+                                              {op.label}
+                                            </MenuItem>
+                                          ))}
                                         </Select>
                                       </FormControl>
                                       <Typography variant='caption' color='text.secondary'>
@@ -892,17 +827,106 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                     </Stack>
                                   )}
 
-                                  {/* Value field - hidden for is_null/is_not_null states */}
-                                  {!['is_null', 'is_not_null'].includes(rule.stateField) && (
+                                  {/* Compare type selector — Error/Warning only */}
+                                  {isErrorWarningRule && !['is_null', 'is_not_null'].includes(rule.stateField) && (
+                                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                                      <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>Compare</Typography>
+                                      <Box sx={{ flex: 1 }}>
+                                        <FormControl fullWidth variant='filled' disabled={!rule.stateField}>
+                                          <InputLabel id={`compare-type-label-${ruleIndex}`}>Compare against</InputLabel>
+                                          <Select
+                                            labelId={`compare-type-label-${ruleIndex}`}
+                                            value={rule.compareType || 'value'}
+                                            onChange={e => {
+                                              handleIfRuleFieldChange(ruleIndex, 'compareType', e.target.value);
+                                              handleIfRuleFieldChange(ruleIndex, 'valueField', '');
+                                              handleIfRuleFieldChange(ruleIndex, 'compareToFieldId', '');
+                                            }}
+                                          >
+                                            <MenuItem value='value'>Value</MenuItem>
+                                            <MenuItem value='field'>Compare Field</MenuItem>
+                                          </Select>
+                                        </FormControl>
+                                        <Typography variant='caption' color='text.secondary'>
+                                          Choose whether to compare against a literal value or another field.
+                                        </Typography>
+                                      </Box>
+                                    </Stack>
+                                  )}
+
+                                  {/* Compare Field selector — Error/Warning with compareType='field' */}
+                                  {isErrorWarningRule && rule.compareType === 'field' && !['is_null', 'is_not_null'].includes(rule.stateField) && (
+                                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                                      <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>Field</Typography>
+                                      <Box sx={{ flex: 1 }}>
+                                        <FormControl fullWidth variant='filled' disabled={!rule.stateField}>
+                                          <InputLabel id={`compare-field-label-${ruleIndex}`}>Please select</InputLabel>
+                                          <Select
+                                            labelId={`compare-field-label-${ruleIndex}`}
+                                            value={rule.compareToFieldId || ''}
+                                            onChange={e => handleIfRuleFieldChange(ruleIndex, 'compareToFieldId', e.target.value)}
+                                          >
+                                            {(() => {
+                                              const selectedIfField = formFieldMap.get(rule.ifField);
+                                              const sourceDataTypeId = selectedIfField?.dataTypeId;
+                                              return formFields
+                                                .filter(f => f.id !== rule.ifField && f.dataTypeId === sourceDataTypeId)
+                                                .map(f => (
+                                                  <MenuItem key={f.id} value={f.id}>
+                                                    {f.displayName || f.fieldName}
+                                                  </MenuItem>
+                                                ));
+                                            })()}
+                                          </Select>
+                                        </FormControl>
+                                        <Typography variant='caption' color='text.secondary'>
+                                          Select a field with the same data type to compare against.
+                                        </Typography>
+                                      </Box>
+                                    </Stack>
+                                  )}
+
+                                  {/* Value field - hidden for is_null/is_not_null states and when compareType='field' for Error/Warning */}
+                                  {!['is_null', 'is_not_null'].includes(rule.stateField) && !(isErrorWarningRule && rule.compareType === 'field') && (
                                     <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
                                       <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>Value</Typography>
                                       <Box sx={{ flex: 1 }}>
                                         {(() => {
-                                          const selectedField = formFields.find(f => f.id === rule.ifField);
+                                          const selectedField = formFieldMap.get(rule.ifField);
+                                          const dataTypeId = selectedField?.dataTypeId;
                                           const dropdownValues = selectedField?.dropdownGroup?.values ?? [];
                                           // Error/Warning rules always use free-text input because the
                                           // user enters a comparison value, not a dropdown selection.
                                           const hasDropdownOptions = dropdownValues.length > 0 && !isErrorWarningRule;
+                                          const isDateType = dataTypeId === DataTypeEnum.Date;
+                                          const isDateTimeType = dataTypeId === DataTypeEnum.DateTime;
+
+                                          if (isDateType || isDateTimeType) {
+                                            const PickerComponent = isDateTimeType ? DateTimePicker : DatePicker;
+                                            return (
+                                              <LocalizationProvider dateAdapter={AdapterDayjs}>
+                                                <PickerComponent
+                                                  label={isDateTimeType ? 'Select date & time' : 'Select date'}
+                                                  value={rule.valueField ? dayjs(rule.valueField) : null}
+                                                  onChange={(newValue) => {
+                                                    const formatted = newValue
+                                                      ? isDateTimeType
+                                                        ? newValue.format('YYYY-MM-DDTHH:mm:ss')
+                                                        : newValue.format('YYYY-MM-DD')
+                                                      : '';
+                                                    handleIfRuleFieldChange(ruleIndex, 'valueField', formatted);
+                                                  }}
+                                                  disabled={!rule.stateField}
+                                                  slotProps={{
+                                                    textField: {
+                                                      fullWidth: true,
+                                                      variant: 'filled',
+                                                    },
+                                                  }}
+                                                />
+                                              </LocalizationProvider>
+                                            );
+                                          }
 
                                           if (hasDropdownOptions) {
                                             return (
@@ -937,7 +961,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                         <Typography variant='caption' color='text.secondary'>
                                           {isErrorWarningRule
                                             ? 'Enter the value to compare against.'
-                                            : formFields.find(f => f.id === rule.ifField)?.dropdownGroup?.values?.length
+                                            : formFieldMap.get(rule.ifField)?.dropdownGroup?.values?.length
                                               ? 'Select the value to compare against.'
                                               : 'Enter the value to compare against.'}
                                         </Typography>
@@ -1000,12 +1024,12 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                 variant='filled'
                                 disabled={(() => {
                                   if (isUpdateCalculateRule) return false;
-                                  const ifFieldId = activeCondition?.ifRules[0]?.ifField;
-                                  if (!ifFieldId) return true;
-                                  const state = activeCondition?.ifRules[0]?.stateField;
-                                  if (!state) return true;
-                                  if (['is_null', 'is_not_null'].includes(state)) return false;
-                                  return !activeCondition?.ifRules[0]?.valueField;
+                                  const firstRule = activeCondition?.ifRules[0];
+                                  if (!firstRule?.ifField) return true;
+                                  if (!firstRule?.stateField) return true;
+                                  if (['is_null', 'is_not_null'].includes(firstRule.stateField)) return false;
+                                  if (firstRule.compareType === 'field') return !firstRule.compareToFieldId;
+                                  return !firstRule.valueField;
                                 })()}
                               >
                                 <InputLabel id='do-field-label'>Please select</InputLabel>
@@ -1050,8 +1074,8 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                     renderValue={selected => (
                                       <Stack direction='row' spacing={0.5} flexWrap='wrap' useFlexGap>
                                         {(selected as string[]).map(fieldId => {
-                                          const fieldOption = targetFieldOptions.find(f => f.value === fieldId);
-                                          return <Chip key={fieldId} label={fieldOption?.label || fieldId} size='small' />;
+                                          const field = formFieldMap.get(fieldId);
+                                          return <Chip key={fieldId} label={field?.displayName || field?.fieldName || fieldId} size='small' />;
                                         })}
                                       </Stack>
                                     )}
@@ -1322,53 +1346,28 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                       How to configure a condition?
                     </Typography>
                     <Typography component='ul' variant='body2' color='text.secondary' sx={{ pl: 2.5, m: 0 }}>
-                      {isErrorWarningRule ? (
-                        <>
-                          <li>Click the '+' button to add conditions</li>
-                          <li>
-                            Begin by selecting the desired field where you wish to apply conditional logic. The error/warning functionality will be tied to the
-                            choices made for this field
-                          </li>
-                          <li>Determine the state of the selected field that will govern the activation of the error/warning functionality</li>
-                          <li>Define the specific value of the input to which this conditional functionality will be applied</li>
-                          <li>
-                            After defining your selection criteria, the form will dynamically show the error or warning text in response to the set input
-                            conditions
-                          </li>
-                        </>
-                      ) : isShowHideRule ? (
-                        <>
-                          <li>Click the '+' button to add conditions</li>
-                          <li>
-                            Begin by selecting the desired field where you wish to apply conditional logic. The show/hide functionality will be tied to the
-                            choices made for this field
-                          </li>
-                          <li>Determine the state of the selected field that will govern the activation of the hide/show functionality</li>
-                          <li>Define the specific value of the input to which this conditional functionality will be applied</li>
-                          <li>After defining your selection criteria, the form will dynamically show or hide fields in response to the set input conditions</li>
-                        </>
-                      ) : isUpdateCalculateRule ? (
-                        <>
-                          <li>Click the '+' button to add conditions</li>
-                          <li>
-                            Begin by selecting the desired field where you wish to apply conditional logic. The update/calculate functionality will be tied to
-                            the choices made for this field
-                          </li>
-                          <li>Determine the state of the selected field that will govern the activation of the update/calculate functionality</li>
-                          <li>Define the specific value of the input to which this conditional functionality will be applied</li>
-                          <li>
-                            After defining your selection criteria, the form will dynamically update or calculate fields in response to the set input conditions
-                          </li>
-                        </>
-                      ) : (
-                        <>
-                          <li>Click the + button to add conditions</li>
-                          <li>Begin by selecting the desired field where you wish to apply conditional logic</li>
-                          <li>Determine the state of the selected field that will govern the action</li>
-                          <li>Define the specific value of the input to which this conditional functionality will be applied</li>
-                          <li>Finally, select the action to dynamically show or hide fields</li>
-                        </>
-                      )}
+                      {(() => {
+                        const help = activeCondition?.type ? conditionHelpText[activeCondition.type] : null;
+                        return (
+                          <>
+                            <li>Click the &apos;+&apos; button to add conditions</li>
+                            <li>
+                              Begin by selecting the desired field where you wish to apply conditional logic
+                              {help && `. The ${help.verb} functionality will be tied to the choices made for this field`}
+                            </li>
+                            <li>
+                              Determine the state of the selected field that will govern
+                              {help ? ` the activation of the ${help.verb} functionality` : ' the action'}
+                            </li>
+                            <li>Define the specific value of the input to which this conditional functionality will be applied</li>
+                            <li>
+                              {help
+                                ? `After defining your selection criteria, the form will dynamically ${help.result} in response to the set input conditions`
+                                : 'Finally, select the action to dynamically show or hide fields'}
+                            </li>
+                          </>
+                        );
+                      })()}
                     </Typography>
                   </Box>
                 ) : null}
@@ -1380,12 +1379,14 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
               open={Boolean(menuAnchorEl)}
               onClose={handleCloseMenu}
               MenuListProps={{ 'aria-labelledby': 'create-condition-button' }}
-              PaperProps={{
-                sx: {
-                  minWidth: 220,
-                  border: theme => `1px solid ${theme.palette.divider}`,
-                  boxShadow: '0px 3px 14px 0px rgba(0, 0, 0, 0.08)',
-                  mt: 0.5,
+              slotProps={{
+                paper: {
+                  sx: {
+                    minWidth: 220,
+                    border: theme => `1px solid ${theme.palette.divider}`,
+                    boxShadow: theme => theme.shadows[3],
+                    mt: 0.5,
+                  },
                 },
               }}
             >
@@ -1397,9 +1398,6 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
             </Menu>
 
             <Menu anchorEl={conditionActionsAnchorEl} open={Boolean(conditionActionsAnchorEl)} onClose={handleCloseConditionActionsMenu}>
-              {/* Rename functionality temporarily disabled
-              <MenuItem onClick={handleRenameCondition}>Rename</MenuItem>
-              */}
               <MenuItem onClick={handleDeleteFromActionsMenu}>Delete</MenuItem>
               <MenuItem onClick={handleToggleDisabledFromActionsMenu}>
                 {conditions.find(condition => condition.id === conditionActionsId)?.isDisabled ? 'Enable' : 'Disable'}
@@ -1410,7 +1408,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
       </Card>
       {/* Save/Cancel buttons - only show when editing a condition (not in summary view) */}
       {hasConditions && !isSummaryView && (
-        <Grid container spacing={0} mt={'16px !important'}>
+        <Grid container spacing={0} sx={{ mt: 2 }}>
           <Grid
             xl={12}
             md={12}
