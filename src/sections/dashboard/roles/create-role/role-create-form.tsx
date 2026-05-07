@@ -11,8 +11,14 @@ import Grid from '@mui/material/Unstable_Grid2';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import Autocomplete from '@mui/material/Autocomplete';
+import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
+import FormControl from '@mui/material/FormControl';
+import InputLabel from '@mui/material/InputLabel';
+import ListItemText from '@mui/material/ListItemText';
+import MenuItem from '@mui/material/MenuItem';
+import OutlinedInput from '@mui/material/OutlinedInput';
+import Select from '@mui/material/Select';
 import { rolesApi } from '@/app/api/roles';
 import toast from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
@@ -131,189 +137,244 @@ const wideSkeletonSx = { maxWidth: '930px' } as const;
  * Module: Role Create Form
  * Client form used by role create/edit pages, including permission retrieval and imperative submit/reset controls.
  */
-export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>(({ onFormSubmit, isSubmitting = false, isEditMode = false, editValues }, ref) => {
-  // ── Data fetching ────────────────────────────────────────────────
-  const { data: permissions = [], isLoading: loading, error: permissionsError } = useQuery({
-    queryKey: [tenantKey(), 'roles', 'permissions'],
-    queryFn: async () => {
-      return rolesApi.getPermissions();
-    },
-  });
+export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>(
+  ({ onFormSubmit, isSubmitting = false, isEditMode = false, editValues }, ref) => {
+    // ── Data fetching ────────────────────────────────────────────────
+    const {
+      data: permissions = [],
+      isLoading: loading,
+      error: permissionsError,
+    } = useQuery({
+      queryKey: [tenantKey(), 'roles', 'permissions'],
+      queryFn: async () => {
+        return rolesApi.getPermissions();
+      },
+    });
 
-  useEffect(() => {
-    if (permissionsError) {
-      // Surface query failures immediately so users understand why permission options are empty.
-      console.error('Failed to fetch permissions:', permissionsError);
-      toast.error('Failed to load permissions');
-    }
-  }, [permissionsError]);
-
-  // ── Form state & validation ──────────────────────────────────────
-  const formik = useFormik({
-    initialValues: editValues ? { ...editValues, submit: null } : initialValues,
-    enableReinitialize: true,
-    validationSchema,
-    validateOnChange: true,
-    validateOnBlur: true,
-    onSubmit: async (values, helpers): Promise<void> => {
-      try {
-        if (onFormSubmit) {
-          await onFormSubmit(values);
-        }
-      } catch (err) {
-        console.error(err);
-        const message = err instanceof Error ? err.message : 'Something went wrong!';
-        toast.error('Something went wrong!');
-        helpers.setStatus({ success: false });
-        helpers.setErrors({ submit: message });
-        helpers.setSubmitting(false);
+    useEffect(() => {
+      if (permissionsError) {
+        // Surface query failures immediately so users understand why permission options are empty.
+        console.error('Failed to fetch permissions:', permissionsError);
+        toast.error('Failed to load permissions');
       }
-    },
-  });
+    }, [permissionsError]);
 
-  // Check if form is valid for submit button
-  const isFormValid = formik.values.name.trim().length > 0 && formik.isValid;
+    // ── Form state & validation ──────────────────────────────────────
+    const formik = useFormik({
+      initialValues: editValues ? { ...editValues, submit: null } : initialValues,
+      enableReinitialize: true,
+      validationSchema,
+      validateOnChange: true,
+      validateOnBlur: true,
+      onSubmit: async (values, helpers): Promise<void> => {
+        try {
+          if (onFormSubmit) {
+            await onFormSubmit(values);
+          }
+        } catch (err) {
+          console.error(err);
+          const message = err instanceof Error ? err.message : 'Something went wrong!';
+          toast.error('Something went wrong!');
+          helpers.setStatus({ success: false });
+          helpers.setErrors({ submit: message });
+          helpers.setSubmitting(false);
+        }
+      },
+    });
 
-  // ── Imperative bridge for parent page actions ────────────────────
-  // Parent footers live outside this form; exposing methods allows centralized save/cancel controls.
-  useImperativeHandle(ref, () => ({
-    submitForm: () => {
-      formik.handleSubmit();
-    },
-    resetForm: () => {
-      formik.resetForm();
-    },
-    isFormValid: isFormValid,
-  }));
+    // Check if form is valid for submit button
+    const isFormValid = formik.values.name.trim().length > 0 && formik.isValid;
+    const permissionOptions = Array.from(new Set(permissions.flatMap(module => module.permissions)));
+    const preventSelectToggle = (event: React.MouseEvent) => {
+      event.stopPropagation();
+    };
 
-  return (
-    <form onSubmit={formik.handleSubmit}>
-      <Grid container spacing={4} sx={gridOuterSx}>
-        <Grid xl={11} lg={12} sx={gridCenteredSx}>
-          <Card>
-            <CardContent>
-              <Grid container spacing={3}>
-                <Grid xs={12} md={4}>
-                  <Typography variant='h6'>{loading ? <Skeleton width={270} height={25} animation='wave' variant='rounded' /> : isEditMode ? 'Edit Role' : 'Create Role'}</Typography>
-                  <Typography variant='body2'>
-                    {loading ? (
-                      <Skeleton height={10} animation='wave' variant='rounded' sx={subtitleSkeletonSx} />
-                    ) : isEditMode ? (
-                      'Update the role details below'
-                    ) : (
-                      'Enter role details to create a new role'
-                    )}
-                  </Typography>
+    // ── Imperative bridge for parent page actions ────────────────────
+    // Parent footers live outside this form; exposing methods allows centralized save/cancel controls.
+    useImperativeHandle(ref, () => ({
+      submitForm: () => {
+        formik.handleSubmit();
+      },
+      resetForm: () => {
+        formik.resetForm();
+      },
+      isFormValid: isFormValid,
+    }));
+
+    return (
+      <form onSubmit={formik.handleSubmit}>
+        <Grid container spacing={4} sx={gridOuterSx}>
+          <Grid xl={11} lg={12} sx={gridCenteredSx}>
+            <Card>
+              <CardContent>
+                <Grid container spacing={3}>
+                  <Grid xs={12} md={4}>
+                    <Typography variant='h6'>
+                      {loading ? <Skeleton width={270} height={25} animation='wave' variant='rounded' /> : isEditMode ? 'Edit Role' : 'Create Role'}
+                    </Typography>
+                    <Typography variant='body2'>
+                      {loading ? (
+                        <Skeleton height={10} animation='wave' variant='rounded' sx={subtitleSkeletonSx} />
+                      ) : isEditMode ? (
+                        'Update the role details below'
+                      ) : (
+                        'Enter role details to create a new role'
+                      )}
+                    </Typography>
+                  </Grid>
+                  <Grid xs={12} md={8}>
+                    <Stack spacing={2}>
+                      <Grid container spacing={3}>
+                        <Grid lg={6} md={12} xs={12}>
+                          {loading ? (
+                            <Skeleton height={53} animation='wave' variant='rounded' sx={fieldSkeletonSx} />
+                          ) : (
+                            <TextField
+                              error={!!(formik.touched.name && formik.errors.name)}
+                              fullWidth
+                              required
+                              label='Role Name'
+                              name='name'
+                              inputProps={{ maxLength: 100 }}
+                              onChange={formik.handleChange}
+                              onBlur={formik.handleBlur}
+                              value={formik.values.name}
+                              helperText={formik.touched.name && formik.errors.name ? formik.errors.name : ''}
+                            />
+                          )}
+                        </Grid>
+                        <Grid lg={6} md={12} xs={12}>
+                          {loading ? (
+                            <Skeleton height={53} animation='wave' variant='rounded' sx={fieldSkeletonSx} />
+                          ) : (
+                            <TextField
+                              error={!!(formik.touched.moduleId && formik.errors.moduleId)}
+                              fullWidth
+                              label='Module ID'
+                              name='moduleId'
+                              onChange={formik.handleChange}
+                              onBlur={formik.handleBlur}
+                              value={formik.values.moduleId}
+                              helperText={formik.touched.moduleId && formik.errors.moduleId ? formik.errors.moduleId : ''}
+                            />
+                          )}
+                        </Grid>
+                        <Grid lg={12} md={12} xs={12}>
+                          {loading ? (
+                            <Skeleton height={53} animation='wave' variant='rounded' sx={wideSkeletonSx} />
+                          ) : (
+                            <TextField
+                              error={!!(formik.touched.description && formik.errors.description)}
+                              fullWidth
+                              label='Description'
+                              name='description'
+                              multiline
+                              minRows={3}
+                              inputProps={{ maxLength: 500 }}
+                              onChange={formik.handleChange}
+                              onBlur={formik.handleBlur}
+                              value={formik.values.description}
+                              helperText={formik.touched.description && formik.errors.description ? formik.errors.description : ''}
+                            />
+                          )}
+                        </Grid>
+                        <Grid lg={12} md={12} xs={12}>
+                          {loading ? (
+                            <Skeleton height={60} animation='wave' variant='rounded' sx={wideSkeletonSx} />
+                          ) : (
+                            <FormControl fullWidth>
+                              <InputLabel id='workspaces-label'>Workspaces</InputLabel>
+                              <Select
+                                labelId='workspaces-label'
+                                multiple
+                                value={formik.values.workspaces}
+                                onChange={event => {
+                                  formik.setFieldValue('workspaces', event.target.value as number[]);
+                                }}
+                                input={<OutlinedInput label='Workspaces' />}
+                                renderValue={selected => (
+                                  <Stack direction='row' sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+                                    {(selected as number[]).map(workspaceId => {
+                                      const workspace = WORKSPACE_OPTIONS.find(option => option.id === workspaceId);
+                                      return (
+                                        <Chip
+                                          key={workspaceId}
+                                          label={workspace?.label ?? workspaceId}
+                                          size='small'
+                                          onMouseDown={preventSelectToggle}
+                                          onDelete={() => {
+                                            formik.setFieldValue(
+                                              'workspaces',
+                                              formik.values.workspaces.filter(id => id !== workspaceId)
+                                            );
+                                          }}
+                                        />
+                                      );
+                                    })}
+                                  </Stack>
+                                )}
+                              >
+                                {WORKSPACE_OPTIONS.map(option => (
+                                  <MenuItem key={option.id} value={option.id}>
+                                    <Checkbox checked={formik.values.workspaces.includes(option.id)} />
+                                    <ListItemText primary={option.label} />
+                                  </MenuItem>
+                                ))}
+                              </Select>
+                            </FormControl>
+                          )}
+                        </Grid>
+                        <Grid lg={12} md={12} xs={12}>
+                          {loading ? (
+                            <Skeleton height={60} animation='wave' variant='rounded' sx={wideSkeletonSx} />
+                          ) : (
+                            <FormControl fullWidth>
+                              <InputLabel id='permissions-label'>Permissions</InputLabel>
+                              <Select
+                                labelId='permissions-label'
+                                multiple
+                                value={formik.values.permissions}
+                                onChange={event => {
+                                  formik.setFieldValue('permissions', event.target.value as string[]);
+                                }}
+                                input={<OutlinedInput label='Permissions' />}
+                                renderValue={selected => (
+                                  <Stack direction='row' sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+                                    {(selected as string[]).map(permission => (
+                                      <Chip
+                                        key={permission}
+                                        label={permission}
+                                        size='small'
+                                        onMouseDown={preventSelectToggle}
+                                        onDelete={() => {
+                                          formik.setFieldValue(
+                                            'permissions',
+                                            formik.values.permissions.filter(value => value !== permission)
+                                          );
+                                        }}
+                                      />
+                                    ))}
+                                  </Stack>
+                                )}
+                              >
+                                {permissionOptions.map(permission => (
+                                  <MenuItem key={permission} value={permission}>
+                                    <Checkbox checked={formik.values.permissions.includes(permission)} />
+                                    <ListItemText primary={permission} />
+                                  </MenuItem>
+                                ))}
+                              </Select>
+                            </FormControl>
+                          )}
+                        </Grid>
+                      </Grid>
+                    </Stack>
+                  </Grid>
                 </Grid>
-                <Grid xs={12} md={8}>
-                  <Stack spacing={2}>
-                    <Grid container spacing={3}>
-                      <Grid lg={6} md={12} xs={12}>
-                        {loading ? (
-                          <Skeleton height={53} animation='wave' variant='rounded' sx={fieldSkeletonSx} />
-                        ) : (
-                          <TextField
-                            error={!!(formik.touched.name && formik.errors.name)}
-                            fullWidth
-                            required
-                            label='Role Name'
-                            name='name'
-                            inputProps={{ maxLength: 100 }}
-                            onChange={formik.handleChange}
-                            onBlur={formik.handleBlur}
-                            value={formik.values.name}
-                            helperText={formik.touched.name && formik.errors.name ? formik.errors.name : ''}
-                          />
-                        )}
-                      </Grid>
-                      <Grid lg={6} md={12} xs={12}>
-                        {loading ? (
-                          <Skeleton height={53} animation='wave' variant='rounded' sx={fieldSkeletonSx} />
-                        ) : (
-                          <TextField
-                            error={!!(formik.touched.moduleId && formik.errors.moduleId)}
-                            fullWidth
-                            label='Module ID'
-                            name='moduleId'
-                            onChange={formik.handleChange}
-                            onBlur={formik.handleBlur}
-                            value={formik.values.moduleId}
-                            helperText={formik.touched.moduleId && formik.errors.moduleId ? formik.errors.moduleId : ''}
-                          />
-                        )}
-                      </Grid>
-                      <Grid lg={12} md={12} xs={12}>
-                        {loading ? (
-                          <Skeleton height={53} animation='wave' variant='rounded' sx={wideSkeletonSx} />
-                        ) : (
-                          <TextField
-                            error={!!(formik.touched.description && formik.errors.description)}
-                            fullWidth
-                            label='Description'
-                            name='description'
-                            multiline
-                            minRows={3}
-                            inputProps={{ maxLength: 500 }}
-                            onChange={formik.handleChange}
-                            onBlur={formik.handleBlur}
-                            value={formik.values.description}
-                            helperText={formik.touched.description && formik.errors.description ? formik.errors.description : ''}
-                          />
-                        )}
-                      </Grid>
-                      <Grid lg={12} md={12} xs={12}>
-                        {loading ? (
-                          <Skeleton height={60} animation='wave' variant='rounded' sx={wideSkeletonSx} />
-                        ) : (
-                          <Autocomplete
-                            fullWidth
-                            multiple
-                            options={WORKSPACE_OPTIONS}
-                            getOptionLabel={(option) => option.label}
-                            isOptionEqualToValue={(option, value) => option.id === value.id}
-                            value={WORKSPACE_OPTIONS.filter((opt) => formik.values.workspaces.includes(opt.id))}
-                            onChange={(event, newValue) => {
-                              formik.setFieldValue('workspaces', newValue.map((v) => v.id));
-                            }}
-                            renderTags={(value, getTagProps) =>
-                              value.map((option, index) => (
-                                <Chip variant='outlined' label={option.label} {...getTagProps({ index })} key={option.id} />
-                              ))
-                            }
-                            renderInput={params => <TextField {...params} label='Workspaces' placeholder='Select workspaces' />}
-                          />
-                        )}
-                      </Grid>
-                      <Grid lg={12} md={12} xs={12}>
-                        {loading ? (
-                          <Skeleton height={60} animation='wave' variant='rounded' sx={wideSkeletonSx} />
-                        ) : (
-                          <Autocomplete
-                            fullWidth
-                            multiple
-                            options={Array.from(new Set(permissions.flatMap((module) => module.permissions)))}
-                            value={formik.values.permissions}
-                            onChange={(event, newValue) => {
-                              formik.setFieldValue('permissions', newValue || []);
-                            }}
-                            loading={loading}
-                            renderTags={(value, getTagProps) =>
-                              value.map((option, index) => (
-                                <Chip variant='outlined' label={option} {...getTagProps({ index })} key={option} />
-                              ))
-                            }
-                            renderInput={params => <TextField {...params} label='Permissions' placeholder='Select permissions' />}
-                          />
-                        )}
-                      </Grid>
-                    </Grid>
-                  </Stack>
-                </Grid>
-              </Grid>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
 
-          <Card sx={{ mt: 2 }}>
+            {/* <Card sx={{ mt: 2 }}>
             <CardContent>
               <Grid container spacing={3}>
                 <Grid xs={12} md={4}>
@@ -345,11 +406,12 @@ export const RoleCreateForm = forwardRef<RoleCreateFormRef, RoleCreateFormProps>
                 </Grid>
               </Grid>
             </CardContent>
-          </Card>
+          </Card> */}
+          </Grid>
         </Grid>
-      </Grid>
-    </form>
-  );
-});
+      </form>
+    );
+  }
+);
 
 RoleCreateForm.displayName = 'RoleCreateForm';
