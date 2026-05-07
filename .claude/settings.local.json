@@ -56,7 +56,8 @@
       "Bash(awk -F: '$2 > 4')",
       "Bash(sort -t: -k2 -rn)",
       "PowerShell(npx tsc --noEmit 2>&1)",
-      "PowerShell(npx eslint src --rule '@typescript-eslint/no-explicit-any: warn' --format json 2>$null | ConvertFrom-Json | ForEach-Object { $_.messages } | Where-Object { $_.ruleId -eq '@typescript-eslint/no-explicit-any' } | Measure-Object | Select-Object -ExpandProperty Count)"
+      "PowerShell(npx eslint src --rule '@typescript-eslint/no-explicit-any: warn' --format json 2>$null | ConvertFrom-Json | ForEach-Object { $_.messages } | Where-Object { $_.ruleId -eq '@typescript-eslint/no-explicit-any' } | Measure-Object | Select-Object -ExpandProperty Count)",
+      "Bash(Get-ChildItem -Path \"d:\\\\Code\\\\Augment-UI\" -Recurse -Filter \"*guard*\" -ErrorAction SilentlyContinue)"
     ],
     "deny": [],
     "ask": []
