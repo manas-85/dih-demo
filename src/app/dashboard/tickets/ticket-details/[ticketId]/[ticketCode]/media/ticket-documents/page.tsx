@@ -78,6 +78,7 @@ import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-t
 import { DocRows } from 'src/app/dashboard/tickets/ticket-details/[ticketId]/[ticketCode]/media/ticket-documents/RowData/media-tickets-row-data';
 import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
+import { ContentImage } from 'src/components/content-image';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -184,7 +185,15 @@ const Page = () => {
                 <NextLink href={paths.dashboard.tickets.media.ticketDocuments}>
                   <Stack alignItems='center' direction='row' spacing={2}>
                     <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                      <img style={{ maxHeight: '40px' }} src={params.row.img} />
+                      <ContentImage
+                        src={params.row.img}
+                        alt={`${params.row.type} thumbnail`}
+                        width={40}
+                        height={40}
+                        sizePreset='tableThumbnail'
+                        style={{ maxHeight: '40px' }}
+                        edgeCaseReason='File-type icon SVGs are intentionally served without optimization.'
+                      />
                     </Box>
                     <div>
                       <Tooltip title={params.value}>
@@ -204,7 +213,15 @@ const Page = () => {
                 <NextLink href={params.row.galleryImg} target='_blank'>
                   <Stack alignItems='center' direction='row' spacing={2}>
                     <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                      <img style={{ maxHeight: '40px' }} src={params.row.img} />
+                      <ContentImage
+                        src={params.row.img}
+                        alt={`${params.row.type} thumbnail`}
+                        width={40}
+                        height={40}
+                        sizePreset='tableThumbnail'
+                        style={{ maxHeight: '40px' }}
+                        edgeCaseReason='File-type icon SVGs are intentionally served without optimization.'
+                      />
                     </Box>
                     <div>
                       <Tooltip title={params.value}>
@@ -247,7 +264,14 @@ const Page = () => {
                           justifyItems: 'center',
                         }}
                       >
-                        <img style={{ minHeight: '26px' }} src={params.row.galleryImg} alt='Centered Image' />
+                        <ContentImage
+                          src={params.row.galleryImg}
+                          alt={`${params.value} preview`}
+                          width={35}
+                          height={26}
+                          sizePreset='tableThumbnail'
+                          style={{ minHeight: '26px' }}
+                        />
                       </Stack>
                     </Box>
                     <div>

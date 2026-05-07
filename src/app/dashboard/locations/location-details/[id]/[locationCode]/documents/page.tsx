@@ -24,6 +24,7 @@ import StarBorderIcon from '@mui/icons-material/StarBorder';
 import { yellow } from '@mui/material/colors';
 import React, { ElementRef, useEffect } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
+import { ContentImage } from 'src/components/content-image';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { GridColDef } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -182,7 +183,15 @@ const Page = () => {
               <NextLink href={location.href + '/' + params.row.id}>
                 <Stack alignItems='center' direction='row' spacing={2}>
                   <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                    <img style={{ maxHeight: density !== 'compact' ? '40px' : '30px' }} src='/assets/icons/icon-folder.svg' alt='Folder Image' />
+                    <ContentImage
+                      src='/assets/icons/icon-folder.svg'
+                      alt='Folder Image'
+                      width={40}
+                      height={40}
+                      sizePreset='tableThumbnail'
+                      style={{ maxHeight: density !== 'compact' ? '40px' : '30px' }}
+                      edgeCaseReason='Static SVG icon is intentionally served without optimization.'
+                    />
                   </Box>
                   <div>
                     <Tooltip title={params?.value}>
