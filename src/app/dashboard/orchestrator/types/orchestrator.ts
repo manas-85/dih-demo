@@ -244,6 +244,8 @@ export interface ChatMessage {
    * cancellation is a user action, not a failure.
    */
   interrupted?: boolean;
+  /** When set, this message is a plan-action hint rendered as italic text on the right side. */
+  planAction?: 'confirmed' | 'cancelled';
 }
 
 // ── SSE Event Discriminated Union ─────────────────────────────────
