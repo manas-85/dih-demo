@@ -1,6 +1,7 @@
 # Augment-UI — Comprehensive Frontend Audit Report
 
-**Date:** 2026-05-05
+**Date:** 2026-05-05  
+**Last reviewed:** 2026-05-07 *(codebase synced to `middleware-setup`; working tree matched this review)*  
 **Reviewer:** Principal Frontend Architect + Web Security Engineer
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript 5.9 · MUI v5 · Zustand · TanStack React Query v5
 **Backend:** .NET 9 modular-monolith SaaS (JWT + refresh tokens, RBAC + ABAC, database-per-tenant, CQRS, Kafka, PostgreSQL/Redis)
@@ -23,7 +24,7 @@
 | Build output | Standalone | `next.config.js:105`: `output: 'standalone'` |
 | Edge runtime | None | No `runtime = 'edge'` exports found in any route |
 | Hosting | Docker (self-hosted) | `Dockerfile`, `Dockerfile.production`, `docker-compose.yml` with Traefik reverse proxy for `qa.augmentgroup.ai` |
-| Middleware | **None** | No `middleware.ts` in project root |
+| Middleware | **Yes (cookie gate)** | Root `middleware.ts`: redirects unauthenticated requests using httpOnly `refresh-token` cookie presence; public path allowlist; guest-only auth routes redirect to dashboard when session exists |
 
 **Folder structure:**
 ```
@@ -89,7 +90,7 @@ src/
 | `/api/docs` | GET | Serve documentation files | `src/app/api/docs/route.ts` |
 | `/api/dev-logging-demo` | — | Dev demo | `src/app/api/dev-logging-demo/route.ts` |
 
----
+**Note:** `src/app/api/orchestrator/index.ts` is a **client-side orchestrator API helper** (SSE + REST for chat history), not a Next.js Route Handler — it does not add an `/api/orchestrator` HTTP route. The seven `route.ts` entries above remain the only App Router API routes.
 
 ### 1c. Component Inventory
 
@@ -181,7 +182,7 @@ src/
 **Token storage:**
 - **Access token**: In-memory only (Zustand store, **not** persisted). Explicitly excluded from `partialize` (`auth-store.ts:314-321`). Comment: *"Token, expiresAt, and sessionExpiry are kept in-memory to mitigate XSS token theft from localStorage"*.
 - **Refresh token**: httpOnly cookie set via Next.js API route (`set-refresh-token/route.ts:29-35`): `httpOnly: true`, `secure: production`, `sameSite: 'strict'`, `maxAge: 7 days`.
-- **Legacy concern**: `src/providers/auth/jwt/auth-provider.tsx:115,186,203` still reads/writes tokens to `window.sessionStorage` — a parallel auth path that weakens the in-memory-only strategy.
+- ~~Legacy concern (sessionStorage tokens in JWT provider)~~ — **FIXED**: `auth-provider.tsx` no longer uses `sessionStorage` for tokens; access/refresh remain on the Zustand + httpOnly cookie path. Residual: mock auth API in `src/app/api/auth/index.ts` still documents sessionStorage for demo storage only.
 
 **Refresh token flow:**
 - `src/lib/services/unified-token-refresh-manager.ts`: `isRefreshing` flag + shared `refreshPromise` prevents concurrent refreshes (lines 127-142)
@@ -190,11 +191,15 @@ src/
 - **Well-engineered**: No stampede on concurrent 401s.
 
 **Tenant context:**
-- `X-Tenant-Id` header from `getTenantId()` (`client.ts:207-216`): reads from auth store first, falls back to `localStorage.getItem('tenantId')`.
-- **Concern**: Stale localStorage fallback after tenant switch could cause cross-tenant request.
+- `X-Tenant-Id` header from `getTenantId()` (`client.ts:207-210`): reads **only** from the auth store (`useAuthStore.getState().user?.tenantId`), with no `localStorage` fallback.
+- ~~Stale localStorage fallback~~ — **FIXED**: removed; if the store has no tenant, the header is omitted (`null`) rather than reusing a stale value.
 
 **Route protection chain:**
 ```
+middleware.ts (edge)
+  |-> If path is not public and no refresh-token cookie → redirect to /auth/login?returnTo=<pathname>
+  |-> If cookie present and path is guest-only (login/register/forgot) → redirect to /dashboard
+  -> NextResponse.next()
 src/app/layout.tsx (server component, force-dynamic)
   -> src/layouts/root/root.tsx (client, line 1: 'use client')
       |-> AuthProvider (line 239)
@@ -206,7 +211,7 @@ src/app/layout.tsx (server component, force-dynamic)
                   |-> Redirects to login with returnTo (line 37)
                   |-> Renders children if checked (line 48)
 ```
-- **No server-side middleware** — all protection is client-side. An unauthenticated browser will briefly receive the page HTML before the guard redirects. The backend must independently enforce auth on every API call.
+- **Server-side gate (cookie presence)** — `middleware.ts` blocks HTML for protected routes when the refresh-token cookie is absent. This closes the previous “full page shell to anonymous clients” gap for those routes. **Caveat:** the middleware does **not** validate JWT signature, expiry, or tenant; it only checks that the httpOnly refresh cookie exists. Access-token validity and authorization remain client + backend enforced.
 - **AdminPermissionGuard** (`admin-permission-guard.tsx:26`): Checks `user?.isSystemAdmin === true`. Binary — no fine-grained roles.
 
 **RBAC/ABAC:**
@@ -293,8 +298,9 @@ src/app/layout.tsx (server component, force-dynamic)
 - **Sparse error/loading boundaries**: 8 error.tsx (5%) and 19 loading.tsx (13%) across 150 routes — most failures show a generic root error page
 - **2,208 `any` type usages** across 250 files despite `strict: true` — **regressed from 1,898** (+310 instances). TypeScript's safety net has widened holes.
 - **Dead code still present**: All 7 `-old.tsx` files, `location-types-deprecated/` directory, `cookie-demo/`, `contact/` page remain. Duplicate filter views (3 versions) and accordions (2 versions) also untouched.
+- ~~Tenant ID from stale localStorage~~ — **FIXED**: `getTenantId()` is auth-store-only (`client.ts:207-210`).
 
-### 2. Security — Score: 7/10 *(was 6/10)*
+### 2. Security — Score: 7.5/10 *(was 6/10 at initial audit; 7/10 after first remediation pass)*
 
 **Strengths:**
 - Access tokens stored in-memory only, refresh tokens in httpOnly/Strict cookies — correct modern pattern (`auth-store.ts:311-321`, `set-refresh-token/route.ts:29-35`)
@@ -304,12 +310,12 @@ src/app/layout.tsx (server component, force-dynamic)
 - ~~CSP `'unsafe-eval'`~~ — **FIXED**: `script-src` now uses `'self' 'strict-dynamic'`, removing `'unsafe-eval'` (`next.config.js:61-80`)
 - ~~No HSTS~~ — **FIXED**: `Strict-Transport-Security: max-age=31536000; includeSubDomains` added (`next.config.js:98-100`)
 - ~~Open redirect on returnTo~~ — **FIXED**: Login page now validates `returnTo` with same-origin check and path validation (`src/app/auth/login/page.tsx:116-127`)
-- ~~Legacy sessionStorage token writes~~ — **PARTIALLY FIXED**: Main auth provider cleaned; only mock auth API in `src/app/api/auth/index.ts` still uses sessionStorage (testing artifact, not production risk)
+- ~~Legacy sessionStorage token writes~~ — **FIXED** (production path): JWT `auth-provider` no longer uses sessionStorage for tokens; mock auth API in `src/app/api/auth/index.ts` still uses sessionStorage for local demo data only
+- ~~No edge auth gate~~ — **PARTIALLY FIXED**: Root `middleware.ts` redirects unauthenticated users away from protected routes when the httpOnly refresh cookie is absent; `returnTo` is set from the request pathname (same-origin by construction)
 
 **Weaknesses:**
 - CSP `style-src` still includes `'unsafe-inline'` (`next.config.js:68`) — required by Emotion/MUI runtime style injection but weakens style-level CSP
-- No server-side middleware for auth — all route protection is client-side JavaScript. An attacker can view page HTML before the guard redirects. No `middleware.ts` exists.
-- Tenant ID `getTenantId()` still falls back to `localStorage` (`client.ts:215`) — stale value risk after tenant switch
+- Middleware does **not** validate JWT (signature/expiry) or resolve tenant — it only checks cookie **presence**. Sophisticated attacks that bypass cookie semantics still rely on backend enforcement; token refresh edge cases remain client-driven.
 - `.env.qa` and `.env.production` are committed to git and NOT in `.gitignore` — environment-specific secrets exposed in version control
 - `CSRF_SECRET` env var defined in types but never consumed by any code
 
@@ -347,8 +353,8 @@ src/app/layout.tsx (server component, force-dynamic)
 
 | Axis | Previous | Current | Verdict |
 |------|----------|---------|---------|
-| Architecture | 5/10 | **5/10** | Business logic cleaned from pages, but `any` types regressed (+310); dead code and RSC adoption unchanged |
-| Security | 6/10 | **7/10** | API keys, CSP script-src, HSTS, returnTo, sessionStorage all addressed; middleware and env file exposure remain |
+| Architecture | 5/10 | **5/10** | Business logic cleaned from pages; `any` usage still high; dead code and RSC adoption unchanged; tenant header sourcing improved (store-only) |
+| Security | 6/10 | **7.5/10** | Above plus edge middleware (cookie gate) and removal of tenant `localStorage` fallback; JWT-in-middleware and committed env files remain |
 | Extensibility | 6/10 | **6/10** | Feature flag infrastructure added; tests still missing, no codegen, deprecated deps remain |
 | Performance | 4/10 | **5/10** | ApexCharts/Draft.js/Quill now code-split, posthog removed; raw imgs, remaining heavy deps, world map unchanged |
 
@@ -370,7 +376,7 @@ Partially. Coverage is thin:
 Most users hitting an error on a deep route will see a jarring full-page error rather than a contextual boundary.
 
 **Is `middleware.ts` doing auth/tenant resolution?**
-No `middleware.ts` exists. Auth is purely client-side via guards. Tenant resolution happens in the API client interceptor (`client.ts:207-216`). This means no server-side redirect for unauthenticated users — the full page JS bundle is served, hydrated, then the guard redirects. A `middleware.ts` would save this wasted work and close the brief HTML exposure window.
+`middleware.ts` exists at the project root. It treats the httpOnly `refresh-token` cookie as the session signal: unauthenticated users hitting non-public routes are redirected to `/auth/login` with `returnTo` set from the pathname; logged-in users hitting guest-only auth routes are sent to `/dashboard`. **Tenant resolution does not happen in middleware** — `X-Tenant-Id` is still attached in the Axios client from `getTenantId()` (`client.ts:207-210`, store-only). **JWT validation does not happen in middleware** — only cookie presence is checked.
 
 **Are server actions used?**
 No. Zero `'use server'` directives found. All mutations go through the Axios client to the .NET backend.
@@ -397,7 +403,7 @@ Yes, excellently. The `unifiedTokenRefreshManager` uses a single `refreshPromise
 No centralized error mapping found. Each component handles errors differently — some show raw API error messages, others have custom error states. No global error toast or notification system for API failures. The `ApiError` type (`client.ts:31-35`) provides structure, but consumption is inconsistent.
 
 **Are environment variables split correctly?**
-Mostly. Server-only secrets (`NEXTAUTH_SECRET`, `JWT_SECRET`, `CSRF_SECRET`, `DATABASE_URL`) are not `NEXT_PUBLIC_*` prefixed. ~~Hardcoded API keys in `config.ts:31,35`~~ — **FIXED**: now using `NEXT_PUBLIC_MAPBOX_API_KEY` and `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` env vars. `CSRF_SECRET` is still defined but never used. Placeholder secrets in `.env.qa`: `"qa-jwt-secret-key-change-in-production"`. **New concern**: `.env.qa` and `.env.production` are committed to git and not in `.gitignore`.
+Mostly. Server-only secrets (`NEXTAUTH_SECRET`, `JWT_SECRET`, `CSRF_SECRET`, `DATABASE_URL`) are not `NEXT_PUBLIC_*` prefixed. ~~Hardcoded API keys in `config.ts:31,35`~~ — **FIXED**: now using `NEXT_PUBLIC_MAPBOX_API_KEY` and `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` env vars. `CSRF_SECRET` is still defined but never used. Placeholder secrets in `.env.qa`: `"qa-jwt-secret-key-change-in-production"`. **Ongoing concern**: `.env.qa` and `.env.production` are committed to git and not in `.gitignore`.
 
 **Is image optimization actually used?**
 Partially. 21 files use `next/image`; 35+ use raw `<img>` tags. Remote patterns configured for `*.augmentgroup.ai` (`next.config.js:147-169`). SVGs are handled via `<img>` tags for static assets — no untrusted inline SVG detected.
@@ -433,8 +439,8 @@ No. ~~PostHog installed but unused~~ — **FIXED**: `posthog-js` removed from de
 | Aspect | Detail |
 |--------|--------|
 | **Description** | Access token stolen via XSS, enabling API impersonation |
-| **Current mitigation** | Access token in Zustand memory-only (`auth-store.ts:311-321`). Refresh token in httpOnly cookie with `sameSite: 'strict'` (`set-refresh-token/route.ts:29-35`). **UPDATE**: CSP `'unsafe-eval'` removed — `script-src` now uses `'self' 'strict-dynamic'`. Legacy JWT provider sessionStorage writes cleaned from main auth flow; only mock auth API (`src/app/api/auth/index.ts`) retains sessionStorage for test data. |
-| **Gap** | Mock auth API sessionStorage usage could leak to production if mock paths are reachable. CSP `style-src 'unsafe-inline'` still present (required by Emotion). |
+| **Current mitigation** | Access token in Zustand memory-only (`auth-store.ts:311-321`). Refresh token in httpOnly cookie with `sameSite: 'strict'` (`set-refresh-token/route.ts:29-35`). CSP `'unsafe-eval'` removed — `script-src` uses `'self' 'strict-dynamic'`. JWT `auth-provider` no longer writes tokens to `sessionStorage`; only the mock auth API (`src/app/api/auth/index.ts`) uses sessionStorage for local demo persistence. Edge `middleware.ts` requires the refresh cookie before serving protected HTML. |
+| **Gap** | Mock auth API sessionStorage usage could leak to production if mock paths are reachable. CSP `style-src 'unsafe-inline'` still present (required by Emotion). Middleware does not validate JWT contents. |
 | **Fix** | Ensure mock auth API routes are excluded from production builds. Consider Emotion CSS extraction for CSP compliance. |
 | **Severity** | **Low** *(was High)* — primary exfiltration vectors closed; residual risk is mock-only |
 
@@ -453,10 +459,10 @@ No. ~~PostHog installed but unused~~ — **FIXED**: `posthog-js` removed from de
 | Aspect | Detail |
 |--------|--------|
 | **Description** | UI sends requests under the wrong tenant context, leaking data or causing cross-tenant writes |
-| **Current mitigation** | `getTenantId()` reads from Zustand first, falls back to localStorage (`client.ts:207-216`). React Query cache cleared on tenant switch (`query-provider.tsx:38-44`). |
-| **Gap** | localStorage fallback can serve a stale tenant ID if the auth store is cleared (e.g., during initialization). Any component that reads tenant ID directly from localStorage (not through the store) bypasses the cache-clear logic. |
-| **Fix** | Remove localStorage fallback for tenant ID. If auth store has no tenant, fail the request rather than sending a stale value. Add tenant ID to React Query key factory (already done in user grid — verify globally). |
-| **Severity** | **High** — cross-tenant data leakage is a critical SaaS vulnerability |
+| **Current mitigation** | `getTenantId()` reads **only** from the auth store (`client.ts:207-210`); if `user?.tenantId` is missing, the header is omitted. React Query cache cleared on tenant switch (`query-provider.tsx:38-44`). |
+| **Gap** | If the UI ever sends requests with a missing `X-Tenant-Id` while the backend accepts ambiguous defaults, behavior depends on server validation. Backend must reject or scope requests using JWT tenant claims independently of the header. |
+| **Fix** | Keep store as single source for the header; ensure backend always validates tenant against the token; audit React Query keys for tenant scoping globally. |
+| **Severity** | **Medium** *(was High)* — primary stale-localStorage vector removed; residual risk is backend trust model + missing header edge cases |
 
 ### Threat 5: Secret Leakage — ~~PARTIALLY MITIGATED~~
 
@@ -497,9 +503,9 @@ No. ~~PostHog installed but unused~~ — **FIXED**: `posthog-js` removed from de
 
 | # | Problem | Change | Impact | Effort | Risk | Priority | Axis | Status |
 |---|---------|--------|--------|--------|------|----------|------|--------|
-| M1 | No server-side route protection | Add `middleware.ts` with JWT validation and tenant resolution; redirect unauthenticated users before serving page HTML | Closes HTML exposure window; reduces client JS waste; enables server-side tenant context | 3 days | Medium (must handle token refresh edge cases) | **P0** | Security, Performance | **OPEN** |
+| M1 | No server-side route protection | Extend `middleware.ts` beyond cookie presence: optional JWT validation, tenant claim checks, and aligned redirect semantics | Closes gap between “has refresh cookie” and “session is valid”; reduces abuse of expired sessions at the edge | 3 days | Medium (must handle token refresh edge cases) | **P0** | Security, Performance | **PARTIAL** — `middleware.ts` added (refresh cookie gate + public allowlist + guest-route redirects); JWT/tenant not validated at edge |
 | M2 | 51 handwritten DTO types drifting from .NET backend | Generate TypeScript types from .NET OpenAPI spec using `openapi-typescript` or `NSwag`; add to CI | Eliminates type drift; catches breaking API changes at build time | 1 week | Low | **P1** | Extensibility | **OPEN** |
-| M3 | Legacy sessionStorage token path in `jwt/auth-provider.tsx` | Remove sessionStorage reads/writes; consolidate on Zustand in-memory + httpOnly cookie flow | Closes token exfiltration vector | 2 days | Medium (must verify no code path depends on sessionStorage tokens) | **P1** | Security | **PARTIAL** — main auth flow cleaned; mock auth API still uses sessionStorage |
+| M3 | Legacy sessionStorage token path in `jwt/auth-provider.tsx` | Remove sessionStorage reads/writes; consolidate on Zustand in-memory + httpOnly cookie flow | Closes token exfiltration vector | 2 days | Medium (must verify no code path depends on sessionStorage tokens) | **P1** | Security | **PARTIAL** — `auth-provider.tsx` cleaned; mock auth API (`src/app/api/auth/index.ts`) still uses sessionStorage for demo storage |
 | M4 | Near-zero test coverage (2 tests) | Add integration tests for auth flow, API client interceptors, guard components, and critical mutations using Jest + React Testing Library | Prevents regressions on core infrastructure | 2 weeks | Low | **P1** | Extensibility | **OPEN** — no test files found in src/ |
 | M5 | 2,208 `any` types across 250 files *(was 1,898)* | Triage by module; replace with proper DTOs starting from highest-traffic pages (tickets, locations, assets) | Restores TypeScript safety; enables IDE refactoring | 1-2 weeks | Low | **P1** | Architecture | **REGRESSED** — increased by 310 instances |
 | M6 | Heavy deps not code-split (DevExtreme, FullCalendar, DHTMLX Gantt) | Wrap in `next/dynamic` with `ssr: false` and loading skeletons | Reduces initial bundle by estimated 3-4MB | 3 days | Low (already done for ECharts — replicate pattern) | **P1** | Performance | **PARTIAL** — ApexCharts, Draft.js, Quill now dynamic; DevExtreme, FullCalendar, DHTMLX Gantt still static |
@@ -527,9 +533,9 @@ The `force-dynamic` at root (`layout.tsx:15`) exists because `cookies()` is call
 
 ## Open Questions
 
-1. **Is the legacy JWT provider (`src/providers/auth/jwt/auth-provider.tsx`) still reachable in production?** *Partially addressed*: main auth flow cleaned of sessionStorage writes, but mock auth API (`src/app/api/auth/index.ts`) still uses sessionStorage. Need to confirm mock routes are not reachable in production.
+1. **Is the legacy JWT provider (`src/providers/auth/jwt/auth-provider.tsx`) still reachable in production?** *Updated*: Production auth flow no longer uses `sessionStorage` for tokens in `auth-provider.tsx`. Mock auth API (`src/app/api/auth/index.ts`) still uses sessionStorage for demo persistence — confirm mock routes are not reachable in production builds.
 
-2. **Does the .NET backend independently validate `X-Tenant-Id`?** The frontend's tenant confusion risk (localStorage fallback) is mitigable only if the backend validates the tenant ID against the JWT's tenant claim.
+2. **Does the .NET backend independently validate `X-Tenant-Id`?** The frontend no longer falls back to `localStorage` for tenant ID (`getTenantId()` is store-only). The backend should still validate tenant against JWT claims, including when the header is absent.
 
 3. **Are the Google Maps and Mapbox API keys restricted by HTTP referrer?** *Updated*: Keys are now in env vars (no longer hardcoded), but referrer restrictions should still be applied via Google/Mapbox consoles.
 
@@ -541,22 +547,24 @@ The `force-dynamic` at root (`layout.tsx:15`) exists because `cookies()` is call
 
 7. **NEW: Are `.env.qa` and `.env.production` intentionally committed?** These files contain environment-specific secrets and database URLs but are tracked in git. They should be added to `.gitignore` and secrets rotated.
 
-8. **NEW: Why have `any` types increased?** The count went from 1,898 to 2,208 (+310). New feature code is being written without proper typing, undoing TypeScript strictness.
+8. **Why have `any` types increased?** The count went from 1,898 to 2,208 (+310) in the prior re-audit methodology. Re-baseline with a consistent rule (`: any`, `as any`, etc.) before trending; large pages (e.g. ticket details) dominate occurrences.
 
 ---
 
 ## Executive Summary
 
-**Updated 2026-05-05 — Re-audit after fixes.**
+**Updated 2026-05-07 — Follow-up after middleware and tenant-header fixes.**
 
-Augment-UI is a feature-rich Next.js 16 + MUI v5 enterprise frontend with solid authentication engineering (in-memory tokens, httpOnly refresh cookies, race-condition-safe refresh flow) and a mature theming system (11 color presets, dark mode, dynamic typography). Since the initial audit, **several P0 security items have been addressed**: API keys moved to env vars, CSP `script-src` hardened (removed `'unsafe-eval'`, added `'strict-dynamic'`), HSTS header added, open redirect vulnerability patched with same-origin validation, and legacy sessionStorage token writes largely cleaned. Performance improved with ApexCharts, Draft.js, and Quill now dynamically imported, and `posthog-js` removed.
+Augment-UI is a feature-rich Next.js 16 + MUI v5 enterprise frontend with solid authentication engineering (in-memory tokens, httpOnly refresh cookies, race-condition-safe refresh flow) and a mature theming system (11 color presets, dark mode, dynamic typography). Since the initial audit, **several P0 security items have been addressed**: API keys moved to env vars, CSP `script-src` hardened (removed `'unsafe-eval'`, added `'strict-dynamic'`), HSTS header added, open redirect vulnerability patched with same-origin validation, legacy sessionStorage token usage removed from the main JWT provider, and **`getTenantId()` no longer reads `localStorage`** (store-only tenant header). Performance improved with ApexCharts, Draft.js, and Quill dynamically imported, and `posthog-js` removed.
+
+**New since 2026-05-05 re-audit:** Root **`middleware.ts`** now gates protected routes using **presence of the httpOnly refresh cookie**, redirects guest auth pages when already signed in, and sets `returnTo` from the server-known pathname. This materially reduces anonymous HTML delivery for dashboard routes but is **not** a substitute for JWT validation at the edge. The **orchestrator chat client** (`src/app/api/orchestrator/index.ts`) adds structured HTTP error handling (RFC 7807-style parsing), connection timeout on SSE connect, and typed chat-history DTOs for the AI orchestrator integration.
 
 **Remaining top priorities:**
-1. **No `middleware.ts`** — all route protection remains client-side (P0, Security)
-2. **`.env.qa`/`.env.production` committed to git** — environment secrets exposed in version control (P0, Security)
-3. **`any` types regressed** from 1,898 to 2,208 (+310) — TypeScript safety eroding (P1, Architecture)
+1. **`.env.qa`/`.env.production` committed to git** — environment secrets exposed in version control (P0, Security)
+2. **Middleware depth** — extend beyond cookie presence (JWT validation / tenant alignment) or accept explicit residual risk (P0–P1, Security)
+3. **`any` types remain pervasive** — prior metric ~2,208 occurrences; triage by module (P1, Architecture)
 4. **Near-zero test coverage** — no test files found in `src/` (P1, Extensibility)
 5. **Remaining heavy deps** (DevExtreme ~2MB+, FullCalendar ~400KB, DHTMLX Gantt ~1MB) still statically imported (P1, Performance)
 6. **Dead code cleanup untouched** — 7 `-old.tsx` files, deprecated directories, duplicate filter views/accordions remain (P2, Architecture)
 
-The overall posture improved from a weighted **5.25/10 to 5.75/10** — meaningful security progress, but architectural debt and test coverage remain the biggest risks to long-term maintainability.
+The overall posture improved from a weighted **5.25/10 (initial) → 5.75/10 (May 5) → ~5.9/10 (May 7)** — security and routing hardening progressed; architectural debt (RSC, tests, `any`) and committed env files remain the main maintainability risks.
