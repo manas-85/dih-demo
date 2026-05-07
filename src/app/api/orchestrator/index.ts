@@ -151,8 +151,8 @@ class OrchestratorApi {
 
         async onopen(response) {
           // Clear the connection timeout once headers arrive.
+          // Keep the abort listener so user cancellation still propagates during streaming.
           clearTimeout(timeoutId);
-          signal.removeEventListener('abort', onCallerAbort);
 
           if (response.ok) return;
 

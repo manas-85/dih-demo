@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { orchestratorApi, OrchestratorHttpError } from '@/app/api/orchestrator';
@@ -44,6 +44,9 @@ function generateId(): string {
 
 /** 5 minutes in milliseconds — confirmation expiry window per contract. */
 const CONFIRMATION_TTL_MS = 5 * 60 * 1000;
+
+const YES_WORDS = ['yes', 'y', 'confirm', 'ok', 'sure', 'go ahead', 'proceed', 'do it'];
+const NO_WORDS = ['no', 'n', 'cancel', 'decline', 'stop', 'nevermind', 'never mind'];
 
 /**
  * Cast a raw OrchestratorSSEEvent (event: string, data: unknown) to the
@@ -151,17 +154,25 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
   // ---- Rate-limit countdown timer ----------------------------------------
 
+  const rateLimitTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (rateLimitTimerRef.current) clearInterval(rateLimitTimerRef.current);
+    };
+  }, []);
+
   const startRateLimitCountdown = useCallback((seconds: number) => {
+    if (rateLimitTimerRef.current) clearInterval(rateLimitTimerRef.current);
     setRateLimitRetryAfter(seconds);
     let remaining = seconds;
-    // Counts down seconds until the rate-limit retry window expires.
-    // NOTE: this interval is NOT cleaned up on unmount — if the component
-    // unmounts mid-countdown the timer will fire harmlessly into stale state,
-    // but a proper cleanup via useEffect would be more defensive.
-    const timer = setInterval(() => {
+    rateLimitTimerRef.current = setInterval(() => {
       remaining -= 1;
       setRateLimitRetryAfter(remaining);
-      if (remaining <= 0) clearInterval(timer);
+      if (remaining <= 0) {
+        clearInterval(rateLimitTimerRef.current!);
+        rateLimitTimerRef.current = null;
+      }
     }, 1000);
   }, []);
 
@@ -454,8 +465,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       // Track unclear reprompt attempts client-side (backend enforces max 3)
       if (requiresConfirmationRef.current) {
         const lower = text.trim().toLowerCase();
-        const YES_WORDS = ['yes', 'y', 'confirm', 'ok', 'sure', 'go ahead', 'proceed', 'do it'];
-        const NO_WORDS = ['no', 'n', 'cancel', 'decline', 'stop', 'nevermind', 'never mind'];
         const isYes = YES_WORDS.includes(lower);
         const isNo = NO_WORDS.includes(lower);
         if (!isYes && !isNo) {
