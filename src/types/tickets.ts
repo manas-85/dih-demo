@@ -1,5 +1,6 @@
 import { FilterModel, SortModel } from './mui-grid-types';
 import { DropdownSelection, MediaFile, FilterOperator, FilterOption, UserInfo } from './common';
+import { BaseDataType, BaseDropdownGroup, BaseDropdownValue } from './ticket-shared';
 
 // ============================================================================
 // Shared/Base Types
@@ -103,31 +104,22 @@ export interface WorkflowOption extends NamedEntity<string> {
 /**
  * Dropdown value option
  */
-export interface DropdownValue {
-  id: string;
-  value: string;
-  displayText: string;
-  sortOrder: number;
+export interface DropdownValue extends BaseDropdownValue {
   isActive?: boolean;
 }
 
 /**
  * Dropdown group configuration
  */
-export interface DropdownGroup {
-  id: string;
-  groupName: string;
+export interface DropdownGroup extends BaseDropdownGroup<DropdownValue> {
   isGlobal: boolean;
   allowMultiSelect: boolean;
-  values: DropdownValue[];
 }
 
 /**
  * Data type information
  */
-export interface DataType {
-  id: string | number;
-  typeName: string;
+export interface DataType extends BaseDataType {
   displayName: string;
   validationRegex?: string;
   minLength?: number;
