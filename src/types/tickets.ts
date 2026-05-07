@@ -2,6 +2,47 @@ import { FilterModel, SortModel } from './mui-grid-types';
 import { DropdownSelection, MediaFile, FilterOperator, FilterOption, UserInfo } from './common';
 
 // ============================================================================
+// Shared/Base Types
+// ============================================================================
+
+/**
+ * Shared id + name pair used by many option objects.
+ */
+export interface NamedEntity<TId = string> {
+  id: TId;
+  name: string;
+}
+
+/**
+ * Shared pagination request shape.
+ */
+export interface PaginatedRequest {
+  page?: number;
+  pageSize?: number;
+}
+
+/**
+ * Shared pagination response shape.
+ */
+export interface PaginatedResponse<TItem> {
+  data: TItem[];
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+/**
+ * Shared geo-location data commonly used in ticket payloads.
+ */
+export interface GeoLocationData {
+  locationId: string;
+  locationCode: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+}
+
+// ============================================================================
 // Core Ticket Types - Shared across ticket creation and editing
 // ============================================================================
 
@@ -20,26 +61,19 @@ export enum DefaultFieldIds {
 /**
  * Ticket type information
  */
-export interface TicketType {
-  id: string;
-  name: string;
-}
+export interface TicketType extends NamedEntity<string> {}
 
 /**
  * Assignee option for ticket forms
  */
-export interface AssigneeOption {
-  id: string;
-  name: string;
+export interface AssigneeOption extends NamedEntity<string> {
   email?: string;
 }
 
 /**
  * Location option for ticket forms
  */
-export interface LocationOption {
-  id: string;
-  name: string;
+export interface LocationOption extends NamedEntity<string> {
   displayName?: string;
   locationId?: string;
   code?: string;
@@ -48,10 +82,8 @@ export interface LocationOption {
 /**
  * Priority option with color coding
  */
-export interface PriorityOption {
-  id: string | number;
+export interface PriorityOption extends NamedEntity<string | number> {
   priorityId?: string | number;
-  name: string;
   displayName?: string;
   colorCode?: string;
   description?: string;
@@ -62,9 +94,7 @@ export interface PriorityOption {
 /**
  * Workflow/form configuration option
  */
-export interface WorkflowOption {
-  id: string;
-  name: string;
+export interface WorkflowOption extends NamedEntity<string> {
   formName?: string;
   displayName?: string;
   isPublished?: boolean;
@@ -252,13 +282,11 @@ export interface TicketCreationFormState {
 /**
  * Request payload for fetching tickets grid data
  */
-export interface GetTicketsGridRequest {
+export interface GetTicketsGridRequest extends PaginatedRequest {
   sortModel?: SortModel[];
   filterModel?: FilterModel;
   globalFilterModel?: FilterModel;
   globalSearch?: string;
-  page?: number;
-  pageSize?: number;
 }
 
 /**
@@ -745,12 +773,12 @@ export interface DeleteMediaFilesResponse {
  * Ticket summary property with location data
  */
 export interface TicketSummaryLocationData {
-  locationId: string;
+  locationId: GeoLocationData['locationId'];
   locationName: string;
-  locationCode: string;
-  address: string;
-  latitude: number;
-  longitude: number;
+  locationCode: GeoLocationData['locationCode'];
+  address: GeoLocationData['address'];
+  latitude: GeoLocationData['latitude'];
+  longitude: GeoLocationData['longitude'];
 }
 
 /**
@@ -828,12 +856,12 @@ export interface TicketSummaryResponse {
 }
 
 export class AssignedLocation {
-  locationId?: string;
+  locationId?: GeoLocationData['locationId'];
   locationName?: string;
-  locationCode?: string;
-  address?: string;
-  latitude?: number;
-  longitude?: number;
+  locationCode?: GeoLocationData['locationCode'];
+  address?: GeoLocationData['address'];
+  latitude?: GeoLocationData['latitude'];
+  longitude?: GeoLocationData['longitude'];
 }
 
 export class AssignedUser {
@@ -917,23 +945,17 @@ export interface TicketMediaFile {
 /**
  * Request payload for fetching ticket media grid data
  */
-export interface GetTicketMediaGridRequest {
+export interface GetTicketMediaGridRequest extends PaginatedRequest {
   filterModel?: FilterModel;
   sortModel?: SortModel[];
-  page?: number;
-  pageSize?: number;
   globalSearch?: string;
 }
 
 /**
  * Response type for ticket media grid
  */
-export interface GetTicketMediaGridResponse {
-  data: TicketMediaFile[];
+export interface GetTicketMediaGridResponse extends PaginatedResponse<TicketMediaFile> {
   totalRecords: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
 }
 
 /**
