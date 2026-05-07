@@ -15,7 +15,8 @@ import type {
   DisambiguationEventData,
   DisambiguationOption,
   ExecutionMode,
-} from '../types/orchestrator';
+} from '../../types/orchestrator';
+import { cardWrapperSx } from '../shared/shared-styles';
 
 interface DisambiguationCardProps {
   disambiguation: DisambiguationEventData;
@@ -60,15 +61,7 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
       : null;
 
   return (
-    <Box
-      sx={{
-        mt: 1.5,
-        borderRadius: 2.5,
-        border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
-        overflow: 'hidden',
-        background: theme.palette.background.paper,
-      }}
-    >
+    <Box sx={cardWrapperSx(theme)}>
       {/* Header */}
       <Box
         sx={{

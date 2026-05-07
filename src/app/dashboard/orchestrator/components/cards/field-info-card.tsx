@@ -26,8 +26,9 @@ import { fetchTicketTypes, fetchTicketTypeConfiguration } from '@/app/api/ticket
 import { locationsApi } from '@/app/api/locations';
 import { LocationTypeAPI } from '@/app/api/locations/types';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
-import type { FieldInfoModule } from '../types/orchestrator';
+import type { FieldInfoModule } from '../../types/orchestrator';
 import type { Field as LocationField } from '@/types/location-types';
+import { cardWrapperSx, tableHeaderCellSx } from '../shared/shared-styles';
 
 // ---------------------------------------------------------------------------
 // Normalized field row for the table
@@ -166,15 +167,7 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
   const meta = MODULE_META[module];
 
   return (
-    <Box
-      sx={{
-        mt: 1.5,
-        borderRadius: 2.5,
-        border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
-        overflow: 'hidden',
-        background: theme.palette.background.paper,
-      }}
-    >
+    <Box sx={cardWrapperSx(theme)}>
       {/* Header */}
       <Stack
         direction="row"
@@ -228,16 +221,16 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: 700, fontSize: 14, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: `2px solid ${theme.palette.divider}`, py: 1 }}>
+                <TableCell sx={tableHeaderCellSx(theme)}>
                   Field
                 </TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 14, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: `2px solid ${theme.palette.divider}`, py: 1 }}>
+                <TableCell sx={tableHeaderCellSx(theme)}>
                   Type
                 </TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 14, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: `2px solid ${theme.palette.divider}`, py: 1 }}>
+                <TableCell sx={tableHeaderCellSx(theme)}>
                   Required
                 </TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 14, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: `2px solid ${theme.palette.divider}`, py: 1 }}>
+                <TableCell sx={tableHeaderCellSx(theme)}>
                   Options
                 </TableCell>
               </TableRow>

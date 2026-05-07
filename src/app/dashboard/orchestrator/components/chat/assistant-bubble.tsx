@@ -1,24 +1,24 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Box, Typography, alpha, type Theme } from '@mui/material';
+import { Box, type Theme } from '@mui/material';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import MarkdownBody from './markdown-body';
-import MarkdownDataGrid from './markdown-data-grid';
-import { ChatActionProvider } from './chat-action-context';
-import ThinkingIndicator from './thinking-indicator';
-import ConfirmationCard from './confirmation-card';
-import DisambiguationCard from './disambiguation-card';
-import ProgressCard from './progress-card';
-import ResultCard from './result-card';
-import FormCard from './form-card';
-import ErrorCard from './error-card';
-import FieldInfoCard from './field-info-card';
-import ToolCallCard from './tool-call-card';
-import StatusIndicator from './status-indicator';
-import InterruptedIndicator from './interrupted-indicator';
-import DynamicComponentRenderer from './dynamic/dynamic-component-renderer';
+import MarkdownBody from '../shared/markdown-body';
+import MarkdownDataGrid from '../data-grid/markdown-data-grid';
+import { ChatActionProvider } from '../shared/chat-action-context';
+import ThinkingIndicator from '../cards/thinking-indicator';
+import ConfirmationCard from '../cards/confirmation-card';
+import DisambiguationCard from '../cards/disambiguation-card';
+import ProgressCard from '../cards/progress-card';
+import ResultCard from '../cards/result-card';
+import FormCard from '../cards/form-card';
+import ErrorCard from '../cards/error-card';
+import FieldInfoCard from '../cards/field-info-card';
+import ToolCallCard from '../cards/tool-call-card';
+import StatusIndicator from '../cards/status-indicator';
+import InterruptedIndicator from '../cards/interrupted-indicator';
+import DynamicComponentRenderer from '../dynamic/dynamic-component-renderer';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import { faRobot } from '@fortawesome/pro-regular-svg-icons';
@@ -27,8 +27,8 @@ import type {
   ChatMessage,
   DisambiguationOption,
   ExecutionMode,
-} from '../types/orchestrator';
-import { useTypewriter } from '../hooks/use-typewriter';
+} from '../../types/orchestrator';
+import { useTypewriter } from '../../hooks/use-typewriter';
 
 /**
  * Module: AssistantBubble
@@ -140,8 +140,6 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   const hasRevealedBlocks = !!revealedBlocks && revealedBlocks.length > 0;
   const lastRevealedIsMarkdown =
     hasRevealedBlocks && revealedBlocks![revealedBlocks!.length - 1]!.type === 'markdown';
-
-  const canSeeToolDetails = true;
 
   const markdownComponents = useMemo(
     () => ({
@@ -262,7 +260,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                 isLive={isThinkingLive}
                 executionMode={executionMode}
               >
-                {hasToolCalls && !isThinkingLive && canSeeToolDetails && (
+                {hasToolCalls && !isThinkingLive && (
                   <ToolCallCard
                     toolCalls={message.toolCalls!}
                     toolResults={message.toolResults || []}
@@ -274,7 +272,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             )}
 
             {/* Tool calls without thinking — standalone fallback */}
-            {hasToolCalls && !hasThinking && !isThinkingLive && canSeeToolDetails && (
+            {hasToolCalls && !hasThinking && !isThinkingLive && (
               <ToolCallCard
                 toolCalls={message.toolCalls!}
                 toolResults={message.toolResults || []}
@@ -362,20 +360,6 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           />
         )}
 
-        {/* Metadata (token usage) — hidden for now */}
-        {/* {!message.isStreaming && message.metadata && (
-          <Typography
-            variant="caption"
-            sx={{
-              mt: 0.75,
-              display: 'block',
-              color: alpha(theme.palette.text.secondary, 0.5),
-              fontStyle: 'italic',
-            }}
-          >
-            Tokens: {message.metadata.input_tokens.toLocaleString()} In · {message.metadata.output_tokens.toLocaleString()} Out · {message.metadata.total_tokens.toLocaleString()} Total
-          </Typography>
-        )} */}
       </Box>
       </Box>
     </ChatActionProvider>

@@ -10,16 +10,16 @@ import {
   faBell,
   faShieldCheck,
 } from '@fortawesome/pro-regular-svg-icons';
-import { WIZARD_STEPS } from '../utils/wizard-data';
+import { WIZARD_STEPS } from '../../utils/wizard-data';
 import {
   deriveStageStatuses,
   mergePlanHistory,
   type PlanHistoryItem,
-} from '../utils/workflow-stages';
+} from '../../utils/workflow-stages';
 import WizardStepsTracker from './wizard-steps-tracker';
-import OrchestratorChat, { type OrchestratorChatHandle } from './orchestrator-chat';
-import type { Suggestion as LandingSuggestion } from './landing-hero';
-import type { ExecutionMode, TodoItem } from '../types/orchestrator';
+import OrchestratorChat, { type OrchestratorChatHandle } from '../chat/orchestrator-chat';
+import type { Suggestion as LandingSuggestion } from '../chat/landing-hero';
+import type { ExecutionMode, TodoItem } from '../../types/orchestrator';
 import { useAuthStore } from 'src/lib/stores/auth-store';
 
 /**
@@ -35,14 +35,11 @@ interface WizardLayoutProps {
   theme: Theme;
   isMobile?: boolean;
   onClose?: () => void;
-  onDone?: () => void;
   background?: string;
   /** Override the default ticket-type suggestion pills. */
   suggestions?: LandingSuggestion[];
   /** Show the history sidebar panel. Default: false. */
   showHistory?: boolean;
-  /** Hide the "+" new conversation button. Default: true. */
-  hideNewConversation?: boolean;
 }
 
 // ── Component ──────────────────────────────────────────────────────
@@ -55,7 +52,6 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
   background,
   suggestions: externalSuggestions,
   showHistory = false,
-  hideNewConversation: hideNewConv = true,
 }) => {
   const [panelOpen, setPanelOpen] = useState(false);
 
@@ -203,7 +199,6 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       initialExecutionMode={executionMode}
       onExecutionModeChange={setExecutionModeState}
       showToolbar
-      hideNewConversation={hideNewConv}
       hideQuota
       executionModeInToolbar
       onReset={handleReset}

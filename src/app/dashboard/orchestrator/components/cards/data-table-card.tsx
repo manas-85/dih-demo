@@ -14,7 +14,8 @@ import {
   alpha,
   useTheme,
 } from '@mui/material';
-import type { TableColumn } from '../types/orchestrator';
+import type { TableColumn } from '../../types/orchestrator';
+import { cardWrapperSx, tableHeaderCellSx } from '../shared/shared-styles';
 
 interface DataTableCardProps {
   title: string;
@@ -42,15 +43,7 @@ const DataTableCard: React.FC<DataTableCardProps> = ({
   const hasMore = totalCount != null && totalCount > rows.length && !!onShowAll;
 
   return (
-    <Box
-      sx={{
-        mt: 1.5,
-        borderRadius: 2.5,
-        border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
-        overflow: 'hidden',
-        background: theme.palette.background.paper,
-      }}
-    >
+    <Box sx={cardWrapperSx(theme)}>
       {title && (
         <Box
           sx={{
@@ -75,16 +68,7 @@ const DataTableCard: React.FC<DataTableCardProps> = ({
               {columns.map((col) => (
                 <TableCell
                   key={col.key}
-                  sx={{
-                    fontWeight: 700,
-                    fontSize: 14,
-                    color: theme.palette.text.secondary,
-                    textTransform: 'uppercase',
-                    letterSpacing: 0.5,
-                    borderBottom: `2px solid ${theme.palette.divider}`,
-                    whiteSpace: 'nowrap',
-                    py: 1,
-                  }}
+                  sx={tableHeaderCellSx(theme)}
                 >
                   {col.label}
                 </TableCell>

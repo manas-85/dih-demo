@@ -20,7 +20,7 @@ import {
   faXmark,
 } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import type { TodoItem, TodoStatus } from '../types/orchestrator';
+import type { TodoItem, TodoStatus } from '../../types/orchestrator';
 
 /** Module: OrchestratorContextPanel — collapsible side panel showing the live orchestrator plan (todo list), caller-supplied extra content (e.g. wizard step tracker), and a "clear failed" recovery action. */
 
@@ -98,7 +98,7 @@ const TodoRow: React.FC<{
   todo: TodoItem;
   theme: Theme;
   isLast: boolean;
-}> = ({ todo, theme, isLast }) => {
+}> = React.memo(({ todo, theme, isLast }) => {
   const meta = STATUS_META[todo.status] ?? STATUS_META.pending;
   const color = meta.color(theme);
   const isActive = todo.status === 'in_progress';
@@ -191,7 +191,7 @@ const TodoRow: React.FC<{
       </Box>
     </Box>
   );
-};
+});
 
 // ---------------------------------------------------------------------------
 // Empty state

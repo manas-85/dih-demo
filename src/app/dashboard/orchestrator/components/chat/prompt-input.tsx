@@ -18,7 +18,7 @@ import {
 import { faStop } from '@fortawesome/pro-solid-svg-icons';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import type { ExecutionMode } from '../types/orchestrator';
+import type { ExecutionMode } from '../../types/orchestrator';
 
 export interface PromptInputHandle {
   setValue: (text: string) => void;

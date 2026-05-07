@@ -4,23 +4,23 @@ import React, { useRef, useEffect, useCallback, useState, useImperativeHandle, u
 import { Box, Typography, Button, IconButton, alpha, useTheme, useMediaQuery, type Theme } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown, faPlay, faXmark } from '@fortawesome/pro-regular-svg-icons';
-import { useOrchestratorChat } from '../hooks/use-orchestrator-chat';
+import { useOrchestratorChat } from '../../hooks/use-orchestrator-chat';
 import {
   useChatHistoryList,
   useOpenChat,
   useRenameChat,
   useDeleteChat,
   useInvalidateChatHistory,
-} from '../hooks/use-chat-history';
-import type { ChatMessage, ExecutionMode, TodoItem } from '../types/orchestrator';
+} from '../../hooks/use-chat-history';
+import type { ChatMessage, ExecutionMode, TodoItem } from '../../types/orchestrator';
 import type { ChatHistoryMessage } from '@/app/api/orchestrator';
 import PromptInput, { type PromptInputHandle } from './prompt-input';
 import LandingHero, { type Suggestion as LandingSuggestion } from './landing-hero';
 import UserBubble from './user-bubble';
 import AssistantBubble from './assistant-bubble';
 import ChatToolbar from './chat-toolbar';
-import RecentConversationsPanel from './recent-conversations-panel';
-import OrchestratorContextPanel from './orchestrator-context-panel';
+import RecentConversationsPanel from '../panels/recent-conversations-panel';
+import OrchestratorContextPanel from '../panels/orchestrator-context-panel';
 
 /** Module: OrchestratorChat — main chat interface for the orchestrator, supporting SSE streaming, conversation history, plan confirmation, and an extensible context panel. */
 
@@ -126,8 +126,6 @@ export interface OrchestratorChatProps {
   executionModeInToolbar?: boolean;
   /** Show the ChatToolbar (quota, new-conversation, history). Default: true. */
   showToolbar?: boolean;
-  /** Hide the "+" new-conversation button in the ChatToolbar. */
-  hideNewConversation?: boolean;
   /** Hide the "Requests : N left" quota chip in the ChatToolbar. */
   hideQuota?: boolean;
   /**
@@ -213,7 +211,6 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   hideExecutionModeToggle = false,
   executionModeInToolbar = false,
   showToolbar = true,
-  hideNewConversation,
   hideQuota,
   onReset,
   resetTooltip,
@@ -592,9 +589,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 quotaColor={quotaColor}
                 onToggleHistory={toggleHistory}
                 isHistoryOpen={historyOpen}
-                onNewConversation={resetConversation}
                 hideHistory={!showHistory}
-                hideNewConversation={hideNewConversation}
                 hideQuota={hideQuota}
                 executionMode={
                   executionModeInToolbar ? executionMode : undefined
@@ -865,7 +860,6 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                         fontWeight: 600,
                         textTransform: 'none',
                         borderRadius: 1.5,
-                        // borderColor:theme.palette.text.secondary,
                         color: theme.palette.text.secondary,
                       }}
                     >
@@ -938,7 +932,6 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           }
           error={historyQuery.error as Error | null}
           onClose={toggleHistory}
-          onRefresh={() => historyQuery.refetch()}
           onDeleteSession={deleteSession}
           onRenameSession={renameSession}
           onSessionClick={handleSessionClick}

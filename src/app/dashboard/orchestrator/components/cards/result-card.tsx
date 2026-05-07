@@ -15,7 +15,7 @@ import {
   faUser,
   faClock,
 } from '@fortawesome/pro-regular-svg-icons';
-import type { ResultCardEventData } from '../types/orchestrator';
+import type { ResultCardEventData } from '../../types/orchestrator';
 
 const PRIORITY_COLOR: Record<string, string> = {
   high: 'error',

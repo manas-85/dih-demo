@@ -16,7 +16,7 @@ import type {
   ExecutionMode,
   ToolCallEventData,
   ToolResultEventData,
-} from '../types/orchestrator';
+} from '../../types/orchestrator';
 
 interface ToolCallCardProps {
   toolCalls: ToolCallEventData[];

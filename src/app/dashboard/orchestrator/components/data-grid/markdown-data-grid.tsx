@@ -4,11 +4,10 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { Box, Typography, alpha, useTheme } from '@mui/material';
 import {
   DataGridPremium,
-  GridToolbarContainer,
-  GridToolbarQuickFilter,
   type GridColDef,
 } from '@mui/x-data-grid-premium';
-import { useChatAction } from './chat-action-context';
+import { useChatAction } from '../shared/chat-action-context';
+import { SearchToolbar, estimateColumnWidth } from './grid-shared';
 
 // ---------------------------------------------------------------------------
 // React-element extraction (used when rendered as a markdown table override)
@@ -80,57 +79,6 @@ function extractTableData(children: React.ReactNode): {
   });
 
   return { headers, rows };
-}
-
-// ---------------------------------------------------------------------------
-// Lightweight search toolbar for in-chat DataGrid
-// ---------------------------------------------------------------------------
-
-function SearchToolbar({ title }: { title?: string }) {
-  const theme = useTheme();
-  return (
-    <GridToolbarContainer
-      sx={{
-        p: 1.5,
-        flexDirection: 'column',
-        alignItems: 'stretch',
-        gap: 1,
-        borderBottom: `1px solid ${alpha(theme.palette.divider, 0.4)}`,
-      }}
-    >
-      <GridToolbarQuickFilter
-        debounceMs={200}
-        variant="outlined"
-        size="small"
-        placeholder={title ? `Search ${title}` : 'Search…'}
-        sx={{
-          width: '100%',
-          '& .MuiInputBase-root': {
-            fontSize: 14,
-            borderRadius: 1.5,
-          },
-        }}
-      />
-    </GridToolbarContainer>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Content-aware column width estimation
-// ---------------------------------------------------------------------------
-
-const CHAR_PX = 8;
-const HEADER_CHAR_PX = 7.5;
-const CELL_PADDING = 40;
-const MIN_COL_WIDTH = 100;
-
-function estimateColumnWidth(header: string, values: string[]): number {
-  const headerW = header.length * HEADER_CHAR_PX + CELL_PADDING;
-  const maxValueW = values.reduce(
-    (max, v) => Math.max(max, v.length * CHAR_PX + CELL_PADDING),
-    0,
-  );
-  return Math.max(Math.ceil(Math.max(headerW, maxValueW)), MIN_COL_WIDTH);
 }
 
 // ---------------------------------------------------------------------------

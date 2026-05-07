@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   Box,
   Typography,
@@ -36,7 +36,7 @@ import type { AssetType } from '@/types/asset-types';
 import type { ConfiguredField } from '@/types/assets';
 import type { TicketType } from '@/types/tickets';
 import type { LocationType, Field as LocationField } from '@/types/location-types';
-import type { FormEventData } from '../types/orchestrator';
+import type { FormEventData } from '../../types/orchestrator';
 
 // ---------------------------------------------------------------------------
 // Module definitions

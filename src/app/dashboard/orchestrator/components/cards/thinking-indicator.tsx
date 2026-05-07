@@ -13,7 +13,7 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown, faBrain } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import type { ExecutionMode } from '../types/orchestrator';
+import type { ExecutionMode } from '../../types/orchestrator';
 
 const KNOWN_STATUSES = [
   'Running tools...',

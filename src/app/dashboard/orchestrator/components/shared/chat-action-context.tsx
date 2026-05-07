@@ -9,7 +9,7 @@
  */
 
 import { createContext, useContext } from 'react';
-import type { ExecutionMode } from '../types/orchestrator';
+import type { ExecutionMode } from '../../types/orchestrator';
 
 /** Values exposed to dynamic components inside a chat bubble via context. */
 interface ChatActionContextValue {
