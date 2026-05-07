@@ -297,6 +297,39 @@ export interface TicketDatum {
 }
 
 /**
+ * Grid row shape used in ticket approvals listing screens.
+ */
+export interface ApprovalTicketRow {
+  id: number;
+  ticketId: string;
+  type: string;
+  ticketForm: string;
+  requestedBy: string[];
+  requestedOn: string;
+  approvalCategory: string;
+  approver: string[];
+  status?: string;
+  description?: string;
+}
+
+/**
+ * Applied filter payload shape for ticket approvals filters.
+ */
+export interface ApprovalFilterValues {
+  ticketType: string[];
+  requestedBy: string[];
+  workflow: string[];
+  approvalCategory: string[];
+  approver: string[];
+  requestedOn: string[];
+}
+
+/**
+ * Workflow map for ticket form local-storage persistence.
+ */
+export type TicketFormMap = Record<string, string>;
+
+/**
  * Column configuration with filter and sort capabilities
  */
 export interface GridColumnConfig {
